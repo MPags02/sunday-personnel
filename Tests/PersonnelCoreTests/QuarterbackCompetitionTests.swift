@@ -56,7 +56,7 @@ final class QuarterbackCompetitionTests: XCTestCase {
         XCTAssertTrue(decisions.first?.detail.contains(challenger.campComparison(with: incumbent)) == true)
         let starter = try XCTUnwrap(game.clubs[club].depth(at: .qb).first)
         let context = ["Role", "Contract"]
-        XCTAssertEqual(game.openingDepthFile(for: starter, club: club, with: context).first, decisions.first?.detail)
+        XCTAssertEqual(game.openingDepthFile(for: starter, club: club, with: context).first, decisions.first.map(game.openingDepthNote))
         game.week = 2
         XCTAssertNil(game.openingWeekQuarterbackDecision(for: starter, club: club))
         XCTAssertEqual(Array(game.openingDepthFile(for: starter, club: club, with: context).prefix(2)), context)

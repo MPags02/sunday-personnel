@@ -307,7 +307,8 @@ final class CampRosterTests: XCTestCase {
                 let decision = try XCTUnwrap(game.openingDepthReports?[rival]?.first { $0.starter == vertical })
                 XCTAssertEqual(decision.reserve, quick)
                 XCTAssertTrue(decision.detail.contains("vertical passer"))
-                let headlines = game.openingDepthHeadlines(for: rival).map(\.detail)
+                // The club page shows each filed note with the GM club's read beside the names (#260).
+                let headlines = game.openingDepthHeadlines(for: rival).map(game.openingDepthNote)
                 XCTAssertTrue(game.clubReport(rival).contains { $0.lines == headlines })
                 var next = game
                 next.year += 1

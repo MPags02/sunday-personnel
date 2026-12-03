@@ -333,7 +333,7 @@ struct DepthChart: View {
                         AthleteCard(athlete: duty.player, line: career.statistics[duty.player.id], depthClub: editable ? club : nil)
                     } label: {
                         VStack(alignment: .leading) {
-                            Text("Emergency kicker · \(duty.player.name)")
+                            Text("Emergency kicker · " + (career.userClub.map { career.nameWithUnbrokenOverall(duty.player, observer: $0) } ?? duty.player.name))
                             Text(duty.report).font(.subheadline).foregroundStyle(.secondary)
                         }
                     }

@@ -16,7 +16,7 @@ func matchupPage(_ game: Career, club: GameClub, fixture: Fixture) -> Page {
     }
     let rivalFile = "Club/\(opponent.id)"
     if let duel = own.protectionMatchup {
-        let matchup = "\(duel.lane.rawValue) · \(duel.blocker.name) vs. \(duel.rusher.name)"
+        let matchup = "\(duel.lane.rawValue) · \(game.nameWithUnbrokenOverall(duel.blocker, observer: club.id)) vs. \(game.nameWithUnbrokenOverall(duel.rusher, observer: club.id))"
         var blocking = [matchup]
         if let line = game.statistics[duel.blocker.id], let headline = line.protectionHeadline {
             blocking.append(headline)
@@ -32,7 +32,7 @@ func matchupPage(_ game: Career, club: GameClub, fixture: Fixture) -> Page {
     }
     if let receiver = club.depth(at: .wr).first(where: { $0.weeksOut == 0 }),
        let corner = opponent.depth(at: .cb).first(where: { $0.weeksOut == 0 }) {
-        let matchup = "Outside matchup · \(receiver.name) vs. \(corner.name)"
+        let matchup = "Outside matchup · \(game.nameWithUnbrokenOverall(receiver, observer: club.id)) vs. \(game.nameWithUnbrokenOverall(corner, observer: club.id))"
         var receiving = [matchup]
         if let line = game.statistics[receiver.id], line.targets > 0 {
             receiving.append("Season film · \(line.catches) catches on \(line.targets) targets · \(line.receivingYards) yards")

@@ -34,13 +34,36 @@ public extension Career {
         guard week == 1, market?.phase == .season, player.position == .qb else { return nil }
         return openingDepthReports?[club]?.first {
             $0.year == year && $0.basis == .practice && ($0.starter == player.id || $0.reserve == player.id)
-        }?.detail
+        }.map(openingDepthNote)
+    }
+
+    /// A depth decision as the GM's screens show it: the two players it names carry the GM club's overall,
+    /// exact for its own players and the staff range for others (#260). The filed note is unchanged.
+    func openingDepthNote(_ decision: OpeningDepthDecision) -> String {
+        guard let observer = userClub else { return decision.detail }
+        var note = decision.detail
+        for id in [decision.starter, decision.reserve] {
+            guard let player = knownAthlete(id), let range = note.range(of: player.name) else { continue }
+            note.replaceSubrange(range, with: inlineNameWithOverall(player, observer: observer))
+        }
+        return note
+    }
+
+    /// A player on any roster, reserve list or the open market.
+    internal func knownAthlete(_ id: Int) -> Athlete? {
+        if let player = clubs.lazy.flatMap(\.players).first(where: { $0.id == id }) { return player }
+        if let reserves = market?.reserves {
+            let held = reserves.injured.values.flatMap { $0 } + reserves.practice.values.flatMap { $0 }
+            if let player = held.first(where: { $0.id == id }) { return player }
+        }
+        return market?.freeAgents.first { $0.id == id }
     }
 
     func openingDepthFile(for player: Athlete, club: Int, with context: [String] = []) -> [String] {
         guard let decision = openingDepthReports?[club]?.first(where: { $0.starter == player.id || $0.reserve == player.id }) else { return context }
         let leadsFile = openingWeekQuarterbackDecision(for: player, club: club) != nil
-        let notes = leadsFile ? [decision.detail] + context : context + [decision.detail]
+        let note = openingDepthNote(decision)
+        let notes = leadsFile ? [note] + context : context + [note]
         guard year == decision.year, let statistics = teamStatistics?[club],
               market?.phase == .season || market?.phase == .review else { return notes }
         let line = statistics[player.id] ?? PlayerLine()

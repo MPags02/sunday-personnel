@@ -328,7 +328,8 @@ def test_injury_return(send, saves):
     # The promoted practice player earned his first active week's guarantee before the starter returned.
     ledger = plistlib.loads(before)["career"]["market"]
     assert ledger["contracts"][fill["key"]]["guaranteed"] == 0
-    assert temp["cells"][2] == "$0" and f"{starter['cells'][0]} returns at {slot}" in temp["detail"]
+    # The returning starter is named with the club's overall (#260).
+    assert temp["cells"][2] == "$0" and f"{starter['cells'][0]} (" in temp["detail"] and f"OVR) returns at {slot}" in temp["detail"]
     send("view", screen="Reserves")
     send("load", key=save)
     assert save_path.read_bytes() == before

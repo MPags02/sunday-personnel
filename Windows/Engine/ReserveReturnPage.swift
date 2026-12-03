@@ -6,7 +6,7 @@ func injuryReturnPage(_ game: Career, club: GameClub, route: String) -> Page {
     page.actions = [Choice("navigate", "Back to reserves", option: "Reserves")]
     guard parts.count >= 2, let id = Int(parts[1]), let review = game.injuryReturn(for: id, club: club.id) else { return page }
     let player = review.player
-    page.title = "\(player.name) · Return from IR"
+    page.title = "\(game.nameWithUnbrokenOverall(player, observer: club.id)) · Return from IR"
     let prior = review.priorRank.map { "Previously \(player.position.rawValue)\($0)" }
     page.subtitle = (["Medically cleared", "\(review.active)/\(review.limit) active", prior].compactMap { $0 }).joined(separator: " · ")
     if !review.currentDepth.isEmpty { page.subtitle += "\nCurrent depth · " + review.currentDepth }
@@ -26,7 +26,7 @@ func injuryReturnPage(_ game: Career, club: GameClub, route: String) -> Page {
         let outgoing = exit.release.player
         let name = "\(outgoing.name) · \(exit.release.overall)"
         let title = "Release \(name) and activate \(player.name)"
-        let resulting = "\(player.name) returns at \(exit.returnSlot)"
+        let resulting = "\(game.inlineNameWithOverall(player, observer: club.id)) returns at \(exit.returnSlot)"
         let moneyLine = "Retained guarantee · \(contractDollars(exit.guarantee))\nCap room after · \(contractDollars(exit.roomAfter))"
         let depth = "Depth after · \(exit.depthAfter)"
         let detail = [resulting, depth, moneyLine].joined(separator: "\n")

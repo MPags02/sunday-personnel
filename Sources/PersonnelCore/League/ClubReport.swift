@@ -123,7 +123,7 @@ public extension Career {
         let coach = staffMember(.head, club: id)?.name ?? office.coach
         add("Front office", ["\(office.mandate) · \(lastSeasonWins(for: id)) wins last season",
                              "\(coach) · \(club.plan.offense.rawValue) / \(club.plan.defense.rawValue)"])
-        add("Opening depth chart", openingDepthHeadlines(for: id).map(\.detail))
+        add("Opening depth chart", openingDepthHeadlines(for: id).map(openingDepthNote))
         let matches = schedule.filter { $0.includes(id) }
         let recent = matches.filter(\.played).suffix(4).reversed().map { fixture -> String in
             let home = fixture.home == id, scored = home ? fixture.homeScore! : fixture.awayScore!
@@ -137,11 +137,13 @@ public extension Career {
                 "Week \($0.week) · \(clubs[$0.away].name) at \(clubs[$0.home].name)"
             })
         }
+        // The GM's screens name each player with the GM club's overall (#260).
+        func named(_ p: Athlete) -> String { userClub.map { inlineNameWithOverall(p, observer: $0) } ?? p.name }
         let injured = club.players.filter { $0.weeksOut > 0 } + (market?.reserves?.injured[id] ?? [])
         let cover = injured.sorted { $0.weeksOut > $1.weeksOut }.map { p -> String in
             let backup = club.depth(at: p.position).first { $0.weeksOut == 0 && $0.id != p.id }
-            return "\(p.position.rawValue) \(p.name) · \(p.weeksOut == 0 ? "cleared on IR" : "out \(p.weeksOut) wk"). " +
-                (backup.map { "\($0.name) leads the healthy depth." } ?? "No healthy player at the position.")
+            return "\(p.position.rawValue) \(named(p)) · \(p.weeksOut == 0 ? "cleared on IR" : "out \(p.weeksOut) wk"). " +
+                (backup.map { "\(named($0)) leads the healthy depth." } ?? "No healthy player at the position.")
         }
         add("Availability", cover.isEmpty ? ["All active players available."] : cover)
         if let m = market {
@@ -150,7 +152,7 @@ public extension Career {
                                    "\(millions(m.committed(club, year: 1))) already committed for the following season"])
             let starters = Position.allCases.flatMap { club.depth(at: $0).prefix($0.startingJobs(in: club.plan)) }
             let expiring = starters.filter { (m.contracts[$0.id]?.years ?? 0) <= 1 && m.extensions[$0.id] == nil }
-            add("Starters nearing free agency", expiring.map { "\($0.position.rawValue) \($0.name) · age \($0.age)" })
+            add("Starters nearing free agency", expiring.map { "\($0.position.rawValue) \(named($0)) · age \($0.age)" })
         }
         let rights = availablePicks(id)
         add("Draft capital", Set(rights.map(\.year)).sorted().map { year in

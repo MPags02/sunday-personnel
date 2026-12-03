@@ -195,7 +195,10 @@ public extension Career {
         func available(_ position: Position) -> [Athlete] { team.depth(at: position).filter { $0.weeksOut == 0 } }
         let tackles = Array(available(.ot).prefix(2)), receivers = Array(available(.wr).prefix(2))
         result.notes.append("\(team.name) · \(team.plan.offense.rawValue).")
-        func names(_ players: [Athlete]) -> String { players.isEmpty ? "vacant" : players.map(\.name).joined(separator: " and ") }
+        // Each starter carries the club's overall, as on every GM screen outside stats (#260).
+        func names(_ players: [Athlete]) -> String {
+            players.isEmpty ? "vacant" : players.map { inlineNameWithOverall($0, observer: club) }.joined(separator: " and ")
+        }
         result.notes.append("Starting tackles · \(names(tackles)). Outside receivers · \(names(receivers)).")
         let interior = Array(available(.og).prefix(2)) + Array(available(.c).prefix(1))
         let targets = tackles + interior + receivers

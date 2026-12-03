@@ -424,7 +424,8 @@ func respond(_ r: Request) throws -> Page {
     var page = desktopPage(game, destination)
     if r.action == "shopPlayer", let club = game.userClub, let player = game.clubs[club].players.first(where: { $0.id == id }) {
         let count = game.availableTradeCalls.filter { $0.wanted.players.contains(id) }.count
-        page.subtitle = count == 0 ? "No offers for \(player.name)." : "\(count) \(count == 1 ? "offer" : "offers") for \(player.name)."
+        let named = game.inlineNameWithOverall(player, observer: club)
+        page.subtitle = count == 0 ? "No offers for \(named)." : "\(count) \(count == 1 ? "offer" : "offers") for \(named)."
     }
     page.notice = notice
     return page

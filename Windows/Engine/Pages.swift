@@ -645,7 +645,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
     let supply = market && m.phase == .freeAgency ? g.draft?.remainingSupply ?? [:] : [:]
     let cover = market ? nil : t.emergencyPlacekickDuty
     if let cover {
-        p.subtitle = "Emergency kicker · \(cover.player.name) (\(cover.player.position.rawValue)) · \(cover.report)"
+        p.subtitle = "Emergency kicker · \(g.nameWithUnbrokenOverall(cover.player, observer: g.userClub ?? t.id)) (\(cover.player.position.rawValue)) · \(cover.report)"
         var card = Choice("focus", "View emergency kicker", option: "Roster")
         card.focusKey = String(cover.player.id)
         p.actions.append(card)
@@ -895,7 +895,7 @@ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
         guard let depth = g.tradeDepth(for: player.id) else { continue }
         let move = depth.placement.map { Choice("placeTradeArrival", $0.action, option: $0.key) }
         p.rows.append(Entry(key: String(player.id), cells: ["Acquired", g.nameWithOverall(player, observer: t.id), depth.current],
-                            detail: "\(player.name) · \(depth.current)",
+                            detail: "\(g.nameWithUnbrokenOverall(player, observer: t.id)) · \(depth.current)",
                             actions: [move].compactMap { $0 } + [Choice("navigate", "Open depth chart", option: "Roster")], clubID: t.id))
     }
     if !p.rows.isEmpty, g.market?.phase == .draft {
