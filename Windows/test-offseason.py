@@ -287,9 +287,11 @@ def test_injury_return(send, saves):
         state = plistlib.loads(save_path.read_bytes())["career"]
         send("ir", key=key)
         send("practice", key=fill["key"])
+        # The free agent showed the staff's range; once he joins the practice squad the club knows him exactly (#239).
+        assert fill["card"]["gradeLabel"] == "Scout range"
         def check_signing_range(screen):
             card = next(row["card"] for row in send("view", screen=screen)["rows"] if row["key"] == fill["key"])
-            assert card["gradeLabel"] == "Scout range" and card["grade"] == fill["card"]["grade"]
+            assert card["gradeLabel"] == "Known OVR" and card["grade"].isdigit(), card
 
         check_signing_range("Reserves")
         send("activate", key=fill["key"])
