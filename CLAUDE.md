@@ -39,3 +39,5 @@ Sunday Personnel is a single-player football front-office game: a seeded Swift e
 - #239: true ratings show the instant a player joins the GM's club, and stay visible for his own departed free agents through that offseason's free agency.
 - Stats: land within believable NFL bounds with season-to-season variety. Never clamp or prevent outlier games (a 7-touchdown game can happen); fix mechanisms, don't pin league averages.
 - #211: a scrambling quarterback run down behind the line of scrimmage is a sack, credited to the pursuer.
+- #118: each player has a hidden true ceiling (a hard cap; physical ceilings can drop after a major injury). Scouts show potential as a number range that can differ from it. Growth toward it depends on development staff, mentors and playing time, with no guaranteed floor. Mentoring willingness is a visible attribute that changes over time.
+- #15: rookie vs veteran QB playing time is a question of overalls (day-2 rookies may start too high), not of camp rules.
