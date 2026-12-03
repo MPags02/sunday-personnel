@@ -228,6 +228,7 @@ private struct SavedCareerRow: View {
                 .contentShape(Rectangle())
             }
             .accessibilityLabel(Text(verbatim: summary?.spoken ?? "Open career"))
+            .accessibilityIdentifier("saved-career-\(id.uuidString)")
             Button(action: export) {
                 if typeSize.isAccessibilitySize {
                     Label("Export career", systemImage: "square.and.arrow.up").frame(minHeight: 44)

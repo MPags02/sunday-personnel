@@ -744,9 +744,8 @@ final class CareerFlowTests: XCTestCase {
         app.terminate()
         let relaunched = XCUIApplication()
         relaunched.launch()
-        let saved = relaunched.buttons.matching(NSPredicate(format: "label CONTAINS 'Week 1' AND NOT label BEGINSWITH 'Export '")).firstMatch
-        XCTAssertTrue(saved.waitForExistence(timeout: 30))
-        saved.tap()
+        // Another fixture can have the same club and week. Reopen the career that was edited.
+        tap(relaunched.buttons["saved-career-5D0E0001-0000-4000-8000-000000918001"], app: relaunched)
         XCTAssertTrue(relaunched.buttons["Advance week 1"].waitForExistence(timeout: 30))
         selectTab("Team", in: relaunched)
         XCTAssertTrue(relaunched.buttons[promotedID].waitForExistence(timeout: 20))
