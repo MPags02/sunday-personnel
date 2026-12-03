@@ -10,6 +10,8 @@ struct ReceptionPursuer {
     var fromHigh = false
     /// Seconds after release at which he is at this spot. Zero for a spot at the throw.
     var since = 0.0
+    /// Seconds after release after which he can no longer get anywhere, because a blocker has reached him.
+    var until = Double.infinity
 
     /// Moves a landmark measured from the receiver's catch point onto the field.
     func atReceiver(width catchWidth: Double, sign: Double) -> Self {
@@ -77,7 +79,21 @@ struct ReceptionHelpAssignments {
                                                   shell: shell, release: release, seed: seed, yardsToGoal: yardsToGoal))
         }
         guard !candidates.isEmpty else { return nil }
-        // The receiver's pace after the catch and how long he stays up once he is held.
+        guard let held = Self.held(receiver: receiver, primary: primary, flight: flight, yardsAfterCatch: yardsAfterCatch,
+                                   catchPace: catchPace, path: &path) else { return nil }
+        return Self.earliest(of: candidates, primary: primary, held: held, width: width, depth: Double(geometry.airYards))
+    }
+
+    /// A receiver held by his first tackler: how far he drives before he is down, and when and
+    /// where (yards past the catch) the first tackler met him.
+    struct Held {
+        let drive: HeldRunDrive
+        let atContact, before: Double
+    }
+
+    /// The receiver's pace after the catch and how long he stays up once he is held.
+    static func held(receiver: Athlete, primary: Athlete, flight: Double, yardsAfterCatch: Int, catchPace: Double?,
+                     path: inout RandomSource) -> Held? {
         let stride = min(1, Double(yardsAfterCatch) / 5)
         let speed = max(2.0, 3.1 + 2.2 * stride + (receiver.skills.speed - 68) * 0.028 + path.unit() - 0.5)
         let afterCatch = speed * (0.30 + 0.58 * stride + 0.24 * path.unit())
@@ -93,8 +109,15 @@ struct ReceptionHelpAssignments {
         let before = Double(yardsAfterCatch) - soloTravel
         // He gets to the first tackler at least as fast as any receiver accelerating to a defender.
         let toContact = max(OpenFieldChase.topSpeed(receiver) * 0.5, (forwardSpeed + atCatch) / 2)
-        let atContact = flight + before / toContact
-        let depth = Double(geometry.airYards) + before
+        return Held(drive: drive, atContact: flight + before / toContact, before: before)
+    }
+
+    /// The first pursuer to reach a held receiver before he is down, and whether he took an equal share.
+    /// `width` is the receiver's lane and `depth` the catch, in the pursuers' frame.
+    static func earliest(of candidates: [ReceptionPursuer], primary: Athlete, held: Held, width: Double,
+                         depth catchDepth: Double) -> (id: Int, shared: Bool)? {
+        let drive = held.drive
+        let depth = catchDepth + held.before
         var earliest: (helper: Int, time: Double, shared: Bool)?
         for pursuit in candidates where pursuit.defender.id != primary.id {
             // A defender already at the receiver when he was first held joins the wrap at once.
@@ -103,7 +126,8 @@ struct ReceptionHelpAssignments {
             var time = 0.1
             while time < drive.untilDown && time < (earliest?.time ?? .infinity) {
                 let spot = depth + drive.traveled(at: time)
-                if pursuit.distanceAtArrival(width: width, depth: spot, flight: atContact + time - plant) <= 1 {
+                let arrival = held.atContact + time - plant
+                if arrival <= pursuit.until && pursuit.distanceAtArrival(width: width, depth: spot, flight: arrival) <= 1 {
                     let leverage = Self.leverage(pursuit, width: width, depth: spot)
                     earliest = (pursuit.defender.id, time, drive.equal(at: time, by: pursuit.defender, leverage: leverage))
                     break
