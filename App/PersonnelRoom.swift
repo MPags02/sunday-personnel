@@ -847,16 +847,17 @@ struct DraftRoom: View {
                                     MarketLineText(line: p.marketLine(observer: club))
                                     if p.pinned { Image(systemName: "pin.fill").font(.caption).accessibilityLabel("Pinned") }
                                 }
-                                Text(p.school).font(.subheadline).foregroundStyle(.secondary)
+                                // Named colors: inside a button, the hierarchical styles are shades of the tint.
+                                Text(p.school).font(.subheadline).foregroundStyle(Color.secondary)
                                 Text([p.publicRank.map { "#\($0)" }, p.projectedRound].compactMap { $0 }.joined(separator: " · "))
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.caption).foregroundStyle(Color.secondary)
                                 let boardRole = p.evaluationRole(in: plan)
                                 let matchesRole = !term.isEmpty && boardRole.name.localizedStandardContains(term)
                                 if matchesRole || focus != nil || order != .publicBoard || p.boardRole != nil || !p.visits.isEmpty {
                                     let role = matchesRole ? boardRole : projectionRole(p)
                                     let estimate = p.scoutingEstimate(observer: club, role: role)
                                     Text(role.map { "\($0.name) \(estimate.low)–\(estimate.high) · \(estimate.confidence)" } ?? "Overall · \(estimate.confidence)")
-                                        .font(.caption)
+                                        .font(.caption).foregroundStyle(Color.primary)
                                 }
                             }
                             Spacer()
