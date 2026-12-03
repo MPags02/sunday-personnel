@@ -42,6 +42,31 @@ final class PersonnelGroupingTests: XCTestCase {
         XCTAssertLessThan(rate(ends, spot: 96), initialEnds)
     }
 
+    func testTwoTightEndsOnThirdAndLongDrawMostlySubPackages() throws {
+        let clubs = Career(seed: 64511).clubs
+        var offense = try AvailableRoster(clubs[0])
+        let ends = offense.offensiveUnit(twoEnds: true, wear: [:])
+        let wide = offense.offensiveUnit(twoEnds: false, wear: [:])
+        for adaptation in [0.0, 0.5, 1.0] {
+            var plan = clubs[1].plan
+            plan.nickelRate = 0.53
+            plan.defensiveAdaptation = adaptation
+            func rate(_ unit: [Athlete], down: Int, distance: Int) -> Double {
+                plan.nickelRate(against: unit, quarter: 1, seconds: 760, margin: 0, down: down, distance: distance, spot: 40)
+            }
+            for distance in [4, 7, 12] {
+                let heavy = rate(ends, down: 3, distance: distance), spread = rate(wide, down: 3, distance: distance)
+                // Most of the way to the three-receiver answer, but the heavier personnel keeps more base snaps.
+                XCTAssertGreaterThan(heavy, (rate(ends, down: 1, distance: 10) + spread) / 2)
+                XCTAssertGreaterThan(heavy, 0.75)
+                XCTAssertLessThan(heavy, spread)
+            }
+            // Short yardage still matches the run threat.
+            XCTAssertLessThan(rate(ends, down: 3, distance: 2), plan.baseNickelRate)
+            XCTAssertEqual(rate(ends, down: 2, distance: 6), rate(ends, down: 1, distance: 10))
+        }
+    }
+
     func testDefensiveSubstitutionChangesWhoFacesThreeWideAndTwoTightEnds() throws {
         let clubs = Career(seed: 64511).clubs
         let positions = Dictionary(uniqueKeysWithValues: (clubs[0].players + clubs[1].players).map { ($0.id, $0.position) })
