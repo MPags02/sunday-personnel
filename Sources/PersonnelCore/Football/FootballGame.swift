@@ -220,7 +220,7 @@ public struct FootballGame {
             event.personnel?.underCenter = shortCall?.underCenter
             let passRate = strength.passCallRate(quarter: quarter, seconds: seconds, margin: margin,
                                                  down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side],
-                                                 shortCall: shortCall, withinKickRange: withinRange)
+                                                 shortCall: shortCall, withinKickRange: withinRange, spot: spot)
             var frontRunBlock: RushAssignment?
             carryFumbled = false
             if kneel {
@@ -234,7 +234,11 @@ public struct FootballGame {
                     let adjusts = pressures.count >= 2 && random.unit() < (strength.adaptation ?? 0.5)
                     let response = adjusts ? group.protectionResponse(to: pressures, scheme: strength.offense) : nil
                     event.pressureResponse = response
-                    let attack = response == .quickRelease ? Attack.quick : strength.offense
+                    // Backed up, the coordinator may call the quick game so the ball is out before the rush gets home.
+                    var backedUpDraw = RandomSource(seed: random.state ^ 0x5be0cd19137e2179)
+                    let backedUpQuick = response == nil && strength.offense != .quick
+                        && backedUpDraw.unit() < BackedUpCall.quickGameShare(spot: spot, down: down, distance: distance)
+                    let attack = response == .quickRelease || backedUpQuick ? Attack.quick : strength.offense
                     let pressureRate = defensivePlan.baseBlitzRate
                     let blitz = random.unit() < chance(pressureRate + (down >= 3 ? 0.10 : 0))
                     let shell: Coverage = blitz ? .press : (defensivePlan.defense == .press ? .disguise : defensivePlan.defense)
@@ -243,7 +247,8 @@ public struct FootballGame {
                     let learning = 1 - (strength.offensiveFamiliarity ?? 1)
                     let defensiveLearning = 1 - (defensivePlan.defensiveFamiliarity ?? 1)
                     resolvePass(group, attack: attack, shell: shell, help: help, learning: learning,
-                                defensiveLearning: defensiveLearning, safetyDown: safetyDown, event: &event)
+                                defensiveLearning: defensiveLearning, safetyDown: safetyDown,
+                                quickCall: backedUpQuick, event: &event)
                 }
             } else {
                 event.attack = strength.offense
@@ -466,7 +471,8 @@ public struct FootballGame {
     }
 
     private mutating func resolvePass(_ formation: Formation, attack: Attack, shell: Coverage, help: Bool,
-                                      learning: Double, defensiveLearning: Double, safetyDown: Bool, event: inout PlayEvent) {
+                                      learning: Double, defensiveLearning: Double, safetyDown: Bool,
+                                      quickCall: Bool = false, event: inout PlayEvent) {
         var group = formation
         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
         let scoreMargin = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
@@ -530,13 +536,13 @@ public struct FootballGame {
         let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown,
                                             draw: &assignment, rushing: blitzer?.rusher.id, planned: pattern)
         if event.down >= 3 && event.toGo >= 5 && group.target.position != .rb
-            && matchup.screen == nil && event.pressureResponse != .quickRelease {
+            && matchup.screen == nil && event.pressureResponse != .quickRelease && !quickCall {
             matchup.conversionDistance = event.toGo
         }
         let firstSplit = group.routeAlignment(for: group.target)
         let secondSplit = group.routeAlignment(for: second.receiver)
         matchup.verticalCall = VerticalPlayCall(down: event.down, distance: event.toGo, goal: matchup.yardsToGoal,
-            expedited: event.pressureResponse == .quickRelease, screen: matchup.screen != nil,
+            expedited: event.pressureResponse == .quickRelease || quickCall, screen: matchup.screen != nil,
             primary: matchup.backReadAlignment == nil ? firstSplit : nil, secondary: secondSplit)
         matchup.primaryAlignment = firstSplit ?? .attached
         matchup.secondAlignment = secondSplit ?? .attached

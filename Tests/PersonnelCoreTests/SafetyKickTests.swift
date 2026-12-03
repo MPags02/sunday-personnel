@@ -7,7 +7,7 @@ final class SafetyKickTests: XCTestCase {
         let league = Career(seed: 81802)
         let home = league.clubs[0], away = league.clubs[1]
         var returned = false, dead = false, onside = false
-        for seed in 1...1600 {
+        for seed in 1...4800 {
             if returned && dead && onside { break }
             let late = seed.isMultiple(of: 2)
             var game = try FootballGame(home: home, away: away, seed: UInt64(seed),

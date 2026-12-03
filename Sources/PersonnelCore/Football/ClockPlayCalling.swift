@@ -63,9 +63,13 @@ extension StaffPlan {
     }
 
     func passCallRate(quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int,
-                      trailingTimeouts: Int, shortCall: ShortYardageCall? = nil, withinKickRange: Bool = false) -> Double {
-        let base = shortCall?.passRate
+                      trailingTimeouts: Int, shortCall: ShortYardageCall? = nil, withinKickRange: Bool = false,
+                      spot: Int = 50) -> Double {
+        let usual = shortCall?.passRate
             ?? (offense.passRate + (down >= 3 && distance >= 4 ? 0.24 : 0) - (distance <= 2 ? 0.18 : 0))
+        // Backed up, a sack can be a safety. The clock and score below can still overrule the caution.
+        let base = max(0, usual - BackedUpCall.passReduction(spot: spot, down: down, distance: distance,
+                                                             aggression: aggression))
         if quarter >= 5 { return base + (seconds <= 120 && margin < 0 ? 0.21 : 0) }
         guard quarter >= 3 && margin != 0 else { return base }
 
