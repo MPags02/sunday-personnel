@@ -99,38 +99,82 @@ struct Placekicking {
 
     enum FourthDownUnit { case kick, offense, punt }
 
-    /// A missed long kick hands over possession at the hold. A punt or a reachable first down can be more attractive.
+    /// On a passing down, compare the next drive bought by a conversion, a kick or a punt.
     func longFourthDown(spot: Int, toGo: Int, quarter: Int, seconds: Int, scoreMargin: Int,
-                        offense: AvailableRoster, defense: AvailableRoster, staff: StaffPlan, draw: Double) -> FourthDownUnit? {
+                        timeouts: Int = 3, offense: AvailableRoster, defense: AvailableRoster,
+                        staff: StaffPlan, draw: Double) -> FourthDownUnit? {
+        guard experience == .specialist, toGo >= 3 else { return nil }
         let distance = 117 - spot
-        guard experience == .specialist, (48...69).contains(distance), toGo >= 3 else { return nil }
         let toGoal = 100 - spot
         let puntStart = staff.puntFlight(for: offense.specialist(.p), toGoal: toGoal).expectedReceivingStart
-        let missedKickStart = Double(distance - 10)
-        let fieldAtRisk = missedKickStart - puntStart
-        // Staff can trust a kick well inside the player's normal line while being more selective at its edge.
-        let rangeInHand = min(0.11, max(0, Double(range - distance - 2)) * 0.014)
-        let minimumMake = 0.549 + 0.0037 * fieldAtRisk - rangeInHand
-        var kick = distance <= range ? (accuracy(from: distance) - minimumMake) * 6 : -.infinity
+        let make = accuracy(from: distance)
+        let kickAvailable = distance <= range
+        let kicking = kickAvailable && prefersKickToPunt(distance: distance, make: make, puntStart: puntStart,
+                                                          quarter: quarter, seconds: seconds, margin: scoreMargin, draw: draw)
 
+        let kickoffValue = Self.possessionValue(at: 30)
+        let puntValue = -Self.possessionValue(at: puntStart)
+        var kickValue = kickAvailable
+            ? make * (3 - kickoffValue) - (1 - make) * Self.possessionValue(at: Double(max(20, 107 - spot)))
+            : -Double.infinity
+        if quarter < 4 || scoreMargin >= -3 {
+            // A high-percentage field goal is a more reliable way to secure points than extending the drive.
+            kickValue += max(0, make - 0.75) * 3.8
+        }
         let qb = offense.byPosition[.qb]?.first
         let passing = qb.map { ($0.skills.technique + $0.skills.awareness) / 2 } ?? 30
         let cover = defense.byPosition[.cb]?.first.map { offense.read($0).technique } ?? 48
+        // Receivers have less room to separate near the end line.
+        let compression = 0.09 * Double(max(0, 12 - toGoal))
         let matchup = (passing - cover) * 0.012
-        let convert = 1 / (1 + exp((Double(toGo) - 4.3) * 0.22 - matchup))
-        let opportunity = convert * (3.4 + 0.05 * Double(min(toGo, 25)))
-        let fieldCost = 0.057 * (Double(toGoal) - puntStart)
-        let willingness = (staff.fourthDownWillingness ?? staff.aggression) - 0.6
-        var firstDown = opportunity - fieldCost - 0.38 + willingness * 0.72
-        if quarter == 4 && scoreMargin < 0 && seconds < 360 {
-            let remaining = min(1, Double(360 - seconds) / 240)
-            firstDown += remaining * 0.55
-            if scoreMargin >= -3 { kick += remaining * 1.1 }
+        let convert = 1 / (1 + exp((Double(toGo) - 4.3) * 0.22 - matchup + compression))
+        let success = toGo == toGoal ? 7 - kickoffValue : Self.possessionValue(at: Double(min(99, spot + toGo + 3)))
+        let goValue = convert * success - (1 - convert) * Self.possessionValue(at: Double(toGoal))
+
+        var alternative = max(puntValue, kickValue)
+        if quarter == 4 && scoreMargin < 0 {
+            // A punt spends an opponent's drive. A useful field goal can still leave the next kick or touchdown in play.
+            let puntCost = chaseCost(spot: spot, margin: scoreMargin, seconds: seconds, timeouts: timeouts, points: 0)
+            let kickCost = chaseCost(spot: spot, margin: scoreMargin, seconds: seconds, timeouts: timeouts, points: 3)
+            alternative = max(puntValue - puntCost, kickValue - (make * kickCost + (1 - make) * puntCost))
         }
-        // A coach with a marginal call can accept the field-position risk of either attacking option.
-        let margin = (draw - 0.5) * 0.75
-        if kick > max(firstDown, margin) { return .kick }
-        return firstDown > margin ? .offense : .punt
+        // Below midfield, a failure can give the opponent a scoring drive from a short field.
+        let shortFieldRisk = Double(min(12, max(0, 54 - spot))) / 12
+        let halftimeClock = quarter == 2 ? 0.55 * Double(max(0, 50 - seconds)) / 42 : 0
+        let willingness = (staff.fourthDownWillingness ?? staff.aggression) - 0.5
+        let protectField = quarter == 4 && scoreMargin > 0 ? 0.15 : 0
+        let hurdle = 0.89 + shortFieldRisk * 1.1 + halftimeClock + protectField - willingness * 0.75
+        let keep = 1 / (1 + exp((hurdle + alternative - goValue) / 0.34))
+        if draw < keep { return .offense }
+        return kicking ? .kick : .punt
+    }
+
+    /// Net first-down value increases with field position and more steeply near the goal line.
+    private static func possessionValue(at spot: Double) -> Double {
+        -0.32 + spot * 0.052 + max(0, spot - 90) * 0.085
+    }
+
+    private func prefersKickToPunt(distance: Int, make: Double, puntStart: Double, quarter: Int,
+                                   seconds: Int, margin: Int, draw: Double) -> Bool {
+        guard distance >= 48 else { return true }
+        let fieldAtRisk = Double(distance - 10) - puntStart
+        let rangeInHand = min(0.11, max(0, Double(range - distance - 2)) * 0.014)
+        let minimumMake = 0.549 + 0.0037 * fieldAtRisk - rangeInHand
+        let closingKick = quarter == 4 && (-3 ... -1).contains(margin) && seconds < 360
+            ? min(1, Double(360 - seconds) / 240) * 1.1 : 0
+        let kick = (make - minimumMake) * 6 + closingKick
+        return kick > (draw - 0.5) * 0.75
+    }
+
+    private func chaseCost(spot: Int, margin: Int, seconds: Int, timeouts: Int, points: Int) -> Double {
+        let deficit = -margin - points
+        guard deficit > 0 else { return 0 }
+        let drives = (deficit + 7) / 8
+        let nextDrive = 60 + 3 * min(75, 100 - spot)
+        let needed = Double(nextDrive + 160 + (drives - 1) * 215)
+        let available = Double(seconds + timeouts * 24)
+        let risk = 1 / (1 + exp((available - needed) / 100))
+        return risk * (deficit <= 3 ? 1.9 : 3.35)
     }
 
     var report: String {
