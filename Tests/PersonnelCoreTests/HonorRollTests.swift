@@ -17,7 +17,7 @@ final class HonorRollTests: XCTestCase {
         let season = try XCTUnwrap(game.history.last?.year)
         let filed = try XCTUnwrap(game.honorRolls?.first { $0.year == season })
         XCTAssertEqual(game.honorRoll(year: season), filed)
-        let resumeBefore = Dictionary(uniqueKeysWithValues: filed.firstTeam.map { ($0.player, game.hallOfFameResume(for: $0.player)) })
+        let resumeBefore = Dictionary(filed.firstTeam.map { ($0.player, game.hallOfFameResume(for: $0.player)) }, uniquingKeysWith: { first, _ in first })
 
         // Hand every rostered player another player's skills and erase every filed grade. Box scores stay as they were.
         var skills = game.clubs.flatMap { $0.players.map(\.skills) }
@@ -58,7 +58,7 @@ final class HonorRollTests: XCTestCase {
                 XCTAssertEqual(roll.proBowl.filter { $0.slot == slot && $0.club / 16 == conference }.count, slot.proBowlSpots, slot.rawValue)
             }
         }
-        let ballot = Dictionary(uniqueKeysWithValues: game.honorBallot(year: season).map { ($0.player, $0) })
+        let ballot = Dictionary(game.honorBallot(year: season).map { ($0.player, $0) }, uniquingKeysWith: { first, _ in first })
         let context = HonorBallot.LeagueContext(Array(ballot.values))
         for pick in roll.firstTeam + roll.secondTeam + roll.proBowl {
             let line = try XCTUnwrap(ballot[pick.player])
