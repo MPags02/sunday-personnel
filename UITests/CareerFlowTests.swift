@@ -64,7 +64,8 @@ final class CareerFlowTests: XCTestCase {
     }
 
     private func selectTab(_ label: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        let matches = app.tabBars.buttons.matching(NSPredicate(format: "label == %@", label))
+        // The career view can appear before its tabs accept input.
+        let matches = app.tabBars.buttons.matching(NSPredicate(format: "label == %@ AND enabled == YES", label))
         // A tab transition can expose two accessibility buttons for the same destination.
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             matches.allElementsBoundByIndex.contains { $0.isHittable }
@@ -75,6 +76,16 @@ final class CareerFlowTests: XCTestCase {
             return
         }
         button.tap()
+        func selectionConfirmed() -> Bool {
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                matches.allElementsBoundByIndex.contains { $0.isSelected && $0.isHittable }
+            }, object: nil)
+            return XCTWaiter.wait(for: [selected], timeout: 5) == .completed
+        }
+        if !selectionConfirmed() {
+            matches.allElementsBoundByIndex.first(where: { $0.isHittable })?.tap()
+            XCTAssertTrue(selectionConfirmed(), "Could not select the \(label) tab", file: file, line: line)
+        }
     }
 
     /// Opens a frozen career from UITests/Fixtures through the player's import path. Tools/CareerFixtures
