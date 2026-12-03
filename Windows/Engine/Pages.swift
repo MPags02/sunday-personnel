@@ -36,7 +36,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                      columns: ["Club", "Last year", "Mandate", "Review", "Cap room"])
         p.rows = g.openings.map { id in
             let job = g.offices[id], team = g.clubs[id]
-            let room = g.market.map { money($0.cap - $0.committed(team)) } ?? "—"
+            let room = g.market.map { money($0.capRoom(for: team)) } ?? "—"
             return Entry(key: String(id), cells: [team.name, g.lastSeasonRecord(for: id), job.condition, "\(job.patience) yr", room],
                          detail: "Head coach: \(job.coach)\nOffense: \(team.plan.offense.rawValue)   ·   Defense: \(team.plan.defense.rawValue)",
                          actions: [Choice("navigate", "Inspect the job", option: "Interview/\(id)"), Choice("job", "Accept job")], clubID: id)
@@ -205,7 +205,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     if (p.screen == "Film" || p.screen.hasPrefix("Box/")), let game = g.latestGame {
         p.context = "\(t.name)   /   \(game.periodLabel)"
     } else {
-        p.context = "\(t.name)   /   \(g.personnelYear)   /   \(g.calendarPeriod)   /   \(money(m.cap - m.committed(t))) cap room"
+        p.context = "\(t.name)   /   \(g.personnelYear)   /   \(g.calendarPeriod)   /   \(money(m.capRoom(for: t))) cap room"
     }
     p.navigation = m.phase == .camp ? rooms + ["Cutdown"] : rooms
     p.careerID = g.id.uuidString
@@ -271,7 +271,7 @@ private func archivedCareerPage(_ career: Career, room: String, team: GameClub, 
 }
 
 private func interviewFinances(_ game: Career, team: GameClub, market: LeagueMarket) -> String {
-    let room = money(market.cap - market.committed(team))
+    let room = money(market.capRoom(for: team))
     let rights = game.availablePicks(team.id).filter { $0.year == game.year + 1 }
     let firsts = rights.filter { $0.round == 1 }
     let capital: String
@@ -397,9 +397,16 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     let earned = (m.developmentalPayEarned?[t.id] ?? 0)
     var paid = earned > 0 ? "\nPaid to practice players and call-ups  ·  \(money(earned))" : ""
     if let regular = m.activePayroll?.total(for: t.id), regular > 0 { paid += "\nActive salary already charged  ·  \(money(regular))" }
+    var budget = ["Fixed league cap  ·  \(money(m.cap))"]
+    if let rollover = m.capRollover {
+        budget += ["Carried from \(rollover.fromYear)  ·  \(money(rollover.amount(for: t.id)))",
+                   "Adjusted cap  ·  \(money(m.adjustedCap(for: t.id)))"]
+    }
+    budget += ["Current cap room  ·  \(money(m.capRoom(for: t)))", "Active players  ·  \(t.players.count)",
+               "Next year's commitments  ·  \(money(m.committed(t, year: 1)))"]
     var notes = [("Ownership", owner.target, owner.detail.joined(separator: "\n")),
                  ("Coaching staff", t.plan.offense.rawValue + " / " + t.plan.defense.rawValue, "Head coach  ·  \(g.staffMember(.head, club: t.id)?.name ?? office.coach)"),
-                 ("Payroll", "\(money(m.committed(t))) committed", "Fixed league cap  ·  \(money(m.cap))\nActive players  ·  \(t.players.count)\nNext year's commitments  ·  \(money(m.committed(t, year: 1)))" + paid)]
+                 ("Payroll", "\(money(m.committed(t))) committed", budget.joined(separator: "\n") + paid)]
     if m.phase == .season, let game = g.matchup(for: t.id) {
         let plan = g.weeklyPlan(for: t.id, against: game.home == t.id ? game.away : game.home)
         notes.append(("Matchup", "Coach's game plan", plan.protectionNote + "\n\n" + plan.coverageNote))

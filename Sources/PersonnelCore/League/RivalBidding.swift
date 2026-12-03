@@ -76,7 +76,7 @@ extension RivalMarketSearch {
                              read: Skills? = nil, assessment: Int? = nil) -> (terms: Deal, priority: Double, note: String?)? {
         guard let room = funding.first, initial.fits(room: funding) else { return nil }
         let target = market.acceptanceTarget(for: personal)
-        let ceiling = min(market.cap, budget, value.estimate)
+        let ceiling = min(market.adjustedCap(for: club.id), budget, value.estimate)
         func acceptable(_ terms: Deal) -> Bool {
             Evaluation.appeal(of: terms, to: player, club: club, value: personal) >= target
         }
@@ -120,7 +120,7 @@ extension RivalMarketSearch {
         if acceptable(initial) {
             deal = initial
             note = nil
-        } else if let counter = Evaluation.counter(to: initial, player: player, club: club, value: personal, target: target, cap: market.cap),
+        } else if let counter = Evaluation.counter(to: initial, player: player, club: club, value: personal, target: target, cap: market.adjustedCap(for: club.id)),
                   acceptable(counter.terms) {
             deal = counter.terms
             note = "The club met his agent's counter. " + counter.reason
@@ -199,7 +199,7 @@ extension Career {
             guard club.players.count + max(0, wanted.count - sent.count) < limit else { continue }
             let incoming = wanted.reduce(0) { $0 + (m.contracts[$1.id]?.current ?? 0) }
             let outgoing = sent.reduce(0) { $0 + (m.contracts[$1]?.current ?? 0) }
-            let room = annualOfferRoom(m.cap - m.committed(club) - max(0, incoming - outgoing))
+            let room = annualOfferRoom(m.capRoom(for: club) - max(0, incoming - outgoing))
             guard room >= 750 else { continue }
             let budget = max(750, room / (spring ? 3 : 2))
             let healthy = Dictionary(grouping: club.players.filter { $0.weeksOut == 0 }, by: \.position)
