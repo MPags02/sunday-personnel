@@ -9,13 +9,21 @@ final class CatchPointCreditTests: XCTestCase {
         var changed = Set<String>()
         // Filed first snaps from a fourth-quarter drive. They retain the original rush,
         // receivers and safety help regardless of what happened on earlier special-teams plays.
-        let drives: [(home: Int, away: Int, seed: UInt64)] = [
+        let filed: [(home: Int, away: Int, seed: UInt64)] = [
             (9, 10, 84100209), (31, 2, 84100295), (4, 16, 84100556),
             (15, 22, 84102967), (6, 17, 84108206), (29, 4, 84112709), (29, 13, 84197477),
             (7, 19, 84100295), (6, 21, 84100390), (12, 6, 84110604),
             (16, 29, 84139760), (2, 7, 84100962), (30, 12, 84101278),
         ]
-        for drive in drives {
+        var drives = filed
+        for k in 0..<600 {
+            let home: Int = k % 32, away: Int = (k * 7 + 3 + k / 32) % 32
+            drives.append((home: home, away: away, seed: UInt64(84_200_000 + k * 37)))
+        }
+        let wantedChanges: Set<String> = ["underneath", "downfield", "first read", "second read", "incomplete", "intercepted"]
+        for drive in drives where drive.home != drive.away {
+            // Further first snaps only until every case has appeared.
+            if examples.count == 4 && sawSupportChangeTheRun && changed == wantedChanges { break }
             var game = try FootballGame(home: clubs[drive.home], away: clubs[drive.away], seed: drive.seed,
                                         fourthQuarterSeconds: 78, homeDriveAt: 47, homeTimeouts: 1, homeDeficit: 6)
             var calls = [Int: (PassMatchup, UInt64)]()

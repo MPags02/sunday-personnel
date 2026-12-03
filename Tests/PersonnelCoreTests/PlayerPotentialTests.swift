@@ -220,16 +220,20 @@ final class PlayerPotentialTests: XCTestCase {
     }
 
     func testRookiesEnterBelowThePrimeTheyCanGrowInto() throws {
-        XCTAssertGreaterThan(PlayerCeiling.rookieHeadStart(age: 21, position: .qb), PlayerCeiling.rookieHeadStart(age: 25, position: .qb))
-        XCTAssertGreaterThan(PlayerCeiling.rookieHeadStart(age: 25, position: .qb), 0)
-        XCTAssertEqual(PlayerCeiling.rookieHeadStart(age: 28, position: .cb), 0)
+        XCTAssertGreaterThan(PlayerCeiling.rookieHeadStart(age: 21, position: .qb, level: 70), PlayerCeiling.rookieHeadStart(age: 25, position: .qb, level: 70))
+        XCTAssertGreaterThan(PlayerCeiling.rookieHeadStart(age: 25, position: .qb, level: 70), 0)
+        XCTAssertEqual(PlayerCeiling.rookieHeadStart(age: 28, position: .cb, level: 70), 0)
+        // A prospect already near the top of the scale has less growth left to realize.
+        XCTAssertLessThan(PlayerCeiling.rookieHeadStart(age: 21, position: .wr, level: 90), PlayerCeiling.rookieHeadStart(age: 21, position: .wr, level: 70))
         let game = Career(seed: 11810)
         let board = try XCTUnwrap(game.draft?.board)
         XCTAssertTrue(board.allSatisfy { $0.athlete.ceiling != nil })
         // The typical prospect's ceiling sits above where he enters by more than his head start.
         let young = board.filter { $0.athlete.age <= 22 }
         let room = young.reduce(0.0) { $0 + $1.athlete.ceiling!.grade(at: $1.athlete.position) - $1.athlete.skills.grade(at: $1.athlete.position) }
-        let headStart = young.reduce(0.0) { $0 + PlayerCeiling.rookieHeadStart(age: $1.athlete.age, position: $1.athlete.position) }
+        let headStart = young.reduce(0.0) {
+            $0 + PlayerCeiling.rookieHeadStart(age: $1.athlete.age, position: $1.athlete.position, level: $1.athlete.skills.grade(at: $1.athlete.position))
+        }
         XCTAssertGreaterThan(room, headStart)
         // Each prospect's scouted potential sits at or above the club's read of him today.
         for prospect in board.prefix(40) {
