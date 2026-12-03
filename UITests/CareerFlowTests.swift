@@ -236,12 +236,13 @@ final class CareerFlowTests: XCTestCase {
         selectTab("Personnel", in: app)
         tap(app.buttons["Free agents"], app: app)
         // The top receiver can cost more than the club's cap room.
-        let player = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'free-agent-'")).element(boundBy: 1)
+        let agents = app.buttons.matching(NSPredicate(format: "identifier MATCHES %@", "free-agent-[0-9]+"))
+        let player = agents.element(boundBy: 1)
         XCTAssertTrue(player.waitForExistence(timeout: 10))
         XCTAssertTrue(player.label.contains("WR · ") && player.label.contains(" OVR"), player.label)
         capture("Free agent list", in: app)
         // A contested job shows its own role line. Capture one when this market has it.
-        let contested = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'free-agent-' AND label CONTAINS 'Competing to start'")).firstMatch
+        let contested = agents.matching(NSPredicate(format: "label CONTAINS 'Competing to start'")).firstMatch
         if contested.waitForExistence(timeout: 3) {
             tap(contested, app: app)
             XCTAssertTrue(app.textFields["annual-offer"].waitForExistence(timeout: 10))
@@ -1040,7 +1041,7 @@ final class CareerFlowTests: XCTestCase {
         darkScreenshot("Personnel")
         tap(app.buttons["Free agents"], app: app)
         darkScreenshot("Free agents")
-        let agent = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'free-agent-'")).firstMatch
+        let agent = app.buttons.matching(NSPredicate(format: "identifier MATCHES %@", "free-agent-[0-9]+")).firstMatch
         tap(agent, app: app)
         darkScreenshot("Contract offer")
         goBack()
