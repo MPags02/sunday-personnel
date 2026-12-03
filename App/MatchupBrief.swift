@@ -12,8 +12,8 @@ struct MatchupBrief: View {
             if let duel = plan.protectionMatchup {
                 Section("Protection") {
                     LabeledContent("Rush lane", value: duel.lane.rawValue)
-                    LabeledContent("Blocker", value: game.nameWithOverall(duel.blocker, observer: club))
-                    LabeledContent("Rusher", value: game.nameWithOverall(duel.rusher, observer: club))
+                    LabeledContent("Blocker", value: game.nameWithUnbrokenOverall(duel.blocker, observer: club))
+                    LabeledContent("Rusher", value: game.nameWithUnbrokenOverall(duel.rusher, observer: club))
                     if let line = game.statistics[duel.blocker.id], let headline = line.protectionHeadline {
                         Text(headline).font(.headline)
                         if let film = line.film {
@@ -28,7 +28,7 @@ struct MatchupBrief: View {
             }
             if let wideout = available(offense, .wr), let corner = available(defense, .cb) {
                 Section("Outside matchup") {
-                    Text("\(game.nameWithOverall(wideout, observer: club)) against \(game.nameWithOverall(corner, observer: club))").font(.headline)
+                    Text("\(game.nameWithUnbrokenOverall(wideout, observer: club)) against \(game.nameWithUnbrokenOverall(corner, observer: club))").font(.headline)
                     Text(defense.plan.defense == .quarters ? "The defense often keeps two safeties high. Watch for the receiver to win underneath." :
                             defense.plan.defense == .press ? "Expect isolated releases when the fifth rusher comes." :
                             "The defense changes the picture after the snap. Watch whether the quarterback moves to his outlet.")

@@ -255,6 +255,22 @@ public extension Career {
         "\(player.name) · \(marketLine(for: player, observer: observer).overall)"
     }
 
+    /// The observer's overall as one token that a wrapped line never splits: word joiners around the range's
+    /// dash and a non-breaking space before "OVR".
+    func unbrokenOverall(_ player: Athlete, observer: Int) -> String {
+        marketLine(for: player, observer: observer).range.replacingOccurrences(of: "–", with: "\u{2060}–\u{2060}") + "\u{00A0}OVR"
+    }
+
+    /// `nameWithOverall` for a row that may wrap, such as a matchup line at a large text size.
+    func nameWithUnbrokenOverall(_ player: Athlete, observer: Int) -> String {
+        "\(player.name) · \(unbrokenOverall(player, observer: observer))"
+    }
+
+    /// A player named inside a sentence, with the observer's overall in parentheses: "Omar Kim (81 OVR)".
+    func inlineNameWithOverall(_ player: Athlete, observer: Int) -> String {
+        "\(player.name) (\(unbrokenOverall(player, observer: observer)))"
+    }
+
     func displayedProGrade(_ player: Athlete, observer: Int, onMarket _: Bool = false) -> (grade: String, label: String) {
         let report = proScoutingReport(for: player, observer: observer)
         return (report.range, report.gradeLabel)

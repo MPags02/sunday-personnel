@@ -7,6 +7,28 @@ final class QuarterbackReadSampleTests: XCTestCase {
         return try JSONDecoder().decode(QuarterbackReadSample.self, from: JSONEncoder().encode(fields))
     }
 
+    func testWeeklyNotesNameEachPlayerWithTheGMsReadOfHim() throws {
+        var game = Career(seed: 18059)
+        try game.acceptJob(game.openings[0])
+        let user = try XCTUnwrap(game.userClub)
+        let rival = game.clubs.indices.first { $0 != user }!
+        let passer = try XCTUnwrap(game.clubs[user].depth(at: .qb).first { $0.weeksOut == 0 })
+        // The rival's coverage plan names the GM's quarterback with the GM's own read, kept on one line.
+        let named = game.inlineNameWithOverall(passer, observer: user)
+        XCTAssertEqual(named, "\(passer.name) (\(game.marketLine(for: passer, observer: user).range.replacingOccurrences(of: "–", with: "\u{2060}–\u{2060}"))\u{00A0}OVR)")
+        XCTAssertTrue(game.weeklyPlan(for: rival, against: user).coverageNote.contains(named))
+        // The GM's own protection note either names both sides of the matchup it worries about or states the base plan
+        // that the planned extra protection row shows.
+        let plan = game.weeklyPlan(for: user, against: rival)
+        let share = Int((plan.team.plan.baseProtectionShare * 100).rounded())
+        if plan.protectionNote.hasPrefix("No rusher") {
+            XCTAssertTrue(plan.protectionNote.contains("extra blockers on \(share)% of dropbacks"))
+        } else {
+            XCTAssertTrue(plan.protectionNote.contains("OVR)"))
+        }
+        XCTAssertFalse(plan.protectionNote.contains(" OVR"))
+    }
+
     func testStyleDescribesPreferenceAndTheCoordinatorSwitchesToObservedThrows() throws {
         var game = Career(seed: 18059)
         let offense = 2, defense = 5
