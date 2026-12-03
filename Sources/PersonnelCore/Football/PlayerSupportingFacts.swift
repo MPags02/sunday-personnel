@@ -40,6 +40,7 @@ extension PlayerLine {
         if let count = defensiveTryReturns, count > 0 {
             facts.append("\(count) defensive two-point \(count == 1 ? "return" : "returns")")
         }
+        if let blocks = kickBlocks { facts += blocks.facts }
         facts += rushUsageFacts
         if skill && rushes > 0 && targets > 0 && rushTD + receivingTD > 0 {
             facts.append("\(rushTD) rush TD · \(receivingTD) rec TD")

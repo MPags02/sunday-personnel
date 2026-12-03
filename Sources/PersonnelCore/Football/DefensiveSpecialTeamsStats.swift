@@ -8,6 +8,8 @@ public struct KickScoringLine: Codable, Equatable {
     public var longestFieldGoal: Int?
     public var chartedFieldGoals = 0
     public var extraPointAttempts = 0, extraPoints = 0
+    /// Attempts a defender got a hand on. Older lines have none.
+    public var blockedFieldGoals: Int?
 }
 
 public struct ReturnLine: Codable, Equatable {
@@ -98,6 +100,7 @@ extension PlayerLine {
             if facts.isEmpty, let runs = film?.assignments?.runsFaced, runs > 0 { facts.append("On field for \(runs) runs") }
         case .k:
             if fieldGoalAttempts > 0 { facts.append("\(fieldGoals)/\(fieldGoalAttempts) FG") }
+            if let blocked = kickScoring?.blockedFieldGoals, blocked > 0 { facts.append("\(blocked) blocked") }
             if let kicks = kickScoring, let longest = kicks.longestFieldGoal {
                 facts.append("\(longest) yd " + (kicks.chartedFieldGoals == fieldGoals ? "long" : "charted long"))
             }
@@ -146,7 +149,13 @@ extension PlayerLine {
             total.extraPoints += kicks.extraPoints
             total.chartedFieldGoals += kicks.chartedFieldGoals
             if let longest = kicks.longestFieldGoal { total.longestFieldGoal = max(total.longestFieldGoal ?? 0, longest) }
+            if let blocked = kicks.blockedFieldGoals { total.blockedFieldGoals = (total.blockedFieldGoals ?? 0) + blocked }
             kickScoring = total
+        }
+        if let blocks = game.kickBlocks {
+            var total = kickBlocks ?? KickBlockLine()
+            total.add(blocks)
+            kickBlocks = total
         }
         if let returns = game.returnBreakdown {
             var total = returnBreakdown ?? ReturnBreakdown()

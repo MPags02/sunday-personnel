@@ -147,8 +147,10 @@ public struct FootballGame {
             event.detail = "\(qb.name) spiked the ball to stop the clock."
             down += 1
         } else if !kneel && (endOfHalfKick || kick || readyToKick) {
-            event.offensiveUnit = attackers.specialTeams(.kickProtection, specialist: kicker).map(\.id)
-            event.defensiveUnit = defenders.specialTeams(.kickRush, wear: wear).map(\.id)
+            let protection = attackers.specialTeams(.kickProtection, specialist: kicker)
+            let rush = defenders.specialTeams(.kickRush, wear: wear)
+            event.offensiveUnit = protection.map(\.id)
+            event.defensiveUnit = rush.map(\.id)
             let accuracy = placekicking.accuracy(from: kickDistance)
             event.carrierID = kicker.id
             if random.unit() < accuracy {
@@ -159,8 +161,16 @@ public struct FootballGame {
                 pendingKickoff = .kickoff
             } else {
                 event.kind = .missedKick
-                event.detail = "\(kicker.name) missed from \(kickDistance) yards."
-                changePossession(at: max(20, 107 - spot))
+                // The block is drawn from its own stream, so every other failed kick keeps the play sequence.
+                var blockDraw = RandomSource(seed: random.state ^ 0x6a09e667bb67ae85)
+                if let block = BlockedFieldGoal.resolve(kicker: placekicking, distance: kickDistance, accuracy: accuracy,
+                        spot: spot, protection: protection, rush: rush, kickingClub: attackers.club.id,
+                        defendingClub: defenders.club.id, draw: &blockDraw) {
+                    settleBlockedFieldGoal(block, kicker: kicker, distance: kickDistance, event: &event, draw: &blockDraw)
+                } else {
+                    event.detail = "\(kicker.name) missed from \(kickDistance) yards."
+                    changePossession(at: max(20, 107 - spot))
+                }
             }
         } else if down == 4 && !chaseFourth {
             resolvePunt(&event)
@@ -318,6 +328,10 @@ public struct FootballGame {
             let flight = 0.25 + Double(abs(pass.targetAirYards ?? 0)) / 18.5
             let untilDown = pass.actionTime + flight + Double(run.returnTenths) / 10
             liveSeconds = max(liveSeconds, Int(untilDown.rounded(.up)))
+        }
+        if let block = event.fieldGoalBlock, block.returnYards > 0 {
+            // The scoop is live until the runner is down or scores.
+            liveSeconds = max(liveSeconds, 3 + block.returnYards / 7)
         }
         var elapsed = liveSeconds
         let deadBall = change || event.points > 0 || [.punt, .incompletion, .interception, .offensivePenalty, .defensivePenalty].contains(event.kind)
@@ -1336,8 +1350,46 @@ public struct FootballGame {
         }
     }
 
-    private mutating func touchdown(for scoringSide: Int, event: inout PlayEvent) {
-        pendingTry = random.unit()
+    private mutating func settleBlockedFieldGoal(_ block: FieldGoalBlock, kicker: Athlete, distance: Int,
+                                                 event: inout PlayEvent, draw: inout RandomSource) {
+        event.fieldGoalBlock = block
+        let names = (rosters[0].healthy + rosters[1].healthy).reduce(into: [Int: String]()) { $0[$1.id] = $1.name }
+        let name = { (id: Int?) in id.flatMap { names[$0] } ?? "A teammate" }
+        event.detail = "\(name(block.blockerID)) blocked \(kicker.name)'s \(distance)-yard attempt."
+        let kickingSide = side
+        if block.crossedLine {
+            event.detail += " The ball fell past the line, and the defense took over."
+            changePossession(at: block.defensiveStart)
+        } else if block.recoveringClubID == rosters[kickingSide].club.id {
+            event.detail += " \(name(block.recovererID)) fell on it at the \(yardLine(block.looseSpot))."
+            if down == 4 {
+                event.detail += " Turnover on downs."
+                changePossession(at: 100 - block.looseSpot)
+            } else {
+                event.detail += " The kicking team kept it."
+                down += 1
+                spot = block.looseSpot
+            }
+        } else if block.returnYards == 0 {
+            event.detail += " \(name(block.recovererID)) fell on it at the \(yardLine(block.looseSpot))."
+            changePossession(at: block.defensiveStart)
+        } else {
+            event.detail += " \(name(block.recovererID)) recovered for the defense and returned it \(block.returnYards) yards."
+            if block.touchdown {
+                touchdown(for: 1 - kickingSide, event: &event, tryDraw: draw.unit())
+            } else {
+                changePossession(at: block.defensiveStart)
+            }
+        }
+    }
+
+    /// A spot on the offense's scale, named by the club whose half it is in.
+    private func yardLine(_ spot: Int) -> String {
+        spot == 50 ? "50" : spot < 50 ? "\(rosters[side].club.name) \(spot)" : "\(rosters[1 - side].club.name) \(100 - spot)"
+    }
+
+    private mutating func touchdown(for scoringSide: Int, event: inout PlayEvent, tryDraw: Double? = nil) {
+        pendingTry = tryDraw ?? random.unit()
         score(6, for: scoringSide, event: &event)
         if quarter >= 5 {
             overtimePossessions.insert(side)

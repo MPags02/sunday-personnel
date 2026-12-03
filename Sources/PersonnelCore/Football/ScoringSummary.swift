@@ -12,6 +12,7 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
         case fieldGoal = "Field goal", rushing = "Rushing TD", receiving = "Receiving TD"
         case kickoff = "Kick return TD", punt = "Punt return TD", pick = "Interception return TD"
         case recovery = "Fumble recovery TD", safety = "Safety", touchdown = "Touchdown"
+        case blockedKick = "Blocked field goal return TD"
     }
 
     public let id, clubID, quarter, seconds, points, awayScore, homeScore: Int
@@ -50,6 +51,8 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
                     action = .recovery; scorer = muff.recovererID; yards = nil; muffedPuntRecovery = true
                 } else { action = .punt; scorer = play.returnerID; yards = play.returnYards }
             case .interception: action = .pick; scorer = play.returnerID ?? play.defenderID; yards = play.returnYards
+            case .missedKick where play.fieldGoalBlock?.touchdown == true:
+                action = .blockedKick; scorer = play.fieldGoalBlock?.recovererID; yards = play.fieldGoalBlock?.returnYards
             case .fumble: action = .recovery; scorer = play.returnerID ?? (club == play.offenseID ? nil : play.defenderID); yards = play.returnYards
             default: action = .touchdown; scorer = nil; yards = nil
             }
@@ -261,7 +264,7 @@ public struct GameScoringSummary: Codable, Equatable {
         if row.muffedPuntRecovery == true { return .touchdown }
         switch row.action {
         case .fieldGoal: return .fieldGoal
-        case .kickoff, .punt, .pick, .recovery: return .scoringReturn
+        case .kickoff, .punt, .pick, .recovery, .blockedKick: return .scoringReturn
         case .safety: return .safety
         default: return .touchdown
         }

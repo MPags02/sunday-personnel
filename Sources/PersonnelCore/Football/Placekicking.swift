@@ -42,6 +42,9 @@ struct Placekicking {
         }
     }
 
+    /// How far this leg carries a straight ball over the bar. A specialist's sets the length of his longest makes.
+    var carry: Double { experience == .specialist ? 55 + power / 6.5 : Double(range + 6) }
+
     func accuracy(from distance: Int) -> Double {
         if experience == .specialist {
             // Aim and carry are separate. Near this kicker's practiced range, a straight ball can still fall short.
