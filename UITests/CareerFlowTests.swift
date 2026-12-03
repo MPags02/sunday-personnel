@@ -1009,6 +1009,54 @@ final class CareerFlowTests: XCTestCase {
         app.terminate()
     }
 
+    func testDarkScreensAndEmptyStates() throws {
+        // Week 1 has film to review. This club has no active injuries or outstanding offers.
+        let app = try launch(fixture: "week2-918-first", arguments: ["-appearance", "dark"])
+        func darkScreenshot(_ screen: String, named name: String? = nil) {
+            XCTAssertTrue(app.navigationBars[screen].waitForExistence(timeout: 10))
+            waitForBrightness(app, dark: true, "\(screen) should use Dark appearance.")
+            capture("Dark \(name ?? screen)", in: app)
+        }
+        func revealEmptyState(_ label: String) {
+            let message = app.staticTexts[label]
+            for _ in 0..<6 where !message.exists || !message.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(message.exists && message.isHittable)
+        }
+        func goBack() {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
+
+        darkScreenshot("Front office")
+        revealEmptyState("No injuries on your active roster.")
+        darkScreenshot("Front office", named: "medical report")
+        selectTab("Team", in: app)
+        darkScreenshot("Depth chart")
+        selectTab("Personnel", in: app)
+        revealEmptyState("No pending contract offers. Offers you submit will appear here.")
+        darkScreenshot("Personnel")
+        tap(app.buttons["Free agents"], app: app)
+        darkScreenshot("Free agents")
+        let agent = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'free-agent-'")).firstMatch
+        tap(agent, app: app)
+        darkScreenshot("Contract offer")
+        goBack()
+        goBack()
+        tap(app.buttons["Trade desk"], app: app)
+        revealEmptyState("No clubs have sent a trade offer.")
+        darkScreenshot("Trade desk")
+        goBack()
+        tap(app.buttons["College scouting and draft"], app: app)
+        darkScreenshot("Draft board")
+        goBack()
+        selectTab("Game day", in: app)
+        darkScreenshot("Game film")
+        tap(app.buttons["Box score"], app: app)
+        darkScreenshot("Box score")
+        goBack()
+        selectTab("League", in: app)
+        darkScreenshot("League")
+    }
+
     func testCompareQuarterbacksAtAccessibilityTextSize() throws {
         let largeTextArguments = ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue]
         // The career shelf opens before any career, so check it without a fixture.
