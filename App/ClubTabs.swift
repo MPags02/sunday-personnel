@@ -323,11 +323,12 @@ struct ClubTabs: View {
                 }
             }
             let injured = team.players.filter { $0.weeksOut > 0 }
-            if !injured.isEmpty {
-                Section("Medical report") {
-                    ForEach(injured) { athlete in
-                        LabeledContent(career.marketLine(for: athlete, observer: club).text, value: "\(athlete.weeksOut) wk")
-                    }
+            Section("Medical report") {
+                if injured.isEmpty {
+                    Text("No injuries on your active roster.").foregroundStyle(.secondary)
+                }
+                ForEach(injured) { athlete in
+                    LabeledContent(career.marketLine(for: athlete, observer: club).text, value: "\(athlete.weeksOut) wk")
                 }
             }
             NavigationLink("League feed") { LeagueFeedRoom(career: career) }
