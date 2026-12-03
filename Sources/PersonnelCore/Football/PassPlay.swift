@@ -524,17 +524,20 @@ public enum Passing {
                 finish = SackFinish.resolve(quarterback: qb, rushers: [.init(player: chase.pursuer, contact: chase.contact)], seed: seed)
                 onContact(PassContactFacts(rushes: [PocketRush(rusher: chase.pursuer, lastStep: chase.contact - chase.freeAt, contact: chase.contact)]))
             } else if result == .sacked, let front = matchup.rushPersonnel {
-                func approach(_ rusher: Athlete, _ lane: RushLane, _ threat: Double, free: Bool = false) -> SackFinish.Approach {
-                    .init(player: rusher, contact: max(0.65, threat) + travelToQB(lane: lane, unblocked: free))
+                // Each rusher's last step from his threat to the passer.
+                func approach(_ rusher: Athlete, _ lane: RushLane, _ threat: Double, free: Bool = false) -> (SackFinish.Approach, Double) {
+                    let start = max(0.65, threat), step = travelToQB(lane: lane, unblocked: free)
+                    // He threatened the set point, so the passer's movement since changes his last step.
+                    guard let pocket else { return (.init(player: rusher, contact: start + step), step) }
+                    let contact = pocket.contact(lane: lane, threat: start, lastStep: step)
+                    return (.init(player: rusher, contact: contact), contact - start)
                 }
-                var arrivals = [approach(front.edge, .edge, protectedEdge)]
-                if matchup.interiorRush != nil { arrivals.append(approach(front.inside, .interior, protectedInside)) }
-                if let blitz = matchup.blitz { arrivals.append(approach(blitz.rusher, blitz.lane, extra, free: blitz.blocker == nil)) }
-                finish = SackFinish.resolve(quarterback: qb, rushers: arrivals, seed: seed)
-                let steps = [travelToQB(lane: .edge)] + (matchup.interiorRush == nil ? [] : [travelToQB(lane: .interior)])
-                    + (matchup.blitz.map { [travelToQB(lane: $0.lane, unblocked: $0.blocker == nil)] } ?? [])
-                onContact(PassContactFacts(rushes: zip(arrivals, steps).map {
-                    PocketRush(rusher: $0.player, lastStep: $1, contact: $0.contact)
+                var rushes = [approach(front.edge, .edge, protectedEdge)]
+                if matchup.interiorRush != nil { rushes.append(approach(front.inside, .interior, protectedInside)) }
+                if let blitz = matchup.blitz { rushes.append(approach(blitz.rusher, blitz.lane, extra, free: blitz.blocker == nil)) }
+                finish = SackFinish.resolve(quarterback: qb, rushers: rushes.map(\.0), seed: seed)
+                onContact(PassContactFacts(rushes: rushes.map {
+                    PocketRush(rusher: $0.0.player, lastStep: $0.1, contact: $0.0.contact)
                 }))
             }
             let contact = finish?.firstContact ?? actionTime

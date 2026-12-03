@@ -41,6 +41,27 @@ struct PocketMovement {
         return depth(at: forwardAtContact ? contact + max(0, secured - contact) * 0.5 : contact)
     }
 
+    /// A rusher threatens from 2.5 yards off the passer's set point: an edge rusher from outside it, an
+    /// inside rusher from in front of it. His last step would reach the set point. A passer who has stepped
+    /// up or given ground since is somewhere else, so the rusher closes on where the passer is while the
+    /// passer keeps moving. A passer climbing into an inside rusher meets him sooner.
+    func contact(lane: RushLane, threat: Double, lastStep: Double) -> Double {
+        let radius = 2.5
+        func gap(_ time: Double) -> Double {
+            let forward = setDepth - depth(at: time)
+            let distance = lane == .edge ? hypot(radius, forward) : abs(radius - forward)
+            return lastStep * distance / radius - (time - threat)
+        }
+        // The rusher covers ground faster than the passer, so the gap closes within a few seconds.
+        var low = threat, high = threat
+        while gap(high) > 0 && high < threat + 4 { low = high; high += 0.05 }
+        for _ in 0..<30 {
+            let middle = (low + high) / 2
+            if gap(middle) > 0 { low = middle } else { high = middle }
+        }
+        return high
+    }
+
     func depth(at time: Double) -> Double {
         let runFrom = min(reactAt ?? .infinity, time)
         var depth = setDepth * min(1, runFrom / dropTime)

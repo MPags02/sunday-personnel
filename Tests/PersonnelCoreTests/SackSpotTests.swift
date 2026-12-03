@@ -97,6 +97,57 @@ final class SackSpotTests: XCTestCase {
         }
     }
 
+    func testTheRusherReachesThePasserWhereHeIsNotWhereHeSet() {
+        let qb = passer(awareness: 85)
+        var climbs = 0
+        for seed in UInt64(0)..<512 {
+            let threat = 2.5, step = 0.33
+            let edge = PocketMovement(setDepth: 7.5, release: 2.0, pressure: threat, interiorFirst: false, sawPressure: false,
+                                      quarterback: qb, seed: seed)
+            let reached = edge.contact(lane: .edge, threat: threat, lastStep: step)
+            // From outside, the rusher covers the angle to wherever the passer has moved.
+            let moved = edge.setDepth - edge.depth(at: reached)
+            XCTAssertEqual((reached - threat) * 2.5 / step, hypot(2.5, moved), accuracy: 1e-6, "seed \(seed)")
+            XCTAssertGreaterThan(reached, threat + step, "seed \(seed)")
+            guard edge.holdRate < 0 else { continue }
+            climbs += 1
+            // A passer stepping up meets an inside rusher sooner than the rusher's full step to the set point.
+            let inside = edge.contact(lane: .interior, threat: threat, lastStep: 0.20)
+            XCTAssertLessThan(inside, threat + 0.20, "seed \(seed)")
+            XCTAssertGreaterThan(inside, threat, "seed \(seed)")
+            // The longer chase leaves him farther up the pocket when the edge rusher gets there.
+            XCTAssertLessThan(edge.depth(at: reached), edge.depth(at: threat + step), "seed \(seed)")
+        }
+        XCTAssertGreaterThan(climbs, 128)
+        for seed in UInt64(0)..<256 {
+            // Driven back by an inside push, he is farther from the inside rusher than the set point.
+            let pushed = PocketMovement(setDepth: 7, release: 2.0, pressure: 2.4, interiorFirst: true, sawPressure: false,
+                                        quarterback: qb, seed: seed)
+            let reached = pushed.contact(lane: .interior, threat: 2.4, lastStep: 0.20)
+            XCTAssertGreaterThan(reached, 2.6, "seed \(seed)")
+            XCTAssertEqual((reached - 2.4) * 2.5 / 0.20, 2.5 + pushed.depth(at: reached) - 7, accuracy: 1e-6, "seed \(seed)")
+        }
+    }
+
+    func testInGamesTheFirstRusherChasesAPasserWhoMovedOffHisSpot() throws {
+        let league = Career(seed: 81802)
+        var sacks = 0, chased = 0
+        for seed in UInt64(1)...60 {
+            var game = try FootballGame(home: league.clubs[Int(seed % 8)], away: league.clubs[8 + Int(seed % 8)], seed: seed)
+            for play in game.finish().events where play.kind == .sack {
+                // The rusher who threatened first also made first contact, so the sack ended in the pocket.
+                guard let pass = play.pass, let finish = pass.sackFinish, finish.firstID == play.rusherID else { continue }
+                sacks += 1
+                let step = finish.firstContact - max(0.65, pass.pressureTime)
+                XCTAssertGreaterThan(step, 0, "game \(seed)")
+                // No rusher's last step to a passer standing on his set point takes this long.
+                if step > 0.45 { chased += 1 }
+            }
+        }
+        XCTAssertGreaterThan(sacks, 100)
+        XCTAssertGreaterThan(chased, sacks / 20)
+    }
+
     func testAnEarlyRushCatchesHimBeforeHeFinishesHisDrop() {
         let qb = passer()
         for seed in UInt64(0)..<64 {
