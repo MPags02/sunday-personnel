@@ -50,6 +50,8 @@ final class ReceiverDevelopmentWorkTests: XCTestCase {
         var original = try XCTUnwrap(club.depth(at: .wr).first)
         original.age = 35
         original.skills = Skills(power: 72, speed: 72, technique: 72, awareness: 72, hands: 72, stamina: 72)
+        // Age lowers the ceiling and practice cannot hold a veteran above it (#250), so leave him room for work to matter.
+        original.ceiling = Skills(power: 80, speed: 80, technique: 80, awareness: 80, hands: 80, stamina: 80)
         func spring(_ work: PlayerLine, plan: StaffPlan) -> Skills {
             var player = original, random = RandomSource(seed: 74)
             DevelopmentWork.train(&player, season: work, local: work, plan: plan, coach: nil,
