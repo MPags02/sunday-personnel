@@ -338,7 +338,7 @@ public enum Passing {
         return (outlet ? 0.842 : (deep ? 0.470 : 0.662)) + accuracy + arm + distance
     }
 
-    private static func progression(_ matchup: PassMatchup, firstDeep: Bool, firstRelease: Double,
+    private static func progression(_ matchup: PassMatchup, firstDeep: Bool, threeStep: Bool, firstRelease: Double,
                                     pressure: Double, planned: VerticalLandmark?, depthDraw: Double, seed: UInt64) -> (read: SecondRead, release: Double, lead: Double)? {
         guard let route = matchup.secondRoute, pressure > firstRelease else { return nil }
         let qb = matchup.quarterback
@@ -350,7 +350,9 @@ public enum Passing {
                               - longWait * 0.26 - (qb.style.risk - 0.5) * 0.24)
         guard draw.unit() < patience else { return nil }
         let reset = firstRelease + max(0.15, 0.42 - (qb.skills.awareness - 65) * 0.006)
-        let ordinary = routeWindow(route.receiver, deep: deep, timing: draw.unit())
+        var ordinary = routeWindow(route.receiver, deep: deep, timing: draw.unit())
+        // After a three-step drop, an underneath second route is timed to it too.
+        if threeStep && !deep { ordinary = ThrowGeometry.threeStepWindow(ordinary, quarterback: qb) }
         let window = (planned?.window ?? ordinary) + 0.14
         let ready = max(reset, window)
         let release = max(reset, releaseTime(qb, window: window))
@@ -368,6 +370,11 @@ public enum Passing {
         let open = pressure >= ready ? lead > 0 && !helperInLane : nil
         return (SecondRead(receiverID: route.receiver.id, defenderID: route.defender.id, deep: deep,
                            readyTime: ready, open: open, expectedOpenHundredths: Int((chance(neutral) * 100).rounded())), release, lead)
+    }
+
+    /// Quick game throws underneath off a three-step drop. Shots, screens and routes to the marker take the full drop.
+    static func threeStepDrop(_ matchup: PassMatchup, deep: Bool, toMarker: Bool) -> Bool {
+        matchup.attack == .quick && !deep && matchup.screen == nil && !toMarker
     }
 
     /// Each opportunity reserves its draws up front so paired matchups face the same luck.
@@ -412,6 +419,7 @@ public enum Passing {
             ReceivingPlay.breakAtMarker(receiver: receiver, distance: distance, goal: matchup.yardsToGoal,
                                         attack: matchup.attack, seed: seed)
         } : nil
+        let threeStep = threeStepDrop(matchup, deep: deep, toMarker: marker != nil)
         let screenDepth = matchup.screen?.kind.targetDepth(draw: gain)
         let window: Double
         if let screen = matchup.screen, let screenDepth {
@@ -424,7 +432,8 @@ public enum Passing {
                 let anticipation = min(0.88, max(0.08, 0.50 + (qb.skills.awareness - 70) * 0.009
                     + (receiver.skills.technique - 70) * 0.005))
                 window = max(ordinary, marker.ready - flight * anticipation)
-            } else { window = primary?.window ?? ordinary }
+            } else if let primary { window = primary.window }
+            else { window = threeStep ? ThrowGeometry.threeStepWindow(ordinary, quarterback: qb) : ordinary }
         }
         let firstRelease = releaseTime(qb, window: window)
         let blitz = matchup.shell == .press
@@ -462,7 +471,7 @@ public enum Passing {
             }
         }
         let depth = ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: firstRelease, seed: seed,
-                                         ownGoal: matchup.ownGoal).depthBehindLine
+                                         ownGoal: matchup.ownGoal, threeStep: threeStep).depthBehindLine
         if let front = matchup.rushPersonnel {
             // A clean win against the blocker still leaves the trip from the line to the QB.
             let width = 3.65 + 3.25 * matchup.edgeWidth
@@ -496,7 +505,7 @@ public enum Passing {
         let bracketClosedFirst = matchup.screen == nil && matchup.bracket?.inThrowingLane(for: receiver,
             airYards: targetDepth, readTime: window, seed: seed) == true
         let open = separationDraw < separation && !bracketClosedFirst
-        let next = open || matchup.screen != nil ? nil : progression(matchup, firstDeep: deep, firstRelease: firstRelease,
+        let next = open || matchup.screen != nil ? nil : progression(matchup, firstDeep: deep, threeStep: threeStep, firstRelease: firstRelease,
             pressure: pressure, planned: secondary, depthDraw: gain, seed: seed)
         let plannedRelease = next?.release ?? firstRelease
         var secondTarget: SecondRoute?
@@ -751,7 +760,7 @@ public enum Passing {
         let flexedBack = catcher.id == matchup.receiver.id && matchup.backReadAlignment == .slot
         let split: ReceiverAlignment = flexedBack ? .slot : (routeAlignment ?? (catcher.position == .wr ? .outside : .attached))
         let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: actionTime, seed: seed,
-                                            ownGoal: matchup.ownGoal)
+                                            ownGoal: matchup.ownGoal, threeStep: threeStep)
         let travel = geometry.length / max(17, 24.3 + (qb.skills.power - 65) * 0.035)
         let roles = matchup.routeSupport
         let routeHelp = secondTarget != nil ? (deep ? roles?.secondAfterDeep : roles?.secondAfterShort) : (longThrow ? roles?.deep : roles?.short)

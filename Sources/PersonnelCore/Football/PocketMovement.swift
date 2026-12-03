@@ -17,8 +17,7 @@ struct PocketMovement {
          quarterback qb: Athlete, seed: UInt64) {
         var feel = RandomSource(seed: seed ^ 0x6d1f0c3b9a52e847)
         self.setDepth = setDepth
-        // A five-step drop to seven yards takes about a second and a half.
-        dropTime = min(release, 0.45 + setDepth * 0.14)
+        dropTime = min(release, Self.dropTime(depth: setDepth))
         if interiorFirst {
             // A push up the middle collapses the front of the pocket into him.
             holdRate = 0.8 + feel.unit() * 0.8
@@ -33,6 +32,9 @@ struct PocketMovement {
         let running = max(3.5, 5.3 + (qb.skills.speed - 70) * 0.060)
         runRate = interiorFirst ? max(holdRate, running * 0.30) : -running * 0.48
     }
+
+    /// A five-step drop to seven yards takes about a second and a half.
+    static func dropTime(depth: Double) -> Double { 0.45 + depth * 0.14 }
 
     /// Forward progress: a passer still moving forward falls through part of the wrap,
     /// while one moving backward is marked where the first rusher reached him.
