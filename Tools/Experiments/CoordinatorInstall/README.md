@@ -1,6 +1,6 @@
 # Defensive coordinator installation and hiring (#299)
 
-The released #160 outlook uses the same weekly installation step for every coordinator. This replay measures the effect of the individual defensive installation step introduced by #74. Start with the #160 archive's season-opening rosters and actual 17-game fixtures. For each rival club, change one defensive coordinator input at a time and replay with the same game seed, opponents, club rosters, call tendencies, coordinator identity, and base nickel rate in all arms.
+The released #160 outlook uses the same weekly installation step for every coordinator. This replay measures the effect of the individual defensive installation step introduced by #74. Start with the #160 archive's season-opening rosters and actual 17-game fixtures. For each rival club, change one defensive coordinator input at a time and replay with the same game seeds, opponents, club rosters, coordinator identity, and base nickel rate. The teaching arms also hold adaptation and its play-calling effects fixed.
 
 - New system starts at the engine's opening familiarity. Teachings 50, 70 and 90 get all three preseason practices and all regular-season weeks, including the bye.
 - A fully installed system at teachings 50 and 90 is the control. The summarizer requires the two score lines to match exactly on every draw.

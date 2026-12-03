@@ -31,6 +31,7 @@ COMPARISONS = {
 def read_pairs(paths):
     trials = {trial for pair in COMPARISONS.values() for trial in pair}
     games = defaultdict(dict)
+    calendars = defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
     for path in paths:
         with path.open(newline="", encoding="utf-8") as report:
             for row in csv.DictReader(report):
@@ -42,10 +43,20 @@ def read_pairs(paths):
     if not games:
         raise ValueError("no replay data")
     for key, results in games.items():
+        calendar, club, week, draw = key
         if results.keys() != trials:
             raise ValueError(f"incomplete or unrecognized trials for {key}")
         if results["installed-50"] != results["installed-90"]:
             raise ValueError(f"teaching changed a fully familiar defense for {key}")
+        calendars[calendar][club][week].add(draw)
+    for calendar, clubs in calendars.items():
+        if len(clubs) != 31:
+            raise ValueError(f"incomplete set of rival clubs for {calendar}")
+        draw_count = max(len(draws) for weeks in clubs.values() for draws in weeks.values())
+        expected_draws = set(range(draw_count))
+        for club, weeks in clubs.items():
+            if len(weeks) != 17 or any(draws != expected_draws for draws in weeks.values()):
+                raise ValueError(f"incomplete schedule or draw count for {calendar}, club {club}")
     return games
 
 
