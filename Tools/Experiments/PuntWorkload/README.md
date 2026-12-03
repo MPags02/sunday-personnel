@@ -1,10 +1,10 @@
 # Full-season punt workload
 
-The issue names a 124-punt 2028 season by Julian Burns. The issue gives the quarterback's attempts, completions and sacks but no career seed, source revision or save. The separate Mill Creek gamebooks provide a reproducible historical comparison while the current-career observer checks which offenses punt often and how those punts are credited.
+The issue reports 124 punts by Julian Burns in 2028. The original save and the matching seed and engine revision are unavailable, so the reported total remains unverified. The documented Mill Creek gamebooks provide a historical comparison. The current-career observer checks which offenses punt often and how those punts are credited.
 
 ## Historical gamebooks
 
-The two 2027 Mill Creek seasons were played through the weekly career calendar on the same historical source. The two arms kept the same quarterback and kicking positions. Points include all team scoring. The existing gamebook analysis counts possessions with a scrimmage snap. [Rebuilding offense evidence](https://github.com/MPags02/sunday-personnel/tree/8ea62ed171be3a6738c73b3032c4595f432f5b48/Tools/Experiments/RebuildingOffense)
+The two 2027 Mill Creek seasons were played through the weekly career calendar on historical engine `d520db86` with seed `96317`. Both arms kept quarterback Damon Logan. Gideon Banks was credited with all 138 punts in the first arm. The alternate arm recorded 133 team punts. Points include all team scoring. The existing gamebook analysis counts possessions with a scrimmage snap. [Rebuilding offense evidence](https://github.com/MPags02/sunday-personnel/tree/8ea62ed171be3a6738c73b3032c4595f432f5b48/Tools/Experiments/RebuildingOffense) · [Archived Banks totals](https://github.com/MPags02/sunday-personnel/issues/25#issuecomment-7297844710)
 
 | Mill Creek regular season | Acquired tackle | Drafted tackle |
 | --- | ---: | ---: |
@@ -19,6 +19,13 @@ The two 2027 Mill Creek seasons were played through the weekly career calendar o
 | Possessions with a scrimmage snap inside the opposing 20 | 10 | 17 |
 
 The team that scored 55 points averaged 4.66 scrimmage snaps per possession. Slightly better early-down gains in the other arm coincided with shorter third downs and more scoring opportunities, but both teams punted on more than two thirds of their possessions. The examples measure an offense with multiple weak units. They cannot isolate the effect of one player or one play-call rule.
+
+To reconcile the same case from saved files, set `PYTHONPATH` to the `Tools` directory of the historical source revision and pass each arm's `opening-day.career` and `season-end.career` to `historical.py`. The engine takes its usual weekly actions in a separate copy of the opening save. The observer checks both final scores against the archived schedule, each weekly punt count against the box score, and each punter's club count against his season archive.
+
+```sh
+PYTHONPATH="$historical_repo/Tools" python3 Tools/Experiments/PuntWorkload/historical.py \
+  "$historical_engine" "$arm/opening-day.career" "$arm/season-end.career" "$replay_folder" > "$report"
+```
 
 ## League and NFL reference
 
@@ -45,7 +52,7 @@ The observer completed 1,088 regular-season games across four league seasons on 
 
 The offensive groups started within half a yard of each other on average. The group with more punts faced longer third downs, converted less often, and took about one additional sack per game. Its fourth-down attempts were more frequent and less successful. These differences are associations across the observed schedules.
 
-Fernando Brown led the sample with 103 punts over 17 Cascade Ridge games in 2026. His game high was nine. In 2027 he added ten punts in three games with Bayou Port, bringing his reconciled career total to 113. Another check separated Edwin Cortez's 68 punts from Blue Ridge's 82 team punts in 2027. The four calendars contained no Julian Burns result. His reported 124 still needs the source save or the seed and original engine revision for a direct comparison.
+Fernando Brown led the sample with 103 punts over 17 Cascade Ridge games in 2026. His game high was nine. In 2027 he added ten punts in three games with Bayou Port, bringing his reconciled career total to 113. Another check separated Edwin Cortez's 68 punts from Blue Ridge's 82 team punts in 2027.
 
 ## Reproduce the current-career observation
 
@@ -63,4 +70,4 @@ python3 "$study/summarize.py" "$scratch/96317.jsonl" "$scratch/61017.jsonl"
 
 Each league season has 272 regular-season games and 17 games per club. The analysis compares the bottom and top eight clubs by team points, then repeats the comparison using offensive touchdowns per possession to isolate the offense. Offensive possessions split at kickoffs, possession changes, turnovers, kicks and period boundaries that end a half. A kickoff return touchdown does not add a scrimmage possession. The opening field position comes from the first offensive event, including a penalty before the first snap. Third- and fourth-down conversion rates use scrimmage plays. Accepted penalties appear separately.
 
-The observer matches punt plays to the credited punter in each game, sums those totals to the end-of-season lines and checks the archived career total against all observed seasons. The comparison can report a player named Julian Burns if one appears. Reproducing the original 2028 case still requires its original career data.
+The observer matches punt plays to the credited punter in each game, sums those totals to the end-of-season lines and checks the archived career total against all observed seasons.
