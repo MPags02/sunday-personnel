@@ -51,12 +51,13 @@ enum RunBlocking {
             busy.insert(blocker.id)
             blocks.append(RunBlock(blockerID: blocker.id, defenderID: defender.id, kind: kind, climbsTo: climbsTo?.id))
         }
-        // Second-level defenders, playside first, as the run's fit places them.
+        // Second-level defenders, playside first, as the run's fit places them. The fit's widths are across the field
+        // (positive to the offense's right), so the play side orders them.
         let side = RunFitArrival.playSide(group)
         let second = RunFitArrival.fitters(in: group, safetyDown: safetyDown)
             .filter { defense.indices.contains($0.slot) }
-            .sorted { $0.width > $1.width }
-            .map { (player: defense[$0.slot], width: $0.width * side) }
+            .sorted { $0.width * side > $1.width * side }
+            .map { (player: defense[$0.slot], width: $0.width) }
         func nextLevel() -> Athlete? { second.first { !taken.contains($0.player.id) }?.player }
         let personnel = group.personnel.offenseSlots
         func attachedEnd(_ slot: Int) -> Athlete? { personnel.indices.contains(slot) && personnel[slot] == .te ? offense[slot] : nil }
@@ -119,9 +120,9 @@ enum RunBlocking {
         guard let slot = group.defense.firstIndex(where: { $0.id == player.id }) else { return nil }
         let front: [Int: Double] = [0: 5.6, 1: 1.6, 2: -1.6, 3: -5.6]
         if let width = front[slot] { return FieldPoint(depth: 0.8, width: width) }
-        let side = RunFitArrival.playSide(group)
+        // The fit's alignments are already across the field.
         return RunFitArrival.fitters(in: group, safetyDown: safetyDown).first { $0.slot == slot }
-            .map { FieldPoint(depth: $0.depth, width: $0.width * side) }
+            .map { FieldPoint(depth: $0.depth, width: $0.width) }
     }
 
     /// When each blocker reaches his man and when the man gets off, from the same line duel the front uses, each on the
