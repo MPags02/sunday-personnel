@@ -282,6 +282,10 @@ private struct ContractRestructureRoom: View {
                 Section("Proposed change") {
                     LabeledContent("Bonus paid now", value: money(quote.bonus))
                     LabeledContent("Cap room created", value: money(quote.roomCreated))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Cap room created")
+                        .accessibilityValue(money(quote.roomCreated))
+                        .accessibilityIdentifier("restructure-room-created")
                     LabeledContent("Newly guaranteed pay", value: money(quote.newGuarantee))
                     if !quote.accepted {
                         Text("The player declined this amount.").foregroundStyle(.secondary)

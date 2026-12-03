@@ -117,12 +117,15 @@ final class CareerFlowTests: XCTestCase {
         let veteran = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Manuel Lowe")).firstMatch
         tap(veteran, app: app)
         tap(app.buttons["Restructure contract"], app: app)
-        XCTAssertTrue(app.staticTexts["Cap room created"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["$0.5m"].exists)
+        let room = app.descendants(matching: .any)["restructure-room-created"]
+        XCTAssertTrue(room.waitForExistence(timeout: 10))
+        XCTAssertEqual(room.value as? String, "$0.5m")
         tap(app.buttons["confirm-restructure"], app: app)
         awaitIdle(app)
         XCTAssertTrue(app.navigationBars["Contract"].waitForExistence(timeout: 20))
-        XCTAssertTrue(app.staticTexts["Bonus cap charge this year"].waitForExistence(timeout: 15))
+        let bonus = app.staticTexts["Bonus cap charge this year"]
+        for _ in 0..<4 where !bonus.exists { app.swipeUp() }
+        XCTAssertTrue(bonus.waitForExistence(timeout: 15))
     }
 
     func testWeeklyStarterInjuryOpensTheAffectedDepthChart() throws {
