@@ -32,7 +32,7 @@ final class UnblockedRushReferenceTests: XCTestCase {
         let reference = try XCTUnwrap(game.players[109]?.film?.rushingReference)
         XCTAssertEqual(reference.sets, 2)
         XCTAssertEqual(reference.pressures, 1)
-        XCTAssertEqual(reference.expected, 0.17 + 0.62, accuracy: 1e-9)
+        XCTAssertEqual(reference.expected, 0.24 + 0.66, accuracy: 1e-9)
         // The blocked rushers on the same snaps keep the blocked-rusher table.
         let blocked = try XCTUnwrap(game.players[101]?.film?.rushingReference)
         XCTAssertEqual(blocked.expected, PressureReference(deep: false, helped: false, manPressure: true, pressured: false, lane: .interior).expected
@@ -53,11 +53,50 @@ final class UnblockedRushReferenceTests: XCTestCase {
                     sets += 1
                     first += arrived ? 1 : 0
                     expected += PressureReference(deep: pass.lookedDeep, helped: false, manPressure: true,
-                                                  pressured: arrived, lane: blitz.lane, unblocked: true).expected
+                                                  pressured: arrived, lane: blitz.lane, unblocked: true,
+                                                  threeStep: PressureReference.threeStep(event, pass)).expected
                 }
             }
         }
         XCTAssertGreaterThan(sets, 800)
         XCTAssertEqual(Double(first) / expected, 1, accuracy: 0.10)
+    }
+
+    /// #292: an underneath first read off a quick game's three-step drop (#256) leaves before most rushes
+    /// arrive, so those sets carry their own measured rate. The league meets it on those sets, and the
+    /// same calls from a full drop keep theirs.
+    func testThreeStepDropsMeetTheirOwnFirstPressureRate() throws {
+        var quick = (sets: 0, first: 0, expected: 0.0), full = (sets: 0, first: 0, expected: 0.0)
+        // Two seasons leave the three-step ratio a few points of sampling error from its band; play six.
+        for seed in UInt64(63047)...63052 {
+            let league = Career(seed: seed)
+            for fixture in league.schedule where fixture.week <= 18 {
+                var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
+                                            seed: seed &* 1000 &+ UInt64(fixture.id))
+                for event in game.finish().events {
+                    guard let pass = event.pass, let lane = pass.rushLane, event.coverage != nil, !pass.lookedDeep,
+                          pass.blitz == nil, event.offensiveHolding == nil, let helped = event.extraBlocker else { continue }
+                    let threeStep = PressureReference.threeStep(event, pass)
+                    // Both rush assignments file a set, as the gamebook does; only the first rush can be first.
+                    var lanes = [(lane, pass.pressured)]
+                    if pass.otherRush != nil { lanes.append((lane == .interior ? .edge : .interior, false)) }
+                    for (rushLane, pressured) in lanes {
+                        let reference = PressureReference(deep: false, helped: helped, manPressure: false, pressured: pressured,
+                                                          lane: rushLane, helpLane: pass.pickup?.lane ?? .edge, threeStep: threeStep)
+                        if threeStep {
+                            quick = (quick.sets + 1, quick.first + reference.pressures, quick.expected + reference.expected)
+                        } else {
+                            full = (full.sets + 1, full.first + reference.pressures, full.expected + reference.expected)
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(quick.sets, 5_000)
+        XCTAssertGreaterThan(full.sets, 5_000)
+        XCTAssertEqual(Double(quick.first) / quick.expected, 1, accuracy: 0.15)
+        XCTAssertEqual(Double(full.first) / full.expected, 1, accuracy: 0.10)
+        // A quick underneath throw is pressured first well under half as often as the same calls from a full drop.
+        XCTAssertLessThan(Double(quick.first) / Double(quick.sets), 0.6 * Double(full.first) / Double(full.sets))
     }
 }
