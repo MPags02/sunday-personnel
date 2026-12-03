@@ -327,6 +327,7 @@ public struct CareerDisk {
         // Capture the old roster before the first trade or hire can change its teaching history.
         if career.week > 1 && career.seasonInstruction == nil { career.prepareSeasonInstruction() }
         career.restoreStaffRecords()
+        career.restoreCoordinatorNickelLeans()
         career.restoreActiveLinebackerTape()
         career.restorePublicDraftBoard()
         career.restoreScoutingOffice()
