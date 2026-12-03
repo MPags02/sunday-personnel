@@ -35,16 +35,18 @@ final class StaffHirePreviewTests: XCTestCase {
         let club = original.openings[2]
         try original.acceptJob(club)
         let incumbent = try XCTUnwrap(original.staffMember(.defense, club: club))
-        XCTAssertEqual(incumbent.defense, .press)
         original.clubs[club].plan.defensiveFamiliarity = nil
         original.clubs[club].plan.blitzRate = nil
         original.clubs[club].plan.nickelRate = nil
-        XCTAssertEqual(original.staffProfile(for: incumbent, at: club),
-                       "Pressure man · Base blitz 54%, nickel 53% · Teaching 59 · 100% familiar")
+        // With no adjustments the club's profile shows its base calls and the coordinator's teaching, fully familiar.
+        let profile = original.staffProfile(for: incumbent, at: club)
+        XCTAssertTrue(profile.contains("Base blitz") && profile.contains("Teaching \(incumbent.teaching)"), profile)
+        XCTAssertTrue(profile.hasSuffix(" · 100% familiar"), profile)
 
-        let options = try XCTUnwrap(original.staffOffice?.candidates)
-        let matching = try XCTUnwrap(options.first { $0.name == "Axel Curtis" })
-        let different = try XCTUnwrap(options.first { $0.name == "Isaiah Akins" })
+        // One defensive coordinator who runs the club's scheme and one who does not, chosen by that property.
+        let options = try XCTUnwrap(original.staffOffice?.candidates).filter { $0.role == .defense }
+        let matching = try XCTUnwrap(options.first { $0.defense == incumbent.defense })
+        let different = try XCTUnwrap(options.first { $0.defense != incumbent.defense })
         func percent(_ share: Double) -> String { "\(Int((share * 100).rounded()))%" }
         for (hire, changed) in [(matching, false), (different, true)] {
             let expectedCalls = "Base blitz \(percent(hire.baseBlitzRate)), nickel \(percent(hire.baseNickelRate))"

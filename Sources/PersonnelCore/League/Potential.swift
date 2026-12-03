@@ -13,7 +13,13 @@ enum PlayerCeiling {
 
     /// Expected overall headroom at this age for a player of average upside.
     /// Veterans keep a little room, so practice can still restore a skill after a down year.
-    static func typicalRoom(age: Int, position: Position) -> Double {
+    static func typicalRoom(age: Int, position: Position) -> Double { growthScale * baseRoom(age: age, position: position) }
+
+    /// How much of the age table a typical player realizes as room (#251). With rookies entering at their usual
+    /// growth below their prime, this sets how far a draft class climbs past where it entered.
+    static let growthScale = 0.7
+
+    private static func baseRoom(age: Int, position: Position) -> Double {
         // Passers and specialists keep learning about two years longer.
         let effective = age - ([.qb, .k, .p].contains(position) ? 2 : 0)
         switch effective {
@@ -40,11 +46,25 @@ enum PlayerCeiling {
         return unit.grade(at: position)
     }
 
+    /// Each point is harder to add near the top of the scale: a skill up to 74 keeps its full room, one at 87
+    /// about half and one at 94 a fifth, so few players grow into the top tier (#251).
+    static func headroom(_ level: Double) -> Double {
+        min(1, max(0.1, (99 - level) / 25))
+    }
+
     /// Rookies enter below the level a typical player of their age grows into, so their prime matches today's league.
-    /// The amount is the growth such a player usually realizes in the learning years he has left.
-    static func rookieHeadStart(age: Int, position: Position) -> Double {
+    /// The amount is the growth such a player usually realizes in the learning years he has left,
+    /// which shrinks near the top of the scale like his room does.
+    static func rookieHeadStart(age: Int, position: Position, level: Double) -> Double {
         let learningYears = Double(max(0, declineAge(position) - age))
-        return typicalRoom(age: age, position: position) * positionRoomFactor(position) * min(0.35, 0.095 * learningYears)
+        return typicalRoom(age: age, position: position) * positionRoomFactor(position) * min(0.6, 0.1 * learningYears) * headroom(level)
+    }
+
+    /// Where a player of this age enters so that a typical career takes him to `prime`.
+    /// The growth he has left depends on where he enters, so the entry level is settled in two steps.
+    static func entryLevel(prime: Double, age: Int, position: Position) -> Double {
+        let rough = prime - rookieHeadStart(age: age, position: position, level: prime)
+        return prime - rookieHeadStart(age: age, position: position, level: rough)
     }
 
     /// A deterministic ceiling from the league seed and player id. It never touches a shared random stream.
@@ -57,7 +77,7 @@ enum PlayerCeiling {
         for (skill, weight) in skillRoom {
             let spread = 0.6 + 0.8 * random.unit()
             let current = player.skills[keyPath: skill.key]
-            ceiling[keyPath: skill.key] = max(current, min(99, current + room * weight * spread))
+            ceiling[keyPath: skill.key] = max(current, min(99, current + room * weight * spread * headroom(current)))
         }
         return ceiling
     }
@@ -223,6 +243,7 @@ extension Career {
         let trueRoom = max(0, hiddenCeiling(of: player).grade(at: position) - player.skills.grade(at: position))
         // Upside is skewed: a few players have far more room, so the usual player has a little less than the average.
         let typical = 0.9 * PlayerCeiling.typicalRoom(age: player.age, position: position) * PlayerCeiling.positionRoomFactor(position)
+            * PlayerCeiling.headroom(Double(current))
         let evidence = min(1, Double(seasons) / 4)
         // Scouts read headroom from what the tape shows, so outliers are pulled toward the typical player.
         let trust = 0.5 + 0.4 * evidence

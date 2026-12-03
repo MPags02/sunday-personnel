@@ -44,7 +44,10 @@ final class RivalPickTradeTests: XCTestCase {
         game.draft?.order = try XCTUnwrap(game.pickRights).filter { $0.year == year }.sorted {
             ($0.round, $0.original) < ($1.round, $1.original)
         }
-        let buyer = 0, seller = 1
+        // A buyer with next year's seventh-rounder and a seller with next year's first, chosen by that property.
+        func holds(_ club: Int, round: Int) -> Bool { game.availablePicks(club).contains { $0.year == year && $0.round == round } }
+        let buyer = try XCTUnwrap(game.clubs.indices.first { holds($0, round: 7) })
+        let seller = try XCTUnwrap(game.clubs.indices.first { $0 != buyer && holds($0, round: 1) })
         let cheap = try Deal(annual: 1_000, years: 1, guaranteed: 1_000, shape: .even)
         for athlete in game.clubs[buyer].players { game.market?.contracts[athlete.id] = cheap }
         let first = try XCTUnwrap(game.availablePicks(seller).first { $0.year == year && $0.round == 1 })

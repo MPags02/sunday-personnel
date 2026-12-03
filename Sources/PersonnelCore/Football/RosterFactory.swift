@@ -124,7 +124,9 @@ public enum RosterFactory {
             var group: [Athlete] = []
             for rank in 0..<position.rosterSize {
                 let age = openingAge(for: position, random: &random)
-                let level = strength - Double(rank * 3) + Double(random.integer(-8...8))
+                // The opening league's talent describes primes; young players have not grown into theirs yet.
+                let prime = TalentScale.level(strength - Double(rank * 3) + Double(random.integer(-8...8)), at: position)
+                let level = PlayerCeiling.entryLevel(prime: prime, age: age, position: position)
                 group.append(athlete(id: firstPlayerID + players.count + rank, position: position,
                                      age: age, level: level, random: &random, usedNames: &usedNames))
             }
@@ -134,5 +136,26 @@ public enum RosterFactory {
                              defense: Coverage.allCases[random.integer(0...(Coverage.allCases.count - 1))],
                              aggression: random.unit())
         return GameClub(id: id, name: name, players: players, plan: plan)
+    }
+}
+
+/// Talent thins out toward the top of the scale (#251). Past the knee each point of raw talent is worth half a
+/// rating point, so an opening league and each draft class hold about one All-Pro level player per club.
+enum TalentScale {
+    static let knee = 83.0
+    static let steep = 0.5
+
+    static func level(_ raw: Double) -> Double {
+        raw <= knee ? raw : knee + (raw - knee) * steep
+    }
+
+    /// A kicker's or punter's overall averages two skills where other positions average three or four,
+    /// so the same talent spreads his overall wider. Narrow his level so each position's tiers fill alike.
+    static let specialistSpread = 0.75
+
+    static func level(_ raw: Double, at position: Position) -> Double {
+        let scaled = level(raw)
+        guard position == .k || position == .p else { return scaled }
+        return 70 + (scaled - 70) * specialistSpread
     }
 }
