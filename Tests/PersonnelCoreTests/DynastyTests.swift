@@ -62,6 +62,7 @@ final class DynastyTests: XCTestCase {
         let user = career.openings[1]
         try career.acceptJob(user)
         career.staffOffice?.secureJob = true
+        var drafted = 0
         for season in 0..<30 {
             for _ in 1...22 { try career.advanceWeek() }
             XCTAssertEqual(career.history.count, season + 1)
@@ -78,12 +79,17 @@ final class DynastyTests: XCTestCase {
                 try career.chooseProspect(player.id)
             }
             let collegeClass = try XCTUnwrap(career.draft?.board)
+            // Compensatory picks (#275) join the regular 224 from the second draft on.
+            let picks = try XCTUnwrap(career.draft?.order.count)
+            XCTAssertEqual(picks, 224 + (career.draft?.compensatoryAwards?.count ?? 0))
+            if season > 0 { XCTAssertEqual(picks, 256) }
+            drafted += picks
             try career.completeCampRoster(for: user)
             try career.startNextSeason()
             let archive = try XCTUnwrap(career.draftArchive)
             let rookies = archive.values.filter { $0.collegeClassYear == career.year }
             XCTAssertEqual(Set(rookies.map(\.id)), Set(collegeClass.map(\.id)))
-            XCTAssertEqual(Set(rookies.compactMap(\.draftSlot)), Set(1...224))
+            XCTAssertEqual(Set(rookies.compactMap(\.draftSlot)), Set(1...picks))
             XCTAssertEqual(Set(rookies.filter { $0.draftSlot == nil }.map(\.id)),
                            Set(collegeClass.filter { $0.teamID == nil }.map(\.id)))
             let market = try XCTUnwrap(career.market)
@@ -100,7 +106,7 @@ final class DynastyTests: XCTestCase {
             XCTAssertEqual(career.year, 2027 + season)
         }
         XCTAssertGreaterThan(Set(career.history.map(\.champion)).count, 3)
-        XCTAssertEqual(career.draftArchive?.values.filter { $0.draftSlot != nil }.count, 224 * 30)
+        XCTAssertEqual(career.draftArchive?.values.filter { $0.draftSlot != nil }.count, drafted)
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
         let disk = CareerDisk(directory: folder)

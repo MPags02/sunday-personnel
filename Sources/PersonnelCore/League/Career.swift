@@ -308,6 +308,7 @@ public struct Career: Codable, Equatable, Identifiable {
             market?.phase = .review
             recordFinalDraftSlots()
             archiveStatistics()
+            awardCompensatoryPicks()
             archiveLeagueGames()
         }
         week += 1

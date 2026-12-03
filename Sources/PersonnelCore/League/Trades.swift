@@ -155,7 +155,7 @@ public extension Career {
             guard let veteran = clubs[seller].depth(at: position).first,
                   let developing = clubs[buyer].depth(at: position).last else { continue }
             guard let round = inheritedTradeRound(veteran: veteran, developing: developing, buyer: buyer),
-                  let right = availablePicks(buyer).first(where: { $0.round == round && $0.original == buyer }) else { continue }
+                  let right = availablePicks(buyer).first(where: { $0.round == round && $0.original == buyer && $0.compensatory == nil }) else { continue }
             let offer = TradeProposal(id: random.next(), buyer: buyer, seller: seller,
                                       offered: TradeAssets(players: [developing.id], picks: [right.id]),
                                       wanted: TradeAssets(players: [veteran.id]), year: year, week: 1)
@@ -196,12 +196,12 @@ public extension Career {
     }
 
     func pickLabel(_ pick: PickRight) -> String {
-        let round = "\(pick.year) R\(pick.round)"
+        let round = "\(pick.year) R\(pick.round)" + (pick.compensatory == nil ? "" : " comp")
         return knownDraftSlot(pick).map { round + " · #\($0.slot)" } ?? round
     }
 
     func tradeOfferPickLabel(_ pick: PickRight) -> String {
-        let round = "\(pick.year) round \(pick.round)"
+        let round = "\(pick.year) round \(pick.round)" + (pick.compensatory == nil ? "" : " compensatory")
         let label = knownDraftSlot(pick).map { "\(round) · #\($0.slot)" } ?? round
         let needsOrigin = pick.original != pick.owner || availablePicks(pick.owner).contains {
             $0.id != pick.id && $0.year == pick.year && $0.round == pick.round
