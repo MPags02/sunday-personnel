@@ -111,7 +111,8 @@ struct InterceptionPursuit {
                     catchSeed: UInt64, chaseSeed: UInt64, screenEscort: Int? = nil,
                     situation: InterceptionSituation? = nil, teammates: Teammates = Teammates()) -> Outcome {
         var catchDraw = RandomSource(seed: catchSeed), pursuit = RandomSource(seed: chaseSeed)
-        let air = Double(event.pass?.targetAirYards ?? 0)
+        // A ball tipped at the line is secured where it was touched.
+        let air = event.pass?.lineDeflection.map { $0.spot } ?? Double(event.pass?.targetAirYards ?? 0)
         let slot = offense.firstIndex { $0.id == event.targetID } ?? 9
         let side = slot == 7 || slot == 9 ? -1.0 : slot == 8 || slot == 10 ? 1.0 : (catchDraw.unit() < 0.5 ? -1 : 1)
         let nearBoundary = slot == 7 || slot == 8

@@ -702,6 +702,10 @@ public struct GameRecord: Codable, Equatable {
             if let id = pass.breakupByID, event.kind == .incompletion {
                 players[id, default: PlayerLine()].passBreakups = (players[id]?.passBreakups ?? 0) + 1
             }
+            // A rusher who tipped the ball to a teammate defended the pass too.
+            if let tip = pass.lineDeflection, event.kind == .interception, tip.batterID != event.defenderID {
+                players[tip.batterID, default: PlayerLine()].passBreakups = (players[tip.batterID]?.passBreakups ?? 0) + 1
+            }
             if let read = pass.secondRead {
                 if let qb = event.passerID {
                     chart(qb) { work in

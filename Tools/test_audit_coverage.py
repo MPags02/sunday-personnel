@@ -44,6 +44,23 @@ class CoverageAccountingTests(unittest.TestCase):
             with self.subTest(play=wrong), self.assertRaises(ValueError):
                 record_catch_point(rows, wrong)
 
+    def test_a_pass_batted_at_the_line_credits_the_batter_and_the_actual_catcher(self):
+        rows = defaultdict(Counter)
+        play = {"id": 31, "kind": "incompletion", "coverID": 6, "targetID": 4, "defensiveUnit": [2, 3, 6]}
+        tip = {"batterID": 2, "lane": "Interior", "spot": -0.6, "width": 1.1}
+        record_catch_point(rows, {**play, "pass": {"lineDeflection": tip, "breakupByID": 2, "breakupContact": "At the line"}})
+        record_catch_point(rows, {**play, "kind": "interception", "defenderID": 3, "pass": {"lineDeflection": {**tip, "catcherID": 3}}})
+        record_catch_point(rows, {**play, "kind": "interception", "defenderID": 2, "pass": {"lineDeflection": {**tip, "catcherID": 2}}})
+        self.assertEqual(rows["No nearest defender recorded"]["targets"], 3)
+        for wrong in ({**play, "pass": {"lineDeflection": tip, "breakupByID": 6}},
+                      {**play, "pass": {"lineDeflection": {**tip, "catcherID": 3}, "breakupByID": 2}},
+                      {**play, "kind": "interception", "defenderID": 6, "pass": {"lineDeflection": {**tip, "catcherID": 3}}},
+                      {**play, "kind": "completion", "pass": {"lineDeflection": tip}},
+                      {**play, "pass": {"lineDeflection": {**tip, "batterID": 99}, "breakupByID": 99}},
+                      {**play, "pass": {"lineDeflection": tip, "breakupByID": 2, "catchPointDefenderID": 6}}):
+            with self.subTest(play=wrong), self.assertRaises(ValueError):
+                record_catch_point(rows, wrong)
+
     def test_an_underthrown_adjustment_is_an_open_deep_route_caught_dropped_or_knocked_away(self):
         rows = defaultdict(Counter)
         play = {"id": 21, "kind": "completion", "coverID": 6, "targetID": 4, "defensiveUnit": [6, 7]}

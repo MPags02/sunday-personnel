@@ -1556,6 +1556,15 @@ def record_catch_point(groups, play):
         raise ValueError(f"Invalid breakup credit at play {play['id']}")
     if play["kind"] == "interception" and nearest is not None and nearest != play.get("defenderID"):
         raise ValueError(f"Wrong interceptor at the catch point at play {play['id']}")
+    # A ball batted at the line never reaches the catch point. It falls dead or a defender secures it.
+    tip = film.get("lineDeflection")
+    if tip is not None:
+        catcher = tip.get("catcherID")
+        if (tip["batterID"] not in defense or nearest is not None
+                or play["kind"] == "interception" and catcher != play.get("defenderID")
+                or play["kind"] == "incompletion" and (catcher is not None or breakup != tip["batterID"])
+                or play["kind"] == "completion"):
+            raise ValueError(f"Invalid batted pass at play {play['id']}")
     # A receiver comes back only for an underthrown deep route. It ends in a catch, a drop or his marker's breakup.
     back, air = film.get("cameBackYards"), film.get("targetAirYards")
     if back is not None and (back < 1 or air is None or air + back < 20 or film.get("target") != "downfield"
@@ -1793,6 +1802,9 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
                 credit("defenderID", "interceptionsMade")
             if kind == "incompletion" and passing_film.get("breakupByID") is not None:
                 players[str(passing_film["breakupByID"])][quarter]["passBreakups"] += 1
+            tip = passing_film.get("lineDeflection")
+            if kind == "interception" and tip and tip["batterID"] != play.get("defenderID"):
+                players[str(tip["batterID"])][quarter]["passBreakups"] += 1
         if require_read_charts and passing and ("lookedDeep" not in passing_film or "pressured" not in passing_film):
             raise ValueError(f"First-read film missing at play {play['id']}")
         if passing and "lookedDeep" in passing_film:

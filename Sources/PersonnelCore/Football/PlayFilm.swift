@@ -64,7 +64,8 @@ public extension PlayEvent {
         } else if let pass {
             switch pass.result {
             case .caught: film.result = yards < 0 ? "Complete · loss of \(distance)" : "Complete · \(distance)"
-            case .incomplete: film.result = pass.drop == true ? "Dropped pass" : (pass.breakupByID == nil ? "Incomplete" : "Pass broken up")
+            case .incomplete: film.result = pass.drop == true ? "Dropped pass" : pass.lineDeflection != nil ? "Batted at the line" :
+                (pass.breakupByID == nil ? "Incomplete" : "Pass broken up")
             case .sacked: film.result = "Sack · loss of \(distance)"
             case .scrambled:
                 let play = pass.ranFromCleanPocket == true ? "Clean-pocket scramble" : "QB scramble"
@@ -136,6 +137,9 @@ public extension PlayEvent {
             if let atBall = pass.catchPointDefenderID, atBall != intervention, atBall != targetDefender,
                let fact = player("Closest defender", atBall) { film.chart.append(fact) }
             if let contact = pass.breakupContact { film.chart.append(FilmFact(label: "Contact", value: contact.rawValue)) }
+            if let tip = pass.lineDeflection, kind == .interception {
+                film.chart.append(FilmFact(label: "Tipped at the line", value: name(tip.batterID)))
+            }
             if let air = pass.targetAirYards, targetID != nil {
                 let goal = 100 - spot
                 let endZone = air > goal ? " · \(air - goal) yd into end zone" : ""
