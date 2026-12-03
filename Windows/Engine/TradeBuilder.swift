@@ -139,11 +139,11 @@ struct DesktopTradeBuilder {
         page.rows = draft.availableTradePins(for: buyer).map { prospect in
             let role = prospect.evaluationRole(in: game.clubs[buyer].plan)
             let brief = prospect.scoutingBrief(for: role, observer: buyer)
-            let estimate = prospect.scoutingEstimate(observer: buyer, role: role)
+            let estimate = game.prospectEstimate(for: prospect, observer: buyer, role: role)
             let ratings = prospect.individualRatings(observer: buyer).map {
                 "\($0.label) · \($0.originalEstimate ?? "Unscouted")"
             }
-            return Entry(key: String(prospect.id), cells: [prospect.marketLine(observer: buyer).text, role.name],
+            return Entry(key: String(prospect.id), cells: [game.marketLine(for: prospect, observer: buyer).text, role.name],
                          detail: "\(brief.takeaway)\n\(estimate.confidence) · \(estimate.low)–\(estimate.high)", additionalStats: ratings)
         }
         return page

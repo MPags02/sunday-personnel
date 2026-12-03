@@ -21,7 +21,9 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
             let team = g.clubs[candidate], job = g.offices[candidate]
             var interview = rivalPage(g, team, m, observer: candidate)
             interview.screen = room
-            interview.subtitle = "\(g.ownershipReport(for: candidate).target) · \(job.patience)-season evaluation horizon"
+            let review = g.effectiveSettings.sandbox
+                ? "Job security guaranteed" : "\(g.humanReviewHorizon(for: candidate))-season evaluation horizon"
+            interview.subtitle = "\(g.ownershipReport(for: candidate).target) · \(review)"
             interview.actions = [Choice("job", "Accept \(team.name) job", option: String(candidate)), Choice("navigate", "Back to job offers", option: "Office")]
             var brief = [job.reason, interviewFinances(g, team: team, market: m)]
             brief += g.interviewQuestions(for: candidate)
@@ -37,7 +39,8 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         p.rows = g.openings.map { id in
             let job = g.offices[id], team = g.clubs[id]
             let room = g.market.map { money($0.cap - $0.committed(team)) } ?? "—"
-            return Entry(key: String(id), cells: [team.name, g.lastSeasonRecord(for: id), job.condition, "\(job.patience) yr", room],
+            let review = g.effectiveSettings.sandbox ? "Job secure" : "\(g.humanReviewHorizon(for: id)) yr"
+            return Entry(key: String(id), cells: [team.name, g.lastSeasonRecord(for: id), job.condition, review, room],
                          detail: "Head coach: \(job.coach)\nOffense: \(team.plan.offense.rawValue)   ·   Defense: \(team.plan.defense.rawValue)",
                          actions: [Choice("navigate", "Inspect the job", option: "Interview/\(id)"), Choice("job", "Accept job")], clubID: id)
         }
@@ -991,7 +994,7 @@ private func draftTracker(_ game: Career, _ club: GameClub, room: String) -> Pag
             rating.originalEstimate.map { "\(rating.label) · \($0)" }
         }
         let detail = (["#\(slot) · \(game.clubs[owner].name)"] + prospect.originalScoutingNotes + ratings).joined(separator: "\n")
-        page.rows.append(Entry(key: String(prospect.id), cells: [prospect.marketLine(observer: club.id).text, "#\(slot)",
+        page.rows.append(Entry(key: String(prospect.id), cells: [game.marketLine(for: prospect, observer: club.id).text, "#\(slot)",
             game.clubs[owner].name, interest ?? ""], detail: detail,
             card: PlayerCardFace(prospect: prospect, career: game, observer: club.id, draftYear: board.year)))
     }
@@ -1067,16 +1070,16 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         (pos, ProspectPositionDepth(position: pos, club: t, market: m, supply: supply[pos] ?? DraftSupply()))
     })
     for prospect in pool {
-        let a = prospect.athlete, estimate = prospect.scoutingEstimate(observer: t.id)
+        let a = prospect.athlete, estimate = g.prospectEstimate(for: prospect, observer: t.id)
         var actions = [Choice("pin", prospect.pinned ? "Unpin prospect" : "Pin prospect")]
         if let current {
             let role = prospect.evaluationRole(in: t.plan)
-            let grade = prospect.scoutingEstimate(observer: t.id, role: role)
+            let grade = g.prospectEstimate(for: prospect, observer: t.id, role: role)
             actions.insert(Choice("pick", "Draft player", confirm: "Select \(a.name) at #\(current.slot)?\n\(current.terms)\n\(role.name) · \(grade.low)–\(grade.high)"), at: 0)
         }
         let preferred = PlayerRole.preferred(at: a.position, in: t.plan)
         let roles = PlayerRole.options(at: a.position).map { role in
-            let fit = prospect.scoutingEstimate(observer: t.id, role: role)
+            let fit = g.prospectEstimate(for: prospect, observer: t.id, role: role)
             let tape = prospect.assignment(for: role)
             return RoleRead(name: role.name, assignment: role.assignment, confidence: fit.confidence, inventory: tape?.inventory, reps: tape?.reps,
                             low: fit.low, high: fit.high, teamRole: role.name == preferred.name)
@@ -1106,7 +1109,7 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
                              pinned: prospect.pinned, boardRole: prospect.boardRole, roles: roles,
                              brief: prospect.scoutingBrief(for: prospect.evaluationRole(in: t.plan), observer: t.id),
                              ratings: prospect.boardSkillRatings(observer: t.id), visits: visits)
-        let boardGrade = prospect.scoutingEstimate(observer: t.id, role: prospect.evaluationRole(in: t.plan))
+        let boardGrade = g.prospectEstimate(for: prospect, observer: t.id, role: prospect.evaluationRole(in: t.plan))
         p.rows.append(Entry(key: String(a.id), cells: [prospect.publicRank.map(String.init) ?? "—", a.name, a.position.rawValue,
                                                        "\(boardGrade.low)–\(boardGrade.high)", prospect.projectedRound],
                             detail: prospect.collegeNote, actions: actions, scouting: card,
