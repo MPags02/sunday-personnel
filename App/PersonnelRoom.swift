@@ -505,7 +505,11 @@ struct DealEditor: View {
                                 Text(summary).font(.footnote).foregroundStyle(.secondary)
                                     .frame(maxWidth: .infinity).padding(.top, 4)
                             }
-                            offerActions(in: market, deal: outlook?.fitsCap == true && outlook?.needsRosterSpot == false ? deal : nil)
+                            // Why the offer cannot go in yet, shown beside the button.
+                            let blocked: String? = outlook == nil ? "Enter terms the club can offer"
+                                : (outlook?.needsRosterSpot == true ? "Choose a release to submit"
+                                   : (outlook?.fitsCap == true ? nil : "These terms do not fit under the cap"))
+                            offerActions(in: market, deal: blocked == nil ? deal : nil, blocked: blocked)
                         }.background(.regularMaterial)
                     }
                 }
@@ -544,12 +548,15 @@ struct DealEditor: View {
         return nil
     }
 
-    private func offerActions(in market: LeagueMarket, deal: Deal?) -> some View {
+    private func offerActions(in market: LeagueMarket, deal: Deal?, blocked: String?) -> some View {
         let pending = market.offers.contains { $0.playerID == player.id && $0.clubID == club }
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
         return VStack(spacing: 4) {
           // The terms stay in view beside the button while the form scrolls.
-          if let deal, initialized {
+          if let blocked, initialized {
+              Label(blocked, systemImage: "exclamationmark.circle").font(.footnote.weight(.semibold))
+                  .foregroundStyle(Color.primary).accessibilityIdentifier("offer-blocked")
+          } else if let deal, initialized {
               Text("\(deal.years) yr · \(money(deal.originalAnnual))/yr · \(money(Int((guarantee * 1_000).rounded()))) guaranteed")
                   .font(.footnote.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                   .accessibilityIdentifier("offer-summary")
@@ -565,7 +572,7 @@ struct DealEditor: View {
                 Text(extending ? "Offer extension" : (pending ? "Update offer" : "Submit offer"))
                     .fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(OfferButtonStyle())
             .disabled(deal == nil || !initialized)
             if pending {
                 Button("Withdraw offer") { store.edit { $0.withdrawOffer(to: player.id) } }
@@ -596,6 +603,21 @@ struct DealEditor: View {
         guarantee = Double(deal.guaranteed) / 1000
         years = deal.years
         shape = deal.shape
+    }
+}
+
+/// The offer button stays readable when it is off: a gray fill, an outline and full-strength text in Light,
+/// Dark and at accessibility text sizes. The line above it says why it is off.
+private struct OfferButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        configuration.label
+            .foregroundStyle(enabled ? Color(uiColor: .systemBackground) : Color.primary)
+            .background(enabled ? Color("PitchAccent") : Color(uiColor: .systemGray5), in: shape)
+            .overlay { if !enabled { shape.strokeBorder(Color.secondary, lineWidth: 1) } }
+            .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
 
