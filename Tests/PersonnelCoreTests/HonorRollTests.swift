@@ -17,7 +17,8 @@ final class HonorRollTests: XCTestCase {
         let season = try XCTUnwrap(game.history.last?.year)
         let filed = try XCTUnwrap(game.honorRolls?.first { $0.year == season })
         XCTAssertEqual(game.honorRoll(year: season), filed)
-        let resumeBefore = Dictionary(uniqueKeysWithValues: filed.firstTeam.map { ($0.player, game.hallOfFameResume(for: $0.player)) })
+        // One returner can be named at both kick and punt returner.
+        let resumeBefore = Dictionary(filed.firstTeam.map { ($0.player, game.hallOfFameResume(for: $0.player)) }, uniquingKeysWith: { first, _ in first })
 
         // Hand every rostered player another player's skills and erase every filed grade. Box scores stay as they were.
         var skills = game.clubs.flatMap { $0.players.map(\.skills) }
