@@ -51,9 +51,9 @@ final class CompletedTackleTests: XCTestCase {
                     // The receiver was held by his first tackler. Nobody beat him or ran him down.
                     XCTAssertEqual(play.pass?.result, .caught)
                     XCTAssertNil(play.pass?.catchPursuit)
-                    XCTAssertNil(play.pass?.screen)
+                    XCTAssertNil(play.pass?.screenRecovery, "A front defender who beat the original tackler stops the back alone.")
                     XCTAssertNotNil(credit.shared)
-                    seen.insert("reception with help")
+                    seen.insert(play.pass?.screen == nil ? "reception with help" : "screen with help")
                 } else {
                     XCTAssertNil(credit.shared)
                     XCTAssertEqual(play.kind, .sack)
@@ -145,7 +145,7 @@ final class CompletedTackleTests: XCTestCase {
         // line and give it the same checks. The search cannot stand in for any other finish.
         let rare = "interception return"
         XCTAssertEqual(seen.subtracting([rare]), ["sideline", "escaped first contact", "full sack with help", "shared sack",
-                                                   "reception with help", "second defender", "screen", "outlet", "receiving", "run", "scramble", "punt"])
+                                                   "reception with help", "screen with help", "second defender", "screen", "outlet", "receiving", "run", "scramble", "punt"])
         var found = Set<String>()
         for seed in 1...10_000 where !found.contains(rare) {
             let home = clubs[seed % 32]

@@ -23,7 +23,8 @@ final class ScreenFinisherTests: XCTestCase {
                 XCTAssertEqual(played.screenBlock, solo.screenBlock)
                 XCTAssertEqual(played.catchPursuit?.beatenDefenderID, solo.catchPursuit?.beatenDefenderID)
                 XCTAssertNil(solo.catchPursuit?.supportTacklerID)
-                guard credit != control else {
+                // Removing the chasers can also remove help on a held receiver, never the first tackler.
+                guard credit?.playerID != control?.playerID else {
                     if played.catchPursuit?.beatenDefenderID != nil, played.yards < matchup.yardsToGoal { unreachable += 1 }
                     return
                 }
