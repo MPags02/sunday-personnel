@@ -82,7 +82,7 @@ extension Career {
 
     func affordableDraftAlternatives(for club: GameClub) -> [Position: Int] {
         guard let market else { return [:] }
-        let room = market.cap - market.committed(club)
+        let room = market.capRoom(for: club)
         guard room >= 750 else { return [:] }
         let recovery = MedicalCalendar.beforeContract(phase: .draft, week: week, played: completedPreseasonGames, offset: 0)
         let options = Dictionary(grouping: market.freeAgents.filter { $0.weeksOut <= recovery }, by: \.position)

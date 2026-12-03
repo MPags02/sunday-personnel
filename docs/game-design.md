@@ -228,7 +228,7 @@ The same replays found 620 final touchdowns with extra points that could no long
 
 ## 7. Roster building and the market
 
-Every club operates under the same fixed $255 million annual salary cap in a new career. A back-loaded deal claims a larger share of the same budget when its expensive years arrive.
+The base annual salary cap is $255 million for every club in a new career. Each club carries its unused room into the next league year after salaries and dead money are charged. The adjusted cap applies to retention, free agency, camp and the regular season for that year. Future-year checks use the base cap until those years open. A back-loaded deal claims more room when its expensive years arrive.
 
 Roster slots, cap room, draft capital and staff spending are distinct resources. On one offer screen the GM sets **average annual salary, guaranteed money, years and salary loading** (even, front-loaded or back-loaded). A yearly preview shows salary, cap hit and the cost to move on. The franchise tag is a separate retention decision before free agency. League rules supply its one-year price.
 

@@ -99,6 +99,13 @@ struct ReleaseAsk: Codable, Equatable {
     let week, round: Int
 }
 
+public struct CapRollover: Codable, Equatable {
+    public let fromYear: Int
+    let clubAmounts: [Int: Int]
+
+    public func amount(for club: Int) -> Int { clubAmounts[club] ?? 0 }
+}
+
 public struct LeagueMarket: Codable, Equatable {
     /// Thousands of dollars per club. Existing careers retain the ceiling recorded in their save.
     public static let standardCap = 255_000
@@ -126,6 +133,8 @@ public struct LeagueMarket: Codable, Equatable {
     }
     public var phase: LeaguePhase = .season
     public let cap: Int
+    /// The closed year's unused room, available only in the current ledger year.
+    public private(set) var capRollover: CapRollover?
     public var contracts: [Int: Deal]
     public var extensions: [Int: Deal] = [:]
     public var renewedDuringRetention: Set<Int>?
@@ -200,6 +209,20 @@ public struct LeagueMarket: Codable, Equatable {
             freeAgents.append(RosterFactory.athlete(id: 4_000 + index, position: position, age: age, level: level,
                                                     random: &random, usedNames: &usedNames))
         }
+    }
+
+    public func adjustedCap(for club: Int, year: Int = 0) -> Int {
+        cap + (year == 0 ? capRollover?.amount(for: club) ?? 0 : 0)
+    }
+
+    public func capRoom(for club: GameClub, year: Int = 0) -> Int {
+        adjustedCap(for: club.id, year: year) - committed(club, year: year)
+    }
+
+    mutating func closeCapYear(_ year: Int, clubs: [GameClub]) {
+        guard capRollover?.fromYear != year else { return }
+        let unused = Dictionary(uniqueKeysWithValues: clubs.map { ($0.id, max(0, capRoom(for: $0))) })
+        capRollover = CapRollover(fromYear: year, clubAmounts: unused)
     }
 
     public func committed(_ club: GameClub, year: Int = 0) -> Int {
@@ -397,7 +420,7 @@ public extension Career {
         let openSeats = 53 - ranks.count - 1 - rookieCount
         let minimum = ledger.phase == .season && offset == 0 && (2...18).contains(week) ? 750 - 750 * (week - 1) / 18 : 750
         let replacements = max(openSeats, positionVacancies) * minimum
-        return ledger.cap - ledger.committed(club, year: offset) - replacements - pool
+        return ledger.capRoom(for: club, year: offset) - replacements - pool
     }
 
     mutating func prepareManagement() {
@@ -1023,7 +1046,7 @@ public extension Career {
         } else if let user, let declined = viable.first(where: { $0.clubID == user }) {
             let value = agentEvaluation(of: p, for: user, releasing: declined.releasing)
             if let counter = Evaluation.counter(to: declined.deal.annualOffer, player: p, club: clubs[user], value: value,
-                                                target: m.acceptanceTarget(for: value), cap: m.cap, signingWeek: regularSigningWeek) {
+                                                target: m.acceptanceTarget(for: value), cap: m.adjustedCap(for: user), signingWeek: regularSigningWeek) {
                 if m.counters == nil { m.counters = [:] }
                 m.counters?[p.id] = AgentCounter(club: user, year: year, week: week, round: m.round + (freeAgency ? 1 : 0),
                     phase: m.phase, extensionOffer: false, terms: counter.terms, reason: counter.reason, releasing: declined.releasing)

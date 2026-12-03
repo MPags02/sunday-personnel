@@ -25,7 +25,7 @@ for argument in CommandLine.arguments.dropFirst() {
     let market = league.market!
     let tape = league.filmArchive!
     let regular = tape.filter { $0.week <= 18 }.count
-    let leastRoom = league.clubs.map { market.cap - market.committed($0) }.min()!
+    let leastRoom = league.clubs.map { market.capRoom(for: $0) }.min()!
     precondition(league.week == 1 && league.userClub == nil && league.gmHistory.tenures.isEmpty)
     precondition(league.clubs.allSatisfy { $0.players.count == 53 } && leastRoom >= 0)
     precondition(regular == 272 && tape.count == 285 && Set(league.openings).count == 3)
