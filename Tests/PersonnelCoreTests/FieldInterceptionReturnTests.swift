@@ -28,7 +28,7 @@ final class FieldInterceptionReturnTests: XCTestCase {
     /// Checks one interception secured between the goal lines and names what happened on it.
     private func reconcile(_ game: GameRecord, at index: Int, roster: [Int: Athlete]) throws -> Set<String> {
         let play = game.events[index]
-        let own = 100 - play.spot - (try XCTUnwrap(play.pass?.targetAirYards))
+        let own = 100 - play.spot - (try XCTUnwrap(play.pass?.interceptionDepth))
         guard (1...99).contains(own) else { return [] }
         let run = try XCTUnwrap(play.interceptionRun, "A field return is charted from the catch.")
         XCTAssertEqual(run.fieldedAt, own)
@@ -124,7 +124,7 @@ final class FieldInterceptionReturnTests: XCTestCase {
         var samples = [(PlayEvent, Athlete, [Athlete], InterceptionStart)]()
         try Season(507301).games { game, roster in
             for play in game.events where play.kind == .interception {
-                guard let air = play.pass?.targetAirYards, (20...80).contains(100 - play.spot - air),
+                guard let air = play.pass?.interceptionDepth, (20...80).contains(100 - play.spot - air),
                       let start = play.pass?.interceptionStart,
                       let interceptor = play.defenderID.flatMap({ roster[$0] }) else { continue }
                 let offense = play.offensiveUnit.compactMap { roster[$0] }
@@ -144,7 +144,7 @@ final class FieldInterceptionReturnTests: XCTestCase {
             for (n, (play, interceptor, offense, start)) in samples.enumerated() {
                 var event = play
                 event.pass?.interceptionStart = chart(start)
-                let own = 100 - play.spot - (play.pass?.targetAirYards ?? 0)
+                let own = 100 - play.spot - (play.pass?.interceptionDepth ?? 0)
                 for k in 0..<25 {
                     let seed = UInt64(n * 1000 + k)
                     let outcome = InterceptionPursuit.run(interceptor, offense: offense, event: event, own: own,
@@ -220,7 +220,7 @@ final class FieldInterceptionReturnTests: XCTestCase {
                 }
                 for k in 0..<25 {
                     let seed = UInt64(n * 1000 + k)
-                    let own = 100 - play.spot - (play.pass?.targetAirYards ?? 0)
+                    let own = 100 - play.spot - (play.pass?.interceptionDepth ?? 0)
                     total += InterceptionPursuit.run(runner, offense: pursuit, event: play, own: own,
                                                      catchSeed: seed &* 31 &+ 7, chaseSeed: seed &* 17 &+ 3).yards
                 }

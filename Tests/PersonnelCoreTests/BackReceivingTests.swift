@@ -127,7 +127,7 @@ final class BackReceivingTests: XCTestCase {
     private func checkNextSeries(_ events: [PlayEvent], returns: inout Int, touchbacks: inout Int, emerged: inout Int) throws {
         // An interceptor who loses the ball restarts by the loose-ball rules (#218), which have their own tests.
         for (pick, next) in zip(events, events.dropFirst()) where pick.kind == .interception && pick.contactFumble == nil {
-            let air = try XCTUnwrap(pick.pass?.targetAirYards)
+            let air = try XCTUnwrap(pick.pass?.interceptionDepth)
             let origin = min(100, max(-9, 100 - pick.spot - air))
             let startingSpot = pick.interceptionRun?.returnFrom ?? origin
             if let chart = pick.interceptionRun {
@@ -212,7 +212,7 @@ final class BackReceivingTests: XCTestCase {
                 guard let pick = game.advance(), pick.offenseID == home.id else { break }
                 guard pick.kind == .interception else { continue }
                 guard pick.points >= 6 else { break }
-                let air = try XCTUnwrap(pick.pass?.targetAirYards)
+                let air = try XCTUnwrap(pick.pass?.interceptionDepth)
                 let defender = try XCTUnwrap(pick.defenderID)
                 XCTAssertTrue(pick.defensiveUnit.contains(defender))
                 XCTAssertEqual(pick.returnerID, defender)
