@@ -45,8 +45,9 @@ final class StaffHirePreviewTests: XCTestCase {
         let options = try XCTUnwrap(original.staffOffice?.candidates)
         let matching = try XCTUnwrap(options.first { $0.name == "Axel Curtis" })
         let different = try XCTUnwrap(options.first { $0.name == "Isaiah Akins" })
-        for (hire, changed, expectedCalls) in [(matching, false, "Base blitz 50%, nickel 49%"),
-                                              (different, true, "Base blitz 31%, nickel 68%")] {
+        func percent(_ share: Double) -> String { "\(Int((share * 100).rounded()))%" }
+        for (hire, changed) in [(matching, false), (different, true)] {
+            let expectedCalls = "Base blitz \(percent(hire.baseBlitzRate)), nickel \(percent(hire.baseNickelRate))"
             var game = original
             game.clubs[club].plan.defensiveFamiliarity = 0.68
             let preview = try XCTUnwrap(game.previewStaffHire(.available(hire.id, as: .defense)))
@@ -62,7 +63,7 @@ final class StaffHirePreviewTests: XCTestCase {
             XCTAssertFalse(game.staffProfile(for: incumbent, at: club).contains("familiar"))
             try game.advanceWeek()
             let loaded = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(game))
-            let status = changed ? "47% familiar" : "75% familiar"
+            let status = percent((changed ? 0.4 : 0.68) + hire.defensiveInstallStep) + " familiar"
             XCTAssertTrue(loaded.staffProfile(for: hire, at: club).hasSuffix(status))
         }
     }

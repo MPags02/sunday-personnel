@@ -7,8 +7,26 @@ extension StaffMember {
         (defense == .press ? 0.49 : 0.16) + Double(adaptation - 65) / 180
     }
 
+    /// The coordinator's own lean toward five defensive backs, kept separate from his teaching (#74).
+    /// It travels with him between jobs. Older careers record the rate their incumbents already used.
     var baseNickelRate: Double {
-        (defense == .quarters ? 0.73 : 0.51) + Double(teaching - 65) / 200
+        Self.schemeNickelRate(defense) + (nickelLean ?? identityNickelLean) * Self.nickelLeanSpread
+    }
+
+    static let nickelLeanSpread = 0.17
+
+    static func schemeNickelRate(_ scheme: Coverage) -> Double { scheme == .quarters ? 0.75 : 0.53 }
+
+    /// A separate seeded stream, so reading it never moves the career's random state.
+    var identityNickelLean: Double {
+        var taste = RandomSource(seed: UInt64(bitPattern: Int64(id)) ^ 0x4e1c_6e15_74d0_c0a7)
+        return taste.unit() + taste.unit() - 1
+    }
+
+    /// How much of a new defense the coordinator installs each football week. A stronger teacher
+    /// gets a new scheme on the field sooner; average teaching keeps the former nine-week install.
+    var defensiveInstallStep: Double {
+        0.07 + 0.014 * min(1, max(-1, Double(teaching - 70) / 24))
     }
 
     fileprivate func defensiveProfile(scheme: Coverage, blitz: Double, nickel: Double) -> String {
@@ -140,7 +158,12 @@ public struct StaffHirePreview {
             lines.append("Offense · \(caller.attack.rawValue) (\(install.offense.summary)) · \(role) \(caller.name) calls plays")
         }
         if hire.role == .head || hire.role == .defense {
-            lines.append("Defense · \(defensiveCoordinator.defense.rawValue) (\(install.defense.summary)) · DC \(defensiveCoordinator.name)")
+            var status = install.defense.summary
+            if let start = install.defense.familiarity, start < 1 {
+                let weeks = Int(ceil((1 - start) / defensiveCoordinator.defensiveInstallStep - 1e-9))
+                status += ", ~\(weeks) \(weeks == 1 ? "week" : "weeks") to install"
+            }
+            lines.append("Defense · \(defensiveCoordinator.defense.rawValue) (\(status)) · DC \(defensiveCoordinator.name)")
         }
         if let replacement, let replacementClub {
             lines.append("\(replacement.role.rawValue) · \(replacement.name) at \(replacementClub)")
