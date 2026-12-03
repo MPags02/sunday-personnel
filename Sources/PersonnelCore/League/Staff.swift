@@ -180,6 +180,12 @@ extension StaffMember {
         return preference.unit()
     }
 
+    // A caller keeps his taste for tempo when changing jobs, including in older careers.
+    var tempoPreference: Double {
+        var preference = RandomSource(seed: UInt64(bitPattern: Int64(id)) ^ 0x1f83d9abfb41bd6b)
+        return preference.unit()
+    }
+
     var fourthDownWillingness: Double {
         var tendency = RandomSource(seed: UInt64(bitPattern: Int64(id)) ^ 0xb63a40eb571fd28c)
         return tendency.unit()
@@ -249,6 +255,7 @@ public extension Career {
         clubs[id].plan.offense = caller.attack
         clubs[id].plan.sneakPreference = caller.sneakPreference
         clubs[id].plan.receiverMotionPreference = caller.receiverMotionPreference
+        clubs[id].plan.tempoPreference = caller.tempoPreference
         clubs[id].plan.fourthDownWillingness = head.fourthDownWillingness
         clubs[id].plan.defense = dc.defense
         clubs[id].plan.adaptation = Double(caller.adaptation) / 100

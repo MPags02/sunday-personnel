@@ -142,6 +142,8 @@ public struct StaffPlan: Equatable, Codable {
     public var extraProtection: Double?
     public var sneakPreference: Double?
     var receiverMotionPreference: Double?
+    /// The play caller's taste for snapping without a huddle, 0 to 1 (SnapTempo). Unknown counts as average.
+    var tempoPreference: Double?
     var fourthDownWillingness: Double?
     public var blitzRate: Double?
     public var nickelRate: Double?

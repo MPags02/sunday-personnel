@@ -322,7 +322,8 @@ public struct FootballGame {
         }
 
         let change = originalSide != side
-        var liveSeconds = event.spike == true ? 1 : random.integer(4...9)
+        // A pass that falls incomplete stops the clock as soon as it lands.
+        var liveSeconds = event.spike == true ? 1 : event.kind == .incompletion ? random.integer(3...7) : random.integer(4...9)
         if let run = event.interceptionRun, let pass = event.pass {
             // A long return keeps the clock running until the returner is down.
             let flight = 0.25 + Double(abs(pass.targetAirYards ?? 0)) / 18.5
@@ -397,9 +398,18 @@ public struct FootballGame {
                             elapsed += lineup
                         }
                     } else if lateHalf && trailing { elapsed += random.integer(7...14) }
-                    else if outOfBounds || looseOut { elapsed += random.integer(15...25) }
                     else if quarter >= 4 && margin > 0 && seconds <= 300 { elapsed += random.integer(35...40) }
-                    else { elapsed += random.integer(29...38) }
+                    else {
+                        // The caller decides on the way to the line whether to huddle. The choice has its own stream,
+                        // so the shared stream still takes one draw here.
+                        var huddleCall = RandomSource(seed: random.state ^ 0xa2f0a243093373e7)
+                        let noHuddle = event.kind != .kneel && huddleCall.unit()
+                            < SnapTempo(preference: strength.tempoPreference).noHuddleShare(quarter: quarter, seconds: seconds, margin: margin)
+                        var toSnap = SnapTempo.secondsToSnap(noHuddle: noHuddle, draw: random.unit(), yards: event.yards,
+                                                             sack: event.kind == .sack, quarter: quarter, margin: margin)
+                        if outOfBounds || looseOut { toSnap -= SnapTempo.readySignalAfterSideline }
+                        elapsed += toSnap
+                    }
                 }
             }
         }
