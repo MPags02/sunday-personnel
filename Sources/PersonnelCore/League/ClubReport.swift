@@ -21,13 +21,14 @@ public extension Career {
         guard let m = market else { return [] }
         let team = clubs[club]
         var candidates: [(urgency: Int, topic: String, position: Position, detail: String)] = []
-        let capRoom = m.cap - m.committed(team)
-        if capRoom < m.cap / 10,
+        let capRoom = m.capRoom(for: team)
+        let cap = m.adjustedCap(for: club)
+        if capRoom < cap / 10,
            let largest = team.players.max(by: { (m.contracts[$0.id]?.current ?? 0) < (m.contracts[$1.id]?.current ?? 0) }),
            let deal = m.contracts[largest.id], deal.current > 0 {
             let room = String(format: "$%.1fM", Double(capRoom) / 1000)
             let hit = String(format: "$%.1fM", Double(deal.current) / 1000)
-            candidates.append((90 + max(0, 10 - capRoom * 100 / m.cap), "payroll", largest.position,
+            candidates.append((90 + max(0, 10 - capRoom * 100 / cap), "payroll", largest.position,
                                "The club has \(room) in cap room. Its largest commitment is \(largest.position.rawValue) \(largest.name) at \(hit) this year."))
         }
         for pos in Position.allCases {
@@ -148,7 +149,7 @@ public extension Career {
         add("Availability", cover.isEmpty ? ["All active players available."] : cover)
         if let m = market {
             func millions(_ value: Int) -> String { String(format: "$%.2fM", Double(value) / 1000) }
-            add("Roster and cap", ["\(club.players.count) active players · \(millions(m.cap - m.committed(club))) cap room",
+            add("Roster and cap", ["\(club.players.count) active players · \(millions(m.capRoom(for: club))) cap room",
                                    "\(millions(m.committed(club, year: 1))) already committed for the following season"])
             let starters = Position.allCases.flatMap { club.depth(at: $0).prefix($0.startingJobs(in: club.plan)) }
             let expiring = starters.filter { (m.contracts[$0.id]?.years ?? 0) <= 1 && m.extensions[$0.id] == nil }

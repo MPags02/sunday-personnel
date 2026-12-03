@@ -32,7 +32,7 @@ extension Career {
             let room: Int
             if ledger.phase.preparesNextSeason {
                 room = signingRoom(ledger, club: opening.club, signing: waiver.athlete.position, offset: year)
-            } else { room = ledger.cap - ledger.committed(opening.club, year: year) }
+            } else { room = ledger.capRoom(for: opening.club, year: year) }
             return room - salary - guarantees
         }
     }

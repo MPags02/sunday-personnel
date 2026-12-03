@@ -96,7 +96,7 @@ final class DynastyTests: XCTestCase {
             XCTAssertEqual(market.cap, 255_000)
             for club in career.clubs {
                 XCTAssertEqual(club.players.count, 53)
-                XCTAssertLessThanOrEqual(market.committed(club), market.cap)
+                XCTAssertGreaterThanOrEqual(market.capRoom(for: club), 0)
                 XCTAssertTrue(club.players.allSatisfy { market.contracts[$0.id]?.years ?? 0 > 0 })
             }
             let ids = career.clubs.flatMap(\.players).map(\.id)

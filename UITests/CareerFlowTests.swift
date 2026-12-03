@@ -688,6 +688,13 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Advance week 1"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.navigationBars["Front office"].waitForExistence(timeout: 30))
         capture("Front office", in: app)
+        selectTab("Personnel", in: app)
+        tap(app.buttons["Contracts and salaries"], app: app)
+        XCTAssertTrue(app.navigationBars["Payroll"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Carried from 2025"].exists)
+        XCTAssertTrue(app.staticTexts["Adjusted cap"].exists)
+        XCTAssertTrue(app.staticTexts["Current cap room"].exists)
+        capture("Payroll with cap rollover", in: app)
     }
 
     func testPromoteBackupQuarterbackAndKeepItAfterRelaunch() throws {

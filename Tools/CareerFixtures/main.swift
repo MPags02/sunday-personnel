@@ -23,7 +23,7 @@ func firstJob(_ career: Career) -> Int { career.openings[0] }
 /// The offer with the most cap room, as `roomiestJob(in:)` taps it.
 func roomiestJob(_ career: Career) throws -> Int {
     guard let market = career.market else { throw FixtureError.missing("No market for the job board.") }
-    return career.openings.max { market.cap - market.committed(career.clubs[$0]) < market.cap - market.committed(career.clubs[$1]) }!
+    return career.openings.max { market.capRoom(for: career.clubs[$0]) < market.capRoom(for: career.clubs[$1]) }!
 }
 
 func hired(seed: UInt64, id: UUID, job: (Career) throws -> Int = { firstJob($0) }) throws -> Career {

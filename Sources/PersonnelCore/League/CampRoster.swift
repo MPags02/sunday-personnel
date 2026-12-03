@@ -79,8 +79,9 @@ struct CampDepth {
         })
         var spend = ledger.committed(club) + (53 - club.players.count) * 750
         for p in club.players where !kept.contains(p.id) { spend -= costs[p.id]! }
-        while spend > ledger.cap {
-            let gap = spend - ledger.cap
+        let cap = ledger.adjustedCap(for: club.id)
+        while spend > cap {
+            let gap = spend - cap
             let available: [Athlete?] = [nil] + club.players.filter { !kept.contains($0.id) }
             var best: (seat: Int, player: Athlete?, saving: Int, lossPerDollar: Double)?
             for (index, seat) in seats.enumerated() where !protected.contains(seat.player?.id ?? -1) {
@@ -317,7 +318,7 @@ public extension Career {
                 changes = CampRosterChange.compare(staff: staff.clubs[club].players, proposed: team.players, inCamp: old)
             }
         }
-        return CampProjection(players: rows, capRoom: ledger.cap - ledger.committed(team), protectionChanges: changes)
+        return CampProjection(players: rows, capRoom: ledger.capRoom(for: team), protectionChanges: changes)
     }
 
     private func campEvidence(for player: Athlete, signing: Bool) -> String {
