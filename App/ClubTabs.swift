@@ -226,7 +226,7 @@ struct ClubTabs: View {
                         store.edit { try $0.advanceWeek() }
                     } label: {
                         Label("Advance \(career.weekName.lowercased())", systemImage: "forward.fill")
-                            .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+                            .font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 44)
                     }
                     // The club green holds white text in Light and Dark.
                     .buttonStyle(.borderedProminent).tint(Ink.green)
