@@ -174,8 +174,9 @@ public struct FootballGame {
         } else {
             let defensivePlan = defenders.club.plan
             let nickelDraw = random.unit()
-            let heavy = random.unit() < strength.twoTightEndRate(quarter: quarter, seconds: seconds, margin: margin,
-                                                                 down: down, distance: distance, spot: spot)
+            let heavyShare = strength.twoTightEndRate(quarter: quarter, seconds: seconds, margin: margin,
+                                                      down: down, distance: distance, spot: spot)
+            let heavy = random.unit() < heavyShare
             let relief = quarterbacks[side].passer(in: attackers, openingDrive: openingDriveSnap, quarter: quarter,
                 seconds: seconds, margin: margin, chasingTimeouts: timeouts[margin > 0 ? 1-side : side],
                 seed: random.state, event: &event)
@@ -218,9 +219,13 @@ public struct FootballGame {
                                         spot: spot, hurry: hurry, draw: lookDraw.unit())
             }
             event.personnel?.underCenter = shortCall?.underCenter
-            let passRate = strength.passCallRate(quarter: quarter, seconds: seconds, margin: margin,
+            let situationRate = strength.passCallRate(quarter: quarter, seconds: seconds, margin: margin,
                                                  down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side],
                                                  shortCall: shortCall, withinKickRange: withinRange, spot: spot)
+            // The coordinator calls the play and its personnel together. A short-yardage call already weighs the group.
+            let passRate = shortCall == nil
+                ? strength.personnelPassRate(situationRate, heavy: heavy, heavyShare: heavyShare, ends: attackers.byPosition[.te] ?? [])
+                : situationRate
             var frontRunBlock: RushAssignment?
             carryFumbled = false
             if kneel {

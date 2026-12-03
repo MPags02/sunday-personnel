@@ -36,9 +36,12 @@ final class EndZoneLandmarkTests: XCTestCase {
                         oldChecked = true
                     }
                 } else if play.kind == .interception {
-                    XCTAssertNil(play.returnYards)
                     XCTAssertEqual(ReceivingPlay.interceptionSpot(from: play.spot, airYards: air), 100)
-                    if index + 1 < book.events.count {
+                    // A defender can bring an end-zone pick out; EndZoneInterceptionTests checks those returns.
+                    // One who stays in the end zone gives his club a touchback.
+                    let returned = [.tackled, .sideline, .touchdown].contains(play.interceptionRun?.finish)
+                    XCTAssertEqual(play.returnYards != nil, returned)
+                    if !returned, index + 1 < book.events.count {
                         let next = book.events[index + 1]
                         if next.quarter == play.quarter {
                             XCTAssertNotEqual(next.offenseID, play.offenseID)
