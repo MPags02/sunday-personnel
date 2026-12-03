@@ -7,9 +7,15 @@ struct InterceptionRun: Codable, Equatable {
     let finish: Finish
     let pursuerID: Int?
     let returnTenths: Int
+    /// Chasers a teammate of the interceptor engaged and held during the return. Earlier tape did not chart blocks.
+    var blocks: [Block]?
 
     enum Finish: String, Codable {
         case tackled, sideline, touchdown, touchback, momentum
+    }
+
+    struct Block: Codable, Equatable {
+        let blockerID, chaserID: Int
     }
 }
 
@@ -21,7 +27,7 @@ struct InterceptionPursuit {
         var fumble: ContactFumble? = nil
     }
 
-    private struct Chaser {
+    struct Chaser {
         let athlete: Athlete
         let forward, across, reaction, topSpeed, acceleration, wrap: Double
 
@@ -49,6 +55,61 @@ struct InterceptionPursuit {
     struct Teammates {
         var front: [Athlete] = []
         var coverage: CatchRun?
+
+        /// Each teammate and the seconds after the interception until he can reach a spot on the return,
+        /// measured forward from the catch toward the goal the interceptor attacks and across from midfield.
+        /// The coverage moves as it does toward a completed catch. The front is still facing the passer when the
+        /// ball is picked: a rusher has to recognize the interception, stop his rush and turn before he runs
+        /// from the line.
+        func escorts(excluding carrier: Int, air: Double) -> [(athlete: Athlete, arrival: (Double, Double) -> Double)] {
+            guard let coverage else { return [] }
+            var escorts = [(athlete: Athlete, arrival: (Double, Double) -> Double)]()
+            for pursuer in coverage.pursuers where pursuer.defender.id != carrier {
+                escorts.append((pursuer.defender, { x, y in
+                    LooseBall.arrival(.pursuit(pursuer, elapsed: coverage.flight), of: pursuer.defender,
+                                      at: FieldPoint(depth: air - x, width: y))
+                }))
+            }
+            let line = FieldPoint(depth: air, width: 0)
+            for player in front where player.id != carrier {
+                let start = ReceptionPursuer.reaction(player) + RushApproach.stopTime(player)
+                escorts.append((player, { x, y in LooseBall.arrival(.run(from: line, delay: start), of: player, at: FieldPoint(depth: x, width: y)) }))
+            }
+            return escorts
+        }
+    }
+
+    /// A teammate who gets into a chaser's path before the chaser reaches the interceptor engages him there. He
+    /// seals him with the same chance as a screen escort sealing a defender in the open field, and then holds him
+    /// as a perimeter blocker holds a defender on a long run (BreakawayPursuit): longer with more power and
+    /// technique than the chaser, shorter against an aware one. Then the chaser starts again from where he was
+    /// held. A chaser who slips the block keeps going. Each teammate takes on one chaser, and every engagement
+    /// has its own draws.
+    static func engage(_ chaser: Chaser, toward x: Double, _ y: Double, by time: Double,
+                               escorts: [(athlete: Athlete, arrival: (Double, Double) -> Double)],
+                               engaged: inout Set<Int>, seed: UInt64) -> (blocker: Athlete, held: Chaser)? {
+        let dx = x - chaser.forward, dy = y - chaser.across, path = max(0.01, hypot(dx, dy))
+        var at = chaser.reaction
+        while at <= time {
+            let running = at - chaser.reaction
+            let building = min(running, chaser.topSpeed / chaser.acceleration)
+            let gone = min(path, 0.5 * chaser.acceleration * building * building + chaser.topSpeed * (running - building))
+            let px = chaser.forward + dx * gone / path, py = chaser.across + dy * gone / path
+            if let blocker = escorts.first(where: { !engaged.contains($0.athlete.id) && $0.arrival(px, py) <= at })?.athlete {
+                engaged.insert(blocker.id)
+                let b = blocker.skills, c = chaser.athlete.skills
+                var draw = RandomSource(seed: seed ^ 0x5be0cd19137e2179 ^ (UInt64(truncatingIfNeeded: chaser.athlete.id) &* 0x9e3779b97f4a7c15))
+                let escort = b.technique * 0.45 + b.speed * 0.30 + b.power * 0.25
+                let contain = c.awareness * 0.40 + c.speed * 0.35 + c.technique * 0.25
+                guard draw.unit() < chance(0.58 + (escort - contain) * 0.012) else { return nil }
+                let sustain = (b.power - c.power) * 0.012 + (b.technique - c.technique) * 0.016
+                let hold = max(1.15, 2.40 + sustain + (draw.unit() - 0.5) * 1.25 + (73 - c.awareness) * 0.011)
+                return (blocker, Chaser(athlete: chaser.athlete, forward: px, across: py, reaction: at + hold,
+                                        topSpeed: chaser.topSpeed, acceleration: chaser.acceleration, wrap: chaser.wrap))
+            }
+            at += 0.1
+        }
+        return nil
     }
 
     /// The tackler can knock the ball loose with the same contact risk as on a completed catch. The loose ball
@@ -210,13 +271,15 @@ struct InterceptionPursuit {
             }
         }
         var t = 0.0, beaten = Set<Int>()
+        let escorts = teammates.escorts(excluding: interceptor.id, air: air)
+        var contested = Set<Int>(), engaged = Set<Int>(), blocks = [InterceptionRun.Block]()
         func result(_ gain: Int, _ finish: InterceptionRun.Finish, _ who: Int?) -> Outcome {
             let deadInEndZone = origin <= 0 && origin + gain <= 0
             return Outcome(yards: deadInEndZone ? 0 : gain,
                 chart: .init(fieldedAt: own, returnFrom: origin == own && own > 0 ? nil : origin,
                     attemptedFromEndZone: origin <= 0 ? true : nil,
                     finish: deadInEndZone ? (own > 0 ? .momentum : .touchback) : finish,
-                    pursuerID: who, returnTenths: Int((t * 10).rounded())))
+                    pursuerID: who, returnTenths: Int((t * 10).rounded()), blocks: blocks.isEmpty ? nil : blocks))
         }
         // He always gains ground after turning upfield, so the run ends at a tackle, sideline or goal line.
         while true {
@@ -233,8 +296,16 @@ struct InterceptionPursuit {
             if abs(across) >= 26.67 {
                 return result(min(99 - origin, yards), .sideline, nil)
             }
-            for chaser in chasers where !beaten.contains(chaser.athlete.id) {
+            for index in chasers.indices where !beaten.contains(chasers[index].athlete.id) {
+                var chaser = chasers[index]
                 guard chaser.canReach(forward: forward, across: across, at: t) else { continue }
+                if !escorts.isEmpty, contested.insert(chaser.athlete.id).inserted,
+                   let block = engage(chaser, toward: forward, across, by: t, escorts: escorts, engaged: &engaged, seed: chaseSeed) {
+                    blocks.append(.init(blockerID: block.blocker.id, chaserID: chaser.athlete.id))
+                    chasers[index] = block.held
+                    chaser = block.held
+                    guard chaser.canReach(forward: forward, across: across, at: t) else { continue }
+                }
                 let body = chaser.athlete.skills
                 let balance = (body.power - interceptor.skills.power) * 0.0038 + (body.awareness - interceptor.skills.awareness) * 0.0018
                 let held = (travel < 0.5 ? 0.97 : 0.72) + balance - min(0.12, travel * 0.006)
