@@ -48,6 +48,7 @@ public extension Career {
         guard var m = market, m.phase == .review, seasonEnded else { throw DealError.wrongPhase }
         fileExhibitionWorkBeforeRetention()
         prepareSeasonInstruction()
+        m.closeCapYear(year, clubs: clubs)
         m.phase = .retention
         m.unsignedSpringMarket = nil
         m.releasedFreeAgents = nil
@@ -294,7 +295,7 @@ public extension Career {
                     if Evaluation.appeal(of: opening, to: p, club: clubs[id], value: personal) >= threshold {
                         terms = opening
                     } else {
-                        terms = Evaluation.counter(to: opening, player: p, club: clubs[id], value: personal, target: threshold, cap: m.cap)?.terms
+                        terms = Evaluation.counter(to: opening, player: p, club: clubs[id], value: personal, target: threshold, cap: m.adjustedCap(for: id))?.terms
                     }
                     if let terms, let funded = Evaluation.fundedRetentionTerms(terms, player: p, club: clubs[id],
                         value: personal, target: threshold, maximumAnnual: salary * 110 / 100,
@@ -388,7 +389,7 @@ public extension Career {
             let missing = max(0, choices.slots[position, default: 0] - (chart[position]?.count ?? 0))
             for _ in 0..<missing {
                 let remaining = 53 - club.players.count
-                let room = m.cap - m.committed(club) - (remaining - 1) * 750
+                let room = m.capRoom(for: club) - (remaining - 1) * 750
                 guard room >= 750 else { throw CampError.cap }
                 let limit = min(room, max(750, room / max(1, remaining) / 2))
                 let signing = try campSigning(at: position, for: club, ledger: m, pool: available,
@@ -440,7 +441,7 @@ public extension Career {
         if market?.offers.isEmpty == false { try resolveMarketRound() }
         if let user {
             guard clubs[user].players.count == 53 else { throw CampError.roster }
-            guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
+            guard let m = market, m.capRoom(for: clubs[user]) >= 0 else { throw CampError.cap }
         }
         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
         if let board = draft {

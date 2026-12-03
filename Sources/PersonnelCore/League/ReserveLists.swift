@@ -139,7 +139,7 @@ public extension Career {
             var after = team
             after.players.removeAll { $0.id == release.id }
             // The returning player's contract already counts on IR.
-            let room = ledger.cap - ledger.committed(after) - (release.charges.first ?? 0)
+            let room = ledger.capRoom(for: after) - (release.charges.first ?? 0)
             let rank = ledger.reserves?.returnRank(for: id, among: after.depth(at: player.position))
             after.activate(player, restoring: rank)
             let slot = after.depth(at: player.position).firstIndex { $0.id == id }!
@@ -217,7 +217,7 @@ public extension Career {
         var next = self
         try next.release(exit, from: club)
         try next.activateReserve(id, for: club)
-        guard let updated = next.market, updated.committed(next.clubs[club]) <= updated.cap else { throw DealError.overCap }
+        guard let updated = next.market, updated.capRoom(for: next.clubs[club]) >= 0 else { throw DealError.overCap }
         self = next
     }
 
@@ -232,7 +232,7 @@ public extension Career {
                 let deal = Deal(developmental: .active, week: practicePayWeek, years: practice.firstActiveRookieTerm ?? 1)
                 let affordable = deal.salaries.enumerated().allSatisfy { year, salary in
                     let alreadyReserved = year < practice.years ? practice.salaries[year] : 0
-                    return salary - alreadyReserved <= m.cap - m.committed(clubs[club], year: year)
+                    return salary - alreadyReserved <= m.capRoom(for: clubs[club], year: year)
                 }
                 guard affordable else { throw DealError.overCap }
                 m.contracts[id] = deal
@@ -261,7 +261,7 @@ public extension Career {
         guard (lists.practice[club]?.count ?? 0) < 12 else { throw DealError.fullRoster }
         var terms = Deal(developmental: .practice, week: practicePayWeek)
         if isFirstRookieContract(m.freeAgents[index], market: m) { terms.firstActiveRookieTerm = RookieScale.undraftedYears }
-        guard m.cap - m.committed(clubs[club]) >= terms.current + max(0, 53 - clubs[club].players.count) * 750 else { throw DealError.overCap }
+        guard m.capRoom(for: clubs[club]) >= terms.current + max(0, 53 - clubs[club].players.count) * 750 else { throw DealError.overCap }
         let player = m.freeAgents.remove(at: index)
         lists.practice[club, default: []].append(player)
         m.recordPracticeMembership(id, club: club)
@@ -324,7 +324,7 @@ public extension Career {
     }
 
     private func practicePlaces(for club: GameClub, ledger: LeagueMarket) -> Int {
-        let room = ledger.cap - ledger.committed(club)
+        let room = ledger.capRoom(for: club)
         let openRosterCost = max(0, 53 - club.players.count) * 750
         let promotionBuffer = DevelopmentalPay.active.remaining(from: practicePayWeek) - practiceSigningCharge
         let available = max(0, 3 - (ledger.reserves?.practice[club.id]?.count ?? 0))
@@ -412,7 +412,7 @@ public extension Career {
                     }
                     guard let replacement = exit,
                           let opening = try? signingOpening(in: ledger, club: team, for: returning, releasing: replacement.id),
-                          ledger.committed(opening.club) + (opening.releaseCharges.first ?? 0) <= ledger.cap else { continue }
+                          (opening.releaseCharges.first ?? 0) <= ledger.capRoom(for: opening.club) else { continue }
                     try release(replacement.id, from: id)
                 }
                 try activateReserve(returning.id, for: id)
@@ -431,7 +431,7 @@ public extension Career {
                 }
                 if let ledger = market, let reserve = ledger.reserves?.practice[id]?.filter({
                     $0.position == position && $0.weeksOut == 0
-                        && practicePromotionCharge($0.id) <= ledger.cap - ledger.committed(clubs[id])
+                        && practicePromotionCharge($0.id) <= ledger.capRoom(for: clubs[id])
                 }).max(by: { staffGrade(of: $0, for: id) < staffGrade(of: $1, for: id) }) {
                     try activateReserve(reserve.id, for: id)
                 }

@@ -1,0 +1,34 @@
+# Cap rollover market study
+
+The study runs all 32 clubs under rival management in both arms. Each year goes through the regular season, postseason, retention, six free-agency rounds, the draft and camp. Payroll and active contracts are measured at the next opening day. Dollar figures in the JSON use the ledger's units of $1,000.
+
+The baseline is `7f38b721`. The development seeds are 63101–63103 and the held-out seeds are 63111–63118, the same seed groups used in prior market studies. The summary matches the seeds that reach each opening day on both engines and reports any run that stops early.
+
+## Reproduce
+
+Build a scratch module for each revision. Expose the private weekly driver in this copy so the experiment can play games with every club under rival management. The production engine keeps that entry point private. Set `study` to the absolute path of this directory. Run the following from each source checkout, with a separate empty scratch directory for each arm.
+
+```sh
+mkdir -p "$scratch"
+cp -R Sources "$scratch/Sources"
+sed 's/^    private mutating func playWeek()/    mutating func playWeek()/' \
+    Sources/PersonnelCore/League/Career.swift > "$scratch/Sources/PersonnelCore/League/Career.swift"
+cat > "$scratch/Package.swift" <<'PACKAGE'
+// swift-tools-version: 5.9
+import PackageDescription
+let package = Package(
+    name: "CapStudy", platforms: [.macOS(.v13)],
+    targets: [.target(name: "PersonnelCore")]
+)
+PACKAGE
+swift build --package-path "$scratch" -c release -Xswiftc -enable-testing
+study_build=$(swift build --package-path "$scratch" -c release --show-bin-path)
+# Set rollover_flag to -DROLLOVER for the revised source and leave it empty for the baseline.
+swiftc -O ${rollover_flag:-} -I "$study_build/Modules" "$study/main.swift" \
+    "$study_build"/PersonnelCore.build/*.swift.o -o "$scratch/cap-study"
+mkdir -p "$scratch/runs"
+for seed in 63101 63102 63103 63111 63112 63113 63114 63115 63116 63117 63118; do
+    "$scratch/cap-study" 10 "$seed" > "$scratch/runs/$seed.jsonl"
+done
+python3 "$study/summarize.py" "$baseline_scratch/runs" "$rollover_scratch/runs"
+```

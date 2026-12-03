@@ -71,7 +71,7 @@ extension Career {
         let pool = Dictionary(grouping: players.filter { $0.weeksOut == 0 }, by: \.position)
         var searches: [RivalMarketSearch] = []
         for club in clubs where club.id != user && club.players.count < limit {
-            let room = ledger.cap - ledger.committed(club)
+            let room = ledger.capRoom(for: club)
             guard room >= 750 else { continue }
             var rooms: [(position: Position, score: Double, offers: [MarketOffer])] = []
             for pos in Position.allCases {
