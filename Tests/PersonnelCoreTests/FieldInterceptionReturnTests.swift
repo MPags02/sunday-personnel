@@ -63,6 +63,15 @@ final class FieldInterceptionReturnTests: XCTestCase {
             if let position = roster[stop]?.position, [.ot, .og, .c].contains(position) { seen.insert("lineman stop") }
             if stop == play.passerID { seen.insert("passer stop") }
         }
+        for block in run.blocks ?? [] {
+            // Only a teammate of the interceptor blocks, and only a member of the passing team is blocked.
+            XCTAssertTrue(play.defensiveUnit.contains(block.blockerID))
+            XCTAssertNotEqual(block.blockerID, defender)
+            XCTAssertTrue(play.offensiveUnit.contains(block.chaserID))
+            seen.insert("blocked")
+        }
+        XCTAssertEqual(Set((run.blocks ?? []).map(\.blockerID)).count, run.blocks?.count ?? 0, "Each teammate takes on one chaser.")
+        XCTAssertEqual(Set((run.blocks ?? []).map(\.chaserID)).count, run.blocks?.count ?? 0)
         if score { seen.insert("touchdown") }
         else if gain < 0 { seen.insert("loss") }
         else if gain == 0 { seen.insert("zero") }
@@ -104,7 +113,7 @@ final class FieldInterceptionReturnTests: XCTestCase {
 
     func testFieldReturnsStartAtTheCatchAndEndWithAnActualPursuerTheSidelineOrAScore() throws {
         let wanted: Set<String> = ["touchdown", "loss", "zero", "14-19", "sideline", "target stop", "lineman stop", "passer stop",
-                                   "undercut", "receiver in front", "receiver beside or past"]
+                                   "undercut", "receiver in front", "receiver beside or past", "blocked"]
         var seen = Set<String>(), checked = 0
         // Each result appears in one opening season. A loss is the rarest, so a second season may be needed.
         for seed: UInt64 in [507301, 640239, 42607] where !seen.isSuperset(of: wanted) {
