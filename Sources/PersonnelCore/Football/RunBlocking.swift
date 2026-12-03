@@ -25,6 +25,9 @@ public struct RunBlock: Codable, Equatable {
     public var shedTenths: Int? = nil
     /// The second-level defender a double team's climber or a chipping end leaves for. Older plays have none.
     public var climbsTo: Int? = nil
+    /// When he leaves the man he is charted on for that defender. His contact and shed times are then with the second-level
+    /// defender. Plays charted before double teams were timed have none.
+    public var climbTenths: Int? = nil
 }
 
 /// The box assignments for a handoff, by rule from the formation, the called concept and the interior double team the run
@@ -127,30 +130,74 @@ enum RunBlocking {
     static func time(_ blocks: [RunBlock], in group: Formation, read: RunRead?, safetyDown: Bool, zone: Bool, seed: UInt64) -> [RunBlock] {
         let players = group.offense + group.defense
         func player(_ id: Int) -> Athlete? { players.first { $0.id == id } }
+        func spot(_ athlete: Athlete) -> FieldPoint? { alignment(of: athlete, in: group, safetyDown: safetyDown) }
+        func stream(_ blocker: Athlete) -> RandomSource { RandomSource(seed: seed ^ (UInt64(truncatingIfNeeded: blocker.id) &* 0x9fb21c651e98df25)) }
+        func speed(_ blocker: Athlete) -> Double { 3.4 + blocker.skills.speed * 0.025 }
+        // The same line duel the front uses: how long the defender needs to get off once the blocker is on him.
+        func anchor(_ blocker: Athlete, edge: Bool) -> Double {
+            let line = blocker.skills
+            return edge && zone ? line.speed * 0.36 + line.technique * 0.64 : line.power * 0.50 + line.technique * 0.50
+        }
+        func rush(_ defender: Athlete, edge: Bool) -> Double {
+            let front = defender.skills
+            return edge ? front.speed * 0.39 + front.technique * 0.40 + front.power * 0.21
+                : front.power * 0.46 + front.technique * 0.42 + front.speed * 0.12
+        }
+        func hold(_ anchor: Double, _ rush: Double, reaction: Double) -> Double { max(0.2, 0.84 + (anchor - rush) * 0.008 + reaction * 1.83) }
+        func reach(_ blocker: Athlete, _ defender: Athlete, start: Double) -> Double? {
+            guard let from = spot(blocker), let to = spot(defender) else { return nil }
+            return start + max(0, from.distance(to: to) - LooseBall.reach) / speed(blocker)
+        }
+        /// A climber stays on the double team until his linebacker commits (his read) and at least until the first step is
+        /// stopped; a chipping end hits briefly. Then he works up to the linebacker. Each from the blocker's own stream.
+        struct Climb { let leave, contact, shed: Double }
+        func climb(_ block: RunBlock) -> Climb? {
+            guard let blocker = player(block.blockerID), let onLine = player(block.defenderID), let target = block.climbsTo.flatMap(player),
+                  let first = reach(blocker, onLine, start: 0.25), let from = spot(onLine), let to = spot(target) else { return nil }
+            var draw = stream(blocker)
+            let reaction = draw.unit(), read = draw.unit()
+            let leave = block.kind == .chip ? first + 0.3 + read * 0.3
+                : max(first + 0.4, HandoffGapRead.trigger(target, unit: read))
+            let contact = leave + max(0, from.distance(to: to) - LooseBall.reach) / speed(blocker)
+            return Climb(leave: leave, contact: contact, shed: contact + hold(anchor(blocker, edge: true), rush(target, edge: true), reaction: reaction))
+        }
         return blocks.map { block in
             var timed = block
-            guard let blocker = player(block.blockerID), let defender = player(block.defenderID),
-                  let from = alignment(of: blocker, in: group, safetyDown: safetyDown),
-                  let to = alignment(of: defender, in: group, safetyDown: safetyDown) else { return timed }
-            var draw = RandomSource(seed: seed ^ (UInt64(truncatingIfNeeded: blocker.id) &* 0x9fb21c651e98df25))
-            let level = block.kind == .climb || block.kind == .pull
-            let speed = 3.4 + blocker.skills.speed * 0.025
-            let start = block.kind == .pull ? 0.6 : level ? 0.35 : 0.25
-            let contact = start + max(0, from.distance(to: to) - LooseBall.reach) / speed
-            let line = blocker.skills, front = defender.skills
-            let edge = block.kind == .edge || level
-            let anchor = edge && zone ? line.speed * 0.36 + line.technique * 0.64 : line.power * 0.50 + line.technique * 0.50
-            let rush = edge ? front.speed * 0.39 + front.technique * 0.40 + front.power * 0.21
-                : front.power * 0.46 + front.technique * 0.42 + front.speed * 0.12
-            var shed: Double? = contact + max(0.2, 0.84 + (anchor - rush) * 0.008 + draw.unit() * 1.83)
-            if let beat = read?.firstContact?.block, beat.blockerID == blocker.id, read?.firstContact?.defenderID == defender.id {
+            guard let blocker = player(block.blockerID), let defender = player(block.defenderID) else { return timed }
+            var contact: Double, shed: Double?
+            var secondLevel = defender
+            if let up = climb(block) {
+                timed.climbTenths = Int((up.leave * 10).rounded())
+                (contact, shed) = (up.contact, up.shed)
+                secondLevel = block.climbsTo.flatMap(player) ?? defender
+            } else {
+                let level = block.kind == .climb || block.kind == .pull
+                guard let reached = reach(blocker, defender, start: block.kind == .pull ? 0.6 : level ? 0.35 : 0.25) else { return timed }
+                contact = reached
+                var draw = stream(blocker)
+                let edge = block.kind == .edge || level
+                let own = anchor(blocker, edge: edge), against = rush(defender, edge: edge), reaction = draw.unit()
+                shed = contact + hold(own, against, reaction: reaction)
+                // A double team: the pair holds him together until the partner leaves, then the anchor is alone.
+                if block.kind == .combo, let partner = blocks.first(where: { $0.defenderID == block.defenderID && $0.climbsTo != nil
+                                                                                 && $0.blockerID != block.blockerID }),
+                   let helper = player(partner.blockerID), let leaves = climb(partner)?.leave {
+                    let help = anchor(helper, edge: edge)
+                    let alone = hold(own, against, reaction: reaction)
+                    let doubled = hold(max(own, help) + 0.5 * min(own, help), against, reaction: reaction)
+                    // While doubled he gets off only as fast as the pair lets him: the anchor's own hold over the pair's.
+                    let progress = max(0, leaves - contact) * alone / doubled
+                    shed = contact + doubled <= leaves ? contact + doubled : leaves + max(0.2, alone - progress)
+                }
+            }
+            if let beat = read?.firstContact?.block, beat.blockerID == blocker.id, read?.firstContact?.defenderID == secondLevel.id {
                 shed = min(shed ?? .infinity, Double(beat.contactTenths) / 10)
             }
-            if let climb = read?.climbingBlock, climb.blockerID == blocker.id, climb.linebackerID == (block.climbsTo ?? defender.id) {
+            if let up = read?.climbingBlock, up.blockerID == blocker.id, up.linebackerID == secondLevel.id {
                 // A sealed climb has no linebacker contact, so it is never shed.
-                shed = climb.contactTenths.map { min(shed ?? .infinity, Double($0) / 10) }
+                shed = up.contactTenths.map { min(shed ?? .infinity, Double($0) / 10) }
             }
-            timed.contactTenths = Int((contact * 10).rounded())
+            timed.contactTenths = max(timed.climbTenths ?? 0, Int((contact * 10).rounded()))
             if let value = shed, value <= 6 { timed.shedTenths = max(timed.contactTenths ?? 0, Int((value * 10).rounded())) }
             return timed
         }

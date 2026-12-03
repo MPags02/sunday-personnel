@@ -1332,7 +1332,9 @@ def check_run_blocks(game):
                 raise ValueError(f"A player charted in two run blocks on play {play['id']}")
             if climbs is not None and kind not in ("combo", "chip"):
                 raise ValueError(f"Only a double team or a chip leaves for a second-level defender, play {play['id']}")
-            contact, shed = block.get("contactTenths"), block.get("shedTenths")
+            contact, shed, leaves = block.get("contactTenths"), block.get("shedTenths"), block.get("climbTenths")
+            if leaves is not None and (climbs is None or contact is None or contact < leaves):
+                raise ValueError(f"A climb timed without a second-level target on play {play['id']}")
             if (contact is not None and contact < 0) or (shed is not None and (contact is None or shed < contact or shed > 60)):
                 raise ValueError(f"A run block shed before it was engaged on play {play['id']}")
             blockers.add(blocker)

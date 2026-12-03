@@ -131,10 +131,38 @@ final class RunBlockingTests: XCTestCase {
         // A climb reaches the second level later than a man on the line is reached.
         let climb = try XCTUnwrap(timed.first { $0.kind == .climb }), edge = try XCTUnwrap(timed.first { $0.kind == .edge })
         XCTAssertGreaterThan(try XCTUnwrap(climb.contactTenths), try XCTUnwrap(edge.contactTenths))
-        // Dropping one block leaves every other block's timing as it was.
-        XCTAssertEqual(Array(timed.dropFirst()), RunBlocking.time(Array(blocks.dropFirst()), in: group, read: nil, safetyDown: false,
-                                                                   zone: false, seed: 77))
+        // The double team's climber stays until the first step is stopped and his linebacker commits, then works up to him.
+        let up = try XCTUnwrap(timed.first { $0.climbsTo != nil && $0.kind == .combo })
+        let leave = try XCTUnwrap(up.climbTenths)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(up.contactTenths), leave)
+        XCTAssertGreaterThanOrEqual(leave, 6)
+        XCTAssertTrue(timed.filter { $0.climbsTo == nil }.allSatisfy { $0.climbTenths == nil })
+        // Two on one hold him at least as long as the anchor alone would.
+        let anchorID = try XCTUnwrap(timed.first { $0.defenderID == up.defenderID && $0.blockerID != up.blockerID }).blockerID
+        var longer = 0
+        for seed in UInt64(1)...40 {
+            let doubled = try XCTUnwrap(RunBlocking.time(blocks, in: group, read: nil, safetyDown: false, zone: false, seed: seed)
+                .first { $0.blockerID == anchorID })
+            let alone = try XCTUnwrap(RunBlocking.time(blocks.filter { $0.blockerID != up.blockerID }, in: group, read: nil,
+                                                       safetyDown: false, zone: false, seed: seed).first { $0.blockerID == anchorID })
+            XCTAssertGreaterThanOrEqual(doubled.shedTenths ?? 61, alone.shedTenths ?? 61)
+            if (doubled.shedTenths ?? 61) > (alone.shedTenths ?? 61) { longer += 1 }
+        }
+        XCTAssertGreaterThan(longer, 0, "The help keeps him blocked longer on some snaps.")
+        // Dropping a block nobody doubles with leaves every other block's timing as it was.
+        let single = try XCTUnwrap(blocks.firstIndex { block in block.kind == .edge || block.kind == .cutoff })
+        var fewer = blocks, fewerTimed = timed
+        fewer.remove(at: single)
+        fewerTimed.remove(at: single)
+        XCTAssertEqual(fewerTimed, RunBlocking.time(fewer, in: group, read: nil, safetyDown: false, zone: false, seed: 77))
 
+        // A backside end on wide zone chips briefly before working up.
+        let zoneBlocks = RunBlocking.assign(in: group, zone: true, optionGive: false, combination: combination, safetyDown: false).blocks
+        if let chip = RunBlocking.time(zoneBlocks, in: group, read: nil, safetyDown: false, zone: true, seed: 77).first(where: { $0.kind == .chip }) {
+            let left = try XCTUnwrap(chip.climbTenths)
+            XCTAssertGreaterThanOrEqual(try XCTUnwrap(chip.contactTenths), left)
+            XCTAssertLessThanOrEqual(left, 20)
+        }
         // The run's own record wins: a sealed climb is never shed, an unsealed one is shed by the linebacker's contact,
         // and a front defender who beat his blocker to the runner was off the block by then.
         let climber = try XCTUnwrap(blocks.first { $0.blockerID == combination.climber.id })

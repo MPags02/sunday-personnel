@@ -24,7 +24,7 @@ struct HandoffGapRead {
         guard arrival.linebackerAssignment, defender.position == .lb else { return nil }
         let side = group.tackle.id == group.offense[2].id ? -1.0 : 1.0
         let fitWidth = arrival.fitWidth * side, fitDepth = arrival.fitDepth
-        let trigger = max(0.30, 0.48 + (70 - defender.skills.awareness) * 0.012 + random.unit() * 0.88)
+        let trigger = Self.trigger(defender, unit: random.unit())
         let speed = 3.5 + defender.skills.speed * 0.035
         let runnerSpeed = approach.upfield(pressed: read.pressed)
         func distance(_ time: Double) -> Double {
@@ -73,6 +73,11 @@ struct HandoffGapRead {
         let sealed = blockerTime <= linebackerTime
         chart = ClimbingRunBlock(blockerID: blocker.id, linebackerID: defender.id, blockerSealed: sealed,
             exchangeTenths: Int((approach.time * 10).rounded()), contactTenths: sealed ? nil : Int((high * 10).rounded()))
+    }
+
+    /// When a box defender reads the run, in seconds from the snap.
+    static func trigger(_ defender: Athlete, unit: Double) -> Double {
+        max(0.30, 0.48 + (70 - defender.skills.awareness) * 0.012 + unit * 0.88)
     }
 
     func finish(runner: Athlete, approach: HandoffApproach, pressed: Bool, zone: Bool,

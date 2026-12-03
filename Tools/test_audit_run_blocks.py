@@ -55,6 +55,12 @@ class RunBlockAuditTests(unittest.TestCase):
         timed = [{"blockerID": 70, "defenderID": 91, "kind": "edge", "contactTenths": 3, "shedTenths": 21},
                  {"blockerID": 72, "defenderID": 52, "kind": "climb", "contactTenths": 9}]
         check_run_blocks(self.handoff(timed))
+        check_run_blocks(self.handoff([{"blockerID": 71, "defenderID": 92, "kind": "combo", "contactTenths": 3},
+                                       {"blockerID": 72, "defenderID": 92, "kind": "combo", "climbsTo": 52, "climbTenths": 8,
+                                        "contactTenths": 12, "shedTenths": 25}]))
+        for block in ({"climbTenths": 8, "contactTenths": 12}, {"climbsTo": 52, "climbTenths": 13, "contactTenths": 12, "kind": "combo"}):
+            with self.assertRaisesRegex(ValueError, "climb timed"):
+                check_run_blocks(self.handoff([{"blockerID": 70, "defenderID": 91, "kind": "edge", **block}]))
         for block in ({"contactTenths": 9, "shedTenths": 8}, {"shedTenths": 8}, {"contactTenths": -1},
                       {"contactTenths": 3, "shedTenths": 61}):
             with self.assertRaisesRegex(ValueError, "shed before it was engaged"):
