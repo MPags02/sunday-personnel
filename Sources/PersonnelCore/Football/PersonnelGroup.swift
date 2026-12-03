@@ -516,7 +516,7 @@ struct Formation {
         case .zone: speedWeight = 0.26
         case .quick: speedWeight = 0.17
         }
-        let alignments = [(7, 0.31), (8, 0.25), (9, 0.20), (10, 0.24)]
+        let alignments = Self.routeAlignments.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }
         // The original call specifies a detached route or a release from the line.
         // The depth chart also supplies the assigned alignment for an emergency replacement.
         guard let originalSlot = offense.firstIndex(where: { $0.id == target.id }) else { return }
@@ -529,19 +529,25 @@ struct Formation {
             guard (personnel.offenseSlots[slot] == .te) == attached else { continue }
             ticket += max(0, min(frequency, receiverDraw - start))
             share += frequency
-            // The coordinator weighs the opposing marker through his staff's film read.
-            let marker = offenseRead(defense[personnel.coverSlot(forReceiver: slot)])
-            let receiver = offense[slot]
-            let route = receiver.skills.hands * 0.28 + receiver.skills.speed * speedWeight
-                + receiver.skills.technique * (0.72 - speedWeight)
-            let coverage = marker.speed * speedWeight + marker.awareness * 0.28
-                + marker.technique * (0.72 - speedWeight)
-            let boundary = sideline && (slot == 7 || slot == 8) ? 1.7 : 1.0
-            let weight = boundary * frequency * exp(min(1.1, max(-1.1, (route - coverage) / 21)))
-            choices.append((slot, weight))
+            choices += routeChoices(slots: [slot], speedWeight: speedWeight, sideline: sideline)
+        }
+        var point = ticket / share
+        if attached, let roles = tightEndRoles {
+            // A blocking end releases late on most concepts. When the read fell to his release, the
+            // coordinator built the concept around the other routes instead, weighed the same way.
+            let inline = roles.inline, frequency = alignments.first { $0.0 == inline }!.1
+            let otherEnd = choices.first { $0.slot != inline }!
+            let kept = (share - frequency * (1 - roles.release)) / share
+            if point < kept {
+                point /= kept
+                choices = choices.map { $0.slot == inline ? ($0.slot, $0.weight * roles.release) : $0 }
+            } else {
+                point = (point - kept) / (1 - kept)
+                choices = [otherEnd] + routeChoices(slots: [7, 8], speedWeight: speedWeight, sideline: sideline)
+            }
         }
         guard choices.count > 1 else { return }
-        var point = ticket / share * choices.reduce(0) { $0 + $1.weight }
+        point *= choices.reduce(0) { $0 + $1.weight }
         for (slot, weight) in choices {
             point -= weight
             if point <= 0 || slot == choices.last?.slot {
@@ -550,6 +556,41 @@ struct Formation {
                 return
             }
         }
+    }
+
+    private static let routeAlignments = [7: 0.31, 8: 0.25, 9: 0.20, 10: 0.24]
+
+    /// Each route weighed by its alignment frequency and the receiver against his marker.
+    private func routeChoices(slots: [Int], speedWeight: Double, sideline: Bool) -> [(slot: Int, weight: Double)] {
+        slots.map { slot in
+            let frequency = Self.routeAlignments[slot]!
+            // The coordinator weighs the opposing marker through his staff's film read.
+            let marker = offenseRead(defense[personnel.coverSlot(forReceiver: slot)])
+            let receiver = offense[slot]
+            let route = receiver.skills.hands * 0.28 + receiver.skills.speed * speedWeight
+                + receiver.skills.technique * (0.72 - speedWeight)
+            let coverage = marker.speed * speedWeight + marker.awareness * 0.28
+                + marker.technique * (0.72 - speedWeight)
+            let boundary = sideline && (slot == 7 || slot == 8) ? 1.7 : 1.0
+            return (slot, boundary * frequency * exp(min(1.1, max(-1.1, (route - coverage) / 21))))
+        }
+    }
+
+    /// With two tight ends on the field, the coordinator gives the receiving routes to the end who suits the
+    /// receiving tight end's job better, relative to the in-line blocker's job, than his partner does.
+    /// The other end stays attached and releases late, as a flat, a delay or a leak, on a share of concepts
+    /// that falls as the pair's jobs grow apart. A matched pair both run full routes.
+    /// The club judges its own ends by their true ratings.
+    var tightEndRoles: (inline: Int, release: Double)? {
+        guard personnel.offenseSlots[9] == .te, personnel.offenseSlots[10] == .te,
+              offense[9].position == .te, offense[10].position == .te else { return nil }
+        let jobs = PlayerRole.options(at: .te)
+        func edge(_ end: Athlete) -> Double { jobs[1].execution(on: end) - jobs[0].execution(on: end) }
+        let inline = edge(offense[9]) < edge(offense[10]) ? 9 : 10
+        // In rating points. A full rating tier (ten points, a median starter to a Pro Bowl level) between
+        // the two ends' job fits makes them clear specialists.
+        let split = edge(offense[19 - inline]) - edge(offense[inline])
+        return (inline, 1 - 0.75 * min(1, split / 10))
     }
 
     mutating func callBackfieldRoute(for attack: Attack, draw: inout RandomSource) {

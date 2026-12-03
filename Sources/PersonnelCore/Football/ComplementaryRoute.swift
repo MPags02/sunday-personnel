@@ -11,9 +11,11 @@ extension Formation {
         }
         let deep = draw.unit() < call.vertical
         let slots = (7...10).filter { offense[$0].id != target.id && offense[$0].id != reserved }
+        let roles = tightEndRoles
         let weights = slots.map { slot -> Double in
             let player = offense[slot]
-            let positionWeight = slot <= 8 ? 1 : (player.position == .te ? call.tightEnd : call.slot)
+            let release = roles?.inline == slot ? roles!.release : 1
+            let positionWeight = slot <= 8 ? 1 : (player.position == .te ? call.tightEnd * release : call.slot)
             let feet = deep ? 0.46 : 0.25
             let skill = player.skills.speed * feet + player.skills.technique * (0.74 - feet) + player.skills.hands * 0.26
             let tendency = (player.style.vertical - 0.5) * (deep ? 0.22 : -0.22)
