@@ -286,12 +286,18 @@ public extension Career {
     }
 
     /// A quarterback's rushing rating: the mobility that drives his scrambles, keeps, escapes and read options.
-    /// It stays out of his overall (#248). Exact for a player the club knows, otherwise the club's staff read.
-    public func quarterbackRushingRating(of player: Athlete, observer: Int?) -> (rating: Int, label: String)? {
+    /// It stays out of his overall (#248). Exact for a player the club knows. Otherwise it is the staff's read of his
+    /// speed with that read's own margin, the same margin the club's skill reads carry, shown as a range.
+    public func quarterbackRushingRating(of player: Athlete, observer: Int?) -> QuarterbackRushingRead? {
         guard player.position == .qb else { return nil }
         let quality = observer.map { proScoutQuality(for: player.position, club: $0) } ?? 65
-        let known = proScoutingReport(for: player, observer: observer, quality: quality).skillMargin == 0
-        return (Int(staffSkills(of: player, for: observer).speed.rounded()), known ? "Rushing" : "Rushing · scout read")
+        let report = proScoutingReport(for: player, observer: observer, quality: quality)
+        let read = staffSkills(of: player, for: observer).speed
+        guard report.skillMargin > 0 else { return QuarterbackRushingRead(low: Int(read.rounded()), high: Int(read.rounded())) }
+        let narrowed = observer.map { closerLookMargins(for: player, observer: $0, report: report) } ?? [:]
+        let margin = min(report.skillMargin, narrowed[.speed] ?? report.skillMargin)
+        let low = Int(max(25, read - margin).rounded()), high = Int(min(99, read + margin).rounded())
+        return QuarterbackRushingRead(low: low, high: max(low, high))
     }
 
     func displayedProGrade(_ player: Athlete, observer: Int, onMarket _: Bool = false) -> (grade: String, label: String) {
@@ -375,4 +381,10 @@ private extension PlayerLine {
             return "\(punting.insideTwenty) inside the 20 on \(punting.punts) punts"
         }
     }
+}
+
+/// A quarterback's rushing as one club reads it: one number when the club knows him, otherwise a range.
+public struct QuarterbackRushingRead: Equatable {
+    public let low, high: Int
+    public var text: String { low == high ? String(low) : "\(low)–\(high)" }
 }

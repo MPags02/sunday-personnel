@@ -10,16 +10,22 @@ final class QuarterbackRushingRatingTests: XCTestCase {
         try game.acceptJob(user)
         for passer in game.clubs[user].players where passer.position == .qb {
             let rushing = try XCTUnwrap(game.quarterbackRushingRating(of: passer, observer: user))
-            XCTAssertEqual(rushing.rating, Int(passer.skills.speed.rounded()))
-            XCTAssertEqual(rushing.label, "Rushing")
+            XCTAssertEqual(rushing.low, Int(passer.skills.speed.rounded()))
+            XCTAssertEqual(rushing.text, String(rushing.low))
         }
         let rivals = game.clubs.filter { $0.id != user }.flatMap { $0.players.filter { $0.position == .qb } }
         XCTAssertFalse(rivals.isEmpty)
         for passer in rivals {
             let rushing = try XCTUnwrap(game.quarterbackRushingRating(of: passer, observer: user))
-            XCTAssertEqual(rushing.rating, Int(game.staffSkills(of: passer, for: user).speed.rounded()))
+            // The staff's read of his speed sits inside the range, and so does his true speed: the range is the
+            // read's own margin.
+            let read = game.staffSkills(of: passer, for: user).speed
+            XCTAssertLessThanOrEqual(Double(rushing.low), read.rounded() + 0.5)
+            XCTAssertGreaterThanOrEqual(Double(rushing.high), read.rounded() - 0.5)
+            XCTAssertLessThanOrEqual(Double(rushing.low) - 0.5, passer.skills.speed)
+            XCTAssertGreaterThanOrEqual(Double(rushing.high) + 0.5, passer.skills.speed)
         }
-        XCTAssertTrue(rivals.contains { game.quarterbackRushingRating(of: $0, observer: user)?.label == "Rushing · scout read" })
+        XCTAssertTrue(rivals.contains { game.quarterbackRushingRating(of: $0, observer: user)?.text.contains("–") == true })
         let back = try XCTUnwrap(game.clubs[user].players.first { $0.position == .rb })
         XCTAssertNil(game.quarterbackRushingRating(of: back, observer: user))
     }

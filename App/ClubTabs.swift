@@ -435,12 +435,14 @@ struct AthleteCard: View {
                     }
                     if !file.retired { LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available") }
                     if !file.retired, let observer = career.userClub ?? file.club {
-                        // One row keeps the development history within the first screen of the file.
                         // One row keeps the development history within the first screen of the file; a passer adds his rushing.
+                        // A no-break space before each dot keeps a wrapped line from starting with a separator.
                         let rushing = career.quarterbackRushingRating(of: athlete, observer: observer)
-                        LabeledContent(rushing.map { "Potential · Mentoring · \($0.label)" } ?? "Potential · Mentoring",
-                                       value: "\(career.potentialRead(of: athlete, observer: observer).text) · \(career.mentoringRating(of: athlete, observer: observer))"
-                                           + (rushing.map { " · \($0.rating)" } ?? ""))
+                        let separator = "\u{00A0}· "
+                        LabeledContent((["Potential", "Mentoring"] + (rushing == nil ? [] : ["Rushing"])).joined(separator: separator),
+                                       value: ([career.potentialRead(of: athlete, observer: observer).text,
+                                                String(career.mentoringRating(of: athlete, observer: observer))]
+                                               + (rushing.map { [$0.text] } ?? [])).joined(separator: separator))
                             .accessibilityIdentifier("player-potential")
                     }
                     if !file.retired, let team = file.club, let cover = career.clubs[team].emergencyPlacekickDuty, cover.player.id == athlete.id {

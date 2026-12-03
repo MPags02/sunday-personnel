@@ -533,7 +533,7 @@ struct PlayerReports: Encodable {
             outlook = ["Potential · " + g.potentialRead(of: player, observer: viewer).text,
                        "Mentoring · \(g.mentoringRating(of: player, observer: viewer))"]
             if let rushing = g.quarterbackRushingRating(of: player, observer: viewer) {
-                outlook?.append("\(rushing.label) · \(rushing.rating)")
+                outlook?.append("Rushing · \(rushing.text)")
             }
         }
         let alignment = g.receivingAlignmentFile(for: player.id)
