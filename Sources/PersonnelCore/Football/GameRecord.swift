@@ -761,22 +761,26 @@ public struct GameRecord: Codable, Equatable {
             let frontHelp = pass.blitz?.helperPicksUp == true ? false : event.extraBlocker
             let helpLane = pass.pickup?.lane ?? .edge
             let additional = Set(event.additionalPressureParticipants.map(\.rusherID))
+            // The pressure benchmark's deep calls are long-developing drops. A called end-zone shot inside the 22
+            // leaves on a short route's clock, so it is compared with the underneath calls (#37).
+            let compressedShot = pass.firstVerticalPattern != nil && 100 - event.spot <= CompressedRoutes.reach
+            let longDrop = pass.lookedDeep && !compressedShot
             recordRush(blocker: event.blockerID, rusher: event.rusherID, lane: pass.rushLane,
-                       deep: pass.lookedDeep, helped: pass.blitz?.arrivedFirst == true ? false : frontHelp,
+                       deep: longDrop, helped: pass.blitz?.arrivedFirst == true ? false : frontHelp,
                        helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, pressured: pass.pressured,
                        sackAllowed: charted ? event.sackAllowedBy != nil : nil)
             if let other = pass.otherRush, let first = pass.rushLane {
                 recordRush(blocker: other.blockerID, rusher: other.rusherID, lane: first == .interior ? .edge : .interior,
-                           deep: pass.lookedDeep, helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, pressured: false,
+                           deep: longDrop, helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, pressured: false,
                            additional: additional.contains(other.rusherID), sackAllowed: charted ? false : nil)
             }
             if let blitz = pass.blitz {
                 if let placed = blitz.displaced {
-                    recordRush(blocker: placed.blockerID, rusher: placed.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
+                    recordRush(blocker: placed.blockerID, rusher: placed.rusherID, lane: blitz.lane, deep: longDrop,
                                helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, pressured: false,
                                additional: additional.contains(placed.rusherID), sackAllowed: charted ? false : nil)
                 } else {
-                    recordRush(blocker: blitz.blockerID, rusher: blitz.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
+                    recordRush(blocker: blitz.blockerID, rusher: blitz.rusherID, lane: blitz.lane, deep: longDrop,
                                helped: false, coverage: event.coverage, pressured: false,
                                additional: additional.contains(blitz.rusherID), sackAllowed: charted ? false : nil)
                 }
