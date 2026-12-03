@@ -155,6 +155,10 @@ struct ClubTabs: View {
                         NavigationLink("Scout this matchup") { MatchupBrief(game: career, club: club, opponent: other) }
                     }
                     NavigationLink("Waiver wire report") { WeeklyWaiverRoom(club: club) }
+                    if let update = career.developmentUpdate, update.club == club, update.year == career.year {
+                        NavigationLink("Development update · after \(Career.weekName(update.week))") { DevelopmentUpdateRoom(club: club) }
+                            .accessibilityIdentifier("development-update")
+                    }
                 }
             } else if let finish = career.history.last {
                 if let market = career.market {

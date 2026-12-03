@@ -150,3 +150,32 @@ private struct CampChangeRow: View {
         }
     }
 }
+
+/// In-season development (#268): the club's own players whose true overall moved at the latest checkpoint.
+struct DevelopmentUpdateRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    let club: Int
+
+    var body: some View {
+        List {
+            if let career = store.career, let update = career.developmentUpdate, update.club == club {
+                Section {
+                    Text("Small changes from snaps, coaching and mentors. Big games alone do not change ratings.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    if update.players.isEmpty { Text("No player's overall changed at this checkpoint.") }
+                    ForEach(update.players) { change in
+                        if let athlete = career.clubs[club].players.first(where: { $0.id == change.playerID }) {
+                            NavigationLink { AthleteCard(athlete: athlete, line: career.statistics[athlete.id]) } label: {
+                                CampChangeRow(change: change)
+                            }.accessibilityIdentifier("development-update-\(change.playerID)")
+                        } else {
+                            CampChangeRow(change: change)
+                        }
+                    }
+                } header: { Text("After \(Career.weekName(update.week))") }
+            } else {
+                Text("Development updates arrive after Weeks 4, 8, 12 and 16.")
+            }
+        }.navigationTitle("Development update")
+    }
+}
