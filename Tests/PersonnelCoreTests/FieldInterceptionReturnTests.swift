@@ -88,9 +88,13 @@ final class FieldInterceptionReturnTests: XCTestCase {
         XCTAssertNotNil(film.credits.first { $0.label == "Return" })
         // The intercepting club snaps next from the end of the return, unless the returner lost the ball. A fumble his
         // team recovers moves the ball by its travel and the recoverer's advance, both toward the goal his team attacks.
+        // After the two-minute warning a teammate's recovery ahead of the fumble comes back to it (NFL Rule 8-7-6).
         if !score, play.contactFumble?.lost != true, index + 1 < game.events.count, game.events[index + 1].quarter == play.quarter {
             let next = game.events[index + 1]
-            let loose = play.contactFumble.map { ($0.travel ?? 0) + ($0.advance ?? 0) } ?? 0
+            let late = FootballGame.afterTwoMinuteWarning(quarter: play.quarter, playoff: false, seconds: play.seconds)
+            let loose = play.contactFumble.map { fumble in
+                late && fumble.recoveredBy != fumble.carrierID ? min(0, fumble.travel ?? 0) : (fumble.travel ?? 0) + (fumble.advance ?? 0)
+            } ?? 0
             XCTAssertNotEqual(next.offenseID, play.offenseID)
             XCTAssertEqual([next.spot, next.down], [end + loose, 1])
         }
