@@ -30,6 +30,15 @@ class RunBlockAuditTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not a handoff"):
             check_run_blocks(self.handoff(good, handoffConcept=None))
 
+    def test_a_timed_block_is_engaged_before_it_is_shed(self):
+        timed = [{"blockerID": 70, "defenderID": 91, "kind": "edge", "contactTenths": 3, "shedTenths": 21},
+                 {"blockerID": 72, "defenderID": 52, "kind": "climb", "contactTenths": 9}]
+        check_run_blocks(self.handoff(timed))
+        for block in ({"contactTenths": 9, "shedTenths": 8}, {"shedTenths": 8}, {"contactTenths": -1},
+                      {"contactTenths": 3, "shedTenths": 61}):
+            with self.assertRaisesRegex(ValueError, "shed before it was engaged"):
+                check_run_blocks(self.handoff([{"blockerID": 70, "defenderID": 91, "kind": "edge", **block}]))
+
 
 if __name__ == "__main__":
     unittest.main()

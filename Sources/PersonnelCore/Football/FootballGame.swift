@@ -772,6 +772,8 @@ public struct FootballGame {
             optionGive: event.readOption != nil, underCenter: event.personnel?.underCenter,
             tired: tired, random: &frontDraw) : nil
         let combination = approach.map { _ in RunFrontContact.Combination(in: group, random: &frontDraw) }
+        // The blocks are timed on their own streams from this seed once the run is over. Reading it draws nothing.
+        let blockSeed = random.state ^ 0x6a09e667f3bcc909
         if let combination {
             event.runBlocks = RunBlocking.assign(in: group, zone: zone, optionGive: event.readOption != nil,
                                                  combination: combination, safetyDown: safetyDown)
@@ -919,6 +921,9 @@ public struct FootballGame {
             event.detail = read.pressed ? "\(back.name) pressed the block before cutting upfield." : "\(back.name) got downhill immediately."
         }
         event.runRead = read
+        if let blocks = event.runBlocks {
+            event.runBlocks = RunBlocking.time(blocks, in: group, read: read, safetyDown: safetyDown, zone: zone, seed: blockSeed)
+        }
         event.carrierID = back.id
         event.yards = Int(yards.rounded())
         finishCarry(back, event: &event)

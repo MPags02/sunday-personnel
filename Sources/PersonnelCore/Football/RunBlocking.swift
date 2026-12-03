@@ -17,6 +17,10 @@ public struct RunBlock: Codable, Equatable {
     }
     public let blockerID, defenderID: Int
     public let kind: Kind
+    /// Tenths of a second from the snap until the blocker reaches his man, and until the defender gets off the block.
+    /// No shed time means he was still blocked six seconds after the snap. Plays charted before blocks were timed have neither.
+    public var contactTenths: Int? = nil
+    public var shedTenths: Int? = nil
 }
 
 /// The box assignments for a handoff, from the formation, the called concept and the interior double team the run
@@ -66,5 +70,54 @@ enum RunBlocking {
         }
         if let backsideEnd { block(backsideEnd, backsideEdge, .cutoff) }
         return blocks
+    }
+
+    /// Where a box player lines up, yards off the ball and yards across from the center (positive to the offense's right).
+    static func alignment(of player: Athlete, in group: Formation, safetyDown: Bool) -> FieldPoint? {
+        if let slot = group.offense.firstIndex(where: { $0.id == player.id }) {
+            let widths: [Int: Double] = [2: -4.4, 3: -2.2, 4: 0, 5: 2.2, 6: 4.4, 9: -6.6, 10: 6.6]
+            return widths[slot].map { FieldPoint(depth: -0.6, width: $0) }
+        }
+        guard let slot = group.defense.firstIndex(where: { $0.id == player.id }) else { return nil }
+        let front: [Int: Double] = [0: 5.6, 1: 1.6, 2: -1.6, 3: -5.6]
+        if let width = front[slot] { return FieldPoint(depth: 0.8, width: width) }
+        let side = RunFitArrival.playSide(group)
+        return RunFitArrival.fitters(in: group, safetyDown: safetyDown).first { $0.slot == slot }
+            .map { FieldPoint(depth: $0.depth, width: $0.width * side) }
+    }
+
+    /// When each blocker reaches his man and when the man gets off, from the same line duel the front uses, each on the
+    /// blocker's own stream. Where the run recorded the outcome (a defender who beat his block to the runner, a climbing
+    /// block that sealed or did not), the record follows the run.
+    static func time(_ blocks: [RunBlock], in group: Formation, read: RunRead?, safetyDown: Bool, zone: Bool, seed: UInt64) -> [RunBlock] {
+        let players = group.offense + group.defense
+        func player(_ id: Int) -> Athlete? { players.first { $0.id == id } }
+        return blocks.map { block in
+            var timed = block
+            guard let blocker = player(block.blockerID), let defender = player(block.defenderID),
+                  let from = alignment(of: blocker, in: group, safetyDown: safetyDown),
+                  let to = alignment(of: defender, in: group, safetyDown: safetyDown) else { return timed }
+            var draw = RandomSource(seed: seed ^ (UInt64(truncatingIfNeeded: blocker.id) &* 0x9fb21c651e98df25))
+            let level = block.kind == .climb || block.kind == .pull
+            let speed = 3.4 + blocker.skills.speed * 0.025
+            let start = block.kind == .pull ? 0.6 : level ? 0.35 : 0.25
+            let contact = start + max(0, from.distance(to: to) - LooseBall.reach) / speed
+            let line = blocker.skills, front = defender.skills
+            let edge = block.kind == .edge || level
+            let anchor = edge && zone ? line.speed * 0.36 + line.technique * 0.64 : line.power * 0.50 + line.technique * 0.50
+            let rush = edge ? front.speed * 0.39 + front.technique * 0.40 + front.power * 0.21
+                : front.power * 0.46 + front.technique * 0.42 + front.speed * 0.12
+            var shed: Double? = contact + max(0.2, 0.84 + (anchor - rush) * 0.008 + draw.unit() * 1.83)
+            if let beat = read?.firstContact?.block, beat.blockerID == blocker.id, read?.firstContact?.defenderID == defender.id {
+                shed = min(shed ?? .infinity, Double(beat.contactTenths) / 10)
+            }
+            if let climb = read?.climbingBlock, climb.blockerID == blocker.id, climb.linebackerID == defender.id {
+                // A sealed climb has no linebacker contact, so it is never shed.
+                shed = climb.contactTenths.map { min(shed ?? .infinity, Double($0) / 10) }
+            }
+            timed.contactTenths = Int((contact * 10).rounded())
+            if let value = shed, value <= 6 { timed.shedTenths = max(timed.contactTenths ?? 0, Int((value * 10).rounded())) }
+            return timed
+        }
     }
 }

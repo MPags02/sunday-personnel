@@ -1323,6 +1323,9 @@ def check_run_blocks(game):
                 raise ValueError(f"The ball carrier or passer charted as a blocker on play {play['id']}")
             if blocker in blockers or defender in defenders:
                 raise ValueError(f"A player charted in two run blocks on play {play['id']}")
+            contact, shed = block.get("contactTenths"), block.get("shedTenths")
+            if (contact is not None and contact < 0) or (shed is not None and (contact is None or shed < contact or shed > 60)):
+                raise ValueError(f"A run block shed before it was engaged on play {play['id']}")
             blockers.add(blocker)
             defenders.add(defender)
 
