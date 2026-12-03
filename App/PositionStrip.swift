@@ -15,6 +15,8 @@ struct PositionStrip: View {
                 Button { selection = position } label: {
                     Text(position.rawValue).font(.subheadline.weight(.semibold))
                         .lineLimit(1).minimumScaleFactor(0.7)
+                        // A little inset lets "EDGE" scale down before it touches the chip's edges.
+                        .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .foregroundStyle(selected ? Color(uiColor: .systemBackground) : Color.primary)
                         .background(selected ? Color.primary : Color(uiColor: .tertiarySystemFill),
