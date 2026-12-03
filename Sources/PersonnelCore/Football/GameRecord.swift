@@ -158,24 +158,42 @@ public struct PressureReference: Codable, Equatable {
     private var expectedHundredths = 0
 
     // Per 100 assignments. Within each route depth: a four-man rush, a five-man rush, then both with an edge chip.
-    // Edge rates are the tackles' first pressures measured on the current engine across six league calendars.
-    private static let edgeRates = [7, 6, 4, 4, 31, 23, 19, 15]
-    private static let interiorRates = [6, 8, 6, 10, 16, 19, 19, 23]
+    // Rates are the league's first pressures on the same calls, measured on the current engine across six
+    // league calendars (#292). An underneath first read off a quick game's three-step drop leaves sooner,
+    // so it has its own underneath rates.
+    private static let edgeRates = [10, 7, 4, 4, 31, 23, 19, 16]
+    private static let interiorRates = [7, 8, 7, 6, 18, 23, 22, 18]
+    private static let edgeThreeStepRates = [4, 3, 2, 1]
+    private static let interiorThreeStepRates = [4, 3, 3, 3]
     private static let historicalRates = [10, 18, 5, 11, 41, 49, 28, 41]
 
     // When the back helps inside, the edge gets a solo rush on the same dropback.
-    private static let edgeWithInsideHelp = [7, 5, 26, 20]
-    private static let interiorWithInsideHelp = [5, 5, 20, 18]
+    private static let edgeWithInsideHelp = [5, 5, 24, 19]
+    private static let interiorWithInsideHelp = [5, 5, 17, 14]
+    // Off a three-step drop, pooled over four- and five-man rushes: too few five-man sets to measure apart.
+    private static let edgeWithInsideHelpThreeStep = [2, 2]
+    private static let interiorWithInsideHelpThreeStep = [3, 3]
 
-    // A rusher no one blocked: interior then edge, each underneath then deep. Measured first pressures,
-    // re-measured over 16 seasons once a fifth rusher could come behind zone (#66).
-    private static let unblockedRates = [17, 62, 9, 49]
+    // A rusher no one blocked: interior then edge, each underneath then deep; off a three-step drop,
+    // interior then edge underneath. Measured first pressures.
+    private static let unblockedRates = [24, 66, 12, 46]
+    private static let unblockedThreeStepRates = [12, 3]
 
     /// `manPressure` means a fifth rusher came. Before #66 every five-man rush was a Pressure man call.
+    /// `threeStep` is an underneath first read off a quick game's three-step drop (#256).
     init(deep: Bool, helped: Bool, manPressure: Bool, pressured: Bool, lane: RushLane? = nil, helpLane: RushLane = .edge,
-         unblocked: Bool = false) {
+         unblocked: Bool = false, threeStep: Bool = false) {
         let index = (deep ? 4 : 0) + (helped ? 2 : 0) + (manPressure ? 1 : 0)
+        let quick = threeStep && !deep, call = (helped ? 2 : 0) + (manPressure ? 1 : 0)
         switch lane {
+        case let lane? where unblocked && quick:
+            expectedHundredths = Self.unblockedThreeStepRates[lane == .edge ? 1 : 0]
+        case .edge where quick && helped && helpLane == .interior:
+            expectedHundredths = Self.edgeWithInsideHelpThreeStep[manPressure ? 1 : 0]
+        case .interior where quick && helped && helpLane == .interior:
+            expectedHundredths = Self.interiorWithInsideHelpThreeStep[manPressure ? 1 : 0]
+        case .edge where quick && !unblocked: expectedHundredths = Self.edgeThreeStepRates[call]
+        case .interior where quick && !unblocked: expectedHundredths = Self.interiorThreeStepRates[call]
         case let lane? where unblocked:
             expectedHundredths = Self.unblockedRates[(lane == .edge ? 2 : 0) + (deep ? 1 : 0)]
         case .edge where helped && helpLane == .interior:
@@ -198,6 +216,11 @@ public struct PressureReference: Codable, Equatable {
         return sum
     }
     public var expected: Double { Double(expectedHundredths) / 100 }
+
+    /// The play's first read went underneath off a quick game's three-step drop: no deep look, screen or marker route.
+    static func threeStep(_ event: PlayEvent, _ pass: PassEvidence) -> Bool {
+        event.attack == .quick && !pass.lookedDeep && pass.screen == nil && pass.firstBreakAtMarker == nil
+    }
     func benchmark(total: Int) -> String {
         let value = String(format: "%.1f expected", expected)
         return total == sets ? value : "\(value) on \(sets) comparable snaps"
@@ -496,12 +519,13 @@ public struct GameRecord: Codable, Equatable {
         players[id, default: PlayerLine()].film = film
     }
 
-    private mutating func recordRush(blocker: Int?, rusher: Int?, lane: RushLane?, deep: Bool,
+    private mutating func recordRush(blocker: Int?, rusher: Int?, lane: RushLane?, deep: Bool, threeStep: Bool = false,
                                      helped: Bool?, helpLane: RushLane = .edge, pickup: ProtectionPickup? = nil, coverage: Coverage?, extraRusher: Bool, pressured: Bool, additional: Bool = false, sackAllowed: Bool?) {
         let reference: PressureReference?
         if let helped, let coverage {
             reference = PressureReference(deep: deep, helped: helped, manPressure: extraRusher,
-                                          pressured: pressured, lane: lane, helpLane: helpLane, unblocked: blocker == nil)
+                                          pressured: pressured, lane: lane, helpLane: helpLane, unblocked: blocker == nil,
+                                          threeStep: threeStep)
         } else { reference = nil }
         if let blocker {
             if let helped {
@@ -765,23 +789,24 @@ public struct GameRecord: Codable, Equatable {
             let frontHelp = pass.blitz?.helperPicksUp == true ? false : event.extraBlocker
             let helpLane = pass.pickup?.lane ?? .edge
             let additional = Set(event.additionalPressureParticipants.map(\.rusherID))
+            let threeStep = PressureReference.threeStep(event, pass)
             recordRush(blocker: event.blockerID, rusher: event.rusherID, lane: pass.rushLane,
-                       deep: pass.lookedDeep, helped: pass.blitz?.arrivedFirst == true ? false : frontHelp,
+                       deep: pass.lookedDeep, threeStep: threeStep, helped: pass.blitz?.arrivedFirst == true ? false : frontHelp,
                        helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pass.pressured,
                        sackAllowed: charted ? event.sackAllowedBy != nil : nil)
             if let other = pass.otherRush, let first = pass.rushLane {
                 recordRush(blocker: other.blockerID, rusher: other.rusherID, lane: first == .interior ? .edge : .interior,
-                           deep: pass.lookedDeep, helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: false,
+                           deep: pass.lookedDeep, threeStep: threeStep, helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: false,
                            additional: additional.contains(other.rusherID), sackAllowed: charted ? false : nil)
             }
             if let blitz = pass.blitz {
                 if let placed = blitz.displaced {
                     recordRush(blocker: placed.blockerID, rusher: placed.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
-                               helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: false,
+                               threeStep: threeStep, helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: false,
                                additional: additional.contains(placed.rusherID), sackAllowed: charted ? false : nil)
                 } else {
                     recordRush(blocker: blitz.blockerID, rusher: blitz.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
-                               helped: false, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: false,
+                               threeStep: threeStep, helped: false, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: false,
                                additional: additional.contains(blitz.rusherID), sackAllowed: charted ? false : nil)
                 }
             }
