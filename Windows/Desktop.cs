@@ -641,14 +641,19 @@ namespace SundayPersonnel {
                 addField(name, box);
                 return box;
             };
-            var annual = input("Annual salary ($ millions)", (choice.annual.Value / 1000m).ToString("0.###"));
-            var term = input(choice.fixedYears.HasValue ? "First rookie contract (years)" : "Years", (choice.fixedYears ?? choice.years ?? 2).ToString());
-            term.IsReadOnly = choice.fixedYears.HasValue;
-            AutomationProperties.SetAutomationId(term, "offer-years");
-            var guarantee = input("Total guaranteed ($ millions)", ((choice.guaranteed ?? choice.annual.Value) / 1000m).ToString("0.###"));
+            var restructuring = choice.code == "restructure";
+            var annual = input(restructuring ? "Salary to convert ($ millions)" : "Annual salary ($ millions)",
+                (choice.annual.Value / 1000m).ToString("0.###"));
+            TextBox term = null, guarantee = null;
             var shape = new ComboBox { ItemsSource = new[] {"Even", "Front-loaded", "Back-loaded"}, SelectedIndex = 0 };
-            if (choice.structure != null) shape.SelectedItem = choice.structure;
-            addField("Salary structure", shape);
+            if (!restructuring) {
+                term = input(choice.fixedYears.HasValue ? "First rookie contract (years)" : "Years", (choice.fixedYears ?? choice.years ?? 2).ToString());
+                term.IsReadOnly = choice.fixedYears.HasValue;
+                AutomationProperties.SetAutomationId(term, "offer-years");
+                guarantee = input("Total guaranteed ($ millions)", ((choice.guaranteed ?? choice.annual.Value) / 1000m).ToString("0.###"));
+                if (choice.structure != null) shape.SelectedItem = choice.structure;
+                addField("Salary structure", shape);
+            }
             var fallback = new CheckBox { IsChecked = choice.fallback == true, Margin = new Thickness(0,12,0,0),
                 Content = new TextBlock { Text = "Only if earlier offers at this position fall through", TextWrapping = TextWrapping.Wrap } };
             var release = new ComboBox { MaxDropDownHeight = 290 };
@@ -691,9 +696,12 @@ namespace SundayPersonnel {
             AutomationProperties.SetAutomationId(impact, "offer-cap-impact");
             AutomationProperties.SetLiveSetting(impact, AutomationLiveSetting.Polite);
             footer.Children.Add(impact);
-            footer.Children.Add(Copy(bidding ? "The player can sign or wait in the next round." : "The agent responds to this extension now.", 13, "Muted", false));
+            footer.Children.Add(Copy(bidding ? "The player can sign or wait in the next round." :
+                restructuring ? "The bonus is paid now and counts against the cap over the remaining contract." :
+                "The agent responds to this extension now.", 13, "Muted", false));
             var buttons = new WrapPanel { Margin = new Thickness(0, 5, 0, 0) };
-            string submitLabel = bidding ? (choice.title == "Edit offer" ? "Update bid" : "Submit bid") : "Offer extension";
+            string submitLabel = bidding ? (choice.title == "Edit offer" ? "Update bid" : "Submit bid") :
+                restructuring ? "Convert salary to bonus" : "Offer extension";
             var submit = new Button { Content = submitLabel, IsEnabled = false, IsDefault = true, Padding = new Thickness(9, 4, 9, 4) };
             submit.SetResourceReference(Button.BackgroundProperty, "Primary");
             submit.SetResourceReference(Button.ForegroundProperty, "OnPrimary");
@@ -714,6 +722,12 @@ namespace SundayPersonnel {
             };
             Func<Dictionary<string, object>> readTerms = delegate {
                 int salary, years, guaranteed;
+                if (restructuring) {
+                    if (TryReadMillions(annual.Text, out salary) && salary >= 2)
+                        return new Dictionary<string, object> { {"annual", salary} };
+                    showImpact("Enter an amount to convert in millions, with up to three decimal places.");
+                    return null;
+                }
                 if (!TryReadMillions(annual.Text, out salary) || salary < 750) {
                     showImpact("Enter an annual salary of at least $0.75M, with up to three decimal places.");
                     return null;
@@ -752,7 +766,7 @@ namespace SundayPersonnel {
                 int requested = revision;
                 var terms = readTerms();
                 if (terms == null) return;
-                terms["action"] = "previewTerms";
+                terms["action"] = restructuring ? "previewRestructure" : "previewTerms";
                 terms["screen"] = page.screen;
                 terms["key"] = playerKey;
                 try {
@@ -771,15 +785,17 @@ namespace SundayPersonnel {
                 }
             };
             annual.TextChanged += delegate { changed(); };
-            term.TextChanged += delegate { changed(); };
-            guarantee.TextChanged += delegate { changed(); };
+            if (term != null) term.TextChanged += delegate { changed(); };
+            if (guarantee != null) guarantee.TextChanged += delegate { changed(); };
             shape.SelectionChanged += delegate { changed(); };
             release.SelectionChanged += delegate { changed(); };
             dialog.Loaded += delegate { changed(); };
             dialog.Closed += delegate { delay.Stop(); revision++; };
             preview.Click += delegate {
                 if (forecast != null) ShowForecast(dialog, forecast, "Cap charges",
-                    forecast.context + "\n\nDraft picks and vacant roster spots reduce the room available. If you release the player after a season, the remaining guarantee still counts against the cap.", "Back to terms");
+                    restructuring ? forecast.context :
+                        forecast.context + "\n\nDraft picks and vacant roster spots reduce the room available. If you release the player after a season, the remaining guarantee still counts against the cap.",
+                    "Back to terms");
             };
             Dictionary<string, object> result = null;
             submit.Click += delegate {

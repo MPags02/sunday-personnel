@@ -25,7 +25,10 @@ def summarize(rows):
     salaries = defaultdict(list)
     clubs = []
     over_base = 0
+    restructures = []
     for row in rows:
+        if "restructures" in row:
+            restructures.append(row["restructures"])
         for club in row["clubs"]:
             clubs.append(club)
             over_base += club["payroll"] > row["baseCap"]
@@ -45,7 +48,7 @@ def summarize(rows):
                 "opening_payroll": round(mean(c["payroll"] for c in group), 1),
                 "median_carry": round(median(c["carried"] for c in group), 1),
             }
-    return {
+    result = {
         "clubs": len(clubs),
         "opening_payroll": round(mean(c["payroll"] for c in clubs), 1),
         "carry": {
@@ -61,11 +64,17 @@ def summarize(rows):
             for pos, values in sorted(salaries.items()) if values
         },
     }
+    if restructures:
+        result["restructures"] = {
+            "total": sum(restructures),
+            "leagues_with_a_restructure": sum(count > 0 for count in restructures),
+        }
+    return result
 
 
-def compare(baseline, rollover, seeds):
+def compare(baseline, rollover, seeds, years=(1, 5, 10)):
     results = {}
-    for year in [1, 5, 10]:
+    for year in years:
         pairs = sorted(seeds & baseline[year].keys() & rollover[year].keys())
         results[year] = {
             "matched_seeds": pairs,
@@ -79,12 +88,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("baseline", type=Path)
     parser.add_argument("rollover", type=Path)
+    parser.add_argument("--all-years", action="store_true")
     args = parser.parse_args()
     baseline, baseline_failures = read_runs(args.baseline)
     rollover, rollover_failures = read_runs(args.rollover)
+    years = range(1, 11) if args.all_years else (1, 5, 10)
     print(json.dumps({
-        "development": compare(baseline, rollover, set(range(63101, 63104))),
-        "held_out": compare(baseline, rollover, set(range(63111, 63119))),
+        "development": compare(baseline, rollover, set(range(63101, 63104)), years),
+        "held_out": compare(baseline, rollover, set(range(63111, 63119)), years),
         "baseline_failures": baseline_failures,
         "rollover_failures": rollover_failures,
     }, indent=2))
