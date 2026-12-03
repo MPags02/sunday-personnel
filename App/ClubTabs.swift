@@ -1,5 +1,43 @@
 import SwiftUI
 
+/// A step that ends a period of the year or the career. The office asks before taking one (#282).
+private enum SeasonStep {
+    case freeAgency, draft
+    case season(simulatesPreseason: Bool)
+    case retirement
+
+    var title: String {
+        switch self {
+        case .freeAgency: "Open free agency?"
+        case .draft: "Start the draft?"
+        case .season: "Start the regular season?"
+        case .retirement: "Retire from this career?"
+        }
+    }
+
+    var consequence: String? {
+        switch self {
+        case .freeAgency: "The retention period ends. Expiring players you have not signed or tagged reach the open market."
+        case .draft: "Free agency gives way to the draft. Outstanding bids settle before the first pick."
+        case .season(let simulatesPreseason):
+            simulatesPreseason ? "The remaining preseason games are played and camp ends. The season opens with this roster."
+                : "Camp ends. The season opens with this roster."
+        case .retirement: nil
+        }
+    }
+
+    var isRetirement: Bool { if case .retirement = self { true } else { false } }
+
+    var confirmation: String {
+        switch self {
+        case .freeAgency: "End retention and open free agency"
+        case .draft: "Begin the draft"
+        case .season: "Begin the season"
+        case .retirement: "Retire and archive career"
+        }
+    }
+}
+
 struct ClubTabs: View {
     @EnvironmentObject var store: FrontOffice
     let career: Career
@@ -8,7 +46,7 @@ struct ClubTabs: View {
     @State private var showCutdown = false
     @State private var watchWeek: Int?
     @State private var showBroadcast = false
-    @State private var confirmRetirement = false
+    @State private var pendingStep: SeasonStep?
 
     var body: some View {
         TabView {
@@ -173,11 +211,11 @@ struct ClubTabs: View {
                             }
                             Text(review.deadline)
                             NavigationLink("Review expiring contracts") { ExpiringContractsRoom(club: club) }
-                            Button("Open free agency") { store.edit { try $0.openFreeAgency() } }
+                            Button("Open free agency") { pendingStep = .freeAgency }
                         case .freeAgency:
                             NavigationLink("Browse free agents") { FreeAgentsRoom(club: club) }
                             Button("Resolve bidding round \(market.round)") { store.edit { try $0.resolveMarketRound() } }
-                            Button("Start the draft") { store.edit { try $0.beginDraft() } }
+                            Button("Start the draft") { pendingStep = .draft }
                             if market.round <= 1 {
                                 Text("Other clubs settle their opening bids before the first pick, even if you pass.")
                                     .font(.footnote).foregroundStyle(.secondary)
@@ -204,7 +242,7 @@ struct ClubTabs: View {
                                     if advance.reviewRoster {
                                         openCutdownAfterSim = true
                                         store.edit { try $0.finishPreseason() }
-                                    } else { store.edit { try $0.startNextSeason() } }
+                                    } else { pendingStep = .season(simulatesPreseason: career.remainingPreseasonGames > 0) }
                                 }
                             }
                         case .season: EmptyView()
@@ -238,7 +276,7 @@ struct ClubTabs: View {
                 Text(owner.pressure)
                 if let review = owner.priorReview { Text(review) }
                 NavigationLink("Career options") { CareerOptions() }
-                Button("Retire as GM") { confirmRetirement = true }
+                Button("Retire as GM") { pendingStep = .retirement }
             }
         }
         .navigationTitle("Front office")
@@ -249,9 +287,17 @@ struct ClubTabs: View {
             showCutdown = store.error == nil && store.career?.market?.phase == .camp && store.career?.remainingPreseasonGames == 0
         }
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog("Retire from this career?", isPresented: $confirmRetirement) {
-            Button("Retire and archive career", role: .destructive) { store.edit { $0.retireGM() } }
-            Button("Continue career", role: .cancel) {}
+        .confirmationDialog(pendingStep?.title ?? "", isPresented: Binding(get: { pendingStep != nil }, set: { if !$0 { pendingStep = nil } }),
+                            titleVisibility: .visible, presenting: pendingStep) { step in
+            switch step {
+            case .freeAgency: Button(step.confirmation) { store.edit { try $0.openFreeAgency() } }
+            case .draft: Button(step.confirmation) { store.edit { try $0.beginDraft() } }
+            case .season: Button(step.confirmation) { store.edit { try $0.startNextSeason() } }
+            case .retirement: Button(step.confirmation, role: .destructive) { store.edit { $0.retireGM() } }
+            }
+            Button(step.isRetirement ? "Continue career" : "Not yet", role: .cancel) {}
+        } message: { step in
+            if let consequence = step.consequence { Text(consequence) }
         }
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Careers") { store.career = nil } } }
     }
