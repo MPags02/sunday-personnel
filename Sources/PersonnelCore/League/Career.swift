@@ -94,6 +94,10 @@ public struct Career: Codable, Equatable, Identifiable {
     var campWork: [Int: CampWork]?
     /// The GM's latest training camp report. Older saves have none.
     public var campReport: CampReport?
+    /// What the season's development checkpoints added, taken back when the offseason opens (#268). Older saves have none.
+    var inSeasonGains: [Int: Skills]?
+    /// The GM's latest in-season development update. Older saves have none.
+    public var developmentUpdate: DevelopmentUpdate?
     public var random: RandomSource
     public var seasonEnded: Bool { week > 22 }
 
@@ -299,6 +303,7 @@ public struct Career: Codable, Equatable, Identifiable {
         }
         practiceInstalledSchemes(for: clubsPreparingThisWeek)
         updateAvailability(injuries)
+        if week <= 18 { runDevelopmentCheckpoint(after: week) }
         draft?.remainingVisits = 3
         if (18...21).contains(week) { try addNextRound() }
         if week == 22 {

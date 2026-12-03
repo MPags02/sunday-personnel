@@ -116,6 +116,12 @@ public extension Career {
             }
             m.reserves = ReserveLists()
         }
+        // The season's development checkpoints were a preview: the year is computed from where the season started.
+        let seasonGains = inSeasonGains
+        for id in clubs.indices { Self.restoreSeasonStartSkills(&clubs[id].players, gains: seasonGains) }
+        Self.restoreSeasonStartSkills(&m.freeAgents, gains: seasonGains)
+        inSeasonGains = nil
+        developmentUpdate = nil
         reviewOffices()
         if let finish = history.last {
             // First-year and older careers predate the opening-day owner outlook. Use the
