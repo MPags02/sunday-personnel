@@ -297,7 +297,7 @@ struct TradeDesk: View {
                                     LabeledContent(game.nameWithOverall(player, observer: club), value: depth.current)
                                     if let placement = depth.placement {
                                         Button(placement.action) {
-                                            store.edit { try $0.placeTradeArrival(player.id, placementKey: placement.key) }
+                                            store.edit(feedback: .depthChart) { try $0.placeTradeArrival(player.id, placementKey: placement.key) }
                                         }.disabled(store.busy)
                                     }
                                 }
