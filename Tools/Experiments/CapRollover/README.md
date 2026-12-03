@@ -4,6 +4,20 @@ The study runs all 32 clubs under rival management in both arms. Each year goes 
 
 The baseline is `7f38b721`. The development seeds are 63101–63103 and the held-out seeds are 63111–63118, the same seed groups used in prior market studies. The summary matches the seeds that reach each opening day on both engines and reports any run that stops early.
 
+## Results
+
+All 11 paired leagues reached their tenth rollover. The table covers the 256 clubs from the eight held-out leagues at each opening day.
+
+| Rollover | Mean payroll, baseline | Mean payroll, with rollover | Median carry | Largest carry | Clubs carrying over $20M |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First | $250.39M | $256.85M | $35.43M | $76.76M | 192 |
+| Fifth | $254.32M | $254.29M | $0 | $563K | 0 |
+| Tenth | $254.28M | $254.34M | $0 | $250K | 0 |
+
+At the fifth opening day, 241 clubs had zero carry and 15 had a positive balance of $563K or less. At the tenth, 247 had zero and nine had a positive balance of $250K or less. One club spent above the fixed cap at each of those openings. All clubs stayed within their adjusted cap at the measured openings in both study groups. The measured carry declined sharply after the first year.
+
+[Full results](results.json) include the mean and top active annual salary at each position, with payroll and carry by prior win group. The revised runs used engine commit `30aab02c`.
+
 ## Reproduce
 
 Build a scratch module for each revision. Expose the private weekly driver in this copy so the experiment can play games with every club under rival management. The production engine keeps that entry point private. Set `study` to the absolute path of this directory. Run the following from each source checkout, with a separate empty scratch directory for each arm.
