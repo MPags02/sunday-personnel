@@ -237,7 +237,7 @@ struct MarketLineText: View {
     var body: some View {
         let player = job.map { "\($0) · \(line.name)" } ?? line.player
         // A row inside a button keeps the name in the text color, not the tint.
-        let name = Text(verbatim: player).font(.headline).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+        let name = Text(verbatim: player).font(.headline).foregroundStyle(Color.primary).fixedSize(horizontal: false, vertical: true)
         Group {
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 4) {
