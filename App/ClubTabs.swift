@@ -132,12 +132,12 @@ struct ClubTabs: View {
                         }
                     }
                     Button {
-                        store.edit { try $0.advanceWeek() }
+                        store.edit(feedback: .advance) { try $0.advanceWeek() }
                     } label: { Label("Advance \(career.weekName.lowercased())", systemImage: "forward.fill") }
                     if fixture != nil {
                         Button("Watch this game", systemImage: "play.rectangle") {
                             watchWeek = career.week
-                            store.edit { try $0.advanceWeek() }
+                            store.edit(feedback: .advance) { try $0.advanceWeek() }
                         }
                     }
                     NavigationLink("Advance several weeks") {
@@ -172,7 +172,7 @@ struct ClubTabs: View {
                             Button("Open free agency") { store.edit { try $0.openFreeAgency() } }
                         case .freeAgency:
                             NavigationLink("Browse free agents") { FreeAgentsRoom(club: club) }
-                            Button("Resolve bidding round \(market.round)") { store.edit { try $0.resolveMarketRound() } }
+                            Button("Resolve bidding round \(market.round)") { store.edit(feedback: .signing) { try $0.resolveMarketRound() } }
                             Button("Start the draft") { store.edit { try $0.beginDraft() } }
                             if market.round <= 1 {
                                 Text("Other clubs settle their opening bids before the first pick, even if you pass.")
@@ -185,18 +185,18 @@ struct ClubTabs: View {
                             NavigationLink("Undrafted rookies") { DraftRoom(club: club) }
                             NavigationLink("Camp position battles") { CampRoom(club: club) }
                             if !market.offers.isEmpty {
-                                Button("Resolve camp offers") { store.edit { try $0.resolveMarketRound() } }
+                                Button("Resolve camp offers") { store.edit(feedback: .signing) { try $0.resolveMarketRound() } }
                             }
                             if career.remainingPreseasonGames > 0 {
-                                Button("Play a preseason game") { store.edit { try $0.playPreseason() } }
+                                Button("Play a preseason game") { store.edit(feedback: .advance) { try $0.playPreseason() } }
                             }
                             NavigationLink("Review proposed 53") { CutdownRoom(club: club) }
                             if let advance = career.campFastForward {
                                 Button(advance.title) {
                                     if advance.reviewRoster {
                                         openCutdownAfterSim = true
-                                        store.edit { try $0.finishPreseason() }
-                                    } else { store.edit { try $0.startNextSeason() } }
+                                        store.edit(feedback: .advance) { try $0.finishPreseason() }
+                                    } else { store.edit(feedback: .advance) { try $0.startNextSeason() } }
                                 }
                             }
                         case .season: EmptyView()
@@ -374,7 +374,7 @@ struct DepthChart: View {
     }
 
     private func move(_ id: Int, to rank: Int) {
-        store.edit { $0.moveOnDepthChart(id, to: rank, for: club) }
+        store.edit(feedback: .depthChart) { $0.moveOnDepthChart(id, to: rank, for: club) }
     }
 }
 
@@ -468,7 +468,7 @@ struct AthleteCard: View {
                    let rank = career.clubs[club].depth(at: athlete.position).firstIndex(where: { $0.id == athlete.id }) {
                     LabeledContent("Depth chart", value: "\(athlete.position.rawValue)\(rank + 1)")
                     if rank > 0 {
-                        Button("Move to first on the depth chart") { store.edit { $0.moveOnDepthChart(athlete.id, to: 0, for: club) } }
+                        Button("Move to first on the depth chart") { store.edit(feedback: .depthChart) { $0.moveOnDepthChart(athlete.id, to: 0, for: club) } }
                     }
                 }
             }

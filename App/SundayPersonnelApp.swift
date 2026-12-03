@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 @main
 struct SundayPersonnelApp: App {
@@ -12,12 +13,45 @@ struct SundayPersonnelApp: App {
     }
 }
 
+enum CareerFeedback {
+    case advance, signing, draft, depthChart
+
+    func didComplete(from previous: Career, to current: Career) -> Bool {
+        switch self {
+        case .advance:
+            return previous.year != current.year || previous.week != current.week ||
+                previous.market?.phase != current.market?.phase ||
+                previous.remainingPreseasonGames != current.remainingPreseasonGames
+        case .draft:
+            return previous.draft?.cursor != current.draft?.cursor
+        case .depthChart:
+            guard let id = current.userClub, previous.userClub == id else { return false }
+            let old = previous.clubs[id], new = current.clubs[id]
+            return old.players.map(\.id) != new.players.map(\.id) ||
+                old.kickReturnerID != new.kickReturnerID || old.puntReturnerID != new.puntReturnerID
+        case .signing:
+            guard let id = current.userClub, previous.userClub == id,
+                  let old = previous.market, let new = current.market else { return false }
+            if new.signings?.contains(where: { $0.value.club == id && old.signings?[$0.key] != $0.value }) == true {
+                return true
+            }
+            let oldPractice = Set((old.reserves?.practice[id] ?? []).map(\.id))
+            if new.reserves?.practice[id]?.contains(where: { !oldPractice.contains($0.id) }) == true { return true }
+            return current.clubs[id].players.contains { player in
+                old.extensions[player.id] != new.extensions[player.id] ||
+                    (new.renewedDuringRetention?.contains(player.id) == true && old.contracts[player.id] != new.contracts[player.id])
+            }
+        }
+    }
+}
+
 @MainActor final class FrontOffice: ObservableObject {
     @Published var career: Career?
     @Published var saves: [UUID] = []
     @Published var busy = false
     @Published var error: String?
     let disk = CareerDisk(directory: URL.applicationSupportDirectory.appending(path: "Careers"))
+    private let impact = UIImpactFeedbackGenerator(style: .light)
 
     func list() {
         do { saves = try disk.ids() } catch { self.error = error.localizedDescription }
@@ -53,9 +87,9 @@ struct SundayPersonnelApp: App {
         }
     }
 
-    func edit(_ action: @escaping (inout Career) throws -> Void) {
+    func edit(feedback: CareerFeedback? = nil, _ action: @escaping (inout Career) throws -> Void) {
         guard let current = career else { return }
-        run { [disk] in
+        run(feedback: feedback) { [disk] in
             var next = current
             try action(&next)
             try disk.save(next)
@@ -65,21 +99,24 @@ struct SundayPersonnelApp: App {
 
     func advanceCalendar(to week: Int) {
         guard let current = career else { return }
-        run(recovering: current.id) { [disk] in
+        run(recovering: current.id, feedback: .advance) { [disk] in
             var next = current
             try next.advance(to: week, checkpoint: { try disk.save($0) })
             return (next, nil)
         }
     }
 
-    private func run(recovering id: UUID? = nil, _ operation: @escaping () throws -> (career: Career, notice: String?)) {
+    private func run(recovering id: UUID? = nil, feedback: CareerFeedback? = nil,
+                     _ operation: @escaping () throws -> (career: Career, notice: String?)) {
         guard !busy else { return }
         busy = true
         Task {
             do {
                 let opened = try await Task.detached(priority: .userInitiated) { try operation() }.value
+                let completed = career.map { feedback?.didComplete(from: $0, to: opened.career) == true } ?? false
                 career = opened.career
                 error = opened.notice
+                if completed { impact.impactOccurred() }
             }
             catch {
                 var message = error.localizedDescription
