@@ -190,7 +190,7 @@ struct JobBoard: View {
                                 Text("\(career.lastSeasonRecord(for: id)) last year · \(owner.patience)-year review")
                                     .font(.footnote).foregroundStyle(.secondary)
                                 if let market = career.market {
-                                    Text("\(money(market.cap - market.committed(team))) cap room").font(.footnote)
+                                    Text("\(money(market.capRoom(for: team))) cap room").font(.footnote)
                                 }
                             }
                         }.padding(.vertical, 4)
@@ -240,7 +240,7 @@ private struct InterviewBrief: View {
                     LabeledContent("Starters age 24 or younger", value: String(youngest))
                 }
                 Section("Inherited obligations") {
-                    LabeledContent("Cap room", value: money(market.cap - market.committed(team)))
+                    LabeledContent("Cap room", value: money(market.capRoom(for: team)))
                     let large = team.players.sorted { (market.contracts[$0.id]?.current ?? 0) > (market.contracts[$1.id]?.current ?? 0) }
                     ForEach(large.prefix(3)) { p in
                         if let deal = market.contracts[p.id] {
