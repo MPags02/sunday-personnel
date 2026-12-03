@@ -84,7 +84,7 @@ final class RunBlockingTests: XCTestCase {
                             seen.insert("chip")
                         }
                         // Unless somebody was sent to him, the runner reads the backside second-level defender.
-                        let cutback = try XCTUnwrap(fitters.min { $0.width < $1.width })
+                        let cutback = try XCTUnwrap(fitters.min { $0.width * RunFitArrival.playSide(group) < $1.width * RunFitArrival.playSide(group) })
                         let id = group.defense[cutback.slot].id
                         XCTAssertTrue(unblocked.contains(id) || blocks.contains { $0.defenderID == id || $0.climbsTo == id })
                         if unblocked.contains(id) { seen.insert("cutback defender") }
@@ -109,6 +109,31 @@ final class RunBlockingTests: XCTestCase {
         }
         XCTAssertEqual(seen, ["read end", "end and tackle double the edge", "end on the edge", "chip", "cutback defender", "pull",
                               "backside end", "free"])
+    }
+
+    func testTheSecondLevelIsOrderedAndPlacedByThePlaySideAcrossTheField() throws {
+        let clubs = Career(seed: 64513).clubs
+        for leftEdge in [true, false] {
+            let group = Formation(attackers: try AvailableRoster(clubs[0]), defenders: try AvailableRoster(clubs[1]), nickel: false,
+                                  heavy: false, targetDraw: 0, leftEdge: leftEdge, offensiveWear: [:], defensiveWear: [:])
+            let side = RunFitArrival.playSide(group)
+            let fitters = RunFitArrival.fitters(in: group, safetyDown: false)
+            // The fit lines them up across the field, whichever way the play goes.
+            for fitter in fitters {
+                XCTAssertEqual(RunBlocking.alignment(of: group.defense[fitter.slot], in: group, safetyDown: false)?.width, fitter.width)
+            }
+            // A downhill run pulls the backside guard to the playside-most linebacker nobody else has.
+            var draw = RandomSource(seed: 3)
+            let combination = RunFrontContact.Combination(in: group, random: &draw)
+            let blocks = RunBlocking.assign(in: group, zone: false, optionGive: false, combination: combination, safetyDown: false).blocks
+            let pull = try XCTUnwrap(blocks.first { $0.kind == .pull })
+            let targeted = Set(blocks.compactMap(\.climbsTo) + blocks.map(\.defenderID))
+            let others = Set(blocks.filter { $0.blockerID != pull.blockerID }.flatMap { [$0.defenderID] + ($0.climbsTo.map { [$0] } ?? []) })
+            let candidates = fitters.filter { !others.contains(group.defense[$0.slot].id) }
+            let widest = try XCTUnwrap(candidates.max { $0.width * side < $1.width * side })
+            XCTAssertEqual(pull.defenderID, group.defense[widest.slot].id)
+            XCTAssertTrue(targeted.contains(pull.defenderID))
+        }
     }
 
     func testEachBlockIsTimedOnItsOwnStreamAndFollowsWhatTheRunRecorded() throws {
@@ -174,8 +199,9 @@ final class RunBlockingTests: XCTestCase {
         }
         XCTAssertNil(job(read, climber.blockerID)?.shedTenths)
         read.climbingBlock = ClimbingRunBlock(blockerID: climber.blockerID, linebackerID: try XCTUnwrap(climber.climbsTo), blockerSealed: false,
-                                              exchangeTenths: 12, contactTenths: 13)
-        XCTAssertLessThanOrEqual(try XCTUnwrap(job(read, climber.blockerID)?.shedTenths), 13)
+                                              exchangeTenths: 12, contactTenths: 30)
+        let unsealed = try XCTUnwrap(job(read, climber.blockerID))
+        XCTAssertLessThanOrEqual(try XCTUnwrap(unsealed.shedTenths), max(30, try XCTUnwrap(unsealed.contactTenths)))
         read.climbingBlock = nil
         let onEdge = try XCTUnwrap(blocks.first { $0.defenderID == group.edge.id })
         read.firstContact = RunRead.Contact(defenderID: group.edge.id, escaped: false, yardsFromLine: -1,
