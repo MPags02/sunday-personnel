@@ -9,14 +9,16 @@ from pathlib import Path
 def drive_totals(drives):
     totals = Counter()
     for drive in drives:
+        backed_up = drive["start"] <= 20
         totals["possessions"] += 1
         totals["starting_yards"] += drive["start"]
-        totals["starts_inside_own_20"] += drive["start"] < 20
+        totals["starts_at_own_20_or_deeper"] += backed_up
         for field in ("snaps", "thirdDowns", "thirdYards", "thirdConversions", "sacks", "offensePenalties",
                       "defensePenalties", "fourthAttempts", "fourthConversions"):
             totals[field] += drive[field]
         if drive["end"] == "Punt":
             totals["punts"] += 1
+            totals["punts_on_drives_starting_at_own_20_or_deeper"] += backed_up
             totals["punt_field_position"] += drive["puntSpot"]
             totals["punt_yards_to_go"] += drive["puntDistance"]
             totals["punt_drives_with_sack"] += drive["sacks"] > 0
