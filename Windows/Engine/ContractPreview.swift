@@ -20,6 +20,11 @@ struct OfferCheck: Encodable {
     let summary: String
     let canSubmit: Bool
 
+    init(summary: String, canSubmit: Bool) {
+        self.summary = summary
+        self.canSubmit = canSubmit
+    }
+
     init(_ outlook: ContractOutlook) {
         var lines: [String] = []
         if let first = outlook.seasons.first {
@@ -34,6 +39,26 @@ struct OfferCheck: Encodable {
         summary = lines.joined(separator: "\n")
         canSubmit = outlook.fitsCap && !outlook.needsRosterSpot
     }
+}
+
+func restructurePreview(_ game: Career, playerID: Int, amount: Int) throws -> Page {
+    let quote = try game.restructureQuote(for: playerID, amount: amount)
+    let name = game.userClub.flatMap { game.clubs[$0].players.first(where: { $0.id == playerID })?.name }
+    let terms = "Bonus paid now · \(contractDollars(quote.bonus))\nCap room created · \(contractDollars(quote.roomCreated))"
+    let guarantee = "Newly guaranteed pay · \(contractDollars(quote.newGuarantee))"
+    let response = quote.accepted ? "The player agrees to these terms." : "The player declined this amount."
+    var page = Page(screen: "Restructure preview", title: name ?? "Contract", subtitle: response,
+                    columns: ["Season", "Cap charge", "Club cap room", "Dead cap if released"])
+    page.context = "\(terms)\n\(guarantee)\n\(response)"
+    let short = quote.seasons.first(where: { $0.room < 0 })
+        .map { "\n\($0.year) cap room short by \(contractDollars(-$0.room))." } ?? ""
+    page.offerCheck = OfferCheck(summary: "\(terms)\n\(response)\(short)", canSubmit: quote.accepted && quote.fitsCap)
+    page.rows = quote.seasons.map { season in
+        let year = String(season.year)
+        let room = season.room < 0 ? "Short " + contractDollars(-season.room) : contractDollars(season.room)
+        return Entry(key: year, cells: [year, contractDollars(season.capCharge), room, contractDollars(season.deadIfReleased)], detail: "")
+    }
+    return page
 }
 
 func contractPreview(_ game: Career, playerID: Int, extending: Bool, deal: Deal, releasing: Int? = nil) throws -> Page {
