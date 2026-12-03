@@ -109,6 +109,22 @@ final class CareerFlowTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'")).firstMatch
     }
 
+    func testRestructureShowsTheFutureChargeAndPostsTheBonus() throws {
+        let app = try launch(fixture: "week1-918")
+        selectTab("Personnel", in: app)
+        tap(app.buttons["Contracts and salaries"], app: app)
+        // This frozen contract has two remaining years and enough future cap room for the quoted bonus.
+        let veteran = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Manuel Lowe")).firstMatch
+        tap(veteran, app: app)
+        tap(app.buttons["Restructure contract"], app: app)
+        XCTAssertTrue(app.staticTexts["Cap room created"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["$0.5m"].exists)
+        tap(app.buttons["confirm-restructure"], app: app)
+        awaitIdle(app)
+        XCTAssertTrue(app.navigationBars["Contract"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Bonus cap charge this year"].waitForExistence(timeout: 15))
+    }
+
     func testWeeklyStarterInjuryOpensTheAffectedDepthChart() throws {
         // The fixture stops at the first week that reports a new starter injury.
         let app = try launch(fixture: "injury-26901")
