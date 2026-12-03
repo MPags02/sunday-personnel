@@ -42,6 +42,8 @@ public struct StaffMember: Identifiable, Equatable, Codable {
     public var attack: Attack
     public var defense: Coverage
     public var teaching, adaptation, evaluation: Int
+    /// Recorded only for a defensive coordinator who was already calling a club's defense in an older career.
+    var nickelLean: Double?
     public var specialty: Position
     public var callsOffense: Bool
     public var directionalPunts: Bool
@@ -84,11 +86,14 @@ public struct StaffOffice: Codable, Equatable {
     var lastPracticeBeforeInstall: [Int: PracticedSchemes]?
     var creditsGamesAsPlayed: Bool?
     var creditsPlayoffsAsPlayed: Bool?
+    /// Older careers set base nickel from the coordinator's teaching. True once incumbents keep their rate.
+    var nickelLeansRecorded: Bool?
     private var previousDefensiveCallers: [Int: Int]?
 
     init(clubs: [GameClub], offices: [JobOpening], random: inout RandomSource) {
         creditsGamesAsPlayed = true
         creditsPlayoffsAsPlayed = true
+        nickelLeansRecorded = true
         var staffs: [[StaffMember]] = []
         var budgets: [Int] = []
         var nextID = 1
@@ -261,6 +266,20 @@ public extension Career {
         clubs[id].plan.blitzRate = dc.baseBlitzRate
         clubs[id].plan.nickelRate = dc.baseNickelRate
         offices[id].coach = head.name
+    }
+
+    /// Older careers tied base nickel to teaching. A defensive coordinator already on a staff keeps the rate
+    /// his club used, so reopening a save changes no defense; everyone else gets his own lean (#74).
+    mutating func restoreCoordinatorNickelLeans() {
+        guard var front = staffOffice, front.nickelLeansRecorded != true else { return }
+        front.nickelLeansRecorded = true
+        for club in clubs.indices where front.staffs.indices.contains(club) {
+            guard let dc = front.staffs[club].firstIndex(where: { $0.role == .defense }) else { continue }
+            let plan = clubs[club].plan
+            front.staffs[club][dc].nickelLean = (plan.baseNickelRate - StaffMember.schemeNickelRate(plan.defense))
+                / StaffMember.nickelLeanSpread
+        }
+        staffOffice = front
     }
 
     /// Older versions posted a whole season when ownership met. Credit an unfinished
