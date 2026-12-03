@@ -319,6 +319,7 @@ struct DealEditor: View {
                             DisclosureGroup {
                                 if let preference = career.coachPreferenceLine(value, observer: club) { Text(preference) }
                                 Text(career.proScoutingReport(for: player, observer: club).film)
+                                ForEach(career.freeAgentTraitCall(for: player, observer: club).lines, id: \.self) { Text($0) }
                                 if let assignment = career.proAssignmentFilm(for: player) { Text(assignment) }
                                 if let outlook = career.specialistMarketOutlook(for: player) {
                                     LabeledContent("2-year outlook", value: outlook)

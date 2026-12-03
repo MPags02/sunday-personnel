@@ -786,10 +786,12 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             let scouting = "\(v.roleIncludingReturns) · \(scout.film)"
             if let exhibition = scout.exhibitionWork, reports.profileHeadline == exhibition { reports.includesProfileHeadline = true }
             let assignments = g.proAssignmentFacts(for: a)
-            let summary = ([scouting] + assignments).joined(separator: "\n")
+            // The same trait-level call as the iPhone free-agent card, beside the film it comes from.
+            let traits = g.freeAgentTraitCall(for: a, observer: t.id).lines
+            let summary = ([scouting] + traits + assignments).joined(separator: "\n")
             if assignments.count > 1, let headline = reports.profileHeadline ?? reports.seasonStats?.first {
                 // The profile has less space above the fold than the receiver valuation.
-                let profile = (Array(assignments.dropFirst()) + [scouting, assignments[0]]).joined(separator: "\n")
+                let profile = (Array(assignments.dropFirst()) + [scouting] + traits + [assignments[0]]).joined(separator: "\n")
                 detail.insert(headline, at: 0)
                 detail.insert(profile, at: 0)
                 reports.includesProfileHeadline = true
