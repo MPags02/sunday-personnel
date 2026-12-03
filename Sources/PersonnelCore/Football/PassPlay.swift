@@ -189,6 +189,9 @@ public struct PassEvidence: Codable, Equatable {
     public var breakupContact: BreakupContact?
     /// A rusher got a hand on the ball in the throwing lane. Earlier tape did not chart it.
     public var lineDeflection: LineDeflection?
+    /// Yards beyond the line where an interception was secured: at the tip for a ball batted at the line,
+    /// otherwise at the intended target.
+    public var interceptionDepth: Int? { lineDeflection.map { Int($0.spot.rounded()) } ?? targetAirYards }
     /// Yards the receiver came back for an underthrown deep ball. Earlier tape did not chart it.
     public var cameBackYards: Int?
     var expectedFirstReadHundredths: Int?
@@ -908,9 +911,7 @@ public enum Passing {
                catchSign: front.sign(of: catcher, seed: seed), flight: travel, release: actionTime, seed: seed) {
             // The ball never reaches the receiver or his marker.
             arrival = nil
-            let other = touch.rush.lane == .edge ? (matchup.interiorRush == nil ? nil : front.inside.rusher) : front.edge.rusher
-            let nearby = [other, matchup.duties?.outlet].compactMap { $0 }.filter { $0.id != touch.rush.rusher.id }
-            let secured = ThrowingLane.secure(batter: touch.rush.rusher, nearby: nearby, spot: touch.spot, seed: seed)
+            let secured = ThrowingLane.secure(touch, underneath: matchup.duties?.outlet, flight: travel, seed: seed)
             var batted = outcome(secured == nil ? .incomplete : .intercepted, 0)
             batted.catchable = false
             batted.lineDeflection = LineDeflection(batterID: touch.rush.rusher.id, lane: touch.rush.lane,
