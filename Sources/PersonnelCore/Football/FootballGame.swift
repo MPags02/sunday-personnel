@@ -259,12 +259,14 @@ public struct FootballGame {
                     let attack = response == .quickRelease || backedUpQuick ? Attack.quick : strength.offense
                     let pressureRate = defensivePlan.baseBlitzRate
                     let blitz = random.unit() < chance(pressureRate + (down >= 3 ? 0.10 : 0))
-                    let shell: Coverage = blitz ? .press : (defensivePlan.defense == .press ? .disguise : defensivePlan.defense)
+                    // The coverage is its own call behind the rush (#66), drawn from its own stream.
+                    var coverageDraw = RandomSource(seed: random.state ^ 0x5f3a9c2e7d41b866)
+                    let shell = CoverageCall.shell(scheme: defensivePlan.defense, fiveRushers: blitz, draw: coverageDraw.unit())
                     let usualHelp = random.unit() < strength.protectionShare(for: attack)
                     let help = response.map { $0 != .quickRelease } ?? usualHelp
                     let learning = 1 - (strength.offensiveFamiliarity ?? 1)
                     let defensiveLearning = 1 - (defensivePlan.defensiveFamiliarity ?? 1)
-                    resolvePass(group, attack: attack, shell: shell, help: help, learning: learning,
+                    resolvePass(group, attack: attack, shell: shell, fiveRushers: blitz, help: help, learning: learning,
                                 defensiveLearning: defensiveLearning, safetyDown: safetyDown,
                                 quickCall: backedUpQuick, event: &event)
                 }
@@ -511,7 +513,7 @@ public struct FootballGame {
         return call.unit() < preference * (plan.defensiveAdaptation ?? 0.5)
     }
 
-    private mutating func resolvePass(_ formation: Formation, attack: Attack, shell: Coverage, help: Bool,
+    private mutating func resolvePass(_ formation: Formation, attack: Attack, shell: Coverage, fiveRushers: Bool, help: Bool,
                                       learning: Double, defensiveLearning: Double, safetyDown: Bool,
                                       quickCall: Bool = false, event: inout PlayEvent) {
         var group = formation
@@ -529,7 +531,7 @@ public struct FootballGame {
         let outlet = event.pressureResponse == .protectInside && backCanStay ? group.back : usualOutlet
         var duties = group.coverageDuties(shell: shell, safetyDown: safetyDown, draw: &assignment)
         var pressureCall = RandomSource(seed: random.state ^ 0xb374c69e1025a83d)
-        let blitzer = shell == .press ? group.blitz(helper: help ? outlet : nil, safetyDown: safetyDown,
+        let blitzer = fiveRushers ? group.blitz(helper: help ? outlet : nil, safetyDown: safetyDown,
                                                     duties: &duties, draw: &pressureCall) : nil
         let coverage = duties.grade(duties.short, in: shell) - 9 * defensiveLearning
         var front = RandomSource(seed: random.state ^ 0x66e5d046e23493cd)
@@ -550,6 +552,7 @@ public struct FootballGame {
                                                         safetyID: safeties[0].id, backfieldID: group.back.id)
         }
         matchup.blitz = blitzer
+        matchup.fiveRushers = fiveRushers
         let insideShade = front.unit() < (inside.blocker.position == .c ? 0.49 : 0.34)
         matchup.interiorShade = insideShade
         if help && outlet.position == .rb && blitzer?.helperPicksUp != true {
