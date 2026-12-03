@@ -400,6 +400,33 @@ public extension Career {
         return ledger.cap - ledger.committed(club, year: offset) - replacements - pool
     }
 
+    /// Cap room a club keeps through the rest of the current draft: its committed pay, the rookies it signs with the
+    /// selections it would hold (order indices still to come), and the 53-man floor filled at the minimum salary (#265).
+    func draftPoolRoom(_ ledger: LeagueMarket, club: GameClub, holding picks: [Int]) -> Int {
+        guard let board = draft else { return Int.max }
+        let ranks = club.players.filter { (ledger.contracts[$0.id]?.years ?? 0) + (ledger.extensions[$0.id]?.years ?? 0) > 0 }
+        let counts = Dictionary(grouping: ranks, by: \.position).mapValues(\.count)
+        let positionVacancies = Position.allCases.reduce(0) { $0 + max(0, $1.minimumRosterDepth - counts[$1, default: 0]) }
+        let pool = picks.reduce(0) { $0 + board.quote(at: $1).annual }
+        let openSeats = 53 - ranks.count - picks.count
+        return ledger.cap - ledger.committed(club) - max(openSeats, positionVacancies) * 750 - pool
+    }
+
+    /// What camp cuts could still save: each player's salary less his release charge and the minimum-salary player who
+    /// would take his seat (#265). Camp can field a legal roster while the draft room plus these savings stays above zero.
+    func campCutSavings(_ ledger: LeagueMarket, club: GameClub) -> Int {
+        club.players.reduce(0) { sum, p in
+            guard let current = ledger.contracts[p.id] else { return sum }
+            return sum + max(0, (current.salaries.first ?? 0) - (current.releaseCharges.first ?? 0) - 750)
+        }
+    }
+
+    /// The order indices this club still holds in the current draft.
+    func remainingDraftSelections(of club: Int) -> [Int] {
+        guard let board = draft else { return [] }
+        return board.order.indices.dropFirst(board.cursor).filter { board.order[$0].owner == club }
+    }
+
     mutating func prepareManagement() {
         if market == nil {
             market = LeagueMarket(clubs: clubs, random: &random)

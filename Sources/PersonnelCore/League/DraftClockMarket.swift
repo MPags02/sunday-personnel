@@ -144,6 +144,8 @@ struct DraftClockMarket {
             for extra in extras {
                 let bid = DraftClockBid(slot: draft.cursor + 1, buyer: buyer, seller: current.owner,
                                         offered: [back.id, extra.id], currentRight: current.id, target: target.id)
+                // Each rival side must still fit its rookie pool and the 53-man floor under the cap after the trade.
+                guard game.draftTradeFits(bid, draft: draft, user: user) else { continue }
                 guard let review = try? game.assess(game.proposal(for: bid)), review.feasible && review.acceptable else { continue }
                 let gain = prices[extra.id]! - floor
                 if gain > (best?.gain ?? -.infinity) { best = (bid, gain) }
@@ -155,6 +157,26 @@ struct DraftClockMarket {
 }
 
 extension Career {
+    /// A draft-day call changes both clubs' rookie classes. A rival takes it only if, afterward, camp can still field a
+    /// legal 53-man roster under the cap: its committed pay, the rookies it will sign and the 53-man floor, less what camp
+    /// cuts could save, fit under the cap, or, already short, the trade does not leave it shorter (#265). The GM's own
+    /// club makes its own choice.
+    func draftTradeFits(_ bid: DraftClockBid, draft board: DraftOffice, user: Int?) -> Bool {
+        guard let ledger = market else { return true }
+        let index = Dictionary(board.order.indices.dropFirst(board.cursor).map { (board.order[$0].id, $0) }, uniquingKeysWith: { a, _ in a })
+        let current = board.cursor
+        let given = Set(bid.offered.compactMap { index[$0] })
+        for club in [bid.buyer, bid.seller] where club != user {
+            let before = remainingDraftSelections(of: club)
+            let after = club == bid.buyer ? before.filter { !given.contains($0) } + [current]
+                                          : before.filter { $0 != current } + Array(given)
+            let savings = campCutSavings(ledger, club: clubs[club])
+            let roomAfter = draftPoolRoom(ledger, club: clubs[club], holding: after) + savings
+            if roomAfter < min(0, draftPoolRoom(ledger, club: clubs[club], holding: before) + savings) { return false }
+        }
+        return true
+    }
+
     func proposal(for bid: DraftClockBid) -> TradeProposal {
         TradeProposal(id: UInt64(bid.currentRight) &* 97 &+ UInt64(bid.buyer), buyer: bid.buyer, seller: bid.seller,
                       offered: TradeAssets(picks: bid.offered), wanted: TradeAssets(picks: [bid.currentRight]), year: year, week: week)
