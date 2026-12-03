@@ -46,6 +46,23 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertLessThanOrEqual(element.frame.maxY, app.tabBars.firstMatch.frame.minY, file: file, line: line)
     }
 
+    /// Scrolls in small held drags until `top` clears the navigation bar and `bottom` clears the tab bar.
+    /// Each drag ends with a hold so the list does not coast, and each step is measured on the device in use,
+    /// so the check holds on any screen size and any runner speed.
+    private func revealBetweenBars(top: XCUIElement, bottom: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<8 {
+            let ceiling = app.navigationBars.firstMatch.frame.maxY, floor = app.tabBars.firstMatch.frame.minY
+            let below = bottom.exists ? bottom.frame.maxY - floor : app.frame.height * 0.3
+            let above = top.exists ? ceiling - top.frame.minY : 0
+            if below <= 0 && above <= 0 { return }
+            let limit = app.frame.height * 0.3
+            let shift = below > 0 ? -min(below + 16, limit) : min(above + 16, limit)
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: shift)),
+                        withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+    }
+
     private func selectTab(_ label: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let matches = app.tabBars.buttons.matching(NSPredicate(format: "label == %@", label))
         // A tab transition can expose two accessibility buttons for the same destination.
@@ -574,13 +591,9 @@ final class CareerFlowTests: XCTestCase {
         let workload = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]{4} regular season · [0-9].*'")).firstMatch
         let playerFile = app.buttons.matching(NSPredicate(format: "label == 'Player file'")).firstMatch
         XCTAssertTrue(workload.waitForExistence(timeout: 10))
-        // The expanded row may open near the tab bar. Lift it just far enough to read the whole decision in place.
-        let tabTop = app.tabBars.firstMatch.frame.minY
-        if !playerFile.waitForExistence(timeout: 3) || playerFile.frame.maxY > tabTop {
-            let lift = playerFile.exists ? playerFile.frame.maxY - tabTop + 24 : app.frame.height * 0.3
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -lift)))
-        }
+        // The expanded row may open near either bar. Move it until the whole decision reads in place.
+        _ = playerFile.waitForExistence(timeout: 3)
+        revealBetweenBars(top: workload, bottom: playerFile, in: app)
         assertVisibleWithoutScrolling(workload, in: app)
         assertVisibleWithoutScrolling(playerFile, in: app)
         XCTAssertLessThan(workload.frame.maxY, playerFile.frame.minY)

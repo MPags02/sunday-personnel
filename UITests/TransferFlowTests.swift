@@ -35,8 +35,10 @@ final class TransferFlowTests: XCTestCase {
     private func chooseFile(_ namePart: String, in app: XCUIApplication) {
         let file = app.cells.matching(NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] 'career'", namePart)).firstMatch
         if !file.waitForExistence(timeout: 12) {
-            let browse = app.buttons["Browse"]
-            if browse.isHittable { browse.tap() }
+            // Files can label both its Browse tab and a back button "Browse". The tab returns straight to the
+            // locations list, so prefer it and fall back to the back button.
+            let browse = app.buttons.matching(NSPredicate(format: "label == 'Browse'")).allElementsBoundByIndex.filter { $0.isHittable }
+            (browse.first { $0.identifier != "BackButton" } ?? browse.first)?.tap()
             let phone = app.cells["DOC.sidebar.item.On My iPhone"]
             if phone.waitForExistence(timeout: 5), phone.isHittable { phone.tap() }
             // Match the folder row. Files also puts its name on a menu in the navigation bar.
