@@ -9,6 +9,9 @@ struct ClubReportRoom: View {
             NavigationLink("View depth chart and player cards") {
                 DepthChart(career: career, club: club, editable: club == career.userClub)
             }
+            if !career.history.isEmpty {
+                NavigationLink("Club history") { ClubHistoryRoom(game: career, club: club) }
+            }
             ForEach(career.clubReport(club)) { section in
                 Section(section.title) {
                     ForEach(Array(section.lines.enumerated()), id: \.offset) { _, line in Text(line) }

@@ -4,6 +4,7 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
     let path = room.split(separator: "/")
     if path.count > 1, path[1] == "Retired" { return retiredPlayersPage(career, room: room, path: path) }
     if path.count > 1, path[1] == "Coaches" { return coachingHistoryPage(career, room: room) }
+    if let page = honorsHistoryPage(career, room: room, path: path) { return page }
     let coachMoves = career.staffOffice?.appointments ?? []
     let finals = (career.filmArchive ?? []).filter { $0.week == 22 }
     guard path.count >= 2, let year = Int(path[1]), let finish = career.history.first(where: { $0.year == year }) else {
@@ -13,6 +14,7 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
         page.actions = [Choice("navigate", "Back to standings", option: "Standings")]
         if career.retirees?.isEmpty == false { page.actions.insert(Choice("navigate", "Retired players", option: "History/Retired"), at: 0) }
         if !coachMoves.isEmpty { page.actions.insert(Choice("navigate", "Coaching history", option: "History/Coaches"), at: 0) }
+        page.actions.insert(contentsOf: honorsHistoryActions(career), at: 0)
         page.rows = career.history.reversed().map { season in
             let champion = career.clubs[season.champion].name, runner = career.clubs[season.runnerUp].name
             let final = finals.last { $0.year == season.year }
@@ -62,6 +64,12 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
         page.actions.insert(Choice("navigate", "Coaching history", option: "History/Coaches/\(year)"), at: 0)
     }
     if !playoffs.isEmpty { page.actions.insert(Choice("navigate", "Playoff results", option: base + "/Playoffs"), at: 0) }
+    if career.honorRoll(year: year) != nil {
+        page.actions.insert(Choice("navigate", "All-Pro and Pro Bowl", option: "History/Honors/\(year)"), at: 0)
+    }
+    if career.hallOfFame?.contains(where: { $0.year == year }) == true {
+        page.actions.insert(Choice("navigate", "Hall of Fame vote", option: "History/Hall of Fame/\(year)"), at: 0)
+    }
     let score = final.map { "\(career.clubs[$0.away].name) \($0.awayPoints) at \(career.clubs[$0.home].name) \($0.homePoints)" }
     page.rows = [Entry(key: "final", cells: ["Championship", champion.name, "vs \(runner.name)"],
                        detail: score ?? "\(champion.name) beat \(runner.name).",

@@ -45,6 +45,13 @@ public struct SeasonFinish: Identifiable, Codable, Equatable {
     public let year, champion, runnerUp: Int
     public let standings: [TeamStanding]
     var beforeFirstAppointment: Bool?
+    /// Each club's head coach when the season ended. Seasons closed before this was kept have none.
+    public var headCoaches: [Int: CoachOfRecord]?
+}
+
+public struct CoachOfRecord: Codable, Equatable {
+    public let id: Int
+    public let name: String
 }
 
 public struct Career: Codable, Equatable, Identifiable {
@@ -70,6 +77,10 @@ public struct Career: Codable, Equatable, Identifiable {
     public var staffOffice: StaffOffice?
     public var playerHistory: [Int: [PlayerSeason]]?
     public var honors: [LeagueHonors]?
+    /// All-Pro and Pro Bowl teams. Saves made before them rebuild each season from its archived lines.
+    public var honorRolls: [SeasonHonorRoll]?
+    /// Hall of Fame classes, one vote each season. Saves made before the Hall of Fame start voting at their next season end.
+    public var hallOfFame: [HallOfFameClass]?
     public var advancePreferences: AdvancePreferences?
     public var calendarNotice: String?
     public var calendarEvents: [CalendarEvent]?
@@ -304,11 +315,20 @@ public struct Career: Codable, Equatable, Identifiable {
             history.append(SeasonFinish(year: year, champion: winner,
                                         runnerUp: title.home == winner ? title.away : title.home,
                                         standings: Standings.table(schedule)))
+            if let staffs = staffOffice?.staffs {
+                var coaches: [Int: CoachOfRecord] = [:]
+                for (club, staff) in staffs.enumerated() {
+                    if let head = staff.first(where: { $0.role == .head }) { coaches[club] = CoachOfRecord(id: head.id, name: head.name) }
+                }
+                history[history.count - 1].headCoaches = coaches
+            }
             fileCompetitiveRosters()
             market?.phase = .review
             recordFinalDraftSlots()
             archiveStatistics()
             awardCompensatoryPicks()
+            fileHonorRolls()
+            voteHallOfFame()
             archiveLeagueGames()
         }
         week += 1
