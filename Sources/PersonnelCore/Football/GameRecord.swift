@@ -56,6 +56,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var shortYardage: ShortYardageFront?
     public var sneak: QuarterbackSneak?
     public var chartedHandoff: Bool?
+    /// The box assignments on a designed handoff. Older plays, sneaks, keeps, sweeps and short-yardage fronts have none.
+    public var runBlocks: [RunBlock]?
     public var scoringSeconds: Int?
     public var points = 0
     public var scoringTeam: Int?

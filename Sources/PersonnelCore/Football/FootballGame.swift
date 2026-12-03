@@ -772,6 +772,10 @@ public struct FootballGame {
             optionGive: event.readOption != nil, underCenter: event.personnel?.underCenter,
             tired: tired, random: &frontDraw) : nil
         let combination = approach.map { _ in RunFrontContact.Combination(in: group, random: &frontDraw) }
+        if let combination {
+            event.runBlocks = RunBlocking.assign(in: group, zone: zone, optionGive: event.readOption != nil,
+                                                 combination: combination, safetyDown: safetyDown)
+        }
         let frontContact = approach.flatMap { RunFrontContact(in: group, zone: zone,
             optionGive: event.readOption != nil, approach: $0, read: read, earlyRead: earlyRead,
             combination: combination, onFirstThreat: { blocker, defender in
@@ -1128,6 +1132,7 @@ public struct FootballGame {
         event.pressureResponse = nil
         event.extraBlocker = nil
         event.runRead = nil
+        event.runBlocks = nil
         event.handoffConcept = nil
         event.readOption = nil
         event.shortYardage = nil

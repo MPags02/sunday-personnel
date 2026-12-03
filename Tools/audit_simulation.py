@@ -1301,6 +1301,32 @@ def after_two_minute_warning(quarter, seconds, playoff):
     return ends_half and seconds <= 120
 
 
+RUN_BLOCK_KINDS = {"edge", "combo", "climb", "pull", "cutoff"}
+
+
+def check_run_blocks(game):
+    """A handoff's box assignments name a blocker on the offense and a defender on the field, each at most once."""
+    for play in game["events"]:
+        blocks = play.get("runBlocks")
+        if not blocks:
+            continue
+        if play.get("handoffConcept") is None or play.get("sneak") or (play.get("readOption") or {}).get("kept"):
+            raise ValueError(f"Run blocks charted on a play that was not a handoff, play {play['id']}")
+        blockers, defenders = set(), set()
+        for block in blocks:
+            blocker, defender, kind = block["blockerID"], block["defenderID"], block["kind"]
+            if kind not in RUN_BLOCK_KINDS:
+                raise ValueError(f"Unknown run block {kind} on play {play['id']}")
+            if blocker not in play["offensiveUnit"] or defender not in play["defensiveUnit"]:
+                raise ValueError(f"Run block outside the participating units on play {play['id']}")
+            if blocker == play.get("carrierID") or blocker == play.get("passerID"):
+                raise ValueError(f"The ball carrier or passer charted as a blocker on play {play['id']}")
+            if blocker in blockers or defender in defenders:
+                raise ValueError(f"A player charted in two run blocks on play {play['id']}")
+            blockers.add(blocker)
+            defenders.add(defender)
+
+
 def record_scrimmage_fumbles(ledger, game):
     """Keep the original opportunity and count only recoveries that the game actually credited."""
     expected = defaultdict(Counter)
@@ -2065,6 +2091,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                                 record_conversion_downs(ledger, game)
                                 record_passing_depth(passer_depths, year, game)
                                 record_scrimmage_fumbles(fumbles_by_year[year], game)
+                                check_run_blocks(game)
                                 seen.add(fixture["fixture"])
                         if len(seen) != 17:
                             raise ValueError(f"Found {len(seen)} featured regular-season games in {year}")
