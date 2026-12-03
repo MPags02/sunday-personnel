@@ -22,6 +22,29 @@ final class PuntChartTests: XCTestCase {
         XCTAssertLessThan(shortLeg.expectedFlight, deep.expectedFlight)
     }
 
+    /// #206: a directional staff aims for the sideline; it does not lose open-field carry on every kick.
+    /// Its short-field pin punts and its choice to pin stay as they were.
+    func testADirectionalStaffKeepsThePuntersOpenFieldCarry() throws {
+        var punter = try XCTUnwrap(Career(seed: 61552).clubs[0].depth(at: .p).first)
+        punter.skills.power = 70
+        punter.skills.technique = 70
+        for toGoal in [62, 70, 79, 90] {
+            let directional = PuntFlight(punter: punter, toGoal: toGoal, directional: true)
+            let distance = PuntFlight(punter: punter, toGoal: toGoal, directional: false)
+            XCTAssertEqual(directional.drive, distance.drive)
+            XCTAssertGreaterThan(directional.placementChance, distance.placementChance)
+        }
+        // The pin punt still aims eight and a half yards inside the punter's carry, four more than a distance staff.
+        let full = 38.5 + punter.skills.power * 0.17
+        let pin = PuntFlight(punter: punter, toGoal: 70, directional: true)
+        let other = PuntFlight(punter: punter, toGoal: 70, directional: false)
+        XCTAssertEqual(pin.targetFromGoal, 70 - Int((full - 8.5).rounded()))
+        XCTAssertEqual(other.targetFromGoal, 70 - Int((full - 4.5).rounded()))
+        // Near the goal line both staffs aim at the same spot.
+        XCTAssertEqual(PuntFlight(punter: punter, toGoal: 44, directional: true).targetFromGoal,
+                       PuntFlight(punter: punter, toGoal: 44, directional: false).targetFromGoal)
+    }
+
     func testOptionalPuntLandmarkDoesNotChangeRecordedResultOrInventAnOlderCall() throws {
         var punt = PlayEvent(id: 0, quarter: 2, seconds: 340, offenseID: 1, down: 4, toGo: 8, spot: 55, kind: .punt, yards: 40)
         punt.carrierID = 77
