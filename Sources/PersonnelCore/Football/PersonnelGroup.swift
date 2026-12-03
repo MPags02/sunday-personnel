@@ -490,7 +490,8 @@ struct Formation {
 
     /// The coordinator chooses the progression before seeing the coverage rotation.
     /// Only receivers already in the formation can be the first read.
-    mutating func callFirstRoute(for attack: Attack) {
+    /// With the clock to stop, the coordinator leans on the two outside receivers, whose routes break toward the sideline.
+    mutating func callFirstRoute(for attack: Attack, sideline: Bool = false) {
         let speedWeight: Double
         switch attack {
         case .protected: speedWeight = 0.42
@@ -518,7 +519,8 @@ struct Formation {
                 + receiver.skills.technique * (0.72 - speedWeight)
             let coverage = marker.speed * speedWeight + marker.awareness * 0.28
                 + marker.technique * (0.72 - speedWeight)
-            let weight = frequency * exp(min(1.1, max(-1.1, (route - coverage) / 21)))
+            let boundary = sideline && (slot == 7 || slot == 8) ? 1.7 : 1.0
+            let weight = boundary * frequency * exp(min(1.1, max(-1.1, (route - coverage) / 21)))
             choices.append((slot, weight))
         }
         guard choices.count > 1 else { return }
