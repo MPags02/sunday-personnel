@@ -46,7 +46,7 @@ struct BiddingRoundRoom: View {
                         Text(depth.current)
                         if let placement = depth.placement {
                             Button(placement.action) {
-                                store.edit { try $0.placeSigning(entry.id, placementKey: placement.key) }
+                                store.edit(feedback: .depthChart) { try $0.placeSigning(entry.id, placementKey: placement.key) }
                             }
                             .disabled(store.busy)
                         }
