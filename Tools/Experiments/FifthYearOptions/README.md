@@ -2,6 +2,8 @@
 
 The observer records every first-round pick whose decision window passes, including players who have already left their rookie contract. The report measures exercise rates for the full draft class and for players who reached the window. It also breaks out results by draft slot, position and salary tier.
 
+Each ten-season run gives seven draft classes time to reach the option window. A complete class has one row for each of the 32 draft slots. Summarize each valuation arm separately so a repeated file or repeated pick is rejected. Compare the arms on the same initial league seeds. Differences in contract decisions can change subsequent drafts and rosters.
+
 The fixed $255M cap table derives from opening-day annual salaries in 88 settled league seasons, seasons 3 through 10 for the 11 existing cap rollover study seeds. Within each league, the four tiers average position salaries ranked 3 through 25, 3 through 20, 1 through 10 and 1 through 5. The published amounts average those league results and round to the nearest $50K. The charting rules use the three regular-season participation thresholds and the original Pro Bowl votes. [Cap rollover salary study](https://github.com/MPags02/sunday-personnel/tree/fb381e5485ae7a84202185993d884a441f976fb4/Tools/Experiments/CapRollover) · [NFL Football Operations contract language](https://operations.nfl.com/calendar-events/nfl-free-agency/contract-language)
 
 ## Reproduce
