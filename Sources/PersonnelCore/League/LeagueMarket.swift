@@ -689,6 +689,19 @@ public extension Career {
         market = ledger
     }
 
+    /// The rivals' bidding plan for a round. Offseason bidders first study their largest planned guarantees,
+    /// then plan again on what they learned (#193). The second plan replays the first plan's draws, so the
+    /// looks add nothing to the shared random stream.
+    internal mutating func rivalPlanAfterCloserLooks(in m: inout LeagueMarket, priority: [Athlete], user: Int?,
+                                                     limit: Int) throws -> RivalMarketPlan {
+        let planDraws = random
+        let plan = try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit)
+        guard [.freeAgency, .camp].contains(m.phase), spendRivalCloserLooks(plan, user: user) else { return plan }
+        m.closerLooks = market?.closerLooks
+        random = planDraws
+        return try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit)
+    }
+
     mutating func resolveMarketRound() throws {
         guard userClub != nil else { throw DealError.wrongPhase }
         try resolveMarketRound(settlingWaivers: true)
@@ -714,15 +727,7 @@ public extension Career {
         let priority = LeagueMarket.neutralListing(pool)
         let limit = m.phase == .season ? 53 : 90
         let regular = m.phase == .camp ? priority.filter { !rookies.contains($0.id) } : priority
-        let planDraws = random
-        var plan = regular.isEmpty ? RivalMarketPlan() : try rivalMarketPlan(in: m, priority: regular, user: user, limit: limit)
-        // Offseason bidders study their largest planned guarantees first, then bid on what they learned (#193).
-        // The revised plan replays the same draws, so the looks add nothing to the shared stream.
-        if [.freeAgency, .camp].contains(m.phase), !regular.isEmpty, spendRivalCloserLooks(plan, user: user) {
-            m.closerLooks = market?.closerLooks
-            random = planDraws
-            plan = try rivalMarketPlan(in: m, priority: regular, user: user, limit: limit)
-        }
+        let plan = regular.isEmpty ? RivalMarketPlan() : try rivalPlanAfterCloserLooks(in: &m, priority: regular, user: user, limit: limit)
         var searches = plan.searches
         if recruiting {
             searches += campRookieSearches(in: m, players: priority.filter { rookies.contains($0.id) },

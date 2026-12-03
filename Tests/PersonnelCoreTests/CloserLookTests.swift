@@ -108,6 +108,24 @@ final class CloserLookTests: XCTestCase {
         }
     }
 
+    func testTheRivalRebuildLeavesTheSharedRandomStateWhereOnePlanWould() throws {
+        var (game, _, user) = try springMarket()
+        game.market?.closerLooks = []
+        var rebuilt = game
+        var ledger = try XCTUnwrap(rebuilt.market)
+        let pool = LeagueMarket.neutralListing(ledger.freeAgents)
+        let plan = try rebuilt.rivalPlanAfterCloserLooks(in: &ledger, priority: pool, user: user, limit: 90)
+        let looks = try XCTUnwrap(ledger.closerLooks)
+        XCTAssertFalse(looks.isEmpty)
+        // The same looks filed up front, then a single plan: the stream and the offers must match exactly.
+        var single = game
+        single.market?.closerLooks = looks
+        let once = try single.rivalMarketPlan(in: try XCTUnwrap(single.market), priority: pool, user: user, limit: 90)
+        XCTAssertEqual(rebuilt.random.state, single.random.state)
+        XCTAssertEqual(plan.searches.map(\.candidates), once.searches.map(\.candidates))
+        XCTAssertNotEqual(rebuilt.random.state, game.random.state)
+    }
+
     func testAFiledBidKeepsTheReportItWasBuiltOn() throws {
         var (game, receiver, user) = try springMarket()
         let speed = try XCTUnwrap(game.closerLookOptions(for: receiver, observer: user).first { $0.label == "Speed" && $0.answerable })
