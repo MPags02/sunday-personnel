@@ -22,13 +22,17 @@ public struct KickoffPlacement: Codable, Equatable {
 }
 
 struct OrdinaryKickoff {
+    /// Yards an ordinary return gains against an even coverage unit.
+    static let ordinaryReturn = 23.7
     let kicker, returner: Athlete
     let protection, pursuit: Double
     let kickingAggression: Double
+    /// The return the kicking staff expects: its read of the returner and his blockers, plus its film on him (#258).
+    let expectedByKickingStaff: Double
     let quarter, seconds, kickingLead: Int
 
     init(kicker: Athlete, returner: Athlete, blockers: [Athlete], coverage: [Athlete],
-         staff: StaffPlan, quarter: Int, seconds: Int, kickingLead: Int) {
+         staff: StaffPlan, quarter: Int, seconds: Int, kickingLead: Int, read: (Athlete) -> Skills = { $0.skills }) {
         self.kicker = kicker
         self.returner = returner
         let block = blockers.reduce(0.0) { $0 + $1.skills.technique } / Double(max(1, blockers.count))
@@ -36,13 +40,16 @@ struct OrdinaryKickoff {
         protection = block - cover
         pursuit = coverage.reduce(0.0) { $0 + $1.skills.speed } / Double(max(1, coverage.count))
         kickingAggression = staff.aggression
+        let seenBlock = blockers.reduce(0.0) { $0 + read($1).technique } / Double(max(1, blockers.count))
+        let film = (staff.opponentKickReturns?[returner.id] ?? 0) * staff.returnFilmWeight
+        expectedByKickingStaff = Self.ordinaryReturn + (read(returner).speed - pursuit) * 0.15 + (seenBlock - cover) * 0.12 + film
         self.quarter = quarter
         self.seconds = seconds
         self.kickingLead = kickingLead
     }
 
     private var ordinaryGain: Double {
-        23.7 + (returner.skills.speed - pursuit) * 0.15 + protection * 0.12
+        Self.ordinaryReturn + (returner.skills.speed - pursuit) * 0.15 + protection * 0.12
     }
 
     func play(random: inout RandomSource) -> (chart: KickoffPlacement, yards: Int?) {
@@ -50,9 +57,10 @@ struct OrdinaryKickoff {
         let choice = random.unit()
         let precision = kicker.skills.technique - 70
         let specialist = kicker.position == .k || kicker.position == .p
-        // A strong returner or vulnerable coverage makes conceding the 35 more appealing.
+        // A strong returner or vulnerable coverage, as the kicking staff reads and films them, makes conceding the 35
+        // more appealing.
         let targetZone = min(0.985, max(0.37, 1.00 + precision * 0.007 + (kickingAggression - 0.5) * 0.30
-            - (ordinaryGain - 25) * 0.043 - (late ? 0.25 : 0)))
+            - (expectedByKickingStaff - 25) * 0.043 - (late ? 0.25 : 0)))
         let call: KickoffPlacement.Call
         if late && seconds <= 10 && (quarter == 2 || kickingLead > 0) && choice < 0.12 {
             call = .squib

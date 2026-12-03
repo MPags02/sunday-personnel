@@ -108,9 +108,12 @@ extension StaffPlan {
     /// An ordinary teacher (70) adds nothing; the best and weakest move a unit about seven points.
     var specialTeamsTechnique: Double { ((specialTeamsTeaching ?? 0.70) - 0.70) * 30 }
 
-    /// How far the kick plan follows the weekly film on the opponent's returner. An ordinary
-    /// coordinator (70) uses the film as is; a rigid one leans on his usual punt.
-    var returnFilmWeight: Double { (specialTeamsAdaptation ?? 0.70) / 0.70 }
+    static let ordinaryAdaptation = 0.70
+
+    /// How far the special-teams game plan follows the weekly film: the kickoff and punt aim against the opposing
+    /// returner and the punt-return call against the opposing gunners. An ordinary coordinator (70) uses the film as is;
+    /// a rigid one leans on his usual plan (#258).
+    var returnFilmWeight: Double { (specialTeamsAdaptation ?? Self.ordinaryAdaptation) / Self.ordinaryAdaptation }
 }
 
 private extension SpecialTeamsUnit {

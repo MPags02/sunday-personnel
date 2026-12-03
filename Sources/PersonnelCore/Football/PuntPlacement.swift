@@ -12,7 +12,8 @@ public struct PuntPlacement: Codable, Equatable {
     static func flight(punter: Athlete, returner: Athlete, returnerSpeed: Double? = nil, gunnerSpeed: Double, recentReturns: Double,
                        distance: Int, spot: Int, directional: Bool, protectingLead: Bool, seed: UInt64) -> (chart: Self, exit: Int?, room: Double) {
         var draw = RandomSource(seed: seed ^ 0xb068a48d370156e1)
-        let danger = ((returnerSpeed ?? returner.skills.speed) - gunnerSpeed - 12) * 0.010 + max(0, recentReturns) * 0.025
+        // Film of a weak returner counts too: the staff can kick to him instead of away from him (#258).
+        let danger = ((returnerSpeed ?? returner.skills.speed) - gunnerSpeed - 12) * 0.010 + recentReturns * 0.025
         let aim: Aim
         if protectingLead && draw.unit() < 0.52 { aim = .protectLead }
         else if draw.unit() < min(0.48, max(0, danger)) { aim = .avoidReturn }

@@ -1235,7 +1235,7 @@ public struct FootballGame {
                                                guard var seen = receivingRead?[gunner.id] else { return gunner.skills }
                                                seen.technique = min(100, max(0, seen.technique + coached))
                                                return seen
-                                           }, seed: random.state)
+                                           }, filmWeight: rosters[receiver].club.plan.returnFilmWeight, seed: random.state)
         let kickSide = random.integer(0...1) == 0 ? -1.0 : 1.0
         let hang = PuntRelease.hangTime(distance: distance, punter: punter, aim: placed.chart.aim, seed: random.next())
         let landingX = kickSide * (80.0 / 3.0 - placed.room)
@@ -1463,7 +1463,8 @@ public struct FootballGame {
             resolveOnside(kicker: kicker, coverage: coverage, deficit: lead, from: afterSafety ? 20 : 35, event: &event)
         } else if !afterSafety {
             let kick = OrdinaryKickoff(kicker: kicker, returner: specialist, blockers: returning, coverage: coverage,
-                staff: rosters[kickingSide].club.plan, quarter: quarter, seconds: seconds, kickingLead: -lead)
+                staff: rosters[kickingSide].club.plan, quarter: quarter, seconds: seconds, kickingLead: -lead,
+                read: { [rosters] in rosters[kickingSide].read($0) })
             let result = kick.play(random: &random)
             event.kickoffPlacement = result.chart
             if let fielding = result.chart.fieldedAt, let yards = result.yards {

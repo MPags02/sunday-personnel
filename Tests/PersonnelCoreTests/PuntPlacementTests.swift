@@ -36,7 +36,7 @@ final class PuntPlacementTests: XCTestCase {
         XCTAssertGreaterThan(late.out, middle.out)
     }
 
-    func testOnlyRecordedPuntReturnsInformTheOpponentsWeeklyReport() {
+    func testOnlyRecordedPuntReturnsInformTheOpponentsWeeklyReport() throws {
         var career = Career(seed: 4709)
         let rival = career.clubs[1], runner = rival.depth(at: .wr)[0].id
         var line = PlayerLine()
@@ -46,7 +46,10 @@ final class PuntPlacementTests: XCTestCase {
         line.returnBreakdown = ReturnBreakdown()
         line.returnBreakdown?.punts = ReturnLine(attempts: 20, yards: 340, touchdowns: 2)
         career.teamStatistics = [1: [runner: line]]
-        XCTAssertEqual(career.weeklyPlan(for: 0, against: 1).team.plan.opponentPuntReturns?[runner], 140.0 / 32)
+        // A coordinator who reads film well needs fewer returns to trust it (#258); an ordinary one shrinks with 12.
+        let adaptation = career.staffMember(.special, club: 0).map { Double($0.adaptation) / 100 } ?? 0.70
+        XCTAssertEqual(try XCTUnwrap(career.weeklyPlan(for: 0, against: 1).team.plan.opponentPuntReturns?[runner]),
+                       140.0 / (20 + 12 * 0.70 / adaptation), accuracy: 1e-9)
     }
 
     func testUntouchedBoundaryKicksReconcileAfterReopeningWithNoReturnOrDowningCredit() throws {

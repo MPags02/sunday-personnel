@@ -8,17 +8,21 @@ public struct WeeklyGamePlan {
 }
 
 public extension Career {
-    private func puntReturnFilm(for rival: Int) -> [Int: Double]? {
+    /// The special-teams staff's film read of each opposing returner: yards per return above an ordinary return, shrunk
+    /// toward ordinary. A coordinator who reads film well needs fewer returns to trust it (#258).
+    private func returnFilm(for rival: Int, kickoffs: Bool, reader: Int) -> [Int: Double]? {
         let current = teamStatistics?[rival] ?? [:]
+        let ordinary = kickoffs ? OrdinaryKickoff.ordinaryReturn : 10
+        let shrink = 12 * StaffPlan.ordinaryAdaptation / max(0.2, staffMember(.special, club: reader).map { Double($0.adaptation) / 100 }
+            ?? clubs[reader].plan.specialTeamsAdaptation ?? StaffPlan.ordinaryAdaptation)
         var returns = [Int: Double]()
         for player in clubs[rival].players {
-            let recent = current[player.id]?.returnBreakdown?.punts
-            let prior = market?.lastSeason[player.id]?.returnBreakdown?.punts
+            let recent = kickoffs ? current[player.id]?.returnBreakdown?.kickoffs : current[player.id]?.returnBreakdown?.punts
+            let prior = kickoffs ? market?.lastSeason[player.id]?.returnBreakdown?.kickoffs : market?.lastSeason[player.id]?.returnBreakdown?.punts
             let attempts = Double(recent?.attempts ?? 0) + 0.4 * Double(prior?.attempts ?? 0)
             guard attempts > 0 else { continue }
             let yards = Double(recent?.yards ?? 0) + 0.4 * Double(prior?.yards ?? 0)
-            // Shrink a small sample toward an ordinary ten-yard return.
-            returns[player.id] = (yards - 10 * attempts) / (attempts + 12)
+            returns[player.id] = (yards - ordinary * attempts) / (attempts + shrink)
         }
         return returns.isEmpty ? nil : returns
     }
@@ -37,7 +41,8 @@ public extension Career {
         var team = clubs[id]
         team.plan.opponentRead = opponentRead(by: id, of: clubs[rival])
         team.plan.scrimmageLoad = returnWorkload(for: id)
-        team.plan.opponentPuntReturns = puntReturnFilm(for: rival)
+        team.plan.opponentPuntReturns = returnFilm(for: rival, kickoffs: false, reader: id)
+        team.plan.opponentKickReturns = returnFilm(for: rival, kickoffs: true, reader: id)
         team.plan.opponentPassingDowns = passingDownRead(of: rival)
         team.plan.opponentHeavyRead = heavyPersonnelRead(of: rival)
         let opponent = clubs[rival]

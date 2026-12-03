@@ -125,6 +125,8 @@ public struct StaffPlan: Equatable, Codable {
     // Set on the weekly roster from completed scrimmage assignments.
     var scrimmageLoad: [Int: Double]?
     var opponentPuntReturns: [Int: Double]?
+    /// Set on the weekly roster: the staff's film read of the opponent's kickoff returners, yards per return above ordinary.
+    var opponentKickReturns: [Int: Double]?
     /// Set on the weekly roster: this staff's read of the opponent's players. Game-day choices that
     /// weigh an opponent use it. A club sees its own players as they are, as does a club outside a league.
     var opponentRead: [Int: Skills]?

@@ -22,11 +22,12 @@ public struct PuntRelease: Codable, Equatable {
     /// The receiving staff commits the wings before it sees the kick. From the opponent's
     /// half, a return is less likely and keeping more players inside is often preferable.
     /// The receiving staff weighs the opposing gunners through its read of them.
+    /// `filmWeight` is how far the receiving staff's call follows its film read of the gunners (#258).
     static func assignments(coverage: [Athlete], returning: [Athlete], spot: Int, aggression: Double,
-                            read: (Athlete) -> Skills = { $0.skills }, seed: UInt64) -> (left: Bool, right: Bool) {
+                            read: (Athlete) -> Skills = { $0.skills }, filmWeight: Double = 1, seed: UInt64) -> (left: Bool, right: Bool) {
         var draw = RandomSource(seed: seed ^ 0xb1dc09b524d660ef)
-        let left = threat(read(coverage[2]), against: returning[1])
-        let right = threat(read(coverage[3]), against: returning[2])
+        let left = threat(read(coverage[2]), against: returning[1]) * filmWeight
+        let right = threat(read(coverage[3]), against: returning[2]) * filmWeight
         let preference = (aggression - 0.5) * 0.15 + (returning[0].style.risk - 0.5) * 0.12
         let field = min(1, max(0, (Double(spot) - 18) / 36))
         let one = 0.70 - 0.66 * field + preference + max(left, right) * 0.003
