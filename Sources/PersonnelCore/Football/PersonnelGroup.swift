@@ -309,13 +309,17 @@ extension StaffPlan {
         let base = min(0.98, baseNickelRate + (longPassingDown || latePassingDrive ? 0.15 : 0))
         let adjust = defensiveAdaptation ?? 0.5
         let eligibles = offense.suffix(4)
+        // A compressed field gives the third linebacker a role even when the slot stays out.
+        let matchWide = (0.68 + 0.26 * adjust) * (shortYardage ? 0.65 : 1)
+        let matchHeavy = 0.79 - 0.15 * adjust
         if eligibles.filter({ $0.position == .te }).count >= 2 {
-            let matchHeavy = 0.79 - 0.15 * adjust
+            // On third or fourth down with four or more to go, both tight ends are mainly receiving threats (#235).
+            // The coach moves toward his answer to three receivers, and the heavier personnel keeps part of the
+            // base unit on the field. On other downs he matches the run threat.
+            if down >= 3 && distance >= 4 { return base + (1 - base) * matchWide * matchHeavy }
             return base * (shortYardage ? matchHeavy * 0.8 : matchHeavy)
         }
         if eligibles.filter({ $0.position == .wr }).count >= 3 {
-            // A compressed field gives the third linebacker a role even when the slot stays out.
-            let matchWide = (0.68 + 0.26 * adjust) * (shortYardage ? 0.65 : 1)
             return base + (1 - base) * matchWide
         }
         return base
