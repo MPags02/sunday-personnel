@@ -383,6 +383,10 @@ public extension Career {
             front.candidates.append(former)
             front.record(candidate, at: id, from: nil, year: year)
         }
+        let newHeads = Set(vacancies.filter { id in
+            id != user && front.staffs[id].first(where: { $0.role == .head })?.id != staffBeforeSearches[id].first(where: { $0.role == .head })?.id
+        })
+        changed.formUnion(reviewCoordinators(&front, newHeads: newHeads, year: year))
         front.replenish(random: &random)
         staffOffice = front
         for id in changed { refreshScheme(id) }
