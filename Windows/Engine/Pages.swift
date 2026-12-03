@@ -583,6 +583,9 @@ struct PlayerReports: Encodable {
         if let viewer = observer ?? g.playerAffiliation(player.id).club, !g.playerAffiliation(player.id).retired {
             outlook = ["Potential · " + g.potentialRead(of: player, observer: viewer).text,
                        "Mentoring · \(g.mentoringRating(of: player, observer: viewer))"]
+            if let development = g.developmentOutlook(of: player, observer: viewer) {
+                outlook?.append("Development outlook · " + development.text)
+            }
             if let rushing = g.quarterbackRushingRating(of: player, observer: viewer) {
                 outlook?.append("Rushing · \(rushing.text)")
             }
@@ -746,6 +749,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         }
         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
         if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) \(a.weeksOut == 1 ? "week" : "weeks")") }
+        if !market, let outlook = g.developmentOutlook(of: a, observer: t.id) { detail.append("Development outlook  ·  " + outlook.text) }
         if defender?.showsSpecialSnaps != true, let teams = line.specialTeamsFile(at: a.position, market: market) {
             detail.append(teams)
         }
