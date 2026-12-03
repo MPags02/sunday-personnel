@@ -69,7 +69,9 @@ final class CareerFlowTests: XCTestCase {
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             matches.allElementsBoundByIndex.contains { $0.isHittable }
         }, object: nil)
-        guard XCTWaiter.wait(for: [ready], timeout: 20) == .completed,
+        // The first accessibility snapshot after a fixture opens can take most of a minute on a loaded runner, the same
+        // budget launch gives the tab bar to appear.
+        guard XCTWaiter.wait(for: [ready], timeout: 60) == .completed,
               let button = matches.allElementsBoundByIndex.first(where: { $0.isHittable }) else {
             XCTFail("Could not find the visible \(label) tab", file: file, line: line)
             return
