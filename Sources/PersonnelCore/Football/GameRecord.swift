@@ -157,7 +157,7 @@ public struct PressureReference: Codable, Equatable {
 
     // Per 100 assignments. Within each route depth: zone, pressure man, then both calls with an edge chip.
     // Edge rates are the tackles' first pressures measured on the current engine across six league calendars.
-    private static let edgeRates = [9, 7, 4, 4, 32, 24, 20, 16]
+    private static let edgeRates = [7, 6, 4, 4, 31, 23, 19, 15]
     private static let interiorRates = [6, 8, 6, 10, 16, 19, 19, 23]
     private static let historicalRates = [10, 18, 5, 11, 41, 49, 28, 41]
 
@@ -166,7 +166,7 @@ public struct PressureReference: Codable, Equatable {
     private static let interiorWithInsideHelp = [5, 5, 20, 18]
 
     // A rusher no one blocked: interior then edge, each underneath then deep. Measured first pressures.
-    private static let unblockedRates = [21, 64, 8, 45]
+    private static let unblockedRates = [17, 63, 9, 45]
 
     init(deep: Bool, helped: Bool, manPressure: Bool, pressured: Bool, lane: RushLane? = nil, helpLane: RushLane = .edge,
          unblocked: Bool = false) {
