@@ -49,7 +49,7 @@ final class UnblockedRushReferenceTests: XCTestCase {
                                             seed: seed &* 1000 &+ UInt64(fixture.id))
                 for event in game.finish().events {
                     guard let pass = event.pass, let blitz = pass.blitz, blitz.blockerID == nil, event.offensiveHolding == nil else { continue }
-                    let arrived = blitz.arrivedFirst && pass.pressured
+                    let arrived = event.chartedPressureRusherID == blitz.rusherID
                     sets += 1
                     first += arrived ? 1 : 0
                     expected += PressureReference(deep: pass.lookedDeep, helped: false, manPressure: true,
@@ -68,6 +68,7 @@ final class UnblockedRushReferenceTests: XCTestCase {
     func testThreeStepDropsMeetTheirOwnFirstPressureRate() throws {
         var quick = (sets: 0, first: 0, expected: 0.0), full = (sets: 0, first: 0, expected: 0.0)
         // Two seasons leave the three-step ratio a few points of sampling error from its band; play six.
+        var freeFirst = (quick: 0, full: 0)
         for seed in UInt64(63047)...63052 {
             let league = Career(seed: seed)
             for fixture in league.schedule where fixture.week <= 18 {
@@ -77,9 +78,12 @@ final class UnblockedRushReferenceTests: XCTestCase {
                     guard let pass = event.pass, let lane = pass.rushLane, event.coverage != nil, !pass.lookedDeep,
                           pass.blitz == nil, event.offensiveHolding == nil, let helped = event.extraBlocker else { continue }
                     let threeStep = PressureReference.threeStep(event, pass)
-                    // Both rush assignments file a set, as the gamebook does; only the first rush can be first.
-                    var lanes = [(lane, pass.pressured)]
-                    if pass.otherRush != nil { lanes.append((lane == .interior ? .edge : .interior, false)) }
+                    if pass.pressured { if threeStep { freeFirst.quick += 1 } else { freeFirst.full += 1 } }
+                    // Both rush assignments file a set, as the gamebook does; only one rusher can be first.
+                    // The charts credit the first rusher within reach of the passer (#242).
+                    let first = event.chartedPressureRusherID
+                    var lanes = [(lane, first != nil && first == event.rusherID)]
+                    if let other = pass.otherRush { lanes.append((lane == .interior ? .edge : .interior, first == other.rusherID)) }
                     for (rushLane, pressured) in lanes {
                         let reference = PressureReference(deep: false, helped: helped, manPressure: false, pressured: pressured,
                                                           lane: rushLane, helpLane: pass.pickup?.lane ?? .edge, threeStep: threeStep)
@@ -96,7 +100,9 @@ final class UnblockedRushReferenceTests: XCTestCase {
         XCTAssertGreaterThan(full.sets, 5_000)
         XCTAssertEqual(Double(quick.first) / quick.expected, 1, accuracy: 0.15)
         XCTAssertEqual(Double(full.first) / full.expected, 1, accuracy: 0.10)
-        // A quick underneath throw is pressured first well under half as often as the same calls from a full drop.
-        XCTAssertLessThan(Double(quick.first) / Double(quick.sets), 0.6 * Double(full.first) / Double(full.sets))
+        // A rusher comes free before a quick underneath throw well under half as often as on the same calls
+        // from a full drop. The charts also count an engaged rusher within reach of a passer set 5 yards deep,
+        // so a three-step drop no longer shows fewer charted pressures (#242).
+        XCTAssertLessThan(Double(freeFirst.quick) / Double(quick.sets), 0.6 * Double(freeFirst.full) / Double(full.sets))
     }
 }

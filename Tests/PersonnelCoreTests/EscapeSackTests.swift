@@ -55,8 +55,10 @@ final class EscapeSackTests: XCTestCase {
                 escapes += 1
                 let depth = try XCTUnwrap(pass.sackDepth)
                 XCTAssertEqual(play.yards, max(-play.spot, SackFinish.yards(depth: depth, field: play.spot)))
-                // The pursuer threatened the passer before reaching him, so he is charted with a pressure.
-                XCTAssertTrue(pass.additionalPressures?.contains { $0.rusherID == finisher } == true, "game \(seed)")
+                // The pursuer threatened the passer before reaching him, so he is charted with a pressure:
+                // the first one when he was the first within reach, or one that joined it.
+                XCTAssertTrue(play.chartedPressureRusherID == finisher
+                              || pass.additionalPressures?.contains { $0.rusherID == finisher } == true, "game \(seed)")
                 if -play.yards <= 2 { short += 1 }
             }
         }

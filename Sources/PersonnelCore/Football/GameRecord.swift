@@ -733,10 +733,10 @@ public struct GameRecord: Codable, Equatable {
             if let read = pass.secondRead {
                 if let qb = event.passerID {
                     chart(qb) { work in
-                        let timing = PocketTimingSample(reads: 1, cleanWindows: read.open == true && !pass.pressured ? 1 : 0,
+                        let timing = PocketTimingSample(reads: 1, cleanWindows: read.open == true && !pass.chartedPressure ? 1 : 0,
                                                       interrupted: read.open == nil ? 1 : 0)
                         let snap = ProgressionWork(decisions: 1, secondThrows: read.targeted ? 1 : 0,
-                                                   pressures: pass.pressured ? 1 : 0, timing: timing)
+                                                   pressures: pass.chartedPressure ? 1 : 0, timing: timing)
                         var total = work.progressions ?? ProgressionWork()
                         total.add(snap)
                         work.progressions = total
@@ -789,24 +789,28 @@ public struct GameRecord: Codable, Equatable {
             let frontHelp = pass.blitz?.helperPicksUp == true ? false : event.extraBlocker
             let helpLane = pass.pickup?.lane ?? .edge
             let additional = Set(event.additionalPressureParticipants.map(\.rusherID))
+            // The charts credit the first rusher within reach, who need not be the first to come free.
+            let first = event.chartedPressureRusherID
+            func pressured(_ rusher: Int?) -> Bool { rusher != nil && rusher == first }
             let threeStep = PressureReference.threeStep(event, pass)
             recordRush(blocker: event.blockerID, rusher: event.rusherID, lane: pass.rushLane,
                        deep: pass.lookedDeep, threeStep: threeStep, helped: pass.blitz?.arrivedFirst == true ? false : frontHelp,
-                       helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pass.pressured,
+                       helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pressured(event.rusherID),
+                       additional: event.rusherID.map(additional.contains) ?? false,
                        sackAllowed: charted ? event.sackAllowedBy != nil : nil)
             if let other = pass.otherRush, let first = pass.rushLane {
                 recordRush(blocker: other.blockerID, rusher: other.rusherID, lane: first == .interior ? .edge : .interior,
-                           deep: pass.lookedDeep, threeStep: threeStep, helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: false,
+                           deep: pass.lookedDeep, threeStep: threeStep, helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pressured(other.rusherID),
                            additional: additional.contains(other.rusherID), sackAllowed: charted ? false : nil)
             }
             if let blitz = pass.blitz {
                 if let placed = blitz.displaced {
                     recordRush(blocker: placed.blockerID, rusher: placed.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
-                               threeStep: threeStep, helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: false,
+                               threeStep: threeStep, helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pressured(placed.rusherID),
                                additional: additional.contains(placed.rusherID), sackAllowed: charted ? false : nil)
                 } else {
                     recordRush(blocker: blitz.blockerID, rusher: blitz.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
-                               threeStep: threeStep, helped: false, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: false,
+                               threeStep: threeStep, helped: false, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pressured(blitz.rusherID),
                                additional: additional.contains(blitz.rusherID), sackAllowed: charted ? false : nil)
                 }
             }
@@ -823,7 +827,7 @@ public struct GameRecord: Codable, Equatable {
                 counts.quarterbackReads = reads
                 if pass.lookedDeep { counts.deepLooks += 1 }
                 if pass.target == .downfield { counts.deepAttempts += 1 }
-                if pass.pressured { counts.pressuredDropbacks += 1 }
+                if pass.chartedPressure { counts.pressuredDropbacks += 1 }
                 players[id, default: PlayerLine()].film = counts
             }
             if let id = event.targetID {

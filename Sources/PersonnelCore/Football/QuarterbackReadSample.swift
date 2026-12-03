@@ -16,10 +16,10 @@ public struct QuarterbackReadSample: Codable, Equatable {
     mutating func record(_ pass: PassEvidence, kind: PlayKind) {
         if pass.lookedDeep {
             deep += 1
-            if pass.pressured { deepPressures += 1 }
+            if pass.chartedPressure { deepPressures += 1 }
         } else {
             short += 1
-            if pass.pressured { shortPressures += 1 }
+            if pass.chartedPressure { shortPressures += 1 }
         }
         if [.completion, .incompletion, .interception].contains(kind) { attempts += 1 }
     }

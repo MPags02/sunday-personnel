@@ -59,8 +59,8 @@ private enum Matchup: Hashable {
     case pressure(Int, Int), pickup(Int, Int), coverage(Int, Int), secondTarget(Int, Int), shortRun(Int), puntStop(Int)
 
     init?(_ play: PlayEvent) {
-        if let pass = play.pass, pass.pressured, let blocker = play.blockerID, let rusher = play.rusherID {
-            self = .pressure(blocker, rusher)
+        if let duel = play.chartedPressureDuel, let blocker = duel.blockerID {
+            self = .pressure(blocker, duel.rusherID)
         } else if let pickup = play.pass?.pickup, pickup.boughtRelease, let edge = play.pickupOpponentID {
             self = .pickup(pickup.playerID, edge)
         } else if let read = play.pass?.secondRead, read.targeted {

@@ -1,7 +1,7 @@
 import plistlib
 import unittest
 
-from audit_simulation import audit, joining_pressures, rushing_call, rushing_gain_report, scramble_profiles, team_sack_history
+from audit_simulation import audit, charted_first_rusher, charted_pressure, joining_pressures, rushing_call, rushing_gain_report, scramble_profiles, team_sack_history
 
 
 class ProtectionAccountingTests(unittest.TestCase):
@@ -60,6 +60,31 @@ class ProtectionAccountingTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 joining_pressures({**play, "pass": {**film, **change}})
         self.assertEqual(joining_pressures({"id": 19, "pass": {"pressured": True}}), [])
+
+    def test_the_first_rusher_within_reach_leads_a_charted_pressure(self):
+        # An engaged rusher drove his blocker into the pocket before anyone came free.
+        film = {"pressured": False, "result": "caught", "pressureTime": 3.4, "actionTime": 2.9,
+                "proximity": {"time": 2.6, "lane": "Interior", "rusherID": 72},
+                "otherRush": {"blockerID": 3, "rusherID": 72},
+                "additionalPressures": [{"rusherID": 51, "arrival": 2.8}]}
+        play = {"id": 20, "pass": film, "rusherID": 51, "defensiveUnit": [51, 72, 12]}
+        self.assertTrue(charted_pressure(film))
+        self.assertEqual(charted_first_rusher(play), 72)
+        # The first rusher to come free can join it.
+        self.assertEqual(joining_pressures(play), film["additionalPressures"])
+        for arrival in (2.5, 3.0):
+            with self.subTest(arrival=arrival), self.assertRaises(ValueError):
+                joining_pressures({**play, "pass": {**film, "additionalPressures": [{"rusherID": 51, "arrival": arrival}]}})
+        # Within reach only after the ball left: no pressure, and no one can join one.
+        late = {**film, "proximity": {**film["proximity"], "time": 3.0}}
+        self.assertFalse(charted_pressure(late))
+        with self.assertRaises(ValueError):
+            joining_pressures({**play, "pass": late})
+        # Older tape without the proximity chart keeps the first rusher to come free.
+        older = {k: v for k, v in film.items() if k != "proximity"}
+        self.assertFalse(charted_pressure(older))
+        self.assertTrue(charted_pressure({**older, "pressured": True}))
+        self.assertEqual(charted_first_rusher({**play, "pass": older}), 51)
 
     def test_team_sack_changes_require_the_same_club_in_consecutive_seasons(self):
         report = team_sack_history({(2027, 5): 96, (2028, 5): 13, (2030, 5): 58, (2028, 8): 28})

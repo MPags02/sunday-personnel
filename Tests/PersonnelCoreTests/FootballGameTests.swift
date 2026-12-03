@@ -145,7 +145,7 @@ final class FootballGameTests: XCTestCase {
                 sets[edge.blockerID, default: 0] += 1
                 sets[inside.blockerID, default: 0] += 1
                 if let blocker = pass.blitz?.blockerID { sets[blocker, default: 0] += 1 }
-                if pass.pressured { pressures[rusher, default: 0] += 1 }
+                if let first = play.chartedPressureRusherID { pressures[first, default: 0] += 1 }
                 for additional in play.additionalPressureParticipants { pressures[additional.rusherID, default: 0] += 1 }
                 if insideFirst && pass.pressured { insideWins += 1 }
                 if let chip = pass.pickup, pass.blitz?.helperPicksUp != true {
@@ -157,11 +157,13 @@ final class FootballGameTests: XCTestCase {
                     helped[assigned.blockerID, default: 0] += 1
                     if chip.madeContact { contacts[assigned.blockerID, default: 0] += 1 } else { missedChips += 1 }
                     XCTAssertEqual(play.pickupOpponentID, assigned.rusherID)
-                    if assigned.rusherID != rusher && pass.pressured && chip.madeContact && pass.blitz?.arrivedFirst != true {
+                    if assigned.rusherID != rusher && play.chartedPressureRusherID == rusher && chip.madeContact && pass.blitz?.arrivedFirst != true {
                         splitPickups += 1
                         let film = play.film(name: String.init, focus: .pickups)
                         XCTAssertTrue(film.credits.contains(FilmFact(label: "Pressure", value: String(rusher))))
-                        XCTAssertTrue(film.credits.contains(FilmFact(label: "Pickup", value: "\(chip.playerID) vs. \(assigned.rusherID) · contact")))
+                        // A rusher can reach the passer while still engaged after the chip bought the read its time.
+                        let result = chip.boughtRelease ? "bought time" : "contact"
+                        XCTAssertTrue(film.credits.contains(FilmFact(label: "Pickup", value: "\(chip.playerID) vs. \(assigned.rusherID) · \(result)")))
                     }
                     if chip.boughtRelease && insideFirst { savedInsideFirst += 1 }
                 }
@@ -353,14 +355,14 @@ final class FootballGameTests: XCTestCase {
             let blitzes = passes.compactMap { $0.pass?.blitz }
             XCTAssertEqual(blocking.reduce(0) { $0 + $1.sets }, 2 * passes.count + blockedBlitzes)
             XCTAssertEqual(rushing.reduce(0) { $0 + $1.sets }, 2 * passes.count + blitzes.count)
-            let pressuredDropbacks = passes.filter { $0.pass?.pressured == true }.count
+            let pressuredDropbacks = passes.filter { $0.pass?.chartedPressure == true }.count
             XCTAssertEqual(rushing.reduce(0) { $0 + $1.pressures }, pressuredDropbacks)
             let additionalPressures = passes.reduce(0) { $0 + $1.additionalPressureParticipants.count }
             XCTAssertEqual(game.players.values.reduce(0) { $0 + $1.pressures }, pressuredDropbacks + additionalPressures)
             let freeRush = passes.reduce(0.0) { sum, snap in
                 guard let pass = snap.pass, let blitz = pass.blitz, blitz.blockerID == nil else { return sum }
                 let reference = PressureReference(deep: pass.lookedDeep, helped: false, manPressure: true,
-                                                  pressured: blitz.arrivedFirst && pass.pressured, lane: blitz.lane, unblocked: true,
+                                                  pressured: snap.chartedPressureRusherID == blitz.rusherID, lane: blitz.lane, unblocked: true,
                                                   threeStep: PressureReference.threeStep(snap, pass))
                 return sum + reference.expected
             }

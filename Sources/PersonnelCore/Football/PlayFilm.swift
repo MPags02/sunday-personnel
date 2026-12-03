@@ -106,9 +106,9 @@ public extension PlayEvent {
             if pass.result == .sacked, let finisher = defenderID {
                 if let partner = pass.sackFinish?.sharedID {
                     film.credits.append(FilmFact(label: "Shared sack", value: "\(name(finisher)) and \(name(partner))"))
-                } else if finisher != rusherID, let fact = player("Sack", finisher) { film.credits.append(fact) }
+                } else if finisher != chartedPressureRusherID, let fact = player("Sack", finisher) { film.credits.append(fact) }
             }
-            if pass.pressured, let fact = player("Pressure", rusherID) { film.credits.append(fact) }
+            if let fact = player("Pressure", chartedPressureRusherID) { film.credits.append(fact) }
             let joined = additionalPressureParticipants
             if !joined.isEmpty {
                 film.chart.append(FilmFact(label: "Also pressured", value: joined.map { name($0.rusherID) }.joined(separator: ", ")))
@@ -182,8 +182,8 @@ public extension PlayEvent {
             }
             film.chart.append(FilmFact(label: "QB decision", value: String(format: "%.2f s", pass.decisionTime)))
             film.chart.append(FilmFact(label: pass.secondRead == nil ? "Route ready" : "First route ready", value: String(format: "%.2f s", pass.routeTime)))
-            if pass.pressured, let lane = pass.rushLane { film.chart.append(FilmFact(label: "Rush lane", value: lane.rawValue)) }
-            if pass.pressured { film.chart.append(FilmFact(label: "Pressure arrival", value: String(format: "%.2f s", pass.pressureTime))) }
+            if pass.chartedPressure, let lane = pass.chartedRushLane { film.chart.append(FilmFact(label: "Rush lane", value: lane.rawValue)) }
+            if pass.chartedPressure { film.chart.append(FilmFact(label: "Pressure arrival", value: String(format: "%.2f s", pass.chartedPressureTime))) }
             if let lane = pass.scrambleLane {
                 let detail = pass.cleanPocketRunDepth.map { lane.rawValue + String(format: " · from %.1f yd deep", $0) } ?? lane.rawValue
                 film.chart.append(FilmFact(label: "Escape lane", value: detail))

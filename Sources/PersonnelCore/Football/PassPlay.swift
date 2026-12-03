@@ -157,6 +157,16 @@ public struct PassEvidence: Codable, Equatable {
     /// Lane to arrive first, even if the ball was out before either rush.
     public var rushLane: RushLane?
     public var sackTiming: SackTiming?
+    /// The first rusher within reach of the passer, engaged or free. Older tape did not chart it.
+    public var proximity: ProximityPressure?
+    /// A scramble leaves the pocket once the first rusher is free; otherwise the play ends when the ball
+    /// leaves, the passer is first hit or he takes off.
+    var chartEnd: Double { result == .scrambled && pressured ? pressureTime : actionTime }
+    /// Pressure as the charts count it: a rusher within reach before the play's end. Older tape counts
+    /// the first rusher to come free.
+    public var chartedPressure: Bool { proximity.map { $0.time <= chartEnd } ?? pressured }
+    public var chartedPressureTime: Double { proximity?.time ?? pressureTime }
+    public var chartedRushLane: RushLane? { proximity?.lane ?? rushLane }
     public var otherRush: RushAssignment?
     var interiorSupport: InteriorSupportContact?
     public var additionalPressures: [RushPressure]?
@@ -496,6 +506,29 @@ public enum Passing {
         let extraFirst = extra < min(protectedInside, protectedEdge)
         let interiorFirst = extraFirst ? matchup.blitz?.lane == .interior : protectedInside < protectedEdge
         let pressure = max(0.65, min(protectedInside, protectedEdge, extra))
+        // Charts only: who first came within reach of the passer, engaged or free. Before the first rusher
+        // comes free the passer has not reacted to anyone, so his drift does not depend on what he saw.
+        let proximity = matchup.rushPersonnel.map { front -> RushProximity in
+            var push = RandomSource(seed: seed ^ 0x5be0cd19137e2179)
+            let passer = PocketMovement(setDepth: depth, release: firstRelease, pressure: pressure, interiorFirst: interiorFirst,
+                                        sawPressure: false, quarterback: qb, seed: seed)
+            func lane(_ lane: RushLane, _ rusher: Athlete, width: Double, protection: Double, rush: Double,
+                      free: Double, order: Int) -> RushProximity.Lane {
+                let pushed = RushProximity.pushed(lane: lane, width: width, setDepth: depth, rusher: rusher, protection: protection,
+                                                  rush: rush, free: free, passer: passer, draw: push.unit())
+                return .init(lane: lane, rusherID: rusher.id, free: free, near: min(max(0.65, free), pushed ?? .infinity), order: order)
+            }
+            var lanes = [lane(.edge, front.edge, width: 3.65 + 3.25 * matchup.edgeWidth, protection: matchup.protection,
+                              rush: matchup.rush, free: protectedEdge, order: 0)]
+            if let inside = matchup.interiorRush {
+                lanes.append(lane(.interior, front.inside, width: matchup.interiorShade == true ? 1.75 : 1.1,
+                                  protection: inside.protection, rush: inside.rush, free: protectedInside, order: 1))
+            }
+            if let blitz = matchup.blitz {
+                lanes.append(.init(lane: blitz.lane, rusherID: blitz.rusher.id, free: extra, near: max(0.65, extra), order: 2))
+            }
+            return RushProximity(lanes: lanes)
+        }
         let neutralSeparation = 0.65 + (receiver.skills.technique - 70) * 0.009
             + (receiver.skills.speed - 65) * (deep ? 0.009 : 0.003)
             + (deep && matchup.shell == .quarters ? -0.17 : 0) - congestion * 0.21
@@ -585,11 +618,16 @@ public enum Passing {
                 play.blitz = BlitzChart(rusherID: call.rusher.id, blockerID: call.blocker?.id, lane: call.lane,
                                         rotationID: call.replacement, helperPicksUp: call.helperPicksUp, arrivedFirst: extraFirst)
             }
-            if pressured {
-                let first = extraFirst ? matchup.blitz?.rusher : (interiorFirst ? matchup.rushPersonnel?.inside : matchup.rushPersonnel?.edge)
-                let cutoff = result == .scrambled ? pressure : play.actionTime
-                play.additionalPressures = matchup.additionalPressures(first: first?.id, edge: protectedEdge, inside: protectedInside,
-                                                                       extra: extra, until: cutoff, sackFinish: finish)
+            if let proximity, let first = proximity.first {
+                play.proximity = ProximityPressure(time: first.near, lane: first.lane, rusherID: first.rusherID)
+                if play.chartedPressure, let front = matchup.rushPersonnel {
+                    // Every other rusher charted within reach before the play's end also pressured him.
+                    play.additionalPressures = matchup.additionalPressures(
+                        first: first.rusherID, edge: proximity.near(front.edge.id) ?? .infinity,
+                        inside: matchup.interiorRush == nil ? .infinity : proximity.near(front.inside.id) ?? .infinity,
+                        extra: matchup.blitz.flatMap { proximity.near($0.rusher.id) } ?? .infinity,
+                        until: play.chartEnd, sackFinish: finish)
+                }
             }
             if deep && assigned?.position == .s { play.deepSafetyID = assigned?.id }
             play.secondRead = next?.read

@@ -90,7 +90,8 @@ final class CoverageScrambleTests: XCTestCase {
                 let film = restored.film(name: league.filmNameLookup())
                 XCTAssertTrue(film.result.hasPrefix("Clean-pocket scramble"))
                 XCTAssertTrue(film.chart.contains { $0.label == "Escape lane" && $0.value.contains("yd deep") })
-                XCTAssertFalse(film.credits.contains { $0.label == "Pressure" })
+                // No rusher came free, but one still engaged can be within reach before he takes off (#242).
+                XCTAssertEqual(film.credits.contains { $0.label == "Pressure" }, pass.chartedPressure)
                 XCTAssertEqual(restored.pass?.observation, "The routes stayed covered. The quarterback found a lane before the rush arrived.")
                 var legacy = restored
                 legacy.pass?.cleanPocketRunDepth = nil

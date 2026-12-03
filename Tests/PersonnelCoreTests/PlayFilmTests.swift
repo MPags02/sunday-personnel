@@ -94,7 +94,7 @@ final class PlayFilmTests: XCTestCase {
                 let film = play.film(name: name)
                 let rows = Dictionary(uniqueKeysWithValues: film.credits.map { ($0.label, $0.value) })
                 let chart = Dictionary(uniqueKeysWithValues: film.chart.map { ($0.label, $0.value) })
-                XCTAssertEqual(rows["Pressure"], pass.pressured ? play.rusherID.map(name) : nil)
+                XCTAssertEqual(rows["Pressure"], pass.chartedPressure ? (pass.proximity?.rusherID ?? play.rusherID).map(name) : nil)
                 let defender = pass.target == .outlet ? pass.outletCoverage?.defenderID : (pass.target == nil ? nil : (pass.secondRead?.targeted == true ? pass.secondRead?.defenderID : play.coverID))
                 XCTAssertEqual(rows["In coverage"] ?? chart["In coverage"], defender.map(name))
                 if play.kind == .interception {
@@ -169,9 +169,9 @@ final class PlayFilmTests: XCTestCase {
                 var timing = qbWork.timing ?? PocketTimingSample()
                 timing.reads += 1
                 if read.open == nil { timing.interrupted += 1 }
-                if read.open == true && !pass.pressured { timing.cleanWindows += 1 }
+                if read.open == true && !pass.chartedPressure { timing.cleanWindows += 1 }
                 qbWork.timing = timing
-                if pass.pressured { qbWork.pressures += 1 }
+                if pass.chartedPressure { qbWork.pressures += 1 }
                 if read.targeted {
                     qbWork.secondThrows += 1
                     XCTAssertEqual(play.targetID, read.receiverID)

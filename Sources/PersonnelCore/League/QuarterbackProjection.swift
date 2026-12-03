@@ -91,15 +91,15 @@ public struct PassingEnvironment {
             var draws = RandomSource(seed: call.seed)
             for _ in 0..<trials {
                 let snap = Passing.resolve(look, seed: draws.next())
-                if snap.pressured && snap.rushLane == .interior { insidePressures += 1 }
+                if snap.chartedPressure && snap.chartedRushLane == .interior { insidePressures += 1 }
                 if let second = snap.secondRead {
                     if second.targeted { secondThrows += 1 }
-                    if snap.pressured { latePressures += 1 }
+                    if snap.chartedPressure { latePressures += 1 }
                 }
                 if snap.lookedDeep {
                     longReads += 1
-                    if snap.pressured { longPressures += 1 }
-                } else if snap.pressured { shortPressures += 1 }
+                    if snap.chartedPressure { longPressures += 1 }
+                } else if snap.chartedPressure { shortPressures += 1 }
                 if snap.target == .downfield { deep += 1 }
                 if snap.result == .sacked { sacks += 1 }
                 if snap.result == .intercepted { picks += 1 }

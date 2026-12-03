@@ -50,10 +50,29 @@ extension PassMatchup {
 }
 
 extension PlayEvent {
+    /// The rusher the charts credit with the first pressure: the first within reach of the passer.
+    /// Older tape credits the first to come free.
+    var chartedPressureRusherID: Int? {
+        guard let pass, pass.chartedPressure else { return nil }
+        return pass.proximity?.rusherID ?? rusherID
+    }
+
+    /// That rusher's charted duel, with the blocker charged for the pressure. A free blitzer has none.
+    var chartedPressureDuel: (blockerID: Int?, rusherID: Int)? {
+        guard let pass, let first = chartedPressureRusherID else { return nil }
+        if first == rusherID { return (blockerID, first) }
+        if let duel = [pass.otherRush, pass.blitz?.displaced].compactMap({ $0 }).first(where: { $0.rusherID == first }) {
+            return (duel.blockerID, first)
+        }
+        if let blitz = pass.blitz, blitz.rusherID == first { return (blitz.blockerID, first) }
+        return nil
+    }
+
     var additionalPressureParticipants: [RushPressure] {
-        guard let pass, pass.pressured, let extra = pass.additionalPressures else { return [] }
-        let named = [pass.otherRush?.rusherID, pass.blitz?.rusherID, pass.blitz?.displaced?.rusherID]
-        return extra.filter { $0.rusherID != rusherID && named.contains($0.rusherID) && defensiveUnit.contains($0.rusherID) }
+        guard let pass, pass.chartedPressure, let extra = pass.additionalPressures else { return [] }
+        let first = chartedPressureRusherID
+        let named = [rusherID, pass.otherRush?.rusherID, pass.blitz?.rusherID, pass.blitz?.displaced?.rusherID]
+        return extra.filter { $0.rusherID != first && named.contains($0.rusherID) && defensiveUnit.contains($0.rusherID) }
     }
 }
 

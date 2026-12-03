@@ -137,8 +137,8 @@ final class QuarterbackReadSampleTests: XCTestCase {
             let deep = snaps.filter { $0.pass!.lookedDeep }, short = snaps.filter { !$0.pass!.lookedDeep }
             XCTAssertEqual(sample.deep, deep.count)
             XCTAssertEqual(sample.short, short.count)
-            XCTAssertEqual(sample.deepPressures, deep.filter { $0.pass!.pressured }.count)
-            XCTAssertEqual(sample.shortPressures, short.filter { $0.pass!.pressured }.count)
+            XCTAssertEqual(sample.deepPressures, deep.filter { $0.pass!.chartedPressure }.count)
+            XCTAssertEqual(sample.shortPressures, short.filter { $0.pass!.chartedPressure }.count)
             let attempts = result.events.filter { $0.passerID == qb && [.completion, .incompletion, .interception].contains($0.kind) }
             let charted = attempts.filter { $0.pass != nil }.count
             let spikes = attempts.filter { $0.spike == true }.count

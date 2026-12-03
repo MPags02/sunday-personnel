@@ -1,0 +1,63 @@
+import Foundation
+
+/// The first rusher to come within 2.5 yards of the passer. Pressure charts count it when it happens
+/// before the ball leaves, the sack or the scramble. A rusher still engaged can get there by driving his
+/// blocker back into the pocket; one who beats his block threatens from 2.5 yards. Charts only: what the
+/// passer and the coaches do still follows the first rusher to come free.
+public struct ProximityPressure: Codable, Equatable {
+    public let time: Double
+    public let lane: RushLane
+    public let rusherID: Int
+}
+
+/// When each lane's rusher first comes within reach of the passer.
+struct RushProximity {
+    static let reach = 2.5
+    /// Yards a second an even block is driven toward the passer: the middle of the pocket-push range.
+    static let pushPace = 1.2
+    /// Rushers line up about a yard off the ball.
+    static let stance = 1.0
+
+    struct Lane {
+        let lane: RushLane
+        let rusherID: Int
+        /// The lane's clock for coming free, before the earliest-threat floor.
+        let free: Double
+        let near: Double
+        let order: Int
+    }
+
+    let lanes: [Lane]
+
+    /// The engaged pair meets where the rusher's path to the passer's set point crosses the blocker's set
+    /// depth: 1.5 yards inside, 2.5 at the tackle's vertical set. The pair then moves toward the passer at a
+    /// pace that the same rush-against-protection edge as the block duration speeds up or slows down.
+    static func pushed(lane: RushLane, width: Double, setDepth: Double, rusher: Athlete, protection: Double,
+                       rush: Double, free: Double, passer: PocketMovement, draw: Double) -> Double? {
+        let blockDepth = lane == .interior ? 1.5 : 2.5
+        let path = hypot(width, setDepth + stance)
+        guard setDepth > blockDepth, path > 0 else { return nil }
+        let share = (blockDepth + stance) / (setDepth + stance)
+        var x = width * (1 - share), y = blockDepth
+        let pace = pushPace * exp((rush - protection) * 0.013) * (2.0 / 3.0 + draw * 2.0 / 3.0)
+        let step = 0.02
+        var time = 0.14 + RushApproach.runTime(path * share, rusher)
+        while time < free {
+            let gapX = -x, gapY = passer.depth(at: time) - y
+            let gap = hypot(gapX, gapY)
+            if gap <= reach { return time }
+            let move = min(gap, pace * step)
+            x += gapX / gap * move
+            y += gapY / gap * move
+            time += step
+        }
+        return nil
+    }
+
+    /// The first lane within reach. Ties go to the rusher who came free first, as the threat order does.
+    var first: Lane? {
+        lanes.min { ($0.near, $0.free, $0.order) < ($1.near, $1.free, $1.order) }
+    }
+
+    func near(_ rusherID: Int) -> Double? { lanes.first { $0.rusherID == rusherID }?.near }
+}

@@ -12,7 +12,7 @@ public enum SackResponsibility: Equatable {
 public extension PlayEvent {
     var sackResponsibility: SackResponsibility? {
         guard kind == .sack else { return nil }
-        guard let pass, pass.result == .sacked, pass.pressured, let timing = pass.sackTiming else { return .uncharted }
+        guard let pass, pass.result == .sacked, pass.chartedPressure, let timing = pass.sackTiming else { return .uncharted }
         if timing == .extendedPlay { return .extendedPlay }
         // The recorded rusher must have won his assigned lane against a blocker on this snap.
         guard pass.rushLane != nil, let blockerID, let rusherID,

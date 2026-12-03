@@ -162,7 +162,7 @@ public enum BoxStat: String, CaseIterable {
         case .firstDowns: return play.firstDown || (play.scoringTeam == club && play.points >= 6 &&
             [.run,.scramble,.completion].contains(play.kind)) ? 1 : nil
         case .sacks: return play.kind == .sack ? 1 : nil
-        case .pressured: return play.pass?.pressured == true ? 1 : nil
+        case .pressured: return play.pass?.chartedPressure == true ? 1 : nil
         case .runSupport: return play.runSupportID == nil ? nil : 1
         case .pickups: return play.pass?.pickup == nil ? nil : 1
         case .progressions: return play.pass?.secondRead != nil ? 1 : nil
