@@ -105,8 +105,9 @@ enum RouteCatchRun {
         let runningPast = approach?.passedMarker ?? (vertical && air >= 20)
         let lead = open || (approach?.passedMarker == true) ? min(1, max(0, releaseLead)) : 0
         // A receiver caught in stride past his marker leaves him trailing. The contact model gives such a
-        // catch eight to ten yards before the marker can close, so an open catch with no marker nearby gets eight.
-        let freeRoom = open ? (runningPast ? 8.0 : 6.3) + 2.3 * lead : 2.0
+        // catch eight to ten yards before the marker can close. An open catch with no marker nearby gets seven. With
+        // more, a second tackler joins held deep catches nearly as often as short ones, which NFL tackling does not show.
+        let freeRoom = open ? (runningPast ? 7.0 : 6.3) + 2.3 * lead : 2.0
         let cushion = approach?.room ?? freeRoom
         let closingSpeed = receiver.skills.speed - defender.skills.speed
         let minimum = approach?.minimum ?? 0
