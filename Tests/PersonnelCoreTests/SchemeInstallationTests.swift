@@ -69,7 +69,7 @@ final class SchemeInstallationTests: XCTestCase {
                 try game.advanceWeek()
             }
             XCTAssertNil(game.staffOffice?.lastPracticeBeforeInstall)
-            XCTAssertEqual(try XCTUnwrap(game.clubs[club].plan.defensiveFamiliarity), 0.47, accuracy: 0.00001)
+            XCTAssertEqual(try XCTUnwrap(game.clubs[club].plan.defensiveFamiliarity), 0.4 + replacement.defensiveInstallStep, accuracy: 0.00001)
             let returnOffer = StaffHireRoute.available(original.id, as: .defense)
             XCTAssertTrue(try XCTUnwrap(game.previewStaffHire(returnOffer)).summary.contains { $0.contains("new scheme, 40% familiar") })
             try game.fillStaffJob(returnOffer)
