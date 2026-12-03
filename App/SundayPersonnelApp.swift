@@ -90,7 +90,7 @@ enum CareerFeedback {
     }
 
     // The persisted result also covers calendar actions started through confirmation sheets.
-    func edit(feedback: CareerFeedback = .careerUpdate, _ action: @escaping (inout Career) throws -> Void) {
+    func edit(feedback: CareerFeedback? = .careerUpdate, _ action: @escaping (inout Career) throws -> Void) {
         guard let current = career else { return }
         run(feedback: feedback) { [disk] in
             var next = current
