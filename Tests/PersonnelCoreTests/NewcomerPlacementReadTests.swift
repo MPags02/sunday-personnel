@@ -98,8 +98,8 @@ final class NewcomerPlacementReadTests: XCTestCase {
     }
 
     /// A rival keeps one known receiver it reads exactly, and a free agent's staff read falls between that receiver's
-    /// true grade and the read with no film behind it. After the rival signs him, only the staff read decides who is
-    /// listed first.
+    /// true grade and the read with no film behind it. Once the rival signs him he is its own player, so it places him
+    /// by his true rating (#239), not the read it bid on or a read with no film.
     func testRivalSpringSigningGoesAheadOnlyOfAPlayerItsStaffReadsLower() throws {
         var signed = 0
         for seed in [UInt64(6026), 684, 918] {
@@ -139,7 +139,8 @@ final class NewcomerPlacementReadTests: XCTestCase {
                 try game.resolveMarketRound()
                 guard game.market?.signings?[newcomer.id]?.club == club else { continue }
                 let order = game.clubs[club].depth(at: .wr).map(\.id)
-                XCTAssertEqual(order, incumbent.grade < read ? [newcomer.id, incumbent.id] : [incumbent.id, newcomer.id],
+                XCTAssertEqual(game.staffGrade(of: newcomer, for: club), newcomer.grade, "the club knows its signing")
+                XCTAssertEqual(order, incumbent.grade < newcomer.grade ? [newcomer.id, incumbent.id] : [incumbent.id, newcomer.id],
                                "seed \(seed) club \(club)")
                 signed += 1
             }

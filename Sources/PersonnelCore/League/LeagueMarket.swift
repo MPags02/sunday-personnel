@@ -141,6 +141,7 @@ public struct LeagueMarket: Codable, Equatable {
     public var round = 0
     var unsignedSpringMarket: UnsignedSpringMarket?
     var releasedFreeAgents: ReleasedFreeAgents?
+    var offseasonDepartures: OffseasonDepartures?
     public var offers: [MarketOffer] = []
     public var news: [String] = []
     public var transactionSeasons: [Int: [LeagueTransaction]]?
@@ -312,10 +313,18 @@ public struct LeagueMarket: Codable, Equatable {
         releasedFreeAgents?.players[id] = ReleaseAsk(week: phase == .season ? max(1, newsWeek ?? 1) : 1, round: round)
     }
 
+    /// A club keeps its true read of a player it lets go in the offseason until the next season starts (#239).
+    mutating func noteOffseasonDeparture(_ id: Int, from club: Int) {
+        guard phase.preparesNextSeason, let season = newsYear else { return }
+        if offseasonDepartures?.year != season { offseasonDepartures = OffseasonDepartures(year: season, playersByClub: [:]) }
+        offseasonDepartures?.playersByClub[club, default: []].insert(id)
+    }
+
     mutating func recordRelease(_ player: Athlete, from club: GameClub) {
         recordActiveDeparture(player.id, from: club.id)
         unsignedSpringMarket?.players.remove(player.id)
         noteRelease(player.id)
+        noteOffseasonDeparture(player.id, from: club.id)
         let contract = contracts.removeValue(forKey: player.id)
         let agreed = extensions.removeValue(forKey: player.id)
         rights[player.id] = nil

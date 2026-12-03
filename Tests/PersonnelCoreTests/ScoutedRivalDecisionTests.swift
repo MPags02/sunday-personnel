@@ -131,9 +131,10 @@ final class ScoutedRivalDecisionTests: XCTestCase {
                 game.clubs[club].players[slot].skills = Skills(power: level, speed: level, technique: level,
                                                                awareness: level, hands: level, stamina: level)
                 let star = game.clubs[club].players[slot]
-                let read = game.staffGrade(of: star, for: club)
-                let wanted = wantsTrueGradeAtLeast86 ? (star.grade >= 86 && read < 86 && read >= 80)
-                                                     : (star.grade < 86 && star.grade >= 80 && read >= 86)
+                // The club knows its own receiver (#239). A read with no film behind it falls on the other side of 86.
+                let read = game.staffGrade(of: star, for: club), blind = Evaluation.grade(star, observer: club)
+                let wanted = read == star.grade && (wantsTrueGradeAtLeast86 ? (star.grade >= 86 && blind < 86 && blind >= 80)
+                                                                            : (star.grade < 86 && star.grade >= 80 && blind >= 86))
                 guard wanted else { continue }
                 var old = try Deal(annual: 750, years: 1, guaranteed: 750, shape: .even)
                 old.payYear()
@@ -155,23 +156,23 @@ final class ScoutedRivalDecisionTests: XCTestCase {
 
     func testRivalConsidersTheTagOnItsOwnReadOfAnExpiringStar() throws {
         var example: (Career, Int, Athlete)?
-        for skill in stride(from: 80.0, through: 96.0, by: 1.0) {
-            example = try retentionStar(skill: skill, wantsTrueGradeAtLeast86: false)
+        for skill in stride(from: 80.0, through: 99.0, by: 1.0) {
+            example = try retentionStar(skill: skill, wantsTrueGradeAtLeast86: true)
             if example != nil { break }
         }
-        var (game, club, star) = try XCTUnwrap(example, "A rival whose read of a sub-86 receiver is at least 86.")
+        var (game, club, star) = try XCTUnwrap(example, "A rival's own 86+ receiver whom a read with no film puts below 86.")
         try game.openFreeAgency()
         XCTAssertEqual(game.market?.taggedPlayers?[club], star.id)
     }
 
     func testRivalDoesNotTagAStarItsScoutsReadBelowTheTagLine() throws {
         var example: (Career, Int, Athlete)?
-        for skill in stride(from: 84.0, through: 99.0, by: 1.0) {
-            example = try retentionStar(skill: skill, wantsTrueGradeAtLeast86: true)
+        for skill in stride(from: 78.0, through: 96.0, by: 1.0) {
+            example = try retentionStar(skill: skill, wantsTrueGradeAtLeast86: false)
             if example != nil { break }
         }
-        var (game, club, star) = try XCTUnwrap(example, "A rival whose read of an 86+ receiver is below 86.")
-        // The same player would be tagged if the club read him at 86 or better.
+        var (game, club, star) = try XCTUnwrap(example, "A rival's own sub-86 receiver whom a read with no film puts at 86+.")
+        // The same player would be tagged if the club rated him at 86 or better.
         try game.openFreeAgency()
         XCTAssertNil(game.market?.taggedPlayers?[club])
         XCTAssertFalse(game.market!.news.contains { $0.contains(star.name) && $0.contains("used its franchise tag") })
@@ -182,7 +183,7 @@ final class ScoutedRivalDecisionTests: XCTestCase {
         let user = game.openings[1]
         try game.acceptJob(user)
         weakenScouting(&game, except: user)
-        // Two expiring receivers the rival reads at 86 or better, in the opposite order of their hidden overalls.
+        // Two expiring receivers the rival knows at 86 or better (#239), in the opposite order of a read with no film.
         var found: (club: Int, preferred: Athlete, other: Athlete)?
         search: for club in game.clubs.indices where club != user {
             let slots = Array(game.clubs[club].players.indices.filter { game.clubs[club].players[$0].position == .wr }.prefix(4))
@@ -192,9 +193,10 @@ final class ScoutedRivalDecisionTests: XCTestCase {
                     trial.clubs[club].players[a].skills = Skills(power: level, speed: level, technique: level, awareness: level, hands: level, stamina: level)
                     let high = level + gap
                     trial.clubs[club].players[b].skills = Skills(power: high, speed: high, technique: high, awareness: high, hands: high, stamina: high)
-                    let pa = trial.clubs[club].players[a], pb = trial.clubs[club].players[b]
+                    let pa = trial.clubs[club].players[b], pb = trial.clubs[club].players[a]
                     let ra = trial.staffGrade(of: pa, for: club), rb = trial.staffGrade(of: pb, for: club)
-                    guard pa.grade < pb.grade, ra > rb, rb >= 86 else { continue }
+                    guard pa.grade > pb.grade, ra == pa.grade, rb == pb.grade, pb.grade >= 86,
+                          Evaluation.grade(pa, observer: club) < Evaluation.grade(pb, observer: club) else { continue }
                     game = trial
                     found = (club, pa, pb)
                     break search

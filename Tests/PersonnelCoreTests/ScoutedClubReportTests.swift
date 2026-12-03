@@ -9,7 +9,8 @@ final class ScoutedClubReportTests: XCTestCase {
 
     func testInterviewNamesTheYoungStarterTheClubsStaffRatesHighest() throws {
         let game = Career(seed: 918)
-        // Two young starters at one position whose staff reads run opposite to their hidden overalls.
+        // Two young starters at one position. The club knows its own players (#239), so it names the truly better one,
+        // even where a read with no film behind it would say the opposite.
         var found: (career: Career, club: Int, preferred: Athlete, other: Athlete)?
         search: for club in game.clubs.indices {
             for position in Position.allCases where position.startingJobs(in: game.clubs[club].plan) >= 2 {
@@ -20,12 +21,13 @@ final class ScoutedClubReportTests: XCTestCase {
                     for i in trial.clubs[club].players.indices {
                         trial.clubs[club].players[i].weeksOut = 0
                         trial.market?.contracts[trial.clubs[club].players[i].id] = long
-                        if trial.clubs[club].players[i].position == position && !starters.contains(trial.clubs[club].players[i].id) {
+                        // Only the two starters are young, so the interview's young-starter question is about them.
+                        if !starters.contains(trial.clubs[club].players[i].id) {
                             trial.clubs[club].players[i].age = max(27, trial.clubs[club].players[i].age)
                         }
                     }
                     trial.market?.dead[club] = []
-                    for (id, skill) in zip(starters, [value, value + gap]) {
+                    for (id, skill) in zip(starters, [value + gap, value]) {
                         let i = trial.clubs[club].players.firstIndex { $0.id == id }!
                         trial.clubs[club].players[i].age = 22
                         trial.clubs[club].players[i].skills = level(skill)
@@ -33,9 +35,11 @@ final class ScoutedClubReportTests: XCTestCase {
                     let pair = starters.map { id in trial.clubs[club].players.first { $0.id == id }! }
                     // Keep the chart order: the coaches still start both.
                     guard trial.clubs[club].depth(at: position).prefix(2).map(\.id) == starters,
-                          pair[0].grade < pair[1].grade,
-                          trial.staffGrade(of: pair[0], for: club) > trial.staffGrade(of: pair[1], for: club),
-                          trial.staffGrade(of: pair[1], for: club) >= 75 else { continue }
+                          pair[0].grade > pair[1].grade,
+                          trial.staffGrade(of: pair[0], for: club) == pair[0].grade,
+                          trial.staffGrade(of: pair[1], for: club) == pair[1].grade,
+                          Evaluation.grade(pair[0], observer: club) < Evaluation.grade(pair[1], observer: club),
+                          pair[1].grade >= 75 else { continue }
                     found = (trial, club, pair[0], pair[1])
                     break search
                 } }

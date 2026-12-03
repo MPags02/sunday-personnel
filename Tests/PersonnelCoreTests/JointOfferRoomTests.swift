@@ -26,7 +26,9 @@ final class JointOfferRoomTests: XCTestCase {
             market.dead[id] = id == buyer ? [market.cap - firstYear] + Array(repeating: market.cap - 200_000, count: 3)
                 : Array(repeating: market.cap, count: 4)
         }
-        let strong = Skills(power: 99, speed: 99, technique: 99, awareness: 99, hands: 99, stamina: 99)
+        // The buyer knows its own corners exactly (#239): at 98 a 95 corner is still depth worth funding with spare room,
+        // and still a reserve behind them.
+        let strong = Skills(power: 98, speed: 98, technique: 98, awareness: 98, hands: 98, stamina: 98)
         game.clubs[buyer].players.removeAll { $0.position == starting }
         for i in game.clubs[buyer].players.indices where game.clubs[buyer].players[i].position == .cb {
             game.clubs[buyer].players[i].skills = strong

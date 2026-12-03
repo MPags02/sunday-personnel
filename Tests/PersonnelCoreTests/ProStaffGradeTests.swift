@@ -122,13 +122,15 @@ final class ProStaffGradeTests: XCTestCase {
         let price = game.evaluation(of: candidate, for: club)
         let card = game.scoutedContractValue(of: candidate, for: club)
 
-        // The line carries the observing club's scouted range, never the simulated grade.
+        // The line carries the observing club's overall. The reserve is on its roster now, so it knows him (#239).
         let report = game.proScoutingReport(for: second, observer: club)
         XCTAssertFalse(report.lastSeasonTeammate)
         let line = try XCTUnwrap(game.coachPreferenceLine(card, observer: club))
         XCTAssertEqual(line, "Coach leans toward \(second.name) · \(report.range) OVR")
         XCTAssertEqual(line, "Coach leans toward " + game.nameWithOverall(second, observer: club))
-        XCTAssertTrue(report.range.contains("–"))
+        XCTAssertEqual(report.range, String(second.grade))
+        // Another club only has its scouting range of him.
+        XCTAssertTrue(game.proScoutingReport(for: second, observer: (club + 1) % game.clubs.count).range.contains("–"))
         XCTAssertNil(game.coachPreferenceLine(price, observer: club))
 
         // Decisions still read only whether a preference exists.
@@ -250,11 +252,12 @@ final class ProStaffGradeTests: XCTestCase {
         let player = try XCTUnwrap(game.practiceRecruitment(for: club).available.first)
         let observers = [club, rival]
         let ranges = observers.map { game.displayedProGrade(player, observer: $0, onMarket: true).grade }
+        // The signing club knows him the instant he joins (#239). Every other club keeps its own range.
         func checkFile(_ career: Career) {
             for (observer, range) in zip(observers, ranges) {
                 let file = career.displayedProGrade(player, observer: observer)
-                XCTAssertEqual(file.grade, range)
-                XCTAssertEqual(file.label, "Scout range")
+                XCTAssertEqual(file.grade, observer == club ? String(player.grade) : range)
+                XCTAssertEqual(file.label, observer == club ? "Known OVR" : "Scout range")
             }
         }
         try game.signPracticePlayer(player.id)
@@ -278,7 +281,12 @@ final class ProStaffGradeTests: XCTestCase {
         var fullYear = PlayerLine()
         fullYear.snaps = 920
         game.market?.lastSeason[starter.id] = fullYear
-        for observer in [team, rival] {
+        // The club knows its own quarterbacks (#239); only the rival reads them, by the film it has.
+        for player in [starter, reserve] {
+            XCTAssertEqual(game.displayedProGrade(player, observer: team).grade, String(player.grade))
+            XCTAssertEqual(game.displayedProGrade(player, observer: team).label, "Known OVR")
+        }
+        for observer in [rival] {
             let strongFilm = game.proScoutingReport(for: starter, observer: observer)
             let limited = game.proScoutingReport(for: reserve, observer: observer)
             XCTAssertLessThan(strongFilm.high - strongFilm.low, limited.high - limited.low)
@@ -378,7 +386,8 @@ final class ProStaffGradeTests: XCTestCase {
         game.market?.phase = .freeAgency
         let retained = try PropertyListEncoder().encode(game.lastExhibitionWork)
         game.lastExhibitionWork = try PropertyListDecoder().decode([Int: ExhibitionFile].self, from: retained)
-        XCTAssertEqual(game.proScoutingReport(for: player, observer: club).film, expected)
+        XCTAssertEqual(game.proScoutingReport(for: player, observer: club).film, "On your roster · " + expected)
+        XCTAssertEqual(game.proScoutingReport(for: player, observer: (club + 1) % 32).film, expected)
         game.statistics[player.id] = pro
         XCTAssertNil(game.exhibitionWorkIfOnlyGameFilm(for: player))
         game.fileExhibitionWorkBeforeRetention()

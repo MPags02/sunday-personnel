@@ -512,7 +512,12 @@ final class ContractTests: XCTestCase {
         XCTAssertEqual(game.market?.signings?[receiver.id]?.club, club)
         let reopened = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(game))
         let signed = try XCTUnwrap(reopened.clubs[club].players.first { $0.id == receiver.id })
-        XCTAssertEqual(reopened.evaluation(of: signed, for: club).receiving, before)
+        // Once he signs, the club knows his true skills (#239), so the forecast is its own exact one. It is the same
+        // before and after the career is saved and reopened, and still counts every first read.
+        let after = try XCTUnwrap(game.evaluation(of: try XCTUnwrap(game.clubs[club].players.first { $0.id == receiver.id }), for: club).receiving)
+        XCTAssertEqual(reopened.evaluation(of: signed, for: club).receiving, after)
+        XCTAssertEqual(game.staffSkills(of: signed, for: club), signed.skills)
+        _ = before
         XCTAssertTrue(ReceivingOutlook.method.contains("Per 100 base plays"))
         XCTAssertTrue(ReceivingOutlook.method.contains("first read on every pass"))
     }

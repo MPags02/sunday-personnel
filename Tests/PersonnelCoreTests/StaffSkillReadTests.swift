@@ -173,10 +173,12 @@ final class StaffSkillReadTests: XCTestCase {
                 guard depth.count >= 3 else { continue }
                 for player in depth {
                     let rest = depth.filter { $0.id != player.id }
+                    // The club knows its own players (#239); the example is one a read with no film would misplace.
                     let read = game.staffGrade(of: player, for: club)
+                    XCTAssertEqual(read, player.grade)
                     let byRead = rest.filter { game.staffGrade(of: $0, for: club) >= read }.count
-                    let byTruth = rest.filter { $0.grade >= player.grade }.count
-                    guard byRead != byTruth else { continue }
+                    let blind = rest.filter { Evaluation.grade($0, observer: club) >= Evaluation.grade(player, observer: club) }.count
+                    guard byRead != blind else { continue }
                     var trial = game
                     trial.clubs[club].players.removeAll { $0.id == player.id }
                     // An older save stored the injured player without his rank.

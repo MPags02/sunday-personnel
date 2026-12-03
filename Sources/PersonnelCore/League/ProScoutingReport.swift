@@ -32,11 +32,14 @@ public struct ProScoutingReport {
     let exhibitionWork: String?
     let lastSeasonTeammate: Bool
     let matchingSnaps: Int
+    /// The club knows his true ratings: last season's roster, its current roster, or its own offseason departure (#239).
+    var knowledge: RosterKnowledge?
+    var known: Bool { knowledge != nil }
     /// The largest error in this club's read of one individual skill. Zero for a player it knows.
     var skillMargin = 0.0
 
-    public var range: String { lastSeasonTeammate ? String(assessment) : "\(low)–\(high)" }
-    public var gradeLabel: String { lastSeasonTeammate ? "Known OVR" : "Scout range" }
+    public var range: String { known ? String(assessment) : "\(low)–\(high)" }
+    public var gradeLabel: String { known ? "Known OVR" : "Scout range" }
 
     public var privatePractice: String? {
         var periods: [String] = []
@@ -51,9 +54,14 @@ public struct ProScoutingReport {
 
     public var film: String {
         var parts: [String] = []
-        if lastSeasonTeammate { parts.append("On your roster last season") }
+        switch knowledge {
+        case .lastSeason: parts.append("On your roster last season")
+        case .current: parts.append("On your roster")
+        case .departed: parts.append("Left your roster this offseason")
+        case nil: break
+        }
         if recentSnaps > 0 { parts.append("\(recentSnaps) recent position snaps") }
-        if !lastSeasonTeammate && matchingSnaps > 0 { parts.append("\(matchingSnaps) snaps in your scheme") }
+        if !known && matchingSnaps > 0 { parts.append("\(matchingSnaps) snaps in your scheme") }
         if let exhibitionWork { parts.append(exhibitionWork) }
         else if exhibitionSnaps > 0 { parts.append("\(exhibitionSnaps) preseason snaps") }
         if let olderYear, recentSnaps < 100 { parts.append("\(olderSnaps) position snaps in \(olderYear)") }
@@ -191,7 +199,8 @@ public extension Career {
             baseline += share * change
             disagreement = abs(share * change)
         }
-        let known = observer.map { wasOnRosterLastSeason(player.id, club: $0) } ?? false
+        let knowledge = observer.flatMap { rosterKnowledge(of: player.id, club: $0) }
+        let known = knowledge != nil
         let matching = known ? 0 : (observer.map { matchingSchemeSnaps(for: player, observer: $0) } ?? 0)
         // Film of the same assignments makes the estimate more precise without changing the player's talent.
         let scale = 1 - 0.40 * Double(matching) / (96 + Double(matching))
@@ -206,7 +215,8 @@ public extension Career {
                                  recentSnaps: recent, exhibitionSnaps: preseason, olderSnaps: olderSnaps, olderYear: older?.year,
                                  practiceWeeks: practice, priorPracticeWeeks: priorPractice,
                                  exhibitionWork: exhibitionWorkIfOnlyGameFilm(for: player),
-                                 lastSeasonTeammate: known, matchingSnaps: matching, skillMargin: known ? 0 : margin * scale)
+                                 lastSeasonTeammate: knowledge == .lastSeason, matchingSnaps: matching, knowledge: knowledge,
+                                 skillMargin: known ? 0 : margin * scale)
     }
 
     /// One observer's overall read: a club's staff read, or the agent's public read when the observer is nil.

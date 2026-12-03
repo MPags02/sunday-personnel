@@ -9,6 +9,18 @@ struct FiledRosterSeason: Equatable, Codable {
     var practiceByClub: [Int: Set<Int>]?
 }
 
+/// Players a club let go as free agents during one offseason, keyed by club (#239). Saved; older careers have none.
+struct OffseasonDepartures: Equatable, Codable {
+    /// The season the offseason leads into.
+    let year: Int
+    var playersByClub: [Int: Set<Int>]
+}
+
+/// Why a club knows a player's true ratings.
+enum RosterKnowledge {
+    case lastSeason, current, departed
+}
+
 struct PracticeContractReceipts: Codable, Equatable {
     let year: Int
     let playersByClub: [Int: Set<Int>]
@@ -87,6 +99,20 @@ extension Career {
         ledger.activeDepartures = nil
         ledger.recordedFromOpening = nil
         market = ledger
+    }
+
+    /// A club knows a player's true ratings from the moment he joins it (active roster, injured reserve or practice
+    /// squad), for a player it had last season, and for its own players who left as free agents this offseason until
+    /// the next season starts (#239). Nil when the club has only its scouting read.
+    func rosterKnowledge(of player: Int, club: Int) -> RosterKnowledge? {
+        guard clubs.indices.contains(club) else { return nil }
+        if wasOnRosterLastSeason(player, club: club) { return .lastSeason }
+        if clubs[club].players.contains(where: { $0.id == player }) { return .current }
+        if let lists = market?.reserves, lists.injured[club]?.contains(where: { $0.id == player }) == true
+            || lists.practice[club]?.contains(where: { $0.id == player }) == true { return .current }
+        if let ledger = market, ledger.phase.preparesNextSeason, let left = ledger.offseasonDepartures,
+           left.year == ledger.newsYear, left.playersByClub[club]?.contains(player) == true { return .departed }
+        return nil
     }
 
     /// True when this club employed the athlete on its active roster, injured reserve

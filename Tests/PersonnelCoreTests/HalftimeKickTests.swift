@@ -5,6 +5,9 @@ final class HalftimeKickTests: XCTestCase {
     func testFirstHalfHurryCanSpikeWithTheSamePlayersOrSendTheKickUnitOnFourth() throws {
         let clubs = Career(seed: 69503).clubs
         var spikes = 0, kicksWithoutSpike = 0, kicksAfterSpike = 0
+        // The hurried kick unit only applies to a kick within the kicker's range. A last-snap try from beyond it does not
+        // wait for the kick team, so it is not part of this check.
+        func range(_ club: Int) -> Int { (try? Placekicking(AvailableRoster(clubs[club]).placekicker).range) ?? 0 }
         // Search fixtures until three of each rare two-minute ending have been checked.
         for fixture in 0..<512 {
             let home = fixture % clubs.count, away = (home + 1 + fixture / clubs.count) % clubs.count
@@ -38,7 +41,7 @@ final class HalftimeKickTests: XCTestCase {
                     XCTAssertEqual(play.spot, previous.spot)
                     XCTAssertEqual(play.down, previous.down + 1)
                     XCTAssertEqual(play.seconds, previous.seconds - 1)
-                } else if play.down == 4, previous.seconds <= 47,
+                } else if play.down == 4, previous.seconds <= 47, 117 - play.spot <= range(play.offenseID),
                           [.run, .scramble, .completion, .sack].contains(previous.kind),
                           previous.ranOutOfBounds != true {
                     kicksWithoutSpike += 1

@@ -287,6 +287,7 @@ public extension Career {
         }
         ledger.rights[id] = nil
         ledger.noteRelease(id)
+        ledger.noteOffseasonDeparture(id, from: club)
         ledger.freeAgents.append(player)
         ledger.appendNews("\(clubs[club].name) released \(player.name) from its practice squad.", clubs: [club], players: [id])
         market = ledger

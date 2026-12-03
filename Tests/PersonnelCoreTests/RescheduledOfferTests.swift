@@ -7,7 +7,7 @@ final class RescheduledOfferTests: XCTestCase {
     private static let note = "The club changed the salary timing to fit its other signings."
 
     /// One rival needs a receiver and a corner. Every other rival has no room.
-    private func spring(firstYear: Int, later: Int = 200_000) throws -> (game: Career, buyer: Int, receiver: Athlete, corner: Athlete) {
+    private func spring(firstYear: Int, later: Int = 200_000, draw: UInt64? = nil) throws -> (game: Career, buyer: Int, receiver: Athlete, corner: Athlete) {
         var game = Career(seed: 918)
         let user = game.openings[0]
         try game.acceptJob(user)
@@ -31,6 +31,7 @@ final class RescheduledOfferTests: XCTestCase {
         }
         market.freeAgents = players
         game.market = market
+        if let draw { game.random = RandomSource(seed: draw) }
         return (game, buyer, players[0], players[1])
     }
 
@@ -97,8 +98,12 @@ final class RescheduledOfferTests: XCTestCase {
     /// `moved` is the starter the club kept on a revised schedule after `first` signed; the club's own preference
     /// decides which offer goes out first (#7).
     private func rescheduledSpring() throws -> (game: Career, round: Career, buyer: Int, first: Athlete, moved: Athlete)? {
+        // Which offer the club prefers to send first includes a random draw. The example needs the club to prefer the
+        // starter on a one-year offer, so the other's multi-year offer is the one left short of room. Scan the club's
+        // random state as well as the first year's room (the club's exact read of its own roster, #239, moved it).
+        for draw in [nil] + (1...24).map { Optional(UInt64($0)) } {
         for firstYear in stride(from: 40_000, through: 120_000, by: 2_000) {
-            let (game, buyer, receiver, corner) = try spring(firstYear: firstYear)
+            let (game, buyer, receiver, corner) = try spring(firstYear: firstYear, draw: draw)
             var round = game
             try round.resolveMarketRound()
             for (first, moved) in [(receiver, corner), (corner, receiver)] {
@@ -107,7 +112,7 @@ final class RescheduledOfferTests: XCTestCase {
                     return (game, round, buyer, first, moved)
                 }
             }
-        }
+        } }
         return nil
     }
 

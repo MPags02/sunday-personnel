@@ -1,7 +1,8 @@
 import XCTest
 @testable import PersonnelCore
 
-/// Rival trade needs and roster moves judge players by the club's own scouting read, never their hidden overalls.
+/// Rival trade needs and roster moves judge the club's own players, newcomers included, by their true ratings (#237, #239),
+/// and other players only by the club's own scouting read.
 final class ScoutedRivalRosterMoveTests: XCTestCase {
     private func level(_ value: Double) -> Skills {
         Skills(power: value, speed: value, technique: value, awareness: value, hands: value, stamina: value)
@@ -33,15 +34,17 @@ final class ScoutedRivalRosterMoveTests: XCTestCase {
                         if p.position != position { trial.clubs[club].players[i].skills = level(92) }
                         else if !starters.contains(p.id) { trial.clubs[club].players[i].skills = level(40) }
                     }
-                    for (id, skill) in zip(starters, [value + gap, value]) {
+                    for (id, skill) in zip(starters, [value, value + gap]) {
                         let i = trial.clubs[club].players.firstIndex { $0.id == id }!
                         trial.clubs[club].players[i].skills = level(skill)
                     }
                     let pair = starters.map { id in trial.clubs[club].players.first { $0.id == id }! }
-                    // pair[0] has the higher hidden overall; the staff reads it as the weaker starter.
+                    // The club knows its own starters: pair[0] is truly the weaker one, though a read with no film
+                    // behind it would say the opposite.
                     let r0 = trial.staffGrade(of: pair[0], for: club), r1 = trial.staffGrade(of: pair[1], for: club)
+                    let b0 = Evaluation.grade(pair[0], observer: club), b1 = Evaluation.grade(pair[1], observer: club)
                     guard trial.clubs[club].depth(at: position).prefix(2).map(\.id) == starters,
-                          pair[0].grade > pair[1].grade, r0 < r1, r0 <= 60 else { continue }
+                          r0 == pair[0].grade, r1 == pair[1].grade, pair[0].grade < pair[1].grade, b0 > b1, r0 <= 60 else { continue }
                     found = (trial, club, pair[0], pair[1])
                     break search
                 } }
@@ -63,10 +66,12 @@ final class ScoutedRivalRosterMoveTests: XCTestCase {
                 guard depth.count >= 3 else { continue }
                 for player in depth.dropFirst() {
                     let rest = depth.filter { $0.id != player.id }
+                    // The club judges its own players, newcomers included, by their true ratings (#237, #239).
+                    XCTAssertTrue(depth.allSatisfy { game.staffGrade(of: $0, for: club) == $0.grade })
                     let read = game.staffGrade(of: player, for: club)
                     let byRead = rest.filter { game.staffGrade(of: $0, for: club) > read }.count
-                    let byTruth = rest.filter { $0.grade > player.grade }.count
-                    guard byRead != byTruth else { continue }
+                    let blind = rest.filter { Evaluation.grade($0, observer: club) > Evaluation.grade(player, observer: club) }.count
+                    guard byRead != blind else { continue }
                     var trial = game
                     trial.clubs[club].players.removeAll { $0.id == player.id }
                     trial.market?.reserves?.injured[club] = [player]
@@ -104,7 +109,8 @@ final class ScoutedRivalRosterMoveTests: XCTestCase {
                     let spare = trial.clubs[club].players.last { $0.position != .qb }!
                     trial.clubs[club].players.removeAll { $0.id == spare.id }
                 }
-                found = (trial, club, ra > rb ? a.player : b.player)
+                // On the club's practice squad they are its own players, so it promotes by true rating.
+                found = (trial, club, a.player.grade > b.player.grade ? a.player : b.player)
                 break search
             } }
         }
@@ -121,6 +127,7 @@ final class ScoutedRivalRosterMoveTests: XCTestCase {
             for player in game.clubs[user].players where player.weeksOut == 0 {
                 guard let wanted = game.clubs[rival].depth(at: player.position).last else { continue }
                 let rest = game.clubs[rival].depth(at: player.position).filter { $0.id != wanted.id }
+                // Before the trade the rival only reads him. Once he arrives he is its own player and it knows him (#239).
                 let read = game.staffGrade(of: player, for: rival)
                 let byRead = rest.filter { game.staffGrade(of: $0, for: rival) >= read }.count
                 let byTruth = rest.filter { $0.grade >= player.grade }.count
@@ -129,11 +136,12 @@ final class ScoutedRivalRosterMoveTests: XCTestCase {
                                           wanted: TradeAssets(players: [wanted.id]), year: game.year, week: game.week)
                 var trial = game
                 guard (try? trial.submitTrade(trade)) != nil else { continue }
-                found = (trial, rival, player, byRead)
+                found = (trial, rival, player, byTruth)
                 break search
             }
         }
         let (career, rival, player, rank) = try XCTUnwrap(found)
+        XCTAssertEqual(career.staffGrade(of: player, for: rival), player.grade)
         XCTAssertEqual(career.clubs[rival].depth(at: player.position).firstIndex { $0.id == player.id }, rank)
     }
 }
