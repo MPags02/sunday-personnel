@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Opens a player's card when he is still on file as a current or retired athlete.
-private struct HonoreeLink<Label: View>: View {
+struct HonoreeLink<Label: View>: View {
     let game: Career
     let player: Int
     @ViewBuilder let label: () -> Label

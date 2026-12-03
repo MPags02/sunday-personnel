@@ -300,7 +300,8 @@ public extension Career {
                         value: personal, target: threshold, maximumAnnual: salary * 110 / 100,
                         room: (0..<terms.years).map { signingRoom(m, club: clubs[id], signing: p.position, offset: $0) }) {
                         m.contracts[p.id] = funded
-                        m.appendNews("\(clubs[id].name) retained \(p.name) · \(funded.marketSummary).", clubs: [id], players: [p.id])
+                        m.appendNews("\(clubs[id].name) retained \(p.name) · \(funded.marketSummary).", clubs: [id], players: [p.id],
+                                     headline: m.contractHeadline(for: funded))
                         retained = true
                     }
                 }
@@ -311,7 +312,8 @@ public extension Career {
                     if tag <= room && tag <= limit && value.expectedRole >= 0.6 {
                         if let ordinary = agreedYearBeforeTag(for: p, club: id, value: value, tag: tag, market: m) {
                             m.contracts[p.id] = ordinary
-                            m.appendNews("\(clubs[id].name) retained \(p.name) · \(ordinary.marketSummary).", clubs: [id], players: [p.id])
+                            m.appendNews("\(clubs[id].name) retained \(p.name) · \(ordinary.marketSummary).", clubs: [id], players: [p.id],
+                                         headline: m.contractHeadline(for: ordinary))
                         } else {
                             m.contracts[p.id] = try Deal(annual: tag, years: 1, guaranteed: tag, shape: .even)
                             m.tagged.insert(id)

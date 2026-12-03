@@ -56,6 +56,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         if let fixture = g.matchup(for: id) { p = matchupPage(g, club: t, fixture: fixture) }
         else { p = officePage(g, t, m) }
     case "GM career": p = gmCareerPage(g)
+    case "League feed": p = leagueFeedPage(g)
     case "Roster": p = playerPage(g, t, m, market: false)
     case "New starter injuries":
         p = Page(screen: room, title: room, subtitle: "From \(Career.weekName(g.week - 1))", columns: ["Starter", "Position", "Recovery"])
@@ -445,6 +446,7 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     } else if let notice = g.calendarNotice {
         p.rows.insert(Entry(key: "calendar", cells: ["Calendar stopped", notice], detail: notice), at: 0)
     }
+    p.actions.append(Choice("navigate", "League feed", option: "League feed"))
     return p
 }
 

@@ -74,6 +74,7 @@ public struct LeagueTransaction: Codable, Equatable {
     public var clubIDs: [Int]?
     public var playerIDs: [Int]?
     var waiver: WaiverNotice?
+    var headline: LeagueHeadline.Kind?
 }
 
 struct UnsignedSpringMarket: Codable, Equatable {
@@ -291,7 +292,8 @@ public struct LeagueMarket: Codable, Equatable {
         return max(750, average, (contracts[p.id]?.regularMarketAnnual ?? 750) * 120 / 100)
     }
 
-    mutating func appendNews(_ text: String, clubs: [Int]? = nil, players: [Int]? = nil, waiver: WaiverNotice? = nil) {
+    mutating func appendNews(_ text: String, clubs: [Int]? = nil, players: [Int]? = nil, waiver: WaiverNotice? = nil,
+                             headline: LeagueHeadline.Kind? = nil) {
         if waiver == nil || phase != .season {
             news.append(text)
             if news.count > 100 { news.removeFirst(news.count - 100) }
@@ -299,7 +301,7 @@ public struct LeagueMarket: Codable, Equatable {
         if let year = newsYear {
             if transactionSeasons == nil { transactionSeasons = [:] }
             transactionSeasons?[year, default: []].append(LeagueTransaction(phase: phase, week: newsWeek ?? 1, summary: text,
-                                                                           clubIDs: clubs, playerIDs: players, waiver: waiver))
+                clubIDs: clubs, playerIDs: players, waiver: waiver, headline: headline))
         }
     }
 
@@ -624,7 +626,8 @@ public extension Career {
         m.counters?[p.id] = nil
         // An existing trade call priced the previous contract. The other club must make a new offer.
         tradeInbox?.removeAll { $0.wanted.players.contains(p.id) || $0.offered.players.contains(p.id) }
-        m.appendNews("\(p.name) agreed to a \(deal.years)-year extension with \(clubs[id].name).", clubs: [id], players: [p.id])
+        m.appendNews("\(p.name) agreed to a \(deal.years)-year extension with \(clubs[id].name).", clubs: [id], players: [p.id],
+                     headline: m.contractHeadline(for: deal))
         market = m
     }
 
@@ -1044,7 +1047,8 @@ public extension Career {
             let years = winner.deal.years == 1 ? "one year" : "\(winner.deal.years) years"
             let pay = String(format: "$%.2fM", Double(winner.deal.originalAnnual) / 1_000)
             let terms = winner.deal.partialSeasonPay ?? "\(years) at \(pay) per year"
-            m.appendNews("\(p.name) chose \(clubs[winner.clubID].name) for \(terms). \(reason)", clubs: [winner.clubID], players: [p.id])
+            m.appendNews("\(p.name) chose \(clubs[winner.clubID].name) for \(terms). \(reason)", clubs: [winner.clubID], players: [p.id],
+                         headline: m.contractHeadline(for: winner.deal))
         } else if let user, filled.contains(p.position) && offers.contains(where: { $0.playerID == p.id && $0.fallbackAtPosition == true }) {
             m.appendNews("\(clubs[user].name) withdrew its fallback bid for \(p.name) after signing a \(p.position.rawValue).")
         } else if let user, let declined = viable.first(where: { $0.clubID == user }) {
