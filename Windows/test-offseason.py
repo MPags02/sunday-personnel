@@ -167,47 +167,50 @@ def test_free_agent_grades_after_hiring_a_scout(send):
 
 
 def test_spring_offer_describes_the_coachs_actual_opening(send):
-    jobs = send("openingScenario", seed=45173)
-    send("job", key=jobs["rows"][0]["key"])
-    send("seasonEnd")
-    send("retention")
-    send("freeAgency")
-    send("load", key=jobs["careerID"])
-    board = send("view", screen="Free agents")
-    for player in board["rows"]:
-        if player["cells"][3] != "Competing to start":
-            continue
-        terms = dict(key=player["key"], annual=1300, years=1, guaranteed=1300, option="Even")
-        base = send("previewTerms", **terms)["context"].splitlines()
-        incumbent_line = next((line for line in base if line.startswith("Coach leans toward ")), None)
-        if not incumbent_line:
-            continue
-        # The line reads "Coach leans toward NAME · RANGE OVR", matching the end of his release label.
-        incumbent = incumbent_line.removeprefix("Coach leans toward ")
-        assert incumbent.endswith(" OVR"), incumbent_line
-        choices = send("releaseOptions", key=player["key"])["rows"]
-        release = next((choice for choice in choices if choice["cells"][0].endswith(f" · {incumbent}")), None)
-        if not release:
-            continue
-        promotion = send("previewTerms", **terms, releasing=int(release["key"]))["context"].splitlines()
-        if "Projected job · Starter workload" not in promotion:
-            continue
-
-        # The coach's preferred incumbent can change as players develop in different careers.
-        # Check the named matchup the cap preview actually projects for this spring.
-        keep = next(choice for choice in choices if not choice["key"])
-        assert "Projected job · Competing to start" in base and incumbent_line in keep["detail"].splitlines()
-        assert "Projected job · Competing to start" in keep["detail"].splitlines()
-        assert "Projected job · Starter workload" in release["detail"].splitlines()
-        assert incumbent_line not in release["detail"].splitlines() and incumbent_line not in promotion
-        for other in choices:
-            if not other["key"] or other == release or not other["cells"][0].startswith(player["cells"][1]):
+    # Whether a spring market holds a contested starting job with a named incumbent depends on how each saved league's
+    # season plays out, so try the saved leagues in turn and check the first market that offers one.
+    for seed in (45173, 83801, 83802, 83803, 67304):
+        jobs = send("openingScenario", seed=seed)
+        send("job", key=jobs["rows"][0]["key"])
+        send("seasonEnd")
+        send("retention")
+        send("freeAgency")
+        send("load", key=jobs["careerID"])
+        board = send("view", screen="Free agents")
+        for player in board["rows"]:
+            if player["cells"][3] != "Competing to start":
                 continue
-            unchanged = send("previewTerms", **terms, releasing=int(other["key"]))["context"].splitlines()
-            if incumbent_line in unchanged and "Projected job · Competing to start" in unchanged:
-                assert incumbent_line in other["detail"].splitlines()
-                assert "Projected job · Competing to start" in other["detail"].splitlines()
-                return
+            terms = dict(key=player["key"], annual=1300, years=1, guaranteed=1300, option="Even")
+            base = send("previewTerms", **terms)["context"].splitlines()
+            incumbent_line = next((line for line in base if line.startswith("Coach leans toward ")), None)
+            if not incumbent_line:
+                continue
+            # The line reads "Coach leans toward NAME · RANGE OVR", matching the end of his release label.
+            incumbent = incumbent_line.removeprefix("Coach leans toward ")
+            assert incumbent.endswith(" OVR"), incumbent_line
+            choices = send("releaseOptions", key=player["key"])["rows"]
+            release = next((choice for choice in choices if choice["cells"][0].endswith(f" · {incumbent}")), None)
+            if not release:
+                continue
+            promotion = send("previewTerms", **terms, releasing=int(release["key"]))["context"].splitlines()
+            if "Projected job · Starter workload" not in promotion:
+                continue
+
+            # The coach's preferred incumbent can change as players develop in different careers.
+            # Check the named matchup the cap preview actually projects for this spring.
+            keep = next(choice for choice in choices if not choice["key"])
+            assert "Projected job · Competing to start" in base and incumbent_line in keep["detail"].splitlines()
+            assert "Projected job · Competing to start" in keep["detail"].splitlines()
+            assert "Projected job · Starter workload" in release["detail"].splitlines()
+            assert incumbent_line not in release["detail"].splitlines() and incumbent_line not in promotion
+            for other in choices:
+                if not other["key"] or other == release or not other["cells"][0].startswith(player["cells"][1]):
+                    continue
+                unchanged = send("previewTerms", **terms, releasing=int(other["key"]))["context"].splitlines()
+                if incumbent_line in unchanged and "Projected job · Competing to start" in unchanged:
+                    assert incumbent_line in other["detail"].splitlines()
+                    assert "Projected job · Competing to start" in other["detail"].splitlines()
+                    return
     raise AssertionError("The spring market offered no testable starting job with a named incumbent and reserve.")
 
 
