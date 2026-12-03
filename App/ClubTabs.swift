@@ -80,6 +80,7 @@ struct ClubTabs: View {
     @State private var watchWeek: Int?
     @State private var showBroadcast = false
     @State private var pendingStep: SeasonStep?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         TabView {
@@ -143,10 +144,12 @@ struct ClubTabs: View {
         let team = career.clubs[club]
         let owner = career.ownershipReport(for: club)
         let fixture = career.matchup(for: club)
+        let table = Standings.table(career.schedule)
+        let record = table[club].label
         return List {
             Section {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("\(String(career.personnelYear))  /  \(career.calendarPeriod.uppercased())")
+                    Text("\(String(career.personnelYear))  /  \(career.calendarPeriod.uppercased())" + (record == "0–0" ? "" : "  /  \(record)"))
                         .font(.caption.monospaced().bold()).foregroundStyle(Ink.lime)
                     HStack {
                         ClubCrest(club: club).frame(width: 43,height: 43)
@@ -154,8 +157,29 @@ struct ClubTabs: View {
                     }
                     Text(owner.target).font(.subheadline)
                     if let progress = owner.progress { Text(progress).font(.caption) }
+                    if !career.seasonEnded {
+                        if let fixture {
+                            let other = fixture.home == club ? fixture.away : fixture.home
+                            let theirs = table[other].label
+                            Text("\(fixture.home == club ? "Hosting" : "Visiting") \(career.clubs[other].name)" + (theirs == "0–0" ? "" : " · \(theirs)"))
+                                .font(.subheadline.weight(.semibold))
+                                .padding(.horizontal, 10).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
+                                .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        } else if career.week <= 18 {
+                            Text("Your club has a bye this week.").font(.subheadline.weight(.semibold))
+                        }
+                    }
                 }.foregroundStyle(.white).padding(.vertical, 12)
             }.listRowBackground(Ink.green)
+            Section {
+                let tiles = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+                tiles {
+                    if let market = career.market { OfficeTile(value: money(market.cap - market.committed(team)), label: "Cap room") }
+                    OfficeTile(value: "\(team.players.count)", label: "Active roster")
+                    OfficeTile(value: "\(team.players.filter { $0.weeksOut > 0 }.count)", label: "Injured")
+                }
+            }
+            .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
             if let events = career.officeCalendarEvents, let first = events.first {
                 Section("Calendar stopped") {
                     NavigationLink { calendarDestination(first) } label: {
@@ -173,38 +197,40 @@ struct ClubTabs: View {
                 Section("Calendar stopped") { Text(notice) }
             }
             if !career.seasonEnded {
+                let cleared = career.clearedFromIR(for: club)
+                let deadline = career.calendarEvents?.contains(where: { $0.subject == .deadline }) != true ? career.tradeDeadlineNotice : nil
+                let injuries = career.weeklyStarterInjuries(for: club)
+                if !cleared.isEmpty || deadline != nil || injuries != nil {
+                    Section("Needs you") {
+                        if let injuries {
+                            NavigationLink { injuredStarterDepth(injuries) } label: { Label(injuries.title, systemImage: "cross.case") }
+                                .accessibilityIdentifier("week-starter-injuries")
+                        }
+                        if let first = cleared.first {
+                            if cleared.count == 1 {
+                                NavigationLink { InjuryReturnRoom(playerID: first.id, club: club) } label: {
+                                    Label("\(career.nameWithOverall(first, observer: club)) cleared · Review return", systemImage: "arrow.uturn.up")
+                                }
+                            } else {
+                                NavigationLink { ReserveRoom(club: club) } label: { Label("\(cleared.count) cleared from IR", systemImage: "arrow.uturn.up") }
+                            }
+                        }
+                        if let deadline {
+                            NavigationLink { TradeDesk(club: club) } label: { Label(deadline, systemImage: "clock") }
+                                .accessibilityIdentifier("week-trade-deadline")
+                        }
+                    }
+                }
                 Section("This week") {
-                    let cleared = career.clearedFromIR(for: club)
-                    if let first = cleared.first {
-                        if cleared.count == 1 {
-                            NavigationLink("\(career.nameWithOverall(first, observer: club)) cleared · Review return") { InjuryReturnRoom(playerID: first.id, club: club) }
-                        } else {
-                            NavigationLink("\(cleared.count) cleared from IR") { ReserveRoom(club: club) }
-                        }
-                    }
-                    if let deadline = career.tradeDeadlineNotice, career.calendarEvents?.contains(where: { $0.subject == .deadline }) != true {
-                        NavigationLink(deadline) { TradeDesk(club: club) }
-                            .accessibilityIdentifier("week-trade-deadline")
-                    }
-                    if let injuries = career.weeklyStarterInjuries(for: club) {
-                        NavigationLink(injuries.title) { injuredStarterDepth(injuries) }
-                            .accessibilityIdentifier("week-starter-injuries")
-                    }
-                    if let fixture {
-                        let other = fixture.home == club ? fixture.away : fixture.home
-                        LabeledContent(fixture.home == club ? "Hosting" : "Visiting", value: career.clubs[other].name)
-                    } else if career.week <= 18 {
-                        Text("Your club has a bye this week.")
-                    }
-                    if career.week >= 15 {
-                        let field = PlayoffPicture(schedule: career.schedule, conference: club / 16)
-                        NavigationLink { PlayoffPictureRoom(career: career, conference: club / 16) } label: {
-                            Text(field.status(for: club, entering: career.week, name: { career.clubs[$0].name }))
-                        }
-                    }
                     Button {
                         store.edit { try $0.advanceWeek() }
-                    } label: { Label("Advance \(career.weekName.lowercased())", systemImage: "forward.fill") }
+                    } label: {
+                        Label("Advance \(career.weekName.lowercased())", systemImage: "forward.fill")
+                            .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    // The club green holds white text in Light and Dark.
+                    .buttonStyle(.borderedProminent).tint(Ink.green)
+                    .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
                     if fixture != nil {
                         Button("Watch this game", systemImage: "play.rectangle") {
                             watchWeek = career.week
@@ -213,6 +239,12 @@ struct ClubTabs: View {
                     }
                     NavigationLink("Advance several weeks") {
                         AdvanceCalendar(week: career.week)
+                    }
+                    if career.week >= 15 {
+                        let field = PlayoffPicture(schedule: career.schedule, conference: club / 16)
+                        NavigationLink { PlayoffPictureRoom(career: career, conference: club / 16) } label: {
+                            Text(field.status(for: club, entering: career.week, name: { career.clubs[$0].name }))
+                        }
                     }
                     if let last = career.previousClubGame(club) {
                         NavigationLink { ArchivedGameRoom(game: career, entry: last) } label: {
@@ -334,6 +366,21 @@ struct ClubTabs: View {
             }, cancel: { pendingStep = nil })
         }
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Careers") { store.career = nil } } }
+    }
+}
+
+/// One figure the GM checks every week, on the office's first screen (#281).
+private struct OfficeTile: View {
+    let value, label: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value).font(.title3.weight(.semibold)).monospacedDigit()
+            Text(label).font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 
