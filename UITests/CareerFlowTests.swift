@@ -690,6 +690,41 @@ final class CareerFlowTests: XCTestCase {
         capture("Front office", in: app)
     }
 
+    func testSavedCareerShelfShowsRecordAndReopens() throws {
+        for appearance in ["light", "dark"] {
+            var arguments = ["-appearance", appearance]
+            if appearance == "dark" {
+                arguments += ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue]
+            }
+            let app = try launch(fixture: "week2-918-first", arguments: arguments)
+            tap(app.buttons["Careers"], app: app)
+            let career = app.buttons.matching(NSPredicate(format:
+                "label BEGINSWITH 'Big Bend Rooks' AND label CONTAINS '2026 record. Wins 0, losses 1, ties 0'")).firstMatch
+            let export = app.buttons["Export Big Bend Rooks · 2026 · Week 2"]
+            for _ in 0..<12 {
+                let ceiling = app.navigationBars.firstMatch.frame.maxY
+                let floor = app.frame.maxY - 24
+                var shift = -120.0
+                if career.exists && export.exists {
+                    let above = ceiling - career.frame.minY
+                    let below = export.frame.maxY - floor
+                    if above <= 0 && below <= 0 { break }
+                    shift = above > 0 ? min(above + 12, 120) : -min(below + 12, 120)
+                }
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+                start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: shift)),
+                            withVelocity: .slow, thenHoldForDuration: 0.15)
+            }
+            XCTAssertTrue(career.waitForExistence(timeout: 20))
+            XCTAssertTrue(career.label.contains("2026 · Week 2"))
+            XCTAssertTrue(export.waitForExistence(timeout: 10) && export.isHittable)
+            capture("Saved career shelf \(appearance)", in: app)
+            tap(career, app: app)
+            XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 20))
+            app.terminate()
+        }
+    }
+
     func testPromoteBackupQuarterbackAndKeepItAfterRelaunch() throws {
         let app = try launch(fixture: "week1-918-first")
         selectTab("Team", in: app)
