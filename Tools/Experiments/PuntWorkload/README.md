@@ -26,6 +26,27 @@ The historical public game averaged 4.81 punts and 2.33 sacks taken per team-gam
 
 Thomas Morstead led with 99 punts in 2023. Corey Bojorquez led with 89 in 2024 and 93 in 2025. The 124 punts reported for Burns exceeded the highest of those three seasons by 25. [NFL 2023 punting leaders](https://www.nfl.com/stats/player-stats/category/punts/2023/reg/all/puntingpunts/desc) · [NFL 2024 punting leaders](https://www.nfl.com/stats/player-stats/category/punts/2024/reg/all/puntingpunts/desc) · [NFL 2025 punting leaders](https://www.nfl.com/stats/player-stats/category/punts/2025/reg/all/puntingpunts/desc)
 
+## Full-calendar observation
+
+The observer completed 1,088 regular-season games across four league seasons on `824a44b2`, using seeds `96317` and `61017`. The table compares the bottom and top eight offenses per season by touchdowns per possession, for 32 team-seasons in each group. Repeating the comparison by team points produced 5.12 and 3.45 punts per game. [Counts, alternate ranking, and weekly punter totals](results.json)
+
+| Per club or drive | Weaker offenses | Stronger offenses |
+| --- | ---: | ---: |
+| Punts per game | 5.10 | 3.36 |
+| Possessions ending in a punt | 46.6% | 32.4% |
+| Mean starting yard line from own goal | 29.79 | 30.28 |
+| Mean third-down yards to go | 7.66 | 6.93 |
+| Third-down conversion rate | 33.5% | 46.2% |
+| Sacks taken per game | 2.82 | 1.93 |
+| Accepted offensive penalties per game | 2.31 | 2.41 |
+| Fourth-down scrimmage attempts per game | 1.17 | 0.80 |
+| Fourth-down conversion rate | 49.8% | 64.5% |
+| Mean yards to go when punting | 8.86 | 8.51 |
+
+The offensive groups started within half a yard of each other on average. The group with more punts faced longer third downs, converted less often, and took about one additional sack per game. Its fourth-down attempts were more frequent and less successful. These differences are associations across the observed schedules.
+
+Fernando Brown led the sample with 103 punts over 17 Cascade Ridge games in 2026. His game high was nine. In 2027 he added ten punts in three games with Bayou Port, bringing his reconciled career total to 113. Another check separated Edwin Cortez's 68 punts from Blue Ridge's 82 team punts in 2027. The four calendars contained no Julian Burns result. His reported 124 still needs the source save or the seed and original engine revision for a direct comparison.
+
 ## Reproduce the current-career observation
 
 Run from a clean worktree. Choose a new scratch directory. The build attaches an observer to the game-record callback in that scratch source copy while the league follows the same regular season, playoffs, retention, free agency, draft and camp as a CPU career. The callback reads game data. The rules and seeded random streams follow their ordinary paths.
@@ -40,6 +61,6 @@ done
 python3 "$study/summarize.py" "$scratch/96317.jsonl" "$scratch/61017.jsonl"
 ```
 
-Each league season has 272 regular-season games and 17 games per club. The analysis compares the bottom and top eight scoring clubs in each season. Offensive possessions split at kickoffs, possession changes, turnovers, kicks and period boundaries that end a half. A kickoff return touchdown does not add a scrimmage possession. The opening field position comes from the first offensive event, including a penalty before the first snap. Third- and fourth-down conversion rates use scrimmage plays. Accepted penalties appear separately.
+Each league season has 272 regular-season games and 17 games per club. The analysis compares the bottom and top eight clubs by team points, then repeats the comparison using offensive touchdowns per possession to isolate the offense. Offensive possessions split at kickoffs, possession changes, turnovers, kicks and period boundaries that end a half. A kickoff return touchdown does not add a scrimmage possession. The opening field position comes from the first offensive event, including a penalty before the first snap. Third- and fourth-down conversion rates use scrimmage plays. Accepted penalties appear separately.
 
 The observer matches punt plays to the credited punter in each game, sums those totals to the end-of-season lines and checks the archived career total against all observed seasons. The comparison can report a player named Julian Burns if one appears. Reproducing the original 2028 case still requires its original career data.

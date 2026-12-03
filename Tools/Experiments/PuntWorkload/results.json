@@ -1,0 +1,1165 @@
+{
+  "league_seasons": 4,
+  "bottom_eight_by_points": {
+    "team_seasons": 32,
+    "totals": {
+      "games": 544,
+      "points": 7683,
+      "possessions": 5883,
+      "starting_yards": 173485,
+      "starts_at_own_20_or_deeper": 1731,
+      "snaps": 31306,
+      "thirdDowns": 6951,
+      "thirdYards": 53346,
+      "thirdConversions": 2346,
+      "sacks": 1480,
+      "offensePenalties": 1249,
+      "defensePenalties": 654,
+      "fourthAttempts": 629,
+      "fourthConversions": 301,
+      "ended_touchdown": 730,
+      "ended_turnover": 689,
+      "punts": 2787,
+      "punts_on_drives_starting_at_own_20_or_deeper": 1001,
+      "punt_field_position": 97349,
+      "punt_yards_to_go": 24391,
+      "punt_drives_with_sack": 735,
+      "punt_drives_with_offense_penalty": 585,
+      "ended_punt": 2787,
+      "ended_field_goal_attempt": 968,
+      "ended_clock": 370,
+      "ended_downs": 315,
+      "ended_safety": 24
+    },
+    "rates": {
+      "punts_per_team_game": 5.1232,
+      "punt_share_of_possessions": 0.4737,
+      "offensive_touchdowns_per_possession": 0.1241,
+      "mean_start_yards_from_own_goal": 29.4892,
+      "punt_rate_from_own_20_or_deeper": 0.5783,
+      "mean_third_down_yards_to_go": 7.6746,
+      "third_down_conversion_share": 0.3375,
+      "fourth_down_attempts_per_team_game": 1.1562,
+      "fourth_down_conversion_share": 0.4785,
+      "mean_yards_to_go_when_punting": 8.7517,
+      "mean_punt_spot_yards_from_own_goal": 34.9297,
+      "sacks_per_team_game": 2.7206,
+      "offensive_penalties_per_team_game": 2.296,
+      "share_of_punt_drives_with_a_sack": 0.2637,
+      "share_of_punt_drives_with_an_offense_penalty": 0.2099
+    }
+  },
+  "top_eight_by_points": {
+    "team_seasons": 32,
+    "totals": {
+      "games": 544,
+      "points": 14533,
+      "possessions": 5763,
+      "starting_yards": 177544,
+      "starts_at_own_20_or_deeper": 1672,
+      "snaps": 33838,
+      "thirdDowns": 6595,
+      "thirdYards": 45879,
+      "thirdConversions": 2998,
+      "sacks": 1087,
+      "offensePenalties": 1285,
+      "defensePenalties": 690,
+      "fourthAttempts": 405,
+      "fourthConversions": 268,
+      "ended_turnover": 483,
+      "ended_touchdown": 1609,
+      "punts": 1877,
+      "punts_on_drives_starting_at_own_20_or_deeper": 738,
+      "punt_field_position": 65783,
+      "punt_yards_to_go": 15739,
+      "punt_drives_with_sack": 499,
+      "punt_drives_with_offense_penalty": 419,
+      "ended_punt": 1877,
+      "ended_field_goal_attempt": 1175,
+      "ended_clock": 471,
+      "ended_downs": 132,
+      "ended_safety": 16
+    },
+    "rates": {
+      "punts_per_team_game": 3.4504,
+      "punt_share_of_possessions": 0.3257,
+      "offensive_touchdowns_per_possession": 0.2792,
+      "mean_start_yards_from_own_goal": 30.8076,
+      "punt_rate_from_own_20_or_deeper": 0.4414,
+      "mean_third_down_yards_to_go": 6.9566,
+      "third_down_conversion_share": 0.4546,
+      "fourth_down_attempts_per_team_game": 0.7445,
+      "fourth_down_conversion_share": 0.6617,
+      "mean_yards_to_go_when_punting": 8.3852,
+      "mean_punt_spot_yards_from_own_goal": 35.0469,
+      "sacks_per_team_game": 1.9982,
+      "offensive_penalties_per_team_game": 2.3621,
+      "share_of_punt_drives_with_a_sack": 0.2658,
+      "share_of_punt_drives_with_an_offense_penalty": 0.2232
+    }
+  },
+  "bottom_eight_by_offensive_touchdown_rate": {
+    "team_seasons": 32,
+    "totals": {
+      "games": 544,
+      "points": 7795,
+      "possessions": 5949,
+      "starting_yards": 177246,
+      "starts_at_own_20_or_deeper": 1701,
+      "snaps": 31581,
+      "thirdDowns": 7035,
+      "thirdYards": 53865,
+      "thirdConversions": 2357,
+      "sacks": 1536,
+      "offensePenalties": 1257,
+      "defensePenalties": 655,
+      "fourthAttempts": 638,
+      "fourthConversions": 318,
+      "ended_touchdown": 707,
+      "ended_turnover": 720,
+      "punts": 2773,
+      "punts_on_drives_starting_at_own_20_or_deeper": 969,
+      "punt_field_position": 96644,
+      "punt_yards_to_go": 24570,
+      "punt_drives_with_sack": 764,
+      "punt_drives_with_offense_penalty": 574,
+      "ended_punt": 2773,
+      "ended_field_goal_attempt": 1039,
+      "ended_clock": 383,
+      "ended_downs": 304,
+      "ended_safety": 23
+    },
+    "rates": {
+      "punts_per_team_game": 5.0974,
+      "punt_share_of_possessions": 0.4661,
+      "offensive_touchdowns_per_possession": 0.1188,
+      "mean_start_yards_from_own_goal": 29.7943,
+      "punt_rate_from_own_20_or_deeper": 0.5697,
+      "mean_third_down_yards_to_go": 7.6567,
+      "third_down_conversion_share": 0.335,
+      "fourth_down_attempts_per_team_game": 1.1728,
+      "fourth_down_conversion_share": 0.4984,
+      "mean_yards_to_go_when_punting": 8.8604,
+      "mean_punt_spot_yards_from_own_goal": 34.8518,
+      "sacks_per_team_game": 2.8235,
+      "offensive_penalties_per_team_game": 2.3107,
+      "share_of_punt_drives_with_a_sack": 0.2755,
+      "share_of_punt_drives_with_an_offense_penalty": 0.207
+    }
+  },
+  "top_eight_by_offensive_touchdown_rate": {
+    "team_seasons": 32,
+    "totals": {
+      "games": 544,
+      "points": 14281,
+      "possessions": 5642,
+      "starting_yards": 170828,
+      "starts_at_own_20_or_deeper": 1639,
+      "snaps": 33662,
+      "thirdDowns": 6558,
+      "thirdYards": 45434,
+      "thirdConversions": 3029,
+      "sacks": 1048,
+      "offensePenalties": 1310,
+      "defensePenalties": 721,
+      "fourthAttempts": 434,
+      "fourthConversions": 280,
+      "ended_turnover": 483,
+      "ended_touchdown": 1612,
+      "punts": 1830,
+      "punts_on_drives_starting_at_own_20_or_deeper": 721,
+      "punt_field_position": 63289,
+      "punt_yards_to_go": 15568,
+      "punt_drives_with_sack": 482,
+      "punt_drives_with_offense_penalty": 429,
+      "ended_punt": 1830,
+      "ended_field_goal_attempt": 1100,
+      "ended_clock": 450,
+      "ended_downs": 149,
+      "ended_safety": 18
+    },
+    "rates": {
+      "punts_per_team_game": 3.364,
+      "punt_share_of_possessions": 0.3244,
+      "offensive_touchdowns_per_possession": 0.2857,
+      "mean_start_yards_from_own_goal": 30.2779,
+      "punt_rate_from_own_20_or_deeper": 0.4399,
+      "mean_third_down_yards_to_go": 6.928,
+      "third_down_conversion_share": 0.4619,
+      "fourth_down_attempts_per_team_game": 0.7978,
+      "fourth_down_conversion_share": 0.6452,
+      "mean_yards_to_go_when_punting": 8.5071,
+      "mean_punt_spot_yards_from_own_goal": 34.5842,
+      "sacks_per_team_game": 1.9265,
+      "offensive_penalties_per_team_game": 2.4081,
+      "share_of_punt_drives_with_a_sack": 0.2634,
+      "share_of_punt_drives_with_an_offense_penalty": 0.2344
+    }
+  },
+  "league": {
+    "team_seasons": 128,
+    "totals": {
+      "games": 2176,
+      "points": 44059,
+      "possessions": 23114,
+      "starting_yards": 696368,
+      "starts_at_own_20_or_deeper": 6719,
+      "snaps": 130930,
+      "thirdDowns": 27158,
+      "thirdYards": 196717,
+      "thirdConversions": 10842,
+      "sacks": 5024,
+      "offensePenalties": 5082,
+      "defensePenalties": 2707,
+      "fourthAttempts": 2071,
+      "fourthConversions": 1175,
+      "ended_touchdown": 4591,
+      "ended_turnover": 2352,
+      "punts": 9196,
+      "punts_on_drives_starting_at_own_20_or_deeper": 3429,
+      "punt_field_position": 322589,
+      "punt_yards_to_go": 79128,
+      "punt_drives_with_sack": 2463,
+      "punt_drives_with_offense_penalty": 1968,
+      "ended_punt": 9196,
+      "ended_field_goal_attempt": 4331,
+      "ended_clock": 1716,
+      "ended_downs": 850,
+      "ended_safety": 78
+    },
+    "rates": {
+      "punts_per_team_game": 4.2261,
+      "punt_share_of_possessions": 0.3979,
+      "offensive_touchdowns_per_possession": 0.1986,
+      "mean_start_yards_from_own_goal": 30.1275,
+      "punt_rate_from_own_20_or_deeper": 0.5103,
+      "mean_third_down_yards_to_go": 7.2434,
+      "third_down_conversion_share": 0.3992,
+      "fourth_down_attempts_per_team_game": 0.9517,
+      "fourth_down_conversion_share": 0.5674,
+      "mean_yards_to_go_when_punting": 8.6046,
+      "mean_punt_spot_yards_from_own_goal": 35.0793,
+      "sacks_per_team_game": 2.3088,
+      "offensive_penalties_per_team_game": 2.3355,
+      "share_of_punt_drives_with_a_sack": 0.2678,
+      "share_of_punt_drives_with_an_offense_penalty": 0.214
+    }
+  },
+  "highest_punt_clubs": [
+    {
+      "name": "Eastgate Foxes",
+      "club": 6,
+      "seed": 96317,
+      "year": 2026,
+      "totals": {
+        "games": 17,
+        "points": 199,
+        "possessions": 209,
+        "starting_yards": 6039,
+        "starts_at_own_20_or_deeper": 73,
+        "snaps": 1011,
+        "thirdDowns": 233,
+        "thirdYards": 1792,
+        "thirdConversions": 58,
+        "sacks": 57,
+        "offensePenalties": 34,
+        "defensePenalties": 26,
+        "fourthAttempts": 25,
+        "fourthConversions": 11,
+        "punts": 109,
+        "punts_on_drives_starting_at_own_20_or_deeper": 47,
+        "punt_field_position": 3646,
+        "punt_yards_to_go": 986,
+        "punt_drives_with_sack": 31,
+        "punt_drives_with_offense_penalty": 20,
+        "ended_punt": 109,
+        "ended_turnover": 30,
+        "ended_field_goal_attempt": 30,
+        "ended_touchdown": 19,
+        "ended_downs": 13,
+        "ended_clock": 7,
+        "ended_safety": 1
+      }
+    },
+    {
+      "name": "Cascade Ridge Stags",
+      "club": 18,
+      "seed": 61017,
+      "year": 2026,
+      "totals": {
+        "games": 17,
+        "points": 186,
+        "possessions": 196,
+        "starting_yards": 5867,
+        "starts_at_own_20_or_deeper": 58,
+        "snaps": 946,
+        "thirdDowns": 231,
+        "thirdYards": 1743,
+        "thirdConversions": 68,
+        "sacks": 45,
+        "offensePenalties": 35,
+        "defensePenalties": 21,
+        "fourthAttempts": 21,
+        "fourthConversions": 10,
+        "punts": 103,
+        "punts_on_drives_starting_at_own_20_or_deeper": 37,
+        "punt_field_position": 3608,
+        "punt_yards_to_go": 821,
+        "punt_drives_with_sack": 20,
+        "punt_drives_with_offense_penalty": 16,
+        "ended_punt": 103,
+        "ended_field_goal_attempt": 31,
+        "ended_touchdown": 16,
+        "ended_clock": 14,
+        "ended_turnover": 21,
+        "ended_downs": 11
+      }
+    },
+    {
+      "name": "Blue Ridge Lanterns",
+      "club": 24,
+      "seed": 96317,
+      "year": 2026,
+      "totals": {
+        "games": 17,
+        "points": 231,
+        "possessions": 188,
+        "starting_yards": 5369,
+        "starts_at_own_20_or_deeper": 66,
+        "snaps": 914,
+        "thirdDowns": 203,
+        "thirdYards": 1512,
+        "thirdConversions": 56,
+        "sacks": 32,
+        "offensePenalties": 19,
+        "defensePenalties": 23,
+        "fourthAttempts": 18,
+        "fourthConversions": 11,
+        "ended_field_goal_attempt": 22,
+        "punts": 102,
+        "punts_on_drives_starting_at_own_20_or_deeper": 43,
+        "punt_field_position": 3559,
+        "punt_yards_to_go": 748,
+        "punt_drives_with_sack": 18,
+        "punt_drives_with_offense_penalty": 9,
+        "ended_punt": 102,
+        "ended_turnover": 20,
+        "ended_downs": 7,
+        "ended_touchdown": 24,
+        "ended_clock": 11,
+        "ended_safety": 2
+      }
+    },
+    {
+      "name": "Mill Creek Foundry",
+      "club": 23,
+      "seed": 96317,
+      "year": 2027,
+      "totals": {
+        "games": 17,
+        "points": 194,
+        "possessions": 188,
+        "starting_yards": 5659,
+        "starts_at_own_20_or_deeper": 53,
+        "snaps": 960,
+        "thirdDowns": 229,
+        "thirdYards": 1794,
+        "thirdConversions": 71,
+        "sacks": 54,
+        "offensePenalties": 40,
+        "defensePenalties": 19,
+        "fourthAttempts": 22,
+        "fourthConversions": 10,
+        "punts": 102,
+        "punts_on_drives_starting_at_own_20_or_deeper": 37,
+        "punt_field_position": 3604,
+        "punt_yards_to_go": 892,
+        "punt_drives_with_sack": 23,
+        "punt_drives_with_offense_penalty": 19,
+        "ended_punt": 102,
+        "ended_field_goal_attempt": 27,
+        "ended_downs": 12,
+        "ended_turnover": 16,
+        "ended_touchdown": 18,
+        "ended_clock": 13
+      }
+    },
+    {
+      "name": "Fox River Pilots",
+      "club": 3,
+      "seed": 96317,
+      "year": 2027,
+      "totals": {
+        "games": 17,
+        "points": 239,
+        "possessions": 201,
+        "starting_yards": 6017,
+        "starts_at_own_20_or_deeper": 58,
+        "snaps": 966,
+        "thirdDowns": 226,
+        "thirdYards": 1899,
+        "thirdConversions": 72,
+        "sacks": 59,
+        "offensePenalties": 38,
+        "defensePenalties": 17,
+        "fourthAttempts": 19,
+        "fourthConversions": 4,
+        "ended_turnover": 20,
+        "punts": 100,
+        "punts_on_drives_starting_at_own_20_or_deeper": 33,
+        "punt_field_position": 3322,
+        "punt_yards_to_go": 948,
+        "punt_drives_with_sack": 28,
+        "punt_drives_with_offense_penalty": 19,
+        "ended_punt": 100,
+        "ended_field_goal_attempt": 24,
+        "ended_downs": 14,
+        "ended_touchdown": 27,
+        "ended_clock": 15,
+        "ended_safety": 1
+      }
+    },
+    {
+      "name": "Fox River Pilots",
+      "club": 3,
+      "seed": 96317,
+      "year": 2026,
+      "totals": {
+        "games": 17,
+        "points": 244,
+        "possessions": 194,
+        "starting_yards": 5487,
+        "starts_at_own_20_or_deeper": 61,
+        "snaps": 1005,
+        "thirdDowns": 238,
+        "thirdYards": 2111,
+        "thirdConversions": 87,
+        "sacks": 76,
+        "offensePenalties": 52,
+        "defensePenalties": 20,
+        "fourthAttempts": 15,
+        "fourthConversions": 11,
+        "punts": 98,
+        "punts_on_drives_starting_at_own_20_or_deeper": 40,
+        "punt_field_position": 3140,
+        "punt_yards_to_go": 1038,
+        "punt_drives_with_sack": 44,
+        "punt_drives_with_offense_penalty": 26,
+        "ended_punt": 98,
+        "ended_touchdown": 23,
+        "ended_field_goal_attempt": 28,
+        "ended_turnover": 28,
+        "ended_downs": 4,
+        "ended_clock": 12,
+        "ended_safety": 1
+      }
+    },
+    {
+      "name": "Mill Creek Foundry",
+      "club": 23,
+      "seed": 96317,
+      "year": 2026,
+      "totals": {
+        "games": 17,
+        "points": 165,
+        "possessions": 202,
+        "starting_yards": 6064,
+        "starts_at_own_20_or_deeper": 57,
+        "snaps": 987,
+        "thirdDowns": 228,
+        "thirdYards": 1945,
+        "thirdConversions": 62,
+        "sacks": 77,
+        "offensePenalties": 43,
+        "defensePenalties": 13,
+        "fourthAttempts": 28,
+        "fourthConversions": 15,
+        "ended_touchdown": 13,
+        "ended_turnover": 30,
+        "punts": 97,
+        "punts_on_drives_starting_at_own_20_or_deeper": 36,
+        "punt_field_position": 3279,
+        "punt_yards_to_go": 906,
+        "punt_drives_with_sack": 30,
+        "punt_drives_with_offense_penalty": 21,
+        "ended_punt": 97,
+        "ended_field_goal_attempt": 30,
+        "ended_clock": 12,
+        "ended_downs": 13,
+        "ended_safety": 7
+      }
+    },
+    {
+      "name": "Atlantic Reach Sailors",
+      "club": 4,
+      "seed": 96317,
+      "year": 2026,
+      "totals": {
+        "games": 17,
+        "points": 239,
+        "possessions": 208,
+        "starting_yards": 6874,
+        "starts_at_own_20_or_deeper": 61,
+        "snaps": 1021,
+        "thirdDowns": 245,
+        "thirdYards": 1934,
+        "thirdConversions": 77,
+        "sacks": 85,
+        "offensePenalties": 29,
+        "defensePenalties": 20,
+        "fourthAttempts": 21,
+        "fourthConversions": 5,
+        "ended_field_goal_attempt": 36,
+        "ended_turnover": 32,
+        "punts": 97,
+        "punts_on_drives_starting_at_own_20_or_deeper": 34,
+        "punt_field_position": 3421,
+        "punt_yards_to_go": 988,
+        "punt_drives_with_sack": 45,
+        "punt_drives_with_offense_penalty": 13,
+        "ended_punt": 97,
+        "ended_clock": 9,
+        "ended_touchdown": 18,
+        "ended_downs": 15,
+        "ended_safety": 1
+      }
+    }
+  ],
+  "highest_punters": [
+    {
+      "careerPunts": 103,
+      "club": 18,
+      "name": "Fernando Brown",
+      "player": 1853,
+      "seasonPunts": 103,
+      "seed": 61017,
+      "year": 2026
+    },
+    {
+      "careerPunts": 102,
+      "club": 24,
+      "name": "Edwin Cortez",
+      "player": 2453,
+      "seasonPunts": 102,
+      "seed": 96317,
+      "year": 2026
+    },
+    {
+      "careerPunts": 162,
+      "club": 23,
+      "name": "Nathan Beck",
+      "player": 1453,
+      "seasonPunts": 102,
+      "seed": 96317,
+      "year": 2027
+    },
+    {
+      "careerPunts": 198,
+      "club": 3,
+      "name": "Joel Miller",
+      "player": 353,
+      "seasonPunts": 100,
+      "seed": 96317,
+      "year": 2027
+    },
+    {
+      "careerPunts": 98,
+      "club": 3,
+      "name": "Joel Miller",
+      "player": 353,
+      "seasonPunts": 98,
+      "seed": 96317,
+      "year": 2026
+    },
+    {
+      "careerPunts": 97,
+      "club": 4,
+      "name": "Alec Dawson",
+      "player": 453,
+      "seasonPunts": 97,
+      "seed": 96317,
+      "year": 2026
+    },
+    {
+      "careerPunts": 97,
+      "club": 6,
+      "name": "Rashad Wilder",
+      "player": 653,
+      "seasonPunts": 97,
+      "seed": 96317,
+      "year": 2026
+    },
+    {
+      "careerPunts": 97,
+      "club": 23,
+      "name": "Diego Taylor",
+      "player": 2353,
+      "seasonPunts": 97,
+      "seed": 96317,
+      "year": 2026
+    }
+  ],
+  "punter_trajectories": [
+    {
+      "careerPunts": 98,
+      "club": 3,
+      "name": "Joel Miller",
+      "player": 353,
+      "seasonPunts": 98,
+      "seed": 96317,
+      "year": 2026,
+      "game_punts": [
+        {
+          "week": 1,
+          "punts": 7
+        },
+        {
+          "week": 2,
+          "punts": 4
+        },
+        {
+          "week": 3,
+          "punts": 3
+        },
+        {
+          "week": 4,
+          "punts": 4
+        },
+        {
+          "week": 5,
+          "punts": 3
+        },
+        {
+          "week": 7,
+          "punts": 10
+        },
+        {
+          "week": 8,
+          "punts": 6
+        },
+        {
+          "week": 9,
+          "punts": 11
+        },
+        {
+          "week": 10,
+          "punts": 6
+        },
+        {
+          "week": 11,
+          "punts": 10
+        },
+        {
+          "week": 12,
+          "punts": 4
+        },
+        {
+          "week": 13,
+          "punts": 3
+        },
+        {
+          "week": 14,
+          "punts": 3
+        },
+        {
+          "week": 15,
+          "punts": 6
+        },
+        {
+          "week": 16,
+          "punts": 6
+        },
+        {
+          "week": 17,
+          "punts": 6
+        },
+        {
+          "week": 18,
+          "punts": 6
+        }
+      ]
+    },
+    {
+      "careerPunts": 60,
+      "club": 14,
+      "name": "Nathan Beck",
+      "player": 1453,
+      "seasonPunts": 60,
+      "seed": 96317,
+      "year": 2026,
+      "game_punts": [
+        {
+          "week": 1,
+          "punts": 5
+        },
+        {
+          "week": 2,
+          "punts": 2
+        },
+        {
+          "week": 3,
+          "punts": 4
+        },
+        {
+          "week": 4,
+          "punts": 3
+        },
+        {
+          "week": 5,
+          "punts": 4
+        },
+        {
+          "week": 6,
+          "punts": 7
+        },
+        {
+          "week": 7,
+          "punts": 2
+        },
+        {
+          "week": 8,
+          "punts": 3
+        },
+        {
+          "week": 9,
+          "punts": 1
+        },
+        {
+          "week": 10,
+          "punts": 4
+        },
+        {
+          "week": 12,
+          "punts": 2
+        },
+        {
+          "week": 13,
+          "punts": 4
+        },
+        {
+          "week": 14,
+          "punts": 3
+        },
+        {
+          "week": 15,
+          "punts": 4
+        },
+        {
+          "week": 16,
+          "punts": 7
+        },
+        {
+          "week": 17,
+          "punts": 1
+        },
+        {
+          "week": 18,
+          "punts": 4
+        }
+      ]
+    },
+    {
+      "careerPunts": 102,
+      "club": 24,
+      "name": "Edwin Cortez",
+      "player": 2453,
+      "seasonPunts": 102,
+      "seed": 96317,
+      "year": 2026,
+      "game_punts": [
+        {
+          "week": 1,
+          "punts": 5
+        },
+        {
+          "week": 2,
+          "punts": 3
+        },
+        {
+          "week": 3,
+          "punts": 5
+        },
+        {
+          "week": 4,
+          "punts": 4
+        },
+        {
+          "week": 6,
+          "punts": 7
+        },
+        {
+          "week": 7,
+          "punts": 7
+        },
+        {
+          "week": 8,
+          "punts": 8
+        },
+        {
+          "week": 9,
+          "punts": 8
+        },
+        {
+          "week": 10,
+          "punts": 6
+        },
+        {
+          "week": 11,
+          "punts": 8
+        },
+        {
+          "week": 12,
+          "punts": 6
+        },
+        {
+          "week": 13,
+          "punts": 10
+        },
+        {
+          "week": 14,
+          "punts": 8
+        },
+        {
+          "week": 15,
+          "punts": 4
+        },
+        {
+          "week": 16,
+          "punts": 4
+        },
+        {
+          "week": 17,
+          "punts": 3
+        },
+        {
+          "week": 18,
+          "punts": 6
+        }
+      ]
+    },
+    {
+      "careerPunts": 198,
+      "club": 3,
+      "name": "Joel Miller",
+      "player": 353,
+      "seasonPunts": 100,
+      "seed": 96317,
+      "year": 2027,
+      "game_punts": [
+        {
+          "week": 1,
+          "punts": 8
+        },
+        {
+          "week": 2,
+          "punts": 8
+        },
+        {
+          "week": 3,
+          "punts": 4
+        },
+        {
+          "week": 4,
+          "punts": 8
+        },
+        {
+          "week": 5,
+          "punts": 2
+        },
+        {
+          "week": 6,
+          "punts": 7
+        },
+        {
+          "week": 7,
+          "punts": 7
+        },
+        {
+          "week": 8,
+          "punts": 6
+        },
+        {
+          "week": 9,
+          "punts": 8
+        },
+        {
+          "week": 11,
+          "punts": 7
+        },
+        {
+          "week": 12,
+          "punts": 4
+        },
+        {
+          "week": 13,
+          "punts": 5
+        },
+        {
+          "week": 14,
+          "punts": 10
+        },
+        {
+          "week": 15,
+          "punts": 5
+        },
+        {
+          "week": 16,
+          "punts": 6
+        },
+        {
+          "week": 17,
+          "punts": 3
+        },
+        {
+          "week": 18,
+          "punts": 2
+        }
+      ]
+    },
+    {
+      "careerPunts": 162,
+      "club": 23,
+      "name": "Nathan Beck",
+      "player": 1453,
+      "seasonPunts": 102,
+      "seed": 96317,
+      "year": 2027,
+      "game_punts": [
+        {
+          "week": 1,
+          "punts": 4
+        },
+        {
+          "week": 2,
+          "punts": 7
+        },
+        {
+          "week": 3,
+          "punts": 6
+        },
+        {
+          "week": 4,
+          "punts": 6
+        },
+        {
+          "week": 5,
+          "punts": 6
+        },
+        {
+          "week": 6,
+          "punts": 5
+        },
+        {
+          "week": 8,
+          "punts": 8
+        },
+        {
+          "week": 9,
+          "punts": 8
+        },
+        {
+          "week": 10,
+          "punts": 8
+        },
+        {
+          "week": 11,
+          "punts": 5
+        },
+        {
+          "week": 12,
+          "punts": 7
+        },
+        {
+          "week": 13,
+          "punts": 6
+        },
+        {
+          "week": 14,
+          "punts": 5
+        },
+        {
+          "week": 15,
+          "punts": 4
+        },
+        {
+          "week": 16,
+          "punts": 6
+        },
+        {
+          "week": 17,
+          "punts": 7
+        },
+        {
+          "week": 18,
+          "punts": 4
+        }
+      ]
+    },
+    {
+      "careerPunts": 170,
+      "club": 24,
+      "name": "Edwin Cortez",
+      "player": 2453,
+      "seasonPunts": 68,
+      "seed": 96317,
+      "year": 2027,
+      "game_punts": [
+        {
+          "week": 1,
+          "punts": 6
+        },
+        {
+          "week": 2,
+          "punts": 5
+        },
+        {
+          "week": 4,
+          "punts": 7
+        },
+        {
+          "week": 8,
+          "punts": 7
+        },
+        {
+          "week": 10,
+          "punts": 1
+        },
+        {
+          "week": 11,
+          "punts": 5
+        },
+        {
+          "week": 12,
+          "punts": 7
+        },
+        {
+          "week": 13,
+          "punts": 7
+        },
+        {
+          "week": 14,
+          "punts": 4
+        },
+        {
+          "week": 15,
+          "punts": 5
+        },
+        {
+          "week": 16,
+          "punts": 8
+        },
+        {
+          "week": 17,
+          "punts": 4
+        },
+        {
+          "week": 18,
+          "punts": 2
+        }
+      ]
+    },
+    {
+      "careerPunts": 103,
+      "club": 18,
+      "name": "Fernando Brown",
+      "player": 1853,
+      "seasonPunts": 103,
+      "seed": 61017,
+      "year": 2026,
+      "game_punts": [
+        {
+          "week": 1,
+          "punts": 6
+        },
+        {
+          "week": 2,
+          "punts": 7
+        },
+        {
+          "week": 3,
+          "punts": 6
+        },
+        {
+          "week": 4,
+          "punts": 5
+        },
+        {
+          "week": 5,
+          "punts": 4
+        },
+        {
+          "week": 6,
+          "punts": 7
+        },
+        {
+          "week": 8,
+          "punts": 7
+        },
+        {
+          "week": 9,
+          "punts": 6
+        },
+        {
+          "week": 10,
+          "punts": 7
+        },
+        {
+          "week": 11,
+          "punts": 7
+        },
+        {
+          "week": 12,
+          "punts": 6
+        },
+        {
+          "week": 13,
+          "punts": 9
+        },
+        {
+          "week": 14,
+          "punts": 4
+        },
+        {
+          "week": 15,
+          "punts": 7
+        },
+        {
+          "week": 16,
+          "punts": 3
+        },
+        {
+          "week": 17,
+          "punts": 5
+        },
+        {
+          "week": 18,
+          "punts": 7
+        }
+      ]
+    },
+    {
+      "careerPunts": 113,
+      "club": 8,
+      "name": "Fernando Brown",
+      "player": 1853,
+      "seasonPunts": 10,
+      "seed": 61017,
+      "year": 2027,
+      "game_punts": [
+        {
+          "week": 15,
+          "punts": 3
+        },
+        {
+          "week": 16,
+          "punts": 4
+        },
+        {
+          "week": 17,
+          "punts": 3
+        }
+      ]
+    }
+  ],
+  "julian_burns": []
+}
