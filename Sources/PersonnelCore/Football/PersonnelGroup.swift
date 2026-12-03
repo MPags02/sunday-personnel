@@ -129,8 +129,11 @@ struct AvailableRoster {
                     assigned: assigned)
     }
 
-    func defensiveUnit(personnel: ScrimmagePersonnel, against offense: [Athlete], wear: [Int: Double]) -> [Athlete] {
-        var defense = unit(personnel.defenseSlots, wear: wear)
+    func defensiveUnit(personnel: ScrimmagePersonnel, against offense: [Athlete], wear: [Int: Double],
+                       frontLoad: [Int: Double] = [:]) -> [Athlete] {
+        let slots = personnel.defenseSlots
+        let front = rotatedFront(wear: wear, load: frontLoad).filter { slots[$0.key] == $0.value.position }
+        var defense = unit(slots, wear: wear, assigned: front)
         guard personnel.nickel else { return defense }
         // The depth chart supplies the same two outside corners as the base defense.
         // Move a starter inside when his gain there outweighs the cost on his boundary.
@@ -574,10 +577,11 @@ struct Formation {
     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
          targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double],
          selectedOffense: [Athlete]? = nil, requestDime: Bool = false, passingFront: Bool = false,
-         dimeDraw: Double = 0) {
+         dimeDraw: Double = 0, frontLoad: [Int: Double] = [:]) {
         var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
         let offense = selectedOffense ?? attackers.offensiveUnit(twoEnds: heavy, wear: offensiveWear)
-        var defense = defenders.defensiveUnit(personnel: personnel, against: offense, wear: defensiveWear)
+        var defense = defenders.defensiveUnit(personnel: personnel, against: offense, wear: defensiveWear,
+                                               frontLoad: frontLoad)
         if requestDime && nickel, let sixth = defenders.dimeBack(behind: defense, against: offense, wear: defensiveWear,
                                                                        draw: dimeDraw) {
             defense[5] = sixth
