@@ -17,6 +17,16 @@ The revised rival decision prices a guaranteed one-year commitment with the same
 | 17–24 | 61/168 | 96/168 |
 | 25–32 | 49/168 | 68/168 |
 
+## Held-out comparison
+
+The three held-out ten-season careers produced 21 complete draft classes per arm. The revised rival decision exercised 428 of 672 options (63.7%), compared with 267 of 672 (39.7%) under the initial decision. Both arms use the same fixed salary tiers and recorded starting rules from `824a44b2`. [Held-out counts by individual draft slot and position](held-out-rates.csv)
+
+| Seed | Initial exercised | Revised exercised |
+| --- | ---: | ---: |
+| 63111 | 80/224 | 145/224 |
+| 63112 | 95/224 | 145/224 |
+| 63113 | 92/224 | 138/224 |
+
 ## Reproduce
 
 Use a scratch copy so all clubs can operate as rivals. Set `study` to the absolute path of this directory and `scratch` to an empty directory. Run the following from the repository.
