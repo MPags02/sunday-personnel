@@ -659,6 +659,9 @@ struct AthleteCard: View {
                     }
                 }
             }
+            if let career = store.career, let observer = career.userClub, !career.playerAffiliation(athlete.id).retired {
+                PlayerRatingsSection(readings: career.skillReadings(for: athlete, observer: observer))
+            }
             if let career = store.career, let game = career.latestGame,
                game.players[athlete.id] != nil {
                 NavigationLink("Watch this player's film") { GameRoom(game: game, career: career, playerID: athlete.id) }
