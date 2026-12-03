@@ -292,7 +292,12 @@ final class FootballGameTests: XCTestCase {
                 XCTAssertNotEqual(defender, play.coverID)
                 XCTAssertTrue(play.defensiveUnit.contains(defender))
                 XCTAssertTrue(play.detail.contains(try XCTUnwrap(people.first { $0.id == defender }).name))
-                if play.kind == .interception { XCTAssertEqual(play.defenderID, defender) }
+                if play.kind == .interception {
+                    // A safety bracketing the checkdown receiver can reach the ball first and take it.
+                    let bracketSafety = play.pass?.bracket?.safetyID
+                    let bracketPick = bracketSafety != nil && play.pass?.catchPointDefenderID == bracketSafety
+                    XCTAssertEqual(play.defenderID, bracketPick ? bracketSafety : defender)
+                }
                 XCTAssertNil(BoxStat.checkdowns.contribution(play, for: play.offenseID))
                 XCTAssertEqual(BoxStat.checkdowns.contribution(play, for: play.offenseID == home.id ? away.id : home.id), 1)
             }
