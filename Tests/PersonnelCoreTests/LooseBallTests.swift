@@ -468,6 +468,13 @@ final class LooseBallTests: XCTestCase {
         // Regular-season overtime is timed like a fourth quarter; postseason overtime like the quarters it stands for.
         XCTAssertTrue(late(5, 100)); XCTAssertFalse(late(5, 300))
         XCTAssertFalse(late(5, 100, playoff: true)); XCTAssertTrue(late(6, 100, playoff: true)); XCTAssertFalse(late(7, 100, playoff: true))
+        // A scrimmage fumble also follows the fourth-down rule; a return fumble has no down of its own.
+        XCTAssertTrue(FootballGame.onlyFumblerAdvances(down: 4, quarter: 1, playoff: false, seconds: 800))
+        XCTAssertFalse(FootballGame.onlyFumblerAdvances(down: 3, quarter: 1, playoff: false, seconds: 800))
+        XCTAssertTrue(FootballGame.onlyFumblerAdvances(down: 2, quarter: 5, playoff: false, seconds: 90))
+        XCTAssertTrue(FootballGame.onlyFumblerAdvances(down: nil, quarter: 6, playoff: true, seconds: 90))
+        XCTAssertFalse(FootballGame.onlyFumblerAdvances(down: nil, quarter: 5, playoff: true, seconds: 90))
+        XCTAssertFalse(FootballGame.onlyFumblerAdvances(down: nil, quarter: 3, playoff: false, seconds: 30))
         // The same periods have the two-minute warning.
         for (quarter, playoff) in [(2, false), (5, false), (6, true), (5, true), (3, false)] {
             XCTAssertEqual(FootballGame.twoMinuteWarning(quarter: quarter, playoff: playoff, before: 130, atWhistle: 118, nextSnap: 118) != nil,

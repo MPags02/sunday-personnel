@@ -1001,7 +1001,12 @@ public struct FootballGame {
 
     /// On fourth down and after the two-minute warning only the fumbler can advance his team's fumble (NFL Rule 8-7-5, 8-7-6).
     private func onlyFumblerAdvances(_ event: PlayEvent) -> Bool {
-        event.down == 4 || Self.afterTwoMinuteWarning(quarter: quarter, playoff: playoff, seconds: event.seconds)
+        Self.onlyFumblerAdvances(down: event.down, quarter: quarter, playoff: playoff, seconds: event.seconds)
+    }
+
+    /// The fourth-down rule belongs to a scrimmage down; a return fumble passes no down and only the two-minute rule applies.
+    static func onlyFumblerAdvances(down: Int?, quarter: Int, playoff: Bool, seconds: Int) -> Bool {
+        down == 4 || afterTwoMinuteWarning(quarter: quarter, playoff: playoff, seconds: seconds)
     }
 
     /// A returner lost the ball at `end`, his own yard line: an interceptor, or a punt returner. The team that
@@ -1009,7 +1014,7 @@ public struct FootballGame {
     /// Only the two-minute rule limits a teammate's advance here; the fourth-down rule belongs to the down
     /// the other team was playing.
     private mutating func settleReturnFumble(_ loose: ContactFumble, at end: Int, event: inout PlayEvent) {
-        let late = Self.afterTwoMinuteWarning(quarter: quarter, playoff: playoff, seconds: event.seconds)
+        let late = Self.onlyFumblerAdvances(down: nil, quarter: quarter, playoff: playoff, seconds: event.seconds)
         guard let restart = loose.restart(fumbledAt: end, fourthDownOrLate: late) else {
             // An older chart without travel: the ball stays at the tackle.
             if loose.lost { resetSeries(at: 100 - end) } else { changePossession(at: end) }
