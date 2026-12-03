@@ -169,6 +169,32 @@ final class PassingTests: XCTestCase {
         XCTAssertGreaterThan(plays.filter { $0.result == .thrownAway }.count, free.filter { $0.result == .thrownAway }.count)
     }
 
+    func testOnlyAnEdgeChipReleasesIntoARoute() {
+        var edge = matchup()
+        edge.holdsOutlet = true
+        edge.rush = 80
+        edge.interiorRush = (70, 80)
+        edge.frontHelpLane = .edge
+        let chips = series(edge)
+        let released = chips.filter { $0.target == .outlet }
+        XCTAssertFalse(released.isEmpty)
+        for play in released {
+            // He left the rusher only after the chip, and the film names the call.
+            XCTAssertEqual(play.pickup?.madeContact, true)
+            XCTAssertGreaterThanOrEqual(play.actionTime, play.pickup?.releasedAt ?? .infinity)
+        }
+        // A quick checkdown after the chip stays short of a full flat route (#3).
+        let caughtEarly = released.filter { ($0.actionTime - ($0.pickup?.releasedAt ?? 0)) < 0.3 }
+        XCTAssertFalse(caughtEarly.isEmpty)
+        XCTAssertTrue(caughtEarly.allSatisfy { ($0.targetAirYards ?? 0) <= 4 })
+        // Inside help keeps his man for the whole play.
+        var inside = edge
+        inside.frontHelpLane = .interior
+        let slides = series(inside)
+        XCTAssertTrue(slides.contains { $0.pickup?.madeContact == true })
+        XCTAssertFalse(slides.contains { $0.target == .outlet || $0.pickup?.releasedAt != nil })
+    }
+
     func testAThreatCanArriveWhileTheQuarterbackIsFinishingHisThrow() {
         var pass = matchup()
         pass.interiorRush = (52, 91)

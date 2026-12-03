@@ -161,7 +161,9 @@ final class FootballGameTests: XCTestCase {
                         splitPickups += 1
                         let film = play.film(name: String.init, focus: .pickups)
                         XCTAssertTrue(film.credits.contains(FilmFact(label: "Pressure", value: String(rusher))))
-                        XCTAssertTrue(film.credits.contains(FilmFact(label: "Pickup", value: "\(chip.playerID) vs. \(assigned.rusherID) · contact")))
+                        // A helper who chipped and released into his route is filmed under that call (#3).
+                        let label = chip.releasedAt == nil ? "Pickup" : "Chip and release"
+                        XCTAssertTrue(film.credits.contains(FilmFact(label: label, value: "\(chip.playerID) vs. \(assigned.rusherID) · contact")))
                     }
                     if chip.boughtRelease && insideFirst { savedInsideFirst += 1 }
                 }
