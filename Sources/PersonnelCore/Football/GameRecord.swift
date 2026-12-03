@@ -58,6 +58,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var chartedHandoff: Bool?
     /// The box assignments on a designed handoff. Older plays, sneaks, keeps, sweeps and short-yardage fronts have none.
     public var runBlocks: [RunBlock]?
+    /// Defenders the handoff's blocking rules leave alone on purpose. Older plays have none.
+    public var runUnblocked: [Int]?
     public var scoringSeconds: Int?
     public var points = 0
     public var scoringTeam: Int?

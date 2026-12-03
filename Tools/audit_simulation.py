@@ -1301,33 +1301,51 @@ def after_two_minute_warning(quarter, seconds, playoff):
     return ends_half and seconds <= 120
 
 
-RUN_BLOCK_KINDS = {"edge", "combo", "climb", "pull", "cutoff"}
+RUN_BLOCK_KINDS = {"edge", "combo", "climb", "pull", "cutoff", "chip"}
 
 
 def check_run_blocks(game):
-    """A handoff's box assignments name a blocker on the offense and a defender on the field, each at most once."""
+    """A handoff's box assignments name blockers on the offense and defenders on the field. A blocker has one job; a
+    defender has one blocker, or two when they double him or one chips him; a second-level target is taken once; and the
+    defenders the call leaves alone are not blocked."""
     for play in game["events"]:
         blocks = play.get("runBlocks")
+        unblocked = play.get("runUnblocked") or []
         if not blocks:
+            if unblocked:
+                raise ValueError(f"Unblocked defenders charted without blocks on play {play['id']}")
             continue
         if play.get("handoffConcept") is None or play.get("sneak") or (play.get("readOption") or {}).get("kept"):
             raise ValueError(f"Run blocks charted on a play that was not a handoff, play {play['id']}")
-        blockers, defenders = set(), set()
+        blockers, targets, on_defender = set(), set(), defaultdict(list)
         for block in blocks:
             blocker, defender, kind = block["blockerID"], block["defenderID"], block["kind"]
+            climbs = block.get("climbsTo")
             if kind not in RUN_BLOCK_KINDS:
                 raise ValueError(f"Unknown run block {kind} on play {play['id']}")
-            if blocker not in play["offensiveUnit"] or defender not in play["defensiveUnit"]:
+            if blocker not in play["offensiveUnit"] or defender not in play["defensiveUnit"] or (
+                    climbs is not None and climbs not in play["defensiveUnit"]):
                 raise ValueError(f"Run block outside the participating units on play {play['id']}")
             if blocker == play.get("carrierID") or blocker == play.get("passerID"):
                 raise ValueError(f"The ball carrier or passer charted as a blocker on play {play['id']}")
-            if blocker in blockers or defender in defenders:
+            if blocker in blockers or (climbs is not None and climbs in targets):
                 raise ValueError(f"A player charted in two run blocks on play {play['id']}")
+            if climbs is not None and kind not in ("combo", "chip"):
+                raise ValueError(f"Only a double team or a chip leaves for a second-level defender, play {play['id']}")
             contact, shed = block.get("contactTenths"), block.get("shedTenths")
             if (contact is not None and contact < 0) or (shed is not None and (contact is None or shed < contact or shed > 60)):
                 raise ValueError(f"A run block shed before it was engaged on play {play['id']}")
             blockers.add(blocker)
-            defenders.add(defender)
+            if climbs is not None:
+                targets.add(climbs)
+            on_defender[defender].append(kind)
+        for defender, kinds in on_defender.items():
+            if len(kinds) > 2 or (len(kinds) == 2 and not {"combo", "chip"} & set(kinds)):
+                raise ValueError(f"A player charted in two run blocks on play {play['id']}")
+        if (set(on_defender) | targets) & set(unblocked) or not set(unblocked) <= set(play["defensiveUnit"]):
+            raise ValueError(f"A defender left unblocked by the call was also blocked on play {play['id']}")
+        if set(on_defender) & targets:
+            raise ValueError(f"A player charted in two run blocks on play {play['id']}")
 
 
 def record_scrimmage_fumbles(ledger, game):

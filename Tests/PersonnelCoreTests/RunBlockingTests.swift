@@ -3,68 +3,112 @@ import XCTest
 @testable import PersonnelCore
 
 final class RunBlockingTests: XCTestCase {
-    func testTheCallAssignsEachBoxDefenderOnceFromTheFormationAndTheDoubleTeam() throws {
+    /// Checks the rules every handoff's assignments keep, whatever the call.
+    static func checkRules(_ blocks: [RunBlock], unblocked: [Int], offense: [Int], defense: [Int], carrier: Int?) {
+        XCTAssertEqual(Set(blocks.map(\.blockerID)).count, blocks.count, "A blocker has one job.")
+        XCTAssertTrue(blocks.allSatisfy { offense.contains($0.blockerID) && defense.contains($0.defenderID) && $0.blockerID != carrier })
+        let byDefender = Dictionary(grouping: blocks, by: \.defenderID)
+        for (_, jobs) in byDefender where jobs.count > 1 {
+            XCTAssertEqual(jobs.count, 2)
+            XCTAssertTrue(jobs.contains { $0.kind == .combo || $0.kind == .chip }, "Two on one only in a double team or a chip.")
+        }
+        let targets = blocks.compactMap(\.climbsTo)
+        XCTAssertEqual(Set(targets).count, targets.count)
+        XCTAssertTrue(blocks.allSatisfy { $0.climbsTo == nil || $0.kind == .combo || $0.kind == .chip })
+        XCTAssertTrue(Set(targets).isDisjoint(with: byDefender.keys))
+        XCTAssertTrue(Set(unblocked).isDisjoint(with: Set(byDefender.keys).union(targets)))
+        XCTAssertTrue(unblocked.allSatisfy { defense.contains($0) })
+    }
+
+    func testTheCallAssignsTheBoxByRuleWithDoubleTeamsChipsAndDefendersLeftAlone() throws {
         let clubs = Career(seed: 64513).clubs
         var seen = Set<String>()
         for (nickel, heavy, leftEdge) in [(false, false, true), (false, true, false), (true, false, true), (true, true, false)] {
             let group = Formation(attackers: try AvailableRoster(clubs[0]), defenders: try AvailableRoster(clubs[1]), nickel: nickel,
                                   heavy: heavy, targetDraw: 0, leftEdge: leftEdge, offensiveWear: [:], defensiveWear: [:])
             let left = group.tackle.id == group.offense[2].id
+            func end(_ slot: Int) -> Athlete? {
+                group.personnel.offenseSlots.indices.contains(slot) && group.personnel.offenseSlots[slot] == .te ? group.offense[slot] : nil
+            }
+            let playsideEnd = end(left ? 9 : 10), backsideEnd = end(left ? 10 : 9)
+            let backsideGuard = group.offense[left ? 5 : 3], backsideTackle = group.offense[left ? 6 : 2]
+            let backsideDT = group.defense[left ? 1 : 2], backsideEdge = group.defense[left ? 0 : 3]
             var draw = RandomSource(seed: 9)
             for _ in 0..<6 {
                 let combination = RunFrontContact.Combination(in: group, random: &draw)
                 for (zone, optionGive, safetyDown) in [(true, false, false), (false, false, true), (true, true, false), (false, true, true)] {
-                    let blocks = RunBlocking.assign(in: group, zone: zone, optionGive: optionGive, combination: combination,
+                    let scheme = RunBlocking.assign(in: group, zone: zone, optionGive: optionGive, combination: combination,
                                                     safetyDown: safetyDown)
-                    XCTAssertEqual(blocks, RunBlocking.assign(in: group, zone: zone, optionGive: optionGive, combination: combination,
-                                                              safetyDown: safetyDown), "No draw: the same call gives the same jobs.")
-                    XCTAssertEqual(Set(blocks.map(\.blockerID)).count, blocks.count)
-                    XCTAssertEqual(Set(blocks.map(\.defenderID)).count, blocks.count)
-                    let blockers = Set(group.offense[2...].map(\.id)), defenders = Set(group.defense.map(\.id))
-                    XCTAssertTrue(blocks.allSatisfy { blockers.contains($0.blockerID) && defenders.contains($0.defenderID) })
-                    func job(_ blocker: Athlete) -> RunBlock? { blocks.first { $0.blockerID == blocker.id } }
-                    // The engine's own matchups: the tackle on the end and the double team's anchor on the shaded tackle.
+                    let again = RunBlocking.assign(in: group, zone: zone, optionGive: optionGive, combination: combination,
+                                                   safetyDown: safetyDown)
+                    XCTAssertEqual(scheme.blocks, again.blocks, "No draw: the same call gives the same jobs.")
+                    XCTAssertEqual(scheme.unblocked, again.unblocked)
+                    let blocks = scheme.blocks, unblocked = scheme.unblocked
+                    Self.checkRules(blocks, unblocked: unblocked, offense: group.offense[2...].map(\.id),
+                                    defense: group.defense.map(\.id), carrier: group.back.id)
+                    func job(_ blocker: Athlete?) -> RunBlock? { blocker.flatMap { b in blocks.first { $0.blockerID == b.id } } }
+                    // The interior double team: anchor and climber on the shaded tackle, the climber leaving for the
+                    // linebacker nearest it.
+                    let fitters = RunFitArrival.fitters(in: group, safetyDown: safetyDown)
+                    let inside = try XCTUnwrap(fitters.min { abs($0.width) < abs($1.width) })
+                    XCTAssertEqual(job(combination.anchor), RunBlock(blockerID: combination.anchor.id, defenderID: combination.tackle.id, kind: .combo))
+                    XCTAssertEqual(job(combination.climber), RunBlock(blockerID: combination.climber.id, defenderID: combination.tackle.id,
+                                                                    kind: .combo, climbsTo: group.defense[inside.slot].id))
+                    // The edge.
                     if optionGive {
-                        XCTAssertNil(blocks.first { $0.defenderID == group.edge.id }, "The read end is left for the quarterback.")
+                        XCTAssertTrue(unblocked.contains(group.edge.id), "The read end is left for the quarterback.")
                         XCTAssertEqual(job(group.tackle)?.kind, .climb)
+                        seen.insert("read end")
+                    } else if let playsideEnd {
+                        if zone {
+                            XCTAssertEqual(job(playsideEnd)?.kind, .combo)
+                            XCTAssertEqual(job(group.tackle)?.defenderID, group.edge.id)
+                            XCTAssertEqual(job(group.tackle)?.kind, .combo)
+                            seen.insert("end and tackle double the edge")
+                        } else {
+                            XCTAssertEqual(job(playsideEnd), RunBlock(blockerID: playsideEnd.id, defenderID: group.edge.id, kind: .edge))
+                            XCTAssertEqual(job(group.tackle)?.kind, .climb)
+                            seen.insert("end on the edge")
+                        }
                     } else {
                         XCTAssertEqual(job(group.tackle), RunBlock(blockerID: group.tackle.id, defenderID: group.edge.id, kind: .edge))
                     }
-                    XCTAssertEqual(job(combination.anchor), RunBlock(blockerID: combination.anchor.id, defenderID: combination.tackle.id, kind: .combo))
-                    // The climber takes the linebacker nearest the double team.
-                    let fitters = RunFitArrival.fitters(in: group, safetyDown: safetyDown)
-                    let inside = try XCTUnwrap(fitters.min { abs($0.width) < abs($1.width) })
-                    XCTAssertEqual(job(combination.climber)?.defenderID, group.defense[inside.slot].id)
-                    XCTAssertEqual(job(combination.climber)?.kind, .climb)
-                    let backsideGuard = group.offense[left ? 5 : 3], backsideTackle = group.offense[left ? 6 : 2]
-                    let backsideDT = group.defense[left ? 1 : 2]
+                    // The backside.
                     if zone {
                         XCTAssertEqual(job(backsideGuard), RunBlock(blockerID: backsideGuard.id, defenderID: backsideDT.id, kind: .cutoff))
-                        seen.insert("zone cutoff")
+                        XCTAssertEqual(job(backsideTackle), RunBlock(blockerID: backsideTackle.id, defenderID: backsideEdge.id, kind: .cutoff))
+                        if let chip = job(backsideEnd) {
+                            XCTAssertEqual(chip.kind, .chip)
+                            XCTAssertEqual(chip.defenderID, backsideEdge.id)
+                            XCTAssertNotNil(chip.climbsTo)
+                            seen.insert("chip")
+                        }
+                        // Unless somebody was sent to him, the runner reads the backside second-level defender.
+                        let cutback = try XCTUnwrap(fitters.min { $0.width < $1.width })
+                        let id = group.defense[cutback.slot].id
+                        XCTAssertTrue(unblocked.contains(id) || blocks.contains { $0.defenderID == id || $0.climbsTo == id })
+                        if unblocked.contains(id) { seen.insert("cutback defender") }
                     } else {
-                        XCTAssertEqual(job(backsideGuard)?.kind, .pull)
                         XCTAssertEqual(job(backsideTackle), RunBlock(blockerID: backsideTackle.id, defenderID: backsideDT.id, kind: .cutoff))
-                        // He pulls to the widest playside second-level defender nobody else has.
-                        let pulled = try XCTUnwrap(job(backsideGuard)).defenderID
-                        let slot = try XCTUnwrap(group.defense.firstIndex { $0.id == pulled })
-                        XCTAssertTrue(fitters.contains { $0.slot == slot })
-                        seen.insert("pull")
+                        if let pull = job(backsideGuard) {
+                            XCTAssertEqual(pull.kind, .pull)
+                            seen.insert("pull")
+                        }
+                        if backsideEnd == nil {
+                            XCTAssertTrue(unblocked.contains(backsideEdge.id), "The backside end is left alone on a downhill run.")
+                            seen.insert("backside end")
+                        }
                     }
-                    // An attached end on the play side works up to the second level.
-                    let playsideSlot = left ? 9 : 10
-                    if group.personnel.offenseSlots.indices.contains(playsideSlot), group.personnel.offenseSlots[playsideSlot] == .te,
-                       let end = job(group.offense[playsideSlot]) {
-                        XCTAssertEqual(end.kind, .climb)
-                        seen.insert("playside end")
-                    }
-                    // Whoever the box has beyond the blockers is left unblocked, never double counted.
+                    // Whoever the box has beyond the jobs and the defenders left alone is free, never double counted.
                     let box = Set(group.defense[0...3].map(\.id) + fitters.map { group.defense[$0.slot].id })
-                    XCTAssertTrue(Set(blocks.map(\.defenderID)).isSubset(of: box))
-                    if box.count > blocks.count { seen.insert("unblocked") }
+                    let covered = Set(blocks.map(\.defenderID) + blocks.compactMap(\.climbsTo) + unblocked)
+                    XCTAssertTrue(covered.isSubset(of: box))
+                    if box.count > covered.count { seen.insert("free") }
                 }
             }
         }
-        XCTAssertEqual(seen, ["zone cutoff", "pull", "playside end", "unblocked"])
+        XCTAssertEqual(seen, ["read end", "end and tackle double the edge", "end on the edge", "chip", "cutback defender", "pull",
+                              "backside end", "free"])
     }
 
     func testEachBlockIsTimedOnItsOwnStreamAndFollowsWhatTheRunRecorded() throws {
@@ -73,12 +117,12 @@ final class RunBlockingTests: XCTestCase {
                               heavy: true, targetDraw: 0, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
         var draw = RandomSource(seed: 4)
         let combination = RunFrontContact.Combination(in: group, random: &draw)
-        let blocks = RunBlocking.assign(in: group, zone: true, optionGive: false, combination: combination, safetyDown: false)
-        let timed = RunBlocking.time(blocks, in: group, read: nil, safetyDown: false, zone: true, seed: 77)
+        let blocks = RunBlocking.assign(in: group, zone: false, optionGive: false, combination: combination, safetyDown: false).blocks
+        let timed = RunBlocking.time(blocks, in: group, read: nil, safetyDown: false, zone: false, seed: 77)
         XCTAssertEqual(timed.map(\.blockerID), blocks.map(\.blockerID))
         XCTAssertEqual(timed.map(\.kind), blocks.map(\.kind))
-        XCTAssertEqual(timed, RunBlocking.time(blocks, in: group, read: nil, safetyDown: false, zone: true, seed: 77))
-        XCTAssertNotEqual(timed, RunBlocking.time(blocks, in: group, read: nil, safetyDown: false, zone: true, seed: 78))
+        XCTAssertEqual(timed, RunBlocking.time(blocks, in: group, read: nil, safetyDown: false, zone: false, seed: 77))
+        XCTAssertNotEqual(timed, RunBlocking.time(blocks, in: group, read: nil, safetyDown: false, zone: false, seed: 78))
         for block in timed {
             let contact = try XCTUnwrap(block.contactTenths)
             XCTAssertGreaterThanOrEqual(contact, 2)
@@ -89,25 +133,26 @@ final class RunBlockingTests: XCTestCase {
         XCTAssertGreaterThan(try XCTUnwrap(climb.contactTenths), try XCTUnwrap(edge.contactTenths))
         // Dropping one block leaves every other block's timing as it was.
         XCTAssertEqual(Array(timed.dropFirst()), RunBlocking.time(Array(blocks.dropFirst()), in: group, read: nil, safetyDown: false,
-                                                                   zone: true, seed: 77))
+                                                                   zone: false, seed: 77))
 
         // The run's own record wins: a sealed climb is never shed, an unsealed one is shed by the linebacker's contact,
         // and a front defender who beat his blocker to the runner was off the block by then.
         let climber = try XCTUnwrap(blocks.first { $0.blockerID == combination.climber.id })
         var read = RunRead(space: 0, zone: true, back: group.back, draw: 0.5)
-        read.climbingBlock = ClimbingRunBlock(blockerID: climber.blockerID, linebackerID: climber.defenderID, blockerSealed: true,
+        read.climbingBlock = ClimbingRunBlock(blockerID: climber.blockerID, linebackerID: try XCTUnwrap(climber.climbsTo), blockerSealed: true,
                                               exchangeTenths: 12, contactTenths: nil)
         func job(_ read: RunRead, _ id: Int) -> RunBlock? {
-            RunBlocking.time(blocks, in: group, read: read, safetyDown: false, zone: true, seed: 77).first { $0.blockerID == id }
+            RunBlocking.time(blocks, in: group, read: read, safetyDown: false, zone: false, seed: 77).first { $0.blockerID == id }
         }
         XCTAssertNil(job(read, climber.blockerID)?.shedTenths)
-        read.climbingBlock = ClimbingRunBlock(blockerID: climber.blockerID, linebackerID: climber.defenderID, blockerSealed: false,
+        read.climbingBlock = ClimbingRunBlock(blockerID: climber.blockerID, linebackerID: try XCTUnwrap(climber.climbsTo), blockerSealed: false,
                                               exchangeTenths: 12, contactTenths: 13)
         XCTAssertLessThanOrEqual(try XCTUnwrap(job(read, climber.blockerID)?.shedTenths), 13)
         read.climbingBlock = nil
+        let onEdge = try XCTUnwrap(blocks.first { $0.defenderID == group.edge.id })
         read.firstContact = RunRead.Contact(defenderID: group.edge.id, escaped: false, yardsFromLine: -1,
-            block: RunRead.Contact.Block(blockerID: group.tackle.id, exchangeTenths: 12, contactTenths: 11, beatenAtExchange: true))
-        XCTAssertLessThanOrEqual(try XCTUnwrap(job(read, group.tackle.id)?.shedTenths), 11)
+            block: RunRead.Contact.Block(blockerID: onEdge.blockerID, exchangeTenths: 12, contactTenths: 11, beatenAtExchange: true))
+        XCTAssertLessThanOrEqual(try XCTUnwrap(job(read, onEdge.blockerID)?.shedTenths), 11)
     }
 
     func testLiveHandoffsChartTheirJobsAndOtherRunsDoNot() throws {
@@ -126,10 +171,10 @@ final class RunBlockingTests: XCTestCase {
                 XCTAssertNil(play.sneak)
                 XCTAssertNotEqual(play.readOption?.kept, true)
                 XCTAssertNil(play.shortYardage)
-                XCTAssertEqual(Set(blocks.map(\.blockerID)).count, blocks.count)
-                XCTAssertEqual(Set(blocks.map(\.defenderID)).count, blocks.count)
-                XCTAssertTrue(blocks.allSatisfy { play.offensiveUnit.contains($0.blockerID) && play.defensiveUnit.contains($0.defenderID) })
-                XCTAssertFalse(blocks.contains { $0.blockerID == play.carrierID })
+                Self.checkRules(blocks, unblocked: play.runUnblocked ?? [], offense: play.offensiveUnit, defense: play.defensiveUnit,
+                                carrier: play.carrierID)
+                if blocks.contains(where: { $0.climbsTo != nil }) { seen.insert("double team climbs") }
+                if play.runUnblocked != nil { seen.insert("left alone") }
                 for block in blocks {
                     let contact = try XCTUnwrap(block.contactTenths)
                     if let shed = block.shedTenths { XCTAssertTrue((contact...60).contains(shed)) } else { seen.insert("held") }
@@ -147,8 +192,9 @@ final class RunBlockingTests: XCTestCase {
             // Saved gamebooks keep the assignments.
             let decoded = try JSONDecoder().decode(GameRecord.self, from: JSONEncoder().encode(game))
             XCTAssertEqual(decoded.events.map(\.runBlocks), game.events.map(\.runBlocks))
+            XCTAssertEqual(decoded.events.map(\.runUnblocked), game.events.map(\.runUnblocked))
         }
-        XCTAssertEqual(seen.subtracting(["held"]), ["handoff", "option give", "wide zone", "downhill"])
+        XCTAssertEqual(seen.subtracting(["held"]), ["handoff", "option give", "wide zone", "downhill", "double team climbs", "left alone"])
         // An older play has none.
         let older = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(
             PlayEvent(id: 0, quarter: 1, seconds: 900, offenseID: 1, down: 1, toGo: 10, spot: 25, kind: .run, yards: 3)))

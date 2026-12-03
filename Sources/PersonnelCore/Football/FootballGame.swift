@@ -780,8 +780,10 @@ public struct FootballGame {
         // The blocks are timed on their own streams from this seed once the run is over. Reading it draws nothing.
         let blockSeed = random.state ^ 0x6a09e667f3bcc909
         if let combination {
-            event.runBlocks = RunBlocking.assign(in: group, zone: zone, optionGive: event.readOption != nil,
-                                                 combination: combination, safetyDown: safetyDown)
+            let scheme = RunBlocking.assign(in: group, zone: zone, optionGive: event.readOption != nil,
+                                            combination: combination, safetyDown: safetyDown)
+            event.runBlocks = scheme.blocks
+            event.runUnblocked = scheme.unblocked.isEmpty ? nil : scheme.unblocked
         }
         let frontContact = approach.flatMap { RunFrontContact(in: group, zone: zone,
             optionGive: event.readOption != nil, approach: $0, read: read, earlyRead: earlyRead,
@@ -1143,6 +1145,7 @@ public struct FootballGame {
         event.extraBlocker = nil
         event.runRead = nil
         event.runBlocks = nil
+        event.runUnblocked = nil
         event.handoffConcept = nil
         event.readOption = nil
         event.shortYardage = nil

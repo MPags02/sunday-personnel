@@ -15,7 +15,7 @@ class RunBlockAuditTests(unittest.TestCase):
         check_run_blocks({"events": [{"id": 1, "kind": "completion"}]})
         bad = {
             "two blocks": good[:1] + [{"blockerID": 70, "defenderID": 52, "kind": "climb"}],
-            "two blocks ": good[:1] + [{"blockerID": 71, "defenderID": 91, "kind": "combo"}],
+            "two blocks ": good[:1] + [{"blockerID": 71, "defenderID": 91, "kind": "cutoff"}],
             "outside": [{"blockerID": 70, "defenderID": 99, "kind": "edge"}],
             "carrier": [{"blockerID": 28, "defenderID": 91, "kind": "edge"}],
             "unknown": [{"blockerID": 70, "defenderID": 91, "kind": "trap"}],
@@ -29,6 +29,27 @@ class RunBlockAuditTests(unittest.TestCase):
             check_run_blocks(self.handoff(good, sneak={"x": 1}))
         with self.assertRaisesRegex(ValueError, "not a handoff"):
             check_run_blocks(self.handoff(good, handoffConcept=None))
+
+    def test_double_teams_chips_and_defenders_left_alone_by_the_call(self):
+        combo = [{"blockerID": 71, "defenderID": 92, "kind": "combo"},
+                 {"blockerID": 72, "defenderID": 92, "kind": "combo", "climbsTo": 52},
+                 {"blockerID": 70, "defenderID": 91, "kind": "edge"},
+                 {"blockerID": 88, "defenderID": 91, "kind": "chip", "climbsTo": 54}]
+        check_run_blocks(self.handoff(combo))
+        check_run_blocks(self.handoff(combo[:3], runUnblocked=[54]))
+        cases = {
+            "two run blocks": [combo[:2] + combo[3:] + [{"blockerID": 70, "defenderID": 92, "kind": "combo"}],  # three on one
+                               combo[:3] + [{"blockerID": 88, "defenderID": 54, "kind": "chip", "climbsTo": 52}],
+                               combo[:3] + [{"blockerID": 88, "defenderID": 52, "kind": "climb"}]],
+            "Only a double team": [combo[:2] + [{"blockerID": 70, "defenderID": 91, "kind": "edge", "climbsTo": 54}]],
+            "left unblocked": [combo],
+        }
+        for message, plays in cases.items():
+            for blocks in plays:
+                with self.assertRaisesRegex(ValueError, message):
+                    check_run_blocks(self.handoff(blocks, runUnblocked=[54] if message == "left unblocked" else []))
+        with self.assertRaisesRegex(ValueError, "without blocks"):
+            check_run_blocks(self.handoff([], runUnblocked=[54]))
 
     def test_a_timed_block_is_engaged_before_it_is_shed(self):
         timed = [{"blockerID": 70, "defenderID": 91, "kind": "edge", "contactTenths": 3, "shedTenths": 21},
