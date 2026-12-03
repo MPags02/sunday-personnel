@@ -475,7 +475,7 @@ public enum Evaluation {
         let grade = min(grade, 99)
         let starterValue = pow(max(0.12, (grade - 45) / 33), 2.35)
         // Above starter pay, each additional grade commands a smaller premium at these positions.
-        let gradualPremium = player.position == .ot || player.position == .cb || player.position == .wr
+        let gradualPremium = [.qb, .ot, .cb, .wr].contains(player.position)
         let talent: Double
         if player.position == .p && starterValue > 1 {
             // The modern top five punter contracts cluster around 1.3% of the league cap.
