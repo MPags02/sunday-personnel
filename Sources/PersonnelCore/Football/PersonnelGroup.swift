@@ -303,21 +303,25 @@ public struct ProtectionDuel {
 
 extension StaffPlan {
     func nickelRate(against offense: [Athlete], quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int, spot: Int) -> Double {
-        let longPassingDown = down >= 2 && distance >= 8
+        // A long down starts at seven yards, as in the dime choice (#252).
+        let longPassingDown = down >= 2 && distance >= 7
         let latePassingDrive = (quarter == 2 || quarter >= 4) && seconds <= 120 && margin <= 0
-        let shortYardage = distance <= 2 || spot >= 95
-        let base = min(0.98, baseNickelRate + (longPassingDown || latePassingDrive ? 0.15 : 0))
+        // Only the goal line compresses the field. A short distance elsewhere still leaves the whole field to cover (#252).
+        let goalLine = spot >= 95
+        let passingBump = longPassingDown || latePassingDrive ? 0.15 : 0
+        let base = min(0.98, baseNickelRate + passingBump)
         let adjust = defensiveAdaptation ?? 0.5
         let eligibles = offense.suffix(4)
         // A compressed field gives the third linebacker a role even when the slot stays out.
-        let matchWide = (0.68 + 0.26 * adjust) * (shortYardage ? 0.65 : 1)
+        let matchWide = (0.68 + 0.26 * adjust) * (goalLine ? 0.65 : 1)
         let matchHeavy = 0.79 - 0.15 * adjust
         if eligibles.filter({ $0.position == .te }).count >= 2 {
-            // On third or fourth down with four or more to go, both tight ends are mainly receiving threats (#235).
+            // On third or fourth down with three or more to go, both tight ends are mainly receiving threats (#235, #252).
             // The coach moves toward his answer to three receivers, and the heavier personnel keeps part of the
-            // base unit on the field. On other downs he matches the run threat.
-            if down >= 3 && distance >= 4 { return base + (1 - base) * matchWide * matchHeavy }
-            return base * (shortYardage ? matchHeavy * 0.8 : matchHeavy)
+            // base unit on the field. On other downs he matches the run threat of the personnel, and the
+            // down and distance still add their passing threat on top of that match.
+            if down >= 3 && distance >= 3 { return base + (1 - base) * matchWide * matchHeavy }
+            return min(0.98, baseNickelRate * (goalLine ? matchHeavy * 0.8 : matchHeavy) + passingBump)
         }
         if eligibles.filter({ $0.position == .wr }).count >= 3 {
             return base + (1 - base) * matchWide

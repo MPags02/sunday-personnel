@@ -38,7 +38,7 @@ final class PersonnelGroupingTests: XCTestCase {
         XCTAssertGreaterThan(rate(ends, down: 3), initialEnds)
         XCTAssertGreaterThan(rate(wide, quarter: 2, seconds: 120), initialWide)
         XCTAssertEqual(rate(wide, quarter: 4, seconds: 90, margin: 14), initialWide)
-        XCTAssertLessThan(rate(wide, distance: 2), initialWide)
+        XCTAssertLessThan(rate(wide, spot: 96), initialWide)
         XCTAssertLessThan(rate(ends, spot: 96), initialEnds)
     }
 
@@ -64,6 +64,33 @@ final class PersonnelGroupingTests: XCTestCase {
             // Short yardage still matches the run threat.
             XCTAssertLessThan(rate(ends, down: 3, distance: 2), plan.baseNickelRate)
             XCTAssertEqual(rate(ends, down: 2, distance: 6), rate(ends, down: 1, distance: 10))
+        }
+    }
+
+    func testShortDistanceAwayFromTheGoalLineAndLongSecondDownsFollowTheDownNotJustThePersonnel() throws {
+        let clubs = Career(seed: 64511).clubs
+        var offense = try AvailableRoster(clubs[0])
+        let ends = offense.offensiveUnit(twoEnds: true, wear: [:])
+        let wide = offense.offensiveUnit(twoEnds: false, wear: [:])
+        for adaptation in [0.0, 0.5, 1.0] {
+            var plan = clubs[1].plan
+            plan.nickelRate = 0.53
+            plan.defensiveAdaptation = adaptation
+            func rate(_ unit: [Athlete], down: Int = 1, distance: Int = 10, spot: Int = 40) -> Double {
+                plan.nickelRate(against: unit, quarter: 1, seconds: 760, margin: 0, down: down, distance: distance, spot: spot)
+            }
+            // A short distance in the open field keeps the whole field to cover. Only the goal line compresses it.
+            for unit in [ends, wide] {
+                XCTAssertEqual(rate(unit, down: 2, distance: 1), rate(unit), accuracy: 1e-12)
+                XCTAssertLessThan(rate(unit, down: 1, distance: 3, spot: 97), rate(unit))
+            }
+            XCTAssertEqual(rate(ends, down: 3, distance: 2), rate(ends), accuracy: 1e-12)
+            // The long-down passing threat starts at seven yards and adds to the personnel match in full.
+            XCTAssertEqual(rate(ends, down: 2, distance: 7) - rate(ends), 0.15, accuracy: 1e-12)
+            XCTAssertEqual(rate(ends, down: 2, distance: 6), rate(ends), accuracy: 1e-12)
+            XCTAssertGreaterThan(rate(wide, down: 2, distance: 7), rate(wide))
+            // Third and three is a passing down against two tight ends.
+            XCTAssertGreaterThan(rate(ends, down: 3, distance: 3), 0.75)
         }
     }
 
