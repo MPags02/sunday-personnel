@@ -185,7 +185,7 @@ struct ClubTabs: View {
                             NavigationLink("Undrafted rookies") { DraftRoom(club: club) }
                             NavigationLink("Camp position battles") { CampRoom(club: club) }
                             if !market.offers.isEmpty {
-                                Button("Resolve camp offers") { store.edit { try $0.resolveMarketRound() } }
+                                Button("Resolve camp offers") { store.edit(feedback: .signing) { try $0.resolveMarketRound() } }
                             }
                             if career.remainingPreseasonGames > 0 {
                                 Button("Play a preseason game") { store.edit { try $0.playPreseason() } }
@@ -374,7 +374,7 @@ struct DepthChart: View {
     }
 
     private func move(_ id: Int, to rank: Int) {
-        store.edit { $0.moveOnDepthChart(id, to: rank, for: club) }
+        store.edit(feedback: .depthChart) { $0.moveOnDepthChart(id, to: rank, for: club) }
     }
 }
 
@@ -468,7 +468,7 @@ struct AthleteCard: View {
                    let rank = career.clubs[club].depth(at: athlete.position).firstIndex(where: { $0.id == athlete.id }) {
                     LabeledContent("Depth chart", value: "\(athlete.position.rawValue)\(rank + 1)")
                     if rank > 0 {
-                        Button("Move to first on the depth chart") { store.edit { $0.moveOnDepthChart(athlete.id, to: 0, for: club) } }
+                        Button("Move to first on the depth chart") { store.edit(feedback: .depthChart) { $0.moveOnDepthChart(athlete.id, to: 0, for: club) } }
                     }
                 }
             }

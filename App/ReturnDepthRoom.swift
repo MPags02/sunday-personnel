@@ -43,6 +43,6 @@ struct ReturnDepthRoom: View {
     }
 
     private func assign(_ id: Int?, for job: ReturnDuty) {
-        store.edit { try $0.setReturner(id, for: job, club: club) }
+        store.edit(feedback: .depthChart) { try $0.setReturner(id, for: job, club: club) }
     }
 }

@@ -46,7 +46,7 @@ struct PersonnelRoom: View {
                             }
                         }
                         if [.season,.camp].contains(m.phase) {
-                            Button("Resolve outstanding offers") { store.edit { try $0.resolveMarketRound() } }
+                            Button("Resolve outstanding offers") { store.edit(feedback: .signing) { try $0.resolveMarketRound() } }
                         }
                     }
                 }
@@ -503,7 +503,7 @@ struct DealEditor: View {
         return layout {
             Button {
                 guard let deal else { return }
-                store.edit {
+                store.edit(feedback: extending ? .signing : nil) {
                     if extending { try $0.negotiateExtension(player.id, deal: deal) }
                     else { try $0.makeOffer(to: player.id, deal: deal, fallback: fallback, releasing: releasing) }
                 }
@@ -1113,7 +1113,7 @@ struct ProspectCard: View {
                 Text("Pick #\(pick.slot) · \(pick.terms)").font(.subheadline)
                 Text("\(role.name) · \(grade.low)–\(grade.high)").font(.subheadline).foregroundStyle(.secondary)
                 Button {
-                    store.edit { try $0.chooseProspect(p.id, rationale: rationale, openQuestion: question) }
+                    store.edit(feedback: .draft) { try $0.chooseProspect(p.id, rationale: rationale, openQuestion: question) }
                 } label: {
                     Text("Draft \(p.athlete.name)").fontWeight(.bold)
                         .frame(maxWidth: .infinity, minHeight: 44)
