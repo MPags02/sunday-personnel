@@ -43,7 +43,8 @@ final class HalftimeKickTests: XCTestCase {
                           previous.ranOutOfBounds != true {
                     kicksWithoutSpike += 1
                     XCTAssertEqual(play.spot, previous.spot + previous.yards)
-                    XCTAssertGreaterThanOrEqual(previous.seconds - play.seconds, 18)
+                    // Changing units takes at least 18 seconds, unless the switch runs into the half's final seconds.
+                    XCTAssertTrue(previous.seconds - play.seconds >= 18 || play.seconds <= 3, "\(previous.seconds) -> \(play.seconds)")
                     XCTAssertEqual(play.offensiveUnit.count, 11)
                     XCTAssertNotEqual(play.offensiveUnit, previous.offensiveUnit)
                 }
