@@ -305,8 +305,11 @@ struct TradeDesk: View {
                         }
                     }
                     let inbox = game.availableTradeCalls
-                    if draftPartner == nil && !inbox.isEmpty {
+                    if draftPartner == nil {
                         Section("Incoming calls") {
+                            if inbox.isEmpty {
+                                Text("No clubs have sent a trade offer.").foregroundStyle(.secondary)
+                            }
                             ForEach(inbox) { trade in
                                 VStack(alignment: .leading) {
                                     Text(game.clubs[trade.buyer].name).font(.headline)
