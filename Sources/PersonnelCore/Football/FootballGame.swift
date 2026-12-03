@@ -124,10 +124,11 @@ public struct FootballGame {
         let shortFourth = down == 4 && strength.keepShortDrive(spot: spot, distance: distance, margin: margin,
             quarter: quarter, seconds: seconds, timeouts: timeouts[side], opponentTimeouts: timeouts[1 - side], kicker: placekicking,
             offense: attackers, defense: defenders, draw: draw)
-        let compareFieldPosition = down == 4 && (quarter == 1 || quarter == 3 || (quarter <= 4 && seconds > 120))
+        let compareFieldPosition = down == 4 && (quarter == 1 || quarter == 3 ||
+            (quarter == 2 && seconds > 8) || (quarter == 4 && seconds > 120))
         let longFourth = compareFieldPosition ? placekicking.longFourthDown(spot: spot, toGo: distance,
-            quarter: quarter, seconds: seconds, scoreMargin: margin, offense: attackers, defense: defenders,
-            staff: strength, draw: draw) : nil
+            quarter: quarter, seconds: seconds, scoreMargin: margin, timeouts: timeouts[side],
+            offense: attackers, defense: defenders, staff: strength, draw: draw) : nil
         let chaseFourth = emergencyFourth || firstOfTwo == false || replyNeedsOffense || shortFourth || longFourth == .offense
             || (late && trailing && (!withinRange || mustScoreTD || margin < -8))
         let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && (withinRange || finalSnapKick)
