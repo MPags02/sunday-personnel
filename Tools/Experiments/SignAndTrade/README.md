@@ -1,0 +1,25 @@
+# Cheap free-agent sign-and-trade audit
+
+This observer checks the sign-and-trade loop through the regular game commands. It starts from the first available GM job, simulates that team's first season and opens retention and free agency. Each candidate starts from the same opening market, and an independent no-bid control settles the same round.
+
+The candidate list uses the player's scouted grade and contract estimate. It takes healthy veterans aged 25 or older and quotes one year at 108% of the estimate rounded up to the next $50,000. The league cap divided by 64 limits the annual offer, and one fifth of each offer is guaranteed. The report keeps rejections and players who signed elsewhere in the denominator.
+
+For each completed signing, the observer shops the player via the trade desk and tests each eligible single-pick offer against every rival. It executes the strongest offer according to the GM club's pick valuation and checks that the pick and player actually transferred. It compares the club's cap charge and pick count against the same round with no user bid. Pick values use game valuation units. Payroll and guarantees use thousands of dollars. One separately held veteran with a one-year deal at each observed position provides a comparison for ordinary trades.
+
+Use the first-round sample to identify whether the game allows a repeatable net gain. A rule change will need a separate before-and-after check of ordinary trade activity.
+
+## Reproduce
+
+Build the release module from the same worktree as the observer and choose a fresh scratch directory. The observer keeps career changes in memory.
+
+```sh
+study=Tools/Experiments/SignAndTrade
+scratch=/absolute/path/to/sign-and-trade-scratch
+swift build -c release --scratch-path "$scratch" --jobs 1
+build=$(swift build -c release --scratch-path "$scratch" --show-bin-path)
+swiftc -O -I "$build/Modules" "$study/main.swift" \
+    "$build"/PersonnelCore.build/*.swift.o -o "$scratch/sign-and-trade"
+for seed in 27601 27602 27603; do
+    SWIFT_DETERMINISTIC_HASHING=1 "$scratch/sign-and-trade" "$seed" 12 > "$scratch/$seed.json"
+done
+```

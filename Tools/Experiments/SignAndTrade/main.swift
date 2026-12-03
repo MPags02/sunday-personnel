@@ -1,0 +1,169 @@
+import Foundation
+import PersonnelCore
+
+struct PickOffer: Encodable {
+    let club: Int
+    let id, year, round, ownerValue: Int
+    let priceMargin: Int
+}
+
+struct Candidate {
+    let player: Athlete
+    let read: Valuation
+    let annual: Int
+}
+
+struct TradeResult: Encodable {
+    let buyer, pick, ownerValue: Int
+    let signedCap, tradedCap, controlCap: Int
+    let signedPickCount, tradedPickCount, controlPickCount: Int
+    let buyerPayrollChange: Int
+}
+
+struct CandidateResult: Encodable {
+    let player: Int
+    let name, position: String
+    let age, quotedAnnual, guarantee, staffEstimate: Int
+    let projectedRole: Double
+    var signing = "No agreement"
+    var marketWinner: Int?
+    var pickOffers: [PickOffer] = []
+    var shopPickOffers: [Int] = []
+    var trade: TradeResult?
+}
+
+struct IncumbentResult: Encodable {
+    let player: Int
+    let name, position: String
+    let age, annual: Int
+    let pickOffers: [PickOffer]
+}
+
+struct MarketSample: Encodable {
+    let seed: UInt64
+    let year, user: Int
+    let club: String
+    let candidates: [CandidateResult]
+    let incumbentControls: [IncumbentResult]
+}
+
+func offers(in game: Career, for player: Int, owner: Int) throws -> [(PickOffer, TradeProposal)] {
+    var offers: [(PickOffer, TradeProposal)] = []
+    for buyer in game.clubs.indices where buyer != owner {
+        var best: (PickOffer, TradeProposal)?
+        for pick in game.availablePicks(buyer) {
+            let trade = TradeProposal(id: UInt64(pick.id), buyer: owner, seller: buyer,
+                offered: TradeAssets(players: [player]), wanted: TradeAssets(picks: [pick.id]),
+                year: game.year, week: game.week)
+            let assessment = try game.assess(trade)
+            guard assessment.feasible, assessment.acceptable,
+                  let value = game.tradeValues(trade, for: owner)?.wanted else { continue }
+            let offer = PickOffer(club: buyer, id: pick.id, year: pick.year, round: pick.round,
+                                  ownerValue: value, priceMargin: -assessment.difference)
+            if let current = best?.0, (current.ownerValue > value || (current.ownerValue == value && current.id < pick.id)) {
+                continue
+            }
+            best = (offer, trade)
+        }
+        if let best { offers.append(best) }
+    }
+    return offers.sorted {
+        $0.0.ownerValue == $1.0.ownerValue ? $0.0.id < $1.0.id : $0.0.ownerValue > $1.0.ownerValue
+    }
+}
+
+func candidates(in game: Career, user: Int, limit: Int) -> [Candidate] {
+    guard let market = game.market else { return [] }
+    let maximumAnnual = market.cap / 64
+    return Array(market.freeAgents.compactMap { player -> Candidate? in
+        guard player.age >= 25, player.weeksOut == 0 else { return nil }
+        let read = game.scoutedContractValue(of: player, for: user)
+        guard read.estimate > 0 else { return nil }
+        let aboveEstimate = (read.estimate * 108 + 99) / 100
+        let annual = max(750, (aboveEstimate + 49) / 50 * 50)
+        guard annual <= maximumAnnual else { return nil }
+        return Candidate(player: player, read: read, annual: annual)
+    }.sorted {
+        if $0.read.projectedGrade != $1.read.projectedGrade { return $0.read.projectedGrade > $1.read.projectedGrade }
+        if $0.annual != $1.annual { return $0.annual < $1.annual }
+        return $0.player.id < $1.player.id
+    }.prefix(limit))
+}
+
+func observe(_ candidate: Candidate, in opening: Career, control: Career, user: Int) throws -> CandidateResult {
+    let player = candidate.player
+    let guarantee = candidate.annual / 5
+    var result = CandidateResult(player: player.id, name: player.name, position: player.position.rawValue, age: player.age,
+        quotedAnnual: candidate.annual, guarantee: guarantee, staffEstimate: candidate.read.estimate,
+        projectedRole: candidate.read.expectedRole)
+    var game = opening
+    do {
+        let terms = try Deal(annual: candidate.annual, years: 1, guaranteed: guarantee, shape: .even)
+        try game.makeOffer(to: player.id, deal: terms)
+    } catch {
+        result.signing = error.localizedDescription
+        return result
+    }
+    try game.resolveMarketRound()
+    result.marketWinner = game.market?.signings?[player.id]?.club
+    guard result.marketWinner == user, game.clubs[user].players.contains(where: { $0.id == player.id }) else {
+        if result.marketWinner != nil { result.signing = "Signed elsewhere" }
+        return result
+    }
+    result.signing = "Signed"
+    guard let signedLedger = game.market, let controlLedger = control.market,
+          let filed = signedLedger.contracts[player.id] else { throw DealError.notEligible }
+    precondition(filed.years == 1 && filed.originalAnnual == candidate.annual, "The signed terms changed")
+
+    var shop = game
+    try shop.shop(player.id)
+    result.shopPickOffers = shop.availableTradeCalls.filter { $0.wanted.players == [player.id] && $0.offered.players.isEmpty }
+        .flatMap(\.offered.picks)
+    let available = try offers(in: game, for: player.id, owner: user)
+    result.pickOffers = available.map(\.0)
+    guard let (pick, trade) = available.first else { return result }
+
+    let signedPickCount = game.availablePicks(user).count
+    let signedCap = signedLedger.committed(game.clubs[user])
+    let buyerCap = signedLedger.committed(game.clubs[pick.club])
+    try game.submitTrade(trade)
+    guard let tradedLedger = game.market else { throw DealError.notEligible }
+    precondition(game.availablePicks(user).contains { $0.id == pick.id }, "Pick did not transfer")
+    precondition(game.clubs[pick.club].players.contains { $0.id == player.id }, "Player did not transfer")
+    result.trade = TradeResult(buyer: pick.club, pick: pick.id, ownerValue: pick.ownerValue,
+        signedCap: signedCap, tradedCap: tradedLedger.committed(game.clubs[user]),
+        controlCap: controlLedger.committed(control.clubs[user]), signedPickCount: signedPickCount,
+        tradedPickCount: game.availablePicks(user).count, controlPickCount: control.availablePicks(user).count,
+        buyerPayrollChange: tradedLedger.committed(game.clubs[pick.club]) - buyerCap)
+    return result
+}
+
+let arguments = CommandLine.arguments
+guard arguments.count == 3, let seed = UInt64(arguments[1]), let limit = Int(arguments[2]), limit > 0 else {
+    fputs("Usage: sign-and-trade SEED CANDIDATE_LIMIT\n", stderr)
+    exit(2)
+}
+var opening = try Career.firstAppointment(seed: seed)
+guard let user = opening.openings.first else { throw CareerError.noVacancy }
+try opening.acceptJob(user)
+while !opening.seasonEnded { try opening.advanceWeek() }
+try opening.openRetention()
+try opening.openFreeAgency()
+var control = opening
+try control.resolveMarketRound()
+
+let results = try candidates(in: opening, user: user, limit: limit).map { try observe($0, in: opening, control: control, user: user) }
+let positions = Set(results.filter { $0.signing == "Signed" }.map(\.position))
+let incumbentControls = try positions.sorted().compactMap { position -> IncumbentResult? in
+    guard let incumbent = control.clubs[user].players.first(where: { player in
+        player.position.rawValue == position && player.age >= 25 && control.market?.contracts[player.id]?.years == 1
+    }), let contract = control.market?.contracts[incumbent.id] else { return nil }
+    return IncumbentResult(player: incumbent.id, name: incumbent.name, position: position, age: incumbent.age,
+        annual: contract.originalAnnual, pickOffers: try offers(in: control, for: incumbent.id, owner: user).map(\.0))
+}
+let sample = MarketSample(seed: seed, year: opening.personnelYear, user: user, club: opening.clubs[user].name,
+                          candidates: results, incumbentControls: incumbentControls)
+let encoder = JSONEncoder()
+encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+FileHandle.standardOutput.write(try encoder.encode(sample))
+FileHandle.standardOutput.write(Data([10]))
