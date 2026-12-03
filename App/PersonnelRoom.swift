@@ -24,8 +24,11 @@ struct PersonnelRoom: View {
                     NavigationLink("Reserve lists and waivers") { ReserveRoom(club: club) }
                     NavigationLink(m.phase == .camp ? "Undrafted rookies" : "College scouting and draft") { DraftRoom(club: club) }
                 }
-                if !m.offers.isEmpty {
-                    Section("Outstanding offers") {
+                Section("Outstanding offers") {
+                    if m.offers.isEmpty {
+                        Text("No pending contract offers. Offers you submit will appear here.")
+                            .foregroundStyle(.secondary)
+                    } else {
                         ForEach(Array(m.offers.enumerated()), id: \.element.id) { rank, offer in
                             let name = m.freeAgents.first { $0.id == offer.playerID }.map { career.nameWithOverall($0, observer: club) } ?? "Free agent"
                             VStack(alignment: .leading) {
@@ -260,7 +263,10 @@ struct FreeAgentsRoom: View {
                 if market.phase == .freeAgency, let supply = career.draft?.remainingSupply[position] {
                     LabeledContent("Draft alternatives", value: supply.summary)
                 }
-                if players.isEmpty { Text("No available players at this position.").foregroundStyle(.secondary) }
+                if players.isEmpty {
+                    Text("No free agents at this position. Try another position.")
+                        .foregroundStyle(.secondary)
+                }
                 ForEach(players) { p in
                     NavigationLink {
                         DealEditor(player: p, club: club, extending: false)
