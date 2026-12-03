@@ -65,16 +65,27 @@ final class CareerFlowTests: XCTestCase {
 
     private func selectTab(_ label: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let matches = app.tabBars.buttons.matching(NSPredicate(format: "label == %@", label))
-        // A tab transition can expose two accessibility buttons for the same destination.
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            matches.allElementsBoundByIndex.contains { $0.isHittable }
-        }, object: nil)
-        guard XCTWaiter.wait(for: [ready], timeout: 20) == .completed,
-              let button = matches.allElementsBoundByIndex.first(where: { $0.isHittable }) else {
-            XCTFail("Could not find the visible \(label) tab", file: file, line: line)
+        // The career view can appear before it re-enables input, and a transition can expose
+        // two accessibility buttons for the same tab. Use the enabled button and verify selection.
+        func available() -> XCUIElement? {
+            matches.allElementsBoundByIndex.first { $0.isHittable && $0.isEnabled }
+        }
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in available() != nil }, object: nil)
+        guard XCTWaiter.wait(for: [ready], timeout: 20) == .completed, let button = available() else {
+            XCTFail("Could not find the enabled \(label) tab", file: file, line: line)
             return
         }
+        func selectionConfirmed() -> Bool {
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                matches.allElementsBoundByIndex.contains { $0.isSelected && $0.isHittable }
+            }, object: nil)
+            return XCTWaiter.wait(for: [selected], timeout: 5) == .completed
+        }
         button.tap()
+        if !selectionConfirmed() {
+            available()?.tap()
+            XCTAssertTrue(selectionConfirmed(), "Could not select the \(label) tab", file: file, line: line)
+        }
     }
 
     /// Opens a frozen career from UITests/Fixtures through the player's import path. Tools/CareerFixtures
