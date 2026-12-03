@@ -182,6 +182,10 @@ struct ClubTabs: View {
                             NavigationLink("Make your draft pick") { DraftRoom(club: club) }
                         case .camp:
                             LabeledContent("Active roster", value: "\(team.players.count) / 53")
+                            if let report = career.campReport, report.club == club, report.year == career.year + 1 {
+                                NavigationLink("Camp report · \(report.movers(atLeast: 3).count) big changes") { CampReportRoom(club: club) }
+                                    .accessibilityIdentifier("camp-report")
+                            }
                             NavigationLink("Undrafted rookies") { DraftRoom(club: club) }
                             NavigationLink("Camp position battles") { CampRoom(club: club) }
                             if !market.offers.isEmpty {

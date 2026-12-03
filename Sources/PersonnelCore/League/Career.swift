@@ -90,6 +90,10 @@ public struct Career: Codable, Equatable, Identifiable {
     public var unsignedSeasons: UnsignedSeasonArchive?
     var seasonInstruction: SeasonInstruction?
     var developmentSeed: UInt64?
+    /// Offseason work held back for training camp (#267). Older saves have none: their full year already applied.
+    var campWork: [Int: CampWork]?
+    /// The GM's latest training camp report. Older saves have none.
+    public var campReport: CampReport?
     public var random: RandomSource
     public var seasonEnded: Bool { week > 22 }
 

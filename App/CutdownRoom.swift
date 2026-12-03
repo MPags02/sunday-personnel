@@ -96,3 +96,57 @@ struct CutdownRoom: View {
     }
 
 }
+
+/// Training camp results (#267): the club's own players by true overall, and other clubs' camp stories as the staff reads them.
+struct CampReportRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    let club: Int
+
+    var body: some View {
+        List {
+            if let career = store.career, let report = career.campReport, report.club == club {
+                let movers = report.players.filter { $0.change != 0 }
+                Section {
+                    Text("\(report.movers(atLeast: 3).count) of \(report.players.count) players moved 3 or more points in camp.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    if movers.isEmpty { Text("No player's overall changed in camp.") }
+                    ForEach(movers) { change in
+                        let athlete = career.clubs[club].players.first { $0.id == change.playerID }
+                        if let athlete {
+                            NavigationLink { AthleteCard(athlete: athlete, line: career.statistics[athlete.id]) } label: {
+                                CampChangeRow(change: change)
+                            }.accessibilityIdentifier("camp-report-\(change.playerID)")
+                        } else {
+                            CampChangeRow(change: change).accessibilityIdentifier("camp-report-\(change.playerID)")
+                        }
+                    }
+                } header: { Text("Our camp · \(report.year)") }
+                if !report.aroundTheLeague.isEmpty {
+                    Section("Around the league · staff read") {
+                        ForEach(report.aroundTheLeague) { CampChangeRow(change: $0) }
+                    }
+                }
+            } else {
+                Text("The camp report appears when training camp opens after the draft.")
+            }
+        }.navigationTitle("Camp report")
+    }
+}
+
+private struct CampChangeRow: View {
+    let change: CampChange
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text("\(change.name) · \(change.position.rawValue) · \(change.after)").font(.headline)
+                Spacer()
+                Text(change.change > 0 ? "+\(change.change)" : "\(change.change)")
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(change.change > 0 ? Color.green : Color.red)
+                    .accessibilityLabel(change.change > 0 ? "Up \(change.change)" : "Down \(-change.change)")
+            }
+            Text("\(change.before) to \(change.after) · \(change.reason)").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}

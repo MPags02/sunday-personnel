@@ -43,13 +43,28 @@ public struct DevelopmentReview: Equatable, Codable {
     let club: Int
     let coach, role: String
     let practiceSquad, recovering: Bool
-    let gain, loss: PersonnelSkill?
+    var gain, loss: PersonnelSkill?
     let clubReps: Int
     var waitsLonger: Bool?
     var teachingSummary: String?
     var fieldPractice: ClubPracticeWeeks?
     /// The veteran who mentored this player during the season. Older saves recorded none.
     var mentor: String?
+
+    /// The largest change in each direction that the club's staff would notice over the period.
+    static func observedChange(from before: Skills, to after: Skills, at position: Position,
+                               recovering: Bool, clubReps: Int) -> (gain: PersonnelSkill?, loss: PersonnelSkill?) {
+        let tracked = PersonnelSkill.report(at: position).map { skill, _ in (skill, after[keyPath: skill.key] - before[keyPath: skill.key]) }
+        let threshold = recovering || clubReps < 80 ? 1.75 : 1.0
+        let gain = tracked.filter { $0.1 >= threshold }.max { $0.1 < $1.1 }?.0
+        let loss = tracked.filter { $0.1 <= -threshold }.min { $0.1 < $1.1 }?.0
+        return (gain, loss)
+    }
+
+    /// Show only the season's work in the review. Offseason preparation and physical aging show at camp (#267).
+    mutating func observeSeasonWork(from before: Skills, to after: Skills, at position: Position) {
+        (gain, loss) = Self.observedChange(from: before, to: after, at: position, recovering: recovering, clubReps: clubReps)
+    }
 
     public func observations(at position: Position, observer: Int?) -> [String] {
         guard observer == club else { return [] }
@@ -202,7 +217,8 @@ enum DevelopmentWork {
     static func train(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, plan: StaffPlan?,
                       coach: StaffMember?, instruction: PlayerInstruction? = nil,
                       shareAway: Double, recovering: Bool, fieldPractice: SeasonFieldPractice? = nil, clubLines: [Int: PlayerLine]? = nil,
-                      mentor: Double = 0, random: inout RandomSource) -> Int {
+                      mentor: Double = 0, preparationOverride: Double? = nil, physicalAging: Bool = true,
+                      random: inout RandomSource) -> Int {
         let before = player.skills, pos = player.position
         let role = plan.map { PlayerRole.preferred(at: pos, in: $0) }
         let teams = season.specialSnaps ?? 0
@@ -233,7 +249,9 @@ enum DevelopmentWork {
         let teaching = instruction?.average(strength) ?? Double((coach?.teaching ?? 65) + (coach?.specialty == pos ? 7 : 0)) / 65
         let rehabPracticeAccess = 0.55
         let practiceAccess = recovering ? rehabPracticeAccess : 1.0
-        let preparation = random.unit()
+        // The draw is always taken so a season-work estimate (see `CampWork`) keeps the same later draws.
+        let drawnPreparation = random.unit()
+        let preparation = preparationOverride ?? drawnPreparation
         // With a ceiling, a young player's growth comes from closing his own room below.
         // Practice then maintains skills at every age, as it already does for veterans.
         let ceiling = player.ceiling
@@ -249,7 +267,8 @@ enum DevelopmentWork {
         let luck = random.unit()
         // With a ceiling, age lowers the ceiling itself (see `Aging`). Older saves keep the earlier decline until they have one.
         let decline = ceiling == nil ? Double(max(0, player.age - 27 - laterPeak / 2)) * (0.12 + luck * 0.35) : 0
-        let aging = Aging.skillLosses(age: player.age, position: pos, luck: luck)
+        var aging = Aging.skillLosses(age: player.age, position: pos, luck: luck)
+        if !physicalAging { for skill in CampWork.physicalSkills { aging[keyPath: skill.key] = 0 } }
         var agedCeiling = ceiling
         let reads = (workload * 1.5 + random.unit() * (1 - 0.8 * shareAway)) * practiceAccess
         let receiverWork = pos == .wr ? ReceiverGroundWork(season) : nil
@@ -351,20 +370,19 @@ enum DevelopmentWork {
                          onPracticeSquad: Bool, recovering: Bool,
                          shareAway: Double = 0, fieldPractice: SeasonFieldPractice? = nil, clubLines: [Int: PlayerLine]? = nil,
                          mentor: (name: String, boost: Double)? = nil,
+                         preparationOverride: Double? = nil, physicalAging: Bool = true,
                          random: inout RandomSource) -> DevelopmentReview {
         let before = player.skills, pos = player.position, priorTiming = player.style.patience
         let ownReps = train(&player, season: season, local: local, plan: plan, coach: coach, instruction: instruction, shareAway: shareAway,
-                            recovering: recovering, fieldPractice: fieldPractice, clubLines: clubLines, mentor: mentor?.boost ?? 0, random: &random)
+                            recovering: recovering, fieldPractice: fieldPractice, clubLines: clubLines, mentor: mentor?.boost ?? 0,
+                            preparationOverride: preparationOverride, physicalAging: physicalAging, random: &random)
         let staff = instruction?.reportingStaff(at: club)
         let teachingClub = staff?.club ?? club
         let observedPlan = staff == nil ? plan : staff?.plan
         let role = instruction?.onlyPlayedRole(at: pos, club: teachingClub)
             ?? observedPlan.map { PlayerRole.preferred(at: pos, in: $0).name } ?? "Assignment uncharted"
         let teacher = (staff == nil ? coach?.name : staff?.name) ?? "Development staff"
-        let tracked = PersonnelSkill.report(at: pos).map { skill, _ in (skill, player.skills[keyPath: skill.key] - before[keyPath: skill.key]) }
-        let threshold = recovering || ownReps < 80 ? 1.75 : 1.0
-        let gain = tracked.filter { $0.1 >= threshold }.max { $0.1 < $1.1 }?.0
-        let loss = tracked.filter { $0.1 <= -threshold }.min { $0.1 < $1.1 }?.0
+        let (gain, loss) = DevelopmentReview.observedChange(from: before, to: player.skills, at: pos, recovering: recovering, clubReps: ownReps)
         let teachingSummary: String?
         if let instruction, instruction.earlierWeeks > 0 {
             let observed = instruction.sample(at: teachingClub, position: pos) ?? "\(teacher) · \(role.lowercased())"
