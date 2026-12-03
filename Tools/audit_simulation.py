@@ -1295,6 +1295,12 @@ def late_game_possessions(game):
     return results
 
 
+def after_two_minute_warning(quarter, seconds, playoff):
+    """The second and fourth quarters, regular-season overtime and every second postseason overtime period end like a half."""
+    ends_half = quarter in (2, 4) or (quarter > 4 and (not playoff or quarter % 2 == 0))
+    return ends_half and seconds <= 120
+
+
 def record_scrimmage_fumbles(ledger, game):
     """Keep the original opportunity and count only recoveries that the game actually credited."""
     expected = defaultdict(Counter)
@@ -1342,7 +1348,8 @@ def record_scrimmage_fumbles(ledger, game):
                 prefix = "" if lost else "own_"
                 if chart.get("advance"):
                     if not lost and recoverer != carrier and kind not in ("interception", "punt") and (
-                            play.get("down") == 4 or (play.get("quarter") in (2, 4) and play.get("seconds", 900) <= 120)):
+                            play.get("down") == 4 or after_two_minute_warning(play.get("quarter", 1), play.get("seconds", 900),
+                                                                             ((game.get("playedFixture") or {}).get("scheduled") or {}).get("week", 1) > 18)):
                         raise ValueError(f"A fumbler's teammate advanced on fourth down or after the two-minute warning on play {play['id']}")
                     row[prefix + "recovery_yards"] += chart["advance"]
                     expected[str(recoverer)]["recoveryYards"] += chart["advance"]

@@ -56,9 +56,13 @@ class FumbleAuditTests(unittest.TestCase):
         record_scrimmage_fumbles(ledger, {"players": box, "events": [run(70)]})
         self.assertEqual(ledger["designed_run"], {"opportunities": 1, "fumbles": 1, "named_force": 1, "own_recovery": 1,
                                                   "own_recovery_yards": 6})
-        for late in ({"down": 4}, {"quarter": 2, "seconds": 120}, {"quarter": 4, "seconds": 45}):
+        for late in ({"down": 4}, {"quarter": 2, "seconds": 120}, {"quarter": 4, "seconds": 45}, {"quarter": 5, "seconds": 90}):
             with self.assertRaisesRegex(ValueError, "teammate advanced"):
                 record_scrimmage_fumbles({}, {"players": box, "events": [run(70, **late)]})
+        # Postseason overtime has its two-minute warning only in every second period.
+        with self.assertRaisesRegex(ValueError, "teammate advanced"):
+            record_scrimmage_fumbles({}, {"playedFixture": {"scheduled": {"week": 19}}, "players": box, "events": [run(70, quarter=6, seconds=90)]})
+        record_scrimmage_fumbles({}, {"playedFixture": {"scheduled": {"week": 19}}, "players": box, "events": [run(70, quarter=5, seconds=90)]})
         # The fumbler himself can always advance it.
         own = {"28": {"contactFumbles": {"fumbles": 1, "ownRecoveries": 1, "recoveryYards": 6}}, "91": {"contactFumbles": {"forced": 1}}}
         record_scrimmage_fumbles({}, {"players": own, "events": [run(28, down=4)]})

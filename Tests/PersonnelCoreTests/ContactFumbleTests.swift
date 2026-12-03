@@ -194,7 +194,7 @@ final class ContactFumbleTests: XCTestCase {
 
                 // The offense runs with its own recovery only on a catch, which places the coverage downfield, and
                 // only the fumbler can on fourth down or after the two-minute warning.
-                let late = play.down == 4 || ((play.quarter == 2 || play.quarter == 4) && play.seconds <= 120)
+                let late = play.down == 4 || FootballGame.afterTwoMinuteWarning(quarter: play.quarter, playoff: false, seconds: play.seconds)
                 if !loose.lost, let advance = loose.advance {
                     XCTAssertEqual(play.kind, .completion)
                     XCTAssertFalse(late && loose.recoveredBy != loose.carrierID)
@@ -230,7 +230,7 @@ final class ContactFumbleTests: XCTestCase {
                 // Where the loose ball finished decides the score and the next snap.
                 let fumbled = play.spot + play.yards, ended = fumbled + travel, advance = loose.advance ?? 0
                 let restricted = loose.recoveredBy != loose.carrierID
-                    && (play.down == 4 || ((play.quarter == 2 || play.quarter == 4) && play.seconds <= 120))
+                    && (play.down == 4 || FootballGame.afterTwoMinuteWarning(quarter: play.quarter, playoff: false, seconds: play.seconds))
                 enum Next: Equatable { case offense(Int), defense(Int), offenseScores, defenseScores, safety }
                 let expected: Next
                 if loose.outOfBounds == true {

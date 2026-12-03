@@ -459,6 +459,22 @@ final class LooseBallTests: XCTestCase {
         XCTAssertNil(try XCTUnwrap(settle(own, away, advances: false)).advance)
     }
 
+    func testTheTwoMinuteFumbleRuleFollowsTheTwoMinuteWarningIntoOvertime() {
+        func late(_ quarter: Int, _ seconds: Int, playoff: Bool = false) -> Bool {
+            FootballGame.afterTwoMinuteWarning(quarter: quarter, playoff: playoff, seconds: seconds)
+        }
+        XCTAssertTrue(late(2, 120)); XCTAssertTrue(late(4, 45)); XCTAssertFalse(late(4, 121))
+        XCTAssertFalse(late(1, 60)); XCTAssertFalse(late(3, 60))
+        // Regular-season overtime is timed like a fourth quarter; postseason overtime like the quarters it stands for.
+        XCTAssertTrue(late(5, 100)); XCTAssertFalse(late(5, 300))
+        XCTAssertFalse(late(5, 100, playoff: true)); XCTAssertTrue(late(6, 100, playoff: true)); XCTAssertFalse(late(7, 100, playoff: true))
+        // The same periods have the two-minute warning.
+        for (quarter, playoff) in [(2, false), (5, false), (6, true), (5, true), (3, false)] {
+            XCTAssertEqual(FootballGame.twoMinuteWarning(quarter: quarter, playoff: playoff, before: 130, atWhistle: 118, nextSnap: 118) != nil,
+                           late(quarter, 118, playoff: playoff))
+        }
+    }
+
     func testTheLooseBallRulesDecideWherePlayGoesOn() {
         func ball(_ recoverer: Int?, lost: Bool = false, travel: Int, out: Bool = false, advance: Int? = nil) -> ContactFumble {
             ContactFumble(carrierID: 1, forcedBy: 9, recoveredBy: recoverer, lost: lost, travel: travel, outOfBounds: out ? true : nil,

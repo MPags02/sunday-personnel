@@ -58,7 +58,7 @@ final class InterceptionReturnFumbleTests: XCTestCase {
         // The loose-ball rules decide who snaps next and where, from the yard line of the tackle.
         let own = 100 - play.spot - (try XCTUnwrap(play.pass?.targetAirYards))
         let end = (run.returnFrom ?? own) + gain
-        let late = (play.quarter == 2 || play.quarter == 4) && play.seconds <= 120
+        let late = FootballGame.afterTwoMinuteWarning(quarter: play.quarter, playoff: false, seconds: play.seconds)
         let restart = try XCTUnwrap(loose.restart(fumbledAt: end, fourthDownOrLate: late))
         let scoring: Int?
         switch restart {

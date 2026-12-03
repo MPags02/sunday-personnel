@@ -96,7 +96,7 @@ final class PuntReturnFumbleTests: XCTestCase {
 
         // The loose-ball rules decide who snaps next and where, from the yard line of the tackle.
         let end = 100 - play.spot - play.yards + (play.returnYards ?? 0)
-        let late = (play.quarter == 2 || play.quarter == 4) && play.seconds <= 120
+        let late = FootballGame.afterTwoMinuteWarning(quarter: play.quarter, playoff: false, seconds: play.seconds)
         let restart = try XCTUnwrap(loose.restart(fumbledAt: end, fourthDownOrLate: late))
         let scoring: Int?
         switch restart {

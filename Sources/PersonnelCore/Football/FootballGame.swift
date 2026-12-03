@@ -412,8 +412,19 @@ public struct FootballGame {
     /// A live down finishes. Between plays the official stops the clock at exactly 2:00.
     static func twoMinuteWarning(quarter: Int, playoff: Bool, before: Int, atWhistle: Int, nextSnap: Int) -> Int? {
         guard before > 120, nextSnap <= 120 else { return nil }
-        let endOfHalf = quarter == 2 || quarter == 4 || (quarter > 4 && (!playoff || quarter.isMultiple(of: 2)))
-        return endOfHalf ? max(0, min(120, atWhistle)) : nil
+        return endsHalf(quarter: quarter, playoff: playoff) ? max(0, min(120, atWhistle)) : nil
+    }
+
+    /// Periods with a two-minute warning: the second and fourth quarters, regular-season overtime, and every second
+    /// postseason overtime period, which the rules time like the end of a half.
+    static func endsHalf(quarter: Int, playoff: Bool) -> Bool {
+        quarter == 2 || quarter == 4 || (quarter > 4 && (!playoff || quarter.isMultiple(of: 2)))
+    }
+
+    /// A snap after the two-minute warning of its period. The fumble rules (NFL Rule 8-7-6) apply then, in overtime too
+    /// (Rule 16: the fourth quarter's timing provisions apply).
+    static func afterTwoMinuteWarning(quarter: Int, playoff: Bool, seconds: Int) -> Bool {
+        endsHalf(quarter: quarter, playoff: playoff) && seconds <= 120
     }
 
     /// After a stop that leaves the offense facing `down`, the defense needs one timeout for this whistle and one for
@@ -988,9 +999,9 @@ public struct FootballGame {
         }
     }
 
-    /// On fourth down and after the two-minute warning only the fumbler can advance his team's fumble.
+    /// On fourth down and after the two-minute warning only the fumbler can advance his team's fumble (NFL Rule 8-7-5, 8-7-6).
     private func onlyFumblerAdvances(_ event: PlayEvent) -> Bool {
-        event.down == 4 || ((quarter == 2 || quarter == 4) && event.seconds <= 120)
+        event.down == 4 || Self.afterTwoMinuteWarning(quarter: quarter, playoff: playoff, seconds: event.seconds)
     }
 
     /// A returner lost the ball at `end`, his own yard line: an interceptor, or a punt returner. The team that
@@ -998,7 +1009,7 @@ public struct FootballGame {
     /// Only the two-minute rule limits a teammate's advance here; the fourth-down rule belongs to the down
     /// the other team was playing.
     private mutating func settleReturnFumble(_ loose: ContactFumble, at end: Int, event: inout PlayEvent) {
-        let late = (quarter == 2 || quarter == 4) && event.seconds <= 120
+        let late = Self.afterTwoMinuteWarning(quarter: quarter, playoff: playoff, seconds: event.seconds)
         guard let restart = loose.restart(fumbledAt: end, fourthDownOrLate: late) else {
             // An older chart without travel: the ball stays at the tackle.
             if loose.lost { resetSeries(at: 100 - end) } else { changePossession(at: end) }
