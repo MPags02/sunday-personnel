@@ -211,8 +211,10 @@ extension Career {
             let candidates = optionPlayers(for: club, ledger: ledger).compactMap { player -> (Athlete, Double)? in
                 guard let option = fifthYearOption(for: player, club: club, ledger: ledger) else { return nil }
                 let value = evaluation(of: player, for: club.id, extensionMarket: ledger)
-                // A guaranteed option is worth the forecast saving only when the club expects a starting role.
-                let projected = Double(value.estimate) * min(1, value.expectedRole / 0.70)
+                // The salary estimate already prices the role. Use the same one-year control premium
+                // as the franchise tag and keep the separate cost of guaranteeing the fourth year.
+                guard value.expectedRole >= 0.60 else { return (player, -Double(option.salary)) }
+                let projected = Double(value.estimate) * (1 + 0.15 * value.expectedRole)
                 let extraRisk = Double(option.fourthYearSalary - option.fourthYearAlreadyGuaranteed) * 0.25
                 return (player, projected - Double(option.salary) - extraRisk)
             }.sorted { $0.1 == $1.1 ? $0.0.id < $1.0.id : $0.1 > $1.1 }
