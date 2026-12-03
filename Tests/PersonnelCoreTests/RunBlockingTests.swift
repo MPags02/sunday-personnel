@@ -209,6 +209,77 @@ final class RunBlockingTests: XCTestCase {
         XCTAssertLessThanOrEqual(try XCTUnwrap(job(read, onEdge.blockerID)?.shedTenths), 11)
     }
 
+    func testABetterBlockerOpensTheLaneMostAtHisOwnGap() throws {
+        let clubs = Career(seed: 64513).clubs
+        let attackers = try AvailableRoster(clubs[0]), defenders = try AvailableRoster(clubs[1])
+        let base = attackers.offensiveUnit(twoEnds: false, wear: [:])
+        func group(_ unit: [Athlete]) -> Formation {
+            Formation(attackers: attackers, defenders: defenders, nickel: false, heavy: false, targetDraw: 0, leftEdge: true,
+                      offensiveWear: [:], defensiveWear: [:], selectedOffense: unit)
+        }
+        let plain = group(base)
+        var draw = RandomSource(seed: 31)
+        var nearGain = 0.0, farGain = 0.0, compared = 0
+        for _ in 0..<60 {
+            let approach = HandoffApproach(in: plain, zone: false, optionGive: false, underCenter: true, tired: 0, random: &draw)
+            let combination = RunFrontContact.Combination(in: plain, random: &draw)
+            let scheme = RunBlocking.assign(in: plain, zone: false, optionGive: false, combination: combination, safetyDown: false)
+            func term(_ formation: Formation) -> Double {
+                let timed = RunBlocking.time(scheme.blocks, in: formation, read: nil, safetyDown: false, zone: false, seed: 5, expected: true)
+                return RunBlocking.laneTerm(timed, unblocked: scheme.unblocked, in: formation, safetyDown: false, approach: approach)
+            }
+            XCTAssertEqual(RunBlocking.time(scheme.blocks, in: plain, read: nil, safetyDown: false, zone: false, seed: 5, expected: true),
+                           RunBlocking.time(scheme.blocks, in: plain, read: nil, safetyDown: false, zone: false, seed: 6, expected: true),
+                           "The expected duels have no luck in them.")
+            let track = approach.width * RunFitArrival.playSide(plain)
+            // The lineman whose man is on the runner's track, and the one whose man is farthest from it.
+            func gap(_ block: RunBlock) -> Double {
+                let id = block.climbsTo ?? block.defenderID
+                let player = (plain.defense + plain.offense).first { $0.id == id }!
+                return abs(RunBlocking.alignment(of: player, in: plain, safetyDown: false)!.width - track)
+            }
+            let line = scheme.blocks.filter { block in plain.offense[2...6].contains { $0.id == block.blockerID } && block.climbsTo == nil }
+            guard let near = line.min(by: { gap($0) < gap($1) }), let far = line.max(by: { gap($0) < gap($1) }),
+                  gap(far) - gap(near) > 3.5, near.blockerID != far.blockerID else { continue }
+            func boosted(_ id: Int) -> Formation {
+                var unit = base
+                let slot = unit.firstIndex { $0.id == id }!
+                unit[slot].skills.power += 25
+                unit[slot].skills.technique += 25
+                unit[slot].skills.speed += 25
+                return group(unit)
+            }
+            let start = term(plain)
+            nearGain += term(boosted(near.blockerID)) - start
+            farGain += term(boosted(far.blockerID)) - start
+            compared += 1
+        }
+        XCTAssertGreaterThan(compared, 10)
+        XCTAssertGreaterThan(nearGain, 0, "A stronger lineman at the point of attack holds his man longer.")
+        XCTAssertGreaterThanOrEqual(farGain, 0)
+        XCTAssertGreaterThan(nearGain, farGain * 2, "The same lineman matters far less away from the runner's track.")
+    }
+
+    func testDefendersLeftAloneByTheCallDoNotCountAgainstTheLineButAFreeDefenderDoes() throws {
+        let clubs = Career(seed: 64513).clubs
+        let group = Formation(attackers: try AvailableRoster(clubs[0]), defenders: try AvailableRoster(clubs[1]), nickel: false,
+                              heavy: false, targetDraw: 0, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
+        var draw = RandomSource(seed: 8)
+        let approach = HandoffApproach(in: group, zone: false, optionGive: false, underCenter: true, tired: 0, random: &draw)
+        let combination = RunFrontContact.Combination(in: group, random: &draw)
+        let scheme = RunBlocking.assign(in: group, zone: false, optionGive: false, combination: combination, safetyDown: false)
+        let timed = RunBlocking.time(scheme.blocks, in: group, read: nil, safetyDown: false, zone: false, seed: 5, expected: true)
+        let planned = RunBlocking.laneTerm(timed, unblocked: scheme.unblocked, in: group, safetyDown: false, approach: approach)
+        XCTAssertFalse(scheme.unblocked.isEmpty)
+        let free = RunBlocking.laneTerm(timed, unblocked: [], in: group, safetyDown: false, approach: approach)
+        XCTAssertLessThan(free, planned, "The same defender is a lost block when the call did not leave him alone.")
+        XCTAssertTrue((-1...1).contains(planned))
+        // Every block holding past the runner is +1; every box defender free is -1.
+        let held = timed.map { block -> RunBlock in var b = block; b.shedTenths = nil; return b }
+        XCTAssertLessThanOrEqual(RunBlocking.laneTerm(held, unblocked: scheme.unblocked, in: group, safetyDown: false, approach: approach), 1)
+        XCTAssertEqual(RunBlocking.laneTerm([], unblocked: [], in: group, safetyDown: false, approach: approach), -1, accuracy: 1e-9)
+    }
+
     func testLiveHandoffsChartTheirJobsAndOtherRunsDoNot() throws {
         let league = Career(seed: 64513)
         var seen = Set<String>()

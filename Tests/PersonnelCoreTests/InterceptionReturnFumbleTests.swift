@@ -87,10 +87,10 @@ final class InterceptionReturnFumbleTests: XCTestCase {
     func testAnInterceptorCanLoseTheBallAtTheTackleAndEitherClubCanHaveItNext() throws {
         var seen = Set<String>(), picks = 0, fumbles = 0
         for seed: UInt64 in [507301, 640239, 168817, 211433, 734121, 905517,
-                                    312007, 488213, 579931, 663457, 771029, 846613] where seen.count < 2 {
+                                    312007, 488213, 579931, 663457, 771029, 846613] where seen.count < 2 || picks < 800 {
             var league = Career(seed: seed)
             try league.acceptJob(league.openings[0])
-            for fixture in league.schedule where fixture.week <= 18 && seen.count < 2 {
+            for fixture in league.schedule where fixture.week <= 18 && (seen.count < 2 || picks < 800) {
                 let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
                 let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
                 var match = try FootballGame(home: home, away: away, seed: seed &* 5141 &+ UInt64(fixture.id))
@@ -104,7 +104,8 @@ final class InterceptionReturnFumbleTests: XCTestCase {
             }
         }
         XCTAssertEqual(seen, ["passing team recovered", "intercepting club kept it"])
-        // It stays a rare result.
+        // It stays a rare result, judged on at least 800 interceptions rather than wherever both outcomes first appear.
+        XCTAssertGreaterThanOrEqual(picks, 800)
         XCTAssertLessThan(Double(fumbles) / Double(picks), 0.04)
     }
 
