@@ -37,6 +37,8 @@ public struct ProScoutingReport {
     var known: Bool { knowledge != nil }
     /// The largest error in this club's read of one individual skill. Zero for a player it knows.
     var skillMargin = 0.0
+    /// The weighted evidence behind this read, in snap units. A closer look adds to it for one skill.
+    var skillEvidence = 0
 
     public var range: String { known ? String(assessment) : "\(low)–\(high)" }
     public var gradeLabel: String { known ? "Known OVR" : "Scout range" }
@@ -216,7 +218,7 @@ public extension Career {
                                  practiceWeeks: practice, priorPracticeWeeks: priorPractice,
                                  exhibitionWork: exhibitionWorkIfOnlyGameFilm(for: player),
                                  lastSeasonTeammate: knowledge == .lastSeason, matchingSnaps: matching, knowledge: knowledge,
-                                 skillMargin: known ? 0 : margin * scale)
+                                 skillMargin: known ? 0 : margin * scale, skillEvidence: effective)
     }
 
     /// One observer's overall read: a club's staff read, or the agent's public read when the observer is nil.
@@ -230,7 +232,9 @@ public extension Career {
     func staffSkills(of player: Athlete, for observer: Int?) -> Skills {
         let quality = observer.map { proScoutQuality(for: player.position, club: $0) } ?? 65
         let report = proScoutingReport(for: player, observer: observer, quality: quality)
-        return Evaluation.skillRead(player, observer: observer ?? Evaluation.independentObserver, margin: report.skillMargin)
+        let narrowed = observer.map { closerLookMargins(for: player, observer: $0, report: report) } ?? [:]
+        return Evaluation.skillRead(player, observer: observer ?? Evaluation.independentObserver, margin: report.skillMargin,
+                                    narrowed: narrowed)
     }
 
     /// The club as one observer reads its passers and blockers, for a receiving outlook. A nil observer is the agent.

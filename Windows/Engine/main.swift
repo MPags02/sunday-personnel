@@ -373,6 +373,7 @@ func respond(_ r: Request) throws -> Page {
     case "offer": try game.makeOffer(to: id, deal: r.deal(), fallback: r.fallback == true, releasing: r.releasing)
     case "prioritize": game.prioritizeOffer(to: id)
     case "withdraw": game.withdrawOffer(to: id)
+    case "closerLook": try game.requestCloserLook(playerID: id, skill: r.option.flatMap(Int.init) ?? -1)
     case "practice": try game.signPracticePlayer(id)
     case "releasePractice": try game.releasePracticePlayer(id)
     case "ir": try game.placeOnIR(id)

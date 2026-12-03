@@ -705,6 +705,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         if let bid {
             detail.append("Your offer  ·  " + offerText(bid.deal) + (bid.fallbackAtPosition == true ? "\nFallback at \(pos)." : ""))
             if let id = bid.releasing { detail.append(t.players.first(where: { $0.id == id }).map { "Release \($0.name) if signed." } ?? "Agreed release unavailable.") }
+            if let report = bid.filedReport, !report.isEmpty { detail.append((["Report when filed"] + report).joined(separator: "\n")) }
         }
         if a.position == .qb {
             var reads = ["First-read preference · \(a.style.firstReadPreference)", "First read covered · \(a.style.coveredReadPreference)"]
@@ -741,6 +742,12 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             }
             if practiceIDs.contains(a.id) { actions.append(Choice("practice", "Practice squad · $\(g.practiceSigningCharge)K")) }
             if bid != nil { actions.append(Choice("withdraw", "Withdraw offer")) }
+            if [.freeAgency, .camp].contains(m.phase), m.freeAgents.contains(where: { $0.id == a.id }) {
+                let remaining = g.closerLooksRemaining(for: t.id)
+                for option in g.closerLookOptions(for: a, observer: t.id) where option.answerable && remaining > 0 {
+                    actions.append(Choice("closerLook", "Closer look · \(option.summary) · \(remaining) left", option: String(option.id)))
+                }
+            }
         } else {
             if m.phase == .season && a.weeksOut >= 2 { actions.append(Choice("ir", "Place on injured reserve")) }
             if rank > 0 { actions.append(Choice("raise", "Move up")) }
@@ -787,7 +794,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             if let exhibition = scout.exhibitionWork, reports.profileHeadline == exhibition { reports.includesProfileHeadline = true }
             let assignments = g.proAssignmentFacts(for: a)
             // The same trait-level call as the iPhone free-agent card, beside the film it comes from.
-            let traits = g.freeAgentTraitCall(for: a, observer: t.id).lines
+            let traits = g.freeAgentTraitCall(for: a, observer: t.id).lines + g.closerLookLines(for: a, observer: t.id)
             let summary = ([scouting] + traits + assignments).joined(separator: "\n")
             if assignments.count > 1, let headline = reports.profileHeadline ?? reports.seasonStats?.first {
                 // The profile has less space above the fold than the receiver valuation.

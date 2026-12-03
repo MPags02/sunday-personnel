@@ -79,6 +79,7 @@ public enum DealError: String, Error, LocalizedError {
     case overCap = "This offer exceeds the club's available cap."
     case notEligible = "The player is unavailable for this move."
     case tagUsed = "This club has already used its franchise tag."
+    case noCloserLooks = "The pro staff has no closer looks left this offseason."
     case rookieTerm = "Use the first rookie contract term shown for this player."
     case wrongPhase = "This transaction is unavailable in the current league phase."
     case expired = "The offer has expired."
@@ -333,11 +334,18 @@ public enum Evaluation {
     /// One observer's read of each individual skill. Each skill carries its own stable error up to the margin,
     /// independent of the overall read. Reading never advances the career RNG.
     static func skillRead(_ player: Athlete, observer: Int, margin: Double) -> Skills {
+        skillRead(player, observer: observer, margin: margin, narrowed: [:])
+    }
+
+    /// The same read with some skills held to a smaller margin by extra evidence (#193). The stable error keeps
+    /// its direction and shrinks with the margin, so more evidence only moves a read toward the player's skill.
+    static func skillRead(_ player: Athlete, observer: Int, margin: Double, narrowed: [PersonnelSkill: Double]) -> Skills {
         guard margin > 0 else { return player.skills }
         var random = RandomSource(seed: (UInt64(player.id) &* 313_373 &+ UInt64(observer + 1) &* 9_973) ^ 0x2f7a_91c3_5e6b_d104)
         var read = player.skills
-        for key in [\Skills.power, \.speed, \.technique, \.awareness, \.hands, \.stamina] {
-            read[keyPath: key] = min(99, max(25, read[keyPath: key] + (random.unit() * 2 - 1) * margin))
+        for skill in [PersonnelSkill.power, .speed, .technique, .awareness, .hands, .stamina] {
+            let error = random.unit() * 2 - 1
+            read[keyPath: skill.key] = min(99, max(25, read[keyPath: skill.key] + error * min(margin, narrowed[skill] ?? margin)))
         }
         return read
     }

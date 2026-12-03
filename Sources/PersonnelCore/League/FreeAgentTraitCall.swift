@@ -88,7 +88,9 @@ public extension Career {
             let l = read[keyPath: lhs.skill.key], r = read[keyPath: rhs.skill.key]
             return l == r ? lhs.skill.rawValue > rhs.skill.rawValue : l < r
         }
-        let remaining = samples.filter { $0.skill != strength?.skill }
+        // A skill the club has already given a closer look is no longer its open question (#193).
+        let studied = Set(closerLooks(by: observer, on: player.id).map(\.skill))
+        let remaining = samples.filter { $0.skill != strength?.skill && !studied.contains($0.skill.rawValue) }
         let question = remaining.min { lhs, rhs in
             lhs.sample.count == rhs.sample.count ? lhs.skill.rawValue < rhs.skill.rawValue : lhs.sample.count < rhs.sample.count
         }

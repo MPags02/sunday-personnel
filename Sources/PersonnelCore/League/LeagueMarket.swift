@@ -15,6 +15,8 @@ public struct MarketOffer: Identifiable, Codable, Equatable {
     public var releasing: Int?
     var releaseTerms: ReleaseTerms?
     var negotiationNote: String?
+    /// The club's scouting report on the player when the bid was filed (#193). Older bids have none.
+    public var filedReport: [String]?
 }
 
 /// A club's offer after the roster, salary cap and the player's own priorities have been checked.
@@ -154,6 +156,8 @@ public struct LeagueMarket: Codable, Equatable {
     public var frozenTagPrices: [String: Int]?
     /// The closed league years that price the franchise tag, oldest first, at most five. Older saves have none.
     public var tagSalaryYears: [TagSalaryYear]?
+    /// Closer looks filed by every club (#193). Older saves have none.
+    public var closerLooks: [CloserLook]?
     public var reserves: ReserveLists?
     public var signings: [Int: SigningReport]?
     public var lastBiddingRound: SpringBiddingRound?
@@ -661,8 +665,11 @@ public extension Career {
         let opening = try signingOpening(in: m, club: clubs[id], for: p, releasing: releasing)
         let deal = try deal.starting(in: regularSigningWeek, guaranteeIsCash: true)
         guard deal.fits(room: offerRoom(in: m, opening: opening, position: p.position, years: deal.years)) else { throw DealError.overCap }
-        let offer = MarketOffer(playerID: playerID, clubID: id, deal: deal, fallbackAtPosition: fallback,
+        var offer = MarketOffer(playerID: playerID, clubID: id, deal: deal, fallbackAtPosition: fallback,
                                 releasing: releasing, releaseTerms: ReleaseTerms(releasing, ledger: m))
+        // Keep the report the bid was built on, whatever the staff learns afterwards (#193).
+        offer.filedReport = [proScoutingReport(for: p, observer: id).film] + freeAgentTraitCall(for: p, observer: id).lines
+            + closerLookLines(for: p, observer: id)
         if let i = m.offers.firstIndex(where: { $0.playerID == playerID && $0.clubID == id }) { m.offers[i] = offer }
         else { m.offers.append(offer) }
         m.counters?[playerID] = nil
@@ -707,7 +714,15 @@ public extension Career {
         let priority = LeagueMarket.neutralListing(pool)
         let limit = m.phase == .season ? 53 : 90
         let regular = m.phase == .camp ? priority.filter { !rookies.contains($0.id) } : priority
-        let plan = regular.isEmpty ? RivalMarketPlan() : try rivalMarketPlan(in: m, priority: regular, user: user, limit: limit)
+        let planDraws = random
+        var plan = regular.isEmpty ? RivalMarketPlan() : try rivalMarketPlan(in: m, priority: regular, user: user, limit: limit)
+        // Offseason bidders study their largest planned guarantees first, then bid on what they learned (#193).
+        // The revised plan replays the same draws, so the looks add nothing to the shared stream.
+        if [.freeAgency, .camp].contains(m.phase), !regular.isEmpty, spendRivalCloserLooks(plan, user: user) {
+            m.closerLooks = market?.closerLooks
+            random = planDraws
+            plan = try rivalMarketPlan(in: m, priority: regular, user: user, limit: limit)
+        }
         var searches = plan.searches
         if recruiting {
             searches += campRookieSearches(in: m, players: priority.filter { rookies.contains($0.id) },

@@ -31,6 +31,11 @@ struct PersonnelRoom: View {
                             VStack(alignment: .leading) {
                                 LabeledContent("\(rank + 1). \(name)", value: offer.deal.partialSeasonPay ?? "\(offer.deal.years) yr · \(money(offer.deal.originalAnnual))")
                                 if offer.fallbackAtPosition == true { Text("Fallback offer at this position").font(.caption) }
+                                if let report = offer.filedReport, !report.isEmpty {
+                                    DisclosureGroup("Report when filed") {
+                                        ForEach(report, id: \.self) { Text($0).font(.caption) }
+                                    }.accessibilityIdentifier("filed-report-\(offer.playerID)")
+                                }
                                 if let id = offer.releasing {
                                     Text(career.clubs[club].players.first(where: { $0.id == id }).map { "Release \(career.nameWithOverall($0, observer: club)) if signed" } ?? "Agreed release unavailable").font(.caption)
                                 }
@@ -327,6 +332,24 @@ struct DealEditor: View {
                             } label: {
                                 LabeledContent("Scouting report", value: value.roleIncludingReturns)
                             }.accessibilityIdentifier("free-agent-scout-report")
+                            ForEach(career.closerLookLines(for: player, observer: club), id: \.self) { Text($0) }
+                            if [.freeAgency, .camp].contains(market.phase) && market.freeAgents.contains(where: { $0.id == player.id }) {
+                                let remaining = career.closerLooksRemaining(for: club)
+                                DisclosureGroup {
+                                    ForEach(career.closerLookOptions(for: player, observer: club)) { option in
+                                        if option.answerable && remaining > 0 {
+                                            Button(option.summary) {
+                                                store.edit { try $0.requestCloserLook(playerID: player.id, skill: option.id) }
+                                            }.disabled(store.busy)
+                                            .accessibilityIdentifier("closer-look-\(option.id)")
+                                        } else {
+                                            Text(option.summary).foregroundStyle(.secondary)
+                                        }
+                                    }
+                                } label: {
+                                    LabeledContent("Closer look", value: "\(remaining) left this offseason")
+                                }.accessibilityIdentifier("free-agent-closer-look")
+                            }
                         }
                         if let note = value.unsignedMarketNote { Text(note).font(.footnote).foregroundStyle(.secondary) }
                         if let read = career.receiverValuationRead(for: player, club: club, value: value) {
