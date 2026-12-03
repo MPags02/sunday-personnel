@@ -181,6 +181,25 @@ extension RivalMarketSearch {
 }
 
 extension Career {
+    /// For a player who would not start: his grade over the club's current player in the depth slot he would take
+    /// (`depth` is the club's read of its room, best first), or over a replacement-level 50 where that slot is empty.
+    /// Nil for a player who would start. Never below zero.
+    static func depthGain(_ grade: Double, depth: [Double], seats: Int) -> Double? {
+        guard depth.count >= seats, seats > 0, grade <= depth[seats - 1] else { return nil }
+        let slot = depth.firstIndex { $0 < grade } ?? depth.count
+        return max(0, grade - (slot < depth.count ? depth[slot] : 50))
+    }
+
+    /// What a spring signing adds to a club, before his expected role and price. A player who would start is scored by
+    /// his grade. A depth signing is worth what he adds over the player now in the slot he would take, by the club's
+    /// staff read, at the position's weight (#261).
+    static func springContribution(_ grade: Double, position: Position, depth: [Double]?, seats: Int) -> Double {
+        if let depth, let gain = depthGain(grade, depth: depth, seats: seats) {
+            return gain / 30 * sqrt(Double(position.starterSalary) / 14_500)
+        }
+        return max(0.15, (grade - 50) / 30)
+    }
+
     mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int?, limit: Int) throws -> RivalMarketPlan {
         let spring = m.phase == .freeAgency
         // Spring bids buy next season's work. A camp or in-season vacancy needs a player available now.
@@ -276,7 +295,8 @@ extension Career {
                                                                 read: staffSkills(of: p, for: id), assessment: staffGrade(of: p, for: id))
                     }
                     // Two men may both start here. Their ability, fit and repeatable production still distinguish them.
-                    let contribution = max(0.15, (value.projectedGrade - 50) / 30)
+                    let contribution = Self.springContribution(value.projectedGrade, position: p.position,
+                                                               depth: incumbents[p.position], seats: seats)
                     let returnWork = value.returnJob?.bidPriority ?? 0
                     score = ((contribution * value.expectedRole + returnWork) * fraction + priorityGain) * (0.85 + preference * 0.20)
                 } else {
