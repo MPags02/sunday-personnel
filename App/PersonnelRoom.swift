@@ -409,8 +409,23 @@ struct DealEditor: View {
                         if let term = career.initialRookieTerm(for: player, club: club), !extending {
                             LabeledContent("First rookie contract", value: "\(term) years")
                         } else { Stepper("Years · \(years)", value: $years, in: 1...7) }
-                        LabeledContent("Annual salary ($m)") { TextField("Salary", value: $annual, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityIdentifier("annual-offer") }
-                        LabeledContent("Total guarantee ($m)") { TextField("Guarantee", value: $guarantee, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
+                        // Each amount can be typed or stepped. The steppers give way to the label at accessibility text sizes.
+                        LabeledContent("Annual salary ($m)") {
+                            HStack(spacing: 8) {
+                                TextField("Salary", value: $annual, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityIdentifier("annual-offer")
+                                if !typeSize.isAccessibilitySize {
+                                    Stepper("Annual salary", value: $annual, in: 0...Double(market.cap) / 1_000, step: 0.25).labelsHidden()
+                                }
+                            }
+                        }
+                        LabeledContent("Total guarantee ($m)") {
+                            HStack(spacing: 8) {
+                                TextField("Guarantee", value: $guarantee, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                                if !typeSize.isAccessibilitySize {
+                                    Stepper("Total guarantee", value: $guarantee, in: 0...Double(market.cap) * 7 / 1_000, step: 0.5).labelsHidden()
+                                }
+                            }
+                        }
                         Picker("Salary loading", selection: $shape) {
                             ForEach(SalaryShape.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                         }
@@ -532,7 +547,14 @@ struct DealEditor: View {
     private func offerActions(in market: LeagueMarket, deal: Deal?) -> some View {
         let pending = market.offers.contains { $0.playerID == player.id && $0.clubID == club }
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
-        return layout {
+        return VStack(spacing: 4) {
+          // The terms stay in view beside the button while the form scrolls.
+          if let deal, initialized {
+              Text("\(deal.years) yr · \(money(deal.originalAnnual))/yr · \(money(Int((guarantee * 1_000).rounded()))) guaranteed")
+                  .font(.footnote.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                  .accessibilityIdentifier("offer-summary")
+          }
+          layout {
             Button {
                 guard let deal else { return }
                 store.edit {
@@ -549,6 +571,7 @@ struct DealEditor: View {
                 Button("Withdraw offer") { store.edit { $0.withdrawOffer(to: player.id) } }
                     .frame(minHeight: 44)
             }
+          }
         }
         .disabled(store.busy)
         .padding(.horizontal).padding(.vertical, 4)
