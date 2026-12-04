@@ -229,7 +229,7 @@ public struct DraftOffice: Codable, Equatable {
         let round = order[index].round, slot = index + 1
         let annual = usesSlotPricing == true ? RookieScale.annual(slot: slot) :
             max(750, 6_200 - index * 170 / round - (round - 1) * 450)
-        return DraftPickQuote(slot: slot, round: round, annual: annual)
+        return DraftPickQuote(slot: slot, round: round, annual: annual, usesLegacyTerms: usesSlotPricing != true)
     }
 
     public func remainingPicks(for club: Int) -> [DraftPickQuote] {
@@ -330,8 +330,27 @@ public enum DraftError: String, LocalizedError {
 
 public struct DraftPickQuote: Equatable {
     public let slot, round, annual: Int
+    var usesLegacyTerms = false
     public var years: Int { RookieScale.years }
-    public var guaranteed: Int { annual * max(1, years - round / 2) }
+    public var guaranteed: Int {
+        if usesLegacyTerms { return annual * max(1, years - round / 2) }
+        return (annual * years * guaranteePercent + 50) / 100
+    }
+
+    // Observed rookie guarantees by draft round (#345). Round two slides from the top to the end of the round.
+    private var guaranteePercent: Int {
+        switch round {
+        case 1: return 100
+        case 2:
+            let pick = min(31, max(0, slot - 33))
+            return 75 - (pick * 20 + 15) / 31
+        case 3: return 19
+        case 4: return 17
+        case 5: return 9
+        case 6: return 5
+        default: return 2
+        }
+    }
     public var terms: String {
         func salary(_ amount: Int) -> String {
             String(format: amount.isMultiple(of: 10) ? "$%.2fM" : "$%.3fM", Double(amount) / 1_000)
