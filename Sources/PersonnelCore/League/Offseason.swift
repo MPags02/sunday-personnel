@@ -469,7 +469,8 @@ public extension Career {
         week = 1
         calendarNotice = nil
         calendarEvents = nil
-        schedule = CalendarMaker.regularSeason(year: year, finish: Self.divisionFinish(finish.standings))
+        schedule = CalendarMaker.regularSeason(year: year, finish: Self.divisionFinish(finish.standings),
+                                               gamesPerClub: regularSeasonGames)
         latestGame = nil
         draft = DraftOffice(year: year + 1, random: &random)
         assignCeilings()

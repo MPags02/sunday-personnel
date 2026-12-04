@@ -113,8 +113,14 @@ public struct Career: Codable, Equatable, Identifiable {
     public var developmentUpdate: DevelopmentUpdate?
     /// League editor changes (#279). Older and unedited careers have none.
     public internal(set) var editorLog: EditorLog?
+    /// Saved only for careers with a nonstandard schedule.
+    private var customGameCount: Int?
     public var random: RandomSource
-    public var seasonEnded: Bool { week > 22 }
+    public var regularSeasonGames: Int { customGameCount ?? LeagueRules.standardGameCount }
+    public var regularSeasonWeeks: Int { customGameCount ?? LeagueRules.standardSeasonWeeks }
+    public var championshipWeek: Int { regularSeasonWeeks + 4 }
+    public var seasonEnded: Bool { week > championshipWeek }
+    public var standings: [TeamStanding] { Standings.table(schedule, through: regularSeasonWeeks) }
     /// The league's active roster limit: 53 unless a custom league set its own (#279).
     public var activeRosterLimit: Int { market?.activeLimit ?? LeagueMarket.standardActiveRoster }
 
@@ -133,6 +139,7 @@ public struct Career: Codable, Equatable, Identifiable {
         let rules = rules.clamped
         self.id = id
         self.year = year
+        customGameCount = rules.customGameCount
         developmentSeed = seed
         var rng = RandomSource(seed: seed)
         var usedNames = Set<String>()
@@ -143,7 +150,8 @@ public struct Career: Codable, Equatable, Identifiable {
         self.clubs = clubs
         // Generate a prior league table for the job market before the new GM arrives.
         // Assign the historical results to the same matchups regardless of bye dates.
-        var prior = CalendarMaker.regularSeason(year: year - 1, finish: Array(0..<32)).sorted { $0.id < $1.id }
+        var prior = CalendarMaker.regularSeason(year: year - 1, finish: Array(0..<32),
+                                               gamesPerClub: rules.regularSeasonGames).sorted { $0.id < $1.id }
         let strength = clubs.map { club in
             let leaders = Position.allCases.compactMap { club.depth(at: $0).first?.grade }
             return leaders.reduce(0,+) / leaders.count
@@ -154,7 +162,7 @@ public struct Career: Codable, Equatable, Identifiable {
             prior[index].homeScore = homeWon ? 1 : 0
             prior[index].awayScore = homeWon ? 0 : 1
         }
-        let lastYear = Standings.table(prior)
+        let lastYear = Standings.table(prior, through: rules.regularSeasonWeeks)
         let causes = ["The previous GM retired.", "Ownership changed direction after the season.",
                       "The previous GM left for another club.", "Extension talks split the front office."]
         offices = lastYear.map { row in
@@ -167,7 +175,8 @@ public struct Career: Codable, Equatable, Identifiable {
         }
         openings = [byExpectation[rng.integer(0...8)].id, byExpectation[rng.integer(11...20)].id,
                     byExpectation[rng.integer(23...31)].id]
-        schedule = CalendarMaker.regularSeason(year: year, finish: Self.divisionFinish(lastYear))
+        schedule = CalendarMaker.regularSeason(year: year, finish: Self.divisionFinish(lastYear),
+                                               gamesPerClub: rules.regularSeasonGames)
         userClub = nil
         week = 1
         history = []
@@ -233,19 +242,23 @@ public struct Career: Codable, Equatable, Identifiable {
         schedule.first { $0.week == week && $0.includes(id) }
     }
 
-    public var weekName: String { Self.weekName(week) }
+    public var weekName: String { weekName(for: week) }
     public var personnelYear: Int { year + (market?.phase.preparesNextSeason == true ? 1 : 0) }
     public var calendarPeriod: String {
         guard let phase = market?.phase, phase != .season else { return weekName }
         return phase.rawValue
     }
-    public static func weekName(_ week: Int) -> String {
-        switch week {
-        case 1...18: return "Week \(week)"
-        case 19: return "Wild card"
-        case 20: return "Division playoffs"
-        case 21: return "Conference finals"
-        case 22: return "Championship"
+    public func weekName(for week: Int) -> String {
+        Self.weekName(week, regularSeasonWeeks: regularSeasonWeeks)
+    }
+
+    public static func weekName(_ week: Int, regularSeasonWeeks: Int = LeagueRules.standardSeasonWeeks) -> String {
+        if (1...regularSeasonWeeks).contains(week) { return "Week \(week)" }
+        switch week - regularSeasonWeeks {
+        case 1: return "Wild card"
+        case 2: return "Division playoffs"
+        case 3: return "Conference finals"
+        case 4: return "Championship"
         default: return "Season review"
         }
     }
@@ -259,6 +272,7 @@ public struct Career: Codable, Equatable, Identifiable {
 
     private mutating func playWeek() throws {
         guard !seasonEnded else { throw CareerError.seasonFinished }
+        let isRegularSeason = week <= regularSeasonWeeks
         calendarNotice = nil
         calendarEvents = nil
         settleWaivers()
@@ -269,22 +283,22 @@ public struct Career: Codable, Equatable, Identifiable {
         try finishPracticeInvitations(practice)
         if week == 9 { reviewRivalQuarterbackRooms() }
         var changedTeachers: [Int: Int] = [:]
-        if week <= 18 {
+        if isRegularSeason {
             market?.recordTrainingWeek(year: year, clubs: clubs)
             changedTeachers = recordInstructionWeek()
         }
         let indices = schedule.indices.filter { schedule[$0].week == week && !schedule[$0].played }
         if week == 1 && rookieOptionTrackingYear == nil { rookieOptionTrackingYear = year }
-        let optionTracking: Set<Int> = week <= 18 && rookieOptionTrackingYear != nil ? rookieOptionPlayersToTrack() : []
+        let optionTracking: Set<Int> = isRegularSeason && rookieOptionTrackingYear != nil ? rookieOptionPlayersToTrack() : []
         var injuries: [Int: Int] = [:]
         for index in indices {
             let fixture = schedule[index]
             let home = weeklyPlan(for: fixture.home, against: fixture.away)
             let away = weeklyPlan(for: fixture.away, against: fixture.home)
             var match = try FootballGame(home: home.team, away: away.team,
-                                         seed: random.next(), playoff: week > 18)
+                                         seed: random.next(), playoff: !isRegularSeason)
             var game = match.finish()
-            if week <= 18 { game.fileSchemeFilm(home: home.team.plan, away: away.team.plan) }
+            if isRegularSeason { game.fileSchemeFilm(home: home.team.plan, away: away.team.plan) }
             game.playedFixture = .scheduled(year: year, week: fixture.week, fixture: fixture.id)
             observeMedicalAbsences(in: game)
             for play in game.events {
@@ -297,7 +311,7 @@ public struct Career: Codable, Equatable, Identifiable {
             schedule[index].awayScore = game.awayPoints
             if let userClub, fixture.includes(userClub) { latestGame = game }
             fileGame(game, fixture: fixture)
-            if week <= 18 {
+            if isRegularSeason {
                 for club in [fixture.home, fixture.away] {
                     if let profile = changedTeachers[club] {
                         seasonInstruction?.fileRoleWork(clubs[club].players, game: game.players, profile: profile)
@@ -321,22 +335,22 @@ public struct Career: Codable, Equatable, Identifiable {
                 staffOffice?.creditPlayoffGame(schedule[index])
             }
         }
-        if week <= 18 {
+        if isRegularSeason {
             market?.payDevelopmentalWeek(week, clubs: clubs)
             market?.recordActiveWeek(week, clubs: clubs)
         }
         practiceInstalledSchemes(for: clubsPreparingThisWeek)
         updateAvailability(injuries)
-        if week <= 18 { runDevelopmentCheckpoint(after: week) }
+        if isRegularSeason { runDevelopmentCheckpoint(after: week) }
         draft?.remainingVisits = 3
-        if (18...21).contains(week) { try addNextRound() }
-        if week == 22 {
-            guard let title = schedule.first(where: { $0.week == 22 }), let winner = title.winner else {
+        if (regularSeasonWeeks..<championshipWeek).contains(week) { try addNextRound() }
+        if week == championshipWeek {
+            guard let title = schedule.first(where: { $0.week == week }), let winner = title.winner else {
                 throw CareerError.incompletePlayoffs
             }
             history.append(SeasonFinish(year: year, champion: winner,
                                         runnerUp: title.home == winner ? title.away : title.home,
-                                        standings: Standings.table(schedule)))
+                                        standings: standings))
             if let staffs = staffOffice?.staffs {
                 var coaches: [Int: CoachOfRecord] = [:]
                 for (club, staff) in staffs.enumerated() {
@@ -370,10 +384,10 @@ public struct Career: Codable, Equatable, Identifiable {
     }
 
     private var clubsPreparingThisWeek: [Int] {
-        if week <= 18 { return Array(clubs.indices) }
-        if week == 19 {
+        if week <= regularSeasonWeeks { return Array(clubs.indices) }
+        if week == regularSeasonWeeks + 1 {
             // Both conference top seeds are preparing on their wild-card bye.
-            let table = Standings.table(schedule)
+            let table = standings
             return (0..<2).flatMap { Standings.seeds(table, conference: $0) }
         }
         return schedule.filter { $0.week == week }.flatMap { [$0.home, $0.away] }
@@ -401,11 +415,11 @@ public struct Career: Codable, Equatable, Identifiable {
 
     private mutating func addNextRound() throws {
         let nextWeek = week + 1
-        let table = Standings.table(schedule)
+        let table = standings
         let current = schedule.filter { $0.week == week }
         let winners = Set(current.compactMap(\.winner))
-        if week > 18 && winners.count != current.count { throw CareerError.incompletePlayoffs }
-        if week == 21 {
+        if week > regularSeasonWeeks && winners.count != current.count { throw CareerError.incompletePlayoffs }
+        if week == championshipWeek - 1 {
             let pair = winners.sorted()
             guard pair.count == 2 else { throw CareerError.incompletePlayoffs }
             schedule.append(Fixture(id: schedule.count, week: nextWeek, home: pair[year % 2], away: pair[1 - year % 2]))
@@ -414,8 +428,8 @@ public struct Career: Codable, Equatable, Identifiable {
         for conference in 0..<2 {
             let seeds = Standings.seeds(table, conference: conference)
             let playing: [Int]
-            if week == 18 { playing = Array(seeds.dropFirst()) }
-            else { playing = seeds.filter { winners.contains($0) || (week == 19 && $0 == seeds[0]) } }
+            if week == regularSeasonWeeks { playing = Array(seeds.dropFirst()) }
+            else { playing = seeds.filter { winners.contains($0) || (week == regularSeasonWeeks + 1 && $0 == seeds[0]) } }
             for n in 0..<(playing.count / 2) {
                 schedule.append(Fixture(id: schedule.count, week: nextWeek, home: playing[n], away: playing[playing.count - n - 1]))
             }
