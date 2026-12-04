@@ -354,8 +354,13 @@ public enum Passing {
         return path + max(-0.06, min(0.10, (qb.skills.speed - 65) * 0.003))
     }
 
-    static func placement(_ qb: Athlete, deep: Bool, outlet: Bool, airYards: Int? = nil) -> Double {
-        let accuracy = (qb.skills.technique - 67) * 0.0035
+    /// How well a covering defender plays the thrown ball, weighted as he contests a ball at the catch point.
+    static func ballSkill(_ defender: Athlete) -> Double { defender.skills.technique * 0.73 + defender.skills.awareness * 0.27 }
+
+    /// The throw's placement. Accuracy counts against the ball skills of the defender covering the target, so a league
+    /// where passers and coverage are both better throws no more accurately. A throw nobody covers keeps the old anchor.
+    static func placement(_ qb: Athlete, deep: Bool, outlet: Bool, airYards: Int? = nil, against cover: Athlete? = nil) -> Double {
+        let accuracy = (qb.skills.technique - (cover.map(ballSkill) ?? 67)) * 0.0035
         let arm = deep ? (qb.skills.power - 67) * 0.0035 : 0
         let midpoint = outlet ? 3.5 : (deep ? 22.5 : 6.5)
         let distance = airYards.map { (midpoint - Double($0)) * 0.006 } ?? 0
@@ -876,7 +881,8 @@ public enum Passing {
                                          expectedOpenHundredths: chart.expectedOpenHundredths)
             windowEffect = catchWindow ? 0.035 : -0.14
         }
-        let base = placement(qb, deep: longThrow, outlet: outlet || matchup.screen != nil, airYards: air)
+        let base = placement(qb, deep: longThrow, outlet: outlet || matchup.screen != nil, airYards: air,
+                             against: matchup.screen == nil ? catchDefender ?? targetMarker : nil)
         let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
         let placementFactor = geometry.placementFactor(technique: qb.skills.technique)
         let completion = chance((base + windowEffect - penalty) * placementFactor)
