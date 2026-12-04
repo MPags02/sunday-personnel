@@ -764,9 +764,12 @@ public enum Passing {
         let routeAlignment = outlet ? matchup.outletAlignment : (secondTarget == nil ? matchup.primaryAlignment : matchup.secondAlignment)
         let flexedBack = catcher.id == matchup.receiver.id && matchup.backReadAlignment == .slot
         let split: ReceiverAlignment = flexedBack ? .slot : (routeAlignment ?? (catcher.position == .wr ? .outside : .attached))
-        let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: actionTime, seed: seed,
-                                            ownGoal: matchup.ownGoal, threeStep: threeStep)
-        let travel = geometry.length / max(17, 24.3 + (qb.skills.power - 65) * 0.035)
+        func catchPoint(_ depth: Int) -> (geometry: ThrowGeometry, travel: Double) {
+            let point = ThrowGeometry.pocket(airYards: depth, alignment: split, releaseTime: actionTime, seed: seed,
+                                             ownGoal: matchup.ownGoal, threeStep: threeStep)
+            return (point, point.length / max(17, 24.3 + (qb.skills.power - 65) * 0.035))
+        }
+        var (geometry, travel) = catchPoint(air)
         let roles = matchup.routeSupport
         let routeHelp = secondTarget != nil ? (deep ? roles?.secondAfterDeep : roles?.secondAfterShort) : (longThrow ? roles?.deep : roles?.short)
         let targetBracket = matchup.bracket.flatMap { $0.receiver.id == catcher.id ? $0 : nil }
@@ -874,6 +877,8 @@ public enum Passing {
             else { return miss }
             air -= reach.short
             targetAirYards = air
+            // He caught it at the shorter spot, so the run after the catch and any help start there.
+            (geometry, travel) = catchPoint(air)
             cameBackYards = reach.short
             arrival = reach.atBall
             if reach.touched {
