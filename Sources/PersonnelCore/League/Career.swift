@@ -256,6 +256,7 @@ public struct Career: Codable, Equatable, Identifiable {
         settleWaivers()
         let practice = openingPracticeRecruitment ? try fillRivalPracticeSquads() : []
         let rivalVacancy = try prepareRivalRosters()
+        if week == 1 { reviewRivalVeteranExtensions() }
         if week.isMultiple(of: 2) && week <= 9 { runTradeDesk() }
         if rivalVacancy || dueForUpgradeReview || market?.offers.isEmpty == false { try resolveMarketRound(settlingWaivers: false) }
         try finishPracticeInvitations(practice)
