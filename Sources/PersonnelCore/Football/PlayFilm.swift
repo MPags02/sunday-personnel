@@ -182,6 +182,10 @@ public extension PlayEvent {
             }
             film.chart.append(FilmFact(label: "QB decision", value: String(format: "%.2f s", pass.decisionTime)))
             film.chart.append(FilmFact(label: pass.secondRead == nil ? "Route ready" : "First route ready", value: String(format: "%.2f s", pass.routeTime)))
+            if let stunt = pass.stunt {
+                film.chart.append(FilmFact(label: "Stunt", value: "\(stunt.kind.rawValue) · \(name(stunt.looperID)) looped · "
+                                           + (stunt.pickedUp ? "picked up" : "not picked up")))
+            }
             if pass.chartedPressure, let lane = pass.chartedRushLane { film.chart.append(FilmFact(label: "Rush lane", value: lane.rawValue)) }
             if pass.chartedPressure { film.chart.append(FilmFact(label: "Pressure arrival", value: String(format: "%.2f s", pass.chartedPressureTime))) }
             if let lane = pass.scrambleLane {
