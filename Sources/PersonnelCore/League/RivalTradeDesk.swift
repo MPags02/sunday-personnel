@@ -106,7 +106,7 @@ extension Career {
         }
         let spareReads = Dictionary(uniqueKeysWithValues: expendable.map { ($0.id, staffGrade(of: $0, for: buyer.id)) })
         expendable.sort { spareReads[$0.id]! == spareReads[$1.id]! ? $0.id < $1.id : spareReads[$0.id]! < spareReads[$1.id]! }
-        var packages: [TradeAssets] = buyer.players.count < 53 ? [TradeAssets()] : []
+        var packages: [TradeAssets] = buyer.players.count < market.activeLimit ? [TradeAssets()] : []
         packages += expendable.prefix(3).map { TradeAssets(players: [$0.id]) }
         let fixtures = schedule.filter { $0.played && $0.week <= 18 && $0.includes(buyer.id) }
         let wins = fixtures.filter { $0.winner == buyer.id }.count
