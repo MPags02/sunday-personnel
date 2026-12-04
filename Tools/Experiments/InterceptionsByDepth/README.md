@@ -49,3 +49,16 @@ The observer reconciled all 1,312 interceptions in 816 games with the quarterbac
 | 20+ | 4,896 | 295 | 6.03% | 134 |
 
 Below 10 air yards, 641 of 691 interceptions had no charted arrival. At 0–9 yards, closed windows accounted for 344 interceptions on 5,772 targets and open windows for 253 on 22,842. The current catch-point model normally starts tracking the receiver's own marker at 10 air yards. That makes the next comparison a test of whether a defender could reach the actual miss on shorter throws. [Current baseline and read splits](current-development-baseline.json)
+
+## Short-ball reach trial
+
+The first trial (`3e1f547a`) made the assigned defender see the flight and reach an inaccurate non-screen throw before the receiver. It used the existing directional scatter for a missed ball and the normal grip check. The three paired development calendars reconciled all 855 interceptions in the trial. The baseline had 1,312. Total points fell from 32,290 to 31,680 in 816 games in each arm.
+
+| Air yards | Baseline INT rate | Trial INT rate | Trial INT and targets |
+| --- | ---: | ---: | ---: |
+| Behind line | 1.39% | 0.79% | 53 / 6,722 |
+| 0–9 | 2.09% | 0.61% | 173 / 28,591 |
+| 10–19 | 3.23% | 3.30% | 334 / 10,133 |
+| 20+ | 6.03% | 6.00% | 295 / 4,917 |
+
+The 0–9-yard rate fell below the comparison target. Closed windows at that depth fell from 344 interceptions in 5,772 throws to 93 in 5,722. The trial treated every throw that fell outside the actual window as a placement miss. Tight coverage can also spoil a well-placed throw. The next arm uses the unguarded completion window to distinguish those cases and lets the marker play the resulting location. The first trial stays out of the release queue. [Development results and window splits](short-miss-development.json)
