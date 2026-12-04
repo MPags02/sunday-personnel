@@ -1,0 +1,2059 @@
+{
+  "control": "69a78f3c9f963f84606d8f002b1c09f8f073cdbf",
+  "candidate": "eaa6c9c6dbe86720a527d2ed9143aba74453f8b4",
+  "pricingPatchID": "866678d7204b18b5fa49ee7599dac704ec44d51a",
+  "observer": "2eb670f8",
+  "rawSourceSHA256": {
+    "baseline-27611-108-1.json": "bccd05e52c67ad1f62947c0d501d7b9bfac413858403b51ae76751f43c89ccfd",
+    "baseline-27612-108-1.json": "1327c3ce452dc06f5c09b310fa8f0f5673cfefaf14333704e29bb254891af956",
+    "baseline-27613-108-1.json": "75fa9f987efc87f0ef17cdb7bba0aad1b1e2d781c89074dd5393360c92462691",
+    "candidate-27611-108-1.json": "9f9468fd9c058855f2487355086473311a0c1c8ed98442d09ac8d2482c697dfd",
+    "candidate-27612-108-1.json": "304760c6a96acdc5bb48d08e3497a64d7bdf1dc9b503ed7a668cc38e7bd57056",
+    "candidate-27613-108-1.json": "7a2ccdc56e0cd61610fde31716cd13f4f9f43ba76be73410bd582b8281a59905",
+    "baseline-27611-108-6.json": "ab6570c23d2ff74161e379c13b8d8647556f3877c8b2e3a3650e5eb585fecff6",
+    "baseline-27612-108-6.json": "e87a0fc87cee434e70c7e1a7d8329b4b32d867340b4bdcfe2e5bf673407e8f1f",
+    "baseline-27613-108-6.json": "64630af3033734bc7c84f7e92721f8a5a059b6df44714ddb541e9513f27ec8f9",
+    "candidate-27611-108-6.json": "3b8cee85a619bc23f471a5bf2863c6ab480c1e3d3c809ba290bb0efe3081e43f",
+    "candidate-27612-108-6.json": "a6a0410be999f71b4f766daae0428af9ffe94400629620b2a6d158adca352966",
+    "candidate-27613-108-6.json": "6caf3dfc962b065fd97c99e976a2477852c207a8d78fd778f2303203e2acf002",
+    "baseline-27611-85-6.json": "e73cc261312f11a19e3f2bf9ee7b593586387bf1af581a220b4685546ff53c74",
+    "baseline-27612-85-6.json": "8c7711642edad15c1d0c8cd698f56cb90db4378573931cd31f3f0bc927cca026",
+    "baseline-27613-85-6.json": "358519885ffa4a9377e1649941fcd5a85c4db547e9cce7cd7a355b817ffd360c",
+    "candidate-27611-85-6.json": "c7b85aa5fdc9822c788228edfbc36799683d44603c02392dd288cb3fc3e288e8",
+    "candidate-27612-85-6.json": "71d7a15cf49a7aa0b8010c5558cdffb073da72b6ef99eeba5f37552a0ed2aca4",
+    "candidate-27613-85-6.json": "cc38cd73789d491184fdc8985853df29f23722f85e2d03efa12d082f85ad7baa"
+  },
+  "marketConditions": [
+    {
+      "quotePercent": 108,
+      "springRound": 1,
+      "arms": {
+        "baseline": {
+          "totals": {
+            "observed_markets": 3,
+            "regular_season_rival_trades": 32,
+            "incumbent_controls": 7,
+            "incumbents_receiving_a_pick_offer": 4,
+            "quotes": 36,
+            "signed_elsewhere": 3,
+            "signed_by_user": 30,
+            "shop_returned_a_pick": 22,
+            "completed_trades": 22,
+            "net_picks": 22,
+            "pick_gain_without_higher_cap_charge": 22
+          },
+          "completed_trades": [
+            {
+              "seed": 27611,
+              "player": "Desmond Butler",
+              "position": "K",
+              "annual": 3650,
+              "guarantee": 730,
+              "pick": 2027682,
+              "pick_value": 2059,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "alternativeEstimate": 750,
+                "alternativeGrade": 65.62076947036434,
+                "directSigningAnnual": 2523,
+                "directSigningClub": 0,
+                "estimate": 3350,
+                "expectedRole": 1,
+                "name": "Bayou Port Egrets",
+                "projectedGrade": 82.9565855306141
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Darius Cortez",
+              "position": "C",
+              "annual": 3500,
+              "guarantee": 700,
+              "pick": 2028164,
+              "pick_value": 4445,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "alternativeEstimate": 750,
+                "alternativeGrade": 61.22400175013729,
+                "estimate": 5800,
+                "expectedRole": 1,
+                "name": "Atlantic Reach Sailors",
+                "projectedGrade": 79.79667413802758
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Abel Lowe",
+              "position": "RB",
+              "annual": 3750,
+              "guarantee": 750,
+              "pick": 2027564,
+              "pick_value": 4119,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5600,
+                "expectedRole": 1,
+                "name": "Granite Coast Breakers",
+                "projectedGrade": 77.66450075887462
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Christian Burgess",
+              "position": "RB",
+              "annual": 3800,
+              "guarantee": 760,
+              "pick": 2028169,
+              "pick_value": 4962,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "alternativeEstimate": 750,
+                "alternativeGrade": 63.09430128671917,
+                "estimate": 5450,
+                "expectedRole": 0.8939999999999999,
+                "name": "Cypress City Kings",
+                "projectedGrade": 77.6808111725112
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Jonah Clarke",
+              "position": "RB",
+              "annual": 3850,
+              "guarantee": 770,
+              "pick": 2027208,
+              "pick_value": 3431,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 3550,
+                "expectedRole": 0.99,
+                "name": "Bayou Port Egrets",
+                "projectedGrade": 71.54155279658744
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Andr\u00e9s Richardson",
+              "position": "RB",
+              "annual": 3300,
+              "guarantee": 660,
+              "pick": 2029208,
+              "pick_value": 3007,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4350,
+                "expectedRole": 1,
+                "name": "Bayou Port Egrets",
+                "projectedGrade": 75.08345187349079
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Damian Ahmed",
+              "position": "C",
+              "annual": 2650,
+              "guarantee": 530,
+              "pick": 2027162,
+              "pick_value": 5004,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "alternativeEstimate": 5050,
+                "alternativeGrade": 78.75471880834435,
+                "directSigningAnnual": 3374,
+                "directSigningClub": 10,
+                "estimate": 6200,
+                "expectedRole": 0.9259999999999999,
+                "name": "Cedar Falls Elk",
+                "projectedGrade": 78.20392848282965
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "David Jefferson",
+              "position": "TE",
+              "annual": 3650,
+              "guarantee": 730,
+              "pick": 2029241,
+              "pick_value": 2209,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "alternativeEstimate": 750,
+                "alternativeGrade": 62.19789392099802,
+                "directSigningAnnual": 1942,
+                "directSigningClub": 1,
+                "estimate": 3600,
+                "expectedRole": 0.9259999999999999,
+                "name": "Iron Harbor Riveters",
+                "projectedGrade": 73.75354216254198
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Hunter Myers",
+              "position": "TE",
+              "annual": 3450,
+              "guarantee": 690,
+              "pick": 2028136,
+              "pick_value": 6814,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "alternativeEstimate": 2400,
+                "alternativeGrade": 68.14173371708381,
+                "estimate": 6850,
+                "expectedRole": 1,
+                "name": "North Sound Orcas",
+                "projectedGrade": 78.72796260524325
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Owen Malone",
+              "position": "S",
+              "annual": 3700,
+              "guarantee": 740,
+              "pick": 2028180,
+              "pick_value": 4962,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "alternativeEstimate": 750,
+                "alternativeGrade": 59.79441639285016,
+                "estimate": 6250,
+                "expectedRole": 1,
+                "name": "Prairie City Bison",
+                "projectedGrade": 75.50236641647503
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Lance Mack",
+              "position": "RB",
+              "annual": 2850,
+              "guarantee": 570,
+              "pick": 2027182,
+              "pick_value": 5203,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5100,
+                "expectedRole": 1,
+                "name": "Big Bend Rooks",
+                "projectedGrade": 75.89805249056218
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Anton Gao",
+              "position": "TE",
+              "annual": 2150,
+              "guarantee": 430,
+              "pick": 2029210,
+              "pick_value": 3146,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4000,
+                "expectedRole": 1,
+                "name": "Gulf Landing Skippers",
+                "projectedGrade": 73.17134346181246
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Christian Shah",
+              "position": "RB",
+              "annual": 2100,
+              "guarantee": 420,
+              "pick": 2028188,
+              "pick_value": 4756,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "alternativeEstimate": 750,
+                "alternativeGrade": 61.75660152808362,
+                "estimate": 4200,
+                "expectedRole": 0.9259999999999999,
+                "name": "Golden Gate Seals",
+                "projectedGrade": 74.14539483588342
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Morgan Owusu",
+              "position": "K",
+              "annual": 3700,
+              "guarantee": 740,
+              "pick": 2029175,
+              "pick_value": 4036,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "alternativeEstimate": 750,
+                "alternativeGrade": 69.86357216704629,
+                "estimate": 4050,
+                "expectedRole": 1,
+                "name": "High Desert Owls",
+                "projectedGrade": 87.10409206086534
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Cecil Cook",
+              "position": "TE",
+              "annual": 3850,
+              "guarantee": 770,
+              "pick": 2028186,
+              "pick_value": 4342,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5550,
+                "expectedRole": 0.99,
+                "name": "Tidewater Ospreys",
+                "projectedGrade": 76.17435755739996
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Jacob Cobb",
+              "position": "TE",
+              "annual": 3500,
+              "guarantee": 700,
+              "pick": 2027185,
+              "pick_value": 5203,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 6800,
+                "expectedRole": 0.929,
+                "name": "Piedmont Copperwings",
+                "projectedGrade": 79.08870812782524
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Ezra Carroll",
+              "position": "TE",
+              "annual": 3000,
+              "guarantee": 600,
+              "pick": 2027176,
+              "pick_value": 4864,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5050,
+                "expectedRole": 0.8939999999999999,
+                "name": "North Sound Orcas",
+                "projectedGrade": 75.59167521562227
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Justin Sanders",
+              "position": "TE",
+              "annual": 2950,
+              "guarantee": 590,
+              "pick": 2029176,
+              "pick_value": 4097,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4600,
+                "expectedRole": 0.8939999999999999,
+                "name": "North Sound Orcas",
+                "projectedGrade": 74.43250121703154
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Jamal Owusu",
+              "position": "TE",
+              "annual": 3000,
+              "guarantee": 600,
+              "pick": 2028186,
+              "pick_value": 4342,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5700,
+                "expectedRole": 1,
+                "name": "Tidewater Ospreys",
+                "projectedGrade": 76.38943443071058
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Eli Clarke",
+              "position": "RB",
+              "annual": 3850,
+              "guarantee": 770,
+              "pick": 2029187,
+              "pick_value": 4159,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "alternativeEstimate": 1050,
+                "alternativeGrade": 64.07349806035126,
+                "estimate": 4650,
+                "expectedRole": 1,
+                "name": "Laurel City Swifts",
+                "projectedGrade": 74.83827996278772
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Remy Avery",
+              "position": "TE",
+              "annual": 1600,
+              "guarantee": 320,
+              "pick": 2027305,
+              "pick_value": 2418,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 3000,
+                "expectedRole": 0.737,
+                "name": "Piedmont Copperwings",
+                "projectedGrade": 72.59342181126273
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Thomas Chang",
+              "position": "S",
+              "annual": 3000,
+              "guarantee": 600,
+              "pick": 2029245,
+              "pick_value": 2487,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "alternativeEstimate": 750,
+                "alternativeGrade": 58.27630303512407,
+                "directSigningAnnual": 800,
+                "directSigningClub": 19,
+                "estimate": 3850,
+                "expectedRole": 1,
+                "name": "Port Union Beacons",
+                "projectedGrade": 71.90220966106101
+              }
+            }
+          ],
+          "buyer_context_totals": {
+            "observed_buyers": 22,
+            "below_60_percent_expected_role": 0,
+            "player_signed_without_gm_bid": 4,
+            "buyer_signed_player_without_gm_bid": 1,
+            "affordable_alternative": 11,
+            "alternative_within_three_grade_points": 1
+          },
+          "completedPickRounds": [
+            7,
+            4,
+            4,
+            4,
+            5,
+            5,
+            4,
+            6,
+            3,
+            4,
+            4,
+            5,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            7,
+            6
+          ]
+        },
+        "candidate": {
+          "totals": {
+            "observed_markets": 3,
+            "regular_season_rival_trades": 32,
+            "incumbent_controls": 6,
+            "incumbents_receiving_a_pick_offer": 4,
+            "quotes": 36,
+            "signed_elsewhere": 4,
+            "signed_by_user": 30,
+            "shop_returned_a_pick": 1,
+            "completed_trades": 1,
+            "net_picks": 1,
+            "pick_gain_without_higher_cap_charge": 1
+          },
+          "completed_trades": [
+            {
+              "seed": 27613,
+              "player": "Blake Marshall",
+              "position": "TE",
+              "annual": 3750,
+              "guarantee": 750,
+              "pick": 2029296,
+              "pick_value": 2020,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 9400,
+                "expectedRole": 1,
+                "name": "North Sound Orcas",
+                "projectedGrade": 83.28778397785872
+              }
+            }
+          ],
+          "buyer_context_totals": {
+            "observed_buyers": 1,
+            "below_60_percent_expected_role": 0,
+            "player_signed_without_gm_bid": 0,
+            "buyer_signed_player_without_gm_bid": 0,
+            "affordable_alternative": 0,
+            "alternative_within_three_grade_points": 0
+          },
+          "completedPickRounds": [
+            7
+          ]
+        }
+      },
+      "pairedOrdinaryRivalTrades": {
+        "27611": 12,
+        "27612": 9,
+        "27613": 11
+      },
+      "sameCandidateSigningResults": {
+        "27611": true,
+        "27612": true,
+        "27613": false
+      },
+      "sameIncumbentOfferRows": {
+        "27611": true,
+        "27612": true,
+        "27613": false
+      }
+    },
+    {
+      "quotePercent": 108,
+      "springRound": 6,
+      "arms": {
+        "baseline": {
+          "totals": {
+            "observed_markets": 3,
+            "regular_season_rival_trades": 32,
+            "incumbent_controls": 8,
+            "incumbents_receiving_a_pick_offer": 6,
+            "quotes": 36,
+            "signed_by_user": 36,
+            "shop_returned_a_pick": 33,
+            "completed_trades": 33,
+            "net_picks": 33,
+            "pick_gain_without_higher_cap_charge": 33
+          },
+          "completed_trades": [
+            {
+              "seed": 27611,
+              "player": "Abel Lowe",
+              "position": "RB",
+              "annual": 3750,
+              "guarantee": 750,
+              "pick": 2027564,
+              "pick_value": 4119,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5600,
+                "expectedRole": 1,
+                "name": "Granite Coast Breakers",
+                "projectedGrade": 77.66450075887462
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Jonah Clarke",
+              "position": "RB",
+              "annual": 3850,
+              "guarantee": 770,
+              "pick": 2027208,
+              "pick_value": 3431,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 3550,
+                "expectedRole": 0.99,
+                "name": "Bayou Port Egrets",
+                "projectedGrade": 71.54155279658744
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Andr\u00e9s Richardson",
+              "position": "RB",
+              "annual": 3300,
+              "guarantee": 660,
+              "pick": 2029208,
+              "pick_value": 3007,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4350,
+                "expectedRole": 1,
+                "name": "Bayou Port Egrets",
+                "projectedGrade": 75.08345187349079
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Jay Fox",
+              "position": "RB",
+              "annual": 2500,
+              "guarantee": 500,
+              "pick": 2027168,
+              "pick_value": 4774,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5850,
+                "expectedRole": 1,
+                "name": "Bayou Port Egrets",
+                "projectedGrade": 77.73484057387678
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Jason Sawyer",
+              "position": "C",
+              "annual": 2100,
+              "guarantee": 420,
+              "pick": 2027204,
+              "pick_value": 3407,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "directSigningAnnual": 846,
+                "directSigningClub": 25,
+                "estimate": 4100,
+                "expectedRole": 0.8939999999999999,
+                "name": "Atlantic Reach Sailors",
+                "projectedGrade": 73.01202701948895
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Tariq Reid",
+              "position": "RB",
+              "annual": 2300,
+              "guarantee": 460,
+              "pick": 2027131,
+              "pick_value": 8248,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 8700,
+                "expectedRole": 0.8939999999999999,
+                "name": "Magnolia Forge",
+                "projectedGrade": 84.98673967542521
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Morgan McKenzie",
+              "position": "RB",
+              "annual": 2000,
+              "guarantee": 400,
+              "pick": 2027208,
+              "pick_value": 3431,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4050,
+                "expectedRole": 0.99,
+                "name": "Bayou Port Egrets",
+                "projectedGrade": 73.11294090819887
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Edwin Kelley",
+              "position": "OG",
+              "annual": 3700,
+              "guarantee": 740,
+              "pick": 2027201,
+              "pick_value": 3224,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4600,
+                "expectedRole": 1,
+                "name": "Iron Harbor Riveters",
+                "projectedGrade": 71.51975776942336
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Noah Mar\u00edn",
+              "position": "S",
+              "annual": 3650,
+              "guarantee": 730,
+              "pick": 2029242,
+              "pick_value": 2468,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 3150,
+                "expectedRole": 0.3879999999999999,
+                "name": "Cedar Falls Elk",
+                "projectedGrade": 71.69017804316672
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Hunter Myers",
+              "position": "TE",
+              "annual": 3450,
+              "guarantee": 690,
+              "pick": 2028136,
+              "pick_value": 6814,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 6850,
+                "expectedRole": 1,
+                "name": "North Sound Orcas",
+                "projectedGrade": 78.72796260524325
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Owen Malone",
+              "position": "S",
+              "annual": 3700,
+              "guarantee": 740,
+              "pick": 2028180,
+              "pick_value": 4962,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 6250,
+                "expectedRole": 1,
+                "name": "Prairie City Bison",
+                "projectedGrade": 75.50236641647503
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Samuel Serrano",
+              "position": "S",
+              "annual": 2950,
+              "guarantee": 590,
+              "pick": 2028150,
+              "pick_value": 5850,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 6900,
+                "expectedRole": 1,
+                "name": "Redwood City Lynx",
+                "projectedGrade": 78.95575177567387
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Lance Mack",
+              "position": "RB",
+              "annual": 2850,
+              "guarantee": 570,
+              "pick": 2027182,
+              "pick_value": 5203,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5100,
+                "expectedRole": 1,
+                "name": "Big Bend Rooks",
+                "projectedGrade": 75.89805249056218
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Devin Henderson",
+              "position": "RB",
+              "annual": 2100,
+              "guarantee": 420,
+              "pick": 2029130,
+              "pick_value": 5958,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 6850,
+                "expectedRole": 1,
+                "name": "Gulf Landing Skippers",
+                "projectedGrade": 80.04570822303658
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Bennett Roberts",
+              "position": "S",
+              "annual": 2550,
+              "guarantee": 510,
+              "pick": 2029180,
+              "pick_value": 4281,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5250,
+                "expectedRole": 1,
+                "name": "Prairie City Bison",
+                "projectedGrade": 73.46584060593527
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Mateo Bates",
+              "position": "RB",
+              "annual": 1800,
+              "guarantee": 360,
+              "pick": 2029290,
+              "pick_value": 2066,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 2900,
+                "expectedRole": 1,
+                "name": "Gulf Landing Skippers",
+                "projectedGrade": 70.31413651206135
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Quincy Navarro",
+              "position": "TE",
+              "annual": 2000,
+              "guarantee": 400,
+              "pick": 2029186,
+              "pick_value": 3852,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "directSigningAnnual": 750,
+                "directSigningClub": 28,
+                "estimate": 4150,
+                "expectedRole": 0.9929999999999999,
+                "name": "Tidewater Ospreys",
+                "projectedGrade": 72.32842246277364
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Warren Booker",
+              "position": "RB",
+              "annual": 1800,
+              "guarantee": 360,
+              "pick": 2029250,
+              "pick_value": 2505,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 3000,
+                "expectedRole": 1,
+                "name": "Gulf Landing Skippers",
+                "projectedGrade": 69.66168590325108
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Kai Howard",
+              "position": "C",
+              "annual": 3650,
+              "guarantee": 730,
+              "pick": 2028249,
+              "pick_value": 2647,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 3950,
+                "expectedRole": 0.958,
+                "name": "Cypress City Kings",
+                "projectedGrade": 72.26605679505442
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Juli\u00e1n Grant",
+              "position": "P",
+              "annual": 1250,
+              "guarantee": 250,
+              "pick": 2029201,
+              "pick_value": 2728,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 1900,
+                "expectedRole": 0.958,
+                "name": "Iron Harbor Riveters",
+                "projectedGrade": 75.88597925434239
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Chase Joseph",
+              "position": "RB",
+              "annual": 1700,
+              "guarantee": 340,
+              "pick": 2029170,
+              "pick_value": 4159,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 3950,
+                "expectedRole": 1,
+                "name": "Gulf Landing Skippers",
+                "projectedGrade": 72.77417037199261
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Cecil Cook",
+              "position": "TE",
+              "annual": 3850,
+              "guarantee": 770,
+              "pick": 2028186,
+              "pick_value": 4342,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5550,
+                "expectedRole": 0.99,
+                "name": "Tidewater Ospreys",
+                "projectedGrade": 76.17435755739996
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Jacob Cobb",
+              "position": "TE",
+              "annual": 3500,
+              "guarantee": 700,
+              "pick": 2027185,
+              "pick_value": 5203,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 6800,
+                "expectedRole": 0.929,
+                "name": "Piedmont Copperwings",
+                "projectedGrade": 79.08870812782524
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Ezra Carroll",
+              "position": "TE",
+              "annual": 3000,
+              "guarantee": 600,
+              "pick": 2027176,
+              "pick_value": 4864,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5050,
+                "expectedRole": 0.8939999999999999,
+                "name": "North Sound Orcas",
+                "projectedGrade": 75.59167521562227
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Justin Sanders",
+              "position": "TE",
+              "annual": 2950,
+              "guarantee": 590,
+              "pick": 2029176,
+              "pick_value": 4097,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4600,
+                "expectedRole": 0.8939999999999999,
+                "name": "North Sound Orcas",
+                "projectedGrade": 74.43250121703154
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Jamal Owusu",
+              "position": "TE",
+              "annual": 3000,
+              "guarantee": 600,
+              "pick": 2028186,
+              "pick_value": 4342,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5700,
+                "expectedRole": 1,
+                "name": "Tidewater Ospreys",
+                "projectedGrade": 76.38943443071058
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Blake Marshall",
+              "position": "TE",
+              "annual": 2850,
+              "guarantee": 570,
+              "pick": 2027136,
+              "pick_value": 7694,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 9350,
+                "expectedRole": 1,
+                "name": "North Sound Orcas",
+                "projectedGrade": 83.19090322093976
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Eli Clarke",
+              "position": "RB",
+              "annual": 3850,
+              "guarantee": 770,
+              "pick": 2029187,
+              "pick_value": 4159,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4650,
+                "expectedRole": 1,
+                "name": "Laurel City Swifts",
+                "projectedGrade": 74.83827996278772
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Pedro Rollins",
+              "position": "OG",
+              "annual": 2550,
+              "guarantee": 510,
+              "pick": 2028181,
+              "pick_value": 4238,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5200,
+                "expectedRole": 0.9929999999999999,
+                "name": "Flint Hills Copperheads",
+                "projectedGrade": 74.63678318800919
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Matthew Curtis",
+              "position": "OG",
+              "annual": 2800,
+              "guarantee": 560,
+              "pick": 2029204,
+              "pick_value": 2728,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 3750,
+                "expectedRole": 0.865,
+                "name": "Atlantic Reach Sailors",
+                "projectedGrade": 70.1919818088581
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Damian Lane",
+              "position": "CB",
+              "annual": 3700,
+              "guarantee": 740,
+              "pick": 2029219,
+              "pick_value": 3193,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4750,
+                "expectedRole": 0.9513333333333333,
+                "name": "Columbia Narrows",
+                "projectedGrade": 70.0404208848465
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Malcolm Chapman",
+              "position": "OG",
+              "annual": 2700,
+              "guarantee": 540,
+              "pick": 2027255,
+              "pick_value": 2753,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 3800,
+                "expectedRole": 0.929,
+                "name": "High Desert Owls",
+                "projectedGrade": 69.83076338319866
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Russell Barnes",
+              "position": "LB",
+              "annual": 3650,
+              "guarantee": 730,
+              "pick": 2029205,
+              "pick_value": 3123,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4450,
+                "expectedRole": 0.865,
+                "name": "Port Union Beacons",
+                "projectedGrade": 72.01162827232528
+              }
+            }
+          ],
+          "buyer_context_totals": {
+            "observed_buyers": 33,
+            "below_60_percent_expected_role": 1,
+            "player_signed_without_gm_bid": 2,
+            "buyer_signed_player_without_gm_bid": 0,
+            "affordable_alternative": 0,
+            "alternative_within_three_grade_points": 0
+          },
+          "completedPickRounds": [
+            4,
+            5,
+            5,
+            4,
+            5,
+            3,
+            5,
+            5,
+            6,
+            3,
+            4,
+            3,
+            4,
+            3,
+            4,
+            7,
+            4,
+            6,
+            6,
+            5,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            3,
+            4,
+            4,
+            5,
+            5,
+            6,
+            5
+          ]
+        },
+        "candidate": {
+          "totals": {
+            "observed_markets": 3,
+            "regular_season_rival_trades": 32,
+            "incumbent_controls": 8,
+            "incumbents_receiving_a_pick_offer": 6,
+            "quotes": 36,
+            "signed_by_user": 36,
+            "shop_returned_a_pick": 2,
+            "completed_trades": 2,
+            "net_picks": 2,
+            "pick_gain_without_higher_cap_charge": 2
+          },
+          "completed_trades": [
+            {
+              "seed": 27611,
+              "player": "Tariq Reid",
+              "position": "RB",
+              "annual": 2300,
+              "guarantee": 460,
+              "pick": 2029244,
+              "pick_value": 2394,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 9050,
+                "expectedRole": 0.862,
+                "name": "Atlantic Reach Sailors",
+                "projectedGrade": 86.00697476351999
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Blake Marshall",
+              "position": "TE",
+              "annual": 3750,
+              "guarantee": 750,
+              "pick": 2029296,
+              "pick_value": 2020,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 9400,
+                "expectedRole": 1,
+                "name": "North Sound Orcas",
+                "projectedGrade": 83.28778397785872
+              }
+            }
+          ],
+          "buyer_context_totals": {
+            "observed_buyers": 2,
+            "below_60_percent_expected_role": 0,
+            "player_signed_without_gm_bid": 0,
+            "buyer_signed_player_without_gm_bid": 0,
+            "affordable_alternative": 0,
+            "alternative_within_three_grade_points": 0
+          },
+          "completedPickRounds": [
+            6,
+            7
+          ]
+        }
+      },
+      "pairedOrdinaryRivalTrades": {
+        "27611": 12,
+        "27612": 9,
+        "27613": 11
+      },
+      "sameCandidateSigningResults": {
+        "27611": true,
+        "27612": true,
+        "27613": false
+      },
+      "sameIncumbentOfferRows": {
+        "27611": true,
+        "27612": true,
+        "27613": false
+      }
+    },
+    {
+      "quotePercent": 85,
+      "springRound": 6,
+      "arms": {
+        "baseline": {
+          "totals": {
+            "observed_markets": 3,
+            "regular_season_rival_trades": 32,
+            "incumbent_controls": 10,
+            "incumbents_receiving_a_pick_offer": 6,
+            "quotes": 36,
+            "signed_by_user": 36,
+            "shop_returned_a_pick": 35,
+            "completed_trades": 35,
+            "net_picks": 35,
+            "pick_gain_without_higher_cap_charge": 35
+          },
+          "completed_trades": [
+            {
+              "seed": 27611,
+              "player": "Abel Lowe",
+              "position": "RB",
+              "annual": 2950,
+              "guarantee": 590,
+              "pick": 2028167,
+              "pick_value": 4342,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5600,
+                "expectedRole": 1,
+                "name": "Granite Coast Breakers",
+                "projectedGrade": 77.66450075887462
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Jonah Clarke",
+              "position": "RB",
+              "annual": 3050,
+              "guarantee": 610,
+              "pick": 2027208,
+              "pick_value": 3431,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 3550,
+                "expectedRole": 0.99,
+                "name": "Bayou Port Egrets",
+                "projectedGrade": 71.54155279658744
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Andr\u00e9s Richardson",
+              "position": "RB",
+              "annual": 2600,
+              "guarantee": 520,
+              "pick": 2027208,
+              "pick_value": 3431,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4350,
+                "expectedRole": 1,
+                "name": "Bayou Port Egrets",
+                "projectedGrade": 75.08345187349079
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Noel Jefferson",
+              "position": "TE",
+              "annual": 3850,
+              "guarantee": 770,
+              "pick": 2027258,
+              "pick_value": 2837,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4450,
+                "expectedRole": 1,
+                "name": "Cascade Ridge Stags",
+                "projectedGrade": 73.33239278670437
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Jay Fox",
+              "position": "RB",
+              "annual": 2000,
+              "guarantee": 400,
+              "pick": 2027172,
+              "pick_value": 5052,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5850,
+                "expectedRole": 1,
+                "name": "Bayou Port Egrets",
+                "projectedGrade": 77.73484057387678
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Jason Sawyer",
+              "position": "C",
+              "annual": 1650,
+              "guarantee": 330,
+              "pick": 2027204,
+              "pick_value": 3407,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "directSigningAnnual": 846,
+                "directSigningClub": 25,
+                "estimate": 4100,
+                "expectedRole": 0.8939999999999999,
+                "name": "Atlantic Reach Sailors",
+                "projectedGrade": 73.01202701948895
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Tariq Reid",
+              "position": "RB",
+              "annual": 1800,
+              "guarantee": 360,
+              "pick": 2029101,
+              "pick_value": 8869,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 8700,
+                "expectedRole": 0.8939999999999999,
+                "name": "Magnolia Forge",
+                "projectedGrade": 84.98673967542521
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Patrick Harlan",
+              "position": "LB",
+              "annual": 3450,
+              "guarantee": 690,
+              "pick": 2027204,
+              "pick_value": 3407,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5000,
+                "expectedRole": 1,
+                "name": "Atlantic Reach Sailors",
+                "projectedGrade": 72.58711445905658
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Remy Malone",
+              "position": "WR",
+              "annual": 3400,
+              "guarantee": 680,
+              "pick": 2027120,
+              "pick_value": 8615,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 9550,
+                "expectedRole": 0.8873333333333334,
+                "name": "Lake City Herons",
+                "projectedGrade": 74.61736208073219
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Morgan McKenzie",
+              "position": "RB",
+              "annual": 1600,
+              "guarantee": 320,
+              "pick": 2029167,
+              "pick_value": 3913,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4050,
+                "expectedRole": 0.958,
+                "name": "Granite Coast Breakers",
+                "projectedGrade": 73.3564803512384
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Edwin Kelley",
+              "position": "OG",
+              "annual": 2900,
+              "guarantee": 580,
+              "pick": 2027201,
+              "pick_value": 3224,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4600,
+                "expectedRole": 1,
+                "name": "Iron Harbor Riveters",
+                "projectedGrade": 71.51975776942336
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Hunter Myers",
+              "position": "TE",
+              "annual": 2700,
+              "guarantee": 540,
+              "pick": 2027146,
+              "pick_value": 6851,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 6500,
+                "expectedRole": 1,
+                "name": "Tidewater Ospreys",
+                "projectedGrade": 78.00064642369705
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Owen Malone",
+              "position": "S",
+              "annual": 2900,
+              "guarantee": 580,
+              "pick": 2028180,
+              "pick_value": 4962,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 6250,
+                "expectedRole": 1,
+                "name": "Prairie City Bison",
+                "projectedGrade": 75.50236641647503
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Samuel Serrano",
+              "position": "S",
+              "annual": 2300,
+              "guarantee": 460,
+              "pick": 2028150,
+              "pick_value": 5850,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 6900,
+                "expectedRole": 1,
+                "name": "Redwood City Lynx",
+                "projectedGrade": 78.95575177567387
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Lance Mack",
+              "position": "RB",
+              "annual": 2250,
+              "guarantee": 450,
+              "pick": 2027182,
+              "pick_value": 5203,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5100,
+                "expectedRole": 1,
+                "name": "Big Bend Rooks",
+                "projectedGrade": 75.89805249056218
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Paul Perry",
+              "position": "C",
+              "annual": 3800,
+              "guarantee": 760,
+              "pick": 2029130,
+              "pick_value": 5958,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 8850,
+                "expectedRole": 1,
+                "name": "Gulf Landing Skippers",
+                "projectedGrade": 81.93261023445629
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Harold Grant",
+              "position": "OG",
+              "annual": 3900,
+              "guarantee": 780,
+              "pick": 2028146,
+              "pick_value": 6073,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 8050,
+                "expectedRole": 1,
+                "name": "Tidewater Ospreys",
+                "projectedGrade": 79.49477440783528
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Devin Henderson",
+              "position": "RB",
+              "annual": 1650,
+              "guarantee": 330,
+              "pick": 2029130,
+              "pick_value": 5958,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 6850,
+                "expectedRole": 1,
+                "name": "Gulf Landing Skippers",
+                "projectedGrade": 80.04570822303658
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Rory Hayes",
+              "position": "OG",
+              "annual": 3500,
+              "guarantee": 700,
+              "pick": 2027256,
+              "pick_value": 2962,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4350,
+                "expectedRole": 0.897,
+                "name": "North Sound Orcas",
+                "projectedGrade": 73.29709871528937
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Bennett Roberts",
+              "position": "S",
+              "annual": 2000,
+              "guarantee": 400,
+              "pick": 2027190,
+              "pick_value": 4368,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5200,
+                "expectedRole": 0.833,
+                "name": "Redwood City Lynx",
+                "projectedGrade": 74.48743729708265
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Mateo Bates",
+              "position": "RB",
+              "annual": 1450,
+              "guarantee": 290,
+              "pick": 2028290,
+              "pick_value": 2363,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 2900,
+                "expectedRole": 1,
+                "name": "Gulf Landing Skippers",
+                "projectedGrade": 70.31413651206135
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Jonathan Fitzgerald",
+              "position": "OG",
+              "annual": 3700,
+              "guarantee": 740,
+              "pick": 2029164,
+              "pick_value": 3913,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5450,
+                "expectedRole": 0.9609999999999999,
+                "name": "Atlantic Reach Sailors",
+                "projectedGrade": 74.14444512108373
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Kenneth Blackwell",
+              "position": "OG",
+              "annual": 3800,
+              "guarantee": 760,
+              "pick": 2028110,
+              "pick_value": 9712,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 11350,
+                "expectedRole": 0.897,
+                "name": "Redwood City Lynx",
+                "projectedGrade": 84.86018277770636
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Sebastian Sawyer",
+              "position": "TE",
+              "annual": 3700,
+              "guarantee": 740,
+              "pick": 2027124,
+              "pick_value": 6376,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 8750,
+                "expectedRole": 1,
+                "name": "Atlantic Reach Sailors",
+                "projectedGrade": 82.20534382029834
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Cecil Cook",
+              "position": "TE",
+              "annual": 3050,
+              "guarantee": 610,
+              "pick": 2028186,
+              "pick_value": 4342,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5550,
+                "expectedRole": 0.99,
+                "name": "Tidewater Ospreys",
+                "projectedGrade": 76.17435755739996
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Jacob Cobb",
+              "position": "TE",
+              "annual": 2750,
+              "guarantee": 550,
+              "pick": 2029146,
+              "pick_value": 5606,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 6650,
+                "expectedRole": 1,
+                "name": "Tidewater Ospreys",
+                "projectedGrade": 78.33038205024292
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Ezra Carroll",
+              "position": "TE",
+              "annual": 2350,
+              "guarantee": 470,
+              "pick": 2027176,
+              "pick_value": 4864,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5050,
+                "expectedRole": 0.8939999999999999,
+                "name": "North Sound Orcas",
+                "projectedGrade": 75.59167521562227
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Justin Sanders",
+              "position": "TE",
+              "annual": 2300,
+              "guarantee": 460,
+              "pick": 2028176,
+              "pick_value": 4652,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4600,
+                "expectedRole": 0.8939999999999999,
+                "name": "North Sound Orcas",
+                "projectedGrade": 74.43250121703154
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Jamal Owusu",
+              "position": "TE",
+              "annual": 2350,
+              "guarantee": 470,
+              "pick": 2029146,
+              "pick_value": 5606,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5700,
+                "expectedRole": 1,
+                "name": "Tidewater Ospreys",
+                "projectedGrade": 76.38943443071058
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Blake Marshall",
+              "position": "TE",
+              "annual": 2250,
+              "guarantee": 450,
+              "pick": 2027136,
+              "pick_value": 7694,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 9350,
+                "expectedRole": 1,
+                "name": "North Sound Orcas",
+                "projectedGrade": 83.19090322093976
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Zachary McCall",
+              "position": "LB",
+              "annual": 3600,
+              "guarantee": 720,
+              "pick": 2029205,
+              "pick_value": 3123,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4550,
+                "expectedRole": 0.897,
+                "name": "Port Union Beacons",
+                "projectedGrade": 74.41667246422568
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Jack Gilbert",
+              "position": "OG",
+              "annual": 3800,
+              "guarantee": 760,
+              "pick": 2028149,
+              "pick_value": 6517,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 8600,
+                "expectedRole": 0.99,
+                "name": "Pacific Point Terns",
+                "projectedGrade": 79.46861617634542
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Kai Park",
+              "position": "RB",
+              "annual": 3450,
+              "guarantee": 690,
+              "pick": 2028221,
+              "pick_value": 3207,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4450,
+                "expectedRole": 1,
+                "name": "Flint Hills Copperheads",
+                "projectedGrade": 74.18106047098026
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Trevor Ford",
+              "position": "RB",
+              "annual": 3300,
+              "guarantee": 660,
+              "pick": 2027216,
+              "pick_value": 3531,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 5150,
+                "expectedRole": 0.99,
+                "name": "North Sound Orcas",
+                "projectedGrade": 76.10586878647504
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Leon Turner",
+              "position": "LB",
+              "annual": 3350,
+              "guarantee": 670,
+              "pick": 2027224,
+              "pick_value": 3407,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 4850,
+                "expectedRole": 0.929,
+                "name": "Blue Ridge Lanterns",
+                "projectedGrade": 74.53864633345441
+              }
+            }
+          ],
+          "buyer_context_totals": {
+            "observed_buyers": 35,
+            "below_60_percent_expected_role": 0,
+            "player_signed_without_gm_bid": 1,
+            "buyer_signed_player_without_gm_bid": 0,
+            "affordable_alternative": 0,
+            "alternative_within_three_grade_points": 0
+          },
+          "completedPickRounds": [
+            4,
+            5,
+            5,
+            6,
+            4,
+            5,
+            2,
+            5,
+            3,
+            4,
+            5,
+            3,
+            4,
+            3,
+            4,
+            3,
+            3,
+            3,
+            6,
+            4,
+            7,
+            4,
+            2,
+            3,
+            4,
+            3,
+            4,
+            4,
+            3,
+            3,
+            5,
+            3,
+            5,
+            5,
+            5
+          ]
+        },
+        "candidate": {
+          "totals": {
+            "observed_markets": 3,
+            "regular_season_rival_trades": 32,
+            "incumbent_controls": 10,
+            "incumbents_receiving_a_pick_offer": 6,
+            "quotes": 36,
+            "signed_by_user": 36,
+            "shop_returned_a_pick": 5,
+            "completed_trades": 5,
+            "net_picks": 5,
+            "pick_gain_without_higher_cap_charge": 5
+          },
+          "completed_trades": [
+            {
+              "seed": 27611,
+              "player": "Tariq Reid",
+              "position": "RB",
+              "annual": 1800,
+              "guarantee": 360,
+              "pick": 2028291,
+              "pick_value": 2414,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 8700,
+                "expectedRole": 0.8939999999999999,
+                "name": "Magnolia Forge",
+                "projectedGrade": 84.98673967542521
+              }
+            },
+            {
+              "seed": 27611,
+              "player": "Remy Malone",
+              "position": "WR",
+              "annual": 3400,
+              "guarantee": 680,
+              "pick": 2027301,
+              "pick_value": 2161,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 9550,
+                "expectedRole": 1,
+                "name": "Flint Hills Copperheads",
+                "projectedGrade": 73.6689759892578
+              }
+            },
+            {
+              "seed": 27612,
+              "player": "Kenneth Blackwell",
+              "position": "OG",
+              "annual": 3800,
+              "guarantee": 760,
+              "pick": 2027270,
+              "pick_value": 2658,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 11350,
+                "expectedRole": 0.897,
+                "name": "Redwood City Lynx",
+                "projectedGrade": 84.86018277770636
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Sebastian Sawyer",
+              "position": "TE",
+              "annual": 3950,
+              "guarantee": 790,
+              "pick": 2028284,
+              "pick_value": 1849,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 9600,
+                "expectedRole": 1,
+                "name": "Atlantic Reach Sailors",
+                "projectedGrade": 83.73032498279933
+              }
+            },
+            {
+              "seed": 27613,
+              "player": "Blake Marshall",
+              "position": "TE",
+              "annual": 2950,
+              "guarantee": 590,
+              "pick": 2027296,
+              "pick_value": 2295,
+              "net_picks": 1,
+              "additional_cap_charge": 0,
+              "buyer_context": {
+                "estimate": 9400,
+                "expectedRole": 1,
+                "name": "North Sound Orcas",
+                "projectedGrade": 83.28778397785872
+              }
+            }
+          ],
+          "buyer_context_totals": {
+            "observed_buyers": 5,
+            "below_60_percent_expected_role": 0,
+            "player_signed_without_gm_bid": 0,
+            "buyer_signed_player_without_gm_bid": 0,
+            "affordable_alternative": 0,
+            "alternative_within_three_grade_points": 0
+          },
+          "completedPickRounds": [
+            7,
+            7,
+            6,
+            7,
+            7
+          ]
+        }
+      },
+      "pairedOrdinaryRivalTrades": {
+        "27611": 12,
+        "27612": 9,
+        "27613": 11
+      },
+      "sameCandidateSigningResults": {
+        "27611": true,
+        "27612": true,
+        "27613": false
+      },
+      "sameIncumbentOfferRows": {
+        "27611": true,
+        "27612": true,
+        "27613": false
+      }
+    }
+  ],
+  "openerReplay": {
+    "baseline": [
+      "week=1 earned=0 salary=1000 buyerValue=24874 pickOffers=18 bestRound=2",
+      "week=2 earned=55 salary=945 buyerValue=24401 pickOffers=18 bestRound=2"
+    ],
+    "candidate": [
+      "week=1 earned=0 salary=1000 buyerValue=8512 pickOffers=15 bestRound=3",
+      "week=2 earned=55 salary=945 buyerValue=8039 pickOffers=15 bestRound=3"
+    ]
+  }
+}

@@ -72,6 +72,20 @@ A controlled check used the first job on seed 114. The club's first quarterback 
 
 The revised rule checks the signing's season and terms, so the same one-year signing keeps its surplus valuation as the club earns salary. The buyer's projection still sets the value of the remaining weeks. All 15 focused trade tests passed on `782d57ff`, including camp, the opener, the earned salary in Week 2 and the legacy path with no matching signing receipt. This controlled trade-window check should be repeated on the public base with the late-market comparisons before queueing.
 
+## Preview with retirements and recent-cut protection
+
+The next projection includes #261 and #303 depth valuations, #271 adjusted caps, #301 free-agent retirements and #308 limits on a club re-signing its own recent cuts. It measures the queue before #272's candidate, with #305's pairing change pending integration. Repeating seed 27611 at the usual first-round quote produced byte-identical output. [Projection revisions, case rows and source hashes](projected-tail-market-results.json)
+
+| Spring round and quote | GM signings in each arm | Immediate picks at no added cap, control | Immediate picks at no added cap, candidate |
+| --- | ---: | ---: | ---: |
+| Round 1, 108% | 30 | 22 | 1 |
+| Round 6, 108% | 36 | 33 | 2 |
+| Round 6, 85% | 36 | 35 | 5 |
+
+The preceding seasons had 12, nine and 11 completed rival trades on the three seeds under each rule. The number of incumbent players receiving a pick offer stayed at four, six and six in the three market conditions. Seeds 27611 and 27612 had identical signing and incumbent offer rows in each matched condition. Seed 27613 had different candidate, signing and incumbent rows after the preceding season, so its market comparisons include those roster effects. Each of the eight remaining trade cases returned a sixth- or seventh-round pick and had a buyer role above 86%. The buyer check found each case had no affordable healthy alternative at the same position in the remaining pool.
+
+On the controlled Week 2 check, the original price rule let the buyer offer a second-round pick both before and after the first salary installment. The new rule kept the best offer at a third-round pick on both sides of the opener. All 15 focused native trade tests passed on `eaa6c9c6`. The exact public release run remains the comparison for queueing.
+
 ## Reproduce
 
 Build the release module from the same worktree as the observer and choose a fresh scratch directory. The observer keeps career changes in memory.
