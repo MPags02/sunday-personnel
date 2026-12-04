@@ -8,6 +8,8 @@ For each completed signing, the observer shops the player via the trade desk and
 
 The report identifies completed trades that increased the user's pick count while leaving their current cap commitments at or below the no-bid control. It also counts ordinary completed rival-to-rival trades from the preceding regular season. Keep those controls when comparing the same seeds before and after a market rule change.
 
+For each completed trade, the buying club's scout estimates the player's workload and projects the best healthy same-position free agent still on the market whose estimate fits the club's signing room. The no-bid control shows whether the traded player would have signed in that round and at what annual salary. An affordable estimate identifies an alternative the club could pursue. A signing also depends on the player's acceptance and the club's search.
+
 ## Baseline on `866308fb`
 
 Across three spring markets, 25 of 36 quoted players signed with the GM's club. The observer completed a trade for one pick with 16 of those 25 signings. All 16 added a pick while leaving this year's committed cap charge equal to the no-bid control. The 16 alternatives each started from a copy of their opening market. They measure independent opportunities and do not measure how many times one club can repeat the loop in the same spring.

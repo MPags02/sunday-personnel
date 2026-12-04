@@ -13,11 +13,20 @@ struct Candidate {
     let annual: Int
 }
 
+struct BuyingClubRead: Encodable {
+    let name: String
+    let projectedGrade, expectedRole: Double
+    let estimate: Int
+    let alternativeGrade: Double?
+    let alternativeEstimate, directSigningClub, directSigningAnnual: Int?
+}
+
 struct TradeResult: Encodable {
     let buyer, pick, ownerValue: Int
     let signedCap, tradedCap, controlCap: Int
     let signedPickCount, tradedPickCount, controlPickCount: Int
     let buyerPayrollChange: Int
+    let buyerRead: BuyingClubRead
 }
 
 struct CandidateResult: Encodable {
@@ -99,6 +108,24 @@ func candidates(in game: Career, user: Int, limit: Int) -> [Candidate] {
     }.prefix(limit))
 }
 
+func buyingClubRead(for player: Athlete, club id: Int, in game: Career, control: Career, ledger: LeagueMarket) -> BuyingClubRead {
+    let club = game.clubs[id]
+    let read = game.scoutedContractValue(of: player, for: id)
+    let room = game.signingRoom(ledger, club: club, signing: player.position)
+    let alternative = ledger.freeAgents.lazy.filter { $0.position == player.position && $0.weeksOut == 0 }
+        .map { game.scoutedContractValue(of: $0, for: id) }
+        .filter { $0.estimate <= room }
+        .max { first, second in
+            if first.projectedGrade == second.projectedGrade { return first.estimate > second.estimate }
+            return first.projectedGrade < second.projectedGrade
+        }
+    let controlSigning = control.market?.signings?[player.id].flatMap { $0.year == game.personnelYear ? $0 : nil }
+    return BuyingClubRead(name: club.name, projectedGrade: read.projectedGrade, expectedRole: read.expectedRole,
+                          estimate: read.estimate, alternativeGrade: alternative?.projectedGrade,
+                          alternativeEstimate: alternative?.estimate, directSigningClub: controlSigning?.club,
+                          directSigningAnnual: controlSigning?.terms.originalAnnual)
+}
+
 func observe(_ candidate: Candidate, in opening: Career, control: Career, user: Int) throws -> CandidateResult {
     let player = candidate.player
     let guarantee = candidate.annual / 5
@@ -135,6 +162,7 @@ func observe(_ candidate: Candidate, in opening: Career, control: Career, user: 
     let signedPickCount = game.availablePicks(user).count
     let signedCap = signedLedger.committed(game.clubs[user])
     let buyerCap = signedLedger.committed(game.clubs[pick.club])
+    let read = buyingClubRead(for: player, club: pick.club, in: game, control: control, ledger: signedLedger)
     try game.submitTrade(trade)
     guard let tradedLedger = game.market else { throw DealError.notEligible }
     precondition(game.availablePicks(user).contains { $0.id == pick.id }, "Pick did not transfer")
@@ -143,7 +171,7 @@ func observe(_ candidate: Candidate, in opening: Career, control: Career, user: 
         signedCap: signedCap, tradedCap: tradedLedger.committed(game.clubs[user]),
         controlCap: controlLedger.committed(control.clubs[user]), signedPickCount: signedPickCount,
         tradedPickCount: game.availablePicks(user).count, controlPickCount: control.availablePicks(user).count,
-        buyerPayrollChange: tradedLedger.committed(game.clubs[pick.club]) - buyerCap)
+        buyerPayrollChange: tradedLedger.committed(game.clubs[pick.club]) - buyerCap, buyerRead: read)
     return result
 }
 

@@ -9,6 +9,7 @@ from pathlib import Path
 def summarize(samples):
     totals = Counter()
     trades = []
+    buyer_context = Counter()
     for sample in samples:
         totals["observed_markets"] += 1
         totals["regular_season_rival_trades"] += sample["regularSeasonRivalTrades"]
@@ -35,7 +36,21 @@ def summarize(samples):
                 "annual": candidate["quotedAnnual"], "guarantee": candidate["guarantee"], "pick": trade["pick"],
                 "pick_value": trade["ownerValue"], "net_picks": pick_change, "additional_cap_charge": cap_change,
             })
-    return {"totals": dict(totals), "completed_trades": trades}
+            if (buyer := trade.get("buyerRead")) is not None:
+                buyer_context["observed_buyers"] += 1
+                buyer_context["below_60_percent_expected_role"] += buyer["expectedRole"] < 0.6
+                buyer_context["player_signed_without_gm_bid"] += buyer.get("directSigningClub") is not None
+                buyer_context["buyer_signed_player_without_gm_bid"] += buyer.get("directSigningClub") == trade["buyer"]
+                alternative = buyer.get("alternativeGrade")
+                buyer_context["affordable_alternative"] += alternative is not None
+                buyer_context["alternative_within_three_grade_points"] += (
+                    alternative is not None and alternative >= buyer["projectedGrade"] - 3
+                )
+                trades[-1]["buyer_context"] = buyer
+    report = {"totals": dict(totals), "completed_trades": trades}
+    if buyer_context:
+        report["buyer_context_totals"] = dict(buyer_context)
+    return report
 
 
 if __name__ == "__main__":
