@@ -12,3 +12,13 @@
              if committed.count >= 6 { break }
          }
      }
+--- a/Sources/PersonnelCore/League/Draft.swift
++++ b/Sources/PersonnelCore/League/Draft.swift
+@@ -532,6 +532,7 @@
+             market?.unsignedSpringMarket = UnsignedSpringMarket(year: year + 1, round: ledger.round,
+                                                                 players: Set(ledger.freeAgents.map(\.id)))
+         }
++        if let board = draft { PickTradeAudit.recordOpeningBoard(board) }
+         market?.phase = .draft
+         recoverMedicalTime(weeks: MedicalCalendar.toDraft, ending: "Spring \(year + 1) · before the draft")
+         try advanceDraft()

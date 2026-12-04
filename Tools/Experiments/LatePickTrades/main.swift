@@ -13,6 +13,7 @@ if ProcessInfo.processInfo.environment["RIVAL_PICK_TESTS"] == "1" {
 #endif
 
 enum PickTradeAudit {
+    static var stockAtOpening: [Int: Int] = [:]
     static var total = 0
     static var springTrades = 0
     static var springDraftPicks: [Int: Int] = [:]
@@ -20,6 +21,12 @@ enum PickTradeAudit {
     static var pairs = 0
     static var moved: [Int: Int] = [:]
     static var future: [Int: Int] = [:]
+
+    static func recordOpeningBoard(_ board: DraftOffice) {
+        for right in board.order where right.owner != right.original {
+            stockAtOpening[right.round, default: 0] += 1
+        }
+    }
 
     static func completed(_ proposal: TradeProposal, in game: Career) {
         total += 1
@@ -59,3 +66,4 @@ print("Upcoming draft rights moved, rounds 1 to 7: \((1...7).map { PickTradeAudi
 print("Later draft rights moved, rounds 1 to 7: \((1...7).map { PickTradeAudit.future[$0, default: 0] })")
 print("Pre-draft spring trades: \(PickTradeAudit.springTrades)")
 print("Upcoming draft rights moved in spring, rounds 1 to 7: \((1...7).map { PickTradeAudit.springDraftPicks[$0, default: 0] })")
+print("Rights held by a new club at draft opening, rounds 1 to 7: \((1...7).map { PickTradeAudit.stockAtOpening[$0, default: 0] })")
