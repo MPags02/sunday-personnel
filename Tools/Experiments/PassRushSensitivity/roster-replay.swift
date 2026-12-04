@@ -2,7 +2,7 @@ import Foundation
 @testable import PersonnelCore
 
 struct Outcome: Encodable {
-    var plays = 0, earlyThreats = 0, pressures = 0, sacks = 0, interiorAssists = 0
+    var plays = 0, earlyThreats = 0, pressures = 0, sacks = 0, scrambles = 0, interiorAssists = 0
     var totalThreatTime = 0.0
 
     mutating func record(_ pass: PassEvidence) {
@@ -11,6 +11,7 @@ struct Outcome: Encodable {
         if pass.pressureTime <= 2.5 { earlyThreats += 1 }
         if pass.pressured { pressures += 1 }
         if pass.result == .sacked { sacks += 1 }
+        if pass.result == .scrambled { scrambles += 1 }
         if pass.interiorSupport != nil { interiorAssists += 1 }
     }
 }
@@ -18,12 +19,14 @@ struct Outcome: Encodable {
 struct Cell: Encodable {
     let attack: Attack
     let sensitivity: Double
+    let protectionOffset: Double
     var byOffense: [Outcome]
     var byDefense: [Outcome]
 
-    init(attack: Attack, sensitivity: Double, clubs: Int) {
+    init(attack: Attack, sensitivity: Double, trialOffset: Double, clubs: Int) {
         self.attack = attack
         self.sensitivity = sensitivity
+        protectionOffset = sensitivity == 1 ? 0 : trialOffset
         byOffense = Array(repeating: Outcome(), count: clubs)
         byDefense = byOffense
     }
@@ -33,9 +36,10 @@ struct Cell: Encodable {
         trial.attack = attack
         // In Passing.resolve these two scores only enter the respective rush clocks.
         // Stretching the gap changes the engagement exponent while retaining the rusher's approach time.
-        trial.protection += (trial.protection - trial.rush) * (sensitivity - 1)
+        trial.protection += (trial.protection - trial.rush) * (sensitivity - 1) + protectionOffset
         if let inside = trial.interiorRush {
-            trial.interiorRush = (inside.protection + (inside.protection - inside.rush) * (sensitivity - 1), inside.rush)
+            let adjusted = inside.protection + (inside.protection - inside.rush) * (sensitivity - 1) + protectionOffset
+            trial.interiorRush = (adjusted, inside.rush)
         }
         let pass = Passing.resolve(trial, seed: seed)
         byOffense[offense].record(pass)
@@ -64,6 +68,7 @@ struct League: Encodable {
 struct Report: Encodable {
     let engineRevision: String
     let drawsPerPair: Int
+    let trialProtectionOffset: Double
     let leagues: [League]
 }
 
@@ -91,11 +96,11 @@ func sampleMatchup(_ group: Formation, seed: UInt64) -> PassMatchup {
     return matchup
 }
 
-func replay(_ leagueSeed: UInt64, drawsPerPair: Int) throws -> League {
+func replay(_ leagueSeed: UInt64, drawsPerPair: Int, trialOffset: Double) throws -> League {
     let rosters = try Career(seed: leagueSeed).clubs.map(AvailableRoster.init)
     let attacks: [Attack] = [.quick, .spread]
     var cells = attacks.flatMap { attack in
-        [1.0, 1.5, 2.0].map { Cell(attack: attack, sensitivity: $0, clubs: rosters.count) }
+        [1.0, 1.5, 2.0].map { Cell(attack: attack, sensitivity: $0, trialOffset: trialOffset, clubs: rosters.count) }
     }
     var edgeGaps = RatingGaps()
     var interiorGaps = RatingGaps()
@@ -126,15 +131,17 @@ func replay(_ leagueSeed: UInt64, drawsPerPair: Int) throws -> League {
 enum RosterReplay {
     static func main() throws {
         let arguments = CommandLine.arguments
-        guard arguments.count == 2 else {
-            fputs("Usage: pass-rush-roster-replay ENGINE_REVISION > roster-results.json\n", stderr)
+        let trialOffset = arguments.count == 3 ? Double(arguments[2]) : 0
+        guard (2...3).contains(arguments.count), let trialOffset, trialOffset.isFinite else {
+            fputs("Usage: pass-rush-roster-replay ENGINE_REVISION [TRIAL_PROTECTION_OFFSET] > roster-results.json\n", stderr)
             exit(2)
         }
         let drawsPerPair = 32
         let leagues = try [UInt64(32601), 32602, 32603, 32611, 32612, 32613].map {
-            try replay($0, drawsPerPair: drawsPerPair)
+            try replay($0, drawsPerPair: drawsPerPair, trialOffset: trialOffset)
         }
-        let report = Report(engineRevision: arguments[1], drawsPerPair: drawsPerPair, leagues: leagues)
+        let report = Report(engineRevision: arguments[1], drawsPerPair: drawsPerPair,
+                            trialProtectionOffset: trialOffset, leagues: leagues)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         FileHandle.standardOutput.write(try encoder.encode(report))

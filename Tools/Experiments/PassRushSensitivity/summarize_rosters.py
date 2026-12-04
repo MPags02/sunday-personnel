@@ -15,13 +15,16 @@ COUNTS = ("plays", "earlyThreats", "pressures", "sacks", "interiorAssists")
 CLUBS = 32
 
 
-def team_spread(outcomes, key):
-    deciles = quantiles((row[key] / row["plays"] for row in outcomes), n=10, method="inclusive")
+def team_spread(outcomes, key, excluded=None):
+    rates = (row[key] / (row["plays"] - row.get(excluded, 0)) for row in outcomes)
+    deciles = quantiles(rates, n=10, method="inclusive")
     return deciles[-1] - deciles[0]
 
 
 def summarize_cell(cell, plays_per_club):
     offense, defense = cell["byOffense"], cell["byDefense"]
+    scrambles_tracked = "protectionOffset" in cell
+    counts = (*COUNTS, "scrambles") if scrambles_tracked else COUNTS
     for outcomes in (offense, defense):
         if len(outcomes) != CLUBS or any(row["plays"] != plays_per_club for row in outcomes):
             raise ValueError("Every club must play the same number of dropbacks against its 31 opponents.")
@@ -30,14 +33,18 @@ def summarize_cell(cell, plays_per_club):
                 raise ValueError("Sacks and pressures must reconcile with dropbacks.")
             if any(not 0 <= row[key] <= row["plays"] for key in ("earlyThreats", "interiorAssists")):
                 raise ValueError("Early threats and interior assists must fit within dropbacks.")
-    totals = {key: sum(row[key] for row in offense) for key in COUNTS}
+            if scrambles_tracked:
+                scrambles = row["scrambles"]
+                if not (0 <= scrambles < row["plays"] and scrambles + row["sacks"] <= row["plays"]):
+                    raise ValueError("Scrambles must leave a valid attempts-and-sacks denominator.")
+    totals = {key: sum(row[key] for row in offense) for key in counts}
     if any(sum(row[key] for row in defense) != total for key, total in totals.items()):
         raise ValueError("The offensive and defensive counts must agree.")
     threat_time = sum(row["totalThreatTime"] for row in offense)
     if not isclose(threat_time, sum(row["totalThreatTime"] for row in defense)):
         raise ValueError("The offensive and defensive threat times must agree.")
 
-    return {
+    rates = {
         "earlyThreatRate": totals["earlyThreats"] / totals["plays"],
         "pressureRate": totals["pressures"] / totals["plays"],
         "sackRate": totals["sacks"] / totals["plays"],
@@ -48,6 +55,13 @@ def summarize_cell(cell, plays_per_club):
         "defensePressureSpread": team_spread(defense, "pressures"),
         "defenseSackSpread": team_spread(defense, "sacks"),
     }
+    if scrambles_tracked:
+        rates.update(
+            officialSackRate=totals["sacks"] / (totals["plays"] - totals["scrambles"]),
+            offenseOfficialSackSpread=team_spread(offense, "sacks", excluded="scrambles"),
+            defenseOfficialSackSpread=team_spread(defense, "sacks", excluded="scrambles"),
+        )
+    return rates
 
 
 def summarize(report):
@@ -55,8 +69,13 @@ def summarize(report):
     rating_gaps = {}
     expected = {(attack, sensitivity) for attack in ATTACKS for sensitivity in SENSITIVITIES}
     plays_per_club = (CLUBS - 1) * report["drawsPerPair"]
+    trial_offset = report.get("trialProtectionOffset", 0)
     for league in report["leagues"]:
         seed = league["seed"]
+        for cell in league["cells"]:
+            expected_offset = 0 if cell["sensitivity"] == 1 else trial_offset
+            if cell.get("protectionOffset", 0) != expected_offset:
+                raise ValueError("The offset must apply only to the trials.")
         arms = {(cell["attack"], cell["sensitivity"]): summarize_cell(cell, plays_per_club) for cell in league["cells"]}
         if seed in leagues or set(arms) != expected or len(league["cells"]) != len(expected):
             raise ValueError("Every seed needs a distinct complete set of six trials.")
@@ -104,6 +123,8 @@ def main():
         "sourceSHA256": hashlib.sha256(source).hexdigest(),
         **summarize(raw),
     }
+    if "trialProtectionOffset" in raw:
+        report["trialProtectionOffset"] = raw["trialProtectionOffset"]
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
 
 

@@ -45,6 +45,12 @@ Both cohorts showed wider spreads in pressure allowed at both higher sensitiviti
 
 The 2025 NFL team tables reconcile 17,439 attempts and 1,287 sacks on each side of the ball. Using sacks divided by attempts plus sacks, the 90th-to-10th-percentile team spread was 5.13 percentage points for sacks allowed and 4.77 for sacks made. Those rates cover every regular-season situation and exclude scrambles. The roster trial uses standardized dropbacks with fixed concepts, so a full-season test with the revised pressure calibration and the coach's actual calls is needed to select a multiplier. [NFL offense totals](https://www.nfl.com/stats/team-stats/offense/passing/2025/reg/all) · [NFL defense totals](https://www.nfl.com/stats/team-stats/defense/passing/2025/reg/all)
 
+## Pressure calibration trials
+
+The roster replay also accepts a protection offset for the two higher-sensitivity arms. A positive offset lengthens engagement at every rating gap, leaving the stronger response to matchup ratings in place. The unchanged 1.0× arm supplies the same comparison for every run. Trials track scrambles separately so the sack rates and spreads can also use attempts plus sacks.
+
+Run the grid at 0, 2, 4 and 8 points of protection offset. For each multiplier, choose the offset that minimizes the larger absolute change in the two attacks' development pressure rates. Use the independent leagues to check both attacks after making that choice.
+
 ## Reproduce
 
 ```sh
@@ -62,4 +68,11 @@ swiftc -parse-as-library -O -I "$bin/Modules" "$study/roster-replay.swift" \
 SWIFT_DETERMINISTIC_HASHING=1 "$scratch/pass-rush-roster-replay" \
     "$(git -C "$engine" rev-parse HEAD)" > "$scratch/roster-results.json"
 python3 "$study/summarize_rosters.py" "$scratch/roster-results.json" "$scratch/roster-summary.json"
+for offset in 2 4 8; do
+    SWIFT_DETERMINISTIC_HASHING=1 "$scratch/pass-rush-roster-replay" \
+        "$(git -C "$engine" rev-parse HEAD)" "$offset" |
+        python3 "$study/summarize_rosters.py" /dev/stdin "$scratch/offset-$offset-summary.json"
+done
+python3 "$study/compare_offsets.py" "$scratch/offsets.json" \
+    "$scratch/roster-summary.json" "$scratch"/offset-*-summary.json
 ```
