@@ -12,6 +12,25 @@ final class SidelineClockTests: XCTestCase {
         XCTAssertFalse(FootballGame.needsSideline(quarter: 3, seconds: 60, margin: -10))
     }
 
+    func testSidelineClockUsesTheWhistleWhenTheDownCrossesFiveMinutes() throws {
+        let career = Career(seed: 64511)
+        let home = career.clubs[0], away = career.clubs[1]
+        var witnessed = 0
+        for seed in 0..<240 {
+            var game = try FootballGame(home: home, away: away, seed: UInt64(seed),
+                                        fourthQuarterSeconds: 302, homeDriveAt: 30, homeTimeouts: 0)
+            let play = try XCTUnwrap(game.advance())
+            guard play.ranOutOfBounds == true, play.points == 0, play.contactFumble == nil,
+                  play.offenseID == home.id else { continue }
+            let next = try XCTUnwrap(game.advance())
+            guard next.offenseID == home.id else { continue }
+            witnessed += 1
+            let possibleLive = (0...5).map { GameClockTiming.liveSeconds(on: play, draw: $0) }
+            XCTAssertTrue(possibleLive.contains(play.seconds - next.seconds))
+        }
+        XCTAssertGreaterThan(witnessed, 0)
+    }
+
     /// A carrier on the perimeter heads out of bounds far more often when his offense has to stop the clock.
     /// Inside the field he still stays in play, and the clock stops when he gets out.
     func testPerimeterCarriersHeadOutWhenTheirOffenseNeedsTheClock() throws {
@@ -40,7 +59,8 @@ final class SidelineClockTests: XCTestCase {
                     let next = game.events[(index + 1)...].first { $0.kind != .kickoff }
                     // The sideline stops the clock: the next snap is no more than a few seconds later.
                     if out == 1, let next, next.quarter == play.quarter, play.timeoutTeam == nil, play.twoMinuteWarningClock == nil {
-                        XCTAssertLessThanOrEqual(play.seconds - next.seconds, 10)
+                        let possibleLive = (0...5).map { GameClockTiming.liveSeconds(on: play, draw: $0) }
+                        XCTAssertTrue(possibleLive.contains(play.seconds - next.seconds))
                     }
                 } else {
                     ordinary.plays += 1; ordinary.out += out
