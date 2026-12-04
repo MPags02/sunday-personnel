@@ -140,3 +140,13 @@ The number of drives with a red-zone snap was the largest component of the touch
 The matched swap uses 544 games per arm on the four low-scoring schedules. With the opponents, game seeds and original staff held fixed, the donor offense raised red-zone drives from 1.12 to 2.61 per game and converted 55.6% of them, up from 34.5%. Reaching the red zone more often accounts for 54% of the replay's touchdown gain. The charts support comparing early-down gains and red-zone entry after each gameplay release. The published NFL totals benchmark league-wide scoring, touchdowns and punts.
 
 To reproduce the split, use each quartile's `featuredOffense` in the three cohort reports above. Sum the four cases' `flow` counts separately for the original and whole-offense arms in [the matched unit report](matched-unit-results.json). Divide `redZonePossessions` by `games` for drive frequency and `redZoneTouchdowns` by `redZonePossessions` for conversion. Multiply the change in frequency by the mean conversion rate of the two groups. Multiply the change in conversion by the mean drive frequency. The third component is the change in `(touchdowns - redZoneTouchdowns) / games`. These components add to the change in touchdowns per game before rounding. The quartile and unit counts require a scrimmage snap at or inside the opponent's 20. The legacy `possessionsWithASnapInsideOpponent20` field uses the broader recorded-spot rule.
+
+### NFL drive comparison
+
+The companion NFL chart covers every regular-season game from 2022 through 2025. It groups plays by game, nflverse's corrected drive identifier and the possession team. Starting position uses the first recorded scrimmage play, punt, field goal or penalty with a field position. A red-zone drive requires a scrimmage snap at the opponent's 20 or closer. Third-down rates count charted scrimmage snaps and credit the resulting first down or offensive touchdown. Kickoffs, extra points, two-point attempts and no-play penalties are outside the scrimmage sample. The two game cohorts above chart both offenses in the featured games of each calendar.
+
+The script reads four existing compressed files, reconciles game and point totals against the official standings, and checks 2024 passing and rushing touchdowns against the official totals. The report records the source hashes. [nflverse play-by-play files](https://github.com/nflverse/nflverse-data/releases/tag/pbp)
+
+```sh
+python3 Tools/Experiments/ScoringAcrossTheLeague/nfl_drives.py /path/to/compressed-inputs nfl-drive-results.json
+```
