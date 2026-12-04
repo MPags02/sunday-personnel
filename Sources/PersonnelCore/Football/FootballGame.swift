@@ -919,7 +919,7 @@ public struct FootballGame {
                                                   optionGive: event.readOption != nil, draw: fitDraw.unit(), backside: backside,
                                                   chasedMotion: event.receiverMotion?.edgeFollowed == true)
             let arrival = RunFitArrival(in: group, track: track, space: space, safetyDown: safetyDown,
-                                        scraping: event.readOption?.scrapeID, draw: &fitDraw)
+                                        scraping: event.readOption?.scrapeID, blocks: event.runBlocks, draw: &fitDraw)
             func matchup(_ defender: Athlete) -> LinebackerRunFit {
                 LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power,
                                  defender: defender.skills)

@@ -85,4 +85,39 @@ final class RunFitArrivalTests: XCTestCase {
         }
         XCTAssertGreaterThan(try contacts(awareness: 95), try contacts(awareness: 45))
     }
+    /// #373: a linebacker the blocking call sends a blocker to loses time getting off him, so the defender the call
+    /// leaves alone (the nickel slot setting the edge) meets more runs his way. Older callers without a charted call keep
+    /// the original fit.
+    func testBlockedLinebackersLoseTheRaceToTheUnblockedForceDefender() throws {
+        let clubs = Career(seed: 68411).clubs
+        var defense = clubs[2]
+        for i in defense.players.indices {
+            defense.players[i].skills.speed = 70
+            defense.players[i].skills.awareness = 70
+        }
+        let offense = try AvailableRoster(clubs[4]), defenders = try AvailableRoster(defense)
+        let group = Formation(attackers: offense, defenders: defenders, nickel: true, heavy: true,
+                              targetDraw: 0.3, leftEdge: false, offensiveWear: [:], defensiveWear: [:])
+        let slot = group.defense[6]
+        let climbs = [group.defense[4], group.defense[5]].enumerated().map { index, backer in
+            RunBlock(blockerID: group.offense[3 + index].id, defenderID: backer.id, kind: .climb)
+        }
+        func slotWins(_ blocks: [RunBlock]?) -> Int {
+            var random = RandomSource(seed: 3_730)
+            return (0..<200).filter { _ in
+                RunFitArrival(in: group, track: .outside, space: 0.7, safetyDown: false, scraping: nil,
+                              blocks: blocks, draw: &random).defender.id == slot.id
+            }.count
+        }
+        XCTAssertEqual(slotWins(nil), 0, "Without a charted call the slot is not a fitter.")
+        XCTAssertGreaterThan(slotWins(climbs), slotWins([]), "Blocked linebackers give the edge to the slot.")
+        // A stronger, more technical linebacker gets off the same block sooner.
+        var strong = group.defense[4], weak = group.defense[4]
+        strong.skills.power = 85; strong.skills.technique = 85
+        weak.skills.power = 55; weak.skills.technique = 55
+        let block = [RunBlock(blockerID: group.offense[3].id, defenderID: strong.id, kind: .climb)]
+        XCTAssertLessThan(RunFitArrival.engagement(of: strong, blocks: block, offense: group.offense),
+                          RunFitArrival.engagement(of: weak, blocks: block, offense: group.offense))
+        XCTAssertEqual(RunFitArrival.engagement(of: strong, blocks: nil, offense: group.offense), 0)
+    }
 }

@@ -35,7 +35,7 @@ struct RunFitArrival {
     }
 
     init(in group: Formation, track: Track, space: Double, safetyDown: Bool, scraping: Int?,
-         landmarkWidth: Double? = nil, draw: inout RandomSource) {
+         landmarkWidth: Double? = nil, blocks: [RunBlock]? = nil, draw: inout RandomSource) {
         self.track = track
         let side = Self.playSide(group)
         let width = Self.landmark(track, unit: draw.unit())
@@ -49,6 +49,7 @@ struct RunFitArrival {
             let ground = hypot(width - landmark, start - depth)
             let reaction = 0.22 + (75 - player.skills.awareness) * 0.006 + draw.unit() * 0.22
             let arrival = reaction + ground / (3.6 + player.skills.speed * 0.034)
+                + Self.engagement(of: player, blocks: blocks, offense: group.offense)
             if arrival < earliest {
                 earliest = arrival
                 winner = player
@@ -56,13 +57,33 @@ struct RunFitArrival {
                 chosenDepth = start
             }
         }
-        for fitter in Self.fitters(in: group, safetyDown: safetyDown) {
+        for fitter in Self.fitters(in: group, safetyDown: safetyDown) + Self.forceFitters(in: group, charted: blocks != nil) {
             fit(group.defense[fitter.slot], width: fitter.width, depth: fitter.depth)
         }
         defender = winner
         linebackerAssignment = !safetyDown || winner.id != group.defense[9].id
         fitWidth = chosenWidth
         fitDepth = chosenDepth
+    }
+
+    /// Seconds a second-level defender loses getting off the blocker the call sends to him. The call's climbing, pulling
+    /// and double-team climbers work up to linebackers; whoever the call leaves alone fits the run first more often.
+    /// A strong, technical linebacker sheds sooner. Without charted blocks (older callers) nobody is delayed.
+    static func engagement(of player: Athlete, blocks: [RunBlock]?, offense: [Athlete]) -> Double {
+        guard let block = blocks?.first(where: { block in
+            block.climbsTo == player.id || (block.defenderID == player.id && [.climb, .pull].contains(block.kind))
+        }), let blocker = offense.first(where: { $0.id == block.blockerID }) else { return 0 }
+        let hold = blocker.skills.power * 0.5 + blocker.skills.technique * 0.5
+        let shed = player.skills.power * 0.5 + player.skills.technique * 0.5
+        return min(0.75, max(0.10, 0.40 + (hold - shed) * 0.008))
+    }
+
+    /// The nickel defender over the slot sets the edge on a run his way, as the base front's outside linebacker does.
+    /// He is not a box fitter for the blocking call, which leaves him to the receivers. Only live runs with a charted
+    /// call include him, so a run timed before blocks were charted keeps its original fit.
+    static func forceFitters(in group: Formation, charted: Bool) -> [(slot: Int, width: Double, depth: Double)] {
+        guard charted, group.personnel.nickel, group.defense.indices.contains(6) else { return [] }
+        return [(6, 5.4, 4.9)]
     }
 
     /// -1 when the run goes to the left tackle's side.
