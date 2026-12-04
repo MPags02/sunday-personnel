@@ -805,8 +805,15 @@ public enum Passing {
                 target = nil
                 return outcome(.thrownAway, 0)
             }
-        } else if deep && !open && outletAvailable(at: plannedRelease) && force > qb.style.risk {
-            target = .outlet
+        } else if !pressured && !open && matchup.screen == nil && outletAvailable(at: plannedRelease) {
+            // He stayed on a covered first read. An aware, patient passer finds an open outlet
+            // instead of forcing it; a gambler keeps trusting the first read.
+            let outletOpen = matchup.duties?.outletRead(receiver: matchup.outlet, shell: matchup.shell,
+                                                       learning: matchup.coverageLearning, seed: seed).chart.open == true
+            var look = RandomSource(seed: seed ^ 0x5be31f0ac96d2e47)
+            let findsOutlet = outletOpen && look.unit() < chance(0.50 + (qb.skills.awareness - 70) * 0.012
+                + (qb.style.patience - 0.5) * 0.30 - (qb.style.risk - 0.5) * 0.40)
+            if findsOutlet || (deep && force > qb.style.risk) { target = .outlet }
         }
 
         let outlet = target == .outlet

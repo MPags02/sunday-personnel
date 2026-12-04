@@ -137,4 +137,39 @@ final class CoverageScrambleTests: XCTestCase {
         // He still needs the rush to hold past his decision.
         XCTAssertEqual(exits(impatient: true, ready: 1.6, edge: 1.8).count, 0)
     }
+
+    func testCarefulPasserChecksDownToAnOpenOutletInsteadOfForcingACoveredRead() throws {
+        let league = Career(seed: 313_313)
+        var looks: [(PassMatchup, UInt64)] = []
+        var checkdowns = 0, openOutlets = 0
+        for fixture in league.schedule.prefix(60) {
+            var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
+                                        seed: UInt64(313_313_000 + fixture.id))
+            var calls: [Int:(PassMatchup, UInt64)] = [:]
+            game.observePass = { _, id, look, seed in calls[id] = (look, seed) }
+            for play in game.finish().events {
+                guard let pass = play.pass, let call = calls[play.id], !pass.pressured, pass.screen == nil,
+                      !pass.separated, pass.secondRead == nil else { continue }
+                looks.append(call)
+                let look = call.0
+                guard look.holdsOutlet != true, look.duties?.outletRead(receiver: look.outlet, shell: look.shell,
+                    learning: look.coverageLearning, seed: call.1).chart.open == true else { continue }
+                openOutlets += 1
+                if pass.target == .outlet { checkdowns += 1 }
+            }
+        }
+        XCTAssertGreaterThan(looks.count, 200)
+        // Most passers who stay on a covered read see an open outlet; a few gamblers still force it.
+        XCTAssertGreaterThan(Double(checkdowns), Double(openOutlets) * 0.4)
+        func outlets(awareness: Double, risk: Double) -> Int {
+            looks.filter { look, seed in
+                var call = look
+                call.quarterback.skills.awareness = awareness
+                call.quarterback.style.risk = risk
+                let pass = Passing.resolve(call, seed: seed)
+                return !pass.pressured && pass.target == .outlet
+            }.count
+        }
+        XCTAssertGreaterThan(outlets(awareness: 85, risk: 0.5), outlets(awareness: 55, risk: 0.5))
+    }
 }
