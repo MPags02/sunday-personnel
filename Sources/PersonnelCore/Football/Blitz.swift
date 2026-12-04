@@ -84,8 +84,9 @@ extension Formation {
         let fromSlot = !fromSafety && slotCanBlitz && !readers.contains(defense[6].id) && slotCall.unit() < 1.0 / 3
         let rusher = fromSafety ? defense[9] : fromSlot ? defense[6] : linebacker
         let offEdge = fromSafety || fromSlot
-        // The opposite tackle can fan to a safety or a corner off the edge. The opposite guard can slide to a gap blitz.
-        let blocker = offEdge ? offense[nearLeft ? 6 : 2] : offense[nearLeft ? 5 : 3]
+        // The opposite tackle keeps the far edge on every dropback (#20), so the opposite guard slides out to a
+        // safety or corner off the edge, as he slides to a gap blitz.
+        let blocker = offense[nearLeft ? 5 : 3]
         let identify = 0.72 + (offense[4].skills.awareness - 65) * 0.006
             + (passer.skills.awareness - 65) * 0.004 + (blocker.skills.awareness - 65) * 0.003
             - (rusher.skills.awareness - 65) * 0.004
