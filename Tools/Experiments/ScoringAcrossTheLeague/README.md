@@ -93,3 +93,17 @@ Use the same compiled observer and reproducible settings as above.
 "$scratch/scoring-across-the-league" --unit-control 912942 0 30 "$scratch/redwood-city.json"
 "$scratch/scoring-across-the-league" --unit-control 914355 0 27 "$scratch/laurel-city.json"
 ```
+
+### After in-season development landed
+
+The same 48 leagues replayed on public `af575895`, which added in-season ratings changes from #268. The first calendar reproduced exactly. Each group still measured 6,528 games and 768 team-seasons. [Reconciled release results](ratings-release-results.json)
+
+| Result | Original seeds before / after | Independent seeds before / after |
+| --- | ---: | ---: |
+| Points per club-game | 20.28 / 20.41 | 20.39 / 20.49 |
+| Punt attempts per club-game | 4.31 / 4.29 | 4.31 / 4.28 |
+| Team-seasons below 236 points | 90 / 81 | 98 / 85 |
+| Team-seasons below 200 points | 37 / 42 | 50 / 45 |
+| Lowest team-season points | 102 / 88 | 74 / 76 |
+
+League scoring rose by roughly a tenth of a point per club-game in both groups. The count below 236 fell by 22 across both groups, and the count below 200 stayed at 87. The original-seed Tidewater roster moved from 107 to 88 points, while Lake City moved from 102 to 122. The release leaves a material lower-tail gap against the 2022–25 NFL seasons. [NFL standings](https://www.nfl.com/standings/league/2023/REG)
