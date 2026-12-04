@@ -44,10 +44,14 @@ final class ConversionRouteTests: XCTestCase {
                 veteran.quarterback.skills.awareness = 92
                 novice.quarterback.skills.awareness = 52
                 let early = Passing.resolve(veteran, seed: draw), late = Passing.resolve(novice, seed: draw)
-                XCTAssertEqual(early.firstBreakAtMarker, depth)
-                XCTAssertEqual(late.firstBreakAtMarker, depth)
-                XCTAssertLessThanOrEqual(early.routeTime, late.routeTime)
-                anticipated = anticipated || late.routeTime - early.routeTime > 0.05
+                // A passer who reads a free rusher can break the route off into a hot throw (#28), which has no
+                // marker to anticipate. Compare only snaps where both passers run the conversion route.
+                if early.hotAnswer != true && late.hotAnswer != true {
+                    XCTAssertEqual(early.firstBreakAtMarker, depth)
+                    XCTAssertEqual(late.firstBreakAtMarker, depth)
+                    XCTAssertLessThanOrEqual(early.routeTime, late.routeTime)
+                    anticipated = anticipated || late.routeTime - early.routeTime > 0.05
+                }
                 if !restored {
                     let decoded = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(play))
                     let first = try XCTUnwrap(decoded.film(name: String.init).chart.first { $0.label == "First read" })
