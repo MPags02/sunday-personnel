@@ -18,7 +18,8 @@ final class DefensiveKickTimeoutTests: XCTestCase {
             boughtReplies += 1
             XCTAssertEqual(third.timeoutTeam, away.id)
             XCTAssertNil(third.timeoutClock)
-            XCTAssertTrue((4...9).contains(third.seconds - whistle))
+            let possibleLive = (0...5).map { GameClockTiming.liveSeconds(on: third, draw: $0) }
+            XCTAssertTrue(possibleLive.contains(third.seconds - whistle))
             let kick = try XCTUnwrap(available.advance())
             XCTAssertEqual(kick.down, 4)
             XCTAssertEqual(kick.spot, third.spot + third.yards)

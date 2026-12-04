@@ -332,8 +332,23 @@ public struct FootballGame {
             break
         }
 
+        let liveDraw: Int? = event.spike == true ? nil : random.integer(0...5)
         let change = originalSide != side
-        var liveSeconds = event.spike == true ? 1 : random.integer(4...9)
+        let deadBall = change || event.points > 0 || [.punt, .incompletion, .interception, .offensivePenalty, .defensivePenalty].contains(event.kind)
+        if !deadBall {
+            // A carrier chasing the clock heads for the sideline instead of extra yards. A defense that expects
+            // it keeps leverage outside, so a better-prepared staff holds more of these plays in bounds.
+            let exitChance = Self.needsSideline(quarter: quarter, seconds: seconds, margin: margin)
+                ? 0.62 - 0.24 * (defenders.club.plan.defensiveAdaptation ?? 0.5) : 0.12
+            // The draw is taken on the same plays as before, so later plays keep their random numbers.
+            let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < exitChance && event.pass?.scrambleSlide != true
+                && !(event.kind == .run && event.tackle?.assistID != nil) && event.recordedOnPerimeter
+            let outOfBounds = event.receiverMotion?.handoff == true ? event.receiverMotion?.leftField == true
+                : (event.runRead?.openStop?.forcedOut ?? (routineExit && event.contactFumble == nil))
+            if outOfBounds { event.ranOutOfBounds = true }
+        }
+
+        var liveSeconds = liveDraw.map { GameClockTiming.liveSeconds(on: event, draw: $0) } ?? 1
         if let run = event.interceptionRun, let pass = event.pass {
             // A long return keeps the clock running until the returner is down.
             let flight = 0.25 + Double(abs(pass.targetAirYards ?? 0)) / 18.5
@@ -345,25 +360,13 @@ public struct FootballGame {
             liveSeconds = max(liveSeconds, 3 + block.returnYards / 7)
         }
         var elapsed = liveSeconds
-        let deadBall = change || event.points > 0 || [.punt, .incompletion, .interception, .offensivePenalty, .defensivePenalty].contains(event.kind)
         if !deadBall {
             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
-            // A carrier chasing the clock heads for the sideline instead of extra yards. A defense that expects
-            // it keeps leverage outside, so a better-prepared staff holds more of these plays in bounds.
-            let exitChance = Self.needsSideline(quarter: quarter, seconds: seconds, margin: margin)
-                ? 0.62 - 0.24 * (defenders.club.plan.defensiveAdaptation ?? 0.5) : 0.12
-            // The draw is taken on the same plays as before, so later plays keep their random numbers.
-            let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < exitChance && event.pass?.scrambleSlide != true
-                && !(event.kind == .run && event.tackle?.assistID != nil) && event.recordedOnPerimeter
-            let outOfBounds = event.receiverMotion?.handoff == true ? event.receiverMotion?.leftField == true
-                : (event.runRead?.openStop?.forcedOut ?? (routineExit && event.contactFumble == nil))
-            // A loose ball that leaves the field stops the clock like a runner who goes out.
-            let looseOut = event.contactFumble?.outOfBounds == true
-            if outOfBounds { event.ranOutOfBounds = true }
-            let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
-            if !(outOfBounds || looseOut) || !sidelineStopsClock {
+            let reachesBoundary = event.ranOutOfBounds == true || event.contactFumble?.outOfBounds == true
+            let atWhistle = max(0, seconds - liveSeconds)
+            let sidelineStopsClock = GameClockTiming.sidelineStopsClock(quarter: quarter, atWhistle: atWhistle)
+            if !reachesBoundary || !sidelineStopsClock {
                 let clockManager = trailing || quarter == 2 ? side : 1 - side
-                let atWhistle = max(0, seconds - elapsed)
                 let nextKicker = event.injuredID == kicker.id ? Placekicking(rosters[side].placekicker) : placekicking
                 let puntingBeforeHalf = quarter == 2 && seconds <= 120 && down == 4 && lineToGain - spot >= 3 && spot <= 45
                     && event.injuredID == nil && [.run, .scramble, .sack, .completion].contains(event.kind)
@@ -407,10 +410,13 @@ public struct FootballGame {
                         } else {
                             elapsed += lineup
                         }
-                    } else if lateHalf && trailing { elapsed += random.integer(7...14) }
-                    else if outOfBounds || looseOut { elapsed += random.integer(15...25) }
-                    else if quarter >= 4 && margin > 0 && seconds <= 300 { elapsed += random.integer(35...40) }
-                    else { elapsed += random.integer(29...38) }
+                    } else if reachesBoundary {
+                        // Outside the late stoppage windows, the clock waits for the ready-for-play signal.
+                        elapsed += random.integer(22...35)
+                    } else {
+                        elapsed += GameClockTiming.runoff(quarter: quarter, atWhistle: atWhistle, margin: margin,
+                                                          kneeling: kneel, draw: random.unit())
+                    }
                 }
             }
         }
