@@ -107,7 +107,10 @@ final class UnderthrownDeepBallTests: XCTestCase {
                     XCTAssertNotEqual(pass.bracket?.receiverID, target)
                     XCTAssertTrue([.caught, .incomplete].contains(pass.result))
                     if pass.result == .incomplete {
-                        XCTAssertTrue(pass.drop == true || (pass.breakupByID == play.targetDefender && pass.breakupContact == .ball))
+                        // Dropped, or knocked away by the defender who reached the catch point: his marker, or the safety.
+                        XCTAssertTrue(pass.drop == true || (pass.breakupByID == (pass.catchPointDefenderID ?? play.targetDefender)
+                                                            && pass.breakupContact == .ball),
+                                      "\(String(describing: pass.breakupByID)) \(String(describing: pass.catchPointDefenderID)) \(String(describing: play.targetDefender)) \(String(describing: pass.drop))")
                     }
                     let film = play.film(name: { String($0) })
                     XCTAssertTrue(film.result.contains("deep target"))
