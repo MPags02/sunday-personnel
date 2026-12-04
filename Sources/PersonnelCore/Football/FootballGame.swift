@@ -354,7 +354,6 @@ public struct FootballGame {
             // The scoop is live until the runner is down or scores.
             liveSeconds = max(liveSeconds, 3 + block.returnYards / 7)
         }
-        if event.kickSnapFoul != nil { liveSeconds = 0 }
         var elapsed = liveSeconds
         let deadBall = change || event.points > 0 || [.punt, .incompletion, .interception, .offensivePenalty, .defensivePenalty].contains(event.kind)
         if !deadBall {
@@ -424,6 +423,10 @@ public struct FootballGame {
                     else { elapsed += random.integer(29...38) }
                 }
             }
+        }
+        if event.kickSnapFoul != nil {
+            liveSeconds = 0
+            elapsed = 0
         }
         if let warning = Self.twoMinuteWarning(quarter: quarter, playoff: playoff, before: seconds,
                                               atWhistle: seconds - liveSeconds, nextSnap: seconds - elapsed) {
