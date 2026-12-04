@@ -62,6 +62,18 @@ The three new offsets covered 3,428,352 standardized dropbacks on the same `c010
 
 The offset reduced the 2.0× Spread vertical pressure increase from 2.94 to 0.92 points. Both selected trials retained a wider spread in sacks allowed, and the 2.0× trial also widened sacks made in both attacks. The trial still raised held-out pressure in each attack compared with the unchanged 1.0× control. The released front rotation and pressure refit are the next test of how these effects carry over to games.
 
+## Full-season comparison
+
+Compile the [shared season observer](https://github.com/MPags02/sunday-personnel/tree/codex/323-longitudinal-sack-rate/Tools/Experiments/SacksAcrossSeasons) against each exact engine in separate scratch paths. The control is the released refit. The candidate adds the duel-clock patch on the same release. Run one opening season per seed with the GM passive. The comparison checks fixture identities, years, opening starter IDs and coaches' schemes. It derives defensive pass attempts faced from the opponent's archived box scores, then reports official sack rates, the spread across offenses and defenses, and points per club-game.
+
+```sh
+study=$PWD/Tools/Experiments/PassRushSensitivity
+SWIFT_DETERMINISTIC_HASHING=1 "$control_probe" 1 32601 32602 32603 32611 32612 32613 > "$scratch/control.jsonl"
+SWIFT_DETERMINISTIC_HASHING=1 "$candidate_probe" 1 32601 32602 32603 32611 32612 32613 > "$scratch/candidate.jsonl"
+python3 "$study/compare_seasons.py" "$control_revision" "$candidate_revision" \
+    "$scratch/control.jsonl" "$scratch/candidate.jsonl" "$scratch/season-comparison.json"
+```
+
 ## Reproduce
 
 ```sh
