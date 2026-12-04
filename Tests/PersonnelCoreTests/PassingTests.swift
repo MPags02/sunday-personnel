@@ -409,4 +409,55 @@ final class PassingTests: XCTestCase {
         XCTAssertEqual(Passing.placement(qb, deep: false, outlet: true),
                        0.842 + (qb.skills.technique - 67) * 0.0035, accuracy: 1e-9)
     }
+
+    /// A passer reads the coverage (#320): a first-read defender who disguises better slows his release, and a
+    /// passer and that defender improving alike leave it as it was. Without known duties the old anchor holds.
+    func testReleaseCountsTheReadAgainstTheCoveragesDisguise() throws {
+        var pass = matchup()
+        var qb = pass.quarterback
+        XCTAssertEqual(Passing.disguise(pass, deep: false), 65)
+        XCTAssertEqual(Passing.releaseTime(qb, window: 1.8), 1.8 + 0.19 - (qb.skills.awareness - 65) * 0.004, accuracy: 1e-9)
+        let clubs = Career(seed: 32_002).clubs
+        let short = try XCTUnwrap(clubs[1].depth(at: .cb).first), deep = try XCTUnwrap(clubs[1].depth(at: .s).first)
+        let outlet = try XCTUnwrap(clubs[1].depth(at: .lb).first)
+        pass.duties = CoverageDuties(short: short, deep: deep, outlet: outlet)
+        XCTAssertEqual(Passing.disguise(pass, deep: false), short.skills.awareness)
+        XCTAssertEqual(Passing.disguise(pass, deep: true), deep.skills.awareness)
+        let disguise = Passing.disguise(pass, deep: false)
+        let start = Passing.releaseTime(qb, window: 1.8, disguise: disguise)
+        XCTAssertGreaterThan(Passing.releaseTime(qb, window: 1.8, disguise: disguise + 6), start)
+        qb.skills.awareness += 6
+        XCTAssertEqual(Passing.releaseTime(qb, window: 1.8, disguise: disguise + 6), start, accuracy: 1e-9)
+    }
+
+    /// A better-disguised first read keeps the passer on it longer before he resets to his second read.
+    func testASecondReadResetsAgainstTheFirstReadsDisguise() throws {
+        var hidden = matchup(), plain = hidden
+        var corner = hidden.receiver, safety = hidden.receiver, backer = hidden.outlet
+        corner.position = .cb; corner.id = 4; safety.position = .s; safety.id = 5; backer.position = .lb; backer.id = 6
+        corner.skills.awareness = 45
+        plain.duties = CoverageDuties(short: corner, deep: safety, outlet: backer)
+        corner.skills.awareness = 95
+        hidden.duties = CoverageDuties(short: corner, deep: safety, outlet: backer)
+        hidden.secondRoute = SecondRoute(receiver: hidden.outlet, defender: backer, deep: false)
+        plain.secondRoute = hidden.secondRoute
+        var later = 0, compared = 0, resetBound = 0
+        let qb = hidden.quarterback
+        for seed in UInt64(0)..<4_096 {
+            let played = Passing.resolve(hidden, seed: seed)
+            guard let a = Passing.resolve(plain, seed: seed).secondRead, let b = played.secondRead,
+                  !a.deep, !b.deep, !played.lookedDeep else { continue }
+            compared += 1
+            if b.readyTime > a.readyTime { later += 1 }
+            XCTAssertGreaterThanOrEqual(b.readyTime, a.readyTime - 1e-9)
+            // He is ready for the second read no sooner than his reset from the first, timed against its defender.
+            let first = Passing.releaseTime(qb, window: played.routeTime, disguise: 95)
+            let reset = first + max(0.15, 0.42 - (qb.skills.awareness - 95) * 0.006)
+            XCTAssertGreaterThanOrEqual(b.readyTime, reset - 1e-9)
+            if abs(b.readyTime - reset) < 1e-9 { resetBound += 1 }
+        }
+        XCTAssertGreaterThan(compared, 50)
+        XCTAssertGreaterThan(later, 0)
+        XCTAssertGreaterThan(resetBound, 0, "Some second reads wait only for the reset.")
+    }
 }
