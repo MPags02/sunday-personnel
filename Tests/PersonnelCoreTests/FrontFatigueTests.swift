@@ -16,7 +16,9 @@ final class FrontFatigueTests: XCTestCase {
         // Below the rotation point the starters keep the snap, and wear under onset costs nothing.
         let early = group(Dictionary(uniqueKeysWithValues: front.map { ($0.id, FrontFatigue.onset) }))
         XCTAssertEqual(early.defense, fresh.defense)
-        let late = group(Dictionary(uniqueKeysWithValues: front.map { ($0.id, 0.8) }))
+        // The reserves are as worn as the starters, so the front rotation (#18) has no fresher man to send in.
+        let line = (defense.byPosition[.edge] ?? []) + (defense.byPosition[.dt] ?? [])
+        let late = group(Dictionary(uniqueKeysWithValues: line.map { ($0.id, 0.8) }))
         XCTAssertEqual(late.defense.map(\.id), fresh.defense.map(\.id))
         XCTAssertLessThan(late.rush, fresh.rush)
         XCTAssertLessThan(late.pursuit, fresh.pursuit)
