@@ -816,13 +816,25 @@ public enum Passing {
                 flight: travel, afterCatch: 0, yardsAfterCatch: 0, pursuers: coverage.pursuers, pocketDepth: geometry.depthBehindLine)))
         }
         if ball >= completion {
+            let missQuantile = (ball - completion) / (1 - completion)
             let interception = chance(0.04 + (catchWindow || (outlet && matchup.duties == nil) ? 0 : 0.065) + (pressured ? 0.04 : 0)
                 + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
+            // Chart the ordinary short marker at the missed ball when the catch-point model has no arrival.
+            let shortMissMarker = arrival == nil && air < FieldCatchPoint.markerChartDepth && matchup.screen == nil
+                ? targetMarker : nil
+            if let defender = shortMissMarker {
+                let marker = FieldCatchPoint.marker(receiver: catcher, defender: defender, shell: matchup.shell,
+                                                    air: air, vertical: longThrow, lead: lead, seed: seed)
+                if marker.sawFlight {
+                    arrival = FieldCatchPoint.contestShortMiss(marker.arrival, receiver: catcher, geometry: geometry,
+                                                               quarterback: qb, quantile: missQuantile, seed: seed)
+                }
+            }
             if let arrival, arrival.defender.id == targetMarker?.id {
                 // The throw is off the receiver's line. Only the defender who reached him
                 // can make this play. The harder errors to field can still be knocked away.
                 let ordinaryHold = 0.66
-                let opportunity = min(1, interception / ordinaryHold)
+                let opportunity = shortMissMarker == nil ? min(1, interception / ordinaryHold) : 1
                 if turnover < opportunity {
                     let grip = (arrival.defender.skills.hands - 75) * 0.006
                     let reach = (0.6 - arrival.distance) * 0.09
@@ -842,7 +854,8 @@ public enum Passing {
                     return play
                 }
             }
-            var miss = outcome(turnover < interception ? .intercepted : .incomplete, 0)
+            let fallbackPick = shortMissMarker == nil && turnover < interception
+            var miss = outcome(fallbackPick ? .intercepted : .incomplete, 0)
             miss.catchable = false
             // The marker secures the misplaced throw unless a defender charted at the catch point was nearer.
             if miss.result == .intercepted, catchDefender == nil || catchDefender?.id == targetMarker?.id,
@@ -868,7 +881,7 @@ public enum Passing {
                   [.wr, .te].contains(catcher.position), let marker = targetMarker,
                   arrival == nil || arrival?.defender.id == marker.id,
                   let reach = FieldCatchPoint.adjustToShortThrow(geometry: geometry, flight: travel, quarterback: qb,
-                      receiver: catcher, marker: arrival, miss: (ball - completion) / (1 - completion), seed: seed)
+                      receiver: catcher, marker: arrival, miss: missQuantile, seed: seed)
             else { return miss }
             air -= reach.short
             targetAirYards = air

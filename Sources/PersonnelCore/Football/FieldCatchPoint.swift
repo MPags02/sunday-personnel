@@ -51,6 +51,8 @@ extension Formation {
 }
 
 enum FieldCatchPoint {
+    static let markerChartDepth = 10
+
     struct Arrival {
         let defender: Athlete
         let distance: Double
@@ -102,7 +104,7 @@ enum FieldCatchPoint {
                                           vertical: vertical, lead: lead, seed: seed)
             }
         }
-        guard room < 2, bracketed || air >= 10 || nearest.id == support?.defender.id else { return nil }
+        guard room < 2, bracketed || air >= markerChartDepth || nearest.id == support?.defender.id else { return nil }
         return Arrival(defender: nearest, distance: room,
                        markerTrackedBall: !bracketed && nearest.id == defender.id && sawFlight && room < initial,
                        position: position)
@@ -173,15 +175,30 @@ enum FieldCatchPoint {
         return remaining <= reach
     }
 
+    /// Sample an errant ball outside the receiver's catch radius at the throw's actual distance.
+    private static func missedBall(geometry: ThrowGeometry, technique: Double, quantile: Double,
+                                   draw: inout RandomSource) -> (short: Double, across: Double) {
+        let bearing = 2 * Double.pi * draw.unit()
+        let scatter = geometry.length * geometry.angularScatter(technique: technique)
+        let offset = sqrt(1.10 * 1.10 - 2 * scatter * scatter * log(max(0.0001, 1 - quantile)))
+        return (offset * cos(bearing), offset * sin(bearing))
+    }
+
+    static func contestShortMiss(_ marker: Arrival, receiver: Athlete, geometry: ThrowGeometry,
+                                 quarterback: Athlete, quantile: Double, seed: UInt64) -> Arrival? {
+        var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
+        let ball = missedBall(geometry: geometry, technique: quarterback.skills.technique, quantile: quantile, draw: &draw)
+        guard reachesBallFirst(marker.position, defender: marker.defender, receiver: receiver,
+                               short: ball.short, across: ball.across) else { return nil }
+        return marker.relativeToBall(short: ball.short, across: ball.across)
+    }
+
     /// On an underthrown deep ball the receiver can slow his stride while it is still in the air. The miss is
     /// sampled outside his catch radius on the bearing the contest uses, and his marker plays the same ball.
     static func adjustToShortThrow(geometry: ThrowGeometry, flight: Double, quarterback: Athlete, receiver: Athlete,
                                    marker: Arrival?, miss: Double, seed: UInt64) -> (short: Int, touched: Bool, atBall: Arrival?)? {
         var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
-        let bearing = 2 * Double.pi * draw.unit()
-        let scatter = geometry.length * geometry.angularScatter(technique: quarterback.skills.technique)
-        let offset = sqrt(1.10 * 1.10 - 2 * scatter * scatter * log(max(0.0001, 1 - miss)))
-        let back = offset * cos(bearing), across = offset * sin(bearing)
+        let (back, across) = missedBall(geometry: geometry, technique: quarterback.skills.technique, quantile: miss, draw: &draw)
         guard back > 0 else { return nil }
         // He has to see the ball is short, then brake. Awareness shortens the read and technique the stop.
         let reaction = 0.65 + 0.32 * draw.unit() - 0.004 * (receiver.skills.awareness - 68)
