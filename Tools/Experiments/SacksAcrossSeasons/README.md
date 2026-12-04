@@ -1,12 +1,25 @@
 # League sack rates across career seasons
 
-The observer follows every regular-season game in each career. It reports sacks taken per pass attempt plus sack, and reconciles the totals against the 272 archived game totals. Defensive sack credits are counted separately so changes in how defenders share credit can be distinguished from changes in how often the offense takes a sack. [Issue #323](https://github.com/MPags02/sunday-personnel/issues/323)
+The observer follows every regular-season game in each career. It reports sacks taken per pass attempt plus sack, and reconciles the totals against the 272 archived game totals. Defensive sack credits are counted separately so changes in how defenders share credit can be distinguished from changes in how often the offense takes a sack. The 2024 NFL benchmark on the same denominator is 6.87%, from 1,314 sacks and 17,811 pass attempts. [Issue #323](https://github.com/MPags02/sunday-personnel/issues/323) · [NFL team passing totals](https://www.nfl.com/stats/team-stats/offense/passing/2024/reg/all)
 
 The opening depth charts provide the age and attributes of starting quarterbacks, offensive linemen and front-seven defenders. The exposure-weighted totals use each week's changes in the team boxes. A passer's denominator is attempts plus sacks taken. A blocker's is charted offensive-line pass snaps, and a rusher's is charted rush opportunities. The rusher count measures assignments represented in the play chart. The report also tracks opening starters' exposure share, each club's most-used player's share and the number of players recorded in each role. Players signed during a week can use their ratings from the end-of-week roster. Exposure without an observed rating remains in the snap totals and is excluded from the weighted attributes.
 
 The GM stays passive during the season, and the annual rollover lets the CPU handle every club's retention, six spring rounds, draft and camp. Each career retains the same observed GM club across years. This setup measures roster and rating changes under normal club management. Same-seed season deltas describe the drift, while a change in one measured role can coincide with play-calling, opponent and roster changes.
 
 The observer smoke run used public `c0100fe0` with seed `32301`. It reconciled 544 games and matched offensive sacks taken to defensive sack credits in both seasons. The rate went from 1,027 sacks on 18,640 attempts plus sacks (5.51%) to 945 on 18,916 (5.00%). All charted exposures in the three roles had observed ratings. This is one calendar and checks the observer across an offseason.
+
+## Earlier public-engine baseline
+
+Six four-season careers on `c0100fe0` reconciled 6,528 regular-season games and 768 club-seasons. Defensive sack credits matched sacks taken in every cohort, and every measured exposure had a known rating. The first seed's first two seasons and the aggregate results reproduced byte for byte. [Earlier public-engine results](before-b119-results.json)
+
+| Career season | Pass attempts | Sacks taken | Sack rate | Mean change from the same career's first season |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 109,980 | 7,208 | 6.15% | 0.00 percentage points |
+| 2 | 110,938 | 6,211 | 5.30% | −0.84 percentage points |
+| 3 | 111,360 | 5,769 | 4.93% | −1.22 percentage points |
+| 4 | 111,038 | 6,006 | 5.13% | −1.01 percentage points |
+
+Every seed took sacks less often in year four than in its opener. Weighted quarterback technique increased from 79.50 to 87.00 from year one to four. Blocker technique increased from 75.09 to 82.05, and rusher technique from 72.15 to 78.08. The most-used rusher took 18.4% of the club's charted rush opportunities in year one and 18.8% in year four, averaged across clubs. The earlier engine therefore reproduces the rate decline alongside a larger technique increase for quarterbacks and blockers, with little change in top-rusher usage. The b119 comparison will measure these same rates and ratings before selecting a personnel or play-level control.
 
 ## Reproduce
 
