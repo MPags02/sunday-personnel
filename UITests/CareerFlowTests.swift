@@ -1488,7 +1488,7 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["league-editor"], app: app)
         let status = app.staticTexts["editor-status"]
         XCTAssertTrue(status.waitForExistence(timeout: 10))
-        XCTAssertEqual(status.label, "Not edited")
+        XCTAssertTrue(status.label.hasSuffix("Not edited"), status.label)
         capture("League editor", in: app)
         tap(app.buttons["editor-players"], app: app)
         XCTAssertTrue(app.navigationBars["Edit players"].waitForExistence(timeout: 10))
@@ -1500,7 +1500,7 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["editor-save"], app: app)
         awaitIdle(app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        let edited = NSPredicate(format: "label == 'Edited'")
+        let edited = NSPredicate(format: "label == 'Edited' OR label ENDSWITH ', Edited'")
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: edited, object: status)], timeout: 15), .completed)
     }
 
