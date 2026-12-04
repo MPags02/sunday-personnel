@@ -46,6 +46,22 @@ struct RivalPickTrade {
     }
 }
 
+struct RivalTradeFunding {
+    let buyerRoom: [Int]
+    let sellerRoom: [Int]
+    let incoming: [Int]
+
+    func fits(sending outgoing: [Int]) -> Bool {
+        for (year, room) in buyerRoom.enumerated() {
+            let incomingSalary = year < incoming.count ? incoming[year] : 0
+            let outgoingSalary = year < outgoing.count ? outgoing[year] : 0
+            let additionalPay = incomingSalary - outgoingSalary
+            guard additionalPay <= room, -additionalPay <= sellerRoom[year] else { return false }
+        }
+        return true
+    }
+}
+
 extension Career {
     func rivalTradeNeed(for id: Int) -> RivalTradeNeed? {
         guard let market else { return nil }
@@ -141,6 +157,11 @@ extension Career {
             let healthy = buyer.depth(at: other).filter { $0.weeksOut == 0 }
             expendable += healthy.dropFirst(other.startingJobs(in: buyer.plan)).filter { (market.contracts[$0.id]?.years ?? 0) > 0 }
         }
+        let capYears = max(7, market.extensions.map { id, deal in (market.contracts[id]?.years ?? 0) + deal.years }.max() ?? 0)
+        let buyerRoom = (0..<capYears).map { market.capRoom(for: buyer, year: $0) }
+        func scheduledSalary(_ player: Int) -> [Int] {
+            (market.contracts[player]?.salaries ?? []) + (market.extensions[player]?.salaries ?? [])
+        }
         let spareReads = Dictionary(uniqueKeysWithValues: expendable.map { ($0.id, staffGrade(of: $0, for: buyer.id)) })
         expendable.sort { spareReads[$0.id]! == spareReads[$1.id]! ? $0.id < $1.id : spareReads[$0.id]! < spareReads[$1.id]! }
         var packages: [TradeAssets] = buyer.players.count < 53 ? [TradeAssets()] : []
@@ -168,7 +189,13 @@ extension Career {
                 return proposal
             }
 
-            for offered in packages {
+            // A minimum-salary reserve often leaves too much salary for the buyer to absorb.
+            // Search the rest of its bench for a replacement that both clubs can actually carry.
+            let sellerRoom = (0..<capYears).map { market.capRoom(for: clubs[target.club], year: $0) }
+            let funding = RivalTradeFunding(buyerRoom: buyerRoom, sellerRoom: sellerRoom, incoming: scheduledSalary(target.player.id))
+            let salarySwaps = expendable.dropFirst(3).filter { funding.fits(sending: scheduledSalary($0.id)) }
+                .map { TradeAssets(players: [$0.id]) }
+            for offered in packages + salarySwaps {
                 guard let theirValue = try? tradeValue(offered, from: buyer.id, for: target.club),
                       let ourCost = try? tradeValue(offered, from: buyer.id, for: buyer.id) else { continue }
                 let requiresPick = offered.empty || theirValue < ask * 1.05
