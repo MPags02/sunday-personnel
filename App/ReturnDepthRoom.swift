@@ -28,9 +28,9 @@ struct ReturnDepthRoom: View {
                         Button { assign(entry.id, for: duty) } label: {
                             VStack(alignment: .leading, spacing: 3) {
                                 MarketLineText(line: career.marketLine(for: entry.player, observer: club))
-                                Text(entry.depth + " · " + entry.evidence).font(.subheadline).foregroundStyle(.secondary)
-                                if let other = entry.otherReturnEvidence { Text(other).font(.caption).foregroundStyle(.secondary) }
-                                if let workload = entry.workload { Text(workload).font(.caption).foregroundStyle(.secondary) }
+                                Text(entry.depth + " · " + entry.evidence).font(.subheadline).foregroundStyle(Color.secondary)
+                                if let other = entry.otherReturnEvidence { Text(other).font(.caption).foregroundStyle(Color.secondary) }
+                                if let workload = entry.workload { Text(workload).font(.caption).foregroundStyle(Color.secondary) }
                             }
                         }
                         .disabled(entry.player.weeksOut > 0 || career.clubs[club].returnerID(for: duty) == entry.id)
