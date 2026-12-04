@@ -51,4 +51,42 @@ final class BlitzTests: XCTestCase {
         XCTAssertGreaterThan(pickups, 0)
         XCTAssertGreaterThan(rotations, 0)
     }
+
+    /// A free fifth rusher can be answered with a sight adjustment, but only when both players see it (#28).
+    func testHotAnswersOnlyMeetFreeRushersAndComeOutEarly() throws {
+        let league = Career(seed: 64513)
+        var hot = 0, missed = 0, hotTime = 0.0, missedTime = 0.0, hotSacks = 0, missedSacks = 0
+        for i in 0..<32 {
+            let offense = league.clubs[i]
+            var defense = league.clubs[(i + 5) % 32]
+            defense.plan.blitzRate = 0.70
+            var game = try FootballGame(home: offense, away: defense, seed: UInt64(52800 + i))
+            for snap in game.finish().events {
+                guard let pass = snap.pass else { continue }
+                guard pass.hotAnswer == true else {
+                    if let call = pass.blitz, call.blockerID == nil, !call.helperPicksUp, pass.screen == nil {
+                        missed += 1; missedTime += pass.actionTime
+                        if snap.kind == .sack { missedSacks += 1 }
+                    }
+                    continue
+                }
+                let call = try XCTUnwrap(pass.blitz)
+                XCTAssertNil(call.blockerID)
+                XCTAssertFalse(call.helperPicksUp)
+                XCTAssertNil(pass.screen)
+                XCTAssertFalse(pass.lookedDeep)
+                if pass.target == .underneath, pass.secondRead?.targeted != true, let air = pass.targetAirYards {
+                    XCTAssertLessThanOrEqual(air, 6)
+                }
+                let saved = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(snap))
+                XCTAssertEqual(saved.pass?.hotAnswer, true)
+                hot += 1; hotTime += pass.actionTime
+                if snap.kind == .sack { hotSacks += 1 }
+            }
+        }
+        XCTAssertGreaterThan(hot, 20)
+        XCTAssertGreaterThan(missed, 20)
+        XCTAssertLessThan(hotTime / Double(hot), missedTime / Double(missed))
+        XCTAssertLessThan(Double(hotSacks) / Double(hot), Double(missedSacks) / Double(missed))
+    }
 }
