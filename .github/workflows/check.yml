@@ -14,8 +14,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: control
-            revision: 4e3f7f13a51f62d3243f8d5f392e4da7334e03d0
           - arm: extensions
             revision: 2643c58d8ed528924e918fdb076cd5b191531ceb
     steps:
@@ -45,6 +43,6 @@ jobs:
             "${test_flags[@]}" "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
             "${test_files[@]}" Tools/Experiments/RivalExtensions/main.swift -o "$RUNNER_TEMP/replay"
           if [[ "$ARM" == extensions ]]; then
-            "$RUNNER_TEMP/replay" --test
+            RIVAL_EXTENSION_TESTS=1 "$RUNNER_TEMP/replay"
           fi
           "$RUNNER_TEMP/replay" | tee -a "$GITHUB_STEP_SUMMARY"

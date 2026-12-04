@@ -2,7 +2,7 @@ import Foundation
 #if RIVAL_EXTENSION_CANDIDATE
 import XCTest
 
-if CommandLine.arguments.contains("--test") {
+if ProcessInfo.processInfo.environment["RIVAL_EXTENSION_TESTS"] == "1" {
     XCTMain([testCase([
         ("strong starter earns a five-year deal", RivalExtensionTests.testYoungRivalStarterAgreesToFiveYearsBeyondHisExistingTerm),
         ("later cap commitments prevent excess salary", RivalExtensionTests.testRivalExtensionCannotSpendReservedCapInALaterSeason),
