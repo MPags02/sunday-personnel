@@ -1,0 +1,35 @@
+# Interceptions by target depth
+
+[#306](https://github.com/MPags02/sunday-personnel/issues/306) describes an excess of short interceptions among returned picks. The chart below covers all named, depth-charted targets and interceptions, including touchbacks. The share of picks at a particular depth depends on how many throws are made there and how often each throw is intercepted.
+
+## Archived comparison
+
+The counts come from the checked-in [SecondaryBallSkills matched calendars](../SecondaryBallSkills/matched-calendars.json). The comparison covers all its regular-season named targets. The release arm predates this issue. The NFL arm uses 2021–25 nflverse play-by-play. Its [extraction script](../SecondaryBallSkills/nfl.py) excludes no-plays, conversions and targets without a named receiver or recorded air yards. [nflverse play-by-play documentation](https://nflreadr.nflverse.com/reference/load_pbp.html)
+
+| Air yards | Engine targets | Engine INT | NFL targets | NFL INT | Engine INT rate | NFL INT rate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Behind line | 22,687 | 331 | 15,071 | 117 | 1.46% | 0.78% |
+| 0–5 | 52,773 | 1,064 | 30,195 | 344 | 2.02% | 1.14% |
+| 6–12 | 50,010 | 1,207 | 19,893 | 488 | 2.41% | 2.45% |
+| 13–19 | 6,039 | 281 | 11,255 | 449 | 4.65% | 3.99% |
+| 20+ | 11,009 | 665 | 10,054 | 616 | 6.04% | 6.13% |
+
+Only 12.0% of engine targets were 13 or more yards downfield, versus 24.6% in the NFL sample. The engine intercepted behind-the-line and 0–5-yard targets more often. Per-target interception rates at 20 or more yards were within a tenth of a percentage point. Increasing the deep interception chance alone would leave the short-throw excess and the different mix of targets in place.
+
+The resolver gives an inaccurate pass an interception chance even when no defender was charted at the catch point. Its chance also includes pressure, the read window and quarterback risk. The catch-point model covers most non-bracketed outlets and screens separately from ordinary downfield arrivals. Count both the windows and actual arrivals before changing either mechanism.
+
+## Reproduce the current-engine observer
+
+The observer runs the complete 272-game regular-season schedule for each generated league. It reconciles each game's interception events with its quarterback lines. Keep the named-target denominator separate from official attempts. The total counts include all spots. The field-only split excludes targets at or across the goal line. An interception with a charted catch-point defender can still use the generic interception chance, so the charted-arrival fields report evidence at the catch, rather than infer the exact resolver branch.
+
+```sh
+study=Tools/Experiments/InterceptionsByDepth
+scratch=/absolute/path/to/interceptions-study-scratch
+swift build -c release --target PersonnelCore --scratch-path "$scratch" --jobs 2 -Xswiftc -enable-testing
+build=$(swift build -c release --scratch-path "$scratch" --show-bin-path)
+swiftc -O -I "$build/Modules" "$study/main.swift" \
+    "$build"/PersonnelCore.build/*.swift.o -o "$scratch/interceptions-by-depth"
+SWIFT_DETERMINISTIC_HASHING=1 "$scratch/interceptions-by-depth" 30601 30602 30603
+```
+
+Development calendars use seeds 30601 through 30603. Seeds 30611 through 30613 are reserved for an independent test of a candidate.
