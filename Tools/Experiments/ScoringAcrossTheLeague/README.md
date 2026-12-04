@@ -134,7 +134,7 @@ The number of drives with a red-zone snap was the largest component of the touch
 | In-season development, original seeds | 1.213 | 0.707 | 0.151 | 0.355 |
 | In-season development, independent seeds | 1.333 | 0.582 | 0.326 | 0.426 |
 | Short pursuit, original seeds | 1.553 | 0.870 | 0.252 | 0.431 |
-| Short pursuit, independent seeds | 1.643 | 0.839 | 0.499 | 0.305 |
+| Short pursuit, independent seeds | 1.643 | 0.839 | 0.499 | 0.304 |
 | Matched whole-offense swap | 1.239 | 0.672 | 0.394 | 0.173 |
 
 The matched swap uses 544 games per arm on the four low-scoring schedules. With the opponents, game seeds and original staff held fixed, the donor offense raised red-zone drives from 1.12 to 2.61 per game and converted 55.6% of them, up from 34.5%. Reaching the red zone more often accounts for 54% of the replay's touchdown gain. The charts support comparing early-down gains and red-zone entry after each gameplay release. The published NFL totals benchmark league-wide scoring, touchdowns and punts.
