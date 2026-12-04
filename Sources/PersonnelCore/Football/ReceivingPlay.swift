@@ -37,12 +37,23 @@ enum ReceivingPlay {
         return (depth, breakTime + stem / max(4, stride))
     }
 
-    static func outletDepth(receiver: Athlete, release: Double, draw: Double, afterChip: Double? = nil) -> Int {
+    static func outletStart(_ receiver: Athlete, afterChip: Bool) -> Double {
         // A back starts behind the QB. An attached end can turn upfield sooner.
-        // After an edge chip he leaves from the rusher's spot once the chip ends (#3): a back from the
-        // tackle's outside hip, an end from the line, so a quick checkdown is still short of the sticks.
-        let start = afterChip == nil ? (receiver.position == .rb ? -5.0 : -2.0) : (receiver.position == .rb ? -2.5 : -1.0)
-        let pace = 1.8 + max(0, receiver.skills.speed - 45) * 0.018
+        // After a chip he leaves from the rusher's spot once the chip ends (#3): a back from the
+        // tackle's hip, an end from the line, so a quick checkdown is still short of the sticks.
+        afterChip ? (receiver.position == .rb ? -2.5 : -1.0) : (receiver.position == .rb ? -5.0 : -2.0)
+    }
+
+    static func outletPace(_ receiver: Athlete) -> Double { 1.8 + max(0, receiver.skills.speed - 45) * 0.018 }
+
+    /// How long a helper who just finished his chip needs to get back to the line of scrimmage.
+    static func timeToLine(afterChip receiver: Athlete) -> Double {
+        -outletStart(receiver, afterChip: true) / outletPace(receiver)
+    }
+
+    static func outletDepth(receiver: Athlete, release: Double, draw: Double, afterChip: Double? = nil) -> Int {
+        let start = outletStart(receiver, afterChip: afterChip != nil)
+        let pace = outletPace(receiver)
         let travelTime = max(0.0, release - (afterChip ?? 1.25))
         let depthAtRelease = start + travelTime * pace
         let targetDepth = depthAtRelease + draw * 6.0 - 1.5
