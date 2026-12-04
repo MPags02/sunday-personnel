@@ -14,10 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: baseline
-            revision: a2fc0ec5ec224f935144fa00e442b0b8769a35a3
           - arm: review
-            revision: 36bea34a3cac74bdb177dc1e52e242bd68cc3de2
+            revision: 0d81448e6aa9d2a2c6cdfa4a123c20376332b4f5
     steps:
       - uses: actions/checkout@v4
       - name: Verify draft-clock behavior and replay twelve AI drafts
