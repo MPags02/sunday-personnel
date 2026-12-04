@@ -198,7 +198,11 @@ struct CareerSettingsFields: View {
     @Binding var settings: CareerSettings
 
     var body: some View {
-        Section("General manager") {
+        Section {
+            Text("General manager")
+                .font(.headline)
+                .foregroundStyle(Color.primary)
+                .accessibilityAddTraits(.isHeader)
             Picker("Difficulty", selection: $settings.difficulty) {
                 ForEach(CareerDifficulty.allCases, id: \.self) { difficulty in
                     Text(difficulty.name).tag(difficulty)
