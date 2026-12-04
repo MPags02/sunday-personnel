@@ -180,6 +180,11 @@ final class FieldInterceptionReturnTests: XCTestCase {
         let settled = replay { moved($0, forward: -3.5, across: 1, pace: 0, drove: true) }
         XCTAssertGreaterThan(settled.targetStops, past.targetStops)
         XCTAssertLessThan(settled.yards, past.yards)
+        // A marker over the top who saw the throw and drove down on it reaches the ball moving (#302), so
+        // the receiver in front of him stops him less often than when the ball reached a marker standing still.
+        let drove = replay { moved($0, forward: 1.2, across: 0.4, pace: 0, drove: true) }
+        XCTAssertLessThan(drove.targetStops, between.targetStops)
+        XCTAssertGreaterThan(drove.yards, between.yards)
     }
 
     func testTheStartComesFromTheMarkersLeverageAndTheReceiversStride() throws {

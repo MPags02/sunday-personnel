@@ -189,7 +189,9 @@ struct InterceptionPursuit {
         let start = event.pass?.interceptionStart.flatMap { $0.defenderID == interceptor.id ? $0 : nil }
         let undercutDraw = catchDraw.unit()
         let undercut = start?.undercut ?? (event.pass?.catchPointDefenderID != interceptor.id && undercutDraw < 0.32 + short * 0.23)
-        let gathering = (undercut ? 0.13 : 0.26) + (undercut ? 0.45 : 0.85) * catchDraw.unit()
+        // A marker who saw the throw and drove on it reaches the ball moving, from either side of the receiver.
+        let inStride = undercut || start?.drove == true
+        let gathering = (inStride ? 0.13 : 0.26) + (inStride ? 0.45 : 0.85) * catchDraw.unit()
         let carryOut = (pattern == .corner || catchDraw.unit() < 0.42) ? 1.4 + 3.4 * catchDraw.unit() : 0
         let cut = min(1, max(0, (interceptor.skills.awareness - 45) / 55))
         let goesOutside = pursuit.unit() < 0.68 - 0.26 * cut * abs(width) / 26.67
@@ -197,7 +199,7 @@ struct InterceptionPursuit {
         let reverseTime = pursuit.unit() < 0.055 && !undercut && own > 2 ? 0.40 + 0.46 * pursuit.unit() : 0
         let top = max(5.7, 8.45 + 0.051 * (interceptor.skills.speed - 68))
         let acceleration = max(3.1, 5.15 + 0.035 * (interceptor.skills.power - 68) + 0.020 * (interceptor.skills.speed - 68))
-        let initialSpeed = undercut ? (1.1 + 2.4 * catchDraw.unit()) : 0.48 * catchDraw.unit()
+        let initialSpeed = inStride ? (1.1 + 2.4 * catchDraw.unit()) : 0.48 * catchDraw.unit()
         var chasers = [Chaser]()
         for (i, player) in offense.enumerated() {
             let target = player.id == event.targetID
