@@ -51,7 +51,8 @@ final class DraftPoolRoomTests: XCTestCase {
         let ledger = try XCTUnwrap(career.market)
         for club in career.clubs where club.id != user {
             let floor = ledger.committed(club) + max(0, 53 - club.players.count) * 750 - career.campCutSavings(ledger, club: club)
-            XCTAssertLessThanOrEqual(floor, ledger.cap, "club \(club.id) ends the draft unable to fill 53 under the cap even after cuts")
+            XCTAssertLessThanOrEqual(floor, ledger.adjustedCap(for: club.id),
+                                     "club \(club.id) ends the draft unable to fill 53 under its adjusted cap even after cuts")
         }
         // Camp can then field every rival's legal roster.
         try career.completeCampRoster(for: user)
