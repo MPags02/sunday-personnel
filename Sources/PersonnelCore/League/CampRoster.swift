@@ -341,7 +341,7 @@ public extension Career {
     }
 
     private func campEvidence(for player: Athlete, signing: Bool) -> String {
-        var notes = [player.weeksOut > 0 ? "Out \(player.weeksOut) wk" : "Healthy"]
+        var notes = [player.weeksOut > 0 ? (injuryStatus(of: player)?.label ?? "Out \(player.weeksOut) wk") : "Healthy"]
         guard let line = preseasonStatistics?[player.id], line.snaps > 0 else {
             if signing, let season = latestStatSeason(for: player.id), season.line.snaps > 0 {
                 notes.append("\(season.year) regular season")

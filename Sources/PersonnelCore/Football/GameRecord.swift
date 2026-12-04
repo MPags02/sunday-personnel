@@ -28,6 +28,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var coverID: Int?
     public var runSupportID: Int?
     public var injuredID, recoveryWeeks: Int?
+    /// What the injured player hurt (#353). Older plays have none.
+    public var injuryKind: InjuryKind?
     public var returnerID, returnYards: Int?
     var interceptionRun: InterceptionRun?
     public var puntStopID: Int?

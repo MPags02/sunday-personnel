@@ -119,71 +119,130 @@ enum InGameInjury {
 
     /// The kind of injury sets how long a player is out. Contact in games produces many bruises that end
     /// only the game, short sprains and strains, and a tail of fractures, surgical tears and ruptures.
-    enum Kind: CaseIterable {
-        case contusion, concussion, mildStrain, moderateStrain, fracture, surgicalTear, rupture
-
-        /// Shares of injuries suffered in games. NFL injury reports (2022-24) show about a third of missed-time
-        /// injuries cost one game and a quarter cost eight or more.
-        static let game: [(Kind, Double)] = [(.contusion, 0.36), (.concussion, 0.07), (.mildStrain, 0.24),
-            (.moderateStrain, 0.13), (.fracture, 0.06), (.surgicalTear, 0.06), (.rupture, 0.08)]
-        /// Practice injuries that cost time lean to soft tissue. Bruises that only cut a practice short are not recorded.
-        static let practice: [(Kind, Double)] = [(.concussion, 0.04), (.mildStrain, 0.5), (.moderateStrain, 0.25),
-            (.fracture, 0.06), (.surgicalTear, 0.07), (.rupture, 0.08)]
-
-        static func draw(_ draw: Double, from table: [(Kind, Double)]) -> Kind {
-            var ticket = draw * table.reduce(0) { $0 + $1.1 }
-            for (kind, share) in table {
-                ticket -= share
-                if ticket < 0 { return kind }
-            }
-            return table[table.count - 1].0
-        }
-
-        /// Weeks out before treatment and age, from a uniform draw.
-        func baseWeeks(_ u: Double) -> Int {
-            func pick(_ table: [(Int, Double)]) -> Int {
-                var ticket = u
-                for (weeks, share) in table {
-                    ticket -= share
-                    if ticket < 0 { return weeks }
-                }
-                return table[table.count - 1].0
-            }
-            func span(_ low: Int, _ high: Int) -> Int { low + min(high - low, Int(u * Double(high - low + 1))) }
-            switch self {
-            case .contusion: return pick([(0, 0.85), (1, 0.15)])
-            case .concussion: return pick([(0, 0.15), (1, 0.5), (2, 0.2), (3, 0.08), (4, 0.04), (6, 0.03)])
-            case .mildStrain: return pick([(1, 0.55), (2, 0.3), (3, 0.15)])
-            case .moderateStrain: return pick([(2, 0.12), (3, 0.2), (4, 0.25), (5, 0.18), (6, 0.15), (7, 0.1)])
-            case .fracture: return span(4, 12)
-            case .surgicalTear: return span(9, 24)
-            case .rupture: return span(30, 55)
-            }
-        }
-    }
+    typealias Kind = InjuryKind
 
     /// `kind` picks the injury, `length` places it within that injury's recovery range, and `rounding`
     /// settles a fractional week. Better medical staff shortens recoveries; players past 30 heal slower.
     static func weeks(kind kindDraw: Double, length: Double, rounding: Double, treatment: Double, age: Int,
                       practice: Bool = false) -> Int {
+        injury(kind: kindDraw, length: length, rounding: rounding, treatment: treatment, age: age, practice: practice).weeks
+    }
+
+    /// The injury and the weeks it costs. The kind is saved with the injury and shown to the GM (#353).
+    static func injury(kind kindDraw: Double, length: Double, rounding: Double, treatment: Double, age: Int,
+                       practice: Bool = false) -> (kind: InjuryKind, weeks: Int) {
         let kind = Kind.draw(kindDraw, from: practice ? Kind.practice : Kind.game)
         let base = kind.baseWeeks(length)
-        guard base > 0 else { return practice ? 1 : 0 }
-        var factor = 1 + 0.4 * (0.65 - treatment)
-        if kind != .contusion && kind != .mildStrain { factor += 0.03 * Double(max(0, age - 30)) }
-        let scaled = Double(base) * factor
+        guard base > 0 else { return (kind, practice ? 1 : 0) }
+        let scaled = Double(base) * kind.recoveryFactor(treatment: treatment, age: age)
         let whole = Int(scaled)
-        return max(practice ? 1 : 0, whole + (rounding < scaled - Double(whole) ? 1 : 0))
+        return (kind, max(practice ? 1 : 0, whole + (rounding < scaled - Double(whole) ? 1 : 0)))
     }
 
     static func weeks(draw: Double, treatment: Double, kicking: Bool, age: Int) -> Int {
+        injury(draw: draw, treatment: treatment, kicking: kicking, age: age).weeks
+    }
+
+    static func injury(draw: Double, treatment: Double, kicking: Bool, age: Int) -> (kind: InjuryKind, weeks: Int) {
         if kicking {
             // Specialist surveillance found mostly brief absences, with a small long-rehab group.
-            if draw >= 0.93 { return 8 + Int((draw - 0.93) / 0.07 * 20) }
-            let shorter = Int(pow(draw / 0.93, 1.8) * 7 - (treatment - 0.65))
-            return max(0, shorter + (age > 30 && shorter >= 1 ? 1 : 0))
+            if draw >= 0.93 { return (.surgicalTear, 8 + Int((draw - 0.93) / 0.07 * 20)) }
+            let shorter = max(0, Int(pow(draw / 0.93, 1.8) * 7 - (treatment - 0.65)))
+            let weeks = shorter + (age > 30 && shorter >= 1 ? 1 : 0)
+            // A kicking leg's injuries are muscle strains of growing severity.
+            return (weeks <= 1 ? .mildStrain : .moderateStrain, weeks)
         }
         var split = RandomSource(seed: UInt64(draw * 9_007_199_254_740_992) ^ 0x3c6ef372fe94f82b)
-        return weeks(kind: draw, length: split.unit(), rounding: split.unit(), treatment: treatment, age: age)
+        return injury(kind: draw, length: split.unit(), rounding: split.unit(), treatment: treatment, age: age)
+    }
+}
+
+/// What a player hurt (#332), saved with the injury and shown to the GM (#353).
+public enum InjuryKind: String, Codable, CaseIterable {
+    case contusion, concussion, mildStrain, moderateStrain, fracture, surgicalTear, rupture
+
+    public var name: String {
+        switch self {
+        case .contusion: return "Bruise"
+        case .concussion: return "Concussion"
+        case .mildStrain: return "Mild sprain or strain"
+        case .moderateStrain: return "Sprain or strain"
+        case .fracture: return "Fracture"
+        case .surgicalTear: return "Torn ligament, surgery"
+        case .rupture: return "Ruptured ligament or tendon"
+        }
+    }
+
+    /// Shares of injuries suffered in games. NFL injury reports (2022-24) show about a third of missed-time
+    /// injuries cost one game and a quarter cost eight or more.
+    static let game: [(InjuryKind, Double)] = [(.contusion, 0.36), (.concussion, 0.07), (.mildStrain, 0.24),
+        (.moderateStrain, 0.13), (.fracture, 0.06), (.surgicalTear, 0.06), (.rupture, 0.08)]
+    /// Practice injuries that cost time lean to soft tissue. Bruises that only cut a practice short are not recorded.
+    static let practice: [(InjuryKind, Double)] = [(.concussion, 0.04), (.mildStrain, 0.5), (.moderateStrain, 0.25),
+        (.fracture, 0.06), (.surgicalTear, 0.07), (.rupture, 0.08)]
+
+    static func draw(_ draw: Double, from table: [(InjuryKind, Double)]) -> InjuryKind {
+        var ticket = draw * table.reduce(0) { $0 + $1.1 }
+        for (kind, share) in table {
+            ticket -= share
+            if ticket < 0 { return kind }
+        }
+        return table[table.count - 1].0
+    }
+
+    /// Weeks out before treatment and age, from a uniform draw.
+    func baseWeeks(_ u: Double) -> Int {
+        func pick(_ table: [(Int, Double)]) -> Int {
+            var ticket = u
+            for (weeks, share) in table {
+                ticket -= share
+                if ticket < 0 { return weeks }
+            }
+            return table[table.count - 1].0
+        }
+        func span(_ low: Int, _ high: Int) -> Int { low + min(high - low, Int(u * Double(high - low + 1))) }
+        switch self {
+        case .contusion: return pick([(0, 0.85), (1, 0.15)])
+        case .concussion: return pick([(0, 0.15), (1, 0.5), (2, 0.2), (3, 0.08), (4, 0.04), (6, 0.03)])
+        case .mildStrain: return pick([(1, 0.55), (2, 0.3), (3, 0.15)])
+        case .moderateStrain: return pick([(2, 0.12), (3, 0.2), (4, 0.25), (5, 0.18), (6, 0.15), (7, 0.1)])
+        case .fracture: return span(4, 12)
+        case .surgicalTear: return span(9, 24)
+        case .rupture: return span(30, 55)
+        }
+    }
+
+    /// Better medical staff shortens recoveries; players past 30 heal slower from anything beyond a bruise or mild strain.
+    func recoveryFactor(treatment: Double, age: Int) -> Double {
+        var factor = 1 + 0.4 * (0.65 - treatment)
+        if self != .contusion && self != .mildStrain { factor += 0.03 * Double(max(0, age - 30)) }
+        return factor
+    }
+
+    /// Shortest and longest base absence for this kind, before treatment and age.
+    var baseRange: ClosedRange<Int> { baseWeeks(0)...baseWeeks(0.999_999) }
+}
+
+/// The medical staff's opening estimate for an injury: a range of games, not the exact return (#353).
+public struct MedicalEstimate: Codable, Equatable {
+    public let low, high: Int
+
+    /// A sharper staff narrows the range. The real absence sits somewhere inside it, not at a fixed point,
+    /// so the range never gives away the exact week. Draws come from their own stream.
+    static func opening(kind: InjuryKind, weeks: Int, treatment: Double, age: Int, seed: UInt64) -> Self {
+        var draw = RandomSource(seed: seed ^ 0x51ed270b2ad8b71f)
+        let base = kind.baseRange, factor = kind.recoveryFactor(treatment: treatment, age: age)
+        let span = Double(base.upperBound - base.lowerBound) * factor
+        // A strong staff (treatment near 0.9) sees about a third of the kind's range, a weak one (0.4) about two thirds.
+        let width = max(weeks <= 1 ? 1 : 2, Int((span * min(0.8, max(0.25, 1.05 - treatment))).rounded()))
+        let below = draw.integer(0...width)
+        let low = max(weeks == 0 ? 0 : 1, weeks - below)
+        return Self(low: low, high: max(weeks, low + width))
+    }
+
+    /// The range left after `elapsed` games, never below one game while the player is still out.
+    func remaining(after elapsed: Int) -> ClosedRange<Int> {
+        let low = max(1, self.low - elapsed)
+        return low...max(low, high - elapsed)
     }
 }
