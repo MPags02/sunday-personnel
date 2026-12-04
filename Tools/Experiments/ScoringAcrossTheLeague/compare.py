@@ -10,7 +10,8 @@ def summarize(leagues):
     club_seasons=[c for season in leagues for c in season['clubs']]
     assert len(club_seasons)==24*32
     totals=Counter()
-    for c in club_seasons:totals.update({k:v for k,v in c.items() if k!='club'})
+    for c in club_seasons:
+        totals.update({key: value for key, value in c.items() if key not in ('club', 'clubID', 'openingOffenseGradeSum')})
     team_games=17*len(club_seasons)
     def opportunities(key):
         result=Counter()
