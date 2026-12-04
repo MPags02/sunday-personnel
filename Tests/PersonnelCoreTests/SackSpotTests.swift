@@ -13,7 +13,8 @@ final class SackSpotTests: XCTestCase {
         let qb = Athlete(id: 1, name: "Passer", position: .qb, age: 25, skills: skills, style: style)
         let wr = Athlete(id: 2, name: "Receiver", position: .wr, age: 25, skills: skills, style: style)
         let back = Athlete(id: 3, name: "Back", position: .rb, age: 25, skills: skills, style: style)
-        let matchup = PassMatchup(quarterback: qb, receiver: wr, outlet: back, protection: 55, rush: 85,
+        // A clear rush win that still leaves the passer time to move before contact (#321 steepened the duel).
+        let matchup = PassMatchup(quarterback: qb, receiver: wr, outlet: back, protection: 75, rush: 85,
                                   coverage: 75, attack: .spread, shell: .disguise)
         var climbed = 0, gaveGround = 0, sacks = 0
         for seed in UInt64(0)..<4_096 {
