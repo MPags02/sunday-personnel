@@ -34,11 +34,19 @@ final class ContractRestructureTests: XCTestCase {
         XCTAssertEqual(restored.market?.contracts[player.id], after.contracts[player.id])
     }
 
-    func testMidseasonConversionRetainsPaidSalaryAndRepricesOnlyRemainingWeeks() throws {
+    func testMidseasonConversionRetainsPaidSalaryAndCarriesUnspentRoom() throws {
         var (career, club, player) = try careerWithVeteran()
+        let team = career.clubs[club]
         career.week = 9
         career.market?.recordActiveWeek(8, clubs: career.clubs)
+        var control = try XCTUnwrap(career.market)
+        control.recordActiveWeek(18, clubs: career.clubs)
+        let controlRoom = control.capRoom(for: team)
+        control.closeCapYear(career.year, clubs: [team])
+        let originalCarry = try XCTUnwrap(control.capRollover?.amount(for: club))
+
         let amount = 4_002
+        let quote = try career.restructureQuote(for: player.id, amount: amount)
         try career.restructure(player.id, amount: amount)
         career.market?.recordActiveWeek(9, clubs: career.clubs)
         XCTAssertEqual(career.market?.activePayroll?.earnedByClub[club]?[player.id], 5_599)
@@ -47,6 +55,16 @@ final class ContractRestructureTests: XCTestCase {
         XCTAssertEqual(career.market?.contracts[player.id]?.current, 0)
         XCTAssertEqual(career.market?.contracts[player.id]?.tagCapNumber, 12_000 - amount)
         XCTAssertEqual(career.market?.remainingBonus(for: player.id), amount)
+
+        var closing = try XCTUnwrap(career.market)
+        XCTAssertEqual(closing.capRoom(for: team), controlRoom + quote.roomCreated)
+        closing.closeCapYear(career.year, clubs: [team])
+        let newCarry = try XCTUnwrap(closing.capRollover?.amount(for: club))
+        XCTAssertGreaterThan(newCarry, originalCarry)
+        XCTAssertEqual(newCarry, max(0, controlRoom + quote.roomCreated))
+        closing.advanceBonusYear()
+        XCTAssertEqual(closing.scheduledBonus(for: player.id), 1_334)
+        XCTAssertEqual(closing.remainingBonus(for: player.id), 2_668)
     }
 
     func testTradeAndReleaseAccelerateOnlyThePayingClubsRemainingBonus() throws {
