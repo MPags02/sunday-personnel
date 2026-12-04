@@ -4,6 +4,10 @@ public struct WeeklyStarterInjuries {
     public let players: [Athlete]
     /// The club's own overall for each player, shown beside his name.
     public var overalls: [Int: String] = [:]
+    /// The medical staff's report for each player (#353), when one was saved.
+    public var labels: [Int: String] = [:]
+
+    public func absence(_ player: Athlete) -> String { labels[player.id] ?? Self.absence(player) }
 
     public static func absence(_ player: Athlete) -> String {
         "Out \(player.weeksOut) \(player.weeksOut == 1 ? "week" : "weeks")"
@@ -12,7 +16,7 @@ public struct WeeklyStarterInjuries {
     public var title: String {
         if players.count == 1, let player = players.first {
             let overall = overalls[player.id].map { " · \($0)" } ?? ""
-            return "\(player.position.rawValue) \(player.name)\(overall) · \(Self.absence(player))"
+            return "\(player.position.rawValue) \(player.name)\(overall) · \(absence(player))"
         }
         return "\(players.count) starters injured"
     }
@@ -32,9 +36,11 @@ public extension Career {
             return injury?.followUp?.otherStarters != nil || (userClub == club && recordedStops.contains(player.id))
         }
         guard !players.isEmpty else { return nil }
+        var labels: [Int: String] = [:]
+        for player in players { if let status = injuryStatus(of: player), status.kind != nil { labels[player.id] = status.label } }
         return WeeklyStarterInjuries(players: players, overalls: Dictionary(uniqueKeysWithValues: players.map {
             ($0.id, marketLine(for: $0, observer: club).overall)
-        }))
+        }), labels: labels)
     }
 
     /// Named starter injuries get one live roster link, including after a calendar stop.

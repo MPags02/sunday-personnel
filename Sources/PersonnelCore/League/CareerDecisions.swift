@@ -41,7 +41,7 @@ public extension Career {
             }
             if prefs.starterInjury {
                 for p in clubs[club].players where available.contains(p.id) && p.weeksOut > 0 {
-                    events.append(CalendarEvent(.injury, "\(p.position.rawValue) \(p.name) is out for \(p.weeksOut) \(p.weeksOut == 1 ? "week" : "weeks").", player: p.id))
+                    events.append(CalendarEvent(.injury, "\(p.position.rawValue) \(p.name) · \(injuryStatus(of: p)?.label ?? "Out \(p.weeksOut) wk").", player: p.id))
                 }
             }
             if prefs.tradeCalls && tradeWindowOpen {
