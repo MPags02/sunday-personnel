@@ -49,3 +49,16 @@ The observer reconciled all 1,312 interceptions in 816 games with the quarterbac
 | 20+ | 4,896 | 295 | 6.03% | 134 |
 
 Below 10 air yards, 641 of 691 interceptions had no charted arrival. At 0–9 yards, closed windows accounted for 344 interceptions on 5,772 targets and open windows for 253 on 22,842. The current catch-point model normally starts tracking the receiver's own marker at 10 air yards. That makes the next comparison a test of whether a defender could reach the actual miss on shorter throws. [Current baseline and read splits](current-development-baseline.json)
+
+## Vision check on uncharted short throws
+
+The reported #309 defect has a direct control on this branch. When the short fallback would award a misplaced non-screen throw to its uncharted marker, it checks the vision already recorded for that marker. The existing circumstances for a charted contest and longer throws still determine those plays. [#309 finding on #306](https://github.com/MPags02/sunday-personnel/issues/306)
+
+| Air yards | Development targets, control / candidate | Development INT rate, control / candidate | Held-out targets, control / candidate | Held-out INT rate, control / candidate |
+| --- | ---: | ---: | ---: | ---: |
+| Behind line | 6,743 / 6,716 | 1.39% / 0.88% | 7,375 / 7,317 | 1.37% / 0.94% |
+| 0–9 | 28,614 / 28,587 | 2.09% / 1.12% | 29,029 / 29,078 | 2.03% / 1.12% |
+| 10–19 | 10,097 / 10,283 | 3.23% / 3.09% | 10,339 / 10,348 | 2.81% / 2.93% |
+| 20+ | 4,896 / 4,944 | 6.03% / 6.17% | 5,038 / 5,030 | 5.60% / 5.88% |
+
+Each arm reconciled 816 games in each cohort. On throws under 10 air yards, picks assigned to unseen, uncharted non-screen markers fell from 314 to zero in development and 291 to zero held out. Across both cohorts the share of picks on throws under ten air yards fell from 53.6% to 38.8%. The control compiled from public `adff67d0` exactly reproduced the archived `1e8ec444` development scoreboard, official attempts and interceptions by seed. [Paired results and visibility counts](vision-gate-results.json)

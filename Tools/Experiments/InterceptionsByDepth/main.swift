@@ -99,18 +99,37 @@ func readName(_ pass: PassEvidence) -> String {
     return pass.secondRead?.targeted == true ? "second read" : "first read"
 }
 
-let arguments = CommandLine.arguments.dropFirst()
-let seeds = arguments.compactMap(UInt64.init)
-guard !seeds.isEmpty, seeds.count == arguments.count, Set(seeds).count == seeds.count else {
-    fputs("Usage: interceptions-by-depth SEED [SEED ...]\n", stderr)
+func usage() -> Never {
+    fputs("Usage: interceptions-by-depth [--qb-technique-shift POINTS] SEED [SEED ...]\n", stderr)
     exit(2)
 }
+
+var arguments = CommandLine.arguments.dropFirst()
+var techniqueShift = 0.0
+if arguments.first == "--qb-technique-shift" {
+    guard let shift = arguments.dropFirst().first.flatMap(Double.init), shift.isFinite, (-20...20).contains(shift) else {
+        usage()
+    }
+    techniqueShift = shift
+    arguments = arguments.dropFirst(2)
+}
+let seeds = arguments.compactMap(UInt64.init)
+guard !seeds.isEmpty, seeds.count == arguments.count, Set(seeds).count == seeds.count else { usage() }
 let calendars = try seeds.map { seed in
     let season = Career(seed: seed)
+    var clubs = season.clubs
+    if techniqueShift != 0 {
+        for index in clubs.indices {
+            for player in clubs[index].players.indices where clubs[index].players[player].position == .qb {
+                let technique = clubs[index].players[player].skills.technique
+                clubs[index].players[player].skills.technique = max(1, min(99, technique + techniqueShift))
+            }
+        }
+    }
     var sample = Calendar(seed: seed)
     for fixture in season.schedule where fixture.week <= 18 {
         let gameSeed = seed &* 1_000_003 &+ UInt64(fixture.id) &* 53
-        var game = try FootballGame(home: season.clubs[fixture.home], away: season.clubs[fixture.away], seed: gameSeed)
+        var game = try FootballGame(home: clubs[fixture.home], away: clubs[fixture.away], seed: gameSeed)
         sample.record(game.finish())
     }
     precondition(sample.games == 272, "The regular-season schedule is incomplete")
