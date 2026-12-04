@@ -121,6 +121,15 @@
       "veteranWeeks": 410
     }
   },
+  "capOnlyShortfallsInThousands": {
+    "sameRoomUpgrade": {
+      "atMostOneMillion": 10,
+      "maximum": 4175,
+      "median": 1875,
+      "minimum": 24,
+      "options": 25
+    }
+  },
   "distinctVeterans": 163,
   "engineRevision": "a4c78831e8b902064e8bb1b30c599b0b8b8fed43",
   "medianRoom": 1295.0,

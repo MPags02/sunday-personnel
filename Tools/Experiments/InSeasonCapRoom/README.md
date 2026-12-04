@@ -51,8 +51,12 @@ The same three independent careers reproduced their previous salary and signing 
 
 The qualifying upgrade pool is small, and each observed candidate with a cap-short rival had a funded alternative. The released b113 tree is the next check before choosing a cap or roster-policy change.
 
+For the 25 quotes that fit club valuation and fell short on cap, the prorated gap ranged from $24,000 to $4.175 million. The median was $1.875 million, and 10 of the 25 gaps were $1 million or less. These are individual club-player-week quotes. Each of the nine affected player-weeks still had a funded qualifying alternative.
+
 ### Open roster spots in the b113 replay
 
 The b113 release also includes #317, which lets a rival with an open roster spot participate in in-season upgrade reviews. The observer reports open-spot candidates by the same six-grade improvement and 60% role screen and splits their quoted terms by cap affordability and the club's valuation. The existing same-position release counts retain their full-roster eligibility so the earlier results remain comparable.
+
+The summary reports cap-only shortfalls for each roster path in thousands of dollars. The shortfall is the booked charge for the rest of the season minus the available signing room. The annual quote and club valuation still determine whether to include a shortfall.
 
 The market's own pre-week shortlists are split by whether their offers carry a release. This includes cross-position releases. Separately, the end-of-week signing totals show which veterans signed without a release. The shortlist and transaction samples describe different points in the week, when waivers and roster preparation can change a club's options.

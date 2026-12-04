@@ -11,14 +11,21 @@ def fits(offer, field, room):
     return field in offer and room in offer and offer[field] <= offer[room]
 
 
-def upgrade_funding(rivals, path):
-    return Counter(
-        (fits(quote, "requiredAnnual", "clubAnnualValue"), fits(quote, "bookedSalary", "signingRoom"))
-        for offer in rivals if (quote := offer.get(path)) is not None
-    )
+def upgrade_funding(rivals, path, shortfalls):
+    outcomes = Counter()
+    for offer in rivals:
+        quote = offer.get(path)
+        if quote is None:
+            continue
+        price_fits = fits(quote, "requiredAnnual", "clubAnnualValue")
+        cap_fits = fits(quote, "bookedSalary", "signingRoom")
+        outcomes[price_fits, cap_fits] += 1
+        if price_fits and not cap_fits:
+            shortfalls[path].append(quote["bookedSalary"] - quote["signingRoom"])
+    return outcomes
 
 
-def collect(row, counts, annual_asks, positions):
+def collect(row, counts, annual_asks, positions, shortfalls):
     club_ids = {club["club"] for club in row["clubs"]}
     if club_ids != set(range(32)):
         raise ValueError("A snapshot must contain all 32 clubs.")
@@ -67,7 +74,7 @@ def collect(row, counts, annual_asks, positions):
                 not observations["fitsDirectlyWithStartingRole"] and observations["startingRoleAfterReserveFits"]
             )
         if row.get("upgradeFundingTracked"):
-            funding = upgrade_funding(rivals, "sameRoomUpgrade")
+            funding = upgrade_funding(rivals, "sameRoomUpgrade", shortfalls)
             observations["upgradeFundingTracked"] = 1
             observations["qualifiesForSameRoomUpgrade"] = bool(funding)
             observations["sameRoomUpgradeOptions"] = sum(funding.values())
@@ -81,7 +88,7 @@ def collect(row, counts, annual_asks, positions):
             )
             observations["presentInRivalUpgradeSearch"] = veteran["rivalUpgradeSearches"] > 0
             if "rivalDirectUpgradeSearches" in veteran:
-                openings = upgrade_funding(rivals, "openRosterUpgrade")
+                openings = upgrade_funding(rivals, "openRosterUpgrade", shortfalls)
                 direct_searches = veteran["rivalDirectUpgradeSearches"]
                 all_searches = veteran["rivalUpgradeSearches"]
                 if not 0 <= direct_searches <= all_searches:
@@ -111,6 +118,7 @@ def main():
     args = parser.parse_args()
     seen = defaultdict(set)
     clubs_per_week, annual_asks, room = defaultdict(list), defaultdict(list), []
+    shortfalls = defaultdict(list)
     counts, counts_by_week, counts_by_position = Counter(), defaultdict(Counter), defaultdict(Counter)
     players = set()
     with args.snapshots.open(encoding="utf-8") as stream:
@@ -124,7 +132,7 @@ def main():
             clubs_per_week[week].extend(club_room)
             room.extend(club_room)
             players.update((seed, player["id"]) for player in row["veterans"])
-            collect(row, counts_by_week[week], annual_asks[week], counts_by_position)
+            collect(row, counts_by_week[week], annual_asks[week], counts_by_position, shortfalls)
     if not seen or any(weeks != set(range(1, 19)) for weeks in seen.values()):
         raise ValueError("A complete regular season is required for every seed.")
     by_schedule = defaultdict(Counter)
@@ -150,6 +158,17 @@ def main():
             for week, rooms in sorted(clubs_per_week.items())
         },
     }
+    if shortfalls:
+        report["capOnlyShortfallsInThousands"] = {
+            path: {
+                "options": len(gaps),
+                "minimum": min(gaps),
+                "median": median(gaps),
+                "maximum": max(gaps),
+                "atMostOneMillion": sum(gap <= 1000 for gap in gaps),
+            }
+            for path, gaps in shortfalls.items()
+        }
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
