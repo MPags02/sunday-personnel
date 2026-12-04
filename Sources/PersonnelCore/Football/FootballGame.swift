@@ -110,8 +110,9 @@ public struct FootballGame {
         let hurriedOffense = halftimeKick && clockRunning && down < 4
         let spike = ((closingKick && spikeWindow && seconds >= 2) || (halftimeKick && halftimeSpike)) && clockRunning && down < 4
             && last?.offenseID == attackers.club.id && last?.injuredID == nil && last?.offensiveUnit.count == 11
+        let kickSetup = last?.kickSnapFoul == nil ? last : record.events.reversed().first { $0.kickSnapFoul == nil }
         let readyToKick = (closingKick || (halftimeKick && seconds <= 11))
-            && last?.spike == true && last?.offenseID == attackers.club.id
+            && kickSetup?.spike == true && kickSetup?.quarter == quarter && kickSetup?.offenseID == attackers.club.id
         clockRunning = false
         let firstOfTwo = strength.kickBeforeLastPossession(quarter: quarter, seconds: seconds, margin: margin,
             down: down, toGo: distance, spot: spot, timeouts: timeouts[side], kicker: kicker, draw: draw)
