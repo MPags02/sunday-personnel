@@ -162,6 +162,20 @@ The four seasons cover 1,087 NFL games and reconcile all 48,685 points. The 2024
 
 Both game cohorts started more drives deep and faced more third-and-longs. They recorded 0.38 and 0.45 fewer red-zone trips per club-game while converting a slightly larger share of those trips. Fewer red-zone entries and fewer touchdowns on other drives account for the offensive touchdown gap in these samples. The next released-engine replay can check how much of the gap remains after the queued gameplay changes.
 
+#### Third-down distance and conversion
+
+The NFL faced a more favorable third-down distance mix than either game cohort. That mix accounted for 1.77 and 1.41 percentage points of NFL advantage. Conversion within the same distance bands favored the game by about 0.6 points. Within the game, the stronger opening quartile converted more often across the bands, which accounted for most of its advantage over the weaker quartile. The matched offense swap showed the same pattern while holding opponents and opening conditions fixed.
+
+| Comparison | Attempts in the two groups | Overall conversion gap | Distance mix | Conversion within distance bands |
+| --- | ---: | ---: | ---: | ---: |
+| NFL versus original game seeds | 27,943 / 10,623 | +1.12 | +1.77 | −0.66 |
+| NFL versus independent game seeds | 27,943 / 10,326 | +0.80 | +1.41 | −0.62 |
+| Highest versus lowest game quartile, original seeds | 1,240 / 3,587 | +11.47 | +3.04 | +8.43 |
+| Highest versus lowest game quartile, independent seeds | 2,275 / 2,781 | +12.66 | +2.13 | +10.54 |
+| Donor offense versus original roster, matched games | 6,816 / 7,157 | +13.39 | +4.12 | +9.26 |
+
+All gaps are percentage points in favor of the first group when positive. The five distance bands are one yard or less, two to three, four to six, seven to ten, and eleven or more. Within each band, multiply the difference in attempt share by the mean of the groups' conversion rates for the distance component. Multiply the difference in conversion rates by the mean of the groups' attempt shares for the conversion component. The two sums reconcile to the observed conversion gap before rounding. [NFL drive counts](nfl-drive-results.json) · [Game counts after short pursuit](short-pursuit-results.json) · [Matched offense swaps](matched-unit-results.json)
+
 ```sh
 python3 Tools/Experiments/ScoringAcrossTheLeague/nfl_drives.py /path/to/compressed-inputs nfl-drive-results.json
 ```
