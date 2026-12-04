@@ -6,6 +6,8 @@ The opening depth charts provide the age and attributes of starting quarterbacks
 
 The GM stays passive during the season, and the annual rollover lets the CPU handle every club's retention, six spring rounds, draft and camp. Each career retains the same observed GM club across years. This setup measures roster and rating changes under normal club management. Same-seed season deltas describe the drift, while a change in one measured role can coincide with play-calling, opponent and roster changes.
 
+The raw season records also include fixture identities and opening starters. The archived home and away passing counts are reconciled to each club's box score. They provide the pass attempts faced by each defense, the sacks it made, and each team's points. The #326 full-season comparison uses these fields to check the schedules and compare sacks on the same attempts-plus-sacks denominator on both sides of the ball.
+
 The observer smoke run used public `c0100fe0` with seed `32301`. It reconciled 544 games and matched offensive sacks taken to defensive sack credits in both seasons. The rate went from 1,027 sacks on 18,640 attempts plus sacks (5.51%) to 945 on 18,916 (5.00%). All charted exposures in the three roles had observed ratings. This is one calendar and checks the observer across an offseason.
 
 ## Earlier public-engine baseline

@@ -69,16 +69,56 @@ struct Exposure: Encodable {
 
 struct ClubSeason: Encodable {
     let club, attempts, sacksTaken: Int
+    let attemptsFaced, sacksMade, points: Int
     let sacksCredited: Double
     let openingOffense, openingDefense: String
+    let openingStarterIDs: [Int]
     let openingStarters: [String: OpeningGroup]
     let usage: [String: Exposure]
+}
+
+struct GameIdentity: Encodable {
+    let fixture, week, home, away: Int
 }
 
 struct Season: Encodable {
     let seed: UInt64
     let index, year, games, gm: Int
+    let schedule: [GameIdentity]
     let clubs: [ClubSeason]
+}
+
+struct ClubPassingArchive {
+    var attempts = 0, sacksTaken = 0, attemptsFaced = 0, sacksMade = 0, points = 0
+}
+
+func clubPassingArchive(_ games: [LeagueGameStats], clubCount: Int) -> [ClubPassingArchive] {
+    var result = Array(repeating: ClubPassingArchive(), count: clubCount)
+    for game in games {
+        guard let counts = game.readCounts() else { preconditionFailure("Game \(game.fixture) lacks archived counts.") }
+        let homePlayers = Set(game.homePlayerIDs)
+        func count(_ key: String) -> (home: Int, away: Int) {
+            var home = 0, away = 0
+            for (player, value) in counts[key, default: [:]] {
+                if homePlayers.contains(player) { home += value }
+                else { away += value }
+            }
+            return (home, away)
+        }
+        let attempts = count("passAttempts")
+        let sacks = count("measuredSacksTaken")
+        result[game.home].attempts += attempts.home
+        result[game.away].attempts += attempts.away
+        result[game.home].sacksTaken += sacks.home
+        result[game.away].sacksTaken += sacks.away
+        result[game.home].attemptsFaced += attempts.away
+        result[game.away].attemptsFaced += attempts.home
+        result[game.home].sacksMade += sacks.away
+        result[game.away].sacksMade += sacks.home
+        result[game.home].points += game.homePoints
+        result[game.away].points += game.awayPoints
+    }
+    return result
 }
 
 func currentPlayers(in career: Career) -> [Int: Athlete] {
@@ -116,8 +156,21 @@ func measure(_ career: inout Career, seed: UInt64, index: Int, gm: Int) throws -
         before = after
     }
 
+    let games = (career.leagueGameStats ?? []).filter { $0.year == career.year }
+    precondition(games.count == 272 && Set(games.map(\.fixture)).count == games.count)
+    let archive = clubPassingArchive(games, clubCount: opening.count)
+    let schedule = games.sorted { $0.fixture < $1.fixture }.map {
+        GameIdentity(fixture: $0.fixture, week: $0.week, home: $0.home, away: $0.away)
+    }
     let clubs = opening.map { club in
         let lines = before[club.id] ?? [:]
+        let observed = archive[club.id]
+        let attempts = lines.values.reduce(0) { $0 + $1.attempts }
+        let sacksTaken = lines.values.reduce(0) { $0 + $1.sacksTaken }
+        let sacksCredited = lines.values.reduce(0) { $0 + $1.defensiveSacks }
+        precondition(attempts == observed.attempts && sacksTaken == observed.sacksTaken,
+                     "Club \(club.id) passing totals must match the archive.")
+        precondition(sacksCredited == Double(observed.sacksMade), "Club \(club.id) sack credits must match the archive.")
         let starters = Dictionary(uniqueKeysWithValues: Role.allCases.map { role in
             let players = club.players.filter { starterIDs[club.id].contains($0.id) && role.selects($0.position) }
             var group = OpeningGroup()
@@ -125,19 +178,15 @@ func measure(_ career: inout Career, seed: UInt64, index: Int, gm: Int) throws -
             for player in players { group.talent.record(player, times: 1) }
             return (role.rawValue, group)
         })
-        return ClubSeason(club: club.id, attempts: lines.values.reduce(0) { $0 + $1.attempts },
-                          sacksTaken: lines.values.reduce(0) { $0 + $1.sacksTaken },
-                          sacksCredited: lines.values.reduce(0) { $0 + $1.defensiveSacks },
+        return ClubSeason(club: club.id, attempts: attempts, sacksTaken: sacksTaken,
+                          attemptsFaced: observed.attemptsFaced, sacksMade: observed.sacksMade, points: observed.points,
+                          sacksCredited: sacksCredited,
                           openingOffense: club.plan.offense.rawValue, openingDefense: club.plan.defense.rawValue,
+                          openingStarterIDs: starterIDs[club.id].sorted(),
                           openingStarters: starters,
                           usage: Dictionary(uniqueKeysWithValues: usage[club.id].map { ($0.key.rawValue, $0.value) }))
     }
-    let games = (career.leagueGameStats ?? []).filter { $0.year == career.year }
-    let archive = games.compactMap { $0.readCounts() }
-    precondition(games.count == 272 && Set(games.map(\.fixture)).count == 272 && archive.count == games.count)
-    precondition(clubs.reduce(0) { $0 + $1.attempts } == archive.reduce(0) { $0 + ($1["passAttempts"]?.values.reduce(0, +) ?? 0) })
-    precondition(clubs.reduce(0) { $0 + $1.sacksTaken } == archive.reduce(0) { $0 + ($1["measuredSacksTaken"]?.values.reduce(0, +) ?? 0) })
-    return Season(seed: seed, index: index, year: career.year, games: games.count, gm: gm, clubs: clubs)
+    return Season(seed: seed, index: index, year: career.year, games: games.count, gm: gm, schedule: schedule, clubs: clubs)
 }
 
 let args = CommandLine.arguments
