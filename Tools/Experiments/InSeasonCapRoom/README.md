@@ -44,3 +44,9 @@ Six careers on `a4c78831` produced 4,857 veteran-weeks and 3,348 rival club-week
 On independent calendars, a same-position reserve release produced a funded offer at a 60% role in 632 veteran-weeks that lacked a funded direct opening at that role. Running backs accounted for 52 of those observations and one actual signing with a release. These are modeled opportunities, and end-of-week signings still depend on the club selecting that player, clearing its roster move and the player accepting. The landed b113 replay can test how much cap relief could help beyond the funded opportunities already created by a release.
 
 The four scheduled upgrade-review weeks had 22 signings involving a release. Eighteen of those came in Week 1. Weeks 5, 9 and 13 combined had four such signings across 807 veteran-weeks, compared with 17 across 3,784 veteran-weeks on the other weeks. Those later rates are similar. Season-opening activity accounts for most of the scheduled weeks' advantage.
+
+### Where the remaining upgrade options fall short
+
+The same three independent careers reproduced their previous salary and signing counts with the added upgrade screen. Across 2,467 veteran-weeks, 27 passed the same-position grade and role screen at one or more rivals, yielding 81 club-player-week options. Of those options, 55 cleared both the annual willingness to pay and the remaining cash cap, 25 fell short only on cap, and one fell short only on the club's valuation. The 25 cap-limited options covered nine veteran-weeks. Each of those nine had another qualifying rival able to fund the same-position move. The ordinary planner's shortlist also includes cross-position moves and listed a study veteran in 32 veteran-weeks. [Upgrade funding results](upgrade-results.json)
+
+The qualifying upgrade pool is small, and each observed candidate with a cap-short rival had a funded alternative. The released b113 tree is the next check before choosing a cap or roster-policy change.

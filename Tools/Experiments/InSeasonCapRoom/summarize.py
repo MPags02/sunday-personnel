@@ -72,6 +72,10 @@ def collect(row, counts, annual_asks, positions):
             observations["sameRoomUpgradeOptionsCapOnly"] = funding[True, False]
             observations["sameRoomUpgradeOptionsPriceOnly"] = funding[False, True]
             observations["sameRoomUpgradeOptionsBothShort"] = funding[False, False]
+            observations["sameRoomUpgradeCapOnlyPlayerWeeks"] = funding[True, False] > 0
+            observations["sameRoomUpgradeCapOnlyWithoutFundedTeam"] = (
+                funding[True, False] > 0 and funding[True, True] == 0
+            )
             observations["presentInRivalUpgradeSearch"] = veteran["rivalUpgradeSearches"] > 0
         counts.update(observations)
         positions[veteran["position"]].update(observations)
