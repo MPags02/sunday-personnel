@@ -9,18 +9,23 @@ struct CampDepth {
 
     /// `read` and `assessment` are the club's evidence-based read of each skill and of his overall. Without them,
     /// the staff uses a read with no film behind it.
-    static func score(_ p: Athlete, club: GameClub, film: PlayerLine?, read: Skills? = nil, assessment: Int? = nil) -> Double {
-        let role = PlayerRole.preferred(at: p.position, in: club.plan)
-        let skills = read ?? Evaluation.skillRead(p, observer: club.id,
-                                                  margin: Evaluation.observationMargin(evidence: 0, scoutQuality: 65))
+    static func score(_ p: Athlete, club: GameClub, film: PlayerLine?, read: Skills? = nil, assessment: Int? = nil,
+                      role: PlayerRole? = nil) -> Double {
+        let role = role ?? PlayerRole.preferred(at: p.position, in: club.plan)
+        let skills = read ?? Self.neutralRead(p, club: club)
         let grade = role.estimate(p, baseline: assessment ?? Evaluation.grade(p, observer: club.id), read: skills)
         let youth = Double(max(0, 25 - p.age)) * 0.65
         let camp = p.position == .k ? film?.campPlacekickAdjustment ?? 0 : filmAdjustment(film)
         return Double(grade) + youth - Double(min(6, p.weeksOut)) * 1.5 + camp
     }
 
+    private static func neutralRead(_ p: Athlete, club: GameClub) -> Skills {
+        Evaluation.skillRead(p, observer: club.id, margin: Evaluation.observationMargin(evidence: 0, scoutQuality: 65))
+    }
+
+    /// `pairsTightEnds`: a rival staff keeps the end who best fills the job beside its lead end second (#305).
     init(club: GameClub, film: [Int: PlayerLine], protected: Set<Int>, returnMerit: [Int: Double] = [:],
-         reads: [Int: Skills] = [:], assessments: [Int: Int] = [:]) throws {
+         reads: [Int: Skills] = [:], assessments: [Int: Int] = [:], pairsTightEnds: Bool = false) throws {
         let scores = Dictionary(uniqueKeysWithValues: club.players.map { p in
             (p.id, Self.score(p, club: club, film: film[p.id], read: reads[p.id], assessment: assessments[p.id]) + (returnMerit[p.id] ?? 0))
         })
@@ -31,6 +36,19 @@ struct CampDepth {
                 if scores[a.id] != scores[b.id] { return scores[a.id]! > scores[b.id]! }
                 return a.id < b.id
             }
+        }
+        if pairsTightEnds, protected.isEmpty, let ends = order[.te], ends.count >= 3 {
+            let lead = ends[0]
+            let partner = TightEndPair.partnerRole(beside: lead, read: reads[lead.id] ?? Self.neutralRead(lead, club: club))
+            func partnerScore(_ p: Athlete) -> Double {
+                Self.score(p, club: club, film: film[p.id], read: reads[p.id], assessment: assessments[p.id], role: partner)
+                    + (returnMerit[p.id] ?? 0)
+            }
+            let second = ends.dropFirst().max { a, b in
+                let x = partnerScore(a), y = partnerScore(b)
+                return x == y ? a.id > b.id : x < y
+            }!
+            order[.te] = [lead, second] + ends.dropFirst().filter { $0.id != second.id }
         }
         slots = [:]
         for pos in Position.allCases {
