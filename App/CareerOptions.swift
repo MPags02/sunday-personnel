@@ -5,6 +5,15 @@ struct CareerOptions: View {
     var body: some View {
         Form {
             NavigationLink("Game guide") { GameGuide() }
+            Section {
+                LabeledContent("Rules", value: store.career?.leagueRules.summary ?? LeagueRules.standard.summary)
+                NavigationLink("League editor") { LeagueEditorRoom() }
+                    .accessibilityIdentifier("league-editor")
+            } header: {
+                Text("League")
+            } footer: {
+                Text("The editor changes players, staff and clubs, and shows true ratings while you use it.")
+            }
             Section("Owner") {
                 Toggle("Guaranteed job security", isOn: Binding(get: { store.career?.staffOffice?.secureJob ?? false },
                     set: { flag in store.edit { $0.staffOffice?.secureJob = flag } }))

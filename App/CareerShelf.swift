@@ -57,6 +57,10 @@ struct CareerShelf: View {
                     Button { store.newCareer() } label: {
                         Label("Start a career", systemImage: "plus.circle.fill")
                     }
+                    NavigationLink { CustomLeagueSetup() } label: {
+                        Label("Start a custom league", systemImage: "slider.horizontal.3")
+                    }
+                    .accessibilityIdentifier("custom-league")
                     Button { importing = true } label: {
                         Label("Import career", systemImage: "square.and.arrow.down")
                     }
