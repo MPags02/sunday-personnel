@@ -748,37 +748,57 @@ final class CareerFlowTests: XCTestCase {
             }
             let app = try launch(fixture: "week2-918-first", arguments: arguments)
             tap(app.buttons["Careers"], app: app)
+            let shelf = app.navigationBars["Careers"]
+            XCTAssertTrue(shelf.waitForExistence(timeout: 10))
             let fixtureID = "5D0E0002-0000-4000-8000-000000918001"
             let career = app.buttons["saved-career-\(fixtureID)"]
             let export = app.buttons["export-career-\(fixtureID)"]
-            for _ in 0..<12 {
-                let ceiling = app.navigationBars.firstMatch.frame.maxY
-                let floor = app.frame.maxY - 24
-                var shift = -120.0
-                if career.exists && export.exists {
-                    let above = ceiling - career.frame.minY
-                    let below = export.frame.maxY - floor
-                    if above <= 0 && below <= 0 { break }
-                    shift = above > 0 ? min(above + 12, 120) : -min(below + 12, 120)
+
+            func reveal(_ button: XCUIElement, scrollingUp: Bool = true) {
+                let distance = app.frame.height * 0.24
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.54))
+                // Large text stacks these buttons. A lazy shelf can expose one while the other is off screen.
+                for direction in scrollingUp ? [-distance, distance] : [distance, -distance] {
+                    for _ in 0..<18 {
+                        let ceiling = shelf.frame.maxY
+                        let floor = app.frame.maxY - 24
+                        var shift = direction
+                        if button.exists {
+                            let frame = button.frame
+                            let center = frame.midY
+                            if center >= ceiling && center <= floor && button.isHittable { return }
+                            if !frame.isEmpty && (center < ceiling || center > floor) {
+                                shift = max(-distance, min(distance, (ceiling + floor) / 2 - center))
+                            }
+                        }
+                        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: shift)),
+                                    withVelocity: .slow, thenHoldForDuration: 0.25)
+                    }
                 }
-                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
-                start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: shift)),
-                            withVelocity: .slow, thenHoldForDuration: 0.15)
+                capture("Could not reveal \(appearance) shelf control", in: app)
+                XCTFail("Could not reveal \(button) on the \(appearance) shelf.\n\(app.debugDescription)")
             }
+
+            reveal(career)
             // The row is visible while the shelf reader decodes its saved record.
             // Keep it on screen so scrolling cannot cancel that load.
             let summary = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-                career.exists && export.exists
+                career.exists
                     && career.label.hasPrefix("Big Bend Rooks")
                     && career.label.contains("2026 · Week 2")
                     && career.label.contains("2026 record. Wins 0, losses 1, ties 0")
-                    && export.label == "Export Big Bend Rooks · 2026 · Week 2"
             }, object: nil)
             XCTAssertEqual(XCTWaiter.wait(for: [summary], timeout: 40), .completed,
-                           "The \(appearance) shelf should load the record for the imported Week 2 career.")
-            XCTAssertTrue(career.isHittable && export.isHittable)
+                           "The \(appearance) shelf should load the imported Week 2 record.\n\(app.debugDescription)")
+            reveal(export)
+            let exportTitle = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                export.exists && export.label == "Export Big Bend Rooks · 2026 · Week 2"
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [exportTitle], timeout: 40), .completed,
+                           "The \(appearance) shelf should identify the Week 2 export.\n\(app.debugDescription)")
+            reveal(career, scrollingUp: false)
             capture("Saved career shelf \(appearance)", in: app)
-            tap(career, app: app)
+            career.tap()
             XCTAssertTrue(app.navigationBars["Front office"].waitForExistence(timeout: 20))
             XCTAssertTrue(app.staticTexts["2026  /  WEEK 2  /  0–1"].waitForExistence(timeout: 10))
             XCTAssertTrue(app.staticTexts["Big Bend Rooks"].exists)
