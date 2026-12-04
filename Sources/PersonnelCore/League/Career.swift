@@ -111,6 +111,8 @@ public struct Career: Codable, Equatable, Identifiable {
     var inSeasonGains: [Int: Skills]?
     /// The GM's latest in-season development update. Older saves have none.
     public var developmentUpdate: DevelopmentUpdate?
+    /// League editor changes (#279). Older and unedited careers have none.
+    public internal(set) var editorLog: EditorLog?
     public var random: RandomSource
     public var seasonEnded: Bool { week > 22 }
     /// The league's active roster limit: 53 unless a custom league set its own (#279).
