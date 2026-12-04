@@ -350,6 +350,7 @@ public extension Career {
         m.phase = .freeAgency
         market = m
         draft?.remainingVisits = 6
+        runSellerDesk()
     }
 
     /// The club can already fund the tender and wants this season. Give the player the same
