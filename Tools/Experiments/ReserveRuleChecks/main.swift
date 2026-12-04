@@ -1,0 +1,18 @@
+import XCTest
+
+XCTMain([testCase([
+    ("testSpringRestoresTheManagedChartAfterIndividualDevelopmentAndRetirement", ReserveTests.testSpringRestoresTheManagedChartAfterIndividualDevelopmentAndRetirement),
+    ("testBothReturnOrdersRestoreReceiversAcrossOldSavesAndGMDepthDecisions", ReserveTests.testBothReturnOrdersRestoreReceiversAcrossOldSavesAndGMDepthDecisions),
+    ("testReleasingAnotherReceiverChangesBothThePreviewAndTheRestoredSlot", ReserveTests.testReleasingAnotherReceiverChangesBothThePreviewAndTheRestoredSlot),
+    ("testDepthPromotionWhileStartingTackleIsOutSurvivesHisReturn", ReserveTests.testDepthPromotionWhileStartingTackleIsOutSurvivesHisReturn),
+    ("testRecoveryFollowsACutPlayerThroughWaiversFreeAgencyAndThePracticeSquad", ReserveTests.testRecoveryFollowsACutPlayerThroughWaiversFreeAgencyAndThePracticeSquad),
+    ("testReserveSalaryCountsAndPlayerReturns", ReserveTests.testReserveSalaryCountsAndPlayerReturns),
+    ("testClearedStarterCanReturnForAnotherPositionWithAnAtomicRelease", ReserveTests.testClearedStarterCanReturnForAnotherPositionWithAnAtomicRelease),
+    ("testPracticePromotionAndWaiverSettlement", ReserveTests.testPracticePromotionAndWaiverSettlement),
+    ("testRivalRestoresClearedKickerWhenHisVacatedRosterSpotWentToAnotherPosition", ReserveTests.testRivalRestoresClearedKickerWhenHisVacatedRosterSpotWentToAnotherPosition),
+    ("testIRUsesPlayedClubGamesAndPersistsReturnLimits", ReserveTests.testIRUsesPlayedClubGamesAndPersistsReturnLimits),
+    ("testPlayoffByeCountsAndAddsTwoReturnDesignations", ReserveTests.testPlayoffByeCountsAndAddsTwoReturnDesignations),
+    ("testCutdownDesignationsUseTwoOfTheEightReturns", ReserveTests.testCutdownDesignationsUseTwoOfTheEightReturns),
+    ("testRivalPlacesALongInjuryEvenWhenTheStartersAreHealthy", ReserveTests.testRivalPlacesALongInjuryEvenWhenTheStartersAreHealthy),
+    ("testRivalSearchesForAnInjuryReplacementWithoutAHumanBid", ReserveTests.testRivalSearchesForAnInjuryReplacementWithoutAHumanBid)
+])])
