@@ -14,6 +14,10 @@ Twelve of the 15 punter-first clubs already carried a starter at the position. T
 
 This projection tests #261, #303 and b113 together. The release comparison will rerun these six seeds on the landed tree before setting any further bid weights.
 
+## Earlier public-engine control
+
+The same six seeds on `c0100fe0` preserve the same GM choices and 187 rival clubs. Punters drew 12 first funded bids (6.4%) and nine first signings (4.8%). Running backs drew 10 first bids and 20 first signings. All nine productive backs who entered that market signed, and six were their club's first signing. In both sources the same seed supplied ten of the early punter bids. On the other five seeds the earlier source recorded two first punter bids and the projection recorded five. The sample places the earlier and projected engines well below the issue's historical 69% observation. Attribution of the historical gap requires the original engine and inputs. [Earlier public-engine results](before-261-results.json)
+
 ## Reproduce
 
 ```sh
