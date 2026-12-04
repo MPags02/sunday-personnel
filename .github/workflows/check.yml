@@ -14,10 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: control
-            revision: a2fc0ec5ec224f935144fa00e442b0b8769a35a3
           - arm: extensions
-            revision: 3d32f00348c6fbaf23e73a77c725652648ec71a1
+            revision: 637e17acce0f61023773a9f1b4f60317a0efc508
     steps:
       - uses: actions/checkout@v4
       - name: Test rival extension rules and compare six measured seasons after a warm-up
