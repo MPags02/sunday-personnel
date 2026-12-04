@@ -16,6 +16,8 @@ Across three spring markets, 25 of 36 quoted players signed with the GM's club. 
 
 The three preceding seasons recorded 17 completed normal trades between rival clubs. Six of seven incumbent comparison players also drew at least one pick offer. The next comparison should measure offers for those incumbents, ordinary rival trades and immediate sign-and-trade returns under the same market seeds. [Baseline counts and completed trades](baseline-results.json)
 
+The buyer-context replay reproduced all 16 trades and the original baseline counts. Every buyer projected at least a 60% role for the acquired player. Two buyers had an affordable same-position free agent within three projected grade points. In the same round without the GM offer, all 16 players stayed unsigned. In two of the completed trades the importing club assumed a salary above its own estimate and paid a pick as well. Giving the short contract an automatic production premium can explain those offers even when the buyer has a real opening. [Buyer context and alternatives](buyer-context-results.json)
+
 ## Reproduce
 
 Build the release module from the same worktree as the observer and choose a fresh scratch directory. The observer keeps career changes in memory.

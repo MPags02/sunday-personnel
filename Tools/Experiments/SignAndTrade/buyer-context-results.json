@@ -1,0 +1,313 @@
+{
+  "totals": {
+    "observed_markets": 3,
+    "regular_season_rival_trades": 17,
+    "incumbent_controls": 7,
+    "incumbents_receiving_a_pick_offer": 6,
+    "quotes": 36,
+    "signed_elsewhere": 6,
+    "signed_by_user": 25,
+    "shop_returned_a_pick": 15,
+    "completed_trades": 16,
+    "net_picks": 16,
+    "pick_gain_without_higher_cap_charge": 16
+  },
+  "completed_trades": [
+    {
+      "seed": 27601,
+      "player": "Ezra Price",
+      "position": "K",
+      "annual": 1200,
+      "guarantee": 240,
+      "pick": 2027257,
+      "pick_value": 2689,
+      "net_picks": 1,
+      "additional_cap_charge": 0,
+      "buyer_context": {
+        "alternativeEstimate": 1900,
+        "alternativeGrade": 75.73928756201502,
+        "estimate": 2350,
+        "expectedRole": 1,
+        "name": "Rain City Cedars",
+        "projectedGrade": 78.61079011332698
+      }
+    },
+    {
+      "seed": 27601,
+      "player": "Malachi Carey",
+      "position": "LB",
+      "annual": 3250,
+      "guarantee": 650,
+      "pick": 2028146,
+      "pick_value": 6665,
+      "net_picks": 1,
+      "additional_cap_charge": 0,
+      "buyer_context": {
+        "estimate": 7100,
+        "expectedRole": 0.9259999999999999,
+        "name": "Tidewater Ospreys",
+        "projectedGrade": 77.3278595726883
+      }
+    },
+    {
+      "seed": 27601,
+      "player": "Jay Spencer",
+      "position": "LB",
+      "annual": 2900,
+      "guarantee": 580,
+      "pick": 2028133,
+      "pick_value": 5924,
+      "net_picks": 1,
+      "additional_cap_charge": 0,
+      "buyer_context": {
+        "alternativeEstimate": 850,
+        "alternativeGrade": 59.344859751200836,
+        "estimate": 6800,
+        "expectedRole": 1,
+        "name": "Silver Basin Comets",
+        "projectedGrade": 76.19632223873057
+      }
+    },
+    {
+      "seed": 27601,
+      "player": "Lorenzo Gates",
+      "position": "LB",
+      "annual": 2850,
+      "guarantee": 570,
+      "pick": 2027200,
+      "pick_value": 3804,
+      "net_picks": 1,
+      "additional_cap_charge": 0,
+      "buyer_context": {
+        "estimate": 4800,
+        "expectedRole": 1,
+        "name": "Lake City Herons",
+        "projectedGrade": 71.99023761357215
+      }
+    },
+    {
+      "seed": 27601,
+      "player": "Cedric Duarte",
+      "position": "TE",
+      "annual": 3850,
+      "guarantee": 770,
+      "pick": 2029302,
+      "pick_value": 2036,
+      "net_picks": 1,
+      "additional_cap_charge": 0,
+      "buyer_context": {
+        "estimate": 3600,
+        "expectedRole": 1,
+        "name": "Big Bend Rooks",
+        "projectedGrade": 72.64546684870335
+      }
+    },
+    {
+      "seed": 27601,
+      "player": "Dante Taylor",
+      "position": "LB",
+      "annual": 2550,
+      "guarantee": 510,
+      "pick": 2028179,
+      "pick_value": 5066,
+      "net_picks": 1,
+      "additional_cap_charge": 0,
+      "buyer_context": {
+        "alternativeEstimate": 1400,
+        "alternativeGrade": 63.55277065945188,
+        "estimate": 6500,
+        "expectedRole": 0.9929999999999999,
+        "name": "Columbia Narrows",
+        "projectedGrade": 76.51140008237071
+      }
+    },
+    {
+      "seed": 27601,
+      "player": "Jordan Pierce",
+      "position": "S",
+      "annual": 3650,
+      "guarantee": 730,
+      "pick": 2029169,
+      "pick_value": 4281,
+      "net_picks": 1,
+      "additional_cap_charge": 0,
+      "buyer_context": {
+        "alternativeEstimate": 750,
+        "alternativeGrade": 59.77279819420565,
+        "estimate": 5550,
+        "expectedRole": 1,
+        "name": "Cypress City Kings",
+        "projectedGrade": 73.61926505473106
+      }
+    },
+    {
+      "seed": 27602,
+      "player": "Osman Hale",
+      "position": "P",
+      "annual": 3000,
+      "guarantee": 600,
+      "pick": 2029310,
+      "pick_value": 1792,
+      "net_picks": 1,
+      "additional_cap_charge": 0,
+      "buyer_context": {
+        "estimate": 2850,
+        "expectedRole": 1,
+        "name": "Redwood City Lynx",
+        "projectedGrade": 90.3284418591625
+      }
+    },
+    {
+      "seed": 27602,
+      "player": "Nathan Reid",
+      "position": "K",
+      "annual": 2150,
+      "guarantee": 430,
+      "pick": 2027203,
+      "pick_value": 3775,
+      "net_picks": 1,
+      "additional_cap_charge": 0,
+      "buyer_context": {
+        "estimate": 3300,
+        "expectedRole": 1,
+        "name": "Fox River Pilots",
+        "projectedGrade": 83.6158852733921
+      }
+    },
+    {
+      "seed": 27602,
+      "player": "Cameron Pierce",
+      "position": "C",
+      "annual": 3050,
+      "guarantee": 610,
+      "pick": 2029146,
+      "pick_value": 5782,
+      "net_picks": 1,
+      "additional_cap_charge": 0,
+      "buyer_context": {
+        "estimate": 7050,
+        "expectedRole": 0.99,
+        "name": "Tidewater Ospreys",
+        "projectedGrade": 79.99706199596511
+      }
+    },
+    {
+      "seed": 27602,
+      "player": "Hunter Diallo",
+      "position": "C",
+      "annual": 2850,
+      "guarantee": 570,
+      "pick": 2029179,
+      "pick_value": 4036,
+      "net_picks": 1,
+      "additional_cap_charge": 0,
+      "buyer_context": {
+        "alternativeEstimate": 4400,
+        "alternativeGrade": 74.21396687385001,
+        "estimate": 5150,
+        "expectedRole": 0.99,
+        "name": "Columbia Narrows",
+        "projectedGrade": 75.61823863375444
+      }
+    },
+    {
+      "seed": 27602,
+      "player": "Nico Fowler",
+      "position": "RB",
+      "annual": 3000,
+      "guarantee": 600,
+      "pick": 2029170,
+      "pick_value": 4435,
+      "net_picks": 1,
+      "additional_cap_charge": 0,
+      "buyer_context": {
+        "estimate": 5600,
+        "expectedRole": 1,
+        "name": "Gulf Landing Skippers",
+        "projectedGrade": 77.6208942385263
+      }
+    },
+    {
+      "seed": 27602,
+      "player": "Ezra Hines",
+      "position": "C",
+      "annual": 2650,
+      "guarantee": 530,
+      "pick": 2027225,
+      "pick_value": 3804,
+      "net_picks": 1,
+      "additional_cap_charge": 0,
+      "buyer_context": {
+        "estimate": 4750,
+        "expectedRole": 1,
+        "name": "Piedmont Copperwings",
+        "projectedGrade": 74.54041498972504
+      }
+    },
+    {
+      "seed": 27603,
+      "player": "Easton Butler",
+      "position": "TE",
+      "annual": 3100,
+      "guarantee": 620,
+      "pick": 2027270,
+      "pick_value": 2786,
+      "net_picks": 1,
+      "additional_cap_charge": 0,
+      "buyer_context": {
+        "alternativeEstimate": 1300,
+        "alternativeGrade": 65.14006904427946,
+        "estimate": 3900,
+        "expectedRole": 0.83,
+        "name": "Redwood City Lynx",
+        "projectedGrade": 73.42943171697316
+      }
+    },
+    {
+      "seed": 27603,
+      "player": "Jason Serrano",
+      "position": "TE",
+      "annual": 2500,
+      "guarantee": 500,
+      "pick": 2029219,
+      "pick_value": 3239,
+      "net_picks": 1,
+      "additional_cap_charge": 0,
+      "buyer_context": {
+        "alternativeEstimate": 750,
+        "alternativeGrade": 60.90500000952546,
+        "estimate": 4450,
+        "expectedRole": 0.958,
+        "name": "Columbia Narrows",
+        "projectedGrade": 75.19543664393382
+      }
+    },
+    {
+      "seed": 27603,
+      "player": "Joshua Blair",
+      "position": "S",
+      "annual": 3500,
+      "guarantee": 700,
+      "pick": 2027189,
+      "pick_value": 5203,
+      "net_picks": 1,
+      "additional_cap_charge": 0,
+      "buyer_context": {
+        "alternativeEstimate": 2950,
+        "alternativeGrade": 67.67921011591375,
+        "estimate": 6700,
+        "expectedRole": 1,
+        "name": "Pacific Point Terns",
+        "projectedGrade": 76.04689893438237
+      }
+    }
+  ],
+  "buyer_context_totals": {
+    "observed_buyers": 16,
+    "below_60_percent_expected_role": 0,
+    "player_signed_without_gm_bid": 0,
+    "buyer_signed_player_without_gm_bid": 0,
+    "affordable_alternative": 8,
+    "alternative_within_three_grade_points": 2
+  }
+}
