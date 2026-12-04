@@ -676,6 +676,19 @@ public enum Passing {
                 cleanPocketRunDepth = exit.depth
                 return finishScramble(exit.path)
             }
+        } else if !pressured, !open, next == nil, matchup.screen == nil, let duties = matchup.duties {
+            // He never moved off a covered first read. Unless the outlet is open, he can take a
+            // lane that is there while the protection holds instead of forcing the throw.
+            let outlet = !outletAvailable(at: firstRelease) ? nil : duties.outletRead(receiver: matchup.outlet, shell: matchup.shell,
+                                                            learning: matchup.coverageLearning, seed: seed).chart
+            if outlet?.open != true, let exit = QuarterbackEscape.afterCoveredReads(
+                matchup, ready: firstRelease, depth: depth, edge: protectedEdge, inside: protectedInside,
+                extra: extra, interiorFirst: interiorFirst, seed: seed, impatient: true
+            ) {
+                actionTime = exit.decision
+                cleanPocketRunDepth = exit.depth
+                return finishScramble(exit.path)
+            }
         }
 
         // Pressure begins when a defender threatens the throw; reaching the QB takes another step.
