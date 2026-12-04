@@ -209,7 +209,7 @@ extension Prospect {
                     &+ UInt64(rating.rawValue + 1) &* 41_011 &+ UInt64(salt) &* 739
                 var noise = RandomSource(seed: seed)
                 let error = (noise.unit() * 2 - 1) * 10 / sqrt(weight / 100)
-                weighted += (athlete.skills[keyPath: rating.key] + error) * weight
+                weighted += (scoutedAthlete.skills[keyPath: rating.key] + error) * weight
                 total += weight
                 sources.append(source)
             }
@@ -227,7 +227,7 @@ extension Prospect {
             var movementRangeAdjustment = 0
             if let tapeObserver {
                 let priorWeight = 10_000.0 / (15 * 15)
-                let broad = Double(Evaluation.grade(athlete, observer: tapeObserver))
+                let broad = Double(Evaluation.grade(scoutedAthlete, observer: tapeObserver))
                 let prior = rating == .speed ? max(30, broad + athlete.position.typicalSpeedAdjustment) : broad
                 if prior < broad {
                     // Let the observed movement support an exception to the positional norm.

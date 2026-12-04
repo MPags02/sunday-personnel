@@ -109,6 +109,16 @@ public struct Prospect: Identifiable, Codable, Equatable {
     public var draftTradeNote: String?
     public var openQuestion: String?
     public var publicRank: Int?
+    /// The skills his college play shows every club (#343): his true skills plus a translation gap the whole league
+    /// shares. Clubs read prospects from this, never from his true skills. Older saves have none and read the truth.
+    var collegeShowing: Skills?
+    /// The prospect as his college play presents him. College scouting reads start here.
+    var scoutedAthlete: Athlete {
+        guard let collegeShowing else { return athlete }
+        var shown = athlete
+        shown.skills = collegeShowing
+        return shown
+    }
     public func evaluationRole(in plan: StaffPlan) -> PlayerRole {
         if let boardRole, let role = PlayerRole.options(at: athlete.position).first(where: { $0.name == boardRole }) { return role }
         return PlayerRole.preferred(at: athlete.position, in: plan)
@@ -158,7 +168,7 @@ public struct Prospect: Identifiable, Codable, Equatable {
         let adjustments = relevant.compactMap(\.gradeAdjustment)
         let reading = adjustments.reduce(0,+) / max(1, adjustments.count)
         let priorQuality = relevant.contains { $0.method == .film } ? 65 : scoutQuality
-        let baseline = Evaluation.grade(athlete, observer: observer, evidence: evidence, scoutQuality: priorQuality)
+        let baseline = Evaluation.grade(scoutedAthlete, observer: observer, evidence: evidence, scoutQuality: priorQuality)
         // A role projection moves from the overall read only by the skills this club has measured.
         let projection = role.map { role in
             let read = roleRead(role, base: Double(baseline), measurements: individualRatings(observer: observer, using: relevant))
@@ -306,7 +316,7 @@ public struct DraftOffice: Codable, Equatable {
     }
 
     mutating func rankPublicBoard() {
-        let grades = board.map { Evaluation.grade($0.athlete, observer: 32) }
+        let grades = board.map { Evaluation.grade($0.scoutedAthlete, observer: 32) }
         let positions = Dictionary(grouping: board.indices, by: { board[$0].athlete.position })
         let alternatives = positions.mapValues { indices in
             indices.sorted { grades[$0] == grades[$1] ? board[$0].id < board[$1].id : grades[$0] > grades[$1] }
@@ -486,7 +496,7 @@ public extension Career {
         }
         guard board.remainingVisits > 0 else { throw DraftError.noTime }
         let prospect = board.board[i]
-        let p = prospect.athlete
+        let p = prospect.scoutedAthlete
         let focus: PlayerRole?
         if method == .film {
             if let roleName {
