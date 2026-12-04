@@ -61,6 +61,12 @@ public struct Tendencies: Codable, Equatable {
         return "Mixes second reads and early outlets"
     }
 
+    /// How often he throws into a covered read rather than checking down or throwing it away (#357). Every
+    /// quarterback in the NFL challenges tight coverage sometimes; the boldest about twice as often as the most
+    /// careful (NGS aggressiveness 2021-24 among 300-attempt passers: p10 11.5%, median 15%, p90 18%, max/min ~2.2).
+    /// Risk shifts the share within that range instead of being the share itself.
+    var coveredThrowWillingness: Double { 0.30 + 0.36 * min(1, max(0, risk)) }
+
     public init(vertical: Double, risk: Double, patience: Double) {
         self.vertical = vertical
         self.risk = risk
