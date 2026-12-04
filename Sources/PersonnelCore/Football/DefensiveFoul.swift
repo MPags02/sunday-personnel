@@ -20,13 +20,33 @@ public struct DefensiveFoul: Codable, Equatable {
     /// Yards from the previous spot, before the half-the-distance limit.
     var yards: Int { kind == .roughingThePasser ? 15 : 5 }
 
+    /// Typical awareness of a player on the field at each position, across seasoned careers (Dec 2026 engine).
+    static func typicalAwareness(_ position: Position) -> Double {
+        switch position {
+        case .qb: return 84
+        case .rb: return 85
+        case .ot: return 82
+        case .og: return 79
+        case .c: return 83
+        case .wr: return 81
+        case .te: return 77
+        case .edge: return 81
+        case .dt: return 79
+        case .lb: return 82
+        case .cb: return 79
+        case .s: return 83
+        case .k, .p: return 75
+        }
+    }
+
     /// Reads the charted engagements of a finished snap and decides whether one of them drew a flag.
     /// The draws come from their own stream, so a snap without a foul plays out exactly as before.
     static func resolve(on event: PlayEvent, offense: [Athlete], defense: [Athlete], seed: UInt64) -> DefensiveFoul? {
         var draw = RandomSource(seed: seed ^ 0x2545f4914f6cdd1d)
         func athlete(_ id: Int?, in unit: [Athlete]) -> Athlete? { id.flatMap { id in unit.first { $0.id == id } } }
-        // Awareness stands in for discipline: a heady defender grabs less often.
-        func discipline(_ player: Athlete) -> Double { exp((72 - player.skills.awareness) / 25) }
+        // Awareness stands in for discipline: a heady defender grabs less often. It is read against a typical
+        // player on the field at his position, and the divisor keeps the league's on-field average at one.
+        func discipline(_ player: Athlete) -> Double { exp((typicalAwareness(player.position) - player.skills.awareness) / 25) / 1.17 }
 
         if let pass = event.pass {
             // The rusher who arrived as the ball left can land a late hit. A sack is a legal tackle,
