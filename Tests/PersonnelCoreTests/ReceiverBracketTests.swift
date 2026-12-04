@@ -99,8 +99,9 @@ final class ReceiverBracketTests: XCTestCase {
     func testSavedGameAttributesActionToTheSafetyWhoReachedTheTarget() throws {
         let clubs = Career(seed: 33912).clubs
         var interventions = 0, stayedWithMarker = 0
-        for index in 0..<32 {
-            var game = try FootballGame(home: clubs[index], away: clubs[(index + 13) % 32], seed: UInt64(1894 + index))
+        // Safety interventions are rare, so play three rounds of the same pairings rotated.
+        for index in 0..<96 {
+            var game = try FootballGame(home: clubs[index % 32], away: clubs[(index + 13 + index / 32) % 32], seed: UInt64(1894 + index))
             let book = game.finish()
             for event in book.events {
                 guard let pass = event.pass, let help = pass.bracket, help.receiverID == event.targetID else { continue }
