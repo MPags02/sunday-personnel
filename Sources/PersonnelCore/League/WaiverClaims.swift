@@ -96,7 +96,7 @@ extension Career {
         guard vacant || (ledger.phase == .season && staffGrade(of: player, for: club.id) + 8 >= incumbent + 6) else { return nil }
         guard tradeInbox?.contains(where: { $0.buyer == club.id && $0.seller == userClub && $0.reason != nil }) != true else { return nil }
         var exit: Athlete?
-        if club.players.count >= (ledger.phase == .season ? 53 : 90) {
+        if club.players.count >= ledger.rosterLimit {
             exit = expendableReserve(at: pos, healthy: healthy, seats: seats, club: club, ledger: ledger)
             if exit == nil && vacant {
                 // A club missing a healthy starter can use surplus depth elsewhere.

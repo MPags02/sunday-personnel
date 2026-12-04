@@ -18,7 +18,7 @@ struct ReserveRoom: View {
                             LabeledContent(career.marketLine(for: p, observer: club).text, value: p.weeksOut > 0 ? "\(p.weeksOut) wk" : "Cleared")
                         }
                         if p.weeksOut == 0 {
-                            if career.clubs[club].players.count >= (m.phase == .season ? 53 : 90) {
+                            if career.clubs[club].players.count >= m.rosterLimit {
                                 NavigationLink("Choose a roster spot for \(p.name)") { InjuryReturnRoom(playerID: p.id, club: club) }
                             } else {
                                 let slot = career.injuryReturn(for: p.id, club: club)?.openSlot
@@ -38,7 +38,7 @@ struct ReserveRoom: View {
                     (m.phase == .camp && career.campRecruitingNotice != nil ? "Practice squad · Active offers first" : "Practice squad")
                 Section(practiceTitle) {
                     ForEach(lists.practice[club] ?? []) { p in
-                        let full = career.clubs[club].players.count >= (m.phase == .season ? 53 : 90)
+                        let full = career.clubs[club].players.count >= m.rosterLimit
                         let status = p.weeksOut > 0 ? " · Out \(p.weeksOut) wk" : (full ? " · Active roster full" : "")
                         HStack {
                             NavigationLink {

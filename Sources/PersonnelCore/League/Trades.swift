@@ -462,7 +462,7 @@ public extension Career {
         for (id, sent, received) in [(trade.buyer, trade.offered, trade.wanted), (trade.seller, trade.wanted, trade.offered)] {
             let roster = clubs[id]
             let total = roster.players.count - sent.players.count + received.players.count
-            guard total <= (m.phase == .season ? 53 : 90), total >= 11 else {
+            guard total <= m.rosterLimit, total >= 11 else {
                 return TradeAssessment(acceptable: false, reason: "\(roster.name) needs a roster spot.", difference: 0, feasible: false)
             }
             let other = id == trade.seller ? trade.buyer : trade.seller
@@ -600,7 +600,7 @@ public extension Career {
             let reserves = clubs[buyer].depth(at: p.position)
             let replacement = reserves.last
             var base = TradeAssets()
-            if clubs[buyer].players.count >= (market?.phase == .season ? 53 : 90), let replacement {
+            if clubs[buyer].players.count >= (market?.rosterLimit ?? LeagueMarket.offseasonRoster), let replacement {
                 base.players = [replacement.id]
             }
             let salaryCost = try tradeValue(base, from: buyer, for: buyer)
