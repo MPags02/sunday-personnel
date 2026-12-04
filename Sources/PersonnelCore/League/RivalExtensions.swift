@@ -6,11 +6,16 @@ extension Career {
                 club.depth(at: position).prefix(position.startingJobs(in: club.plan))
             }.compactMap { player -> (player: Athlete, current: Deal, value: Valuation)? in
                 guard let current = ledger.contracts[player.id], (1...2).contains(current.years),
-                      ledger.extensions[player.id] == nil, eligibleForRivalExtension(player, current: current, ledger: ledger) else {
+                      ledger.extensions[player.id] == nil,
+                      eligibleForRivalExtension(player, club: club.id, current: current, ledger: ledger) else {
                     return nil
                 }
                 let value = evaluation(of: player, for: club.id, extensionMarket: ledger)
                 guard value.expectedRole >= 0.65, value.estimate >= ledger.cap * 3 / 100 else { return nil }
+                // With two years under contract, reopen talks only for a core player whose pay has fallen behind.
+                if current.years == 2 && (value.expectedRole < 0.85 || current.originalAnnual * 5 > value.estimate * 4) {
+                    return nil
+                }
                 return (player, current, value)
             }.sorted {
                 if $0.value.estimate != $1.value.estimate { return $0.value.estimate > $1.value.estimate }
@@ -31,8 +36,11 @@ extension Career {
         market = ledger
     }
 
-    private func eligibleForRivalExtension(_ player: Athlete, current: Deal, ledger: LeagueMarket) -> Bool {
+    private func eligibleForRivalExtension(_ player: Athlete, club: Int, current: Deal, ledger: LeagueMarket) -> Bool {
         guard player.age + current.years <= 32, current.developmentalPay != .practice else { return false }
+        if let signing = ledger.signings?[player.id], signing.club == club, signing.year >= year - 1, signing.terms == current {
+            return false
+        }
         // Drafted players must finish three seasons before renegotiating. Undrafted players must finish two.
         let prospect = draftArchive?[player.id]
         let classYear = prospect?.collegeClassYear ?? prospect?.selectionProjection?.year ?? current.fifthYearDraftClass
@@ -46,7 +54,7 @@ extension Career {
         let age = player.age + current.years
         let star = value.estimate >= ledger.cap / 20
         let longest: Int
-        if star && age <= 28 { longest = 5 }
+        if star && age <= 27 && value.projectedGrade >= 90 { longest = 5 }
         else if star && age <= 30 { longest = 4 }
         else { longest = age <= 30 ? 3 : 2 }
 

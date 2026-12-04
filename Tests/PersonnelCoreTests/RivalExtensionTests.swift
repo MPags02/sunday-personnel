@@ -57,6 +57,19 @@ final class RivalExtensionTests: XCTestCase {
         XCTAssertEqual(career.market?.extensions[player.id]?.years, 5)
     }
 
+    func testRivalWaitsWhenTwoRemainingSeasonsAlreadyPayThePlayersMarketRate() throws {
+        let (initial, player, club, _) = try extensionFixture()
+        var career = initial
+        let value = career.evaluation(of: player, for: club.id, extensionMarket: career.market)
+        let marketDeal = try Deal(annual: value.estimate, years: 2, guaranteed: value.estimate, shape: .even)
+        career.market?.contracts[player.id] = marketDeal
+
+        career.reviewRivalVeteranExtensions()
+
+        XCTAssertNil(career.market?.extensions[player.id])
+        XCTAssertEqual(career.market?.contracts[player.id], marketDeal)
+    }
+
     private func extensionFixture() throws -> (Career, Athlete, GameClub, Deal) {
         var career = Career(seed: 61750)
         career.userClub = 0
