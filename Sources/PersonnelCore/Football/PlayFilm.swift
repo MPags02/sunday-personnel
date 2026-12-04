@@ -27,6 +27,11 @@ public extension PlayEvent {
         return firstRunContact?.defenderID == id || tackle?.assistID == id
     }
 
+    private func tackleHelp(_ name: (Int) -> String) -> String {
+        guard let tackle, let helper = tackle.assistID else { return "" }
+        return (tackle.equal ? " · shared with " : " · assisted by ") + name(helper)
+    }
+
     var pickupOpponentID: Int? {
         guard let pass, pass.pickup != nil else { return nil }
         if let id = pass.pickup?.opponentID { return id }
@@ -224,7 +229,7 @@ public extension PlayEvent {
                                 value: "\(name(tackle)) vs \(name(motion.edgeID)) · " + (pinned ? "sealed inside" : "edge stayed free")))
                         }
                         if let stop = motion.finisherID, stop != motion.firstContact?.defenderID,
-                           tackle?.playerID == stop { film.credits.append(FilmFact(label: "Tackle", value: name(stop))) }
+                           tackle?.playerID == stop { film.credits.append(FilmFact(label: "Tackle", value: name(stop) + tackleHelp(name))) }
                     } else if !motion.handoff {
                         film.chart.append(FilmFact(label: "Jet fake", value: "\(name(motion.receiverID)) · "
                             + name(motion.edgeID) + (motion.edgeFollowed ? " widened" : " held the edge")))
@@ -296,8 +301,13 @@ public extension PlayEvent {
                         if focus == .runSupport && runSupportID == id { film.credits.append(cut) } else { film.chart.append(cut) }
                     }
                     if firstRunContact?.defenderID != stop.defenderID || firstRunContact?.escaped == true {
-                        film.credits.append(FilmFact(label: stop.forcedOut ? "Forced out" : "Tackle", value: name(stop.defenderID)))
+                        film.credits.append(FilmFact(label: stop.forcedOut ? "Forced out" : "Tackle",
+                                                     value: name(stop.defenderID) + tackleHelp(name)))
                     }
+                } else if kind == .run, let tackle, tackle.playerID != firstRunContact?.defenderID || firstRunContact?.escaped == true,
+                          receiverMotion?.finisherID != tackle.playerID {
+                    // A runner who broke the first tackle, or got into the open, was finished by someone else.
+                    film.credits.append(FilmFact(label: "Tackle", value: name(tackle.playerID) + tackleHelp(name)))
                 }
                 if !runSupportJoinedContact, let support = runSupportID,
                    support != runRead?.openStop?.redirectedBy, support != runRead?.openStop?.defenderID,
