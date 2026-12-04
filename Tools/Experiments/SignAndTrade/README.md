@@ -18,6 +18,12 @@ The three preceding seasons recorded 17 completed normal trades between rival cl
 
 The buyer-context replay reproduced all 16 trades and the original baseline counts. Every buyer projected at least a 60% role for the acquired player. Two buyers had an affordable same-position free agent within three projected grade points. In the same round without the GM's bid, four of the 16 players signed with a different club from their trade buyer. The other 12 remained unsigned that round. In two of the completed trades the importing club assumed a salary above its own estimate and paid a pick as well. Giving the short contract an automatic production premium can explain those offers even when the buyer has a real opening. [Buyer context and alternatives](buyer-context-results.json)
 
+## Trial pricing on the three development markets
+
+A club acquiring a freshly signed one-year deal uses its own projected contract surplus as the trade value. For an unextended signing, this applies in the signing week and through the first regular-season kickoff after a spring signing. The standard player price applies after that period and when the player has signed an extension.
+
+Both arms made 36 offers and signed 25 players with the GM's club. Immediate picks gained at zero additional cap cost fell from 16 to zero. The same three preceding seasons recorded 17 ordinary rival trades in each arm, and six of seven incumbent comparisons drew a pick offer in each arm. All 15 focused trade checks passed, including the signing week and opening-week regression. These development results cover the original engine revision and the experimental pricing branch. The held-out markets and current release-base comparison are pending. [Paired development results](development-price-results.json)
+
 ## Reproduce
 
 Build the release module from the same worktree as the observer and choose a fresh scratch directory. The observer keeps career changes in memory.

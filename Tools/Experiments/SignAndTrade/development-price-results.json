@@ -1,0 +1,36 @@
+{
+  "seeds": [
+    27601,
+    27602,
+    27603
+  ],
+  "baseline_engine": "866308fb",
+  "trial_engine": "f7a12507",
+  "focused_tests_passed": 15,
+  "baseline": {
+    "completed_trades": 16,
+    "incumbent_controls": 7,
+    "incumbents_receiving_a_pick_offer": 6,
+    "net_picks": 16,
+    "observed_markets": 3,
+    "pick_gain_without_higher_cap_charge": 16,
+    "quotes": 36,
+    "regular_season_rival_trades": 17,
+    "shop_returned_a_pick": 15,
+    "signed_by_user": 25,
+    "signed_elsewhere": 6
+  },
+  "trial": {
+    "completed_trades": 0,
+    "incumbent_controls": 7,
+    "incumbents_receiving_a_pick_offer": 6,
+    "net_picks": 0,
+    "observed_markets": 3,
+    "pick_gain_without_higher_cap_charge": 0,
+    "quotes": 36,
+    "regular_season_rival_trades": 17,
+    "shop_returned_a_pick": 0,
+    "signed_by_user": 25,
+    "signed_elsewhere": 6
+  }
+}
