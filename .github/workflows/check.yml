@@ -15,7 +15,7 @@ jobs:
       matrix:
         include:
           - arm: candidate
-            revision: ddb4a00f9ec9502076d1757dce63813158bad456
+            revision: c329e01e2836b91fbb79d6f341259d849b975667
     steps:
       - uses: actions/checkout@v4
       - name: Check enforcement and measure offensive foul attribution
