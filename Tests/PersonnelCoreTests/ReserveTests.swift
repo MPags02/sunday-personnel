@@ -421,16 +421,17 @@ final class ReserveTests: XCTestCase {
         let user = try XCTUnwrap(game.openings.first)
         try game.acceptJob(user)
         let ledger = try XCTUnwrap(game.market)
-        let rival = try XCTUnwrap(game.clubs.filter { $0.id != user }.max { ledger.capRoom(for: $0) < ledger.capRoom(for: $1) })
+        let rival = try XCTUnwrap(game.clubs.filter { $0.id != user }.min { ledger.committed($0) < ledger.committed($1) })
         let player = try XCTUnwrap(rival.depth(at: .wr).last)
         let index = try XCTUnwrap(game.clubs[rival.id].players.firstIndex { $0.id == player.id })
         game.clubs[rival.id].players[index].weeksOut = 6
-        let capRoom = ledger.capRoom(for: rival)
+        let capRoom = ledger.cap - ledger.committed(rival)
         XCTAssertGreaterThanOrEqual(capRoom, 750)
         XCTAssertTrue(try game.prepareRivalRosters())
         XCTAssertTrue(game.market?.reserves?.injured[rival.id]?.contains { $0.id == player.id } == true)
         XCTAssertFalse(game.clubs[rival.id].players.contains { $0.id == player.id })
-        XCTAssertEqual(game.market?.capRoom(for: game.clubs[rival.id]), capRoom)
+        let after = try XCTUnwrap(game.market)
+        XCTAssertEqual(after.cap - after.committed(game.clubs[rival.id]), capRoom)
     }
 
     func testRivalSearchesForAnInjuryReplacementWithoutAHumanBid() throws {

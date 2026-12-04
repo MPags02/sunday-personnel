@@ -540,7 +540,7 @@ public extension Career {
                 for player in longInjuries {
                     // IR keeps the salary on the books. Only open another discretionary spot when the club can fund it.
                     let open = max(0, activeRosterLimit - clubs[id].players.count)
-                    let room = market?.capRoom(for: clubs[id]) ?? 0
+                    let room = market.map { $0.cap - $0.committed(clubs[id]) } ?? 0
                     guard room >= (open + 1) * 750 else { break }
                     try placeOnIR(player.id, for: id)
                     needsMarket = true
