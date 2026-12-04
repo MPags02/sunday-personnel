@@ -184,6 +184,10 @@ struct ClubTabs: View {
                             LabeledContent("Active roster", value: "\(team.players.count) / 53")
                             NavigationLink("Undrafted rookies") { DraftRoom(club: club) }
                             NavigationLink("Camp position battles") { CampRoom(club: club) }
+                            ForEach(team.players.filter { career.isHoldingOut($0.id) }) { player in
+                                NavigationLink("\(player.name) is holding out") { PlayerContract(club: club, playerID: player.id) }
+                                    .accessibilityIdentifier("holdout-\(player.id)")
+                            }
                             if !market.offers.isEmpty {
                                 Button("Resolve camp offers") { store.edit { try $0.resolveMarketRound() } }
                             }
@@ -444,6 +448,16 @@ struct AthleteCard: View {
                                                 String(career.mentoringRating(of: athlete, observer: observer))]
                                                + (rushing.map { [$0.text] } ?? [])).joined(separator: separator))
                             .accessibilityIdentifier("player-potential")
+                    }
+                    if !file.retired {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Contract priorities").font(.caption).foregroundStyle(.secondary)
+                            Text(career.contractPriorities(of: athlete).summary).font(.subheadline)
+                        }.accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("player-priorities")
+                        if let holdout = career.holdoutStatus(of: athlete.id) {
+                            Text(holdout.text).font(.subheadline).accessibilityIdentifier("player-holdout")
+                        }
                     }
                     if !file.retired, let team = file.club, let cover = career.clubs[team].emergencyPlacekickDuty, cover.player.id == athlete.id {
                         LabeledContent("Emergency kicker", value: cover.report)
