@@ -977,7 +977,6 @@ public enum Passing {
             guard miss.result == .incomplete, miss.breakupByID == nil, catchWindow, longThrow,
                   air >= 20, air < matchup.yardsToGoal, targetBracket == nil, matchup.screen == nil,
                   [.wr, .te].contains(catcher.position), let marker = targetMarker,
-                  arrival == nil || arrival?.defender.id == marker.id,
                   let reach = FieldCatchPoint.adjustToShortThrow(geometry: geometry, flight: travel, quarterback: qb,
                       receiver: catcher, marker: arrival, miss: (ball - completion) / (1 - completion), seed: seed)
             else { return miss }
@@ -988,10 +987,11 @@ public enum Passing {
             cameBackYards = reach.short
             arrival = reach.atBall
             if reach.touched {
-                // His marker was watching the same ball and gets a hand on it first.
+                // The defender at the catch point, his marker or the safety who reached it, was watching the same
+                // ball and gets a hand on it first.
                 var defended = outcome(.incomplete, 0)
                 defended.catchable = false
-                defended.breakupByID = marker.id
+                defended.breakupByID = reach.atBall?.defender.id ?? marker.id
                 defended.breakupContact = .ball
                 return defended
             }
@@ -1012,7 +1012,8 @@ public enum Passing {
             defended.breakupContact = .ball
             return defended
         }
-        if let arrival, arrival.defender.id == support?.defender.id,
+        // On a ball the receiver came back for, the defender who reached it has already had his chance at it.
+        if !adjustedToShortThrow, let arrival, arrival.defender.id == support?.defender.id,
            let result = FieldCatchPoint.challenge(arrival, receiver: catcher, quarterback: qb, placement: ball / completion, seed: seed) {
             var defended = outcome(result, 0)
             defended.catchable = false
