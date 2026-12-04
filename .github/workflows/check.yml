@@ -16,7 +16,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          revision=86a1c5e7e3c31823d0f397806f219f770de86f57
+          revision=c3f3034b034f351b74b0d2e04ba8b15662c7a493
           git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$revision"
           mkdir "$RUNNER_TEMP/engine"
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$revision" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
