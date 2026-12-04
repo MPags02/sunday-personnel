@@ -12,6 +12,8 @@ struct Targets: Encodable {
     var interceptionsWithOtherChartedArrival = 0
     var interceptionsWithoutChartedArrival = 0
     var interceptionsWithReturnYards = 0
+    var unseenMarkerInterceptions = 0
+    var unseenUnchartedMarkerInterceptions = 0
 
     mutating func record(_ snap: PlayEvent, pass: PassEvidence) {
         attempts += 1
@@ -22,6 +24,10 @@ struct Targets: Encodable {
         guard snap.kind == .interception else { return }
         interceptions += 1
         if snap.returnYards != nil { interceptionsWithReturnYards += 1 }
+        if pass.interceptionStart?.drove == false {
+            unseenMarkerInterceptions += 1
+            if pass.catchPointDefenderID == nil && pass.screen == nil { unseenUnchartedMarkerInterceptions += 1 }
+        }
         if pass.interceptionAttemptID != nil {
             markerInterceptions += 1
         } else if pass.catchPointDefenderID != nil {

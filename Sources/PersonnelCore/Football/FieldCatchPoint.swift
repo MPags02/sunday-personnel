@@ -51,6 +51,8 @@ extension Formation {
 }
 
 enum FieldCatchPoint {
+    static let markerChartDepth = 10
+
     struct Arrival {
         let defender: Athlete
         let distance: Double
@@ -102,7 +104,7 @@ enum FieldCatchPoint {
                                           vertical: vertical, lead: lead, seed: seed)
             }
         }
-        guard room < 2, bracketed || air >= 10 || nearest.id == support?.defender.id else { return nil }
+        guard room < 2, bracketed || air >= markerChartDepth || nearest.id == support?.defender.id else { return nil }
         return Arrival(defender: nearest, distance: room,
                        markerTrackedBall: !bracketed && nearest.id == defender.id && sawFlight && room < initial,
                        position: position)
