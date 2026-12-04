@@ -6,12 +6,33 @@ import csv
 from itertools import groupby
 import json
 from pathlib import Path
-from statistics import fmean
+from statistics import covariance, fmean
 
 from nfl import Carry, build_season, situation
 
 
 ARMS = {"opening", "halfPower", "halfPowerSpeedAwareness"}
+STAGES = ("beforeChartedContact", "afterChartedContact", "withoutChartedContact")
+
+
+def contact_contribution(games):
+    clubs = defaultdict(list)
+    for (club, _), game in games.items():
+        clubs[club].append(game)
+    averages, noise = [], []
+    for boxes in clubs.values():
+        attempts = sum(box[3] for box in boxes)
+        mean = [sum(box[i] for box in boxes) / attempts for i in range(3)]
+        residuals = [[box[i] - mean[i] * box[3] for i in range(3)] for box in boxes]
+        scale = len(boxes) / ((len(boxes) - 1) * attempts ** 2)
+        averages.append(mean)
+        noise.append([scale * sum(row[i] * sum(row) for row in residuals) for i in range(3)])
+
+    # Every carry adds to exactly one or two stages. Covariance with the total
+    # apportions the club variance and the sampling correction across the stages.
+    total = [sum(row) for row in averages]
+    return {stage: covariance([row[i] for row in averages], total) - fmean(row[i] for row in noise)
+            for i, stage in enumerate(STAGES)}
 
 
 def main():
@@ -31,6 +52,7 @@ def main():
         for (seed, arm), rows in groupby(csv.DictReader(stream), lambda row: (int(row["seed"]), row["arm"])):
             counts = Counter()
             carries, contact_yards, after_contact = [], [], []
+            game_stages = defaultdict(lambda: [0, 0, 0, 0])
             for row in rows:
                 yards = int(row["yards"])
                 carries.append(Carry(row["club"], row["game"], row["player"], "",
@@ -39,10 +61,16 @@ def main():
                 counts["fumbles"] += int(row["fumble"])
                 counts["gains20Plus"] += yards >= 20
                 counts["losses"] += yards < 0
+                stages = game_stages[row["club"], row["game"]]
+                stages[3] += 1
                 if row["firstContact"]:
                     contact = int(row["firstContact"])
                     contact_yards.append(contact)
                     after_contact.append(yards - contact)
+                    stages[0] += contact
+                    stages[1] += yards - contact
+                else:
+                    stages[2] += yards
             summary, clubs, *_ = build_season(carries, counts)
             games, points = scores[seed, arm]
             club_games = {(carry.team, carry.game) for carry in carries}
@@ -54,6 +82,7 @@ def main():
                 "clubGames": len(club_games), "pointsPerClubGame": points / len(club_games),
                 "chartedContact": len(contact_yards), "yardsAtChartedFirstContact": fmean(contact_yards),
                 "yardsAfterChartedFirstContact": fmean(after_contact),
+                "clubVarianceByContactStage": contact_contribution(game_stages),
             })
             results[seed][arm] = summary
     if len(results) == 0 or any(set(arms) != ARMS for arms in results.values()):

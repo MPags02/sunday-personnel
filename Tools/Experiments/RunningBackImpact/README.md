@@ -60,3 +60,16 @@ The release build from `c0100fe0` completed 4,896 games across six calendars and
 | Independent | Half power, speed and awareness differences | 4.122 | 0.542 | 0.572 | 20.061 | 2.605 |
 
 Halving back power differences reduced the raw remaining spread in all six calendars and changed scoring by about a tenth of a point per club-game or less in both cohorts. Compressing all three attributes narrowed the spread further, while reducing average yards per carry and dropping development scoring by 0.69 points per club-game. Both interventions left a wider spread than the NFL's 0.289 raw and 0.340 adjusted values. The contact measurements describe plays with a charted first contact. These whole-roster interventions support testing how power turns into yards during contact. Adding a general rating compression would also affect roster decisions, run recognition and open-field speed.
+
+### Strength through a held wrap
+
+The second comparison replayed the same 4,896 games per engine with the projected #247 and #29 changes. Control `137e25ae` applies Claude's `1429f212` and `3347b72d` on the study's public-engine base. Local trial `08ab357d` uses `powerAdvantage / (1 + abs(powerAdvantage) / 24)` in `LinebackerRunFit.carryThroughContact`. This reduces the additional travel caused by large strength mismatches during a wrap. The same fixtures, random seeds and roster arms ran against both versions. [Control and trial results](contact-results.json)
+
+| Opening rosters | Raw club spread | Adjusted club spread | Yards per carry | Points per club-game |
+| --- | ---: | ---: | ---: | ---: |
+| Development control | 0.671 | 0.708 | 3.954 | 20.188 |
+| Development trial | 0.634 | 0.676 | 3.944 | 20.233 |
+| Independent control | 0.721 | 0.772 | 4.069 | 19.926 |
+| Independent trial | 0.683 | 0.729 | 4.032 | 19.792 |
+
+The trial reduced the raw spread by about 5% in both cohorts. The independent result remained more than twice the NFL's 0.289 raw spread. In the control, yards after charted contact contributed 38% of the sampling-corrected variance in development and 41% on the independent calendars. Yards before charted contact contributed 29% and 24%, and carries without a charted contact contributed 33% and 36%. The stage estimates sum to the total variance because they use each stage's covariance with total YPC, with the same game-cluster correction applied to each covariance. These totals include both player and club effects. Carries without a contact mark include several outcomes and warrant a separate look at run paths before assigning a mechanism.
