@@ -25,7 +25,7 @@ struct CutdownRoom: View {
                                 Text(summary)
                             }
                         }
-                        Button("Approve proposed 53") { confirm = true }
+                        Button("Approve proposed \(plan.activeLimit)") { confirm = true }
                         NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
                     }
                     let groups: [CampPlayer.Decision] = [.release, .sign, .keep]
