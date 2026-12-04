@@ -68,7 +68,9 @@ final class FootballGameTests: XCTestCase {
                     if call == .quickRelease {
                         XCTAssertEqual(event.attack, .quick)
                     } else if let pass = event.pass {
-                        let lane: RushLane = call == .protectInside ? .interior : .edge
+                        let protected: RushLane = call == .protectInside ? .interior : .edge
+                        // A twist after the snap carries the repeated rusher into the other lane (#310).
+                        let lane: RushLane = pass.stunt == nil ? protected : (protected == .interior ? .edge : .interior)
                         let firstFrontRusher = pass.blitz?.arrivedFirst == true ? pass.blitz?.displaced?.rusherID : event.rusherID
                         let repeatedRusher = try XCTUnwrap(pass.rushLane == lane ? firstFrontRusher : pass.otherRush?.rusherID)
                         XCTAssertTrue(event.defensiveUnit.contains(repeatedRusher))
@@ -137,10 +139,12 @@ final class FootballGameTests: XCTestCase {
                 else { front = RushAssignment(blockerID: try XCTUnwrap(play.blockerID), rusherID: rusher) }
                 let edge = insideFirst ? other : front
                 let inside = insideFirst ? front : other
+                // Blockers keep their lanes. A twist sends the end inside and the tackle outside after the snap (#310).
+                let ends = [play.defensiveUnit[0], play.defensiveUnit[3]], tackles = Array(play.defensiveUnit[1...2])
                 XCTAssertTrue([play.offensiveUnit[2],play.offensiveUnit[6]].contains(edge.blockerID))
-                XCTAssertTrue([play.defensiveUnit[0],play.defensiveUnit[3]].contains(edge.rusherID))
+                XCTAssertTrue((pass.stunt == nil ? ends : tackles).contains(edge.rusherID))
                 XCTAssertTrue(play.offensiveUnit[3...5].contains(inside.blockerID))
-                XCTAssertTrue(play.defensiveUnit[1...2].contains(inside.rusherID))
+                XCTAssertTrue((pass.stunt == nil ? tackles : ends).contains(inside.rusherID))
                 XCTAssertNotEqual(inside.rusherID, away.players[inactive].id)
                 sets[edge.blockerID, default: 0] += 1
                 sets[inside.blockerID, default: 0] += 1

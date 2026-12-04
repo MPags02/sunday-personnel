@@ -168,6 +168,8 @@ public struct PassEvidence: Codable, Equatable {
     public var chartedPressureTime: Double { proximity?.time ?? pressureTime }
     public var chartedRushLane: RushLane? { proximity?.lane ?? rushLane }
     public var otherRush: RushAssignment?
+    /// The end and tackle on the charted side exchanged lanes after the snap (#310).
+    public var stunt: StuntChart?
     var interiorSupport: InteriorSupportContact?
     public var additionalPressures: [RushPressure]?
     public var blitz: BlitzChart?
