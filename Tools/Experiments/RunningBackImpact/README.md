@@ -28,3 +28,20 @@ python3 Tools/Experiments/RunningBackImpact/nfl.py PBP_DIRECTORY ROSTER_DIRECTOR
 Each regular-season carry's adjusted yards subtract the mean from other clubs that year in the same down, yards-to-go bucket and field zone. Bins with fewer than 32 other clubs' carries use the overall season mean. For each club, the game-level residuals from its season YPC estimate its sampling variance. The remaining club variance is the observed variance less the mean sampling variance, floored at zero.
 
 An acquisition qualifies when the new lead back played for a single other club in the prior season and led his new club in carries this season. The newcomer on both clubs and the outgoing lead in the prior season must each meet the carry cutoff. The predictor is the newcomer's prior YPC minus the outgoing back's prior YPC. The outcome is the destination club's season-over-season change in YPC. The adjustment uses the same calculation on situational residuals. The bootstrap resamples destination clubs with replacement.
+
+## Paired simulator replay
+
+The replay matches opening clubs, the complete 272-game regular-season schedule and each fixture's random seed across three arms. One arm uses the opening rosters. The other two move every back halfway toward the calendar's league mean in power alone or in power, speed and awareness together. Each game starts with the same roster availability. The replay retains backs' designed handoffs, including read-option gives and carries with a fumble. It counts points for both clubs and uses the NFL report's down, distance, field-position and game-sampling adjustments. Opening roster attributes can also affect playing time and related game decisions, so the replay measures the total effect of each attribute intervention.
+
+Compile against a testing-enabled PersonnelCore with a fresh absolute scratch directory so the objects come from the recorded engine revision. The 31401–31403 calendars are for development and 31411–31413 are the independent comparison.
+
+```sh
+study=Tools/Experiments/RunningBackImpact
+scratch=/absolute/path/to/back-study
+swift build -c release --target PersonnelCore --scratch-path "$scratch" --jobs 2 -Xswiftc -enable-testing
+bin=$(swift build -c release --scratch-path "$scratch" --show-bin-path)
+swiftc -O -I "$bin/Modules" "$study/main.swift" "$bin"/PersonnelCore.build/*.swift.o -o "$scratch/back-impact"
+SWIFT_DETERMINISTIC_HASHING=1 "$scratch/back-impact" 31401 31402 31403 31411 31412 31413 \
+    > "$scratch/carries.csv" 2> "$scratch/scores.csv"
+python3 "$study/simulation.py" ENGINE_REVISION "$scratch/carries.csv" "$scratch/scores.csv" replay-results.json
+```
