@@ -84,7 +84,8 @@ extension Career {
             let opening = needsSpot ? SigningOpening(club: club) : try signingOpening(in: ledger, club: club, for: player, releasing: releasing)
             room = offerRoom(in: ledger, opening: opening, position: player.position, years: deal.years)
         }
-        let payable = extending ? deal : try deal.starting(in: regularSigningWeek, guaranteeIsCash: true)
+        let payable = extending ? deal : try deal.starting(in: regularSigningWeek, guaranteeIsCash: true,
+                                                          regularSeasonWeeks: regularSeasonWeeks)
         var guarantee = payable.guaranteed
         let start = personnelYear + offset
         let seasons = payable.salaries.enumerated().map { index, salary in
@@ -141,7 +142,7 @@ extension Career {
         if let pick = draftArchive?[player.id], pick.teamID == club.id, (pick.draftSlot ?? Int.max) <= 64,
            let draftYear = pick.selectionProjection?.year, draftYear >= year - 1 { return false }
         if let signed = ledger.signings?[player.id], signed.club == club.id, contract.matchesSigning(signed.terms),
-           signed.year == year || (signed.year == year - 1 && signed.week > 22) { return false }
+           signed.year == year || (signed.year == year - 1 && signed.week > championshipWeek) { return false }
         return true
     }
 

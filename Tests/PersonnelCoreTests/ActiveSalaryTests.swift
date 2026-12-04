@@ -2,6 +2,29 @@ import XCTest
 @testable import PersonnelCore
 
 final class ActiveSalaryTests: XCTestCase {
+    func testCustomScheduleProratesSalaryAndKeepsTheCalendarAfterReload() throws {
+        for weeks in [4, 34] {
+            let headline = try Deal(annual: weeks * 1_000, years: 1, guaranteed: 600, shape: .even)
+            let midpoint = weeks / 2 + 1
+            let signed = try headline.starting(in: midpoint, guaranteeIsCash: true, regularSeasonWeeks: weeks)
+            var restored = try JSONDecoder().decode(Deal.self, from: JSONEncoder().encode(signed))
+            XCTAssertEqual(restored.current, weeks * 500)
+            XCTAssertEqual(restored.tagCapNumber, weeks * 500)
+            XCTAssertEqual(restored.earnSalary(through: midpoint), 1_000)
+            XCTAssertEqual(restored.earnSalary(through: weeks), weeks * 500 - 1_000)
+            XCTAssertEqual(restored.current, 0)
+
+            var playoff = try headline.starting(in: weeks + 1, guaranteeIsCash: true, regularSeasonWeeks: weeks)
+            XCTAssertNil(playoff.tagCapNumber)
+            XCTAssertEqual(playoff.earnSalary(through: weeks), 0)
+            XCTAssertEqual(playoff.earnSalary(through: weeks + 1), 600)
+
+            let rate = DevelopmentalPay.practice
+            let installments = (midpoint...weeks).map { rate.pay(in: $0, regularSeasonWeeks: weeks) }
+            XCTAssertEqual(installments.reduce(0, +), rate.remaining(from: midpoint, regularSeasonWeeks: weeks))
+        }
+    }
+
     func testPostseasonSigningCannotSetTheRegularSalaryMarketWithUnpayableMoney() throws {
         var game = Career(seed: 731)
         let player = try XCTUnwrap(game.clubs[0].depth(at: .s).first)

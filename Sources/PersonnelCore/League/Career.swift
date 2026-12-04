@@ -272,7 +272,8 @@ public struct Career: Codable, Equatable, Identifiable {
 
     private mutating func playWeek() throws {
         guard !seasonEnded else { throw CareerError.seasonFinished }
-        let isRegularSeason = week <= regularSeasonWeeks
+        let finalRegularWeek = regularSeasonWeeks
+        let isRegularSeason = week <= finalRegularWeek
         calendarNotice = nil
         calendarEvents = nil
         settleWaivers()
@@ -336,8 +337,8 @@ public struct Career: Codable, Equatable, Identifiable {
             }
         }
         if isRegularSeason {
-            market?.payDevelopmentalWeek(week, clubs: clubs)
-            market?.recordActiveWeek(week, clubs: clubs)
+            market?.payDevelopmentalWeek(week, clubs: clubs, regularSeasonWeeks: finalRegularWeek)
+            market?.recordActiveWeek(week, clubs: clubs, regularSeasonWeeks: finalRegularWeek)
         }
         practiceInstalledSchemes(for: clubsPreparingThisWeek)
         updateAvailability(injuries)

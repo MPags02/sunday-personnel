@@ -229,7 +229,8 @@ public extension Career {
             player = lists.injured[club]!.remove(at: index)
         } else if let index = lists.practice[club]?.firstIndex(where: { $0.id == id }) {
             if let practice = m.contracts[id], practice.developmentalPay == .practice {
-                let deal = Deal(developmental: .active, week: practicePayWeek, years: practice.firstActiveRookieTerm ?? 1)
+                let deal = Deal(developmental: .active, week: practicePayWeek, years: practice.firstActiveRookieTerm ?? 1,
+                                regularSeasonWeeks: regularSeasonWeeks)
                 let affordable = deal.salaries.enumerated().allSatisfy { year, salary in
                     let alreadyReserved = year < practice.years ? practice.salaries[year] : 0
                     return salary - alreadyReserved <= m.cap - m.committed(clubs[club], year: year)
@@ -259,7 +260,7 @@ public extension Career {
         guard acceptsPracticePay(m.freeAgents[index], club: club), !(waiting ?? practiceActiveInterest()).contains(id) else { throw DealError.activeOffer }
         var lists = m.reserves ?? ReserveLists()
         guard (lists.practice[club]?.count ?? 0) < 12 else { throw DealError.fullRoster }
-        var terms = Deal(developmental: .practice, week: practicePayWeek)
+        var terms = Deal(developmental: .practice, week: practicePayWeek, regularSeasonWeeks: regularSeasonWeeks)
         if isFirstRookieContract(m.freeAgents[index], market: m) { terms.firstActiveRookieTerm = RookieScale.undraftedYears }
         guard m.cap - m.committed(clubs[club]) >= terms.current + max(0, m.activeLimit - clubs[club].players.count) * 750 else { throw DealError.overCap }
         let player = m.freeAgents.remove(at: index)
@@ -326,7 +327,7 @@ public extension Career {
     private func practicePlaces(for club: GameClub, ledger: LeagueMarket) -> Int {
         let room = ledger.cap - ledger.committed(club)
         let openRosterCost = max(0, ledger.activeLimit - club.players.count) * 750
-        let promotionBuffer = DevelopmentalPay.active.remaining(from: practicePayWeek) - practiceSigningCharge
+        let promotionBuffer = DevelopmentalPay.active.remaining(from: practicePayWeek, regularSeasonWeeks: regularSeasonWeeks) - practiceSigningCharge
         let available = max(0, 3 - (ledger.reserves?.practice[club.id]?.count ?? 0))
         return min(available, max(0, (room - openRosterCost - promotionBuffer) / practiceSigningCharge))
     }
