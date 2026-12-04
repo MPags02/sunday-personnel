@@ -23,3 +23,7 @@ The report gives the paired margin and points allowed per game and mean familiar
 ## Opening-fixture check
 
 The first compiled replay used `week1-918-first` in the engine with the #74 source patch applied to `866308fb`. All 31 rival clubs and 17 fixtures completed, for 527 matched games in each arm. Teaching 90 increased mean defensive familiarity by 0.0446 versus teaching 50 on a new scheme. The same comparison allowed 0.19 fewer points per game and changed scoring margin by −0.01. Every score matched exactly between teaching grades on the fully installed defense. One draw on one calendar leaves the margin effect unresolved. [Paired fixture results](opening-fixture-results.json)
+
+## Development calendars
+
+Four draws on each of the 31 rivals' 17-game schedules in fixtures 31 and 650 produced 4,216 matched games per arm. Teaching 90 versus 50 improved mean familiarity by 0.0446 and margin by 0.033 points per game while installing a new scheme. Both grades produced identical scores once the scheme was fully installed. The installed-versus-new comparison at the standard teaching grade measured +0.096 points of margin for +0.0745 mean familiarity, or 1.29 points per unit of familiarity. That is close to the existing 1.30 familiarity coefficient. The two calendar estimates for the teaching effect on margin had different signs. Keep the existing coefficient and evaluate faster teaching through the install schedule. [Development results](development-results.json)

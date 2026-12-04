@@ -1,0 +1,112 @@
+{
+  "teaching_90_vs_50_new": {
+    "all": {
+      "paired_games": 4216,
+      "margin_per_game": 0.03320683111954459,
+      "points_against_per_game": -0.04743833017077799,
+      "mean_familiarity": 0.04462681846932316
+    },
+    "calendars": {
+      "development-31/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": 0.10531309297912714,
+        "points_against_per_game": -0.027039848197343452,
+        "mean_familiarity": 0.044924098671726705
+      },
+      "development-650/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": -0.03889943074003795,
+        "points_against_per_game": -0.06783681214421253,
+        "mean_familiarity": 0.04432953826691962
+      }
+    }
+  },
+  "teaching_70_vs_50_new": {
+    "all": {
+      "paired_games": 4216,
+      "margin_per_game": -0.0011859582542694497,
+      "points_against_per_game": -0.019924098671726755,
+      "mean_familiarity": 0.026197027197975994
+    },
+    "calendars": {
+      "development-31/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": 0.0730550284629981,
+        "points_against_per_game": -0.013282732447817837,
+        "mean_familiarity": 0.02634092346616069
+      },
+      "development-650/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": -0.075426944971537,
+        "points_against_per_game": -0.026565464895635674,
+        "mean_familiarity": 0.0260531309297913
+      }
+    }
+  },
+  "fully_installed_vs_new_at_70": {
+    "all": {
+      "paired_games": 4216,
+      "margin_per_game": 0.09629981024667932,
+      "points_against_per_game": -0.06404174573055028,
+      "mean_familiarity": 0.07450664136622383
+    },
+    "calendars": {
+      "development-31/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": 0.1722011385199241,
+        "points_against_per_game": -0.058349146110056926,
+        "mean_familiarity": 0.07468690702087279
+      },
+      "development-650/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": 0.020398481973434534,
+        "points_against_per_game": -0.06973434535104364,
+        "mean_familiarity": 0.07432637571157487
+      }
+    }
+  },
+  "teaching_90_vs_50_installed": {
+    "all": {
+      "paired_games": 4216,
+      "margin_per_game": 0,
+      "points_against_per_game": 0,
+      "mean_familiarity": 0.0
+    },
+    "calendars": {
+      "development-31/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": 0,
+        "points_against_per_game": 0,
+        "mean_familiarity": 0.0
+      },
+      "development-650/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": 0,
+        "points_against_per_game": 0,
+        "mean_familiarity": 0.0
+      }
+    }
+  },
+  "adaptation_90_vs_50_installed": {
+    "all": {
+      "paired_games": 4216,
+      "margin_per_game": 0.5989089184060721,
+      "points_against_per_game": -0.41366223908918404,
+      "mean_familiarity": 0.0
+    },
+    "calendars": {
+      "development-31/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": 0.6688804554079696,
+        "points_against_per_game": -0.31451612903225806,
+        "mean_familiarity": 0.0
+      },
+      "development-650/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": 0.5289373814041746,
+        "points_against_per_game": -0.5128083491461101,
+        "mean_familiarity": 0.0
+      }
+    }
+  }
+}
