@@ -1474,7 +1474,8 @@ final class CareerFlowTests: XCTestCase {
         let roster = shelf.steppers["custom-roster"]
         XCTAssertTrue(roster.waitForExistence(timeout: 10))
         roster.buttons["custom-roster-Decrement"].tap()
-        XCTAssertTrue(shelf.staticTexts["52 players"].waitForExistence(timeout: 5))
+        let fewer = NSPredicate(format: "value == '52 players'")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: fewer, object: roster)], timeout: 5), .completed)
         XCTAssertTrue(shelf.buttons["Start custom league"].exists)
         capture("Custom league rules", in: shelf)
         try shelf.performAccessibilityAudit(for: [.sufficientElementDescription, .contrast])
@@ -1485,7 +1486,9 @@ final class CareerFlowTests: XCTestCase {
         selectTab("Office", in: app)
         tap(app.buttons["Career options"], app: app)
         tap(app.buttons["league-editor"], app: app)
-        XCTAssertTrue(app.staticTexts["Not edited"].waitForExistence(timeout: 10))
+        let status = app.staticTexts["editor-status"]
+        XCTAssertTrue(status.waitForExistence(timeout: 10))
+        XCTAssertEqual(status.label, "Not edited")
         capture("League editor", in: app)
         tap(app.buttons["editor-players"], app: app)
         XCTAssertTrue(app.navigationBars["Edit players"].waitForExistence(timeout: 10))
@@ -1497,7 +1500,8 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["editor-save"], app: app)
         awaitIdle(app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.staticTexts["Edited"].waitForExistence(timeout: 15))
+        let edited = NSPredicate(format: "label == 'Edited'")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: edited, object: status)], timeout: 15), .completed)
     }
 
     func testCompareQuarterbacksAtAccessibilityTextSize() throws {
