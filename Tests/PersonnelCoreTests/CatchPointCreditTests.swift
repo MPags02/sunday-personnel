@@ -122,7 +122,7 @@ final class CatchPointCreditTests: XCTestCase {
             // The throw counts its accuracy against the ball skills of the defender at the catch point (#320).
             // Give the passer the same edge over each safety, so the throw is placed as the found play was
             // charted and only the contest itself changes.
-            trial.quarterback.skills.technique += Passing.ballSkill(safety) - 67
+            trial.quarterback.skills.technique += Passing.ballSkill(safety) - Passing.openingCoverBallSkillEdge - 67
             let arrival = RouteSupport(defender: safety, acrossField: help.acrossField)
             trial.routeSupport = RouteSupportAssignments(
                 short: deep ? assignments.short : arrival, deep: deep ? arrival : assignments.deep,
