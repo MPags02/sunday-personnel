@@ -1,0 +1,369 @@
+{
+  "cohorts": {
+    "development": {
+      "Quick game": {
+        "1": {
+          "mean": {
+            "defensePressureSpread": 0.05100806451612903,
+            "defenseSackSpread": 0.03064516129032258,
+            "earlyThreatRate": 0.23022723454301075,
+            "interiorAssistRate": 0.22924017137096775,
+            "meanThreatTime": 3.344079208971823,
+            "offensePressureSpread": 0.030477150537634407,
+            "offenseSackSpread": 0.005342741935483872,
+            "pressureRate": 0.08699806787634408,
+            "sackRate": 0.03024193548387097
+          },
+          "meanPairedChange": {
+            "defensePressureSpread": 0.0,
+            "defenseSackSpread": 0.0,
+            "earlyThreatRate": 0.0,
+            "interiorAssistRate": 0.0,
+            "meanThreatTime": 0.0,
+            "offensePressureSpread": 0.0,
+            "offenseSackSpread": 0.0,
+            "pressureRate": 0.0,
+            "sackRate": 0.0
+          }
+        },
+        "1.5": {
+          "mean": {
+            "defensePressureSpread": 0.06014784946236559,
+            "defenseSackSpread": 0.034408602150537634,
+            "earlyThreatRate": 0.24300655241935484,
+            "interiorAssistRate": 0.22817960349462366,
+            "meanThreatTime": 3.3371881666218925,
+            "offensePressureSpread": 0.03706317204301074,
+            "offenseSackSpread": 0.009912634408602159,
+            "pressureRate": 0.09075730846774194,
+            "sackRate": 0.031901041666666664
+          },
+          "meanPairedChange": {
+            "defensePressureSpread": 0.009139784946236561,
+            "defenseSackSpread": 0.0037634408602150553,
+            "earlyThreatRate": 0.012779317876344074,
+            "interiorAssistRate": -0.0010605678763440836,
+            "meanThreatTime": -0.006891042349930506,
+            "offensePressureSpread": 0.0065860215053763285,
+            "offenseSackSpread": 0.0045698924731182875,
+            "pressureRate": 0.0037592405913978535,
+            "sackRate": 0.0016591061827956977
+          }
+        },
+        "2": {
+          "mean": {
+            "defensePressureSpread": 0.06202956989247312,
+            "defenseSackSpread": 0.03766801075268817,
+            "earlyThreatRate": 0.2615087365591398,
+            "interiorAssistRate": 0.22682501680107525,
+            "meanThreatTime": 3.330535601166774,
+            "offensePressureSpread": 0.0457997311827957,
+            "offenseSackSpread": 0.013205645161290329,
+            "pressureRate": 0.0955036122311828,
+            "sackRate": 0.033528645833333336
+          },
+          "meanPairedChange": {
+            "defensePressureSpread": 0.011021505376344089,
+            "defenseSackSpread": 0.007022849462365591,
+            "earlyThreatRate": 0.03128150201612903,
+            "interiorAssistRate": -0.0024151545698924783,
+            "meanThreatTime": -0.01354360780504941,
+            "offensePressureSpread": 0.015322580645161286,
+            "offenseSackSpread": 0.007862903225806456,
+            "pressureRate": 0.008505544354838704,
+            "sackRate": 0.003286710349462365
+          }
+        }
+      },
+      "Spread vertical": {
+        "1": {
+          "mean": {
+            "defensePressureSpread": 0.06804435483870967,
+            "defenseSackSpread": 0.02883064516129032,
+            "earlyThreatRate": 0.23022723454301075,
+            "interiorAssistRate": 0.23539356518817203,
+            "meanThreatTime": 3.3575020669389324,
+            "offensePressureSpread": 0.05023521505376342,
+            "offenseSackSpread": 0.012298387096774192,
+            "pressureRate": 0.15071614583333334,
+            "sackRate": 0.0409211189516129
+          },
+          "meanPairedChange": {
+            "defensePressureSpread": 0.0,
+            "defenseSackSpread": 0.0,
+            "earlyThreatRate": 0.0,
+            "interiorAssistRate": 0.0,
+            "meanThreatTime": 0.0,
+            "offensePressureSpread": 0.0,
+            "offenseSackSpread": 0.0,
+            "pressureRate": 0.0,
+            "sackRate": 0.0
+          }
+        },
+        "1.5": {
+          "mean": {
+            "defensePressureSpread": 0.08810483870967745,
+            "defenseSackSpread": 0.034576612903225806,
+            "earlyThreatRate": 0.24300655241935484,
+            "interiorAssistRate": 0.23353494623655915,
+            "meanThreatTime": 3.3506410278753336,
+            "offensePressureSpread": 0.0744959677419355,
+            "offenseSackSpread": 0.019254032258064515,
+            "pressureRate": 0.1602612567204301,
+            "sackRate": 0.04395581317204301
+          },
+          "meanPairedChange": {
+            "defensePressureSpread": 0.020060483870967784,
+            "defenseSackSpread": 0.005745967741935484,
+            "earlyThreatRate": 0.012779317876344074,
+            "interiorAssistRate": -0.0018586189516128966,
+            "meanThreatTime": -0.006861039063598214,
+            "offensePressureSpread": 0.024260752688172068,
+            "offenseSackSpread": 0.006955645161290321,
+            "pressureRate": 0.009545110887096772,
+            "sackRate": 0.0030346942204301087
+          }
+        },
+        "2": {
+          "mean": {
+            "defensePressureSpread": 0.10920698924731181,
+            "defenseSackSpread": 0.04015456989247312,
+            "earlyThreatRate": 0.2615087365591398,
+            "interiorAssistRate": 0.23171832997311828,
+            "meanThreatTime": 3.3441678668845736,
+            "offensePressureSpread": 0.1028225806451613,
+            "offenseSackSpread": 0.023756720430107528,
+            "pressureRate": 0.17175949260752688,
+            "sackRate": 0.04684349798387097
+          },
+          "meanPairedChange": {
+            "defensePressureSpread": 0.041162634408602156,
+            "defenseSackSpread": 0.0113239247311828,
+            "earlyThreatRate": 0.03128150201612903,
+            "interiorAssistRate": -0.00367523521505377,
+            "meanThreatTime": -0.01333420005435837,
+            "offensePressureSpread": 0.05258736559139787,
+            "offenseSackSpread": 0.01145833333333334,
+            "pressureRate": 0.02104334677419355,
+            "sackRate": 0.005922379032258063
+          }
+        }
+      }
+    },
+    "heldOut": {
+      "Quick game": {
+        "1": {
+          "mean": {
+            "defensePressureSpread": 0.04663978494623657,
+            "defenseSackSpread": 0.026512096774193552,
+            "earlyThreatRate": 0.3663264448924732,
+            "interiorAssistRate": 0.14675739247311828,
+            "meanThreatTime": 3.1268177828452095,
+            "offensePressureSpread": 0.02184139784946237,
+            "offenseSackSpread": 0.005947580645161291,
+            "pressureRate": 0.11559139784946237,
+            "sackRate": 0.02512810819892473
+          },
+          "meanPairedChange": {
+            "defensePressureSpread": 0.0,
+            "defenseSackSpread": 0.0,
+            "earlyThreatRate": 0.0,
+            "interiorAssistRate": 0.0,
+            "meanThreatTime": 0.0,
+            "offensePressureSpread": 0.0,
+            "offenseSackSpread": 0.0,
+            "pressureRate": 0.0,
+            "sackRate": 0.0
+          }
+        },
+        "1.5": {
+          "mean": {
+            "defensePressureSpread": 0.05829973118279571,
+            "defenseSackSpread": 0.025403225806451612,
+            "earlyThreatRate": 0.3699491767473118,
+            "interiorAssistRate": 0.14437373991935484,
+            "meanThreatTime": 3.122069910169257,
+            "offensePressureSpread": 0.03343413978494624,
+            "offenseSackSpread": 0.007022849462365594,
+            "pressureRate": 0.12246933803763442,
+            "sackRate": 0.026808215725806453
+          },
+          "meanPairedChange": {
+            "defensePressureSpread": 0.011659946236559143,
+            "defenseSackSpread": -0.0011088709677419366,
+            "earlyThreatRate": 0.0036227318548387086,
+            "interiorAssistRate": -0.002383652553763438,
+            "meanThreatTime": -0.004747872675952299,
+            "offensePressureSpread": 0.011592741935483875,
+            "offenseSackSpread": 0.0010752688172043032,
+            "pressureRate": 0.006877940188172037,
+            "sackRate": 0.0016801075268817207
+          }
+        },
+        "2": {
+          "mean": {
+            "defensePressureSpread": 0.06945564516129034,
+            "defenseSackSpread": 0.0293010752688172,
+            "earlyThreatRate": 0.37911626344086025,
+            "interiorAssistRate": 0.1426621303763441,
+            "meanThreatTime": 3.1176950292953634,
+            "offensePressureSpread": 0.05057123655913979,
+            "offenseSackSpread": 0.009643817204301075,
+            "pressureRate": 0.13011382728494625,
+            "sackRate": 0.028414818548387098
+          },
+          "meanPairedChange": {
+            "defensePressureSpread": 0.02281586021505377,
+            "defenseSackSpread": 0.0027889784946236534,
+            "earlyThreatRate": 0.012789818548387103,
+            "interiorAssistRate": -0.004095262096774188,
+            "meanThreatTime": -0.009122753549846596,
+            "offensePressureSpread": 0.02872983870967742,
+            "offenseSackSpread": 0.0036962365591397847,
+            "pressureRate": 0.01452242943548387,
+            "sackRate": 0.0032867103494623666
+          }
+        }
+      },
+      "Spread vertical": {
+        "1": {
+          "mean": {
+            "defensePressureSpread": 0.07940188172043011,
+            "defenseSackSpread": 0.03417338709677419,
+            "earlyThreatRate": 0.3663264448924732,
+            "interiorAssistRate": 0.1527322748655914,
+            "meanThreatTime": 3.152774810675396,
+            "offensePressureSpread": 0.034206989247311824,
+            "offenseSackSpread": 0.013676075268817206,
+            "pressureRate": 0.1607127856182796,
+            "sackRate": 0.04699050739247312
+          },
+          "meanPairedChange": {
+            "defensePressureSpread": 0.0,
+            "defenseSackSpread": 0.0,
+            "earlyThreatRate": 0.0,
+            "interiorAssistRate": 0.0,
+            "meanThreatTime": 0.0,
+            "offensePressureSpread": 0.0,
+            "offenseSackSpread": 0.0,
+            "pressureRate": 0.0,
+            "sackRate": 0.0
+          }
+        },
+        "1.5": {
+          "mean": {
+            "defensePressureSpread": 0.1130040322580645,
+            "defenseSackSpread": 0.03797043010752688,
+            "earlyThreatRate": 0.3699491767473118,
+            "interiorAssistRate": 0.15123067876344085,
+            "meanThreatTime": 3.14937336731059,
+            "offensePressureSpread": 0.06508736559139786,
+            "offenseSackSpread": 0.01992607526881721,
+            "pressureRate": 0.1753507224462366,
+            "sackRate": 0.051106770833333336
+          },
+          "meanPairedChange": {
+            "defensePressureSpread": 0.0336021505376344,
+            "defenseSackSpread": 0.003797043010752688,
+            "earlyThreatRate": 0.0036227318548387086,
+            "interiorAssistRate": -0.0015015961021505413,
+            "meanThreatTime": -0.003401443364805523,
+            "offensePressureSpread": 0.030880376344086035,
+            "offenseSackSpread": 0.006250000000000005,
+            "pressureRate": 0.01463793682795699,
+            "sackRate": 0.004116263440860216
+          }
+        },
+        "2": {
+          "mean": {
+            "defensePressureSpread": 0.13686155913978496,
+            "defenseSackSpread": 0.04559811827956989,
+            "earlyThreatRate": 0.37911626344086025,
+            "interiorAssistRate": 0.14979208669354838,
+            "meanThreatTime": 3.1466277886359184,
+            "offensePressureSpread": 0.09818548387096775,
+            "offenseSackSpread": 0.024630376344086023,
+            "pressureRate": 0.19010416666666666,
+            "sackRate": 0.05510752688172044
+          },
+          "meanPairedChange": {
+            "defensePressureSpread": 0.05745967741935485,
+            "defenseSackSpread": 0.011424731182795701,
+            "earlyThreatRate": 0.012789818548387103,
+            "interiorAssistRate": -0.0029401881720430103,
+            "meanThreatTime": -0.006147022039477405,
+            "offensePressureSpread": 0.06397849462365592,
+            "offenseSackSpread": 0.010954301075268819,
+            "pressureRate": 0.029391381048387094,
+            "sackRate": 0.008117019489247314
+          }
+        }
+      }
+    }
+  },
+  "engineRevision": "c0100fe0086138b398238c08d0d15089bee3ece1",
+  "playsPerClubAndTrial": 992,
+  "ratingGapsBySeed": {
+    "32601": {
+      "edgeGaps": {
+        "mean": -0.08415664788652544,
+        "standardDeviation": 15.400093659745593
+      },
+      "interiorGaps": {
+        "mean": -1.402500000000016,
+        "standardDeviation": 13.82810116044966
+      }
+    },
+    "32602": {
+      "edgeGaps": {
+        "mean": 1.4147373304347348,
+        "standardDeviation": 14.468567670906102
+      },
+      "interiorGaps": {
+        "mean": 3.450078125000019,
+        "standardDeviation": 14.23406622948431
+      }
+    },
+    "32603": {
+      "edgeGaps": {
+        "mean": 1.2873718855184253,
+        "standardDeviation": 15.771141973114258
+      },
+      "interiorGaps": {
+        "mean": 3.9823242187499908,
+        "standardDeviation": 13.104755553756522
+      }
+    },
+    "32611": {
+      "edgeGaps": {
+        "mean": -2.4108147048235558,
+        "standardDeviation": 14.81844050080872
+      },
+      "interiorGaps": {
+        "mean": 2.8806835937499975,
+        "standardDeviation": 11.992505919732437
+      }
+    },
+    "32612": {
+      "edgeGaps": {
+        "mean": -0.8616662245175507,
+        "standardDeviation": 15.963792815602266
+      },
+      "interiorGaps": {
+        "mean": 2.9073828125000944,
+        "standardDeviation": 14.363342471751146
+      }
+    },
+    "32613": {
+      "edgeGaps": {
+        "mean": -0.7166223162667026,
+        "standardDeviation": 15.029574784363747
+      },
+      "interiorGaps": {
+        "mean": 0.23291015625000916,
+        "standardDeviation": 13.596249000878707
+      }
+    }
+  },
+  "sourceSHA256": "34daa2a50e25e91864f1674a7e70a5af422ba5cb5dc9125607420ea517949c9d"
+}

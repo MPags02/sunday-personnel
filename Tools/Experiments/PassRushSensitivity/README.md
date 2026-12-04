@@ -6,6 +6,8 @@ The study counts contact duration, time to threaten the pocket, threats by 2.5 s
 
 The game models movement to the quarterback after the blocker loses contact. ESPN's tracking-based pass block and pass rush win rates evaluate whether a block holds or is beaten within 2.5 seconds. The simulation's threat clock reports arrival at the pocket. An independent study of 153,138 NFL blocker–rusher interactions also accounts for double teams and matchup quality. These timing and denominator differences matter when using season win-rate ranges to evaluate the simulation. [ESPN Analytics season leaderboard](https://www.espn.com/nfl/story/_/id/46138675/2025-nfl-win-rates-top-teams-players-rankings-pass-run-block) · [Opponent-adjusted NFL study](https://wsb.wharton.upenn.edu/opponent-adjusted-evaluation-of-nfl-pass-blocking-and-pass-rushing-performance/) · [Issue #326](https://github.com/MPags02/sunday-personnel/issues/326)
 
+For scale, ESPN reported a 2025 team pass rush win rate of 41.3% for fourth-ranked Pittsburgh and 29.1% for 30th-ranked Indianapolis, a difference of 12.2 percentage points. Its pass block win rates for Houston and the Chargers were 55.5% and 53.9%, ranked 30th and 32nd. These reference points describe a regular season with actual protection and rushing assignments. [ESPN's 2025 team figures published by ABC7](https://abc7ny.com/post/2026-nfl-season-ranking-best-worst-positional-groups/19712643/)
+
 ## Isolated baseline
 
 Each of the 18 matchup and attack combinations on public engine `c0100fe0` used the same 16,384 seeds. All threat times matched the duel clock and a complete repeat reproduced the results byte for byte. [Timing and outcome counts](baseline-results.json)
@@ -20,6 +22,29 @@ Each of the 18 matchup and attack combinations on public engine `c0100fe0` used 
 
 Adding 10 protection points extended contact by 13.9% and the total time to threaten by 7.8%. At equal ratings, the two attacks differed by 11.52 percentage points of pressure despite sharing the same duel clock. Equal rating gaps achieved through the rusher also changed the trip to the pocket. The next comparison needs realistic score distributions and support assignments so a change in the isolated duel can be evaluated at team level.
 
+## Opening-roster comparison
+
+Each of six opening leagues pairs all 32 offenses with every other defense. Every pair gets the same 32 draws per attack, split across both tackles. The engine chooses the edge and inside matchups from the opening rosters. It also supplies the inside help recognition and contact timing. The quarterback, receivers, coverage, field position and personnel package are fixed, so the team spreads reflect the blockers, rushers and their support. The comparison uses the starting rosters throughout and records pressure and sacks per dropback.
+
+The replay tests the existing engagement sensitivity and two trial multipliers, 1.5 and 2.0. It stretches the rating gap passed to the clock after the formation and support decisions are set. This adjusts the duration of contact while retaining approach time, equal-rating timing, formation and the help assignment decisions across trials. The trials test how much the pressure and sack spread responds across teams and how much league-wide rates move.
+
+Team spread is the difference between the 90th- and 10th-percentile club rates within a league, calculated separately for offenses and defenses. The summary averages paired changes across the original and independent seed groups separately, and checks the offensive and defensive totals against each other.
+
+The replay completed 1,142,784 dropbacks on public `c0100fe0`. An exact repeat matched byte for byte. Within the six leagues, the average standard deviation of the effective rating gap was 15.24 points at the edge and 13.52 inside. Each club contributed 992 dropbacks per attack and multiplier. [Roster replay summary](roster-summary.json)
+
+| Independent seed group | Engagement sensitivity | Pressure rate | Sack rate | Spread in sacks allowed | Spread in sacks made |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Quick game | 1.0× | 11.56% | 2.51% | 0.59 pp | 2.65 pp |
+| Quick game | 1.5× | 12.25% | 2.68% | 0.70 pp | 2.54 pp |
+| Quick game | 2.0× | 13.01% | 2.84% | 0.96 pp | 2.93 pp |
+| Spread vertical | 1.0× | 16.07% | 4.70% | 1.37 pp | 3.42 pp |
+| Spread vertical | 1.5× | 17.54% | 5.11% | 1.99 pp | 3.80 pp |
+| Spread vertical | 2.0× | 19.01% | 5.51% | 2.46 pp | 4.56 pp |
+
+Both cohorts showed wider spreads in pressure allowed at both higher sensitivities. At 2.0×, Spread vertical's independent-cohort spread in sacks allowed widened by 1.09 percentage points, while average pressure rose by 2.94 points and average sacks by 0.81 points. Quick game's spread in sacks allowed grew by 0.37 points and its average pressure rose by 1.45 points. These changes vary by concept and carry a league-wide pressure cost under the old timing model.
+
+The 2025 NFL team tables reconcile 17,439 attempts and 1,287 sacks on each side of the ball. Using sacks divided by attempts plus sacks, the 90th-to-10th-percentile team spread was 5.13 percentage points for sacks allowed and 4.77 for sacks made. Those rates cover every regular-season situation and exclude scrambles. The roster trial uses standardized dropbacks with fixed concepts, so a full-season test with the revised pressure calibration and the coach's actual calls is needed to select a multiplier. [NFL offense totals](https://www.nfl.com/stats/team-stats/offense/passing/2025/reg/all) · [NFL defense totals](https://www.nfl.com/stats/team-stats/defense/passing/2025/reg/all)
+
 ## Reproduce
 
 ```sh
@@ -32,4 +57,9 @@ bin=$(swift build --package-path "$engine" -c release --scratch-path "$scratch" 
 swiftc -parse-as-library -O -I "$bin/Modules" "$study/main.swift" \
     "$bin"/PersonnelCore.build/*.swift.o -o "$scratch/pass-rush-sensitivity"
 "$scratch/pass-rush-sensitivity" "$(git -C "$engine" rev-parse HEAD)" > "$scratch/results.json"
+swiftc -parse-as-library -O -I "$bin/Modules" "$study/roster-replay.swift" \
+    "$bin"/PersonnelCore.build/*.swift.o -o "$scratch/pass-rush-roster-replay"
+SWIFT_DETERMINISTIC_HASHING=1 "$scratch/pass-rush-roster-replay" \
+    "$(git -C "$engine" rev-parse HEAD)" > "$scratch/roster-results.json"
+python3 "$study/summarize_rosters.py" "$scratch/roster-results.json" "$scratch/roster-summary.json"
 ```
