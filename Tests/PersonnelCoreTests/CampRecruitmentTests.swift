@@ -49,7 +49,7 @@ final class CampRecruitmentTests: XCTestCase {
         var (game, rookies, veteran) = try camp()
         let user = try XCTUnwrap(game.userClub), rookie = rookies[0]
         let opening = try XCTUnwrap(game.evaluation(of: rookie, for: user).undraftedOffer)
-        XCTAssertEqual(opening.originalAnnual, RookieScale.annual(slot: 224))
+        XCTAssertEqual(opening.originalAnnual, RookieScale.undraftedAnnual)
         XCTAssertEqual(opening.years, 3)
         XCTAssertTrue((0...250).contains(opening.guaranteed))
         XCTAssertNil(game.evaluation(of: veteran, for: user).undraftedOffer)
