@@ -176,6 +176,10 @@ final class OffseasonTests: XCTestCase {
         XCTAssertEqual(archived.individualRatings(observer: club).map(\.low), ratings.map(\.low))
         XCTAssertEqual(archived.individualRatings(observer: club).map(\.high), ratings.map(\.high))
         XCTAssertTrue(game.undraftedRookies.isEmpty)
+        // Undrafted rookies no club signed through camp went home instead of joining the veteran pool (#342).
+        let wentHome = Set((game.draftArchive ?? [:]).values.filter { $0.collegeClassYear == game.year && $0.teamID == nil }.map(\.id))
+        XCTAssertFalse(wentHome.isEmpty)
+        XCTAssertTrue(wentHome.isDisjoint(with: game.market!.freeAgents.map(\.id)))
         XCTAssertNotNil(game.draftArchive?[picked[0]])
         XCTAssertEqual(game.draftArchive?[picked[0]]?.openQuestion, "Can he handle a faster opponent?")
         for id in picked {
