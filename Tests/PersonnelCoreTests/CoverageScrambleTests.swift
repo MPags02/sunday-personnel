@@ -49,7 +49,7 @@ final class CoverageScrambleTests: XCTestCase {
 
     func testRecordedRunWasAChoiceAfterCoveredReadsAndReconcilesAfterReload() throws {
         let league = Career(seed: 616121)
-        var sawClean = 0, sawPressure = 0, sawThrow = 0
+        var sawClean = 0, sawPressure = 0, sawThrow = 0, sawFirstReadRun = 0
         for fixture in league.schedule.prefix(80) {
             var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
                                         seed: UInt64(616_121_000 + fixture.id))
@@ -72,7 +72,8 @@ final class CoverageScrambleTests: XCTestCase {
                 XCTAssertFalse(pass.pressured)
                 XCTAssertLessThan(pass.decisionTime,pass.pressureTime)
                 XCTAssertFalse(pass.separated)
-                XCTAssertEqual(pass.secondRead?.open, false)
+                // Either both reads stayed covered, or he never left a covered first read.
+                if let second = pass.secondRead { XCTAssertEqual(second.open, false) } else { sawFirstReadRun += 1 }
                 XCTAssertNil(play.targetID)
                 XCTAssertNil(play.defenderID)
                 XCTAssertNil(play.sackAllowedBy)
@@ -109,5 +110,31 @@ final class CoverageScrambleTests: XCTestCase {
         XCTAssertGreaterThan(sawClean, 0)
         XCTAssertGreaterThan(sawPressure, 0)
         XCTAssertGreaterThan(sawThrow, 0)
+        XCTAssertGreaterThan(sawFirstReadRun, 0)
+        XCTAssertLessThan(sawFirstReadRun, sawClean)
+    }
+
+    func testPasserWhoStaysOnACoveredFirstReadDecidesBeforeALateRush() {
+        let clubs = Career(seed: 72251).clubs
+        let offense = clubs[22], defense = clubs[15]
+        var play = PassMatchup(quarterback: offense.depth(at: .qb)[0], receiver: offense.depth(at: .wr)[0],
+                               outlet: offense.depth(at: .rb)[0], protection: 75, rush: 70, coverage: 75,
+                               attack: .spread, shell: .quarters)
+        play.rushPersonnel = (defense.depth(at: .edge)[0], defense.depth(at: .dt)[0])
+        play.scrambleSupport = (defense.depth(at: .cb)[0], defense.depth(at: .lb)[0])
+        play.scrambleSituation = ScrambleSituation(down: 2, distance: 7, mustKeepGoing: false)
+        play.edgeWidth = 0.8
+        func exits(impatient: Bool, ready: Double, edge: Double) -> [Double] {
+            (0..<600).compactMap { seed in
+                QuarterbackEscape.afterCoveredReads(play, ready: ready, depth: 5.0, edge: edge, inside: edge + 1.8,
+                    extra: .infinity, interiorFirst: false, seed: UInt64(seed), impatient: impatient)?.decision
+            }
+        }
+        // A first read that closes early leaves him time a full progression would have used up.
+        let quick = exits(impatient: true, ready: 1.6, edge: 3.9)
+        XCTAssertGreaterThan(quick.count, exits(impatient: false, ready: 1.6, edge: 3.9).count)
+        XCTAssertTrue(quick.allSatisfy { $0 >= 1.6 + 0.25 && $0 < 3.9 })
+        // He still needs the rush to hold past his decision.
+        XCTAssertEqual(exits(impatient: true, ready: 1.6, edge: 1.8).count, 0)
     }
 }

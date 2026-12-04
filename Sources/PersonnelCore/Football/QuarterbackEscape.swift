@@ -43,8 +43,9 @@ struct QuarterbackEscape {
 
     /// An already covered progression can outlast a block. Start the run only while
     /// the QB can still clear the neighboring shoulder without a defender reaching him.
+    /// An impatient passer who stayed on his covered first read decides soon after it closes.
     static func afterCoveredReads(_ matchup: PassMatchup, ready: Double, depth: Double, edge: Double,
-                                  inside: Double, extra: Double, interiorFirst: Bool, seed: UInt64)
+                                  inside: Double, extra: Double, interiorFirst: Bool, seed: UInt64, impatient: Bool = false)
         -> (path: Self, decision: Double, depth: Double)? {
         guard let front = matchup.rushPersonnel, let situation = matchup.scrambleSituation,
               !situation.mustKeepGoing, (!matchup.finalPassingChance || situation.down == 4), let support = matchup.scrambleSupport,
@@ -52,7 +53,7 @@ struct QuarterbackEscape {
         let qb = matchup.quarterback
         var draw = RandomSource(seed: seed ^ 0xca7146d513b2f807)
         let scan = 2.05 + sqrt(draw.unit()) * 2.30 + qb.style.patience * 0.82 - (qb.skills.awareness - 70) * 0.004
-        let decision = max(ready + 0.16, scan)
+        let decision = impatient ? ready + 0.25 + sqrt(draw.unit()) * 1.10 : max(ready + 0.16, scan)
         let threat = min(edge, inside, extra)
         guard decision < threat else { return nil }
         let first = extra < min(edge, inside) ? matchup.blitz?.rusher : (interiorFirst ? front.inside : front.edge)
