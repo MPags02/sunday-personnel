@@ -59,6 +59,20 @@ def collect(row, counts, annual_asks, positions):
             observations["startingRoleUnlockedByReserve"] = (
                 not observations["fitsDirectlyWithStartingRole"] and observations["startingRoleAfterReserveFits"]
             )
+        if row.get("upgradeFundingTracked"):
+            upgrades = [offer["sameRoomUpgrade"] for offer in rivals if "sameRoomUpgrade" in offer]
+            funding = Counter(
+                (fits(quote, "requiredAnnual", "clubAnnualValue"), fits(quote, "bookedSalary", "signingRoom"))
+                for quote in upgrades
+            )
+            observations["upgradeFundingTracked"] = 1
+            observations["qualifiesForSameRoomUpgrade"] = bool(upgrades)
+            observations["sameRoomUpgradeOptions"] = len(upgrades)
+            observations["sameRoomUpgradeOptionsFunded"] = funding[True, True]
+            observations["sameRoomUpgradeOptionsCapOnly"] = funding[True, False]
+            observations["sameRoomUpgradeOptionsPriceOnly"] = funding[False, True]
+            observations["sameRoomUpgradeOptionsBothShort"] = funding[False, False]
+            observations["presentInRivalUpgradeSearch"] = veteran["rivalUpgradeSearches"] > 0
         counts.update(observations)
         positions[veteran["position"]].update(observations)
     categories = sum(counts[key] for key in ("noOneYearQuote", "capShortEveryRival", "fitsOneOrMoreRivals"))
@@ -90,8 +104,11 @@ def main():
             collect(row, counts_by_week[week], annual_asks[week], counts_by_position)
     if not seen or any(weeks != set(range(1, 19)) for weeks in seen.values()):
         raise ValueError("A complete regular season is required for every seed.")
-    for week in counts_by_week.values():
-        counts.update(week)
+    by_schedule = defaultdict(Counter)
+    for week, week_counts in counts_by_week.items():
+        counts.update(week_counts)
+        schedule = "opening" if week == 1 else "scheduledReview" if week in (5, 9, 13) else "otherWeeks"
+        by_schedule[schedule].update(week_counts)
     report = {
         "engineRevision": args.revision,
         "seeds": sorted(seen),
@@ -102,6 +119,7 @@ def main():
         "rivalWeeksOverCap": sum(value < 0 for value in room),
         "allVeteranWeeks": counts,
         "positions": counts_by_position,
+        "byUpgradeSchedule": by_schedule,
         "weeks": {
             week: dict(counts_by_week[week], medianRivalRoom=median(rooms),
                        rivalsBelowOneMillion=sum(value < 1000 for value in rooms),

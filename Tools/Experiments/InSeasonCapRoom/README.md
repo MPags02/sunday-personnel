@@ -6,6 +6,8 @@ The candidate pool includes healthy unsigned players aged 25 or older with at le
 
 Recorded signings come from the career's actual transactions after advancing the week. Affordability describes the opening snapshot. Waivers, trades, agent choices, the timing of upgrade reviews and cross-position roster moves can all affect the result during that week. The same-position release calculation covers the club's chosen expendable reserve. The game also considers certain cross-position cuts during upgrade reviews. Existing conditional releases already include remaining guaranteed salary. The separate #274 branch adds contract restructures after #271. The NFL's veteran salary benefit applies to qualifying one-year deals for players with at least four credited seasons. Its cap charge uses the two-season minimum, so it is a targeted benefit tied to the league's service-based pay floor. [NFL Football Operations](https://operations.nfl.com/calendar-events/nfl-free-agency/contract-language#veteran-salary-benefit)
 
+The upgrade audit applies the existing six-grade improvement and 60% role thresholds to the club's own forecast after a same-position reserve release. It separately compares the minimum acceptable offer with the club's annual valuation and the prorated charge with its signing room. At each week's opening snapshot, the observer runs the existing replacement planner when an upgrade review is due and counts veterans on its shortlists. Those shortlists reflect the player pool and lineup before waivers and roster preparation change that week's available jobs.
+
 ## Reproduce
 
 Use the b113 release tree for the baseline. In advance of the release, `a4c78831` is the local projection carrying both the declining asks and the retirement rule. Record the exact revision of the engine before comparing the same seeds on the landed tree. The audit runs headless through Swift Package Manager.
@@ -40,3 +42,5 @@ Six careers on `a4c78831` produced 4,857 veteran-weeks and 3,348 rival club-week
 | Actual signings with a release | 15 | 24 |
 
 On independent calendars, a same-position reserve release produced a funded offer at a 60% role in 632 veteran-weeks that lacked a funded direct opening at that role. Running backs accounted for 52 of those observations and one actual signing with a release. These are modeled opportunities, and end-of-week signings still depend on the club selecting that player, clearing its roster move and the player accepting. The landed b113 replay can test how much cap relief could help beyond the funded opportunities already created by a release.
+
+The four scheduled upgrade-review weeks had 22 signings involving a release. Eighteen of those came in Week 1. Weeks 5, 9 and 13 combined had four such signings across 807 veteran-weeks, compared with 17 across 3,784 veteran-weeks on the other weeks. Those later rates are similar. Season-opening activity accounts for most of the scheduled weeks' advantage.
