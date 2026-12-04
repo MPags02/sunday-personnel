@@ -27,7 +27,8 @@ final class ReceivingTimeoutTests: XCTestCase {
                     XCTAssertEqual(play.quarter, 2); XCTAssertEqual(play.down, 3)
                     XCTAssertNil(play.injuredID); XCTAssertNil(play.ranOutOfBounds)
                     XCTAssertEqual(play.timeoutTeam, receiver); XCTAssertNil(play.timeoutClock)
-                    XCTAssertTrue((4...9).contains(play.seconds - at))
+                    let possibleLive = (0...5).map { GameClockTiming.liveSeconds(on: play, draw: $0) }
+                    XCTAssertTrue(possibleLive.contains(play.seconds - at))
                     let next = game.events[index + 1]
                     XCTAssertEqual(next.seconds, at); XCTAssertEqual(next.quarter, 2); XCTAssertEqual(next.down, 4)
                     XCTAssertEqual(next.kind, .punt); XCTAssertEqual(next.offenseID, play.offenseID)
