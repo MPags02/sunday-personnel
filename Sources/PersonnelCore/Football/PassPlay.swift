@@ -825,7 +825,7 @@ public enum Passing {
                 ? targetMarker : nil
             if let defender = shortMissMarker {
                 let marker = FieldCatchPoint.marker(receiver: catcher, defender: defender, shell: matchup.shell,
-                                                    air: air, vertical: longThrow, lead: lead, seed: seed)
+                                                    air: air, vertical: longThrow, lead: lead, travel: travel, seed: seed)
                 if marker.sawFlight {
                     // A closed window can spoil a throw whose placement was within the receiver's reach.
                     arrival = FieldCatchPoint.contestShortThrow(marker.arrival, receiver: catcher, geometry: geometry,
