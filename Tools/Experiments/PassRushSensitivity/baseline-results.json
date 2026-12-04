@@ -1,0 +1,205 @@
+{
+  "engineRevision" : "c0100fe0086138b398238c08d0d15089bee3ece1",
+  "firstSeed" : 326001,
+  "measurements" : [
+    {
+      "attack" : "Quick game",
+      "engagementSeconds" : 22205.206302634986,
+      "plays" : 16384,
+      "pressured" : 2762,
+      "protection" : 50,
+      "rush" : 70,
+      "sacks" : 489,
+      "threatSeconds" : 44651.28630263501,
+      "threatsByTwoAndAHalf" : 6874
+    },
+    {
+      "attack" : "Quick game",
+      "engagementSeconds" : 25287.91919501949,
+      "plays" : 16384,
+      "pressured" : 2454,
+      "protection" : 60,
+      "rush" : 70,
+      "sacks" : 424,
+      "threatSeconds" : 47733.99919501947,
+      "threatsByTwoAndAHalf" : 6056
+    },
+    {
+      "attack" : "Quick game",
+      "engagementSeconds" : 28798.60013450784,
+      "plays" : 16384,
+      "pressured" : 2173,
+      "protection" : 70,
+      "rush" : 70,
+      "sacks" : 372,
+      "threatSeconds" : 51244.680134507566,
+      "threatsByTwoAndAHalf" : 5298
+    },
+    {
+      "attack" : "Quick game",
+      "engagementSeconds" : 32796.66323319355,
+      "plays" : 16384,
+      "pressured" : 1941,
+      "protection" : 80,
+      "rush" : 70,
+      "sacks" : 337,
+      "threatSeconds" : 55242.743233193534,
+      "threatsByTwoAndAHalf" : 4658
+    },
+    {
+      "attack" : "Quick game",
+      "engagementSeconds" : 37349.77096829966,
+      "plays" : 16384,
+      "pressured" : 1702,
+      "protection" : 90,
+      "rush" : 70,
+      "sacks" : 303,
+      "threatSeconds" : 59795.850968299885,
+      "threatsByTwoAndAHalf" : 4084
+    },
+    {
+      "attack" : "Quick game",
+      "engagementSeconds" : 37349.77096829966,
+      "plays" : 16384,
+      "pressured" : 1457,
+      "protection" : 70,
+      "rush" : 50,
+      "sacks" : 200,
+      "threatSeconds" : 61106.57096830003,
+      "threatsByTwoAndAHalf" : 3774
+    },
+    {
+      "attack" : "Quick game",
+      "engagementSeconds" : 32796.66323319355,
+      "plays" : 16384,
+      "pressured" : 1810,
+      "protection" : 70,
+      "rush" : 60,
+      "sacks" : 274,
+      "threatSeconds" : 55898.10323319344,
+      "threatsByTwoAndAHalf" : 4488
+    },
+    {
+      "attack" : "Quick game",
+      "engagementSeconds" : 25287.91919501949,
+      "plays" : 16384,
+      "pressured" : 2612,
+      "protection" : 70,
+      "rush" : 80,
+      "sacks" : 525,
+      "threatSeconds" : 47078.639195019365,
+      "threatsByTwoAndAHalf" : 6270
+    },
+    {
+      "attack" : "Quick game",
+      "engagementSeconds" : 22205.206302634986,
+      "plays" : 16384,
+      "pressured" : 3190,
+      "protection" : 70,
+      "rush" : 90,
+      "sacks" : 733,
+      "threatSeconds" : 43340.56630263501,
+      "threatsByTwoAndAHalf" : 7356
+    },
+    {
+      "attack" : "Spread vertical",
+      "engagementSeconds" : 22205.206302634986,
+      "plays" : 16384,
+      "pressured" : 5223,
+      "protection" : 50,
+      "rush" : 70,
+      "sacks" : 1083,
+      "threatSeconds" : 44651.28630263501,
+      "threatsByTwoAndAHalf" : 6874
+    },
+    {
+      "attack" : "Spread vertical",
+      "engagementSeconds" : 25287.91919501949,
+      "plays" : 16384,
+      "pressured" : 4598,
+      "protection" : 60,
+      "rush" : 70,
+      "sacks" : 968,
+      "threatSeconds" : 47733.99919501947,
+      "threatsByTwoAndAHalf" : 6056
+    },
+    {
+      "attack" : "Spread vertical",
+      "engagementSeconds" : 28798.60013450784,
+      "plays" : 16384,
+      "pressured" : 4060,
+      "protection" : 70,
+      "rush" : 70,
+      "sacks" : 859,
+      "threatSeconds" : 51244.680134507566,
+      "threatsByTwoAndAHalf" : 5298
+    },
+    {
+      "attack" : "Spread vertical",
+      "engagementSeconds" : 32796.66323319355,
+      "plays" : 16384,
+      "pressured" : 3577,
+      "protection" : 80,
+      "rush" : 70,
+      "sacks" : 765,
+      "threatSeconds" : 55242.743233193534,
+      "threatsByTwoAndAHalf" : 4658
+    },
+    {
+      "attack" : "Spread vertical",
+      "engagementSeconds" : 37349.77096829966,
+      "plays" : 16384,
+      "pressured" : 3136,
+      "protection" : 90,
+      "rush" : 70,
+      "sacks" : 668,
+      "threatSeconds" : 59795.850968299885,
+      "threatsByTwoAndAHalf" : 4084
+    },
+    {
+      "attack" : "Spread vertical",
+      "engagementSeconds" : 37349.77096829966,
+      "plays" : 16384,
+      "pressured" : 2871,
+      "protection" : 70,
+      "rush" : 50,
+      "sacks" : 456,
+      "threatSeconds" : 61106.57096830003,
+      "threatsByTwoAndAHalf" : 3774
+    },
+    {
+      "attack" : "Spread vertical",
+      "engagementSeconds" : 32796.66323319355,
+      "plays" : 16384,
+      "pressured" : 3430,
+      "protection" : 70,
+      "rush" : 60,
+      "sacks" : 641,
+      "threatSeconds" : 55898.10323319344,
+      "threatsByTwoAndAHalf" : 4488
+    },
+    {
+      "attack" : "Spread vertical",
+      "engagementSeconds" : 25287.91919501949,
+      "plays" : 16384,
+      "pressured" : 4791,
+      "protection" : 70,
+      "rush" : 80,
+      "sacks" : 1151,
+      "threatSeconds" : 47078.639195019365,
+      "threatsByTwoAndAHalf" : 6270
+    },
+    {
+      "attack" : "Spread vertical",
+      "engagementSeconds" : 22205.206302634986,
+      "plays" : 16384,
+      "pressured" : 5683,
+      "protection" : 70,
+      "rush" : 90,
+      "sacks" : 1530,
+      "threatSeconds" : 43340.56630263501,
+      "threatsByTwoAndAHalf" : 7356
+    }
+  ],
+  "seedsPerMatchup" : 16384
+}
