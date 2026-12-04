@@ -207,7 +207,7 @@ public struct FootballGame {
             var group = Formation(attackers: attackers, defenders: defenders, nickel: package != .base, heavy: heavy,
                                   targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear,
                                   defensiveWear: wear, selectedOffense: offense, requestDime: package == .dime,
-                                  passingFront: passingFront, dimeDraw: dimeStream.unit())
+                                  passingFront: passingFront, dimeDraw: dimeStream.unit(), frontDraw: dimeStream.unit())
             event.personnel = group.personnel
             event.offensiveUnit = group.offense.map(\.id)
             event.defensiveUnit = group.defense.map(\.id)
