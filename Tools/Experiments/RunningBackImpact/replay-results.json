@@ -1,0 +1,449 @@
+{
+  "engineRevision": "c0100fe0086138b398238c08d0d15089bee3ece1",
+  "seeds": {
+    "31401": {
+      "halfPower": {
+        "adjustedClubYPCSD": {
+          "observed": 0.5980068755958002,
+          "remaining": 0.47468225373955464,
+          "sampling": 0.36371552241358635
+        },
+        "backYPC": 4.3385615251299825,
+        "chartedContact": 10313,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 11540,
+          "fumbles": 78,
+          "gains20Plus": 261,
+          "losses": 1139
+        },
+        "pointsPerClubGame": 21.47610294117647,
+        "rawClubYPCSD": {
+          "observed": 0.5540012299119015,
+          "remaining": 0.4245972899800532,
+          "sampling": 0.3558574210066358
+        },
+        "yardsAfterChartedFirstContact": 2.6211577620479005,
+        "yardsAtChartedFirstContact": 1.1672646174730923
+      },
+      "halfPowerSpeedAwareness": {
+        "adjustedClubYPCSD": {
+          "observed": 0.5769322008493978,
+          "remaining": 0.4547652193715497,
+          "sampling": 0.35502022425050117
+        },
+        "backYPC": 4.1859400639088005,
+        "chartedContact": 10405,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 11579,
+          "fumbles": 75,
+          "gains20Plus": 232,
+          "losses": 1136
+        },
+        "pointsPerClubGame": 20.715073529411764,
+        "rawClubYPCSD": {
+          "observed": 0.536512570975371,
+          "remaining": 0.40227704559638666,
+          "sampling": 0.3549914328555622
+        },
+        "yardsAfterChartedFirstContact": 2.5351273426237384,
+        "yardsAtChartedFirstContact": 1.118692936088419
+      },
+      "opening": {
+        "adjustedClubYPCSD": {
+          "observed": 0.68459074146416,
+          "remaining": 0.5825255145444989,
+          "sampling": 0.3596227303760363
+        },
+        "backYPC": 4.441103187559069,
+        "chartedContact": 10397,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 11639,
+          "fumbles": 88,
+          "gains20Plus": 287,
+          "losses": 1048
+        },
+        "pointsPerClubGame": 21.292279411764707,
+        "rawClubYPCSD": {
+          "observed": 0.6341368428154127,
+          "remaining": 0.523436557232926,
+          "sampling": 0.3579716552578447
+        },
+        "yardsAfterChartedFirstContact": 2.6887563720303933,
+        "yardsAtChartedFirstContact": 1.1692795998845822
+      }
+    },
+    "31402": {
+      "halfPower": {
+        "adjustedClubYPCSD": {
+          "observed": 0.728720414294068,
+          "remaining": 0.6549913434050388,
+          "sampling": 0.319405357302254
+        },
+        "backYPC": 3.986955785193969,
+        "chartedContact": 10698,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 11806,
+          "fumbles": 95,
+          "gains20Plus": 206,
+          "losses": 1244
+        },
+        "pointsPerClubGame": 19.435661764705884,
+        "rawClubYPCSD": {
+          "observed": 0.6985451407261178,
+          "remaining": 0.6237838766433331,
+          "sampling": 0.31441849320910936
+        },
+        "yardsAfterChartedFirstContact": 2.5568330529070855,
+        "yardsAtChartedFirstContact": 1.0191624602729483
+      },
+      "halfPowerSpeedAwareness": {
+        "adjustedClubYPCSD": {
+          "observed": 0.5946707887847793,
+          "remaining": 0.5178925312491942,
+          "sampling": 0.2922681527471202
+        },
+        "backYPC": 3.790452049007182,
+        "chartedContact": 10759,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 11835,
+          "fumbles": 88,
+          "gains20Plus": 169,
+          "losses": 1340
+        },
+        "pointsPerClubGame": 19.011029411764707,
+        "rawClubYPCSD": {
+          "observed": 0.5600754018214221,
+          "remaining": 0.4788084596768807,
+          "sampling": 0.29056309928702306
+        },
+        "yardsAfterChartedFirstContact": 2.518356724602658,
+        "yardsAtChartedFirstContact": 0.961241751092109
+      },
+      "opening": {
+        "adjustedClubYPCSD": {
+          "observed": 0.835668601591525,
+          "remaining": 0.7729971826199541,
+          "sampling": 0.31751750715125654
+        },
+        "backYPC": 4.013597879072949,
+        "chartedContact": 10617,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 11693,
+          "fumbles": 90,
+          "gains20Plus": 198,
+          "losses": 1262
+        },
+        "pointsPerClubGame": 19.229779411764707,
+        "rawClubYPCSD": {
+          "observed": 0.7961510629826483,
+          "remaining": 0.7306482231894232,
+          "sampling": 0.31624308536083345
+        },
+        "yardsAfterChartedFirstContact": 2.6239050579259677,
+        "yardsAtChartedFirstContact": 1.0043326740133747
+      }
+    },
+    "31403": {
+      "halfPower": {
+        "adjustedClubYPCSD": {
+          "observed": 0.6107057537078927,
+          "remaining": 0.517968788164972,
+          "sampling": 0.32352720457302453
+        },
+        "backYPC": 4.2255909558067835,
+        "chartedContact": 10515,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 11676,
+          "fumbles": 80,
+          "gains20Plus": 226,
+          "losses": 1117
+        },
+        "pointsPerClubGame": 21.501838235294116,
+        "rawClubYPCSD": {
+          "observed": 0.5867319553770117,
+          "remaining": 0.4939584106179619,
+          "sampling": 0.3166377678678092
+        },
+        "yardsAfterChartedFirstContact": 2.802757964812173,
+        "yardsAtChartedFirstContact": 0.9816452686638136
+      },
+      "halfPowerSpeedAwareness": {
+        "adjustedClubYPCSD": {
+          "observed": 0.6063056028123918,
+          "remaining": 0.5233934562153282,
+          "sampling": 0.30604864644802976
+        },
+        "backYPC": 4.114161849710983,
+        "chartedContact": 10626,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 11764,
+          "fumbles": 66,
+          "gains20Plus": 208,
+          "losses": 1177
+        },
+        "pointsPerClubGame": 20.466911764705884,
+        "rawClubYPCSD": {
+          "observed": 0.5792015722694169,
+          "remaining": 0.49417743348889687,
+          "sampling": 0.3020978741230919
+        },
+        "yardsAfterChartedFirstContact": 2.777244494635799,
+        "yardsAtChartedFirstContact": 0.940335027291549
+      },
+      "opening": {
+        "adjustedClubYPCSD": {
+          "observed": 0.7484644555433528,
+          "remaining": 0.680672838767637,
+          "sampling": 0.31126118899698074
+        },
+        "backYPC": 4.257943606780816,
+        "chartedContact": 10586,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 11739,
+          "fumbles": 67,
+          "gains20Plus": 212,
+          "losses": 1142
+        },
+        "pointsPerClubGame": 21.738970588235293,
+        "rawClubYPCSD": {
+          "observed": 0.7107889378227352,
+          "remaining": 0.639171133957691,
+          "sampling": 0.3109359671160795
+        },
+        "yardsAfterChartedFirstContact": 2.8976950689590026,
+        "yardsAtChartedFirstContact": 0.9832798035140752
+      }
+    },
+    "31411": {
+      "halfPower": {
+        "adjustedClubYPCSD": {
+          "observed": 0.6712601842306055,
+          "remaining": 0.584982602382349,
+          "sampling": 0.3292196680687244
+        },
+        "backYPC": 4.26772915085589,
+        "chartedContact": 10609,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 11859,
+          "fumbles": 83,
+          "gains20Plus": 274,
+          "losses": 1103
+        },
+        "pointsPerClubGame": 21.231617647058822,
+        "rawClubYPCSD": {
+          "observed": 0.628686955847116,
+          "remaining": 0.537457420288219,
+          "sampling": 0.3261699094481988
+        },
+        "yardsAfterChartedFirstContact": 2.5690451503440475,
+        "yardsAtChartedFirstContact": 1.1465736638702988
+      },
+      "halfPowerSpeedAwareness": {
+        "adjustedClubYPCSD": {
+          "observed": 0.5868209378284388,
+          "remaining": 0.4886271641847675,
+          "sampling": 0.3249650865779288
+        },
+        "backYPC": 4.186234137322464,
+        "chartedContact": 10607,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 11899,
+          "fumbles": 81,
+          "gains20Plus": 271,
+          "losses": 1138
+        },
+        "pointsPerClubGame": 20.658088235294116,
+        "rawClubYPCSD": {
+          "observed": 0.5721989464915972,
+          "remaining": 0.47518584690834137,
+          "sampling": 0.3187633060188955
+        },
+        "yardsAfterChartedFirstContact": 2.55557650608089,
+        "yardsAtChartedFirstContact": 1.1177524276421231
+      },
+      "opening": {
+        "adjustedClubYPCSD": {
+          "observed": 0.8623289102227746,
+          "remaining": 0.794764414825253,
+          "sampling": 0.3346052515031273
+        },
+        "backYPC": 4.332341691457714,
+        "chartedContact": 10508,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 11765,
+          "fumbles": 80,
+          "gains20Plus": 280,
+          "losses": 1077
+        },
+        "pointsPerClubGame": 21.284926470588236,
+        "rawClubYPCSD": {
+          "observed": 0.806456143344014,
+          "remaining": 0.735468218231914,
+          "sampling": 0.3308443910784566
+        },
+        "yardsAfterChartedFirstContact": 2.597354396650171,
+        "yardsAtChartedFirstContact": 1.1454130186524554
+      }
+    },
+    "31412": {
+      "halfPower": {
+        "adjustedClubYPCSD": {
+          "observed": 0.7702294325004974,
+          "remaining": 0.6955449646545404,
+          "sampling": 0.3308633869646992
+        },
+        "backYPC": 4.281325592646347,
+        "chartedContact": 11099,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 12402,
+          "fumbles": 84,
+          "gains20Plus": 267,
+          "losses": 1219
+        },
+        "pointsPerClubGame": 20.43198529411765,
+        "rawClubYPCSD": {
+          "observed": 0.7249776949871843,
+          "remaining": 0.645491857893265,
+          "sampling": 0.33004987444692624
+        },
+        "yardsAfterChartedFirstContact": 2.6780791062257863,
+        "yardsAtChartedFirstContact": 1.061086584376971
+      },
+      "halfPowerSpeedAwareness": {
+        "adjustedClubYPCSD": {
+          "observed": 0.6844869648299495,
+          "remaining": 0.6057548248916841,
+          "sampling": 0.3187216609246407
+        },
+        "backYPC": 4.238425736915163,
+        "chartedContact": 11008,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 12247,
+          "fumbles": 67,
+          "gains20Plus": 254,
+          "losses": 1249
+        },
+        "pointsPerClubGame": 20.534926470588236,
+        "rawClubYPCSD": {
+          "observed": 0.6474992630657268,
+          "remaining": 0.5667304691208771,
+          "sampling": 0.31316428762023607
+        },
+        "yardsAfterChartedFirstContact": 2.6842296511627906,
+        "yardsAtChartedFirstContact": 1.0625
+      },
+      "opening": {
+        "adjustedClubYPCSD": {
+          "observed": 0.9297867084643167,
+          "remaining": 0.8598467620754006,
+          "sampling": 0.35378930026974764
+        },
+        "backYPC": 4.373379499154521,
+        "chartedContact": 11079,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 12419,
+          "fumbles": 95,
+          "gains20Plus": 279,
+          "losses": 1262
+        },
+        "pointsPerClubGame": 20.490808823529413,
+        "rawClubYPCSD": {
+          "observed": 0.8700651941567893,
+          "remaining": 0.793414621139831,
+          "sampling": 0.3570807766383259
+        },
+        "yardsAfterChartedFirstContact": 2.75476126004152,
+        "yardsAtChartedFirstContact": 1.04819929596534
+      }
+    },
+    "31413": {
+      "halfPower": {
+        "adjustedClubYPCSD": {
+          "observed": 0.7080708315325546,
+          "remaining": 0.6295509790914511,
+          "sampling": 0.32408311772167103
+        },
+        "backYPC": 4.071095958756029,
+        "chartedContact": 10891,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 12026,
+          "fumbles": 103,
+          "gains20Plus": 235,
+          "losses": 1296
+        },
+        "pointsPerClubGame": 18.821691176470587,
+        "rawClubYPCSD": {
+          "observed": 0.6721716081511592,
+          "remaining": 0.5909256712926594,
+          "sampling": 0.3203459408387054
+        },
+        "yardsAfterChartedFirstContact": 2.6068313286199616,
+        "yardsAtChartedFirstContact": 0.9816362133872004
+      },
+      "halfPowerSpeedAwareness": {
+        "adjustedClubYPCSD": {
+          "observed": 0.6963437607039406,
+          "remaining": 0.6132643420982182,
+          "sampling": 0.3298506931660846
+        },
+        "backYPC": 3.941338681373778,
+        "chartedContact": 10863,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 11967,
+          "fumbles": 93,
+          "gains20Plus": 219,
+          "losses": 1373
+        },
+        "pointsPerClubGame": 18.988970588235293,
+        "rawClubYPCSD": {
+          "observed": 0.6626830199556614,
+          "remaining": 0.5780133179188156,
+          "sampling": 0.3241132352219478
+        },
+        "yardsAfterChartedFirstContact": 2.5754395654975606,
+        "yardsAtChartedFirstContact": 0.9204639602319801
+      },
+      "opening": {
+        "adjustedClubYPCSD": {
+          "observed": 0.8528251816742696,
+          "remaining": 0.7749566170029826,
+          "sampling": 0.35602392091128304
+        },
+        "backYPC": 4.206634992081353,
+        "chartedContact": 10869,
+        "clubGames": 544,
+        "counts": {
+          "backCarries": 11997,
+          "fumbles": 102,
+          "gains20Plus": 225,
+          "losses": 1239
+        },
+        "pointsPerClubGame": 19.00735294117647,
+        "rawClubYPCSD": {
+          "observed": 0.8016346787342887,
+          "remaining": 0.7213123506144089,
+          "sampling": 0.34975227090119426
+        },
+        "yardsAfterChartedFirstContact": 2.7889410249332967,
+        "yardsAtChartedFirstContact": 0.9662342441806974
+      }
+    }
+  }
+}

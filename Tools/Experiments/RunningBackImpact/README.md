@@ -1,6 +1,6 @@
 # Running back impact on club rushing
 
-The comparison uses 115,614 designed carries by NFL backs in 2016–25. Across ten seasons the root-mean-square club standard deviation is 0.441 yards per carry. It falls to 0.289 after estimating game-to-game sampling variance and is 0.340 after also adjusting for down, distance and field position. The earlier Sunday Personnel audit measured 0.709 observed and about 0.64 after a carry-level sampling correction across six simulated seasons. The paired simulator replay uses the same game-level correction as the NFL comparison. [NFL results and input hashes](nfl-results.json) · [Issue #314](https://github.com/MPags02/sunday-personnel/issues/314)
+The comparison uses 115,614 designed carries by NFL backs in 2016–25. Across ten seasons the root-mean-square club standard deviation is 0.441 yards per carry. It falls to 0.289 after estimating game-to-game sampling variance and is 0.340 after also adjusting for down, distance and field position. The paired simulator replay applies the same correction and measures 0.637 on the development calendars and 0.751 on the independent calendars before altering any back attributes. [NFL results and input hashes](nfl-results.json) · [Issue #314](https://github.com/MPags02/sunday-personnel/issues/314)
 
 | NFL season | Back carries | Yards per carry | Observed club SD | Game sampling SD | Remaining club SD | Adjusted remaining club SD |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -45,3 +45,18 @@ SWIFT_DETERMINISTIC_HASHING=1 "$scratch/back-impact" 31401 31402 31403 31411 314
     > "$scratch/carries.csv" 2> "$scratch/scores.csv"
 python3 "$study/simulation.py" ENGINE_REVISION "$scratch/carries.csv" "$scratch/scores.csv" replay-results.json
 ```
+
+### Results on the public engine
+
+The release build from `c0100fe0` completed 4,896 games across six calendars and three arms. The first calendar reproduced byte for byte in a separate run. Clubs replayed exactly the same games, and the source for the core is identical at public `8e4aba50`. The club standard deviations below combine the three season variances in each cohort before taking the square root. Yards per carry and points per game give every season equal weight. [Full per-calendar results](replay-results.json)
+
+| Cohort | Back traits | Yards per carry | Raw remaining club SD | Adjusted remaining club SD | Points per club-game | Yards after charted contact |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Development | Opening | 4.238 | 0.637 | 0.683 | 20.754 | 2.737 |
+| Development | Half power differences | 4.184 | 0.521 | 0.555 | 20.805 | 2.660 |
+| Development | Half power, speed and awareness differences | 4.030 | 0.460 | 0.500 | 20.064 | 2.610 |
+| Independent | Opening | 4.304 | 0.751 | 0.811 | 20.261 | 2.714 |
+| Independent | Half power differences | 4.207 | 0.593 | 0.638 | 20.162 | 2.618 |
+| Independent | Half power, speed and awareness differences | 4.122 | 0.542 | 0.572 | 20.061 | 2.605 |
+
+Halving back power differences reduced the raw remaining spread in all six calendars and changed scoring by about a tenth of a point per club-game or less in both cohorts. Compressing all three attributes narrowed the spread further, while reducing average yards per carry and dropping development scoring by 0.69 points per club-game. Both interventions left a wider spread than the NFL's 0.289 raw and 0.340 adjusted values. The contact measurements describe plays with a charted first contact. These whole-roster interventions support testing how power turns into yards during contact. Adding a general rating compression would also affect roster decisions, run recognition and open-field speed.
