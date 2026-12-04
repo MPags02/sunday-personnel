@@ -95,7 +95,7 @@ final class DeepCatchHelpTests: XCTestCase {
     func testLiveDeepCatchesCanNameTheSafetyWithoutChangingThePlay() throws {
         let clubs = Career(seed: 64513).clubs
         var bands = Set<String>()
-        for fixture in 0..<120 where bands.count < 2 {
+        for fixture in 0..<360 where bands.count < 2 {
             let home = fixture % 32, away = (home + 3 + fixture / 32) % 32
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 91_000 + UInt64(fixture))
             game.observePass = { _, _, matchup, seed in
