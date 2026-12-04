@@ -220,7 +220,7 @@ private struct InterviewBrief: View {
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Button { store.edit { try $0.acceptJob(club) } } label: {
-                Text("Accept \(team.name) job").fontWeight(.semibold)
+                Text("Accept \(team.name) job").fontWeight(.semibold).prominentLabel()
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
