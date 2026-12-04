@@ -170,7 +170,8 @@ private struct SavedCareerRow: View {
     var body: some View {
         HStack {
             Button { store.open(id) } label: {
-                Text(label).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                Text(label).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
             }
             Button(action: export) {
                 Image(systemName: "square.and.arrow.up").frame(width: 44, height: 44)
