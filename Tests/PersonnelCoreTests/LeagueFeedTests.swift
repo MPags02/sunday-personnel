@@ -45,6 +45,50 @@ final class LeagueFeedTests: XCTestCase {
         XCTAssertTrue(headline.summary.contains("6800"))
     }
 
+    func testNotableUnsignedRetirementPreservesItsDateAndPlayerFile() throws {
+        var game = Career(seed: 6184)
+        try game.acceptJob(game.openings[0])
+        game.staffOffice?.secureJob = true
+        for _ in 1...22 { try game.advanceWeek() }
+
+        var market = try XCTUnwrap(game.market)
+        let index = try XCTUnwrap(market.freeAgents.firstIndex { game.statistics[$0.id] == nil })
+        var veteran = market.freeAgents[index]
+        veteran.age = 28
+        veteran.skills = Skills(power: 85, speed: 85, technique: 85, awareness: 85, hands: 85, stamina: 85)
+        market.freeAgents[index] = veteran
+        game.market = market
+        let lastClub = game.clubs[1].id
+        let retirementYear = game.year + 1
+        var line = PlayerLine()
+        line.snaps = 300
+        var history = game.playerHistory ?? [:]
+        history[veteran.id] = ((game.year - 9)...(game.year - 2)).map {
+            PlayerSeason(year: $0, club: lastClub, line: line, name: veteran.name, position: veteran.position)
+        }
+        game.playerHistory = history
+
+        // Retention adds a year of age. At this age and standing only the idle rule can retire him.
+        veteran.age += 1
+        XCTAssertEqual(DevelopmentWork.retirementChance(veteran, shareAway: 1,
+                                                         standing: game.overallRead(of: veteran, by: nil)), 0)
+        try game.openRetention()
+        let retired = try XCTUnwrap(game.retirees?.first { $0.id == veteran.id })
+        XCTAssertEqual(retired.clubID, lastClub)
+        let retirements = game.leagueFeed.filter { $0.kind == .retirement && $0.playerID == veteran.id }
+        XCTAssertEqual(retirements.count, 1)
+        let headline = try XCTUnwrap(retirements.first)
+        XCTAssertEqual(headline.clubID, lastClub)
+        XCTAssertEqual(headline.year, retirementYear)
+        XCTAssertEqual(headline.phase, .retention)
+        XCTAssertTrue(headline.summary.contains(veteran.name))
+        XCTAssertTrue(headline.summary.contains("8 recorded seasons"))
+
+        let restored = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(game))
+        XCTAssertEqual(restored.leagueFeed.first { $0.id == headline.id }, headline)
+        XCTAssertEqual(restored.retirees?.first { $0.id == veteran.id }, retired)
+    }
+
     func testLegacyTransactionDefaultsToAnOrdinaryWireEntry() throws {
         let record = Data(#"{"phase":"Season","week":3,"summary":"A transaction from an older save."}"#.utf8)
         let entry = try JSONDecoder().decode(LeagueTransaction.self, from: record)
