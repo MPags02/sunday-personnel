@@ -26,9 +26,9 @@ jobs:
         run: |
           set -euo pipefail
           swiftc --version
-          git fetch --no-tags --depth=1 origin "$REVISION"
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
           mkdir "$RUNNER_TEMP/engine"
-          git archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 \
             -Xfrontend -solver-scope-threshold=20000000 \
