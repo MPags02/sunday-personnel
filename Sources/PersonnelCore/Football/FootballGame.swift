@@ -263,7 +263,8 @@ public struct FootballGame {
                     let defensiveLearning = 1 - (defensivePlan.defensiveFamiliarity ?? 1)
                     resolvePass(group, attack: attack, shell: shell, help: help, learning: learning,
                                 defensiveLearning: defensiveLearning, safetyDown: safetyDown,
-                                quickCall: backedUpQuick, event: &event)
+                                quickCall: backedUpQuick, overloadShare: Blitz.overloadShare(staff: defensivePlan.defense),
+                                event: &event)
                 }
             } else {
                 event.attack = strength.offense
@@ -491,7 +492,7 @@ public struct FootballGame {
 
     private mutating func resolvePass(_ formation: Formation, attack: Attack, shell: Coverage, help: Bool,
                                       learning: Double, defensiveLearning: Double, safetyDown: Bool,
-                                      quickCall: Bool = false, event: inout PlayEvent) {
+                                      quickCall: Bool = false, overloadShare: Double = 0, event: inout PlayEvent) {
         var group = formation
         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
         let scoreMargin = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
@@ -507,7 +508,10 @@ public struct FootballGame {
         let outlet = event.pressureResponse == .protectInside && backCanStay ? group.back : usualOutlet
         var duties = group.coverageDuties(shell: shell, safetyDown: safetyDown, draw: &assignment)
         var pressureCall = RandomSource(seed: random.state ^ 0xb374c69e1025a83d)
-        let blitzer = shell == .press ? group.blitz(helper: help ? outlet : nil, safetyDown: safetyDown,
+        // Its own stream, so the existing pressure draws are unchanged.
+        var design = RandomSource(seed: random.state ^ 0x6d1f3a9b2c4e8075)
+        let overload = design.unit() < overloadShare
+        let blitzer = shell == .press ? group.blitz(helper: help ? outlet : nil, safetyDown: safetyDown, overload: overload,
                                                     duties: &duties, draw: &pressureCall) : nil
         let coverage = duties.grade(duties.short, in: shell) - 9 * defensiveLearning
         var front = RandomSource(seed: random.state ^ 0x66e5d046e23493cd)

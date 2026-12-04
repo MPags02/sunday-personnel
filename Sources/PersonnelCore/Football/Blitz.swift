@@ -26,11 +26,19 @@ struct Blitz {
     let helperPicksUp: Bool
     let replacement: Int?
     let alignment: BlitzAlignment
+    /// The pressure outnumbers the protection to his side by design, so no slide can reach him (#311).
+    var overload = false
+
+    /// How often a coordinator's five-man pressure is built to outnumber one side of the protection. NFL charting
+    /// has 24.5% of 5+ man rushes bringing six or more (2023 FTN/NGS), the usual way a pressure beats the count.
+    static func overloadShare(staff: Coverage) -> Double { staff == .press ? 0.30 : 0.20 }
 
     var rush: Double { rusher.skills.speed * 0.44 + rusher.skills.technique * 0.34 + rusher.skills.awareness * 0.22 }
 
     func arrival(draw: Double) -> Double {
         let approach = lane == .interior ? 0.32 : 0.54
+        // A designed free rusher goes on the snap. This is his short disguise or creep, added to his path in PassPlay.
+        if overload && blocker == nil { return draw * 0.45 }
         guard let blocker, !helperPicksUp else {
             return 1.35 + approach + draw * 1.65 - (rush - 65) * 0.012
         }
@@ -45,12 +53,15 @@ public struct BlitzChart: Codable, Equatable {
     public let lane: RushLane
     public let rotationID: Int?
     public let helperPicksUp, arrivedFirst: Bool
+    /// The pressure outnumbered the protection to his side (#311). Older tape does not record it.
+    public var overload: Bool?
     /// When the blitzer arrives first, this is the other charted matchup in the same lane.
     public var displaced: RushAssignment?
 }
 
 extension Formation {
-    func blitz(helper: Athlete?, safetyDown: Bool, duties: inout CoverageDuties, draw: inout RandomSource) -> Blitz {
+    func blitz(helper: Athlete?, safetyDown: Bool, overload: Bool = false, duties: inout CoverageDuties,
+               draw: inout RandomSource) -> Blitz {
         let nearLeft = tackle.id == offense[2].id
         let fromSafety = draw.unit() < (safetyDown ? 0.25 : 0.13)
         let rusher = fromSafety ? defense[9] : defense[draw.unit() < 0.5 ? 4 : 5]
@@ -75,7 +86,11 @@ extension Formation {
             rotation = cover.id
         }
         let alignment = BlitzAlignment.atSnap(fromSafety: fromSafety, safetyDown: safetyDown, draw: &draw)
-        return Blitz(rusher: rusher, lane: fromSafety ? .edge : .interior, blocker: slides ? blocker : helper,
-                     helperPicksUp: !slides && helper != nil, replacement: rotation, alignment: alignment)
+        // An overload leaves the line no one to slide to: only a back kept in can reach him.
+        let reached = slides && !overload
+        var call = Blitz(rusher: rusher, lane: fromSafety ? .edge : .interior, blocker: reached ? blocker : helper,
+                         helperPicksUp: !reached && helper != nil, replacement: rotation, alignment: alignment)
+        call.overload = overload
+        return call
     }
 }
