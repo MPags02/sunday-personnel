@@ -199,37 +199,64 @@ struct AvailableRoster {
         return edge <= 0 || draw >= edge / Self.linebackerEdgeForCertainty ? best : nil
     }
 
-    /// On a passing down an end may play over a guard. Compare the complete pair
-    /// so moving an excellent outside rusher inside also costs his outside matchup.
-    func passRushFront(_ defense: inout [Athlete], wear: [Int: Double]) -> InteriorEdgeSide? {
-        guard defense[0].position == .edge, defense[3].position == .edge,
-              defense[1].position == .dt, defense[2].position == .dt,
-              let reserve = firstAvailable(.edge, excluding: Set(defense.map(\.id)), wear: wear) else { return nil }
+    /// The coordinator sets his four-man front against the blockers in front of it. On each side he compares the
+    /// end outside the tackle and the tackle over the guard with the same two players exchanged, and on a passing
+    /// down in a sub package with a healthy third end inside or outside. A pass rush gets home through its best
+    /// duel, so putting a rusher where he wins most is worth more than the sum of the two ratings suggests. A front
+    /// that leaves a lighter player inside or a tackle on the edge gives up run fits, and those cost more on a down
+    /// that could be a handoff. He judges his own players as they are and the opposing blockers by his staff's read.
+    /// A draw of 0 always makes a move that clears the bar; the game's separate front stream mixes his looks.
+    func alignFront(_ defense: inout [Athlete], against offense: [Athlete], wear: [Int: Double],
+                    passingFront: Bool, subPackage: Bool, draw: Double = 0) -> FrontAlignment? {
+        let front: Set<Position> = [.edge, .dt]
+        guard defense.count == 11, offense.count == 11, defense[0...3].allSatisfy({ front.contains($0.position) })
+        else { return nil }
+        let reserve = passingFront && subPackage
+            ? firstAvailable(.edge, excluding: Set(defense.map(\.id)), wear: wear) : nil
+        let runWeight = passingFront ? 0.22 : 0.85
+        let center = read(offense[4])
 
-        func value(_ inside: Athlete, _ outside: Athlete) -> Double {
-            // A lighter inside front still has to handle a draw or a change of call.
+        func value(_ inside: Athlete, _ outside: Athlete, side: InteriorEdgeSide) -> Double {
+            let tackle = read(offense[side == .offensiveLeft ? 2 : 6])
+            let guardSkills = read(offense[side == .offensiveLeft ? 3 : 5])
+            let insideRush = inside.skills.interiorRush - 7 * wear[inside.id, default: 0]
+            let outsideRush = outside.skills.edgeRush - 7 * wear[outside.id, default: 0]
+            let overGuard = 0.75 * guardSkills.interiorProtection(alongside: center)
+                + 0.25 * center.interiorProtection(alongside: guardSkills)
+            let overTackle = tackle.edgeProtection(width: outside.style.vertical,
+                                                   speedAdvantage: outside.skills.speed - outside.skills.power)
+            let soft = 0.06
+            let rush = log(exp(soft * (insideRush - overGuard)) + exp(soft * (outsideRush - overTackle))) / soft
+            // The inside player has to anchor against a double team; the end has to set the edge.
             let anchor = 0.65 * inside.skills.power + 0.35 * inside.skills.technique
-            let fatigue = 7 * (wear[inside.id, default: 0] + wear[outside.id, default: 0])
-            return 0.78 * inside.skills.interiorRush + 0.22 * anchor + outside.skills.edgeRush - fatigue
+            let contain = 0.45 * outside.skills.power + 0.30 * outside.skills.awareness + 0.25 * outside.skills.speed
+            return rush + runWeight * (anchor + contain)
         }
 
-        var bestGain = 2.5 - 2 * (club.plan.defensiveAdaptation ?? 0.5)
-        var best: (side: InteriorEdgeSide, inside: Athlete, outside: Athlete)?
+        let adaptation = club.plan.defensiveAdaptation ?? 0.5
+        let bar = (passingFront ? 2.5 : 4.0) - 2 * adaptation
+        var best: (gain: Double, side: InteriorEdgeSide, inside: Athlete, outside: Athlete, exchanged: Bool)?
         for side in InteriorEdgeSide.allCases {
             let tackle = defense[side.inside], end = defense[side.outside]
-            let original = value(tackle, end)
-            for pair in [(inside: end, outside: reserve), (inside: reserve, outside: end)] {
-                let gain = value(pair.inside, pair.outside) - original
-                if gain > bestGain {
-                    bestGain = gain
-                    best = (side, pair.inside, pair.outside)
+            let original = value(tackle, end, side: side)
+            var options = [(inside: end, outside: tackle, exchanged: true)]
+            if let reserve {
+                options.append((inside: end, outside: reserve, exchanged: false))
+                options.append((inside: reserve, outside: end, exchanged: false))
+            }
+            for option in options {
+                let gain = value(option.inside, option.outside, side: side) - original
+                if gain > bar, gain > (best?.gain ?? -.infinity) {
+                    best = (gain, side, option.inside, option.outside, option.exchanged)
                 }
             }
         }
-        guard let best else { return nil }
+        // A clear edge is used every time; a marginal one is a look the coordinator mixes in.
+        guard let best, draw < 0.35 + (best.gain - bar) / 6 else { return nil }
         defense[best.side.inside] = best.inside
         defense[best.side.outside] = best.outside
-        return best.side
+        return FrontAlignment(side: best.side, insideEnd: best.inside.position == .edge,
+                              outsideTackle: best.outside.position == .dt)
     }
 
     func specialist(_ position: Position) -> Athlete {
@@ -368,6 +395,12 @@ extension StaffPlan {
     }
 }
 
+/// One side of the front after the coordinator moved a player across the tackle-guard line.
+struct FrontAlignment: Equatable {
+    let side: InteriorEdgeSide
+    let insideEnd, outsideTackle: Bool
+}
+
 enum InteriorEdgeSide: String, Codable, CaseIterable {
     case offensiveLeft, offensiveRight
 
@@ -380,6 +413,8 @@ struct ScrimmagePersonnel: Codable, Equatable {
     let twoTightEnds, nickel: Bool
     var dimeBack: Position?
     var insideEdge: InteriorEdgeSide?
+    /// A defensive tackle lined up outside the offensive tackle on this side. Absent from older gamebooks.
+    var outsideTackle: InteriorEdgeSide?
     var emergencyPlayers: [Int]?
     var underCenter: Bool?
 
@@ -391,11 +426,10 @@ struct ScrimmagePersonnel: Codable, Equatable {
 
     var offenseSlots: [Position] { twoTightEnds ? Self.twoEndOffense : Self.threeWideOffense }
     var defenseSlots: [Position] {
-        guard nickel else { return Self.baseDefense }
-        guard let dimeBack else { return Self.nickelDefense }
-        var slots = Self.nickelDefense
-        slots[5] = dimeBack
+        var slots = nickel ? Self.nickelDefense : Self.baseDefense
+        if nickel, let dimeBack { slots[5] = dimeBack }
         if let insideEdge { slots[insideEdge.inside] = .edge }
+        if let outsideTackle { slots[outsideTackle.outside] = .dt }
         return slots
     }
 
@@ -577,7 +611,7 @@ struct Formation {
     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
          targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double],
          selectedOffense: [Athlete]? = nil, requestDime: Bool = false, passingFront: Bool = false,
-         dimeDraw: Double = 0, frontLoad: [Int: Double] = [:]) {
+         dimeDraw: Double = 0, frontLoad: [Int: Double] = [:], frontDraw: Double? = nil) {
         var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
         let offense = selectedOffense ?? attackers.offensiveUnit(twoEnds: heavy, wear: offensiveWear)
         var defense = defenders.defensiveUnit(personnel: personnel, against: offense, wear: defensiveWear,
@@ -586,7 +620,13 @@ struct Formation {
                                                                        draw: dimeDraw) {
             defense[5] = sixth
             personnel.dimeBack = sixth.position
-            if passingFront { personnel.insideEdge = defenders.passRushFront(&defense, wear: defensiveWear) }
+        }
+        // Without a front draw only a passing-down look is set, as a caller before #21 expected.
+        if let alignDraw = frontDraw ?? (passingFront ? 0 : nil),
+           let moved = defenders.alignFront(&defense, against: offense, wear: defensiveWear, passingFront: passingFront,
+                                            subPackage: nickel, draw: alignDraw) {
+            if moved.insideEnd { personnel.insideEdge = moved.side }
+            if moved.outsideTackle { personnel.outsideTackle = moved.side }
         }
         personnel.recordEmergencyPlayers(offense: offense, defense: defense)
         // The front plays each snap on the legs it has left (#297). Selection above already weighed wear.

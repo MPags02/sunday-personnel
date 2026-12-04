@@ -532,11 +532,14 @@ public extension PlayEvent {
         }
         if let injury = player("Injured", injuredID) { film.credits.append(injury) }
         if kind != .kickoff, down == 4, !firstDown, detail.contains("Turnover on downs") { film.result += " · turnover on downs" }
-        if let personnel, personnel.dimeBack != nil, defensiveUnit.count == 11, spike != true,
+        if let personnel, defensiveUnit.count == 11, spike != true,
            [.run, .fumble, .sack, .scramble, .completion, .incompletion, .interception].contains(kind) {
-            film.chart.append(FilmFact(label: "Dime back", value: name(defensiveUnit[5])))
+            if personnel.dimeBack != nil { film.chart.append(FilmFact(label: "Dime back", value: name(defensiveUnit[5]))) }
             if let side = personnel.insideEdge {
                 film.chart.append(FilmFact(label: "Inside end", value: name(defensiveUnit[side.inside])))
+            }
+            if let side = personnel.outsideTackle {
+                film.chart.append(FilmFact(label: "Outside tackle", value: name(defensiveUnit[side.outside])))
             }
         }
         if let pick = interceptionRun {
