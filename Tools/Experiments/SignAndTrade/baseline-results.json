@@ -1,0 +1,193 @@
+{
+  "totals": {
+    "observed_markets": 3,
+    "regular_season_rival_trades": 17,
+    "incumbent_controls": 7,
+    "incumbents_receiving_a_pick_offer": 6,
+    "quotes": 36,
+    "signed_elsewhere": 6,
+    "signed_by_user": 25,
+    "shop_returned_a_pick": 15,
+    "completed_trades": 16,
+    "net_picks": 16,
+    "pick_gain_without_higher_cap_charge": 16
+  },
+  "completed_trades": [
+    {
+      "seed": 27601,
+      "player": "Ezra Price",
+      "position": "K",
+      "annual": 1200,
+      "guarantee": 240,
+      "pick": 2027257,
+      "pick_value": 2689,
+      "net_picks": 1,
+      "additional_cap_charge": 0
+    },
+    {
+      "seed": 27601,
+      "player": "Malachi Carey",
+      "position": "LB",
+      "annual": 3250,
+      "guarantee": 650,
+      "pick": 2028146,
+      "pick_value": 6665,
+      "net_picks": 1,
+      "additional_cap_charge": 0
+    },
+    {
+      "seed": 27601,
+      "player": "Jay Spencer",
+      "position": "LB",
+      "annual": 2900,
+      "guarantee": 580,
+      "pick": 2028133,
+      "pick_value": 5924,
+      "net_picks": 1,
+      "additional_cap_charge": 0
+    },
+    {
+      "seed": 27601,
+      "player": "Lorenzo Gates",
+      "position": "LB",
+      "annual": 2850,
+      "guarantee": 570,
+      "pick": 2027200,
+      "pick_value": 3804,
+      "net_picks": 1,
+      "additional_cap_charge": 0
+    },
+    {
+      "seed": 27601,
+      "player": "Cedric Duarte",
+      "position": "TE",
+      "annual": 3850,
+      "guarantee": 770,
+      "pick": 2029302,
+      "pick_value": 2036,
+      "net_picks": 1,
+      "additional_cap_charge": 0
+    },
+    {
+      "seed": 27601,
+      "player": "Dante Taylor",
+      "position": "LB",
+      "annual": 2550,
+      "guarantee": 510,
+      "pick": 2028179,
+      "pick_value": 5066,
+      "net_picks": 1,
+      "additional_cap_charge": 0
+    },
+    {
+      "seed": 27601,
+      "player": "Jordan Pierce",
+      "position": "S",
+      "annual": 3650,
+      "guarantee": 730,
+      "pick": 2029169,
+      "pick_value": 4281,
+      "net_picks": 1,
+      "additional_cap_charge": 0
+    },
+    {
+      "seed": 27602,
+      "player": "Osman Hale",
+      "position": "P",
+      "annual": 3000,
+      "guarantee": 600,
+      "pick": 2029310,
+      "pick_value": 1792,
+      "net_picks": 1,
+      "additional_cap_charge": 0
+    },
+    {
+      "seed": 27602,
+      "player": "Nathan Reid",
+      "position": "K",
+      "annual": 2150,
+      "guarantee": 430,
+      "pick": 2027203,
+      "pick_value": 3775,
+      "net_picks": 1,
+      "additional_cap_charge": 0
+    },
+    {
+      "seed": 27602,
+      "player": "Cameron Pierce",
+      "position": "C",
+      "annual": 3050,
+      "guarantee": 610,
+      "pick": 2029146,
+      "pick_value": 5782,
+      "net_picks": 1,
+      "additional_cap_charge": 0
+    },
+    {
+      "seed": 27602,
+      "player": "Hunter Diallo",
+      "position": "C",
+      "annual": 2850,
+      "guarantee": 570,
+      "pick": 2029179,
+      "pick_value": 4036,
+      "net_picks": 1,
+      "additional_cap_charge": 0
+    },
+    {
+      "seed": 27602,
+      "player": "Nico Fowler",
+      "position": "RB",
+      "annual": 3000,
+      "guarantee": 600,
+      "pick": 2029170,
+      "pick_value": 4435,
+      "net_picks": 1,
+      "additional_cap_charge": 0
+    },
+    {
+      "seed": 27602,
+      "player": "Ezra Hines",
+      "position": "C",
+      "annual": 2650,
+      "guarantee": 530,
+      "pick": 2027225,
+      "pick_value": 3804,
+      "net_picks": 1,
+      "additional_cap_charge": 0
+    },
+    {
+      "seed": 27603,
+      "player": "Easton Butler",
+      "position": "TE",
+      "annual": 3100,
+      "guarantee": 620,
+      "pick": 2027270,
+      "pick_value": 2786,
+      "net_picks": 1,
+      "additional_cap_charge": 0
+    },
+    {
+      "seed": 27603,
+      "player": "Jason Serrano",
+      "position": "TE",
+      "annual": 2500,
+      "guarantee": 500,
+      "pick": 2029219,
+      "pick_value": 3239,
+      "net_picks": 1,
+      "additional_cap_charge": 0
+    },
+    {
+      "seed": 27603,
+      "player": "Joshua Blair",
+      "position": "S",
+      "annual": 3500,
+      "guarantee": 700,
+      "pick": 2027189,
+      "pick_value": 5203,
+      "net_picks": 1,
+      "additional_cap_charge": 0
+    }
+  ]
+}

@@ -8,6 +8,12 @@ For each completed signing, the observer shops the player via the trade desk and
 
 The report identifies completed trades that increased the user's pick count while leaving their current cap commitments at or below the no-bid control. It also counts ordinary completed rival-to-rival trades from the preceding regular season. Keep those controls when comparing the same seeds before and after a market rule change.
 
+## Baseline on `866308fb`
+
+Across three spring markets, 25 of 36 quoted players signed with the GM's club. The observer completed a trade for one pick with 16 of those 25 signings. All 16 added a pick while leaving this year's committed cap charge equal to the no-bid control. The 16 alternatives each started from a copy of their opening market. They measure independent opportunities and do not measure how many times one club can repeat the loop in the same spring.
+
+The three preceding seasons recorded 17 completed normal trades between rival clubs. Six of seven incumbent comparison players also drew at least one pick offer. The next comparison should measure offers for those incumbents, ordinary rival trades and immediate sign-and-trade returns under the same market seeds. [Baseline counts and completed trades](baseline-results.json)
+
 ## Reproduce
 
 Build the release module from the same worktree as the observer and choose a fresh scratch directory. The observer keeps career changes in memory.
