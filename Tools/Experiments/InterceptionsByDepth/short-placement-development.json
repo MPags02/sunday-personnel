@@ -1,0 +1,396 @@
+{
+  "engine": "4dfae16c",
+  "baselineEngine": "1e8ec444",
+  "observer": "1a8711b7",
+  "trial": {
+    "byDepth": {
+      "0-9": {
+        "attempts": 28539,
+        "breakups": 1279,
+        "completions": 19953,
+        "interceptionRatePct": 0.76,
+        "interceptionSharePct": 23.925,
+        "interceptions": 217,
+        "interceptionsWithOtherChartedArrival": 41,
+        "interceptionsWithReturnYards": 212,
+        "interceptionsWithoutChartedArrival": 22,
+        "markerInterceptionAttempts": 230,
+        "markerInterceptions": 154,
+        "targetSharePct": 56.776,
+        "thrownUnderPressure": 3273
+      },
+      "10-19": {
+        "attempts": 10085,
+        "breakups": 512,
+        "completions": 5562,
+        "interceptionRatePct": 3.322,
+        "interceptionSharePct": 36.935,
+        "interceptions": 335,
+        "interceptionsWithOtherChartedArrival": 38,
+        "interceptionsWithReturnYards": 310,
+        "interceptionsWithoutChartedArrival": 157,
+        "markerInterceptionAttempts": 220,
+        "markerInterceptions": 140,
+        "targetSharePct": 20.063,
+        "thrownUnderPressure": 650
+      },
+      "20+": {
+        "attempts": 4924,
+        "breakups": 244,
+        "completions": 1679,
+        "interceptionRatePct": 6.052,
+        "interceptionSharePct": 32.856,
+        "interceptions": 298,
+        "interceptionsWithOtherChartedArrival": 22,
+        "interceptionsWithReturnYards": 263,
+        "interceptionsWithoutChartedArrival": 130,
+        "markerInterceptionAttempts": 219,
+        "markerInterceptions": 146,
+        "targetSharePct": 9.796,
+        "thrownUnderPressure": 669
+      },
+      "behind line": {
+        "attempts": 6718,
+        "breakups": 289,
+        "completions": 5508,
+        "interceptionRatePct": 0.848,
+        "interceptionSharePct": 6.284,
+        "interceptions": 57,
+        "interceptionsWithOtherChartedArrival": 3,
+        "interceptionsWithReturnYards": 57,
+        "interceptionsWithoutChartedArrival": 34,
+        "markerInterceptionAttempts": 29,
+        "markerInterceptions": 20,
+        "targetSharePct": 13.365,
+        "thrownUnderPressure": 2009
+      }
+    },
+    "byDepthAndRead": {
+      "0-9": {
+        "first read": {
+          "attempts": 21213,
+          "breakups": 821,
+          "completions": 14762,
+          "interceptions": 145,
+          "interceptionsWithOtherChartedArrival": 31,
+          "interceptionsWithReturnYards": 142,
+          "interceptionsWithoutChartedArrival": 0,
+          "markerInterceptionAttempts": 170,
+          "markerInterceptions": 114,
+          "thrownUnderPressure": 859
+        },
+        "outlet": {
+          "attempts": 3461,
+          "breakups": 183,
+          "completions": 2467,
+          "interceptions": 24,
+          "interceptionsWithOtherChartedArrival": 8,
+          "interceptionsWithReturnYards": 24,
+          "interceptionsWithoutChartedArrival": 0,
+          "markerInterceptionAttempts": 28,
+          "markerInterceptions": 16,
+          "thrownUnderPressure": 2311
+        },
+        "screen": {
+          "attempts": 1454,
+          "breakups": 89,
+          "completions": 1191,
+          "interceptions": 22,
+          "interceptionsWithOtherChartedArrival": 0,
+          "interceptionsWithReturnYards": 22,
+          "interceptionsWithoutChartedArrival": 22,
+          "markerInterceptionAttempts": 0,
+          "markerInterceptions": 0,
+          "thrownUnderPressure": 91
+        },
+        "second read": {
+          "attempts": 2411,
+          "breakups": 186,
+          "completions": 1533,
+          "interceptions": 26,
+          "interceptionsWithOtherChartedArrival": 2,
+          "interceptionsWithReturnYards": 24,
+          "interceptionsWithoutChartedArrival": 0,
+          "markerInterceptionAttempts": 32,
+          "markerInterceptions": 24,
+          "thrownUnderPressure": 12
+        }
+      },
+      "10-19": {
+        "first read": {
+          "attempts": 8908,
+          "breakups": 409,
+          "completions": 4968,
+          "interceptions": 294,
+          "interceptionsWithOtherChartedArrival": 36,
+          "interceptionsWithReturnYards": 273,
+          "interceptionsWithoutChartedArrival": 148,
+          "markerInterceptionAttempts": 166,
+          "markerInterceptions": 110,
+          "thrownUnderPressure": 636
+        },
+        "second read": {
+          "attempts": 1177,
+          "breakups": 103,
+          "completions": 594,
+          "interceptions": 41,
+          "interceptionsWithOtherChartedArrival": 2,
+          "interceptionsWithReturnYards": 37,
+          "interceptionsWithoutChartedArrival": 9,
+          "markerInterceptionAttempts": 54,
+          "markerInterceptions": 30,
+          "thrownUnderPressure": 14
+        }
+      },
+      "20+": {
+        "first read": {
+          "attempts": 4105,
+          "breakups": 186,
+          "completions": 1436,
+          "interceptions": 228,
+          "interceptionsWithOtherChartedArrival": 20,
+          "interceptionsWithReturnYards": 207,
+          "interceptionsWithoutChartedArrival": 109,
+          "markerInterceptionAttempts": 154,
+          "markerInterceptions": 99,
+          "thrownUnderPressure": 627
+        },
+        "second read": {
+          "attempts": 819,
+          "breakups": 58,
+          "completions": 243,
+          "interceptions": 70,
+          "interceptionsWithOtherChartedArrival": 2,
+          "interceptionsWithReturnYards": 56,
+          "interceptionsWithoutChartedArrival": 21,
+          "markerInterceptionAttempts": 65,
+          "markerInterceptions": 47,
+          "thrownUnderPressure": 42
+        }
+      },
+      "behind line": {
+        "first read": {
+          "attempts": 856,
+          "breakups": 35,
+          "completions": 685,
+          "interceptions": 6,
+          "interceptionsWithOtherChartedArrival": 0,
+          "interceptionsWithReturnYards": 6,
+          "interceptionsWithoutChartedArrival": 0,
+          "markerInterceptionAttempts": 8,
+          "markerInterceptions": 6,
+          "thrownUnderPressure": 39
+        },
+        "outlet": {
+          "attempts": 2245,
+          "breakups": 76,
+          "completions": 1730,
+          "interceptions": 17,
+          "interceptionsWithOtherChartedArrival": 3,
+          "interceptionsWithReturnYards": 17,
+          "interceptionsWithoutChartedArrival": 0,
+          "markerInterceptionAttempts": 21,
+          "markerInterceptions": 14,
+          "thrownUnderPressure": 1753
+        },
+        "screen": {
+          "attempts": 3617,
+          "breakups": 178,
+          "completions": 3093,
+          "interceptions": 34,
+          "interceptionsWithOtherChartedArrival": 0,
+          "interceptionsWithReturnYards": 34,
+          "interceptionsWithoutChartedArrival": 34,
+          "markerInterceptionAttempts": 0,
+          "markerInterceptions": 0,
+          "thrownUnderPressure": 217
+        }
+      }
+    },
+    "byDepthAndWindow": {
+      "0-9": {
+        "closed": {
+          "attempts": 5685,
+          "breakups": 1121,
+          "completions": 2581,
+          "interceptions": 138,
+          "interceptionsWithOtherChartedArrival": 18,
+          "interceptionsWithReturnYards": 134,
+          "interceptionsWithoutChartedArrival": 19,
+          "markerInterceptionAttempts": 157,
+          "markerInterceptions": 101,
+          "thrownUnderPressure": 655
+        },
+        "open": {
+          "attempts": 22854,
+          "breakups": 158,
+          "completions": 17372,
+          "interceptions": 79,
+          "interceptionsWithOtherChartedArrival": 23,
+          "interceptionsWithReturnYards": 78,
+          "interceptionsWithoutChartedArrival": 3,
+          "markerInterceptionAttempts": 73,
+          "markerInterceptions": 53,
+          "thrownUnderPressure": 2618
+        }
+      },
+      "10-19": {
+        "closed": {
+          "attempts": 1772,
+          "breakups": 343,
+          "completions": 566,
+          "interceptions": 140,
+          "interceptionsWithOtherChartedArrival": 3,
+          "interceptionsWithReturnYards": 126,
+          "interceptionsWithoutChartedArrival": 20,
+          "markerInterceptionAttempts": 177,
+          "markerInterceptions": 117,
+          "thrownUnderPressure": 20
+        },
+        "open": {
+          "attempts": 8313,
+          "breakups": 169,
+          "completions": 4996,
+          "interceptions": 195,
+          "interceptionsWithOtherChartedArrival": 35,
+          "interceptionsWithReturnYards": 184,
+          "interceptionsWithoutChartedArrival": 137,
+          "markerInterceptionAttempts": 43,
+          "markerInterceptions": 23,
+          "thrownUnderPressure": 630
+        }
+      },
+      "20+": {
+        "closed": {
+          "attempts": 667,
+          "breakups": 101,
+          "completions": 93,
+          "interceptions": 89,
+          "interceptionsWithOtherChartedArrival": 1,
+          "interceptionsWithReturnYards": 69,
+          "interceptionsWithoutChartedArrival": 9,
+          "markerInterceptionAttempts": 116,
+          "markerInterceptions": 79,
+          "thrownUnderPressure": 8
+        },
+        "open": {
+          "attempts": 4257,
+          "breakups": 143,
+          "completions": 1586,
+          "interceptions": 209,
+          "interceptionsWithOtherChartedArrival": 21,
+          "interceptionsWithReturnYards": 194,
+          "interceptionsWithoutChartedArrival": 121,
+          "markerInterceptionAttempts": 103,
+          "markerInterceptions": 67,
+          "thrownUnderPressure": 661
+        }
+      },
+      "behind line": {
+        "closed": {
+          "attempts": 1796,
+          "breakups": 279,
+          "completions": 1129,
+          "interceptions": 49,
+          "interceptionsWithOtherChartedArrival": 0,
+          "interceptionsWithReturnYards": 49,
+          "interceptionsWithoutChartedArrival": 32,
+          "markerInterceptionAttempts": 26,
+          "markerInterceptions": 17,
+          "thrownUnderPressure": 463
+        },
+        "open": {
+          "attempts": 4922,
+          "breakups": 10,
+          "completions": 4379,
+          "interceptions": 8,
+          "interceptionsWithOtherChartedArrival": 3,
+          "interceptionsWithReturnYards": 8,
+          "interceptionsWithoutChartedArrival": 2,
+          "markerInterceptionAttempts": 3,
+          "markerInterceptions": 3,
+          "thrownUnderPressure": 1546
+        }
+      }
+    },
+    "byDepthInField": {
+      "0-9": {
+        "attempts": 27692,
+        "breakups": 1235,
+        "completions": 19429,
+        "interceptionRatePct": 0.762,
+        "interceptionSharePct": 25.422,
+        "interceptions": 211,
+        "interceptionsWithOtherChartedArrival": 40,
+        "interceptionsWithReturnYards": 211,
+        "interceptionsWithoutChartedArrival": 22,
+        "markerInterceptionAttempts": 224,
+        "markerInterceptions": 149,
+        "targetSharePct": 57.666,
+        "thrownUnderPressure": 3249
+      },
+      "10-19": {
+        "attempts": 9383,
+        "breakups": 459,
+        "completions": 5220,
+        "interceptionRatePct": 3.283,
+        "interceptionSharePct": 37.108,
+        "interceptions": 308,
+        "interceptionsWithOtherChartedArrival": 33,
+        "interceptionsWithReturnYards": 308,
+        "interceptionsWithoutChartedArrival": 145,
+        "markerInterceptionAttempts": 203,
+        "markerInterceptions": 130,
+        "targetSharePct": 19.539,
+        "thrownUnderPressure": 606
+      },
+      "20+": {
+        "attempts": 4228,
+        "breakups": 209,
+        "completions": 1461,
+        "interceptionRatePct": 6.008,
+        "interceptionSharePct": 30.602,
+        "interceptions": 254,
+        "interceptionsWithOtherChartedArrival": 21,
+        "interceptionsWithReturnYards": 251,
+        "interceptionsWithoutChartedArrival": 113,
+        "markerInterceptionAttempts": 182,
+        "markerInterceptions": 120,
+        "targetSharePct": 8.804,
+        "thrownUnderPressure": 607
+      },
+      "behind line": {
+        "attempts": 6718,
+        "breakups": 289,
+        "completions": 5508,
+        "interceptionRatePct": 0.848,
+        "interceptionSharePct": 6.867,
+        "interceptions": 57,
+        "interceptionsWithOtherChartedArrival": 3,
+        "interceptionsWithReturnYards": 57,
+        "interceptionsWithoutChartedArrival": 34,
+        "markerInterceptionAttempts": 29,
+        "markerInterceptions": 20,
+        "targetSharePct": 13.99,
+        "thrownUnderPressure": 2009
+      }
+    },
+    "seeds": [
+      30601,
+      30602,
+      30603
+    ],
+    "totals": {
+      "games": 816,
+      "interceptionsPerOfficialAttemptPct": 1.742,
+      "interceptionsWithoutNamedTargetAndDepth": 0,
+      "officialAttempts": 52071,
+      "officialInterceptions": 907,
+      "points": 31724
+    }
+  },
+  "interceptionsPerNamedTargetPct": {
+    "baselineTargetMixWithTrialRates": 1.8,
+    "trialTargetMixWithBaselineRates": 2.609
+  }
+}

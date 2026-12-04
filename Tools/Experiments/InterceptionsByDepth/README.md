@@ -62,3 +62,7 @@ The first trial (`3e1f547a`) made the assigned defender see the flight and reach
 | 20+ | 6.03% | 6.00% | 295 / 4,917 |
 
 The 0–9-yard rate fell below the comparison target. Closed windows at that depth fell from 344 interceptions in 5,772 throws to 93 in 5,722. The trial treated every throw that fell outside the actual window as a placement miss. Tight coverage can also spoil a well-placed throw. The next arm uses the unguarded completion window to distinguish those cases and lets the marker play the resulting location. The first trial stays out of the release queue. [Development results and window splits](short-miss-development.json)
+
+### Closed window and placement
+
+The second trial (`4dfae16c`) treated throws inside the unguarded window as reachable by the receiver, even if coverage spoiled the throw. It let a defender who saw the flight play that catchable ball from his charted position. On the same 816 games it recorded 907 interceptions, including 217 at 0–9 yards (0.76%). At that depth it recorded 138 closed-window picks and 79 open-window picks, compared with 93 and 80 in the first trial. The behind-line and 20+ rates were 0.85% and 6.05%. Total points were 31,724. The short rate still fell below the NFL comparison. The marker model estimated flight from downfield yards, even for throws that traveled across the formation to an outside target. The next arm measures his movement for the throw's actual flight. [Development results and window splits](short-placement-development.json)
