@@ -14,8 +14,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: control
-            revision: 9fdf1b76aaa40d3f9ffa4bbb638a413614ab8e3b
           - arm: candidate
             revision: c634291e4e2d44a2ad48ef2856119bd47f493abe
     steps:

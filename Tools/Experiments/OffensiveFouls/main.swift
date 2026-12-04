@@ -13,7 +13,9 @@ if ProcessInfo.processInfo.environment["OFFENSIVE_FOUL_TESTS"] == "1" {
         testCase([
             ("real holding matchups survive film and reload", OffensiveHoldingTests.testNamedFlagsReferencePlayersOnOppositeUnitsAndSurviveFilmAndReload),
             ("only an engaged lineman can hold", OffensiveHoldingTests.testHelperMustEngageAndFreeRusherCannotSupplyACulprit),
-            ("legacy holding detail survives reload", OffensiveHoldingTests.testUnknownEngagementAndLegacyPenaltyKeepTheirActualInformation),
+            ("legacy holding detail survives reload", OffensiveHoldingTests.testUnknownEngagementAndLegacyPenaltyKeepTheirActualInformation)
+        ]),
+        testCase([
             ("defense accepts or keeps its existing fourth-down stop", FourthDownHoldingTests.testDefenseKeepsTheFourthDownStopOrAcceptsToEraseTheConversion)
         ]),
         testCase([
