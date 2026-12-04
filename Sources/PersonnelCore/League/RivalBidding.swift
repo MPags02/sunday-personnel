@@ -189,6 +189,7 @@ extension Career {
         let solicited = Set(m.offers.map(\.playerID))
         let draftSupply = spring ? draft?.remainingSupply ?? [:] : [:]
         let listing = LeagueMarket.neutralListing(priority)
+        let releasedBy = spring ? [:] : m.activeReleasesSinceSpring(clubs: clubs)
         var plan = RivalMarketPlan()
         for club in clubs where club.id != user && club.players.count < limit {
             let id = club.id
@@ -234,6 +235,15 @@ extension Career {
                 let preference = random.unit()
                 var spending = budget
                 let seats = p.position.startingJobs(in: club.plan)
+                // A club that cut him since spring has already judged him not worth his roster place (#308). It brings him
+                // back that season only when injuries leave a starting job without a healthy player, and then for one year
+                // at the league minimum. The draws above are still made, so other clubs' bids keep their random values.
+                let cutHere = releasedBy[p.id] == id
+                if cutHere {
+                    guard (healthy[p.position]?.count ?? 0) < seats else { continue }
+                    term = 1
+                    guarantee = 0
+                }
                 let incumbent = incumbents[p.position].map { $0.count < seats ? 58 : $0[seats - 1] }
                 if let depth = incumbents[p.position] {
                     // A club can add depth or displace an incumbent. Losing a bid alone creates no new roster spot.
@@ -252,7 +262,7 @@ extension Career {
                     term = 1
                 }
                 let capacity = funding[p.position]?.prefix(term).min() ?? spending
-                let salary = min(spending, capacity, ask)
+                let salary = cutHere ? LeagueMarket.minimumSalary : min(spending, capacity, ask)
                 guard salary >= 750 else { continue }
                 var deal = try value.undraftedOffer ?? Deal(annual: salary, years: term, guaranteed: salary * term * guarantee / 100, shape: .even)
                 if spring, p.age >= 30, proposedYears > 2, let incumbent, let limits = funding[p.position],

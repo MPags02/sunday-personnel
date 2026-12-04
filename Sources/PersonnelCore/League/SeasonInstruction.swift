@@ -25,6 +25,22 @@ extension LeagueMarket {
         }
         return released
     }
+
+    /// The club that last released each free agent from its active roster since the spring market closed, at camp or in
+    /// season (#308). Read from the season's transaction record, so careers saved before the rule carry it too. A spring
+    /// cap release is left out: a club may cut a veteran then and bring him back on a new deal, as NFL clubs do.
+    func activeReleasesSinceSpring(clubs: [GameClub]) -> [Int: Int] {
+        guard phase == .camp || phase == .season, let season = newsYear, let moves = transactionSeasons?[season] else { return [:] }
+        var released: [Int: Int] = [:]
+        for move in moves where move.phase == .camp || move.phase == .season {
+            guard move.playerIDs?.count == 1, let player = move.playerIDs?.first,
+                  move.clubIDs?.count == 1, let club = move.clubIDs?.first, clubs.indices.contains(club) else { continue }
+            if move.summary.hasPrefix("\(clubs[club].name) released ") && !move.summary.hasSuffix(" from its practice squad.") {
+                released[player] = club
+            }
+        }
+        return released
+    }
 }
 
 /// Only the parts of the installed staff that affect regular-season instruction.
