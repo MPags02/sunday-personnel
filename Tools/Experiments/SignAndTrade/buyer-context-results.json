@@ -43,6 +43,8 @@
       "net_picks": 1,
       "additional_cap_charge": 0,
       "buyer_context": {
+        "directSigningAnnual": 4545,
+        "directSigningClub": 24,
         "estimate": 7100,
         "expectedRole": 0.9259999999999999,
         "name": "Tidewater Ospreys",
@@ -151,6 +153,8 @@
       "net_picks": 1,
       "additional_cap_charge": 0,
       "buyer_context": {
+        "directSigningAnnual": 2530,
+        "directSigningClub": 19,
         "estimate": 2850,
         "expectedRole": 1,
         "name": "Redwood City Lynx",
@@ -168,6 +172,8 @@
       "net_picks": 1,
       "additional_cap_charge": 0,
       "buyer_context": {
+        "directSigningAnnual": 2744,
+        "directSigningClub": 28,
         "estimate": 3300,
         "expectedRole": 1,
         "name": "Fox River Pilots",
@@ -204,6 +210,8 @@
       "buyer_context": {
         "alternativeEstimate": 4400,
         "alternativeGrade": 74.21396687385001,
+        "directSigningAnnual": 2773,
+        "directSigningClub": 1,
         "estimate": 5150,
         "expectedRole": 0.99,
         "name": "Columbia Narrows",
@@ -305,6 +313,8 @@
   "buyer_context_totals": {
     "observed_buyers": 16,
     "below_60_percent_expected_role": 0,
+    "player_signed_without_gm_bid": 4,
+    "buyer_signed_player_without_gm_bid": 0,
     "affordable_alternative": 8,
     "alternative_within_three_grade_points": 2
   }
