@@ -1,0 +1,157 @@
+{
+  "engineRevision": "a4c78831e8b902064e8bb1b30c599b0b8b8fed43",
+  "firstBidsByRound": {
+    "1": {
+      "C": 6,
+      "CB": 21,
+      "DT": 11,
+      "EDGE": 27,
+      "K": 1,
+      "LB": 6,
+      "OG": 9,
+      "OT": 18,
+      "P": 15,
+      "QB": 4,
+      "RB": 13,
+      "S": 18,
+      "TE": 11,
+      "WR": 27
+    },
+    "2": {
+      "C": 10,
+      "CB": 18,
+      "DT": 7,
+      "EDGE": 15,
+      "K": 19,
+      "LB": 30,
+      "OG": 16,
+      "OT": 10,
+      "P": 7,
+      "QB": 7,
+      "RB": 10,
+      "S": 5,
+      "TE": 15,
+      "WR": 18
+    },
+    "3": {
+      "C": 3,
+      "CB": 19,
+      "DT": 9,
+      "EDGE": 15,
+      "K": 2,
+      "LB": 44,
+      "OG": 9,
+      "OT": 12,
+      "QB": 3,
+      "RB": 9,
+      "S": 14,
+      "TE": 5,
+      "WR": 19,
+      "noBid": 24
+    },
+    "4": {
+      "CB": 11,
+      "DT": 1,
+      "EDGE": 14,
+      "LB": 26,
+      "OG": 2,
+      "OT": 1,
+      "QB": 4,
+      "RB": 7,
+      "S": 5,
+      "TE": 1,
+      "WR": 12,
+      "noBid": 103
+    },
+    "5": {
+      "CB": 3,
+      "DT": 2,
+      "EDGE": 3,
+      "LB": 5,
+      "QB": 2,
+      "RB": 3,
+      "WR": 3,
+      "noBid": 166
+    },
+    "6": {
+      "EDGE": 1,
+      "RB": 1,
+      "WR": 1,
+      "noBid": 184
+    }
+  },
+  "firstRoundClubJobs": {
+    "C": 6,
+    "CB": 21,
+    "DT": 11,
+    "EDGE": 27,
+    "K": 1,
+    "LB": 6,
+    "OG": 9,
+    "OT": 18,
+    "P": 15,
+    "QB": 4,
+    "RB": 13,
+    "S": 18,
+    "TE": 11,
+    "WR": 27
+  },
+  "firstSpringSignings": {
+    "C": 8,
+    "CB": 20,
+    "DT": 11,
+    "EDGE": 24,
+    "K": 7,
+    "LB": 13,
+    "OG": 13,
+    "OT": 14,
+    "P": 9,
+    "QB": 9,
+    "RB": 19,
+    "S": 15,
+    "TE": 13,
+    "WR": 12,
+    "noSigning": 0
+  },
+  "observations": {
+    "productiveBacksAtEnd": 0,
+    "productiveBacksAtFirstBid": 8,
+    "productiveBacksFirstBid": 2,
+    "productiveBacksFirstSigning": 3,
+    "punterFirstWithStarterInPlace": 12
+  },
+  "openingPairCount": 3,
+  "openingPunterBidMedian": {
+    "annual": 2726,
+    "appealToAsk": 1.2654961446404562,
+    "depth": 1,
+    "grade": 93.70472963418109,
+    "role": 1,
+    "score": 1.8471227640157772
+  },
+  "pairedPunterBidMedian": {
+    "annual": 3055,
+    "appealToAsk": 1.2474855818957789,
+    "depth": 1,
+    "grade": 96.40418780835984,
+    "role": 1,
+    "score": 2.116731474038498
+  },
+  "pairedRunningBackBidMedian": {
+    "annual": 7881,
+    "appealToAsk": 1.245090302555671,
+    "depth": 3,
+    "grade": 83.02684945945917,
+    "role": 1,
+    "score": 1.536787715672702
+  },
+  "punterStartingVacanciesAtOpening": 20,
+  "seeds": [
+    31801,
+    31802,
+    31803,
+    31811,
+    31812,
+    31813
+  ]
+}

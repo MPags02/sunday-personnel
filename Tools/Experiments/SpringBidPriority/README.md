@@ -1,0 +1,31 @@
+# Spring bidding order
+
+The audit follows six regular-season careers into the spring market and tracks all six bidding rounds. The GM submits no offers. For each rival, a copy of the career applies the engine's scouting refresh, job order and cap check to identify the first funded bid in the opening pass and the highest-ranked running-back search with a funded bid. The unmodified career then settles the round. Its transaction order supplies each rival's first signing, and the signed player IDs reconcile against departures from the free-agent pool. [Issue #318](https://github.com/MPags02/sunday-personnel/issues/318)
+
+A punter job is vacant when the club's active and returning roster has fewer punters than its starting requirements. In leagues where the first bid goes to a punter and the club also has a funded running-back search, the report compares their bid scores, annual terms, projected roles and appeal relative to the agent's ask. The productive-back cohort includes healthy backs on the opening spring market who rushed for at least 1,000 yards in the previous regular season. Their IDs follow them through the final round.
+
+Use the landed #261 revision for the release comparison. The initial projection `a4c78831` includes the #261 depth-gain formula, #303's full-room check and b113's veteran ask and retirement changes. Those dependencies can affect which players and jobs enter the market.
+
+## Projected release results
+
+All 36 spring rounds reproduced across two runs with the engine's round labels reconciled. Among 187 rival clubs across six calendars, punters drew 15 first funded bids (8.0%) and nine first signings (4.8%). Running backs drew 13 first bids and 19 first signings. Eight productive running backs entered the spring market. Two were a club's first bid, three were a club's first signing, and all eight signed by round four. [Per-round counts](projected-results.json)
+
+Twelve of the 15 punter-first clubs already carried a starter at the position. Three punter-first clubs also had a funded running-back search in that opening pass. In those three paired comparisons, the median punter bid score was 2.12 at $3.06 million per year, compared with 1.54 at $7.88 million for the back. Their median appeal relative to the agent's ask was similar, 1.25 and 1.25. Twenty clubs entered spring with a vacant starting punter job. The 15 early punter bids therefore included both vacancies and potential upgrades. The three paired bids provide a small comparison of both players' availability and cost.
+
+This projection tests #261, #303 and b113 together. The release comparison will rerun these six seeds on the landed tree before setting any further bid weights.
+
+## Reproduce
+
+```sh
+study=$PWD/Tools/Experiments/SpringBidPriority
+engine=/absolute/path/to/engine-checkout
+scratch=/absolute/path/to/study-build
+swift build --package-path "$engine" -c release --target PersonnelCore \
+    --scratch-path "$scratch" --jobs 2 -Xswiftc -enable-testing
+bin=$(swift build --package-path "$engine" -c release --scratch-path "$scratch" --show-bin-path)
+swiftc -O -I "$bin/Modules" "$study/main.swift" "$bin"/PersonnelCore.build/*.swift.o \
+    -o "$scratch/spring-bid-priority"
+SWIFT_DETERMINISTIC_HASHING=1 "$scratch/spring-bid-priority" 31801 31802 31803 31811 31812 31813 \
+    > "$scratch/rounds.jsonl"
+python3 "$study/summarize.py" "$(git -C "$engine" rev-parse HEAD)" "$scratch/rounds.jsonl" results.json
+```
