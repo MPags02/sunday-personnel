@@ -1,0 +1,14 @@
+--- a/Sources/PersonnelCore/League/Trades.swift
++++ b/Sources/PersonnelCore/League/Trades.swift
+@@ -639,7 +639,10 @@
+             if proposal.seller == user {
+                 proposal.pricedExtensions = extensionsInTrade(proposal)
+                 tradeInbox?.append(proposal)
+-            } else { transferAssets(proposal) }
++            } else {
++                transferAssets(proposal)
++                PickTradeAudit.completed(proposal, in: self)
++            }
+             if committed.count >= 6 { break }
+         }
+     }
