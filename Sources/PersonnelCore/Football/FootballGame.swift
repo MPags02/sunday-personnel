@@ -545,6 +545,12 @@ public struct FootballGame {
                                           blitz: blitzer, draw: &screenCall)
         }
         matchup.edgeWidth = group.edge.style.vertical
+        let farSide = group.farEdgeMatchup
+        if matchup.screen == nil {
+            // The other tackle blocks the other edge on every called dropback. A screen invites the rush instead.
+            matchup.farEdge = ProtectionDuel(lane: .edge, blocker: farSide.blocker, rusher: farSide.rusher,
+                                             protection: farSide.protection - 9 * learning, rush: farSide.rush)
+        }
         if matchup.screen == nil {
             var slideDraw = RandomSource(seed: random.state ^ 0xc1e5792b8222591d)
             matchup.lineSupport = group.lineSupport(for: inside, blitz: blitzer,
@@ -599,9 +605,15 @@ public struct FootballGame {
         var pass = Passing.resolve(matchup, seed: draw, onContact: { contactFacts = $0 }, onTackle: { credit in
             event.tackle = credit
         })
-        let firstDuel = pass.rushLane == .interior ? inside : outside
-        let opposite = pass.rushLane == .interior ? outside : inside
+        let farLed = pass.farEdgeLed == true
+        let leadingEdge = farLed ? farSide : outside
+        let firstDuel = pass.rushLane == .interior ? inside : leadingEdge
+        let opposite = pass.rushLane == .interior ? leadingEdge : inside
         pass.otherRush = RushAssignment(blockerID: opposite.blocker.id, rusherID: opposite.rusher.id)
+        if pass.farEdge != nil {
+            let trailing = farLed ? outside : farSide
+            pass.oppositeEdge = RushAssignment(blockerID: trailing.blocker.id, rusherID: trailing.rusher.id)
+        }
         let firstRusher: Athlete
         if pass.blitz?.arrivedFirst == true, let blitzer {
             pass.blitz?.displaced = RushAssignment(blockerID: firstDuel.blocker.id, rusherID: firstDuel.rusher.id)

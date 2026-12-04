@@ -1495,7 +1495,7 @@ def joining_pressures(play):
     if not film.get("pressured") or first not in defense or onset is None or end is None:
         raise ValueError(f"Additional rush without a charted first pressure at play {play['id']}")
     blitz = film.get("blitz") or {}
-    duels = [film.get("otherRush") or {}, blitz, blitz.get("displaced") or {}]
+    duels = [film.get("otherRush") or {}, film.get("oppositeEdge") or {}, blitz, blitz.get("displaced") or {}]
     assignments = {duel["rusherID"] for duel in duels if "rusherID" in duel}
     seen = {first}
     for extra in extras:

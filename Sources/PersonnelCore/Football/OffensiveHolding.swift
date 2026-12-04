@@ -35,6 +35,7 @@ public struct OffensiveHolding: Codable, Equatable {
         }
         consider(snap.blockerID, snap.rusherID, "Pass protection", pass.pressured ? 2 : 1)
         if let other = pass.otherRush { consider(other.blockerID, other.rusherID, "Pass protection") }
+        if let trailing = pass.oppositeEdge { consider(trailing.blockerID, trailing.rusherID, "Pass protection") }
         if let blitz = pass.blitz {
             if !blitz.helperPicksUp { consider(blitz.blockerID, blitz.rusherID, "Blitz pickup") }
             if let line = blitz.displaced { consider(line.blockerID, line.rusherID, "Pass protection") }
