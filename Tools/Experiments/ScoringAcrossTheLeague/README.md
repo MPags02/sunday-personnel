@@ -107,3 +107,18 @@ The same 48 leagues replayed on public `af575895`, which added in-season ratings
 | Lowest team-season points | 102 / 88 | 74 / 76 |
 
 League scoring rose by roughly a tenth of a point per club-game in both groups. The count below 236 fell by 22 across both groups, and the count below 200 stayed at 87. The original-seed Tidewater roster moved from 107 to 88 points, while Lake City moved from 102 to 122. The release leaves a material lower-tail gap against the 2022–25 NFL seasons. [NFL standings](https://www.nfl.com/standings/league/2023/REG)
+
+### After underneath defenders began rallying to short catches
+
+The same cohorts replayed on public `84cdb812`, which gives a free underneath defender a chance to reach an open short catch. The first calendar repeated exactly. [Reconciled short-pursuit replay](short-pursuit-results.json)
+
+| Result | Original seeds before / after | Independent seeds before / after |
+| --- | ---: | ---: |
+| Points per club-game | 20.41 / 20.36 | 20.49 / 20.28 |
+| Punts per club-game | 4.29 / 4.34 | 4.28 / 4.31 |
+| Team-seasons below 200 points | 42 / 32 | 45 / 44 |
+| Team-seasons below 236 points | 81 / 82 | 85 / 90 |
+| Lowest team-season points | 88 / 112 | 76 / 100 |
+| Drives inside the 20 per featured game for the lowest opening quartile | 2.26 / 2.15 | 2.31 / 2.08 |
+
+The two lowest club totals rose by 24 points each. Across both sets of leagues the count below 200 fell from 87 to 76, while the count below 236 rose from 166 to 172. The change increased punts and lowered league scoring in both cohorts. The weakest opening offenses reached the red zone less often.
