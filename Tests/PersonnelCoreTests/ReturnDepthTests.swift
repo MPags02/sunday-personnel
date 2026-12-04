@@ -51,6 +51,7 @@ final class ReturnDepthTests: XCTestCase {
         XCTAssertTrue(career.returnDepthSelection(.punt, for: club).contains("Injured reserve"))
         XCTAssertNil(career.returnDepthCandidates(.punt, for: club).first { $0.id == player.id })
         career.market?.reserves?.injured[club]?[0].weeksOut = 0
+        career.completeIRWaitingPeriod(for: club)
         try career.activateReserve(player.id)
         XCTAssertEqual(try AvailableRoster(career.clubs[club]).returner(for: .punt).id, player.id)
         try career.release(player.id)
