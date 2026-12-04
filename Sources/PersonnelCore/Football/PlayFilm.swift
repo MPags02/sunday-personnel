@@ -423,11 +423,6 @@ public extension PlayEvent {
                 if film.result.isEmpty { film.result = kind.rawValue.capitalized }
             }
         }
-        if let foul = offensivePassFoul {
-            let offender = "\(foul.kind.call) · \(name(foul.offenderID))"
-            let opponent = foul.opponentID.map { " vs. \(name($0))" } ?? ""
-            film.chart.append(FilmFact(label: foul.declined ? "Penalty declined" : "Penalty", value: offender + opponent))
-        }
         if let call = offensiveHolding {
             let declined = kind != .offensivePenalty
             if let block = call.block {
@@ -439,6 +434,11 @@ public extension PlayEvent {
             }
         } else if let blocker = declinedHoldingOn {
             film.chart.append(FilmFact(label: "Penalty declined", value: "Offensive holding · \(name(blocker))"))
+        }
+        if let foul = offensivePassFoul {
+            let offender = "\(foul.kind.call) · \(name(foul.offenderID))"
+            let opponent = foul.opponentID.map { " vs. \(name($0))" } ?? ""
+            film.chart.append(FilmFact(label: foul.declined ? "Penalty declined" : "Penalty", value: offender + opponent))
         }
         if points >= 6 {
             film.result += " · touchdown"
