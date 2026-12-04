@@ -1,10 +1,11 @@
 import Foundation
 
-/// A club's call for the pick on the clock: its own next selection plus one more current or next-year right.
+/// An offer for the pick on the clock, funded by later current or next-year rights.
 public struct DraftClockBid: Codable, Equatable {
     public let slot, buyer, seller: Int
     public let offered: [Int]
     let currentRight, target: Int
+    var sellerInitiated: Bool? = nil
     public var key: String { "\(currentRight)/\(buyer)" }
 }
 
@@ -18,9 +19,6 @@ public struct DraftClockBid: Codable, Equatable {
 struct DraftClockMarket {
     /// The share of the on-clock price that each side must gain beyond an even chart exchange.
     static let margin = 0.05
-    /// A call has to be worth the bother: below the round-two midpoint the margin is measured on that pick instead,
-    /// so late-round boards, which are flat and cheap, rarely justify a call.
-    static let smallestCallSlot = 48.0
 
     let prices: [Int: Double]
     let unit: Double
@@ -110,7 +108,7 @@ struct DraftClockMarket {
         for index in draft.order.indices.dropFirst(draft.cursor + 1) where seen.insert(draft.order[index].owner).inserted {
             nextTurn.append((draft.order[index].owner, index))
         }
-        let margin = Self.margin * max(spot, unit * Career.livePickRelative(slot: Self.smallestCallSlot))
+        let margin = Self.margin * spot
         var best: (bid: DraftClockBid, gain: Double)?
         for (buyer, index) in nextTurn where buyer != user {
             let back = draft.order[index]
@@ -119,11 +117,13 @@ struct DraftClockMarket {
             let scores = room(buyer, game: game, draft: draft)
             guard let target = top(scores, among: available),
                   let fallback = top(scores, among: available.dropFirst(picks).filter { $0 != target.id }) else { continue }
-            // What waiting costs the buyer, less the margin, is the most it will add to its next pick.
-            let limit = risk(target.id, among: available, picks: picks) * (value(target.score) - value(fallback.score)) - margin
+            // The buyer never pays more than its expected loss from waiting for its next turn.
+            let buyerGain = risk(target.id, among: available, picks: picks) * (value(target.score) - value(fallback.score))
             let chartGap = spot - backPrice
-            guard limit >= chartGap else { continue }
+            guard buyerGain >= chartGap else { continue }
+            let callingLimit = buyerGain - margin
             var floor = chartGap
+            var sellerCanCall = false
             if let sellerScores, let sellerTarget {
                 // After the trade the buyer takes its player at once, and the seller waits through the remaining picks.
                 let remaining = available.filter { $0 != target.id }
@@ -135,24 +135,48 @@ struct DraftClockMarket {
                     cost = risk(sellerTarget.id, among: remaining, picks: picks - 1) * (value(sellerTarget.score) - instead)
                 }
                 floor = max(chartGap, cost + margin)
+                // A club with comparable prospects later can call a buyer that prefers moving up
+                // but would not have paid the additional margin required to start a negotiation.
+                sellerCanCall = current.round >= 3 && cost <= margin
             }
+            let limit = sellerCanCall ? buyerGain : callingLimit
             guard limit >= floor else { continue }
-            let extras = game.availablePicks(buyer).filter {
-                guard $0.id != back.id, $0.year <= draft.year + 1, let price = prices[$0.id] else { return false }
-                return price >= floor && price <= limit
-            }.sorted { (prices[$0.id]!, $0.id) < (prices[$1.id]!, $1.id) }
-            for extra in extras {
+            let rights = game.availablePicks(buyer).filter { $0.id != back.id && $0.year <= draft.year + 1 }
+            for extra in extraPicks(from: rights, price: floor...limit, canCombine: current.round >= 3) {
                 let bid = DraftClockBid(slot: draft.cursor + 1, buyer: buyer, seller: current.owner,
-                                        offered: [back.id, extra.id], currentRight: current.id, target: target.id)
+                                        offered: [back.id] + extra.ids, currentRight: current.id, target: target.id,
+                                        sellerInitiated: extra.cost > callingLimit ? true : nil)
                 // Each rival side must still fit its rookie pool and the 53-man floor under the cap after the trade.
                 guard game.draftTradeFits(bid, draft: draft, user: user) else { continue }
                 guard let review = try? game.assess(game.proposal(for: bid)), review.feasible && review.acceptable else { continue }
-                let gain = prices[extra.id]! - floor
+                let gain = extra.cost - floor
                 if gain > (best?.gain ?? -.infinity) { best = (bid, gain) }
                 break
             }
         }
         return best?.bid
+    }
+
+    private func extraPicks(from rights: [PickRight], price: ClosedRange<Double>, canCombine: Bool) -> [(ids: [Int], cost: Double)] {
+        let quotes = rights.compactMap { right -> (right: PickRight, cost: Double)? in
+            guard let cost = prices[right.id], cost <= price.upperBound else { return nil }
+            return (right, cost)
+        }.sorted { ($0.cost, $0.right.id) < ($1.cost, $1.right.id) }
+        var packages = quotes.filter { price.contains($0.cost) }.map { (ids: [$0.right.id], cost: $0.cost) }
+        if canCombine {
+            let late = quotes.filter { $0.right.round >= 4 }
+            for first in late.indices {
+                for second in late.indices.dropFirst(first + 1) {
+                    let cost = late[first].cost + late[second].cost
+                    if cost > price.upperBound { break }
+                    if price.contains(cost) { packages.append(([late[first].right.id, late[second].right.id], cost)) }
+                }
+            }
+        }
+        return packages.sorted {
+            if $0.ids.count != $1.ids.count { return $0.ids.count < $1.ids.count }
+            return $0.cost == $1.cost ? $0.ids.lexicographicallyPrecedes($1.ids) : $0.cost < $1.cost
+        }
     }
 }
 
@@ -258,7 +282,8 @@ extension Career {
         let player = board.board[index]
         // The GM reads the news with his own staff's scouted overall beside the name.
         let name = userClub.map { player.athlete.name + " · " + player.marketLine(observer: $0).overall } ?? player.athlete.name
-        trade.reason = "Moved up to select \(name) at #\(bid.slot)."
+        trade.reason = bid.sellerInitiated == true ? "Traded down to add draft capital. \(name) went at #\(bid.slot)." :
+            "Moved up to select \(name) at #\(bid.slot)."
         // The note is read on the GM's screens, so a trade his club made is told from his side.
         let note: String
         if bid.seller == userClub { note = "You traded #\(bid.slot) to \(clubs[bid.buyer].name) for \(terms)." }
