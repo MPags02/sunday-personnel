@@ -516,8 +516,16 @@ public struct FootballGame {
                                                     duties: &duties, draw: &pressureCall) : nil
         let coverage = duties.grade(duties.short, in: shell) - 9 * defensiveLearning
         var front = RandomSource(seed: random.state ^ 0x66e5d046e23493cd)
-        let inside = group.interiorMatchup(overCenter: front.unit() < 0.25)
-        let outside = group.edgeMatchup
+        let aligned = (inside: group.interiorMatchup(overCenter: front.unit() < 0.25), outside: group.edgeMatchup)
+        var inside = aligned.inside, outside = aligned.outside
+        var stuntCall = RandomSource(seed: random.state ^ 0x5d2a9f3e81c7b604)
+        let stunt = FrontStunt.call(inside: inside, outside: outside, read: rosters[1 - side].read,
+                                    plan: rosters[1 - side].club.plan, passingDown: event.down >= 3 && event.toGo >= 5,
+                                    draw: &stuntCall)
+        if let stunt {
+            inside = stunt.inside
+            outside = stunt.outside
+        }
         var matchup = PassMatchup(quarterback: group.passer, receiver: group.target, outlet: outlet,
                                   protection: outside.protection - 9 * learning, rush: outside.rush, coverage: coverage,
                                   attack: attack, shell: shell, yardsToGoal: 100 - spot, holdsOutlet: help)
@@ -541,7 +549,8 @@ public struct FootballGame {
             let recognition = (front.unit() - 0.5) * max(4, (100 - outlet.skills.awareness) * 0.40)
             let frontThreat = insideShade ? 18.0 : -27.0
             let sidelineCall = event.pressureResponse?.insideHelpBias ?? 0
-            if inside.advantage - outside.advantage + frontThreat + sidelineCall + recognition > 3 {
+            // He reads the front as it lines up, before any twist.
+            if aligned.inside.advantage - aligned.outside.advantage + frontThreat + sidelineCall + recognition > 3 {
                 matchup.frontHelpLane = .interior
             }
         }
@@ -550,7 +559,7 @@ public struct FootballGame {
             matchup.screen = group.screen(for: attack, outlet: outlet, duties: duties, inside: inside,
                                           blitz: blitzer, draw: &screenCall)
         }
-        matchup.edgeWidth = group.edge.style.vertical
+        matchup.edgeWidth = outside.rusher.style.vertical
         if matchup.screen == nil {
             var slideDraw = RandomSource(seed: random.state ^ 0xc1e5792b8222591d)
             matchup.lineSupport = group.lineSupport(for: inside, blitz: blitzer,
@@ -608,6 +617,7 @@ public struct FootballGame {
         let firstDuel = pass.rushLane == .interior ? inside : outside
         let opposite = pass.rushLane == .interior ? outside : inside
         pass.otherRush = RushAssignment(blockerID: opposite.blocker.id, rusherID: opposite.rusher.id)
+        pass.stunt = stunt?.chart
         let firstRusher: Athlete
         if pass.blitz?.arrivedFirst == true, let blitzer {
             pass.blitz?.displaced = RushAssignment(blockerID: firstDuel.blocker.id, rusherID: firstDuel.rusher.id)
