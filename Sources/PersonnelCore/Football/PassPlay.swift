@@ -131,6 +131,8 @@ public struct PassEvidence: Codable, Equatable {
     public var firstVerticalPattern: VerticalPattern?
     public var firstBreakAtMarker: Int?
     public var screen: ScreenKind?
+    /// The first read converted to a sight adjustment against a free rusher (#28). Older tape does not record it.
+    public var hotAnswer: Bool?
     public var screenBlock: ScreenBlock?
     /// A front defender retraced the released lineman and made the first stop. Older tape lacks it.
     public var screenRecovery: ScreenRecovery?
@@ -402,7 +404,8 @@ public enum Passing {
         let deepShare = downfieldShare(qb, attack: matchup.attack, adjustment: matchup.verticalReadAdjustment)
         let ordinaryDeep = matchup.screen == nil && matchup.yardsToGoal >= 12 && preference < deepShare * (matchup.backReadAlignment?.verticalFrequency ?? 1)
         let call = matchup.verticalCall
-        let deep = ordinaryDeep || call?.offersPrimaryShot(matchup, seed: seed) == true
+        let hot = HotAnswer.converts(matchup, seed: seed)
+        let deep = !hot && (ordinaryDeep || call?.offersPrimaryShot(matchup, seed: seed) == true)
         let primary = deep ? call?.landmark(for: receiver, at: call?.primary, goal: matchup.yardsToGoal, seed: seed) : nil
         let secondary = matchup.secondRoute.flatMap { second in
             second.deep ? call?.landmark(for: second.receiver, at: call?.secondary, goal: matchup.yardsToGoal,
@@ -414,16 +417,19 @@ public enum Passing {
         let cornerGamble = (assigned?.style.risk ?? matchup.cornerAggression) - 0.5
         let cover: Double
         if deep, let duties = matchup.duties { cover = duties.grade(duties.deep, in: matchup.shell) - matchup.coverageLearning }
+        else if hot, let duties = matchup.duties { cover = HotAnswer.cover(duties, shell: matchup.shell) - matchup.coverageLearning }
         else { cover = matchup.coverage }
-        let marker = !deep ? matchup.conversionDistance.flatMap { distance in
+        let marker = !deep && !hot ? matchup.conversionDistance.flatMap { distance in
             ReceivingPlay.breakAtMarker(receiver: receiver, distance: distance, goal: matchup.yardsToGoal,
                                         attack: matchup.attack, seed: seed)
         } : nil
-        let threeStep = threeStepDrop(matchup, deep: deep, toMarker: marker != nil)
+        let threeStep = hot || threeStepDrop(matchup, deep: deep, toMarker: marker != nil)
         let screenDepth = matchup.screen?.kind.targetDepth(draw: gain)
         let window: Double
         if let screen = matchup.screen, let screenDepth {
             window = screen.kind.window(receiver: receiver, depth: screenDepth, timing: timingDraw)
+        } else if hot {
+            window = HotAnswer.window(receiver: receiver, timing: timingDraw)
         } else {
             let ordinary = routeWindow(receiver, deep: deep, timing: timingDraw)
             if let marker {
@@ -501,8 +507,8 @@ public enum Passing {
         let baseSeparation = neutralSeparation + (70 - cover) * 0.009
             + cornerGamble * (deep ? (matchup.shell == .quarters ? 0.06 : 0.23) : -0.18)
         let safetyStep = deep && matchup.safetyInRunSupport ? 0.14 : 0.0
-        let separation = chance(baseSeparation + safetyStep)
-        let firstDepth = primary?.depth ?? marker?.depth ?? ReceivingPlay.targetDepth(qb: qb, deep: deep,
+        let separation = chance(baseSeparation + safetyStep + (hot ? HotAnswer.laneBonus(matchup.duties) : 0))
+        let firstDepth = hot ? HotAnswer.depth(draw: gain) : primary?.depth ?? marker?.depth ?? ReceivingPlay.targetDepth(qb: qb, deep: deep,
             backRelease: matchup.backReadAlignment == .backfield && !deep, draw: gain)
         let targetDepth = ReceivingPlay.inboundsTarget(firstDepth, goal: matchup.yardsToGoal, seed: seed)
         let bracketClosedFirst = matchup.screen == nil && matchup.bracket?.inThrowingLane(for: receiver,
@@ -560,6 +566,7 @@ public enum Passing {
                          yards: sackDepth.map { SackFinish.yards(depth: $0, field: 100 - matchup.yardsToGoal) } ?? yards)
             if let lineContact, lineContact.arrival <= play.decisionTime { play.interiorSupport = lineContact }
             play.screen = matchup.screen?.kind
+            if hot { play.hotAnswer = true }
             play.firstVerticalPattern = primary?.pattern
             play.firstBreakAtMarker = marker?.depth
             play.targetAirYards = targetAirYards
@@ -611,7 +618,10 @@ public enum Passing {
             case .lb: defender = "linebacker"
             default: defender = "corner"
             }
-            if deep && matchup.safetyInRunSupport && open && separationDraw >= chance(baseSeparation) {
+            if hot && target == .underneath && secondTarget == nil {
+                play.matchupNote = open ? "The quarterback and his first read saw the free rusher and converted to a hot throw."
+                    : "The first read broke off his route against the free rusher, but the \(defender) closed the hot window."
+            } else if deep && matchup.safetyInRunSupport && open && separationDraw >= chance(baseSeparation) {
                 play.matchupNote = "The first downfield read opened behind the safety who stepped toward the run."
             } else if cornerGamble > 0.27 && deep && open && matchup.shell != .quarters {
                 play.matchupNote = "The \(defender) drove on the early break and lost leverage on the vertical route."
@@ -746,6 +756,7 @@ public enum Passing {
         else if outlet { routeYards = ReceivingPlay.outletDepth(receiver: matchup.outlet, release: actionTime, draw: gain) }
         else if let called = secondTarget == nil ? primary : secondary { routeYards = called.depth }
         else if secondTarget == nil, let marker { routeYards = marker.depth }
+        else if secondTarget == nil, hot, !outlet, !longThrow { routeYards = HotAnswer.depth(draw: gain) }
         else { routeYards = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, backRelease: backRelease, draw: gain) }
         var air = ReceivingPlay.inboundsTarget(routeYards, goal: matchup.yardsToGoal, seed: seed)
         if outlet, let bracket = matchup.bracket, !matchup.finalPassingChance,
