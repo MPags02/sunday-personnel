@@ -303,7 +303,9 @@ enum DevelopmentWork {
         let blockingPractice = min(1, Double(receiverWork?.blocks ?? 0) / 180) * teaching * preparation * practiceAccess
         let conditioning = min(1, Double(fieldReps + teams) / 500)
         let individualConditioning = (preparation * practiceAccess - 0.7) * 2 * shareAway
-        let physicalLoss = pos == .rb ? BackfieldDevelopment(player).physicalLoss : 0
+        // With a ceiling, age lowers the ceiling itself, the back's included (see `Aging`). The earlier backfield wear
+        // applies only until he has one, as `decline` does, so a back is not aged twice.
+        let physicalLoss = pos == .rb && ceiling == nil ? BackfieldDevelopment(player).physicalLoss : 0
         let changes: [(PersonnelSkill, Double)] = [
             (.technique, practice - decline), (.awareness, reads),
             (.power, practice * 0.4 - decline - 0.30 * physicalLoss + blockingPractice),
