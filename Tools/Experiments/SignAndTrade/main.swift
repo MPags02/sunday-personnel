@@ -50,7 +50,7 @@ struct IncumbentResult: Encodable {
 
 struct MarketSample: Encodable {
     let seed: UInt64
-    let year, user: Int
+    let year, user, quotePercent: Int
     let club: String
     let regularSeasonRivalTrades: Int
     let candidates: [CandidateResult]
@@ -90,15 +90,15 @@ func offers(in game: Career, for player: Int, owner: Int) throws -> [(PickOffer,
     }
 }
 
-func candidates(in game: Career, user: Int, limit: Int) -> [Candidate] {
+func candidates(in game: Career, user: Int, limit: Int, quotePercent: Int) -> [Candidate] {
     guard let market = game.market else { return [] }
     let maximumAnnual = market.cap / 64
     return Array(market.freeAgents.compactMap { player -> Candidate? in
         guard player.age >= 25, player.weeksOut == 0 else { return nil }
         let read = game.scoutedContractValue(of: player, for: user)
         guard read.estimate > 0 else { return nil }
-        let aboveEstimate = (read.estimate * 108 + 99) / 100
-        let annual = max(750, (aboveEstimate + 49) / 50 * 50)
+        let quoted = (read.estimate * quotePercent + 99) / 100
+        let annual = max(750, (quoted + 49) / 50 * 50)
         guard annual <= maximumAnnual else { return nil }
         return Candidate(player: player, read: read, annual: annual)
     }.sorted {
@@ -179,32 +179,54 @@ func observe(_ candidate: Candidate, in opening: Career, control: Career, user: 
     return result
 }
 
+func measure<T>(_ context: String, _ operation: () throws -> T) -> T {
+    do {
+        return try operation()
+    } catch {
+        fputs("\(context): \(error)\n", stderr)
+        exit(1)
+    }
+}
+
 let arguments = CommandLine.arguments
-guard arguments.count == 3, let seed = UInt64(arguments[1]), let limit = Int(arguments[2]), limit > 0 else {
-    fputs("Usage: sign-and-trade SEED CANDIDATE_LIMIT\n", stderr)
+guard (3...4).contains(arguments.count), let seed = UInt64(arguments[1]),
+      let limit = Int(arguments[2]), limit > 0,
+      let quotePercent = Int(arguments.count == 4 ? arguments[3] : "108"), (1...200).contains(quotePercent) else {
+    fputs("Usage: sign-and-trade SEED CANDIDATE_LIMIT [QUOTE_PERCENT]\n", stderr)
     exit(2)
 }
-var opening = try Career.firstAppointment(seed: seed)
+var opening = measure("Seed \(seed), create first appointment") { try Career.firstAppointment(seed: seed) }
 guard let user = opening.openings.first else { throw CareerError.noVacancy }
-try opening.acceptJob(user)
-while !opening.seasonEnded { try opening.advanceWeek() }
+measure("Seed \(seed), accept first job") { try opening.acceptJob(user) }
+// Keep the same first club across both arms, including after a losing season.
+opening.staffOffice?.secureJob = true
+while !opening.seasonEnded {
+    measure("Seed \(seed), advance week \(opening.week)") { try opening.advanceWeek() }
+}
 let regularSeasonRivalTrades = completedRivalTrades(in: opening, user: user)
-try opening.openRetention()
-try opening.openFreeAgency()
+measure("Seed \(seed), open retention") { try opening.openRetention() }
+measure("Seed \(seed), open free agency") { try opening.openFreeAgency() }
 var control = opening
-try control.resolveMarketRound()
+measure("Seed \(seed), no-bid round") { try control.resolveMarketRound() }
 
-let results = try candidates(in: opening, user: user, limit: limit).map { try observe($0, in: opening, control: control, user: user) }
+let results = candidates(in: opening, user: user, limit: limit, quotePercent: quotePercent).map { candidate in
+    measure("Seed \(seed), candidate \(candidate.player.id)") {
+        try observe(candidate, in: opening, control: control, user: user)
+    }
+}
 let positions = Set(results.filter { $0.signing == "Signed" }.map(\.position))
-let incumbentControls = try positions.sorted().compactMap { position -> IncumbentResult? in
+let incumbentControls = positions.sorted().compactMap { position -> IncumbentResult? in
     guard let incumbent = control.clubs[user].players.first(where: { player in
         player.position.rawValue == position && player.age >= 25 && control.market?.contracts[player.id]?.years == 1
     }), let contract = control.market?.contracts[incumbent.id] else { return nil }
+    let pickOffers = measure("Seed \(seed), incumbent \(incumbent.id)") {
+        try offers(in: control, for: incumbent.id, owner: user).map(\.0)
+    }
     return IncumbentResult(player: incumbent.id, name: incumbent.name, position: position, age: incumbent.age,
-        annual: contract.originalAnnual, pickOffers: try offers(in: control, for: incumbent.id, owner: user).map(\.0))
+        annual: contract.originalAnnual, pickOffers: pickOffers)
 }
-let sample = MarketSample(seed: seed, year: opening.personnelYear, user: user, club: opening.clubs[user].name,
-                          regularSeasonRivalTrades: regularSeasonRivalTrades,
+let sample = MarketSample(seed: seed, year: opening.personnelYear, user: user, quotePercent: quotePercent,
+                          club: opening.clubs[user].name, regularSeasonRivalTrades: regularSeasonRivalTrades,
                           candidates: results, incumbentControls: incumbentControls)
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

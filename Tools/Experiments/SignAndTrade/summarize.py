@@ -61,4 +61,6 @@ if __name__ == "__main__":
     keys = {(sample["seed"], sample["year"], sample["user"]) for sample in samples}
     if len(keys) != len(samples):
         parser.error("Supply each market once for a given valuation rule.")
+    if len({sample.get("quotePercent", 108) for sample in samples}) != 1:
+        parser.error("Supply one quote percentage per report.")
     print(json.dumps(summarize(samples), indent=2))

@@ -2,7 +2,9 @@
 
 This observer checks the sign-and-trade loop through the regular game commands. It starts from the first available GM job, simulates that team's first season and opens retention and free agency. Each candidate starts from the same opening market, and an independent no-bid control settles the same round.
 
-The candidate list uses the player's scouted grade and contract estimate. It takes healthy veterans aged 25 or older and quotes one year at 108% of the estimate rounded up to the next $50,000. The league cap divided by 64 limits the annual offer, and one fifth of each offer is guaranteed. The report keeps rejections and players who signed elsewhere in the denominator.
+The held-out observer uses the existing secure-job option to keep the same GM and club through the first offseason, including on seeds where ownership would otherwise dismiss the GM. It reports which stage fails if a run cannot reach the market.
+
+The candidate list uses the player's scouted grade and contract estimate. It takes healthy veterans aged 25 or older and quotes one year at 108% of the estimate rounded up to the next $50,000. The league cap divided by 64 limits the annual offer, and one fifth of each offer is guaranteed. The report keeps rejections and players who signed elsewhere in the denominator. The optional third argument changes the quoted percentage for a sensitivity run.
 
 For each completed signing, the observer shops the player via the trade desk and tests each eligible single-pick offer against every rival. It executes the strongest offer according to the GM club's pick valuation and checks that the pick and player actually transferred. It compares the club's cap charge and pick count against the same round with no user bid. Pick values use game valuation units. Payroll and guarantees use thousands of dollars. One separately held veteran with a one-year deal at each observed position provides a comparison for ordinary trades.
 
