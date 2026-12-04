@@ -1464,7 +1464,15 @@ public struct FootballGame {
         } else if !afterSafety {
             let kick = OrdinaryKickoff(kicker: kicker, returner: specialist, blockers: returning, coverage: coverage,
                 staff: rosters[kickingSide].club.plan, quarter: quarter, seconds: seconds, kickingLead: -lead,
-                read: { [rosters] in rosters[kickingSide].read($0) })
+                read: { [rosters] player in
+                    // The kicking staff's film shows the return blockers as their coordinator has taught them,
+                    // the same technique lift the unit plays with. The deep returners bring their own craft.
+                    guard var seen = rosters[kickingSide].club.plan.opponentRead?[player.id] else { return player.skills }
+                    if player.id != specialist.id && player.id != deep.partner?.id {
+                        seen.technique = min(100, max(0, seen.technique + rosters[side].club.plan.specialTeamsTechnique))
+                    }
+                    return seen
+                })
             let result = kick.play(random: &random)
             event.kickoffPlacement = result.chart
             if let fielding = result.chart.fieldedAt, let yards = result.yards {
