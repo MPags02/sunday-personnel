@@ -156,6 +156,91 @@ func openingOffenseGradeSum(_ team: GameClub, in career: Career) -> Int {
     return starters.reduce(0) { $0 + career.staffGrade(of: $1, for: team.id) }
 }
 
+struct UnitArm: Encodable {
+    var points = 0
+    var flow = FeaturedFlow()
+
+    mutating func record(_ book: GameRecord, club: Int) {
+        points += book.homeID == club ? book.homePoints : book.awayPoints
+        flow.games += 1
+        for play in book.events where play.offenseID == club { flow.record(play) }
+        for drive in possessions(book) where drive.club == club { flow.record(drive) }
+    }
+}
+
+struct UnitControl: Encodable {
+    let seed: UInt64
+    let club, donor: Int
+    let clubName, donorName: String
+    let clubGrade, donorGrade: Int
+    let sameOffense: Bool
+    let arms: [String: UnitArm]
+}
+
+func compareUnits(seed: UInt64, jobIndex: Int, club: Int) throws -> UnitControl {
+    var career = Career(seed: seed)
+    try career.acceptJob(career.openings[jobIndex])
+    let team = career.clubs[club]
+    let fixtures = career.schedule.filter { $0.week <= 18 && $0.includes(club) }
+    precondition(fixtures.count == 17)
+    let opponents = Set(fixtures.map { $0.home == club ? $0.away : $0.home })
+    let grade = career.clubs.map { openingOffenseGradeSum($0, in: career) }
+    let orderedGrades = grade.sorted()
+    let median = (orderedGrades[15] + orderedGrades[16]) / 2
+    let donors = career.clubs.filter { $0.id != club && !opponents.contains($0.id) && grade[$0.id] > grade[club] }
+    let similarOffense = donors.filter { $0.plan.offense == team.plan.offense }
+    let candidates = similarOffense.isEmpty ? donors : similarOffense
+    guard let donor = candidates.min(by: {
+        (abs(grade[$0.id] - median), $0.id) < (abs(grade[$1.id] - median), $1.id)
+    }) else {
+        preconditionFailure("\(team.name) has no stronger unscheduled donor")
+    }
+    let line: Set<Position> = [.ot, .og, .c]
+    let receivers: Set<Position> = [.wr, .te]
+    let groups: [(String, Set<Position>)] = [
+        ("original", []), ("line", line), ("receivers", receivers), ("quarterbacks", [.qb]), ("backs", [.rb]),
+        ("wholeOffense", line.union(receivers).union([.qb, .rb])), ("staff", []),
+    ]
+    var arms = [String: UnitArm]()
+    for (key, group) in groups {
+        var offense = team
+        offense.players.removeAll { group.contains($0.position) }
+        offense.players += donor.players.filter { group.contains($0.position) }
+        if key == "staff" { offense.plan = donor.plan }
+
+        var sample = UnitArm()
+        for fixture in fixtures {
+            let home = fixture.home == club ? offense : career.clubs[fixture.home]
+            let away = fixture.away == club ? offense : career.clubs[fixture.away]
+            precondition(Set(home.players.map(\.id)).isDisjoint(with: away.players.map(\.id)))
+            for repeatIndex in 0..<8 {
+                let gameSeed = seed &* 65_537 &+ UInt64(fixture.id) &* 1_009 &+ UInt64(repeatIndex)
+                var game = try FootballGame(home: home, away: away, seed: gameSeed)
+                sample.record(game.finish(), club: club)
+            }
+        }
+        precondition(sample.flow.games == 136)
+        arms[key] = sample
+    }
+    return UnitControl(seed: seed, club: club, donor: donor.id, clubName: team.name, donorName: donor.name,
+                       clubGrade: grade[club], donorGrade: grade[donor.id], sameOffense: team.plan.offense == donor.plan.offense,
+                       arms: arms)
+}
+
+if CommandLine.arguments.dropFirst().first == "--unit-control" {
+    let arguments = CommandLine.arguments
+    guard arguments.count == 6, let seed = UInt64(arguments[2]), let job = Int(arguments[3]),
+          (0..<3).contains(job), let club = Int(arguments[4]), (0..<32).contains(club) else {
+        fputs("Usage: scoring-across-the-league --unit-control SEED JOB_INDEX CLUB_ID OUTPUT.json\n", stderr)
+        exit(2)
+    }
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    try encoder.encode(compareUnits(seed: seed, jobIndex: job, club: club))
+        .write(to: URL(fileURLWithPath: arguments[5]))
+    exit(0)
+}
+
 guard CommandLine.arguments.count == 4, let count = Int(CommandLine.arguments[1]), count > 0,
       let firstSeed = UInt64(CommandLine.arguments[2]) else {
     fputs("Usage: scoring-across-the-league COUNT FIRST_SEED OUTPUT.json\n", stderr)
