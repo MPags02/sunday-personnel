@@ -743,7 +743,9 @@ final class CareerFlowTests: XCTestCase {
             XCTAssertTrue(export.waitForExistence(timeout: 10) && export.isHittable)
             capture("Saved career shelf \(appearance)", in: app)
             tap(career, app: app)
-            XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 20))
+            XCTAssertTrue(app.navigationBars["Front office"].waitForExistence(timeout: 20))
+            XCTAssertTrue(app.staticTexts["2026  /  WEEK 2  /  0–1"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.staticTexts["Big Bend Rooks"].exists)
             app.terminate()
         }
     }
