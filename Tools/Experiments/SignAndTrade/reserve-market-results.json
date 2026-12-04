@@ -1,0 +1,173 @@
+{
+  "baseline": {
+    "completed_trades": 19,
+    "incumbent_controls": 4,
+    "incumbents_receiving_a_pick_offer": 3,
+    "net_picks": 19,
+    "observed_markets": 3,
+    "pick_gain_without_higher_cap_charge": 19,
+    "quotes": 36,
+    "regular_season_rival_trades": 20,
+    "shop_returned_a_pick": 19,
+    "signed_by_user": 30,
+    "signed_elsewhere": 4
+  },
+  "baseline_buyer_context": {
+    "affordable_alternative": 10,
+    "alternative_within_three_grade_points": 2,
+    "below_60_percent_expected_role": 0,
+    "buyer_signed_player_without_gm_bid": 0,
+    "observed_buyers": 19,
+    "player_signed_without_gm_bid": 2
+  },
+  "baseline_revision": "866308fb",
+  "markets": [
+    {
+      "baseline": {
+        "completed_trades": 7,
+        "incumbent_controls": 2,
+        "incumbents_receiving_a_pick_offer": 1,
+        "net_picks": 7,
+        "observed_markets": 1,
+        "pick_gain_without_higher_cap_charge": 7,
+        "quotes": 12,
+        "regular_season_rival_trades": 9,
+        "shop_returned_a_pick": 7,
+        "signed_by_user": 10,
+        "signed_elsewhere": 2
+      },
+      "baseline_sample_sha256": "1d840017f10226fa77be8bf6f7aa643bb607c4744dacbc1104b78b99e078f4f3",
+      "club": "Port Union Beacons",
+      "seed": 27611,
+      "trial": {
+        "completed_trades": 1,
+        "incumbent_controls": 2,
+        "incumbents_receiving_a_pick_offer": 1,
+        "net_picks": 1,
+        "observed_markets": 1,
+        "pick_gain_without_higher_cap_charge": 1,
+        "quotes": 12,
+        "regular_season_rival_trades": 9,
+        "shop_returned_a_pick": 1,
+        "signed_by_user": 10,
+        "signed_elsewhere": 2
+      },
+      "trial_sample_sha256": "ab9dee31432e0edd1dda0fdb12db26d58513abce09e0d971a958761c28db4bd8"
+    },
+    {
+      "baseline": {
+        "completed_trades": 8,
+        "incumbent_controls": 1,
+        "incumbents_receiving_a_pick_offer": 1,
+        "net_picks": 8,
+        "observed_markets": 1,
+        "pick_gain_without_higher_cap_charge": 8,
+        "quotes": 12,
+        "regular_season_rival_trades": 6,
+        "shop_returned_a_pick": 8,
+        "signed_by_user": 9,
+        "signed_elsewhere": 1
+      },
+      "baseline_sample_sha256": "52fddf85af8dac1d7bf042b5a4041ef0b23a97db9d4369bd677c4582bf271f19",
+      "club": "Mill Creek Foundry",
+      "seed": 27612,
+      "trial": {
+        "incumbent_controls": 1,
+        "incumbents_receiving_a_pick_offer": 1,
+        "observed_markets": 1,
+        "quotes": 12,
+        "regular_season_rival_trades": 6,
+        "shop_returned_a_pick": 0,
+        "signed_by_user": 9,
+        "signed_elsewhere": 1
+      },
+      "trial_sample_sha256": "e8ba6414cb26eaf8349718e84c2ae077a4172cd6a4d280db41232e67d3cd1a0d"
+    },
+    {
+      "baseline": {
+        "completed_trades": 4,
+        "incumbent_controls": 1,
+        "incumbents_receiving_a_pick_offer": 1,
+        "net_picks": 4,
+        "observed_markets": 1,
+        "pick_gain_without_higher_cap_charge": 4,
+        "quotes": 12,
+        "regular_season_rival_trades": 5,
+        "shop_returned_a_pick": 4,
+        "signed_by_user": 11,
+        "signed_elsewhere": 1
+      },
+      "baseline_sample_sha256": "a84082cc7a07095993ca46f19c40266287acd84db8cbd0b84adf528cdc9d4f4d",
+      "club": "Prairie City Bison",
+      "seed": 27614,
+      "trial": {
+        "incumbent_controls": 1,
+        "incumbents_receiving_a_pick_offer": 1,
+        "observed_markets": 1,
+        "quotes": 12,
+        "regular_season_rival_trades": 5,
+        "shop_returned_a_pick": 0,
+        "signed_by_user": 11,
+        "signed_elsewhere": 1
+      },
+      "trial_sample_sha256": "a227a98943c80dfae51196548e825aa537f6fc5a493fcd2da0b6a5df1579ff18"
+    }
+  ],
+  "quote_percent": 108,
+  "remaining_trade": {
+    "additional_seller_cap_charge": 0,
+    "baseline_best_pick": {
+      "club": 29,
+      "id": 2027149,
+      "ownerValue": 6606,
+      "priceMargin": 279,
+      "round": 3,
+      "year": 2027
+    },
+    "baseline_rivals_offering_a_pick": 19,
+    "buyer": {
+      "alternativeEstimate": 750,
+      "alternativeGrade": 58.24323348101966,
+      "estimate": 7650,
+      "expectedRole": 1,
+      "name": "Pacific Point Terns",
+      "projectedGrade": 80.60584551463735
+    },
+    "guarantee": 470,
+    "player": "Damian Ahmed",
+    "position": "C",
+    "quoted_annual": 2350,
+    "seed": 27611,
+    "trial_pick": {
+      "club": 29,
+      "id": 2029309,
+      "ownerValue": 1898,
+      "priceMargin": 20,
+      "round": 7,
+      "year": 2029
+    }
+  },
+  "seed_27613": "The no-bid round returned wrongPhase in both arms after the owner review. The next sequential seed was used for this comparison.",
+  "trial": {
+    "completed_trades": 1,
+    "incumbent_controls": 4,
+    "incumbents_receiving_a_pick_offer": 3,
+    "net_picks": 1,
+    "observed_markets": 3,
+    "pick_gain_without_higher_cap_charge": 1,
+    "quotes": 36,
+    "regular_season_rival_trades": 20,
+    "shop_returned_a_pick": 1,
+    "signed_by_user": 30,
+    "signed_elsewhere": 4
+  },
+  "trial_buyer_context": {
+    "affordable_alternative": 1,
+    "alternative_within_three_grade_points": 0,
+    "below_60_percent_expected_role": 0,
+    "buyer_signed_player_without_gm_bid": 0,
+    "observed_buyers": 1,
+    "player_signed_without_gm_bid": 0
+  },
+  "trial_revision": "f7a12507"
+}
