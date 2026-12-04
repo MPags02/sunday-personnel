@@ -1,0 +1,236 @@
+{
+  "baseline": {
+    "revision": "ae300a82f8b994bacc5276b93e83ee3b8dd02e87",
+    "source_tree": "1e03ff22ecc5442dd3cb1f3022aaae3976d878d7"
+  },
+  "comparisons": [
+    {
+      "baseline": {
+        "pick_rounds": {
+          "3": 4,
+          "4": 9,
+          "5": 5,
+          "6": 3,
+          "7": 2
+        },
+        "totals": {
+          "completed_trades": 23,
+          "incumbent_controls": 4,
+          "incumbents_receiving_a_pick_offer": 4,
+          "net_picks": 23,
+          "observed_markets": 3,
+          "pick_gain_without_higher_cap_charge": 23,
+          "quotes": 36,
+          "regular_season_rival_trades": 35,
+          "shop_returned_a_pick": 23,
+          "signed_by_user": 28,
+          "signed_elsewhere": 4
+        }
+      },
+      "quote_percent": 108,
+      "remaining_trades": [
+        {
+          "annual": 3950,
+          "buyer": {
+            "alternativeEstimate": 1450,
+            "alternativeGrade": 65.81063396118707,
+            "estimate": 10000,
+            "expectedRole": 1,
+            "name": "Lake City Herons",
+            "projectedGrade": 85.78275215900767
+          },
+          "pick_round": 7,
+          "pick_year": 2029,
+          "player": "Aidan White",
+          "position": "TE",
+          "seed": 27611,
+          "seller_cap_change": 0
+        }
+      ],
+      "spring_round": 1,
+      "trial": {
+        "pick_rounds": {
+          "7": 1
+        },
+        "totals": {
+          "completed_trades": 1,
+          "incumbent_controls": 4,
+          "incumbents_receiving_a_pick_offer": 4,
+          "net_picks": 1,
+          "observed_markets": 3,
+          "pick_gain_without_higher_cap_charge": 1,
+          "quotes": 36,
+          "regular_season_rival_trades": 35,
+          "shop_returned_a_pick": 1,
+          "signed_by_user": 28,
+          "signed_elsewhere": 4
+        }
+      }
+    },
+    {
+      "baseline": {
+        "pick_rounds": {
+          "3": 2,
+          "4": 8,
+          "5": 9,
+          "6": 8,
+          "7": 3
+        },
+        "totals": {
+          "completed_trades": 30,
+          "incumbent_controls": 12,
+          "incumbents_receiving_a_pick_offer": 7,
+          "net_picks": 30,
+          "observed_markets": 3,
+          "pick_gain_without_higher_cap_charge": 30,
+          "quotes": 36,
+          "regular_season_rival_trades": 35,
+          "shop_returned_a_pick": 30,
+          "signed_by_user": 36
+        }
+      },
+      "quote_percent": 108,
+      "remaining_trades": [
+        {
+          "annual": 2600,
+          "buyer": {
+            "estimate": 8350,
+            "expectedRole": 1,
+            "name": "Flint Hills Copperheads",
+            "projectedGrade": 81.17252154496734
+          },
+          "pick_round": 7,
+          "pick_year": 2028,
+          "player": "Paul Perry",
+          "position": "C",
+          "seed": 27612,
+          "seller_cap_change": 0
+        },
+        {
+          "annual": 2850,
+          "buyer": {
+            "estimate": 9100,
+            "expectedRole": 1,
+            "name": "Columbia Narrows",
+            "projectedGrade": 82.78364845031258
+          },
+          "pick_round": 7,
+          "pick_year": 2029,
+          "player": "Blake Marshall",
+          "position": "TE",
+          "seed": 27613,
+          "seller_cap_change": 0
+        }
+      ],
+      "spring_round": 6,
+      "trial": {
+        "pick_rounds": {
+          "7": 2
+        },
+        "totals": {
+          "completed_trades": 2,
+          "incumbent_controls": 12,
+          "incumbents_receiving_a_pick_offer": 7,
+          "net_picks": 2,
+          "observed_markets": 3,
+          "pick_gain_without_higher_cap_charge": 2,
+          "quotes": 36,
+          "regular_season_rival_trades": 35,
+          "shop_returned_a_pick": 2,
+          "signed_by_user": 36
+        }
+      }
+    },
+    {
+      "baseline": {
+        "pick_rounds": {
+          "3": 2,
+          "4": 13,
+          "5": 9,
+          "6": 7,
+          "7": 1
+        },
+        "totals": {
+          "completed_trades": 32,
+          "incumbent_controls": 10,
+          "incumbents_receiving_a_pick_offer": 6,
+          "net_picks": 32,
+          "observed_markets": 3,
+          "pick_gain_without_higher_cap_charge": 32,
+          "quotes": 36,
+          "regular_season_rival_trades": 35,
+          "shop_returned_a_pick": 32,
+          "signed_by_user": 36
+        }
+      },
+      "quote_percent": 85,
+      "remaining_trades": [
+        {
+          "annual": 2050,
+          "buyer": {
+            "estimate": 8350,
+            "expectedRole": 1,
+            "name": "Flint Hills Copperheads",
+            "projectedGrade": 81.17252154496734
+          },
+          "pick_round": 7,
+          "pick_year": 2027,
+          "player": "Paul Perry",
+          "position": "C",
+          "seed": 27612,
+          "seller_cap_change": 0
+        },
+        {
+          "annual": 2250,
+          "buyer": {
+            "estimate": 9100,
+            "expectedRole": 1,
+            "name": "Columbia Narrows",
+            "projectedGrade": 82.78364845031258
+          },
+          "pick_round": 7,
+          "pick_year": 2027,
+          "player": "Blake Marshall",
+          "position": "TE",
+          "seed": 27613,
+          "seller_cap_change": 0
+        }
+      ],
+      "spring_round": 6,
+      "trial": {
+        "pick_rounds": {
+          "7": 2
+        },
+        "totals": {
+          "completed_trades": 2,
+          "incumbent_controls": 10,
+          "incumbents_receiving_a_pick_offer": 6,
+          "net_picks": 2,
+          "observed_markets": 3,
+          "pick_gain_without_higher_cap_charge": 2,
+          "quotes": 36,
+          "regular_season_rival_trades": 35,
+          "shop_returned_a_pick": 2,
+          "signed_by_user": 36
+        }
+      }
+    }
+  ],
+  "market_rules": [
+    "#261 depth bids",
+    "#9/#10 gradual veteran asks"
+  ],
+  "market_rules_pending": [
+    "#301 two-season free-agent retirement"
+  ],
+  "observer": "2eb670f8",
+  "seeds": [
+    27611,
+    27612,
+    27613
+  ],
+  "trial": {
+    "revision": "03dcdec6a9ab35c20a0534ced8a85fe565ff8896",
+    "source_tree": "61ce97b1cff9493ba299f3b86df3862493436db7"
+  }
+}

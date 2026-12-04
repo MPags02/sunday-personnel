@@ -47,6 +47,18 @@ The cumulative Mac preview included the queued #261 depth bidding changes and th
 
 The six standard-quote markets kept 65 ordinary rival trades and eight incumbent pick offers out of 11 in both arms. The remaining development pick was a 2029 seventh. The buyer projected a full-time job for the linebacker and valued him at $9.75M against his $3.35M deal. Compare the public engine tree with this preview before queueing. [Paired release-preview results](combined-release-preview-results.json)
 
+## Late spring with declining veteran asks
+
+This preview adds the declining asks from #9 and #10. It uses the same three reserved seeds in each comparison. Before testing round six, both arms settle five rounds without a GM offer. Each candidate in the test round still starts from an independent copy of that market.
+
+| Spring round and quote | GM signings, each arm | Baseline immediate picks | Trial immediate picks |
+| --- | ---: | ---: | ---: |
+| Round 1, 108% of staff estimate | 28 | 23 | 1 |
+| Round 6, 108% | 36 | 30 | 2 |
+| Round 6, 85% | 36 | 32 | 2 |
+
+Both price rules had the same signing outcomes, the same 35 ordinary trades across the preceding seasons, and the same incumbent pick offers within each comparison. All remaining returns were seventh-round picks from clubs that projected a full-time role for the player. The cheaper round-six quotes produced the same two returns. The upcoming #301 retirement rule changes which unsigned veterans enter these markets. Verify the public engine after that change lands. [Paired late-market results](late-market-price-results.json)
+
 ## Reproduce
 
 Build the release module from the same worktree as the observer and choose a fresh scratch directory. The observer keeps career changes in memory.
