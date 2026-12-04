@@ -46,6 +46,7 @@ def summarize_cohort(leagues, first_seed):
     assert [season["seed"] for season in leagues] == [first_seed + index * 157 for index in range(CALENDARS)]
     grouped_clubs = [list() for _ in range(4)]
     grouped_flows = [list() for _ in range(4)]
+    season_scores = []
     for season in leagues:
         clubs = sorted(season["clubs"], key=lambda club: (club["openingOffenseGradeSum"], club["clubID"]))
         assert len({club["clubID"] for club in clubs}) == len(clubs) == 4 * CLUBS_PER_QUARTILE
@@ -56,10 +57,16 @@ def summarize_cohort(leagues, first_seed):
         for index, club in enumerate(clubs):
             quartile = index // CLUBS_PER_QUARTILE
             grouped_clubs[quartile].append(club)
+            season_scores.append({
+                "seed": season["seed"], "clubID": club["clubID"], "club": club["club"],
+                "points": club["points"], "openingOffenseQuartile": quartile + 1,
+            })
             if flow := flows.get(str(club["clubID"])):
                 assert sum(flow["startSpots"].values()) == flow["possessions"]
                 grouped_flows[quartile].append(flow)
     totals = summarize(leagues)
+    lowest_first = sorted(season_scores, key=lambda club: (club["points"], club["seed"], club["clubID"]))
+    totals["lowestScoringClubs"] = lowest_first[:5]
     totals["openingOffenseQuartiles"] = {
         str(index): summarize_quartile(clubs, flows)
         for index, (clubs, flows) in enumerate(zip(grouped_clubs, grouped_flows), start=1)
