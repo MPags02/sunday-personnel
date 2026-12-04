@@ -9,6 +9,59 @@ struct RivalTradeNeed {
     let reason: String
 }
 
+struct RivalPickTrade {
+    typealias Quote = (right: PickRight, cost: Double)
+
+    let sent: [Int]
+    let received: [Int]
+    private let netCost: Double
+
+    /// Two late picks can clear the seller's ask, or the seller can return a late pick to make a larger pick affordable.
+    static func balance(upcoming year: Int, buyer: [Quote], seller: [Quote], sellerAsk: Double,
+                        sellerCredit: Double, spendingRoom: Double) -> Self? {
+        let available = buyer.filter { $0.right.year == year && $0.right.round >= 4 }
+        let late = available.filter { $0.right.round >= 5 }
+        let returns = seller.filter { $0.right.year == year && $0.right.round >= 5 }
+        var best: Self?
+        func consider(_ picks: [Quote], returning change: Quote? = nil) {
+            let gross = picks.reduce(0) { $0 + $1.cost }
+            let refund = change?.cost ?? 0
+            let net = gross - refund
+            let asking = sellerAsk + refund
+            guard net > 0, net <= spendingRoom, sellerCredit + gross >= asking + abs(asking) * 0.05,
+                  net < (best?.netCost ?? .infinity) else { return }
+            best = Self(sent: picks.map { $0.right.id }, received: change.map { [$0.right.id] } ?? [], netCost: net)
+        }
+        for first in late.indices {
+            for second in late.indices.dropFirst(first + 1) {
+                consider([late[first], late[second]])
+            }
+        }
+        for change in returns {
+            for pick in available {
+                consider([pick], returning: change)
+            }
+        }
+        return best
+    }
+}
+
+struct RivalTradeFunding {
+    let buyerRoom: [Int]
+    let sellerRoom: [Int]
+    let incoming: [Int]
+
+    func fits(sending outgoing: [Int]) -> Bool {
+        for (year, room) in buyerRoom.enumerated() {
+            let incomingSalary = year < incoming.count ? incoming[year] : 0
+            let outgoingSalary = year < outgoing.count ? outgoing[year] : 0
+            let additionalPay = incomingSalary - outgoingSalary
+            guard additionalPay <= room, -additionalPay <= sellerRoom[year] else { return false }
+        }
+        return true
+    }
+}
+
 extension Career {
     func rivalTradeNeed(for id: Int) -> RivalTradeNeed? {
         guard let market else { return nil }
@@ -104,38 +157,66 @@ extension Career {
             let healthy = buyer.depth(at: other).filter { $0.weeksOut == 0 }
             expendable += healthy.dropFirst(other.startingJobs(in: buyer.plan)).filter { (market.contracts[$0.id]?.years ?? 0) > 0 }
         }
+        let capYears = max(7, market.extensions.map { id, deal in (market.contracts[id]?.years ?? 0) + deal.years }.max() ?? 0)
+        let buyerRoom = (0..<capYears).map { market.capRoom(for: buyer, year: $0) }
+        func scheduledSalary(_ player: Int) -> [Int] {
+            (market.contracts[player]?.salaries ?? []) + (market.extensions[player]?.salaries ?? [])
+        }
         let spareReads = Dictionary(uniqueKeysWithValues: expendable.map { ($0.id, staffGrade(of: $0, for: buyer.id)) })
         expendable.sort { spareReads[$0.id]! == spareReads[$1.id]! ? $0.id < $1.id : spareReads[$0.id]! < spareReads[$1.id]! }
-        var packages: [TradeAssets] = buyer.players.count < 53 ? [TradeAssets()] : []
+        let rosterLimit = market.phase == .season ? 53 : 90
+        var packages: [TradeAssets] = buyer.players.count < rosterLimit ? [TradeAssets()] : []
         packages += expendable.prefix(3).map { TradeAssets(players: [$0.id]) }
         let fixtures = schedule.filter { $0.played && $0.week <= 18 && $0.includes(buyer.id) }
         let wins = fixtures.filter { $0.winner == buyer.id }.count
         let contending = fixtures.count >= 4 ? wins * 5 >= fixtures.count * 3 : offices[buyer.id].targetWins >= 10
         let rights = availablePicks(buyer.id).filter { need.purpose != .cover || $0.round >= (contending ? 3 : 5) }
-        var picks: [(right: PickRight, cost: Double)] = rights.map { ($0, expectedPickValue($0)) }
+        var picks: [RivalPickTrade.Quote] = rights.map { ($0, expectedPickValue($0)) }
         picks.sort { $0.cost == $1.cost ? $0.right.id < $1.right.id : $0.cost < $1.cost }
+        var balanced: TradeProposal?
         for target in shortlist {
             let wanted = TradeAssets(players: [target.player.id])
             guard let ask = try? tradeValue(wanted, from: target.club, for: target.club),
                   let value = try? tradeValue(wanted, from: target.club, for: buyer.id) else { continue }
             let premium = need.purpose == .cover ? (contending ? 0.22 : 0.10) : 0.08
             let budget = max(750, value) + Double(pos.starterSalary) * premium
-            for var offered in packages {
-                guard let theirValue = try? tradeValue(offered, from: buyer.id, for: target.club),
-                      let ourCost = try? tradeValue(offered, from: buyer.id, for: buyer.id) else { continue }
-                var cost = ourCost
-                if offered.empty || theirValue < ask * 1.05 {
-                    guard let pick = picks.first(where: { theirValue + $0.cost >= ask * 1.05 }) else { continue }
-                    offered.picks.append(pick.right.id)
-                    cost += pick.cost
-                }
-                guard cost <= budget else { continue }
-                var proposal = TradeProposal(id: 0, buyer: buyer.id, seller: target.club, offered: offered, wanted: wanted, year: year, week: week)
-                guard (try? assess(proposal))?.acceptable == true else { continue }
+            let change: [RivalPickTrade.Quote] = availablePicks(target.club).filter { $0.year == year + 1 && $0.round >= 5 }
+                .map { ($0, expectedPickValue($0)) }.sorted { $0.right.id < $1.right.id }
+            func assessed(_ offered: TradeAssets, for requested: TradeAssets) -> TradeProposal? {
+                var proposal = TradeProposal(id: 0, buyer: buyer.id, seller: target.club, offered: offered,
+                                             wanted: requested, year: year, week: week)
+                guard (try? assess(proposal))?.acceptable == true,
+                      rivalTradePreservesDraftFunding(proposal) else { return nil }
                 proposal.reason = need.reason
                 return proposal
             }
+
+            // A minimum-salary reserve often leaves too much salary for the buyer to absorb.
+            // Search the rest of its bench for a replacement that both clubs can actually carry.
+            let sellerRoom = (0..<capYears).map { market.capRoom(for: clubs[target.club], year: $0) }
+            let funding = RivalTradeFunding(buyerRoom: buyerRoom, sellerRoom: sellerRoom, incoming: scheduledSalary(target.player.id))
+            let salarySwaps = expendable.dropFirst(3).filter { funding.fits(sending: scheduledSalary($0.id)) }
+                .map { TradeAssets(players: [$0.id]) }
+            for offered in packages + salarySwaps {
+                guard let theirValue = try? tradeValue(offered, from: buyer.id, for: target.club),
+                      let ourCost = try? tradeValue(offered, from: buyer.id, for: buyer.id) else { continue }
+                let requiresPick = offered.empty || theirValue < ask * 1.05
+                let pick = requiresPick ? picks.first { theirValue + $0.cost >= ask * 1.05 } : nil
+                if (!requiresPick || pick != nil), ourCost + (pick?.cost ?? 0) <= budget {
+                    var single = offered
+                    if let pick { single.picks = [pick.right.id] }
+                    if let proposal = assessed(single, for: wanted) { return proposal }
+                }
+                guard balanced == nil,
+                      let rights = RivalPickTrade.balance(upcoming: year + 1, buyer: picks, seller: change,
+                                                        sellerAsk: ask, sellerCredit: theirValue, spendingRoom: budget - ourCost) else { continue }
+                var outgoing = offered
+                var incoming = wanted
+                outgoing.picks = rights.sent
+                incoming.picks = rights.received
+                balanced = assessed(outgoing, for: incoming)
+            }
         }
-        return nil
+        return balanced
     }
 }
