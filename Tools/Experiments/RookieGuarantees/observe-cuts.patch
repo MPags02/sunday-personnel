@@ -1,0 +1,10 @@
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -367,6 +367,7 @@
+         let contract = contracts.removeValue(forKey: player.id)
+         let agreed = extensions.removeValue(forKey: player.id)
+         rights[player.id] = nil
++        if phase == .camp { RookieCampAudit.file(player.id, club: club.id, contract: contract, extensionDeal: agreed) }
+         if let contract { chargeRelease(contract, club: club.id) }
+         if let agreed { chargeRelease(agreed, club: club.id, offset: contract?.years ?? 0) }
+         if let contract, player.age <= 25, contract.years > 0 {
