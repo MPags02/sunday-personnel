@@ -14,10 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: baseline
-            revision: a2fc0ec5ec224f935144fa00e442b0b8769a35a3
           - arm: spring
-            revision: 2d39d3909457007ba440073b74b4048f17c62827
+            revision: 9d3f9ab8f4dfd6b240921f98ca99a96b3688a4ae
     steps:
       - uses: actions/checkout@v4
       - name: Verify funding and compare twelve AI drafts and regular seasons

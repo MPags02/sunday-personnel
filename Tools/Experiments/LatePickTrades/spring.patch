@@ -9,9 +9,9 @@
 +                transferAssets(proposal)
 +                PickTradeAudit.completed(proposal, in: self)
 +            }
-             if !spring && committed.count >= 6 { break }
          }
-     }
+         for need in needs.prefix(spring ? needs.count : 8) {
+             pursue(need)
 --- a/Sources/PersonnelCore/League/Draft.swift
 +++ b/Sources/PersonnelCore/League/Draft.swift
 @@ -533,6 +533,7 @@

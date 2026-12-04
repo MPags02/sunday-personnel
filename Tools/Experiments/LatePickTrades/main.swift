@@ -7,7 +7,8 @@ if ProcessInfo.processInfo.environment["RIVAL_PICK_TESTS"] == "1" {
         ("seller returns a late pick to make the veteran affordable", RivalPickTradeTests.testSellerReturnsALatePickToMakeTheVeteranAffordable),
         ("two upcoming late rights can clear the same ask", RivalPickTradeTests.testTwoUpcomingLateRightsCanClearTheSameAsk),
         ("both clubs stay within the cap across the full contract term", RivalPickTradeTests.testReserveSalaryMakesRoomForAVeteranInBothClubsAcrossAllYears),
-        ("draft funding includes picks still owed", RivalPickTradeTests.testSpringPickSwapReservesTheCostOfTheIncomingDraftClass)
+        ("draft funding includes picks still owed", RivalPickTradeTests.testSpringPickSwapReservesTheCostOfTheIncomingDraftClass),
+        ("spring reserve search follows an unfilled backup job", RivalPickTradeTests.testSpringReserveSearchFollowsAnUnfilledBackupJob)
     ])])
 }
 #endif
@@ -16,6 +17,7 @@ enum PickTradeAudit {
     static var stockAtOpening: [Int: Int] = [:]
     static var total = 0
     static var springTrades = 0
+    static var springDepthTrades = 0
     static var springDraftPicks: [Int: Int] = [:]
     static var swaps = 0
     static var pairs = 0
@@ -32,6 +34,7 @@ enum PickTradeAudit {
         total += 1
         let spring = game.market?.phase == .freeAgency
         if spring { springTrades += 1 }
+        if proposal.reason?.hasSuffix("depth before the draft.") == true { springDepthTrades += 1 }
         if proposal.offered.picks.count == 2 { pairs += 1 }
         if !proposal.wanted.picks.isEmpty { swaps += 1 }
         let traded = Set(proposal.offered.picks + proposal.wanted.picks)
@@ -67,3 +70,4 @@ print("Later draft rights moved, rounds 1 to 7: \((1...7).map { PickTradeAudit.f
 print("Pre-draft spring trades: \(PickTradeAudit.springTrades)")
 print("Upcoming draft rights moved in spring, rounds 1 to 7: \((1...7).map { PickTradeAudit.springDraftPicks[$0, default: 0] })")
 print("Rights held by a new club at draft opening, rounds 1 to 7: \((1...7).map { PickTradeAudit.stockAtOpening[$0, default: 0] })")
+print("Spring reserve-depth trades: \(PickTradeAudit.springDepthTrades)")
