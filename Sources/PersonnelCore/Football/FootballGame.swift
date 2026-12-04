@@ -1462,9 +1462,19 @@ public struct FootballGame {
         if declared {
             resolveOnside(kicker: kicker, coverage: coverage, deficit: lead, from: afterSafety ? 20 : 35, event: &event)
         } else if !afterSafety {
+            // The kicking staff's film shows the return unit as its coordinator has taught it, so its read carries the
+            // same technique lift the unit plays with, as the punt read does. Without a read it sees the unit as it is.
+            let taught = rosters[side].club.plan.specialTeamsTechnique
+            let kickingRead = rosters[kickingSide].club.plan.opponentRead
             let kick = OrdinaryKickoff(kicker: kicker, returner: specialist, blockers: returning, coverage: coverage,
                 staff: rosters[kickingSide].club.plan, quarter: quarter, seconds: seconds, kickingLead: -lead,
-                read: { [rosters] in rosters[kickingSide].read($0) })
+                read: { player in
+                    guard var seen = kickingRead?[player.id] else { return player.skills }
+                    if player.id != specialist.id && player.id != deep.partner?.id {
+                        seen.technique = min(100, max(0, seen.technique + taught))
+                    }
+                    return seen
+                })
             let result = kick.play(random: &random)
             event.kickoffPlacement = result.chart
             if let fielding = result.chart.fieldedAt, let yards = result.yards {
