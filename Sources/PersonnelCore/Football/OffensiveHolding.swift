@@ -89,6 +89,9 @@ public struct OffensiveHolding: Codable, Equatable {
         if let climb = read?.climbingBlock {
             consider(climb.blockerID, climb.linebackerID, "Climbing block", outside: false, exposure: climb.blockerSealed ? 1 : 2.8)
         }
+        if let receiver = read?.shedReceiverBlock {
+            consider(receiver.receiverID, receiver.cornerID, "Perimeter block", outside: true, exposure: 4.0)
+        }
         if let receiver = read?.receiverBlock {
             consider(receiver.receiverID, receiver.cornerID, "Perimeter block", outside: true, exposure: 2.7)
         }
@@ -104,12 +107,14 @@ public struct OffensiveHolding: Codable, Equatable {
         let runnerContact = read?.firstContact?.block?.contactTenths ?? 24
         for block in snap.runBlocks ?? [] {
             // Only early blocks in the runner's path can supply a holding call.
+            let tightEnd = group?.offense.contains { $0.id == block.blockerID && $0.position == .te } == true
+            let edgeSeal = block.kind == .edge || (tightEnd && (block.kind == .combo || block.kind == .cutoff))
             guard let contact = block.contactTenths, contact <= runnerContact,
-                  block.kind == .edge || block.kind == .climb || block.climbsTo != nil else { continue }
+                  edgeSeal || block.kind == .climb || block.climbsTo != nil else { continue }
             let shed = block.shedTenths.map { $0 - contact <= 11 } ?? false
             let opponent = block.climbTenths == nil ? block.defenderID : block.climbsTo ?? block.defenderID
-            consider(block.blockerID, opponent, block.kind == .edge ? "Edge seal" : "Second-level block",
-                     outside: block.kind == .edge, exposure: shed ? 1.65 : 0.55)
+            consider(block.blockerID, opponent, edgeSeal ? "Edge seal" : "Second-level block",
+                     outside: edgeSeal, exposure: shed ? 1.65 : 0.55)
         }
         return eligible
     }

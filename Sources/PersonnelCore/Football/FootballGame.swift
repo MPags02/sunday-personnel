@@ -966,9 +966,11 @@ public struct FootballGame {
                 read.firstContact = RunRead.Contact(defenderID: defender.id, escaped: escaped, yardsFromLine: mark >= -spot ? mark : nil)
                 read.fitTrack = track
                 if event.receiverMotion == nil, event.shortYardage == nil, event.readOption == nil {
-                    read.receiverBlock = arrival.receiverBlock(in: group, before: contactDepth,
+                    let perimeter = arrival.receiverBlocks(in: group, before: contactDepth,
                         shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown,
                         pressed: read.pressed, seed: random.state)
+                    read.receiverBlock = perimeter.sealed
+                    read.shedReceiverBlock = perimeter.shed
                 }
             }
             event.detail = read.pressed ? "\(back.name) pressed the block before cutting upfield." : "\(back.name) got downhill immediately."

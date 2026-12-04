@@ -835,8 +835,10 @@ public enum Passing {
         } else if let targetMarker, !outlet, matchup.screen == nil, air > 1 {
             let contest = FieldCatchPoint.markerLeverage(receiver: catcher, defender: targetMarker, shell: matchup.shell,
                                                         air: air, vertical: longThrow, lead: lead, seed: seed)
+            let closeAtBall = arrival?.defender.id == targetMarker.id ? arrival?.distance : nil
+            let room = min(contest.initial, closeAtBall ?? .infinity)
             if let flag = OffensivePassFoul.pushOff(receiver: catcher, marker: targetMarker,
-                                                     distanceAtBreak: contest.initial, air: air, seed: seed) {
+                                                     distanceAtBreak: room, air: air, seed: seed) {
                 onOffensiveFoul(flag)
             }
         }

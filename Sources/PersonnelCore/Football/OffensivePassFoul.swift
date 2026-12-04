@@ -40,7 +40,7 @@ public struct OffensivePassFoul: Codable, Equatable {
         let force = (receiver.skills.power - marker.skills.power) * 0.0004
         let restraint = (receiver.skills.technique - 65) * 0.00038
         let risk = (receiver.style.risk - 0.5) * 0.015
-        let chance = room * min(0.045, max(0.004, 0.022 + force - restraint + risk))
+        let chance = room * min(0.10, max(0.015, 0.061 + force - restraint + risk))
         var contact = RandomSource(seed: seed ^ 0xe916abcd807b431d)
         guard contact.unit() < chance else { return nil }
         return Self(kind: .interference, offenderID: receiver.id, opponentID: marker.id, depth: Double(air))
@@ -49,7 +49,7 @@ public struct OffensivePassFoul: Codable, Equatable {
     static func rushedDiscard(qb: Athlete, rusher: Athlete, depth: Double, hasOutlet: Bool, seed: UInt64) -> Self? {
         // This discard is thrown before he starts his escape. A legal throw can still go toward an eligible outlet.
         guard !hasOutlet else { return nil }
-        let rushed = min(0.16, max(0.025, 0.079 + (65 - qb.skills.awareness) * 0.0015 + (qb.style.risk - 0.5) * 0.040))
+        let rushed = min(0.27, max(0.05, 0.170 + (65 - qb.skills.awareness) * 0.002 + (qb.style.risk - 0.5) * 0.046))
         var reaction = RandomSource(seed: seed ^ 0xacf91d87f0362b47)
         guard reaction.unit() < rushed else { return nil }
         return Self(kind: .grounding, offenderID: qb.id, opponentID: rusher.id, depth: -depth)
@@ -83,18 +83,24 @@ extension Formation {
         let zone = runConcept == .wideZone
         let combo = RunFrontContact.Combination(in: self, random: &motion)
         let jobs = RunBlocking.assign(in: self, zone: zone, optionGive: false, combination: combo, safetyDown: safetyDown)
-        guard let job = jobs.blocks.first(where: {
-            ($0.kind == .climb || $0.kind == .pull || $0.climbsTo != nil) && !blockers.contains($0.blockerID)
-        }), let player = offense.first(where: { $0.id == job.blockerID }), [.ot, .og, .c].contains(player.position)
-        else { return nil }
-        // He should leave when the back actually takes the ball. A quick first step or a missed
-        // keep read can send him upfield before a quarterback who has kept it releases.
-        let haste = min(0.33, max(0.04, 0.16 + (65 - player.skills.awareness) * 0.005
-            + (player.style.risk - 0.5) * 0.12))
-        guard motion.unit() < haste else { return nil }
-        let separation = job.climbsTo == nil ? 0.90 : 1.45
-        let starts = separation + motion.unit() * 0.66
-        let stride = max(1.6, 2.15 + (player.skills.speed - 65) * 0.032)
-        return OffensivePassFoul.ReleasingLineman(player: player, startsAt: starts, stride: stride)
+        let eligible = jobs.blocks.compactMap { job -> (RunBlock, Athlete)? in
+            guard job.kind == .climb || job.kind == .pull || job.climbsTo != nil,
+                  !blockers.contains(job.blockerID),
+                  let player = offense.first(where: { $0.id == job.blockerID }),
+                  [.ot, .og, .c].contains(player.position) else { return nil }
+            return (job, player)
+        }
+        guard !eligible.isEmpty else { return nil }
+        let mesh = HandoffApproach(in: self, zone: zone, optionGive: false,
+                                   underCenter: snap.personnel?.underCenter, tired: 0, random: &motion)
+        // The run-side blocker leaves around the mesh. A combo releases later, and a lineman who
+        // reads the quarterback well waits a beat longer when the decision stays in the pocket.
+        return eligible.map { job, player in
+            let comboDelay = job.climbsTo == nil ? 0.0 : 0.44
+            let patience = max(0, 0.17 + (player.skills.awareness - 65) * 0.008 - (player.style.risk - 0.5) * 0.20)
+            let starts = max(0.7, mesh.time + comboDelay + patience + (motion.unit() - 0.5) * 0.36)
+            let stride = max(2, 3.2 + (player.skills.speed - 65) * 0.039)
+            return OffensivePassFoul.ReleasingLineman(player: player, startsAt: starts, stride: stride)
+        }.min { $0.startsAt + 1.75 / $0.stride < $1.startsAt + 1.75 / $1.stride }
     }
 }
