@@ -1,0 +1,948 @@
+{
+  "engine": "af5758958864",
+  "heldOut": {
+    "clubSeasons": 768,
+    "featuredGames": 408,
+    "featuredPossessions": {
+      "end of period or possession": 654,
+      "field goal": 1366,
+      "fourth down stopped": 352,
+      "missed field goal": 262,
+      "offensive touchdown": 1630,
+      "opponent score": 23,
+      "punt": 3661,
+      "turnover": 1009
+    },
+    "fixtures": 6528,
+    "leagues": 24,
+    "lowestScoringClubs": [
+      {
+        "club": "Redwood City Lynx",
+        "clubID": 30,
+        "openingOffenseQuartile": 1,
+        "points": 76,
+        "seed": 912942
+      },
+      {
+        "club": "Fox River Pilots",
+        "clubID": 3,
+        "openingOffenseQuartile": 1,
+        "points": 103,
+        "seed": 914512
+      },
+      {
+        "club": "Iron Harbor Riveters",
+        "clubID": 1,
+        "openingOffenseQuartile": 2,
+        "points": 116,
+        "seed": 915768
+      },
+      {
+        "club": "Laurel City Swifts",
+        "clubID": 27,
+        "openingOffenseQuartile": 1,
+        "points": 131,
+        "seed": 914355
+      },
+      {
+        "club": "Big Bend Rooks",
+        "clubID": 22,
+        "openingOffenseQuartile": 2,
+        "points": 136,
+        "seed": 914355
+      }
+    ],
+    "openingOffenseQuartiles": {
+      "1": {
+        "averageOpeningStarterGrade": 69.947,
+        "clubSeasons": 192,
+        "featuredOffense": {
+          "earlyDownSnaps": 9786,
+          "earlyDownYards": 43648,
+          "fourth": {
+            "1 or less": {
+              "attempts": 89,
+              "converted": 59
+            },
+            "11+": {
+              "attempts": 31,
+              "converted": 2
+            },
+            "2-3": {
+              "attempts": 77,
+              "converted": 42
+            },
+            "4-6": {
+              "attempts": 32,
+              "converted": 11
+            },
+            "7-10": {
+              "attempts": 16,
+              "converted": 4
+            }
+          },
+          "gainsOfTwenty": 463,
+          "games": 218,
+          "possessions": 2420,
+          "punts": 1116,
+          "redZonePossessions": 504,
+          "redZoneTouchdowns": 264,
+          "startSpots": {
+            "midfield": 247,
+            "opponent 20 or closer": 40,
+            "opponent 21-40": 86,
+            "own 20 or deeper": 689,
+            "own 21-40": 1358
+          },
+          "third": {
+            "1 or less": {
+              "attempts": 205,
+              "converted": 148
+            },
+            "11+": {
+              "attempts": 665,
+              "converted": 78
+            },
+            "2-3": {
+              "attempts": 448,
+              "converted": 234
+            },
+            "4-6": {
+              "attempts": 711,
+              "converted": 321
+            },
+            "7-10": {
+              "attempts": 853,
+              "converted": 241
+            }
+          },
+          "touchdowns": 313
+        },
+        "lowestSeasonPoints": 76,
+        "pointsPerTeamGame": 16.1403,
+        "seasonsBelow200": 30,
+        "seasonsBelow236": 58,
+        "teamGames": 3264
+      },
+      "2": {
+        "averageOpeningStarterGrade": 73.428,
+        "clubSeasons": 192,
+        "featuredOffense": {
+          "earlyDownSnaps": 10813,
+          "earlyDownYards": 54340,
+          "fourth": {
+            "1 or less": {
+              "attempts": 89,
+              "converted": 62
+            },
+            "11+": {
+              "attempts": 15,
+              "converted": 0
+            },
+            "2-3": {
+              "attempts": 75,
+              "converted": 37
+            },
+            "4-6": {
+              "attempts": 25,
+              "converted": 10
+            },
+            "7-10": {
+              "attempts": 17,
+              "converted": 3
+            }
+          },
+          "gainsOfTwenty": 614,
+          "games": 233,
+          "possessions": 2580,
+          "punts": 1091,
+          "redZonePossessions": 615,
+          "redZoneTouchdowns": 325,
+          "startSpots": {
+            "midfield": 282,
+            "opponent 20 or closer": 39,
+            "opponent 21-40": 115,
+            "own 20 or deeper": 749,
+            "own 21-40": 1395
+          },
+          "third": {
+            "1 or less": {
+              "attempts": 214,
+              "converted": 138
+            },
+            "11+": {
+              "attempts": 586,
+              "converted": 84
+            },
+            "2-3": {
+              "attempts": 463,
+              "converted": 243
+            },
+            "4-6": {
+              "attempts": 806,
+              "converted": 358
+            },
+            "7-10": {
+              "attempts": 920,
+              "converted": 272
+            }
+          },
+          "touchdowns": 407
+        },
+        "lowestSeasonPoints": 116,
+        "pointsPerTeamGame": 19.011,
+        "seasonsBelow200": 13,
+        "seasonsBelow236": 22,
+        "teamGames": 3264
+      },
+      "3": {
+        "averageOpeningStarterGrade": 75.835,
+        "clubSeasons": 192,
+        "featuredOffense": {
+          "earlyDownSnaps": 8520,
+          "earlyDownYards": 43944,
+          "fourth": {
+            "1 or less": {
+              "attempts": 89,
+              "converted": 61
+            },
+            "11+": {
+              "attempts": 6,
+              "converted": 0
+            },
+            "2-3": {
+              "attempts": 56,
+              "converted": 34
+            },
+            "4-6": {
+              "attempts": 18,
+              "converted": 4
+            },
+            "7-10": {
+              "attempts": 11,
+              "converted": 3
+            }
+          },
+          "gainsOfTwenty": 485,
+          "games": 179,
+          "possessions": 1953,
+          "punts": 774,
+          "redZonePossessions": 534,
+          "redZoneTouchdowns": 311,
+          "startSpots": {
+            "midfield": 282,
+            "opponent 20 or closer": 32,
+            "opponent 21-40": 83,
+            "own 20 or deeper": 521,
+            "own 21-40": 1035
+          },
+          "third": {
+            "1 or less": {
+              "attempts": 187,
+              "converted": 127
+            },
+            "11+": {
+              "attempts": 417,
+              "converted": 52
+            },
+            "2-3": {
+              "attempts": 414,
+              "converted": 261
+            },
+            "4-6": {
+              "attempts": 585,
+              "converted": 282
+            },
+            "7-10": {
+              "attempts": 689,
+              "converted": 195
+            }
+          },
+          "touchdowns": 395
+        },
+        "lowestSeasonPoints": 187,
+        "pointsPerTeamGame": 21.6345,
+        "seasonsBelow200": 1,
+        "seasonsBelow236": 4,
+        "teamGames": 3264
+      },
+      "4": {
+        "averageOpeningStarterGrade": 79.547,
+        "clubSeasons": 192,
+        "featuredOffense": {
+          "earlyDownSnaps": 9103,
+          "earlyDownYards": 53005,
+          "fourth": {
+            "1 or less": {
+              "attempts": 78,
+              "converted": 56
+            },
+            "11+": {
+              "attempts": 8,
+              "converted": 0
+            },
+            "2-3": {
+              "attempts": 57,
+              "converted": 39
+            },
+            "4-6": {
+              "attempts": 21,
+              "converted": 11
+            },
+            "7-10": {
+              "attempts": 6,
+              "converted": 4
+            }
+          },
+          "gainsOfTwenty": 664,
+          "games": 186,
+          "possessions": 2004,
+          "punts": 680,
+          "redZonePossessions": 616,
+          "redZoneTouchdowns": 394,
+          "startSpots": {
+            "midfield": 271,
+            "opponent 20 or closer": 25,
+            "opponent 21-40": 91,
+            "own 20 or deeper": 575,
+            "own 21-40": 1042
+          },
+          "third": {
+            "1 or less": {
+              "attempts": 208,
+              "converted": 161
+            },
+            "11+": {
+              "attempts": 405,
+              "converted": 48
+            },
+            "2-3": {
+              "attempts": 401,
+              "converted": 247
+            },
+            "4-6": {
+              "attempts": 625,
+              "converted": 308
+            },
+            "7-10": {
+              "attempts": 635,
+              "converted": 225
+            }
+          },
+          "touchdowns": 515
+        },
+        "lowestSeasonPoints": 194,
+        "pointsPerTeamGame": 25.1835,
+        "seasonsBelow200": 1,
+        "seasonsBelow236": 1,
+        "teamGames": 3264
+      }
+    },
+    "perTeamGame": {
+      "attempts": 33.394,
+      "carries": 25.0621,
+      "completions": 21.4032,
+      "fg": 1.6349,
+      "fgAttempts": 1.9397,
+      "interceptions": 0.7617,
+      "passTD": 1.401,
+      "passYards": 229.1514,
+      "pat": 2.0022,
+      "patAttempts": 2.1008,
+      "points": 20.4923,
+      "punts": 4.2795,
+      "rushTD": 0.7494,
+      "rushYards": 107.5611,
+      "sacks": 2.3645
+    },
+    "possessionsStartingAtOwn20OrDeeper": {
+      "end of period or possession": 189,
+      "field goal": 223,
+      "fourth down stopped": 93,
+      "missed field goal": 56,
+      "offensive touchdown": 329,
+      "opponent score": 23,
+      "punt": 1305,
+      "turnover": 316
+    },
+    "possessionsWithASnapInsideOpponent20": {
+      "end of period or possession": 72,
+      "field goal": 729,
+      "fourth down stopped": 76,
+      "missed field goal": 40,
+      "offensive touchdown": 1298,
+      "punt": 4,
+      "turnover": 121
+    },
+    "regularSeasonTotals": {
+      "attempts": 435992,
+      "carries": 327211,
+      "completions": 279440,
+      "fg": 21345,
+      "fgAttempts": 25325,
+      "interceptions": 9945,
+      "passTD": 18292,
+      "passYards": 2991801,
+      "pat": 26141,
+      "patAttempts": 27428,
+      "points": 267548,
+      "punts": 55873,
+      "rushTD": 9784,
+      "rushYards": 1404318,
+      "sacks": 30871
+    },
+    "rushYardsPerCarry": 4.292,
+    "sackPct": 6.612,
+    "seasonPoints": {
+      "below200": 45,
+      "below236": 85,
+      "maximum": 707,
+      "median": 349.0,
+      "minimum": 76,
+      "ninetiethPercentile": 471,
+      "tenthPercentile": 230
+    },
+    "teamGames": 13056
+  },
+  "historical": {
+    "clubSeasons": 768,
+    "featuredGames": 408,
+    "featuredPossessions": {
+      "end of period or possession": 710,
+      "field goal": 1391,
+      "fourth down stopped": 365,
+      "missed field goal": 270,
+      "offensive touchdown": 1540,
+      "opponent score": 37,
+      "punt": 4210,
+      "turnover": 909
+    },
+    "fixtures": 6528,
+    "leagues": 24,
+    "perTeamGame": {
+      "attempts": 33.7932,
+      "carries": 26.9041,
+      "completions": 20.9015,
+      "fg": 1.6727,
+      "fgAttempts": 1.9747,
+      "interceptions": 0.8015,
+      "passTD": 1.2836,
+      "passYards": 221.1665,
+      "pat": 1.8516,
+      "patAttempts": 1.9453,
+      "points": 19.4898,
+      "punts": 4.8134,
+      "rushTD": 0.719,
+      "rushYards": 118.6297,
+      "sacks": 2.3343
+    },
+    "possessionsStartingAtOwn20OrDeeper": {
+      "end of period or possession": 153,
+      "field goal": 208,
+      "fourth down stopped": 90,
+      "missed field goal": 51,
+      "offensive touchdown": 243,
+      "opponent score": 37,
+      "punt": 1247,
+      "turnover": 216
+    },
+    "possessionsWithASnapInsideOpponent20": {
+      "end of period or possession": 67,
+      "field goal": 760,
+      "fourth down stopped": 62,
+      "missed field goal": 45,
+      "offensive touchdown": 1270,
+      "turnover": 126
+    },
+    "regularSeasonTotals": {
+      "attempts": 441204,
+      "carries": 351260,
+      "completions": 272890,
+      "fg": 21839,
+      "fgAttempts": 25782,
+      "interceptions": 10464,
+      "passTD": 16759,
+      "passYards": 2887550,
+      "pat": 24174,
+      "patAttempts": 25398,
+      "points": 254459,
+      "punts": 62844,
+      "rushTD": 9387,
+      "rushYards": 1548829,
+      "sacks": 30477
+    },
+    "rushYardsPerCarry": 4.409,
+    "sackPct": 6.461,
+    "seasonPoints": {
+      "below200": 51,
+      "below236": 111,
+      "maximum": 597,
+      "median": 325.0,
+      "minimum": 96,
+      "ninetiethPercentile": 458,
+      "tenthPercentile": 219
+    },
+    "teamGames": 13056
+  },
+  "historicalEngine": "d520db8",
+  "matched": {
+    "clubSeasons": 768,
+    "featuredGames": 408,
+    "featuredPossessions": {
+      "end of period or possession": 658,
+      "field goal": 1284,
+      "fourth down stopped": 385,
+      "missed field goal": 266,
+      "offensive touchdown": 1650,
+      "opponent score": 23,
+      "punt": 3917,
+      "turnover": 1030
+    },
+    "fixtures": 6528,
+    "leagues": 24,
+    "lowestScoringClubs": [
+      {
+        "club": "Tidewater Ospreys",
+        "clubID": 26,
+        "openingOffenseQuartile": 1,
+        "points": 88,
+        "seed": 813884
+      },
+      {
+        "club": "Lake City Herons",
+        "clubID": 0,
+        "openingOffenseQuartile": 1,
+        "points": 122,
+        "seed": 812471
+      },
+      {
+        "club": "Fox River Pilots",
+        "clubID": 3,
+        "openingOffenseQuartile": 1,
+        "points": 144,
+        "seed": 814826
+      },
+      {
+        "club": "Piedmont Copperwings",
+        "clubID": 25,
+        "openingOffenseQuartile": 1,
+        "points": 147,
+        "seed": 815611
+      },
+      {
+        "club": "Iron Harbor Riveters",
+        "clubID": 1,
+        "openingOffenseQuartile": 1,
+        "points": 150,
+        "seed": 812785
+      }
+    ],
+    "openingOffenseQuartiles": {
+      "1": {
+        "averageOpeningStarterGrade": 70.261,
+        "clubSeasons": 192,
+        "featuredOffense": {
+          "earlyDownSnaps": 12356,
+          "earlyDownYards": 56509,
+          "fourth": {
+            "1 or less": {
+              "attempts": 97,
+              "converted": 64
+            },
+            "11+": {
+              "attempts": 35,
+              "converted": 2
+            },
+            "2-3": {
+              "attempts": 100,
+              "converted": 48
+            },
+            "4-6": {
+              "attempts": 48,
+              "converted": 17
+            },
+            "7-10": {
+              "attempts": 45,
+              "converted": 10
+            }
+          },
+          "gainsOfTwenty": 604,
+          "games": 273,
+          "possessions": 3175,
+          "punts": 1527,
+          "redZonePossessions": 616,
+          "redZoneTouchdowns": 323,
+          "startSpots": {
+            "midfield": 320,
+            "opponent 20 or closer": 55,
+            "opponent 21-40": 118,
+            "own 20 or deeper": 975,
+            "own 21-40": 1707
+          },
+          "third": {
+            "1 or less": {
+              "attempts": 236,
+              "converted": 162
+            },
+            "11+": {
+              "attempts": 818,
+              "converted": 77
+            },
+            "2-3": {
+              "attempts": 513,
+              "converted": 259
+            },
+            "4-6": {
+              "attempts": 837,
+              "converted": 330
+            },
+            "7-10": {
+              "attempts": 1139,
+              "converted": 298
+            }
+          },
+          "touchdowns": 396
+        },
+        "lowestSeasonPoints": 88,
+        "pointsPerTeamGame": 16.1771,
+        "seasonsBelow200": 32,
+        "seasonsBelow236": 57,
+        "teamGames": 3264
+      },
+      "2": {
+        "averageOpeningStarterGrade": 73.528,
+        "clubSeasons": 192,
+        "featuredOffense": {
+          "earlyDownSnaps": 10053,
+          "earlyDownYards": 50235,
+          "fourth": {
+            "1 or less": {
+              "attempts": 84,
+              "converted": 61
+            },
+            "11+": {
+              "attempts": 12,
+              "converted": 0
+            },
+            "2-3": {
+              "attempts": 78,
+              "converted": 44
+            },
+            "4-6": {
+              "attempts": 26,
+              "converted": 11
+            },
+            "7-10": {
+              "attempts": 14,
+              "converted": 6
+            }
+          },
+          "gainsOfTwenty": 527,
+          "games": 207,
+          "possessions": 2405,
+          "punts": 1020,
+          "redZonePossessions": 596,
+          "redZoneTouchdowns": 347,
+          "startSpots": {
+            "midfield": 317,
+            "opponent 20 or closer": 46,
+            "opponent 21-40": 115,
+            "own 20 or deeper": 657,
+            "own 21-40": 1270
+          },
+          "third": {
+            "1 or less": {
+              "attempts": 227,
+              "converted": 161
+            },
+            "11+": {
+              "attempts": 520,
+              "converted": 58
+            },
+            "2-3": {
+              "attempts": 452,
+              "converted": 266
+            },
+            "4-6": {
+              "attempts": 720,
+              "converted": 289
+            },
+            "7-10": {
+              "attempts": 853,
+              "converted": 250
+            }
+          },
+          "touchdowns": 427
+        },
+        "lowestSeasonPoints": 161,
+        "pointsPerTeamGame": 19.0919,
+        "seasonsBelow200": 6,
+        "seasonsBelow236": 18,
+        "teamGames": 3264
+      },
+      "3": {
+        "averageOpeningStarterGrade": 75.828,
+        "clubSeasons": 192,
+        "featuredOffense": {
+          "earlyDownSnaps": 11471,
+          "earlyDownYards": 62655,
+          "fourth": {
+            "1 or less": {
+              "attempts": 87,
+              "converted": 56
+            },
+            "11+": {
+              "attempts": 18,
+              "converted": 3
+            },
+            "2-3": {
+              "attempts": 80,
+              "converted": 47
+            },
+            "4-6": {
+              "attempts": 24,
+              "converted": 13
+            },
+            "7-10": {
+              "attempts": 17,
+              "converted": 4
+            }
+          },
+          "gainsOfTwenty": 681,
+          "games": 238,
+          "possessions": 2599,
+          "punts": 995,
+          "redZonePossessions": 726,
+          "redZoneTouchdowns": 461,
+          "startSpots": {
+            "midfield": 318,
+            "opponent 20 or closer": 40,
+            "opponent 21-40": 128,
+            "own 20 or deeper": 737,
+            "own 21-40": 1376
+          },
+          "third": {
+            "1 or less": {
+              "attempts": 251,
+              "converted": 196
+            },
+            "11+": {
+              "attempts": 521,
+              "converted": 78
+            },
+            "2-3": {
+              "attempts": 525,
+              "converted": 294
+            },
+            "4-6": {
+              "attempts": 790,
+              "converted": 364
+            },
+            "7-10": {
+              "attempts": 855,
+              "converted": 253
+            }
+          },
+          "touchdowns": 566
+        },
+        "lowestSeasonPoints": 186,
+        "pointsPerTeamGame": 21.3211,
+        "seasonsBelow200": 4,
+        "seasonsBelow236": 6,
+        "teamGames": 3264
+      },
+      "4": {
+        "averageOpeningStarterGrade": 79.281,
+        "clubSeasons": 192,
+        "featuredOffense": {
+          "earlyDownSnaps": 4888,
+          "earlyDownYards": 27439,
+          "fourth": {
+            "1 or less": {
+              "attempts": 51,
+              "converted": 40
+            },
+            "11+": {
+              "attempts": 2,
+              "converted": 2
+            },
+            "2-3": {
+              "attempts": 31,
+              "converted": 17
+            },
+            "4-6": {
+              "attempts": 7,
+              "converted": 4
+            },
+            "7-10": {
+              "attempts": 4,
+              "converted": 3
+            }
+          },
+          "gainsOfTwenty": 338,
+          "games": 98,
+          "possessions": 1034,
+          "punts": 375,
+          "redZonePossessions": 347,
+          "redZoneTouchdowns": 200,
+          "startSpots": {
+            "midfield": 141,
+            "opponent 20 or closer": 19,
+            "opponent 21-40": 52,
+            "own 20 or deeper": 276,
+            "own 21-40": 546
+          },
+          "third": {
+            "1 or less": {
+              "attempts": 124,
+              "converted": 95
+            },
+            "11+": {
+              "attempts": 200,
+              "converted": 39
+            },
+            "2-3": {
+              "attempts": 232,
+              "converted": 138
+            },
+            "4-6": {
+              "attempts": 367,
+              "converted": 176
+            },
+            "7-10": {
+              "attempts": 346,
+              "converted": 122
+            }
+          },
+          "touchdowns": 261
+        },
+        "lowestSeasonPoints": 257,
+        "pointsPerTeamGame": 25.0521,
+        "seasonsBelow200": 0,
+        "seasonsBelow236": 0,
+        "teamGames": 3264
+      }
+    },
+    "perTeamGame": {
+      "attempts": 33.6215,
+      "carries": 24.9526,
+      "completions": 21.5867,
+      "fg": 1.6343,
+      "fgAttempts": 1.9517,
+      "interceptions": 0.7705,
+      "passTD": 1.3984,
+      "passYards": 228.2816,
+      "pat": 1.9902,
+      "patAttempts": 2.0835,
+      "points": 20.4105,
+      "punts": 4.2917,
+      "rushTD": 0.7438,
+      "rushYards": 107.3892,
+      "sacks": 2.3385
+    },
+    "possessionsStartingAtOwn20OrDeeper": {
+      "end of period or possession": 195,
+      "field goal": 215,
+      "fourth down stopped": 100,
+      "missed field goal": 42,
+      "offensive touchdown": 288,
+      "opponent score": 23,
+      "punt": 1450,
+      "turnover": 332
+    },
+    "possessionsWithASnapInsideOpponent20": {
+      "end of period or possession": 77,
+      "field goal": 727,
+      "fourth down stopped": 79,
+      "missed field goal": 44,
+      "offensive touchdown": 1333,
+      "punt": 5,
+      "turnover": 104
+    },
+    "regularSeasonTotals": {
+      "attempts": 438962,
+      "carries": 325781,
+      "completions": 281836,
+      "fg": 21338,
+      "fgAttempts": 25481,
+      "interceptions": 10059,
+      "passTD": 18257,
+      "passYards": 2980444,
+      "pat": 25984,
+      "patAttempts": 27202,
+      "points": 266480,
+      "punts": 56032,
+      "rushTD": 9711,
+      "rushYards": 1402074,
+      "sacks": 30532
+    },
+    "rushYardsPerCarry": 4.304,
+    "sackPct": 6.503,
+    "seasonPoints": {
+      "below200": 42,
+      "below236": 81,
+      "maximum": 683,
+      "median": 341.0,
+      "minimum": 88,
+      "ninetiethPercentile": 472,
+      "tenthPercentile": 233
+    },
+    "teamGames": 13056
+  },
+  "nfl2024PerTeamGame": {
+    "attempts": 32.7408,
+    "carries": 26.9982,
+    "fg": 1.7224,
+    "fgAttempts": 2.0496,
+    "interceptions": 0.7114,
+    "passTD": 1.4871,
+    "points": 22.9118,
+    "punts": 3.739,
+    "rushTD": 0.9393,
+    "sacks": 2.4154,
+    "yards": 119.8051
+  },
+  "observer": "6b8d42cfe366",
+  "officialStandings": [
+    {
+      "highestSeasonPoints": 496,
+      "lowestSeasonPoints": 287,
+      "points": 11860,
+      "pointsPerTeamGame": 21.8819,
+      "source": "https://www.nfl.com/standings/league/2022/REG",
+      "teamGames": 542,
+      "year": 2022
+    },
+    {
+      "highestSeasonPoints": 509,
+      "lowestSeasonPoints": 236,
+      "points": 11842,
+      "pointsPerTeamGame": 21.7684,
+      "source": "https://www.nfl.com/standings/league/2023/REG",
+      "teamGames": 544,
+      "year": 2023
+    },
+    {
+      "highestSeasonPoints": 564,
+      "lowestSeasonPoints": 258,
+      "points": 12464,
+      "pointsPerTeamGame": 22.9118,
+      "source": "https://www.nfl.com/standings/league/2024/REG",
+      "teamGames": 544,
+      "year": 2024
+    },
+    {
+      "highestSeasonPoints": 518,
+      "lowestSeasonPoints": 241,
+      "points": 12519,
+      "pointsPerTeamGame": 23.0129,
+      "source": "https://www.nfl.com/standings/league/2025/REG",
+      "teamGames": 544,
+      "year": 2025
+    }
+  ],
+  "rawSourceSHA256": {
+    "heldOut": "68a3a9a09c5c841f05e2df816c79968eac565174879bf276114bfd57dbafdb37",
+    "matched": "8df8d4ef29c108ad4316918e817cd5eae0782f5d9af40da5f660f26ae43a1d2b"
+  }
+}
