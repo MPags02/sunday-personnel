@@ -305,8 +305,6 @@
   "buyer_context_totals": {
     "observed_buyers": 16,
     "below_60_percent_expected_role": 0,
-    "player_signed_without_gm_bid": 0,
-    "buyer_signed_player_without_gm_bid": 0,
     "affordable_alternative": 8,
     "alternative_within_three_grade_points": 2
   }

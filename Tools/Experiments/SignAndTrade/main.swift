@@ -119,7 +119,11 @@ func buyingClubRead(for player: Athlete, club id: Int, in game: Career, control:
             if first.projectedGrade == second.projectedGrade { return first.estimate > second.estimate }
             return first.projectedGrade < second.projectedGrade
         }
-    let controlSigning = control.market?.signings?[player.id].flatMap { $0.year == game.personnelYear ? $0 : nil }
+    let controlSigning = control.market?.signings?[player.id].flatMap { report -> SigningReport? in
+        guard report.year == control.year, report.week == control.week,
+              control.clubs[report.club].players.contains(where: { $0.id == player.id }) else { return nil }
+        return report
+    }
     return BuyingClubRead(name: club.name, projectedGrade: read.projectedGrade, expectedRole: read.expectedRole,
                           estimate: read.estimate, alternativeGrade: alternative?.projectedGrade,
                           alternativeEstimate: alternative?.estimate, directSigningClub: controlSigning?.club,
