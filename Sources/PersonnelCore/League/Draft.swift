@@ -528,6 +528,7 @@ public extension Career {
             return regular + compensatory
         }
         draft = office
+        runTradeDesk()
         if let ledger = market {
             market?.unsignedSpringMarket = UnsignedSpringMarket(year: year + 1, round: ledger.round,
                                                                 players: Set(ledger.freeAgents.map(\.id)))
