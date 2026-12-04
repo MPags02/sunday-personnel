@@ -1,0 +1,97 @@
+"""Summarize in-season cap and roster constraints from matched career weeks."""
+
+import argparse
+from collections import Counter, defaultdict
+import json
+from pathlib import Path
+from statistics import median
+
+
+def fits(offer, field, room):
+    return field in offer and room in offer and offer[field] <= offer[room]
+
+
+def collect(row, counts, annual_asks):
+    club_ids = {club["club"] for club in row["clubs"]}
+    if club_ids != set(range(32)):
+        raise ValueError("A snapshot must contain all 32 clubs.")
+    for club in row["clubs"]:
+        if club["cap"] - club["committed"] != club["room"]:
+            raise ValueError("A club's payroll does not reconcile with cap room.")
+    for veteran in row["veterans"]:
+        rivals = veteran["rivals"]
+        if len(rivals) != 31 or {offer["club"] for offer in rivals} != club_ids - {row["gm"]}:
+            raise ValueError("A veteran must have one funding evaluation per rival club.")
+        priced = [offer for offer in rivals if "bookedSalary" in offer]
+        funded = [offer for offer in priced if fits(offer, "bookedSalary", "signingRoom")]
+        direct = [offer for offer in funded if offer["freeRosterSpot"]]
+        without_payroll_help = bool(priced) and not funded
+        with_release = any(fits(offer, "bookedSalaryAfterReserve", "roomAfterReserve") for offer in rivals)
+        floor_fits = any(offer["signingRoom"] >= row["minimumBookedSalary"] for offer in rivals)
+        if priced:
+            annual_asks.append(min(offer["requestedAnnual"] for offer in priced))
+
+        counts["veteranWeeks"] += 1
+        counts["noOneYearQuote"] += not priced
+        counts["capShortEveryRival"] += without_payroll_help
+        counts["minimumSalaryTooExpensiveEveryRival"] += not floor_fits
+        counts["fitsOneOrMoreRivals"] += bool(funded)
+        counts["fitsOnlyFullRivals"] += bool(funded and not direct)
+        counts["fitsDirectly"] += bool(direct)
+        counts["fitsDirectlyWithStartingRole"] += any(offer["expectedRole"] >= .6 for offer in direct)
+        counts["samePositionReleaseMakesAffordable"] += without_payroll_help and with_release
+        counts["samePositionReleaseOpensFundedSpot"] += not direct and with_release
+        counts["signed"] += "signedWith" in veteran
+        counts["signingsWithRelease"] += "releaseForSigning" in veteran
+    categories = sum(counts[key] for key in ("noOneYearQuote", "capShortEveryRival", "fitsOneOrMoreRivals"))
+    if categories != counts["veteranWeeks"]:
+        raise ValueError("Cap outcomes must reconcile to the veteran observations.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("revision")
+    parser.add_argument("snapshots", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    seen = defaultdict(set)
+    clubs_per_week, annual_asks, room = defaultdict(list), defaultdict(list), []
+    counts, counts_by_week = Counter(), defaultdict(Counter)
+    players = set()
+    with args.snapshots.open(encoding="utf-8") as stream:
+        for line in stream:
+            row = json.loads(line)
+            seed, week = row["seed"], row["week"]
+            if week in seen[seed]:
+                raise ValueError(f"Duplicate week {week} for seed {seed}.")
+            seen[seed].add(week)
+            club_room = [club["room"] for club in row["clubs"] if club["club"] != row["gm"]]
+            clubs_per_week[week].extend(club_room)
+            room.extend(club_room)
+            players.update((seed, player["id"]) for player in row["veterans"])
+            collect(row, counts_by_week[week], annual_asks[week])
+    if not seen or any(weeks != set(range(1, 19)) for weeks in seen.values()):
+        raise ValueError("A complete regular season is required for every seed.")
+    for week in counts_by_week.values():
+        counts.update(week)
+    report = {
+        "engineRevision": args.revision,
+        "seeds": sorted(seen),
+        "rivalClubWeeks": len(room),
+        "distinctVeterans": len(players),
+        "medianRoom": median(room),
+        "rivalWeeksBelowOneMillion": sum(value < 1000 for value in room),
+        "rivalWeeksOverCap": sum(value < 0 for value in room),
+        "allVeteranWeeks": counts,
+        "weeks": {
+            week: dict(counts_by_week[week], medianRivalRoom=median(rooms),
+                       rivalsBelowOneMillion=sum(value < 1000 for value in rooms),
+                       medianLowestAnnualAsk=median(annual_asks[week]) if annual_asks[week] else None)
+            for week, rooms in sorted(clubs_per_week.items())
+        },
+    }
+    args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
