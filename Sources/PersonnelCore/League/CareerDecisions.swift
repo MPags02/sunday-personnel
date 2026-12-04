@@ -131,6 +131,8 @@ public extension Career {
             return team
         }
         campGamesPlayed = gameNumber
+        // Padded camp practices before each exhibition, the longest stretch before the first (#332).
+        for club in clubs.indices { _ = practiceWeek(for: club, intensity: gameNumber == 1 ? 2.5 : 1, camp: true) }
         if preseasonStatistics == nil { preseasonStatistics = [:] }
         var injuries: [Int: Int] = [:]
         for western in 0..<16 {
