@@ -310,6 +310,19 @@ public enum Passing {
             - (receiver.skills.technique - 65) * 0.006
     }
 
+    /// An underneath route has to reach its break before the ball can leave. The passer can let it go
+    /// before the turn by as much as his and the receiver's timing allow, as on a route to the marker.
+    static func underneathBreak(receiver: Athlete, quarterback qb: Athlete, depth: Int, seed: UInt64) -> Double {
+        var call = RandomSource(seed: seed ^ 0x3e1f5a7c92d40b61)
+        let stride = 5.8 + (receiver.skills.speed - 65) * 0.027
+        let turn = 0.61 + call.unit() * 0.38 - (receiver.skills.technique - 65) * 0.004
+        let ready = turn + Double(max(0, depth)) / max(4, stride)
+        let flight = 0.36 + Double(max(0, depth)) * 0.036
+        let anticipation = min(0.88, max(0.08, 0.50 + (qb.skills.awareness - 70) * 0.009
+            + (receiver.skills.technique - 70) * 0.005))
+        return ready - flight * anticipation
+    }
+
     static func releaseTime(_ qb: Athlete, window: Double) -> Double {
         window + 0.19 - (qb.skills.awareness - 65) * 0.004
     }
@@ -353,6 +366,11 @@ public enum Passing {
         var ordinary = routeWindow(route.receiver, deep: deep, timing: draw.unit())
         // After a three-step drop, an underneath second route is timed to it too.
         if threeStep && !deep { ordinary = ThrowGeometry.threeStepWindow(ordinary, quarterback: qb) }
+        let routeDepth = planned?.depth ?? ReceivingPlay.targetDepth(qb: qb, deep: deep, backRelease: false, draw: depthDraw)
+        let targetDepth = ReceivingPlay.inboundsTarget(routeDepth, goal: matchup.yardsToGoal, seed: seed)
+        if !deep && planned == nil {
+            ordinary = max(ordinary, underneathBreak(receiver: route.receiver, quarterback: qb, depth: targetDepth, seed: seed ^ 0x51))
+        }
         let window = (planned?.window ?? ordinary) + 0.14
         let ready = max(reset, window)
         let release = max(reset, releaseTime(qb, window: window))
@@ -363,8 +381,6 @@ public enum Passing {
         let separation = chance(neutral + (70 - cover.technique) * 0.013 + (70 - cover.speed) * speedWeight
                                 + matchup.coverageLearning * 0.009)
         let lead = pressure >= ready ? separation - draw.unit() : 0
-        let routeDepth = planned?.depth ?? ReceivingPlay.targetDepth(qb: qb, deep: deep, backRelease: false, draw: depthDraw)
-        let targetDepth = ReceivingPlay.inboundsTarget(routeDepth, goal: matchup.yardsToGoal, seed: seed)
         let helperInLane = matchup.bracket?.inThrowingLane(for: route.receiver, airYards: targetDepth,
                                                            readTime: ready, seed: seed) == true
         let open = pressure >= ready ? lead > 0 && !helperInLane : nil
@@ -421,6 +437,10 @@ public enum Passing {
         } : nil
         let threeStep = threeStepDrop(matchup, deep: deep, toMarker: marker != nil)
         let screenDepth = matchup.screen?.kind.targetDepth(draw: gain)
+        let backRead = matchup.backReadAlignment == .backfield && !deep
+        let firstDepth = primary?.depth ?? marker?.depth ?? ReceivingPlay.targetDepth(qb: qb, deep: deep,
+            backRelease: backRead, draw: gain)
+        let targetDepth = ReceivingPlay.inboundsTarget(firstDepth, goal: matchup.yardsToGoal, seed: seed)
         let window: Double
         if let screen = matchup.screen, let screenDepth {
             window = screen.kind.window(receiver: receiver, depth: screenDepth, timing: timingDraw)
@@ -433,7 +453,12 @@ public enum Passing {
                     + (receiver.skills.technique - 70) * 0.005))
                 window = max(ordinary, marker.ready - flight * anticipation)
             } else if let primary { window = primary.window }
-            else { window = threeStep ? ThrowGeometry.threeStepWindow(ordinary, quarterback: qb) : ordinary }
+            else {
+                let timed = threeStep ? ThrowGeometry.threeStepWindow(ordinary, quarterback: qb) : ordinary
+                // An underneath route still has to reach its break, so a deeper one leaves later.
+                window = deep || backRead ? timed
+                    : max(timed, underneathBreak(receiver: receiver, quarterback: qb, depth: targetDepth, seed: seed))
+            }
         }
         let firstRelease = releaseTime(qb, window: window)
         let blitz = matchup.shell == .press
@@ -502,9 +527,6 @@ public enum Passing {
             + cornerGamble * (deep ? (matchup.shell == .quarters ? 0.06 : 0.23) : -0.18)
         let safetyStep = deep && matchup.safetyInRunSupport ? 0.14 : 0.0
         let separation = chance(baseSeparation + safetyStep)
-        let firstDepth = primary?.depth ?? marker?.depth ?? ReceivingPlay.targetDepth(qb: qb, deep: deep,
-            backRelease: matchup.backReadAlignment == .backfield && !deep, draw: gain)
-        let targetDepth = ReceivingPlay.inboundsTarget(firstDepth, goal: matchup.yardsToGoal, seed: seed)
         let bracketClosedFirst = matchup.screen == nil && matchup.bracket?.inThrowingLane(for: receiver,
             airYards: targetDepth, readTime: window, seed: seed) == true
         let open = separationDraw < separation && !bracketClosedFirst
