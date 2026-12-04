@@ -27,7 +27,12 @@ permissions:
 jobs:
   play:
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        appearance: [light, dark]
+        group: [a, b, c]
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
       LARGE_SCREENSHOTS: ${{ inputs.large_screenshots || false }}
@@ -46,7 +51,12 @@ jobs:
             xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
           fi
           model='iPhone 17 Pro'
-          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests)
+          case "${{ matrix.group }}" in
+            a) tests=(-only-testing:SundayPersonnelUITests/ZZScreenAuditTests/testAuditWeek2 -only-testing:SundayPersonnelUITests/ZZScreenAuditTests/testAuditInjury) ;;
+            b) tests=(-only-testing:SundayPersonnelUITests/ZZScreenAuditTests/testAuditCamp -only-testing:SundayPersonnelUITests/ZZScreenAuditTests/testAuditDraft) ;;
+            c) tests=(-only-testing:SundayPersonnelUITests/ZZScreenAuditTests/testAuditRetention -only-testing:SundayPersonnelUITests/ZZScreenAuditTests/testAuditReview) ;;
+          esac
+          export TEST_RUNNER_AUDIT_APPEARANCE="${{ matrix.appearance }}"
           if [[ "$ACCESSIBILITY_ONLY" == true ]]; then
             tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
           elif [[ "$LARGE_SCREENSHOTS" == true ]]; then
@@ -71,5 +81,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ inputs.accessibility_only && 'iPhone-text-size' || inputs.large_screenshots && 'iPhone-playtest-large' || 'iPhone-playtest' }}
+          name: audit-${{ matrix.appearance }}-${{ matrix.group }}
           path: ${{ runner.temp }}/Screenshots
