@@ -21,6 +21,21 @@ Six four-season careers on `c0100fe0` reconciled 6,528 regular-season games and 
 
 Every seed took sacks less often in year four than in its opener. Weighted quarterback technique increased from 79.50 to 87.00 from year one to four. Blocker technique increased from 75.09 to 82.05, and rusher technique from 72.15 to 78.08. The most-used rusher took 18.4% of the club's charted rush opportunities in year one and 18.8% in year four, averaged across clubs. The earlier engine therefore reproduces the rate decline alongside a larger technique increase for quarterbacks and blockers, with little change in top-rusher usage. The b119 comparison will measure these same rates and ratings before selecting a personnel or play-level control.
 
+## Opening-roster rating replay
+
+The replay uses each calendar's 272 opening-season fixtures and the same game seeds across five arms. The teams keep their opening rosters, depth order and staff plans throughout the replay. The observer applies the measured year-one to year-four changes in power, speed, technique and awareness to quarterbacks, offensive linemen, or front-seven defenders separately. A fifth arm applies all three shifts together. Ratings stay within the engine's range. Game outcomes and calls can respond to those shifts.
+
+The replay reconciles pass attempts and sacks against each final box. It also counts charted pressure on attempts, sacks and scrambles, sacks among those marked pressures, and average release time on charted throws excluding spikes. This setup tests which group can drive a comparable change under the opening rosters. The actual year-four schedules, injuries and roster changes are part of the longitudinal result.
+
+```sh
+study=$PWD/Tools/Experiments/SacksAcrossSeasons
+swiftc -parse-as-library -O -I "$bin/Modules" "$study/rating-replay.swift" \
+    "$bin"/PersonnelCore.build/*.swift.o -o "$scratch/sack-rating-replay"
+SWIFT_DETERMINISTIC_HASHING=1 "$scratch/sack-rating-replay" "$study/before-b119-results.json" \
+    32301 32302 32303 32311 32312 32313 > "$scratch/ratings.jsonl"
+python3 "$study/summarize_replay.py" "$(git -C "$engine" rev-parse HEAD)" "$scratch/ratings.jsonl" replay-results.json
+```
+
 ## Reproduce
 
 Use the landed b119 tree and the same seeds for the comparison with the earlier engine. Build a testing-enabled core in a separate absolute scratch directory.
