@@ -1465,6 +1465,41 @@ final class CareerFlowTests: XCTestCase {
         darkScreenshot("League")
     }
 
+    func testCustomLeagueSetupAndLeagueEditorMarkTheCareer() throws {
+        // The shelf offers custom rules beside the one-tap standard start (#279).
+        let shelf = XCUIApplication()
+        shelf.launch()
+        tap(shelf.buttons["custom-league"], app: shelf)
+        XCTAssertTrue(shelf.navigationBars["Custom league"].waitForExistence(timeout: 10))
+        let roster = shelf.steppers["custom-roster"]
+        XCTAssertTrue(roster.waitForExistence(timeout: 10))
+        roster.buttons["Decrement"].tap()
+        XCTAssertTrue(shelf.staticTexts["52 players"].waitForExistence(timeout: 5))
+        XCTAssertTrue(shelf.buttons["Start custom league"].exists)
+        capture("Custom league rules", in: shelf)
+        try shelf.performAccessibilityAudit(for: [.sufficientElementDescription, .contrast])
+        shelf.terminate()
+
+        // Editing is a separate mode reached from career options, and the first saved change marks the career.
+        let app = try launch(fixture: "week1-918")
+        selectTab("Office", in: app)
+        tap(app.buttons["Career options"], app: app)
+        tap(app.buttons["league-editor"], app: app)
+        XCTAssertTrue(app.staticTexts["Not edited"].waitForExistence(timeout: 10))
+        capture("League editor", in: app)
+        tap(app.buttons["editor-players"], app: app)
+        XCTAssertTrue(app.navigationBars["Edit players"].waitForExistence(timeout: 10))
+        tap(app.cells.element(boundBy: 1), app: app)
+        let age = app.steppers.firstMatch
+        XCTAssertTrue(age.waitForExistence(timeout: 10))
+        age.buttons["Increment"].tap()
+        capture("Edit a player", in: app)
+        tap(app.buttons["editor-save"], app: app)
+        awaitIdle(app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["Edited"].waitForExistence(timeout: 15))
+    }
+
     func testCompareQuarterbacksAtAccessibilityTextSize() throws {
         let largeTextArguments = ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue]
         // The career shelf opens before any career, so check it without a fixture.
