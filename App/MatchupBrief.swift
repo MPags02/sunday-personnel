@@ -95,9 +95,9 @@ struct DepthComparison: View {
     }
 
     private func playerMenu(_ title: String, selection: Binding<Int>, group: [Athlete]) -> some View {
-        DraftFilterMenu(title, value: group.first { $0.id == selection.wrappedValue }?.name ?? "Unfilled") {
+        DraftFilterMenu(title, value: group.first { $0.id == selection.wrappedValue }.map { career.nameWithOverall($0, observer: club) } ?? "Unfilled") {
             Picker(title, selection: selection) {
-                ForEach(group) { player in Text(player.name).tag(player.id) }
+                ForEach(group) { player in Text(career.nameWithOverall(player, observer: club)).tag(player.id) }
             }.pickerStyle(.inline)
         }
     }
