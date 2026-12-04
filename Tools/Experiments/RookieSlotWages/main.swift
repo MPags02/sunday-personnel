@@ -13,6 +13,9 @@ if ProcessInfo.processInfo.environment["ROOKIE_WAGE_TESTS"] == "1" {
             ("multi-year budget reserves overlapping classes", CampRosterTests.testOverlappingUnsignedClassesCarryFourSeasonsOfPayAndRosterSpots)
         ]),
         testCase([
+            ("undrafted wages retain the separate minimum", CampRecruitmentTests.testFirstRookieScaleEndsAfterSigningAndSurvivesWaiverRelease)
+        ]),
+        testCase([
             ("legacy fifth-year options use earlier contract amounts", FifthYearOptionTests.testLegacyRookieCanDeclineAndMissingSnapsStayUncharted)
         ]),
         testCase([
