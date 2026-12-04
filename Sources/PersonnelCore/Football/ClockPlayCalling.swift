@@ -62,19 +62,50 @@ extension StaffPlan {
         return Double(seconds) < timeBudget || draw >= max(0, min(0.94, keepDrive))
     }
 
-    /// A coordinator can't count on a run for four yards. On third down that makes four or more to go a passing down.
-    /// On an earlier down the offense is just as far behind when it needs four or more yards on each down it has left,
-    /// and it leans toward the pass in proportion: second and eight or more counts half, first and twelve a third.
-    static func behindSchedulePass(down: Int, distance: Int) -> Double {
-        let downsLeft = max(1, 4 - down)
-        return distance >= 4 * downsLeft ? 0.24 / Double(downsLeft) : 0
+    /// How often NFL offenses dropped back by down and distance (1 to 16 or more to go) in the first three quarters
+    /// of a game within one score, outside the last two minutes of the half. nflverse play-by-play 2021-25, regular
+    /// season, kneels and spikes left out, scrambles counted as dropbacks. Fourth down follows third down past two yards
+    /// (few NFL snaps); sparse first-down cells from 11 to 14 to go are interpolated.
+    static let situationPassRates: [[Double]] = [
+        [0.21, 0.29, 0.26, 0.25, 0.34, 0.32, 0.26, 0.32, 0.32, 0.46, 0.50, 0.55, 0.58, 0.60, 0.61, 0.75],
+        [0.23, 0.31, 0.36, 0.42, 0.49, 0.57, 0.65, 0.70, 0.75, 0.60, 0.78, 0.82, 0.81, 0.83, 0.86, 0.81],
+        [0.23, 0.62, 0.80, 0.90, 0.94, 0.95, 0.97, 0.97, 0.97, 0.97, 0.97, 0.96, 0.95, 0.94, 0.91, 0.86],
+        [0.24, 0.77, 0.90, 0.94, 0.94, 0.95, 0.97, 0.97, 0.97, 0.97, 0.97, 0.96, 0.95, 0.94, 0.91, 0.86],
+    ]
+
+    /// The same in the last two minutes of the first half, by down and 1-2, 3-6, 7-9, 10 and 11 or more to go.
+    static let twoMinutePassRates: [[Double]] = [
+        [0.44, 0.58, 0.55, 0.80, 0.85],
+        [0.65, 0.81, 0.82, 0.88, 0.87],
+        [0.50, 0.92, 0.94, 0.91, 0.83],
+        [0.50, 0.95, 0.91, 0.91, 0.83],
+    ]
+
+    /// The league's dropback rate in those snaps. A system's own pass rate is read against it.
+    static let leaguePassRate = 0.57
+
+    /// The coordinator's call before score and clock: the NFL's situational lean, shifted by how much more or less his
+    /// system throws than the league (#372). Measured on the log-odds scale so a run-first staff still throws on third
+    /// and long and a spread staff still runs on second and one.
+    func situationalPassRate(quarter: Int, seconds: Int, down: Int, distance: Int) -> Double {
+        let row = min(4, max(1, down)) - 1, yards = min(16, max(1, distance))
+        let league: Double
+        if quarter == 2 && seconds <= 120 {
+            let bucket = yards <= 2 ? 0 : yards <= 6 ? 1 : yards <= 9 ? 2 : yards == 10 ? 3 : 4
+            league = Self.twoMinutePassRates[row][bucket]
+        } else {
+            league = Self.situationPassRates[row][yards - 1]
+        }
+        func logit(_ p: Double) -> Double { log(p / (1 - p)) }
+        let shift = logit(offense.passRate) - logit(Self.leaguePassRate)
+        return 1 / (1 + exp(-(logit(league) + shift)))
     }
 
     func passCallRate(quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int,
                       trailingTimeouts: Int, shortCall: ShortYardageCall? = nil, withinKickRange: Bool = false,
                       spot: Int = 50) -> Double {
         let usual = shortCall?.passRate
-            ?? (offense.passRate + Self.behindSchedulePass(down: down, distance: distance) - (distance <= 2 ? 0.18 : 0))
+            ?? situationalPassRate(quarter: quarter, seconds: seconds, down: down, distance: distance)
         // Backed up, a sack can be a safety. The clock and score below can still overrule the caution.
         let base = max(0, usual - BackedUpCall.passReduction(spot: spot, down: down, distance: distance,
                                                              aggression: aggression))

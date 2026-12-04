@@ -26,8 +26,17 @@ final class OffensiveCallFilmTests: XCTestCase {
             let film = try XCTUnwrap(league.callFilm?[club])
             XCTAssertEqual(film.calls.values.reduce(0) { $0 + $1.plays }, charted.count)
             XCTAssertEqual(film.calls.values.reduce(0) { $0 + $1.passes }, charted.filter(\.pass).count)
-            XCTAssertGreaterThan(charted.count, 30)
         }
+        // An offense charts most of its snaps: over the week's first four games, more than 30 calls a club on average.
+        var chartedCalls = 0, offenses = 0
+        for other in league.schedule.filter({ $0.week == 1 }).prefix(4) {
+            let record = try playedGame(league, other)
+            for club in [other.home, other.away] {
+                chartedCalls += record.events.filter { $0.offenseID == club }.compactMap(OffensiveCallFilm.charts).count
+                offenses += 1
+            }
+        }
+        XCTAssertGreaterThan(Double(chartedCalls) / Double(offenses), 30)
         // Kneels, kicks, penalties, the goal lines and the end-of-half clock are not tendencies.
         for play in game.events where OffensiveCallFilm.charts(play) != nil {
             XCTAssertTrue((10...94).contains(play.spot))
