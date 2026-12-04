@@ -167,17 +167,17 @@ public extension Career {
         }
     }
 
-    private static var lastTradeWeek: Int { 9 }
+    internal var lastTradeWeek: Int { regularSeasonWeeks / 2 }
 
     var tradeDeadlineNotice: String? {
-        guard market?.phase == .season, week == Self.lastTradeWeek, userClub != nil, staffOffice?.retired != true else { return nil }
+        guard market?.phase == .season, week == lastTradeWeek, userClub != nil, staffOffice?.retired != true else { return nil }
         let count = availableTradeCalls.count
         return count == 0 ? "Trade deadline this week" : "Trade deadline this week · \(count) \(count == 1 ? "offer" : "offers")"
     }
 
     var tradeWindowOpen: Bool {
         guard let phase = market?.phase else { return false }
-        return (phase == .season && week <= Self.lastTradeWeek) || [.retention,.freeAgency,.draft,.camp].contains(phase)
+        return (phase == .season && week <= lastTradeWeek) || [.retention,.freeAgency,.draft,.camp].contains(phase)
     }
 
     func availablePicks(_ club: Int) -> [PickRight] {
@@ -216,7 +216,7 @@ public extension Career {
             let roundEquivalent = 0.5 + (Double(quote.slot) - 0.5) / 32
             return 29_000 * capScale / pow(roundEquivalent, 1.25)
         }
-        let played = schedule.filter { $0.week <= 18 && $0.played && $0.includes(pick.original) }
+        let played = schedule.filter { $0.week <= regularSeasonWeeks && $0.played && $0.includes(pick.original) }
         let wins = played.filter { $0.winner == pick.original }.count
         let ties = played.filter { $0.winner == nil }.count
         // Four prior wins and losses keep neighboring projected picks close early in the season.
@@ -268,7 +268,7 @@ public extension Career {
     private func playerTradeValue(_ id: Int, from owner: Int, for observer: Int) throws -> Double {
         guard let p = clubs[owner].players.first(where: { $0.id == id }), let deal = market?.contracts[id], deal.years > 0 else { throw TradeError.ownership }
         let projection = evaluation(of: p, for: observer)
-        let share = market?.phase == .season ? Double(max(0, 19 - week)) / 18 : 1
+        let share = market?.phase == .season ? Double(max(0, firstPlayoffWeek - week)) / Double(regularSeasonWeeks) : 1
         let control = deal.tradeSurplus(annualValue: projection.estimate, extension: market?.extensions[id], firstSeasonShare: share)
         let youth = max(0, 28 - p.age)
         return Double(projection.estimate) * 0.68 + control + Double(youth) * 450

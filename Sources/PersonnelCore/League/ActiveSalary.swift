@@ -26,6 +26,7 @@ struct ActiveSalarySchedule: Codable, Equatable {
     }
 
     var regularSeasonWeeks: Int { customRegularSeasonWeeks ?? LeagueRules.standardSeasonWeeks }
+    var isPostseason: Bool { firstWeek > regularSeasonWeeks }
 
     func earned(through week: Int) -> Int {
         let length = max(1, regularSeasonWeeks - firstWeek + 1)
@@ -38,7 +39,7 @@ extension Deal {
     var partialSeasonPay: String? {
         guard let schedule = activeSalary, schedule.firstWeek > 1 else { return nil }
         let cash = contractDollars(schedule.bookedSalary)
-        if schedule.firstWeek > schedule.regularSeasonWeeks {
+        if schedule.isPostseason {
             let later = salaries.dropFirst().reduce(0, +)
             return later > 0 ? "\(cash) postseason signing pay · \(contractDollars(later)) in future salaries" : "\(cash) postseason signing pay"
         }

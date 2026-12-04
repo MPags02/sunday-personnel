@@ -513,7 +513,8 @@ public extension Career {
                                     workload: Double? = nil) -> Valuation {
         var team = clubs[club].includingInjuredReserve(market?.reserves) { staffGrade(of: $0, for: club) }
         if let releasing { team.players.removeAll { $0.id == releasing } }
-        var weeks = market?.phase == .season ? max(1, (week > 18 ? 23 : 19) - week) : 18
+        let nextPeriod = week >= firstPlayoffWeek ? seasonReviewWeek : firstPlayoffWeek
+        var weeks = market?.phase == .season ? max(1, nextPeriod - week) : regularSeasonWeeks
         var contractOffset = 0
         if let ledger = extensionMarket {
             let replacesTag = ledger.phase == .retention && ledger.taggedPlayers?[club] == p.id
@@ -523,10 +524,11 @@ public extension Career {
                 return player.id != p.id && signed <= offset
             }
             contractOffset = offset
-            if offset > 0 { weeks = 18 }
+            if offset > 0 { weeks = regularSeasonWeeks }
         }
         let recovery = MedicalCalendar.beforeContract(phase: market?.phase ?? .season, week: week,
-                                                     played: completedPreseasonGames, offset: contractOffset)
+                                                     played: completedPreseasonGames, offset: contractOffset,
+                                                     championshipWeek: championshipWeek)
         var atStart = p
         if recovery > 0 {
             for i in team.players.indices where team.players[i].weeksOut > 0 {

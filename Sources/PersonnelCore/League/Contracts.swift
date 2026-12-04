@@ -21,7 +21,7 @@ public struct Deal: Codable, Equatable {
     /// The survey uses regular-season salaries and excludes practice-squad and playoff-only pay.
     var tagCapNumber: Int? {
         guard developmentalPay == nil else { return nil }
-        if let schedule = activeSalary, schedule.firstWeek > schedule.regularSeasonWeeks { return nil }
+        if activeSalary?.isPostseason == true { return nil }
         let salary = activeSalary?.bookedSalary ?? salaries.first ?? 0
         return salary > 0 ? salary : nil
     }
@@ -697,7 +697,7 @@ public enum Evaluation {
         }
         // Compare annual utility over a common horizon. Guaranteed career earnings and
         // an early return to market both carry value beyond the face-value annual salary.
-        let paidYears = max(1, deal.years - ((deal.activeSalary?.firstWeek ?? 1) > 18 ? 1 : 0))
+        let paidYears = max(1, deal.years - (deal.activeSalary?.isPostseason == true ? 1 : 0))
         let annual = presentPay / Double(paidYears)
         let stability = preferences.security * Double(deal.guaranteed) * 0.18
         let receiving = value.receiving ?? ([.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club) : nil)

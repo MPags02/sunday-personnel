@@ -20,7 +20,7 @@ extension Career {
     /// One midseason review, after signings and before the next opponent. A new starter needs
     /// enough local film of his own before the staff has grounds to reopen the competition.
     mutating func reviewRivalQuarterbackRooms() {
-        guard week == 9, let local = teamStatistics, let recorded = leagueGameStats else { return }
+        guard week == regularSeasonWeeks / 2, let local = teamStatistics, let recorded = leagueGameStats else { return }
         let work = recorded.filter { $0.year == year && $0.week < week }.flatMap { $0.quarterbackWork() }
         let byClub = Dictionary(grouping: work, by: \.club)
         let byOpponent = Dictionary(grouping: work, by: \.opponent)

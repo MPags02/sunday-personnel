@@ -24,19 +24,31 @@ public struct JobOpening: Identifiable, Codable, Equatable {
         }
     }
 
-    public func evaluate(wins: Int, losses: Int, lastPlayoffWeek: Int, champion: Bool) -> (met: Bool, assessment: String) {
+    public func evaluate(wins: Int, losses: Int, lastPlayoffWeek: Int, champion: Bool,
+                         regularSeasonGames: Int = LeagueRules.standardGameCount,
+                         regularSeasonWeeks: Int = LeagueRules.standardSeasonWeeks) -> (met: Bool, assessment: String) {
         if champion { return (true, "Won the championship.") }
         switch targetWins {
         case 12...:
-            if lastPlayoffWeek >= 21 { return (true, "Reached the conference final or better.") }
+            if lastPlayoffWeek >= regularSeasonWeeks + 3 { return (true, "Reached the conference final or better.") }
             return (false, "Missed the conference final.")
         case 10...:
-            return lastPlayoffWeek >= 19 ? (true, "Earned a playoff berth.") : (false, "Missed the playoffs.")
+            return lastPlayoffWeek > regularSeasonWeeks ? (true, "Earned a playoff berth.") : (false, "Missed the playoffs.")
         case 8...:
             return wins > losses ? (true, "Finished with a winning record.") : (false, "Finished without a winning record.")
         default:
-            return (wins >= targetWins, "Won \(wins) \(wins == 1 ? "game" : "games") against an ownership target of \(targetWins).")
+            let target = Self.seasonWinTarget(for: targetWins, games: regularSeasonGames)
+            return (wins >= target, "Won \(wins) \(wins == 1 ? "game" : "games") against an ownership target of \(target).")
         }
+    }
+
+    /// The ownership tiers use a 17-game scale. A concrete win target uses this league's calendar.
+    static func seasonWinTarget(for target: Int, games: Int) -> Int {
+        (target * games + LeagueRules.standardGameCount / 2) / LeagueRules.standardGameCount
+    }
+
+    static func ownershipTier(wins: Int, games: Int) -> Int {
+        (wins * LeagueRules.standardGameCount + games / 2) / games
     }
 }
 
@@ -118,9 +130,15 @@ public struct Career: Codable, Equatable, Identifiable {
     public var random: RandomSource
     public var regularSeasonGames: Int { customGameCount ?? LeagueRules.standardGameCount }
     public var regularSeasonWeeks: Int { customGameCount ?? LeagueRules.standardSeasonWeeks }
+    public var firstPlayoffWeek: Int { regularSeasonWeeks + 1 }
     public var championshipWeek: Int { regularSeasonWeeks + 4 }
+    public var seasonReviewWeek: Int { championshipWeek + 1 }
     public var seasonEnded: Bool { week > championshipWeek }
     public var standings: [TeamStanding] { Standings.table(schedule, through: regularSeasonWeeks) }
+
+    public func playoffPicture(conference: Int) -> PlayoffPicture {
+        PlayoffPicture(schedule: schedule, conference: conference, regularSeasonWeeks: regularSeasonWeeks)
+    }
     /// The league's active roster limit: 53 unless a custom league set its own (#279).
     public var activeRosterLimit: Int { market?.activeLimit ?? LeagueMarket.standardActiveRoster }
 
@@ -166,8 +184,9 @@ public struct Career: Codable, Equatable, Identifiable {
         let causes = ["The previous GM retired.", "Ownership changed direction after the season.",
                       "The previous GM left for another club.", "Extension talks split the front office."]
         offices = lastYear.map { row in
-            JobOpening(id: row.id, lastWins: row.wins, targetWins: min(13, max(5, row.wins + rng.integer(-1...3))),
-                       patience: rng.integer(1...4), reason: causes[rng.integer(0...3)], coach: RosterFactory.name(using: &rng))
+            let tier = JobOpening.ownershipTier(wins: row.wins, games: rules.regularSeasonGames)
+            return JobOpening(id: row.id, lastWins: row.wins, targetWins: min(13, max(5, tier + rng.integer(-1...3))),
+                              patience: rng.integer(1...4), reason: causes[rng.integer(0...3)], coach: RosterFactory.name(using: &rng))
         }
         let byExpectation = offices.sorted {
             if $0.targetWins != $1.targetWins { return $0.targetWins < $1.targetWins }
@@ -279,10 +298,10 @@ public struct Career: Codable, Equatable, Identifiable {
         settleWaivers()
         let practice = openingPracticeRecruitment ? try fillRivalPracticeSquads() : []
         let rivalVacancy = try prepareRivalRosters()
-        if week.isMultiple(of: 2) && week <= 9 { runTradeDesk() }
+        if week.isMultiple(of: 2) && week <= lastTradeWeek { runTradeDesk() }
         if rivalVacancy || dueForUpgradeReview || market?.offers.isEmpty == false { try resolveMarketRound(settlingWaivers: false) }
         try finishPracticeInvitations(practice)
-        if week == 9 { reviewRivalQuarterbackRooms() }
+        if week == regularSeasonWeeks / 2 { reviewRivalQuarterbackRooms() }
         var changedTeachers: [Int: Int] = [:]
         if isRegularSeason {
             market?.recordTrainingWeek(year: year, clubs: clubs)
@@ -318,7 +337,7 @@ public struct Career: Codable, Equatable, Identifiable {
                         seasonInstruction?.fileRoleWork(clubs[club].players, game: game.players, profile: profile)
                     }
                 }
-                staffOffice?.creditRegularSeasonGame(schedule[index], year: year, game: game)
+                staffOffice?.creditRegularSeasonGame(schedule[index], year: year, game: game, regularSeasonWeeks: finalRegularWeek)
                 fileCallFilm(game, year: year)
                 recordRookieOptionSnaps(game, tracking: optionTracking)
                 let home = Set(clubs[fixture.home].players.map(\.id))
@@ -333,7 +352,7 @@ public struct Career: Codable, Equatable, Identifiable {
                     teamStatistics?[team, default: [:]][id, default: PlayerLine()].add(line)
                 }
             } else {
-                staffOffice?.creditPlayoffGame(schedule[index])
+                staffOffice?.creditPlayoffGame(schedule[index], regularSeasonWeeks: finalRegularWeek)
             }
         }
         if isRegularSeason {
