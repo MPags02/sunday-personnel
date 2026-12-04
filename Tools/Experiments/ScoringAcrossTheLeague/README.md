@@ -68,3 +68,28 @@ The NFL tallies use the same official league totals as the archive. The lowest s
 | Independent, highest | 25.20 | 186 | 27.8% | 5.89 | 3.63 | 44.7% |
 
 The lowest opening quartile accounted for 74 of 87 sub-200 seasons. In both cohorts it started deep at a similar rate to the highest quartile and had fewer red-zone drives, more third-and-longs, and fewer third-down conversions. These are opening roster groups with different staff and opponents. The report identifies individual low clubs for a replay against the same opponents, where changing one unit at a time can separate the personnel effect from the schedule.
+
+### Matched unit changes on four low-scoring schedules
+
+Public engine `adff67d0` replayed the two lowest-scoring clubs in each cohort. Each arm used the original 17 scheduled opponents and the same eight game seeds per opponent. The opening rosters reset before each game, so this compares lineup effects with identical opening availability. The donor for each club ran the same offense, was absent from its schedule, and had the eligible opening lineup closest to the league median. Each arm has 544 games across the four clubs. [Per-club counts and aggregate results](matched-unit-results.json)
+
+| Change to the original club | Points per game | Early-down yards per snap | Red-zone drives per game | Third-down conversion | Punts per game |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original | 7.27 | 3.33 | 1.12 | 23.9% | 6.86 |
+| Offensive line | 8.90 | 3.66 | 1.32 | 27.5% | 6.33 |
+| Running backs | 10.26 | 3.79 | 1.47 | 27.4% | 6.11 |
+| Quarterbacks | 9.51 | 3.83 | 1.44 | 28.6% | 6.28 |
+| Wide receivers and tight ends | 9.42 | 3.76 | 1.42 | 26.3% | 6.50 |
+| Whole offense | 17.38 | 5.00 | 2.61 | 37.3% | 4.65 |
+| Staff plan | 7.23 | 3.26 | 1.06 | 24.9% | 6.89 |
+
+Quarterbacks had the largest individual effect in Tidewater. The line had the largest effect in Redwood City, and backs had the largest effect in Lake City and Laurel City. The complete offense improved early-down gains and red-zone access in all four cases. Each swap uses a whole position group's depth chart, so the differences measure these lineup changes in context, including the effect of different reserves. The fixed-opening study complements the full-season results, which carry injuries and roster changes across games.
+
+Use the same compiled observer and reproducible settings as above.
+
+```sh
+"$scratch/scoring-across-the-league" --unit-control 812471 0 0 "$scratch/lake-city.json"
+"$scratch/scoring-across-the-league" --unit-control 813884 0 26 "$scratch/tidewater.json"
+"$scratch/scoring-across-the-league" --unit-control 912942 0 30 "$scratch/redwood-city.json"
+"$scratch/scoring-across-the-league" --unit-control 914355 0 27 "$scratch/laurel-city.json"
+```

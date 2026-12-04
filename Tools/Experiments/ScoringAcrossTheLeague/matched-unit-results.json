@@ -1,0 +1,1946 @@
+{
+  "aggregate": {
+    "backs": {
+      "earlyDownYardsPerSnap": 3.7919,
+      "games": 544,
+      "points": 5581,
+      "pointsPerGame": 10.2592,
+      "puntsPerGame": 6.1085,
+      "redZoneDrivesPerGame": 1.4743,
+      "thirdDownConversionPct": 27.428
+    },
+    "line": {
+      "earlyDownYardsPerSnap": 3.6647,
+      "games": 544,
+      "points": 4841,
+      "pointsPerGame": 8.8989,
+      "puntsPerGame": 6.3309,
+      "redZoneDrivesPerGame": 1.318,
+      "thirdDownConversionPct": 27.511
+    },
+    "original": {
+      "earlyDownYardsPerSnap": 3.3276,
+      "games": 544,
+      "points": 3954,
+      "pointsPerGame": 7.2684,
+      "puntsPerGame": 6.8621,
+      "redZoneDrivesPerGame": 1.1195,
+      "thirdDownConversionPct": 23.879
+    },
+    "quarterbacks": {
+      "earlyDownYardsPerSnap": 3.8272,
+      "games": 544,
+      "points": 5176,
+      "pointsPerGame": 9.5147,
+      "puntsPerGame": 6.2757,
+      "redZoneDrivesPerGame": 1.443,
+      "thirdDownConversionPct": 28.557
+    },
+    "receivers": {
+      "earlyDownYardsPerSnap": 3.7571,
+      "games": 544,
+      "points": 5124,
+      "pointsPerGame": 9.4191,
+      "puntsPerGame": 6.4963,
+      "redZoneDrivesPerGame": 1.4191,
+      "thirdDownConversionPct": 26.311
+    },
+    "staff": {
+      "earlyDownYardsPerSnap": 3.2589,
+      "games": 544,
+      "points": 3931,
+      "pointsPerGame": 7.2261,
+      "puntsPerGame": 6.8934,
+      "redZoneDrivesPerGame": 1.0625,
+      "thirdDownConversionPct": 24.911
+    },
+    "wholeOffense": {
+      "earlyDownYardsPerSnap": 4.9952,
+      "games": 544,
+      "points": 9452,
+      "pointsPerGame": 17.375,
+      "puntsPerGame": 4.6489,
+      "redZoneDrivesPerGame": 2.6103,
+      "thirdDownConversionPct": 37.265
+    }
+  },
+  "cases": [
+    {
+      "arms": {
+        "backs": {
+          "flow": {
+            "earlyDownSnaps": 5614,
+            "earlyDownYards": 21758,
+            "fourth": {
+              "1 or less": {
+                "attempts": 64,
+                "converted": 40
+              },
+              "11+": {
+                "attempts": 25,
+                "converted": 3
+              },
+              "2-3": {
+                "attempts": 39,
+                "converted": 19
+              },
+              "4-6": {
+                "attempts": 21,
+                "converted": 7
+              },
+              "7-10": {
+                "attempts": 17,
+                "converted": 6
+              }
+            },
+            "gainsOfTwenty": 213,
+            "games": 136,
+            "possessions": 1571,
+            "punts": 851,
+            "redZonePossessions": 207,
+            "redZoneTouchdowns": 90,
+            "startSpots": {
+              "midfield": 181,
+              "opponent 20 or closer": 19,
+              "opponent 21-40": 61,
+              "own 20 or deeper": 434,
+              "own 21-40": 876
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 108,
+                "converted": 65
+              },
+              "11+": {
+                "attempts": 430,
+                "converted": 28
+              },
+              "2-3": {
+                "attempts": 250,
+                "converted": 101
+              },
+              "4-6": {
+                "attempts": 462,
+                "converted": 168
+              },
+              "7-10": {
+                "attempts": 583,
+                "converted": 145
+              }
+            },
+            "touchdowns": 117
+          },
+          "points": 1527
+        },
+        "line": {
+          "flow": {
+            "earlyDownSnaps": 5651,
+            "earlyDownYards": 22514,
+            "fourth": {
+              "1 or less": {
+                "attempts": 67,
+                "converted": 50
+              },
+              "11+": {
+                "attempts": 18,
+                "converted": 1
+              },
+              "2-3": {
+                "attempts": 51,
+                "converted": 22
+              },
+              "4-6": {
+                "attempts": 20,
+                "converted": 8
+              },
+              "7-10": {
+                "attempts": 20,
+                "converted": 3
+              }
+            },
+            "gainsOfTwenty": 213,
+            "games": 136,
+            "possessions": 1541,
+            "punts": 860,
+            "redZonePossessions": 192,
+            "redZoneTouchdowns": 82,
+            "startSpots": {
+              "midfield": 144,
+              "opponent 20 or closer": 19,
+              "opponent 21-40": 41,
+              "own 20 or deeper": 522,
+              "own 21-40": 815
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 106,
+                "converted": 66
+              },
+              "11+": {
+                "attempts": 391,
+                "converted": 24
+              },
+              "2-3": {
+                "attempts": 305,
+                "converted": 146
+              },
+              "4-6": {
+                "attempts": 444,
+                "converted": 151
+              },
+              "7-10": {
+                "attempts": 607,
+                "converted": 138
+              }
+            },
+            "touchdowns": 106
+          },
+          "points": 1350
+        },
+        "original": {
+          "flow": {
+            "earlyDownSnaps": 5435,
+            "earlyDownYards": 19211,
+            "fourth": {
+              "1 or less": {
+                "attempts": 48,
+                "converted": 30
+              },
+              "11+": {
+                "attempts": 26,
+                "converted": 4
+              },
+              "2-3": {
+                "attempts": 43,
+                "converted": 21
+              },
+              "4-6": {
+                "attempts": 15,
+                "converted": 3
+              },
+              "7-10": {
+                "attempts": 27,
+                "converted": 6
+              }
+            },
+            "gainsOfTwenty": 189,
+            "games": 136,
+            "possessions": 1643,
+            "punts": 994,
+            "redZonePossessions": 151,
+            "redZoneTouchdowns": 45,
+            "startSpots": {
+              "midfield": 122,
+              "opponent 20 or closer": 21,
+              "opponent 21-40": 54,
+              "own 20 or deeper": 528,
+              "own 21-40": 918
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 99,
+                "converted": 56
+              },
+              "11+": {
+                "attempts": 488,
+                "converted": 31
+              },
+              "2-3": {
+                "attempts": 221,
+                "converted": 91
+              },
+              "4-6": {
+                "attempts": 414,
+                "converted": 125
+              },
+              "7-10": {
+                "attempts": 627,
+                "converted": 122
+              }
+            },
+            "touchdowns": 65
+          },
+          "points": 997
+        },
+        "quarterbacks": {
+          "flow": {
+            "earlyDownSnaps": 5521,
+            "earlyDownYards": 19976,
+            "fourth": {
+              "1 or less": {
+                "attempts": 59,
+                "converted": 37
+              },
+              "11+": {
+                "attempts": 31,
+                "converted": 5
+              },
+              "2-3": {
+                "attempts": 49,
+                "converted": 18
+              },
+              "4-6": {
+                "attempts": 13,
+                "converted": 5
+              },
+              "7-10": {
+                "attempts": 15,
+                "converted": 3
+              }
+            },
+            "gainsOfTwenty": 197,
+            "games": 136,
+            "possessions": 1596,
+            "punts": 927,
+            "redZonePossessions": 167,
+            "redZoneTouchdowns": 61,
+            "startSpots": {
+              "midfield": 126,
+              "opponent 20 or closer": 17,
+              "opponent 21-40": 37,
+              "own 20 or deeper": 525,
+              "own 21-40": 891
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 101,
+                "converted": 55
+              },
+              "11+": {
+                "attempts": 493,
+                "converted": 49
+              },
+              "2-3": {
+                "attempts": 219,
+                "converted": 84
+              },
+              "4-6": {
+                "attempts": 415,
+                "converted": 131
+              },
+              "7-10": {
+                "attempts": 579,
+                "converted": 143
+              }
+            },
+            "touchdowns": 85
+          },
+          "points": 1100
+        },
+        "receivers": {
+          "flow": {
+            "earlyDownSnaps": 5448,
+            "earlyDownYards": 19206,
+            "fourth": {
+              "1 or less": {
+                "attempts": 62,
+                "converted": 35
+              },
+              "11+": {
+                "attempts": 22,
+                "converted": 1
+              },
+              "2-3": {
+                "attempts": 40,
+                "converted": 14
+              },
+              "4-6": {
+                "attempts": 20,
+                "converted": 10
+              },
+              "7-10": {
+                "attempts": 22,
+                "converted": 3
+              }
+            },
+            "gainsOfTwenty": 160,
+            "games": 136,
+            "possessions": 1618,
+            "punts": 956,
+            "redZonePossessions": 165,
+            "redZoneTouchdowns": 68,
+            "startSpots": {
+              "midfield": 112,
+              "opponent 20 or closer": 24,
+              "opponent 21-40": 55,
+              "own 20 or deeper": 526,
+              "own 21-40": 901
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 108,
+                "converted": 59
+              },
+              "11+": {
+                "attempts": 454,
+                "converted": 39
+              },
+              "2-3": {
+                "attempts": 255,
+                "converted": 103
+              },
+              "4-6": {
+                "attempts": 453,
+                "converted": 140
+              },
+              "7-10": {
+                "attempts": 576,
+                "converted": 125
+              }
+            },
+            "touchdowns": 81
+          },
+          "points": 1037
+        },
+        "staff": {
+          "flow": {
+            "earlyDownSnaps": 5555,
+            "earlyDownYards": 19440,
+            "fourth": {
+              "1 or less": {
+                "attempts": 64,
+                "converted": 36
+              },
+              "11+": {
+                "attempts": 39,
+                "converted": 4
+              },
+              "2-3": {
+                "attempts": 40,
+                "converted": 20
+              },
+              "4-6": {
+                "attempts": 20,
+                "converted": 7
+              },
+              "7-10": {
+                "attempts": 21,
+                "converted": 4
+              }
+            },
+            "gainsOfTwenty": 199,
+            "games": 136,
+            "possessions": 1628,
+            "punts": 960,
+            "redZonePossessions": 139,
+            "redZoneTouchdowns": 56,
+            "startSpots": {
+              "midfield": 108,
+              "opponent 20 or closer": 12,
+              "opponent 21-40": 56,
+              "own 20 or deeper": 551,
+              "own 21-40": 901
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 112,
+                "converted": 63
+              },
+              "11+": {
+                "attempts": 484,
+                "converted": 30
+              },
+              "2-3": {
+                "attempts": 235,
+                "converted": 103
+              },
+              "4-6": {
+                "attempts": 454,
+                "converted": 145
+              },
+              "7-10": {
+                "attempts": 634,
+                "converted": 150
+              }
+            },
+            "touchdowns": 80
+          },
+          "points": 1056
+        },
+        "wholeOffense": {
+          "flow": {
+            "earlyDownSnaps": 5940,
+            "earlyDownYards": 26767,
+            "fourth": {
+              "1 or less": {
+                "attempts": 75,
+                "converted": 49
+              },
+              "11+": {
+                "attempts": 13,
+                "converted": 1
+              },
+              "2-3": {
+                "attempts": 46,
+                "converted": 23
+              },
+              "4-6": {
+                "attempts": 11,
+                "converted": 4
+              },
+              "7-10": {
+                "attempts": 9,
+                "converted": 4
+              }
+            },
+            "gainsOfTwenty": 209,
+            "games": 136,
+            "possessions": 1462,
+            "punts": 720,
+            "redZonePossessions": 283,
+            "redZoneTouchdowns": 139,
+            "startSpots": {
+              "midfield": 161,
+              "opponent 20 or closer": 22,
+              "opponent 21-40": 36,
+              "own 20 or deeper": 425,
+              "own 21-40": 818
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 149,
+                "converted": 102
+              },
+              "11+": {
+                "attempts": 352,
+                "converted": 29
+              },
+              "2-3": {
+                "attempts": 299,
+                "converted": 159
+              },
+              "4-6": {
+                "attempts": 466,
+                "converted": 177
+              },
+              "7-10": {
+                "attempts": 489,
+                "converted": 133
+              }
+            },
+            "touchdowns": 159
+          },
+          "points": 1750
+        }
+      },
+      "club": 0,
+      "clubGrade": 707,
+      "clubName": "Lake City Herons",
+      "donor": 29,
+      "donorGrade": 797,
+      "donorName": "Pacific Point Terns",
+      "sameOffense": true,
+      "seed": 812471
+    },
+    {
+      "arms": {
+        "backs": {
+          "flow": {
+            "earlyDownSnaps": 5554,
+            "earlyDownYards": 17128,
+            "fourth": {
+              "1 or less": {
+                "attempts": 40,
+                "converted": 24
+              },
+              "11+": {
+                "attempts": 44,
+                "converted": 5
+              },
+              "2-3": {
+                "attempts": 29,
+                "converted": 14
+              },
+              "4-6": {
+                "attempts": 25,
+                "converted": 7
+              },
+              "7-10": {
+                "attempts": 15,
+                "converted": 0
+              }
+            },
+            "gainsOfTwenty": 204,
+            "games": 136,
+            "possessions": 1744,
+            "punts": 1001,
+            "redZonePossessions": 141,
+            "redZoneTouchdowns": 49,
+            "startSpots": {
+              "midfield": 167,
+              "opponent 20 or closer": 12,
+              "opponent 21-40": 50,
+              "own 20 or deeper": 523,
+              "own 21-40": 992
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 95,
+                "converted": 58
+              },
+              "11+": {
+                "attempts": 582,
+                "converted": 28
+              },
+              "2-3": {
+                "attempts": 199,
+                "converted": 93
+              },
+              "4-6": {
+                "attempts": 369,
+                "converted": 101
+              },
+              "7-10": {
+                "attempts": 553,
+                "converted": 104
+              }
+            },
+            "touchdowns": 61
+          },
+          "points": 892
+        },
+        "line": {
+          "flow": {
+            "earlyDownSnaps": 5488,
+            "earlyDownYards": 16206,
+            "fourth": {
+              "1 or less": {
+                "attempts": 37,
+                "converted": 24
+              },
+              "11+": {
+                "attempts": 43,
+                "converted": 4
+              },
+              "2-3": {
+                "attempts": 43,
+                "converted": 18
+              },
+              "4-6": {
+                "attempts": 14,
+                "converted": 3
+              },
+              "7-10": {
+                "attempts": 23,
+                "converted": 2
+              }
+            },
+            "gainsOfTwenty": 193,
+            "games": 136,
+            "possessions": 1741,
+            "punts": 1012,
+            "redZonePossessions": 139,
+            "redZoneTouchdowns": 45,
+            "startSpots": {
+              "midfield": 133,
+              "opponent 20 or closer": 13,
+              "opponent 21-40": 52,
+              "own 20 or deeper": 567,
+              "own 21-40": 976
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 99,
+                "converted": 60
+              },
+              "11+": {
+                "attempts": 560,
+                "converted": 49
+              },
+              "2-3": {
+                "attempts": 199,
+                "converted": 87
+              },
+              "4-6": {
+                "attempts": 383,
+                "converted": 120
+              },
+              "7-10": {
+                "attempts": 595,
+                "converted": 95
+              }
+            },
+            "touchdowns": 61
+          },
+          "points": 858
+        },
+        "original": {
+          "flow": {
+            "earlyDownSnaps": 5439,
+            "earlyDownYards": 15889,
+            "fourth": {
+              "1 or less": {
+                "attempts": 56,
+                "converted": 36
+              },
+              "11+": {
+                "attempts": 44,
+                "converted": 1
+              },
+              "2-3": {
+                "attempts": 33,
+                "converted": 13
+              },
+              "4-6": {
+                "attempts": 11,
+                "converted": 0
+              },
+              "7-10": {
+                "attempts": 22,
+                "converted": 5
+              }
+            },
+            "gainsOfTwenty": 208,
+            "games": 136,
+            "possessions": 1738,
+            "punts": 1014,
+            "redZonePossessions": 125,
+            "redZoneTouchdowns": 39,
+            "startSpots": {
+              "midfield": 139,
+              "opponent 20 or closer": 9,
+              "opponent 21-40": 48,
+              "own 20 or deeper": 568,
+              "own 21-40": 974
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 99,
+                "converted": 59
+              },
+              "11+": {
+                "attempts": 626,
+                "converted": 48
+              },
+              "2-3": {
+                "attempts": 194,
+                "converted": 87
+              },
+              "4-6": {
+                "attempts": 355,
+                "converted": 109
+              },
+              "7-10": {
+                "attempts": 575,
+                "converted": 97
+              }
+            },
+            "touchdowns": 55
+          },
+          "points": 824
+        },
+        "quarterbacks": {
+          "flow": {
+            "earlyDownSnaps": 5880,
+            "earlyDownYards": 26032,
+            "fourth": {
+              "1 or less": {
+                "attempts": 53,
+                "converted": 30
+              },
+              "11+": {
+                "attempts": 12,
+                "converted": 2
+              },
+              "2-3": {
+                "attempts": 44,
+                "converted": 19
+              },
+              "4-6": {
+                "attempts": 21,
+                "converted": 8
+              },
+              "7-10": {
+                "attempts": 10,
+                "converted": 3
+              }
+            },
+            "gainsOfTwenty": 337,
+            "games": 136,
+            "possessions": 1533,
+            "punts": 805,
+            "redZonePossessions": 245,
+            "redZoneTouchdowns": 122,
+            "startSpots": {
+              "midfield": 115,
+              "opponent 20 or closer": 15,
+              "opponent 21-40": 48,
+              "own 20 or deeper": 507,
+              "own 21-40": 848
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 117,
+                "converted": 82
+              },
+              "11+": {
+                "attempts": 450,
+                "converted": 57
+              },
+              "2-3": {
+                "attempts": 251,
+                "converted": 131
+              },
+              "4-6": {
+                "attempts": 377,
+                "converted": 148
+              },
+              "7-10": {
+                "attempts": 550,
+                "converted": 141
+              }
+            },
+            "touchdowns": 170
+          },
+          "points": 1750
+        },
+        "receivers": {
+          "flow": {
+            "earlyDownSnaps": 5966,
+            "earlyDownYards": 24183,
+            "fourth": {
+              "1 or less": {
+                "attempts": 46,
+                "converted": 29
+              },
+              "11+": {
+                "attempts": 31,
+                "converted": 0
+              },
+              "2-3": {
+                "attempts": 29,
+                "converted": 13
+              },
+              "4-6": {
+                "attempts": 10,
+                "converted": 5
+              },
+              "7-10": {
+                "attempts": 13,
+                "converted": 4
+              }
+            },
+            "gainsOfTwenty": 339,
+            "games": 136,
+            "possessions": 1701,
+            "punts": 912,
+            "redZonePossessions": 227,
+            "redZoneTouchdowns": 112,
+            "startSpots": {
+              "midfield": 147,
+              "opponent 20 or closer": 15,
+              "opponent 21-40": 52,
+              "own 20 or deeper": 555,
+              "own 21-40": 932
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 89,
+                "converted": 55
+              },
+              "11+": {
+                "attempts": 516,
+                "converted": 39
+              },
+              "2-3": {
+                "attempts": 217,
+                "converted": 101
+              },
+              "4-6": {
+                "attempts": 380,
+                "converted": 138
+              },
+              "7-10": {
+                "attempts": 616,
+                "converted": 137
+              }
+            },
+            "touchdowns": 147
+          },
+          "points": 1551
+        },
+        "staff": {
+          "flow": {
+            "earlyDownSnaps": 5567,
+            "earlyDownYards": 15515,
+            "fourth": {
+              "1 or less": {
+                "attempts": 64,
+                "converted": 40
+              },
+              "11+": {
+                "attempts": 47,
+                "converted": 4
+              },
+              "2-3": {
+                "attempts": 41,
+                "converted": 17
+              },
+              "4-6": {
+                "attempts": 15,
+                "converted": 4
+              },
+              "7-10": {
+                "attempts": 18,
+                "converted": 4
+              }
+            },
+            "gainsOfTwenty": 177,
+            "games": 136,
+            "possessions": 1760,
+            "punts": 1003,
+            "redZonePossessions": 119,
+            "redZoneTouchdowns": 34,
+            "startSpots": {
+              "midfield": 152,
+              "opponent 20 or closer": 7,
+              "opponent 21-40": 49,
+              "own 20 or deeper": 538,
+              "own 21-40": 1014
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 124,
+                "converted": 68
+              },
+              "11+": {
+                "attempts": 587,
+                "converted": 34
+              },
+              "2-3": {
+                "attempts": 205,
+                "converted": 99
+              },
+              "4-6": {
+                "attempts": 354,
+                "converted": 95
+              },
+              "7-10": {
+                "attempts": 565,
+                "converted": 92
+              }
+            },
+            "touchdowns": 42
+          },
+          "points": 707
+        },
+        "wholeOffense": {
+          "flow": {
+            "earlyDownSnaps": 6420,
+            "earlyDownYards": 36054,
+            "fourth": {
+              "1 or less": {
+                "attempts": 51,
+                "converted": 39
+              },
+              "11+": {
+                "attempts": 10,
+                "converted": 1
+              },
+              "2-3": {
+                "attempts": 31,
+                "converted": 15
+              },
+              "4-6": {
+                "attempts": 9,
+                "converted": 4
+              },
+              "7-10": {
+                "attempts": 7,
+                "converted": 2
+              }
+            },
+            "gainsOfTwenty": 566,
+            "games": 136,
+            "possessions": 1531,
+            "punts": 603,
+            "redZonePossessions": 430,
+            "redZoneTouchdowns": 266,
+            "startSpots": {
+              "midfield": 150,
+              "opponent 20 or closer": 23,
+              "opponent 21-40": 48,
+              "own 20 or deeper": 479,
+              "own 21-40": 831
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 123,
+                "converted": 95
+              },
+              "11+": {
+                "attempts": 373,
+                "converted": 49
+              },
+              "2-3": {
+                "attempts": 275,
+                "converted": 157
+              },
+              "4-6": {
+                "attempts": 391,
+                "converted": 199
+              },
+              "7-10": {
+                "attempts": 484,
+                "converted": 148
+              }
+            },
+            "touchdowns": 329
+          },
+          "points": 2961
+        }
+      },
+      "club": 26,
+      "clubGrade": 729,
+      "clubName": "Tidewater Ospreys",
+      "donor": 13,
+      "donorGrade": 797,
+      "donorName": "Silver Basin Comets",
+      "sameOffense": true,
+      "seed": 813884
+    },
+    {
+      "arms": {
+        "backs": {
+          "flow": {
+            "earlyDownSnaps": 5059,
+            "earlyDownYards": 17909,
+            "fourth": {
+              "1 or less": {
+                "attempts": 62,
+                "converted": 32
+              },
+              "11+": {
+                "attempts": 27,
+                "converted": 0
+              },
+              "2-3": {
+                "attempts": 50,
+                "converted": 25
+              },
+              "4-6": {
+                "attempts": 19,
+                "converted": 6
+              },
+              "7-10": {
+                "attempts": 21,
+                "converted": 6
+              }
+            },
+            "gainsOfTwenty": 133,
+            "games": 136,
+            "possessions": 1453,
+            "punts": 811,
+            "redZonePossessions": 142,
+            "redZoneTouchdowns": 64,
+            "startSpots": {
+              "midfield": 111,
+              "opponent 20 or closer": 12,
+              "opponent 21-40": 46,
+              "own 20 or deeper": 435,
+              "own 21-40": 849
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 102,
+                "converted": 62
+              },
+              "11+": {
+                "attempts": 426,
+                "converted": 29
+              },
+              "2-3": {
+                "attempts": 218,
+                "converted": 106
+              },
+              "4-6": {
+                "attempts": 402,
+                "converted": 140
+              },
+              "7-10": {
+                "attempts": 520,
+                "converted": 101
+              }
+            },
+            "touchdowns": 79
+          },
+          "points": 995
+        },
+        "line": {
+          "flow": {
+            "earlyDownSnaps": 5506,
+            "earlyDownYards": 22118,
+            "fourth": {
+              "1 or less": {
+                "attempts": 74,
+                "converted": 45
+              },
+              "11+": {
+                "attempts": 28,
+                "converted": 0
+              },
+              "2-3": {
+                "attempts": 65,
+                "converted": 34
+              },
+              "4-6": {
+                "attempts": 26,
+                "converted": 9
+              },
+              "7-10": {
+                "attempts": 18,
+                "converted": 2
+              }
+            },
+            "gainsOfTwenty": 191,
+            "games": 136,
+            "possessions": 1419,
+            "punts": 710,
+            "redZonePossessions": 190,
+            "redZoneTouchdowns": 90,
+            "startSpots": {
+              "midfield": 106,
+              "opponent 20 or closer": 10,
+              "opponent 21-40": 33,
+              "own 20 or deeper": 425,
+              "own 21-40": 845
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 117,
+                "converted": 77
+              },
+              "11+": {
+                "attempts": 336,
+                "converted": 22
+              },
+              "2-3": {
+                "attempts": 286,
+                "converted": 145
+              },
+              "4-6": {
+                "attempts": 417,
+                "converted": 141
+              },
+              "7-10": {
+                "attempts": 560,
+                "converted": 134
+              }
+            },
+            "touchdowns": 105
+          },
+          "points": 1248
+        },
+        "original": {
+          "flow": {
+            "earlyDownSnaps": 5055,
+            "earlyDownYards": 16263,
+            "fourth": {
+              "1 or less": {
+                "attempts": 62,
+                "converted": 35
+              },
+              "11+": {
+                "attempts": 31,
+                "converted": 1
+              },
+              "2-3": {
+                "attempts": 65,
+                "converted": 26
+              },
+              "4-6": {
+                "attempts": 22,
+                "converted": 7
+              },
+              "7-10": {
+                "attempts": 25,
+                "converted": 6
+              }
+            },
+            "gainsOfTwenty": 119,
+            "games": 136,
+            "possessions": 1501,
+            "punts": 863,
+            "redZonePossessions": 149,
+            "redZoneTouchdowns": 43,
+            "startSpots": {
+              "midfield": 135,
+              "opponent 20 or closer": 8,
+              "opponent 21-40": 41,
+              "own 20 or deeper": 433,
+              "own 21-40": 884
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 90,
+                "converted": 48
+              },
+              "11+": {
+                "attempts": 453,
+                "converted": 15
+              },
+              "2-3": {
+                "attempts": 229,
+                "converted": 97
+              },
+              "4-6": {
+                "attempts": 392,
+                "converted": 139
+              },
+              "7-10": {
+                "attempts": 554,
+                "converted": 117
+              }
+            },
+            "touchdowns": 54
+          },
+          "points": 846
+        },
+        "quarterbacks": {
+          "flow": {
+            "earlyDownSnaps": 5059,
+            "earlyDownYards": 17188,
+            "fourth": {
+              "1 or less": {
+                "attempts": 71,
+                "converted": 43
+              },
+              "11+": {
+                "attempts": 15,
+                "converted": 1
+              },
+              "2-3": {
+                "attempts": 70,
+                "converted": 29
+              },
+              "4-6": {
+                "attempts": 28,
+                "converted": 11
+              },
+              "7-10": {
+                "attempts": 21,
+                "converted": 4
+              }
+            },
+            "gainsOfTwenty": 136,
+            "games": 136,
+            "possessions": 1443,
+            "punts": 865,
+            "redZonePossessions": 147,
+            "redZoneTouchdowns": 54,
+            "startSpots": {
+              "midfield": 122,
+              "opponent 20 or closer": 14,
+              "opponent 21-40": 34,
+              "own 20 or deeper": 445,
+              "own 21-40": 828
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 89,
+                "converted": 53
+              },
+              "11+": {
+                "attempts": 428,
+                "converted": 26
+              },
+              "2-3": {
+                "attempts": 257,
+                "converted": 125
+              },
+              "4-6": {
+                "attempts": 440,
+                "converted": 150
+              },
+              "7-10": {
+                "attempts": 556,
+                "converted": 111
+              }
+            },
+            "touchdowns": 63
+          },
+          "points": 920
+        },
+        "receivers": {
+          "flow": {
+            "earlyDownSnaps": 5329,
+            "earlyDownYards": 19728,
+            "fourth": {
+              "1 or less": {
+                "attempts": 71,
+                "converted": 53
+              },
+              "11+": {
+                "attempts": 24,
+                "converted": 5
+              },
+              "2-3": {
+                "attempts": 55,
+                "converted": 27
+              },
+              "4-6": {
+                "attempts": 18,
+                "converted": 6
+              },
+              "7-10": {
+                "attempts": 13,
+                "converted": 0
+              }
+            },
+            "gainsOfTwenty": 188,
+            "games": 136,
+            "possessions": 1496,
+            "punts": 816,
+            "redZonePossessions": 196,
+            "redZoneTouchdowns": 73,
+            "startSpots": {
+              "midfield": 156,
+              "opponent 20 or closer": 20,
+              "opponent 21-40": 50,
+              "own 20 or deeper": 437,
+              "own 21-40": 833
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 89,
+                "converted": 57
+              },
+              "11+": {
+                "attempts": 428,
+                "converted": 32
+              },
+              "2-3": {
+                "attempts": 262,
+                "converted": 122
+              },
+              "4-6": {
+                "attempts": 373,
+                "converted": 124
+              },
+              "7-10": {
+                "attempts": 565,
+                "converted": 108
+              }
+            },
+            "touchdowns": 90
+          },
+          "points": 1187
+        },
+        "staff": {
+          "flow": {
+            "earlyDownSnaps": 5042,
+            "earlyDownYards": 15643,
+            "fourth": {
+              "1 or less": {
+                "attempts": 53,
+                "converted": 32
+              },
+              "11+": {
+                "attempts": 32,
+                "converted": 3
+              },
+              "2-3": {
+                "attempts": 43,
+                "converted": 20
+              },
+              "4-6": {
+                "attempts": 14,
+                "converted": 3
+              },
+              "7-10": {
+                "attempts": 16,
+                "converted": 2
+              }
+            },
+            "gainsOfTwenty": 129,
+            "games": 136,
+            "possessions": 1516,
+            "punts": 915,
+            "redZonePossessions": 138,
+            "redZoneTouchdowns": 43,
+            "startSpots": {
+              "midfield": 150,
+              "opponent 20 or closer": 15,
+              "opponent 21-40": 47,
+              "own 20 or deeper": 445,
+              "own 21-40": 859
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 88,
+                "converted": 59
+              },
+              "11+": {
+                "attempts": 458,
+                "converted": 30
+              },
+              "2-3": {
+                "attempts": 242,
+                "converted": 117
+              },
+              "4-6": {
+                "attempts": 417,
+                "converted": 134
+              },
+              "7-10": {
+                "attempts": 568,
+                "converted": 116
+              }
+            },
+            "touchdowns": 50
+          },
+          "points": 905
+        },
+        "wholeOffense": {
+          "flow": {
+            "earlyDownSnaps": 5872,
+            "earlyDownYards": 27575,
+            "fourth": {
+              "1 or less": {
+                "attempts": 62,
+                "converted": 43
+              },
+              "11+": {
+                "attempts": 16,
+                "converted": 1
+              },
+              "2-3": {
+                "attempts": 55,
+                "converted": 28
+              },
+              "4-6": {
+                "attempts": 28,
+                "converted": 12
+              },
+              "7-10": {
+                "attempts": 24,
+                "converted": 8
+              }
+            },
+            "gainsOfTwenty": 299,
+            "games": 136,
+            "possessions": 1392,
+            "punts": 638,
+            "redZonePossessions": 296,
+            "redZoneTouchdowns": 142,
+            "startSpots": {
+              "midfield": 139,
+              "opponent 20 or closer": 16,
+              "opponent 21-40": 48,
+              "own 20 or deeper": 396,
+              "own 21-40": 793
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 133,
+                "converted": 97
+              },
+              "11+": {
+                "attempts": 298,
+                "converted": 27
+              },
+              "2-3": {
+                "attempts": 273,
+                "converted": 156
+              },
+              "4-6": {
+                "attempts": 447,
+                "converted": 183
+              },
+              "7-10": {
+                "attempts": 542,
+                "converted": 126
+              }
+            },
+            "touchdowns": 169
+          },
+          "points": 1828
+        }
+      },
+      "club": 30,
+      "clubGrade": 718,
+      "clubName": "Redwood City Lynx",
+      "donor": 19,
+      "donorGrade": 819,
+      "donorName": "Columbia Narrows",
+      "sameOffense": true,
+      "seed": 912942
+    },
+    {
+      "arms": {
+        "backs": {
+          "flow": {
+            "earlyDownSnaps": 5966,
+            "earlyDownYards": 27359,
+            "fourth": {
+              "1 or less": {
+                "attempts": 57,
+                "converted": 35
+              },
+              "11+": {
+                "attempts": 22,
+                "converted": 4
+              },
+              "2-3": {
+                "attempts": 34,
+                "converted": 18
+              },
+              "4-6": {
+                "attempts": 16,
+                "converted": 9
+              },
+              "7-10": {
+                "attempts": 12,
+                "converted": 4
+              }
+            },
+            "gainsOfTwenty": 293,
+            "games": 136,
+            "possessions": 1424,
+            "punts": 660,
+            "redZonePossessions": 312,
+            "redZoneTouchdowns": 157,
+            "startSpots": {
+              "midfield": 185,
+              "opponent 20 or closer": 21,
+              "opponent 21-40": 65,
+              "own 20 or deeper": 382,
+              "own 21-40": 771
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 139,
+                "converted": 97
+              },
+              "11+": {
+                "attempts": 389,
+                "converted": 35
+              },
+              "2-3": {
+                "attempts": 277,
+                "converted": 151
+              },
+              "4-6": {
+                "attempts": 438,
+                "converted": 191
+              },
+              "7-10": {
+                "attempts": 469,
+                "converted": 120
+              }
+            },
+            "touchdowns": 194
+          },
+          "points": 2167
+        },
+        "line": {
+          "flow": {
+            "earlyDownSnaps": 5341,
+            "earlyDownYards": 19733,
+            "fourth": {
+              "1 or less": {
+                "attempts": 43,
+                "converted": 29
+              },
+              "11+": {
+                "attempts": 29,
+                "converted": 6
+              },
+              "2-3": {
+                "attempts": 25,
+                "converted": 8
+              },
+              "4-6": {
+                "attempts": 13,
+                "converted": 5
+              },
+              "7-10": {
+                "attempts": 17,
+                "converted": 2
+              }
+            },
+            "gainsOfTwenty": 205,
+            "games": 136,
+            "possessions": 1501,
+            "punts": 862,
+            "redZonePossessions": 196,
+            "redZoneTouchdowns": 95,
+            "startSpots": {
+              "midfield": 158,
+              "opponent 20 or closer": 10,
+              "opponent 21-40": 59,
+              "own 20 or deeper": 472,
+              "own 21-40": 802
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 109,
+                "converted": 71
+              },
+              "11+": {
+                "attempts": 429,
+                "converted": 33
+              },
+              "2-3": {
+                "attempts": 259,
+                "converted": 129
+              },
+              "4-6": {
+                "attempts": 419,
+                "converted": 164
+              },
+              "7-10": {
+                "attempts": 547,
+                "converted": 120
+              }
+            },
+            "touchdowns": 112
+          },
+          "points": 1385
+        },
+        "original": {
+          "flow": {
+            "earlyDownSnaps": 5349,
+            "earlyDownYards": 19441,
+            "fourth": {
+              "1 or less": {
+                "attempts": 44,
+                "converted": 26
+              },
+              "11+": {
+                "attempts": 25,
+                "converted": 2
+              },
+              "2-3": {
+                "attempts": 35,
+                "converted": 17
+              },
+              "4-6": {
+                "attempts": 8,
+                "converted": 5
+              },
+              "7-10": {
+                "attempts": 19,
+                "converted": 3
+              }
+            },
+            "gainsOfTwenty": 173,
+            "games": 136,
+            "possessions": 1511,
+            "punts": 862,
+            "redZonePossessions": 184,
+            "redZoneTouchdowns": 83,
+            "startSpots": {
+              "midfield": 165,
+              "opponent 20 or closer": 13,
+              "opponent 21-40": 58,
+              "own 20 or deeper": 467,
+              "own 21-40": 808
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 100,
+                "converted": 66
+              },
+              "11+": {
+                "attempts": 419,
+                "converted": 29
+              },
+              "2-3": {
+                "attempts": 256,
+                "converted": 115
+              },
+              "4-6": {
+                "attempts": 407,
+                "converted": 144
+              },
+              "7-10": {
+                "attempts": 559,
+                "converted": 114
+              }
+            },
+            "touchdowns": 99
+          },
+          "points": 1287
+        },
+        "quarterbacks": {
+          "flow": {
+            "earlyDownSnaps": 5617,
+            "earlyDownYards": 21298,
+            "fourth": {
+              "1 or less": {
+                "attempts": 49,
+                "converted": 34
+              },
+              "11+": {
+                "attempts": 17,
+                "converted": 6
+              },
+              "2-3": {
+                "attempts": 42,
+                "converted": 24
+              },
+              "4-6": {
+                "attempts": 16,
+                "converted": 6
+              },
+              "7-10": {
+                "attempts": 19,
+                "converted": 3
+              }
+            },
+            "gainsOfTwenty": 169,
+            "games": 136,
+            "possessions": 1481,
+            "punts": 817,
+            "redZonePossessions": 226,
+            "redZoneTouchdowns": 96,
+            "startSpots": {
+              "midfield": 162,
+              "opponent 20 or closer": 20,
+              "opponent 21-40": 50,
+              "own 20 or deeper": 442,
+              "own 21-40": 807
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 123,
+                "converted": 81
+              },
+              "11+": {
+                "attempts": 411,
+                "converted": 28
+              },
+              "2-3": {
+                "attempts": 255,
+                "converted": 140
+              },
+              "4-6": {
+                "attempts": 439,
+                "converted": 175
+              },
+              "7-10": {
+                "attempts": 576,
+                "converted": 125
+              }
+            },
+            "touchdowns": 104
+          },
+          "points": 1406
+        },
+        "receivers": {
+          "flow": {
+            "earlyDownSnaps": 5420,
+            "earlyDownYards": 20152,
+            "fourth": {
+              "1 or less": {
+                "attempts": 41,
+                "converted": 21
+              },
+              "11+": {
+                "attempts": 18,
+                "converted": 2
+              },
+              "2-3": {
+                "attempts": 43,
+                "converted": 21
+              },
+              "4-6": {
+                "attempts": 17,
+                "converted": 3
+              },
+              "7-10": {
+                "attempts": 17,
+                "converted": 3
+              }
+            },
+            "gainsOfTwenty": 198,
+            "games": 136,
+            "possessions": 1524,
+            "punts": 850,
+            "redZonePossessions": 184,
+            "redZoneTouchdowns": 81,
+            "startSpots": {
+              "midfield": 184,
+              "opponent 20 or closer": 22,
+              "opponent 21-40": 56,
+              "own 20 or deeper": 443,
+              "own 21-40": 819
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 95,
+                "converted": 52
+              },
+              "11+": {
+                "attempts": 430,
+                "converted": 37
+              },
+              "2-3": {
+                "attempts": 251,
+                "converted": 133
+              },
+              "4-6": {
+                "attempts": 429,
+                "converted": 158
+              },
+              "7-10": {
+                "attempts": 582,
+                "converted": 127
+              }
+            },
+            "touchdowns": 103
+          },
+          "points": 1349
+        },
+        "staff": {
+          "flow": {
+            "earlyDownSnaps": 5468,
+            "earlyDownYards": 19898,
+            "fourth": {
+              "1 or less": {
+                "attempts": 64,
+                "converted": 43
+              },
+              "11+": {
+                "attempts": 22,
+                "converted": 0
+              },
+              "2-3": {
+                "attempts": 42,
+                "converted": 19
+              },
+              "4-6": {
+                "attempts": 15,
+                "converted": 9
+              },
+              "7-10": {
+                "attempts": 18,
+                "converted": 3
+              }
+            },
+            "gainsOfTwenty": 177,
+            "games": 136,
+            "possessions": 1541,
+            "punts": 872,
+            "redZonePossessions": 182,
+            "redZoneTouchdowns": 81,
+            "startSpots": {
+              "midfield": 151,
+              "opponent 20 or closer": 19,
+              "opponent 21-40": 59,
+              "own 20 or deeper": 487,
+              "own 21-40": 825
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 117,
+                "converted": 75
+              },
+              "11+": {
+                "attempts": 453,
+                "converted": 28
+              },
+              "2-3": {
+                "attempts": 255,
+                "converted": 131
+              },
+              "4-6": {
+                "attempts": 413,
+                "converted": 150
+              },
+              "7-10": {
+                "attempts": 557,
+                "converted": 105
+              }
+            },
+            "touchdowns": 99
+          },
+          "points": 1263
+        },
+        "wholeOffense": {
+          "flow": {
+            "earlyDownSnaps": 6244,
+            "earlyDownYards": 31867,
+            "fourth": {
+              "1 or less": {
+                "attempts": 65,
+                "converted": 50
+              },
+              "11+": {
+                "attempts": 11,
+                "converted": 1
+              },
+              "2-3": {
+                "attempts": 33,
+                "converted": 19
+              },
+              "4-6": {
+                "attempts": 7,
+                "converted": 4
+              },
+              "7-10": {
+                "attempts": 4,
+                "converted": 1
+              }
+            },
+            "gainsOfTwenty": 351,
+            "games": 136,
+            "possessions": 1403,
+            "punts": 568,
+            "redZonePossessions": 411,
+            "redZoneTouchdowns": 243,
+            "startSpots": {
+              "midfield": 193,
+              "opponent 20 or closer": 34,
+              "opponent 21-40": 79,
+              "own 20 or deeper": 304,
+              "own 21-40": 793
+            },
+            "third": {
+              "1 or less": {
+                "attempts": 153,
+                "converted": 121
+              },
+              "11+": {
+                "attempts": 345,
+                "converted": 32
+              },
+              "2-3": {
+                "attempts": 319,
+                "converted": 204
+              },
+              "4-6": {
+                "attempts": 438,
+                "converted": 191
+              },
+              "7-10": {
+                "attempts": 467,
+                "converted": 155
+              }
+            },
+            "touchdowns": 290
+          },
+          "points": 2913
+        }
+      },
+      "club": 27,
+      "clubGrade": 727,
+      "clubName": "Laurel City Swifts",
+      "donor": 6,
+      "donorGrade": 806,
+      "donorName": "Eastgate Foxes",
+      "sameOffense": true,
+      "seed": 914355
+    }
+  ],
+  "engine": "adff67d0b460",
+  "observer": "d4a60975",
+  "rawSourceSHA256": {
+    "unit-control-812471.json": "10a6446ef5f7869c0845db9238677ee476bcfa226f54505cde98e30e82f6b6a4",
+    "unit-control-813884.json": "63318619942fd6697afeacbcfcbd210996907614cf0a7843a4c711fe115bcade",
+    "unit-control-912942.json": "b10a69bb0b9b749df57df7e72fb36d1016d3e79410d7f300a2541960765c316e",
+    "unit-control-914355.json": "a742d68bf6e28c80fc2fce95f5928d8d51c56bf0baca582875f9b5ababf835d3"
+  },
+  "totalGames": 3808
+}
