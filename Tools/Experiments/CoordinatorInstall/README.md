@@ -31,3 +31,16 @@ Four draws on each of the 31 rivals' 17-game schedules in fixtures 31 and 650 pr
 ## Held-out calendars
 
 The independent fixtures 72431 and 111428 supplied another 4,216 matched games per arm. Teaching 90 versus 50 improved mean familiarity by 0.0457, lowered points allowed by 0.075 per game and improved margin by 0.067. The two individual margin estimates were +0.001 and +0.132. Fully installed controls again matched exactly. The existing coefficient predicts a margin gain of about 0.059 points per game for the observed increase in familiarity. The proposed rival hiring forecast values the candidate's actual practice rate and the exhibitions still to play. Both starting a different system and inheriting a partly installed system can give the teaching grade value. [Held-out results](heldout-results.json)
+
+## Forecast sensitivity to the bye
+
+The hiring forecast advances familiarity once per game after the remaining exhibition practices. Actual clubs also practice during their bye. The table compares the forecast with the 17 kickoff familiarity values after omitting each possible bye week from weeks 5 through 14. It uses the engine's 40% starting familiarity for a new scheme, its teaching-dependent weekly gains, and its 1.30 points-per-game familiarity coefficient. [Hiring forecast](https://github.com/MPags02/sunday-personnel/commit/fba2ce82ad90dded84bdcf9e5a00dfeca6d4ce3d)
+
+| Exhibitions remaining | Forecast margin gain, teaching 90 versus 50 | Range with a bye practice |
+| ---: | ---: | ---: |
+| 0 | 0.0672 | 0.0547 to 0.0672 |
+| 1 | 0.0672 | 0.0547 to 0.0672 |
+| 2 | 0.0654 | 0.0529 to 0.0654 |
+| 3 | 0.0618 | 0.0493 to 0.0618 |
+
+An earlier bye gives the extra practice more opportunity to affect games before installation reaches 100%. Faster teaching retained a positive margin estimate in every scenario. After all three exhibition practices, the held-out familiarity gain implies about 0.0594 points per game, within the modeled range. A fully installed scheme gives both teachers the same starting familiarity and the same forecast.
