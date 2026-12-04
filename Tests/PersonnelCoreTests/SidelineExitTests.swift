@@ -5,7 +5,9 @@ final class SidelineExitTests: XCTestCase {
     func testOnlyAPlayRecordedOnThePerimeterCanEndOutOfBounds() throws {
         let career = Career(seed: 75210)
         var exits = Set<String>(), insideStays = 0
-        for fixture in career.schedule.prefix(40) {
+        // A scramble out of bounds is the rarest exit; keep playing past 40 games until each kind appears.
+        for (played, fixture) in career.schedule.prefix(200).enumerated() {
+            if played >= 40 && exits.count == 3 { break }
             var match = try FootballGame(home: career.clubs[fixture.home], away: career.clubs[fixture.away],
                                          seed: 75_210_000 + UInt64(fixture.id))
             for play in match.finish().events where [.run, .scramble, .completion].contains(play.kind) {
