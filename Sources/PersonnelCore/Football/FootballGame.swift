@@ -214,6 +214,7 @@ public struct FootballGame {
             event.offensiveUnit = group.offense.map(\.id)
             event.defensiveUnit = group.defense.map(\.id)
             var shortFront: ShortYardageFront?
+            var passInterference: DefensivePassInterference?
             if !kneel, ShortYardageFront.applies(down: down, distance: distance, spot: spot) {
                 var front = RandomSource(seed: random.state ^ 0x74d0b851932e61ac)
                 shortFront = ShortYardageFront(yardsToGoal: 100 - spot, shortDown: down >= 3 && distance <= 2,
@@ -266,7 +267,7 @@ public struct FootballGame {
                     let help = response.map { $0 != .quickRelease } ?? usualHelp
                     let learning = 1 - (strength.offensiveFamiliarity ?? 1)
                     let defensiveLearning = 1 - (defensivePlan.defensiveFamiliarity ?? 1)
-                    resolvePass(group, attack: attack, shell: shell, fiveRushers: blitz, help: help, learning: learning,
+                    passInterference = resolvePass(group, attack: attack, shell: shell, fiveRushers: blitz, help: help, learning: learning,
                                 defensiveLearning: defensiveLearning, safetyDown: safetyDown,
                                 quickCall: backedUpQuick, event: &event)
                 }
@@ -281,7 +282,7 @@ public struct FootballGame {
                         : " \(group.passer.name) checked to the run against a light box."
                 }
             }
-            if !enforceLiveFoul(group, frontRunBlock: frontRunBlock, event: &event) {
+            if !enforceLiveFoul(group, frontRunBlock: frontRunBlock, passInterference: passInterference, event: &event) {
                 if safetyDown {
                     event.runSupportID = group.defense[9].id
                     event.detail += " \(group.defense[9].name) stepped forward after repeated gains on the ground."
@@ -515,7 +516,7 @@ public struct FootballGame {
 
     private mutating func resolvePass(_ formation: Formation, attack: Attack, shell: Coverage, fiveRushers: Bool, help: Bool,
                                       learning: Double, defensiveLearning: Double, safetyDown: Bool,
-                                      quickCall: Bool = false, event: inout PlayEvent) {
+                                      quickCall: Bool = false, event: inout PlayEvent) -> DefensivePassInterference? {
         var group = formation
         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
         let scoreMargin = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
@@ -621,7 +622,9 @@ public struct FootballGame {
         contactFacts = PassContactFacts()
         let draw = random.next()
         observePass?(event.offenseID, event.id, matchup, draw)
-        var pass = Passing.resolve(matchup, seed: draw, onContact: { contactFacts = $0 }, onTackle: { credit in
+        var passInterference: DefensivePassInterference?
+        var pass = Passing.resolve(matchup, seed: draw, onContact: { contactFacts = $0 },
+                                   onInterference: { passInterference = $0 }, onTackle: { credit in
             event.tackle = credit
         })
         let firstDuel = pass.rushLane == .interior ? inside : outside
@@ -701,6 +704,7 @@ public struct FootballGame {
                 event.detail += " \(outlet.name) gave up his outlet route but missed the pickup on \(helpOpponent.name)."
             }
         }
+        return passInterference
     }
 
     static func preSnapFoul(down: Int, decisionDraw: Double, randomState: UInt64) -> Bool {
@@ -1151,14 +1155,11 @@ public struct FootballGame {
     }
 
     private mutating func enforceLiveFoul(_ group: Formation, frontRunBlock: RushAssignment?,
-                                          event: inout PlayEvent) -> Bool {
+                                          passInterference: DefensivePassInterference?, event: inout PlayEvent) -> Bool {
         let originalKind = event.kind
         guard [.run,.completion,.incompletion,.sack,.scramble,.fumble,.interception].contains(originalKind) else { return false }
         let contact = random.unit()
         let holding = max(0.007, 0.017 + (group.rush - group.protection) * 0.0004)
-        let targetOpen = event.pass?.targetOpen
-        let interfered = event.pass?.target != nil && targetOpen == true
-            && [.incompletion,.interception].contains(originalKind)
         if contact < holding && ![.interception,.fumble].contains(originalKind) && !carryFumbled && event.yards > -10 {
             let call = OffensiveHolding(on: event, frontRunBlock: frontRunBlock, draw: contact / holding)
             event.offensiveHolding = call
@@ -1172,13 +1173,21 @@ public struct FootballGame {
             event.yards = -min(10, spot / 2)
             let flag = offender.map { "Holding on \($0.name) during the block." } ?? "Offensive holding."
             event.detail = flag + " The down is replayed."
-        } else if interfered && contact > 0.967 {
+        } else if let call = passInterference,
+                  let defender = group.defense.first(where: { $0.id == call.defenderID }) {
+            let gain = call.enforcedYards(from: spot)
+            event.defensivePassInterference = call
+            if originalKind == .completion && event.yards >= gain && spot + event.yards >= lineToGain,
+               ContactFumble.resolve(event, group: group, facts: contactFacts,
+                                     fumblerOnly: onlyFumblerAdvances(event), seed: random.state) == nil {
+                event.detail += " Defensive pass interference on \(defender.name), declined."
+                return false
+            }
             event.kind = .defensivePenalty
-            let depth = event.pass?.target == .downfield ? random.integer(12...28) : random.integer(3...10)
-            event.yards = min(99 - spot, depth)
-            let defender = event.targetDefender
-            let name = group.defense.first { $0.id == defender }?.name ?? group.corner.name
-            event.detail = "Pass interference on \(name). Ball at the foul and an automatic first down."
+            event.yards = gain
+            event.tackle = nil
+            let enforcement = spot + call.airYards >= 100 ? "Ball at the one" : "Ball at the foul"
+            event.detail = "Pass interference on \(defender.name). \(enforcement) and an automatic first down."
         } else { return false }
         event.pass = nil
         event.pressureResponse = nil
