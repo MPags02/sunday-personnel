@@ -19,6 +19,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     /// A live holding call the defense declined to keep the outcome of fourth down.
     public var declinedHoldingOn: Int?
     public var offensiveHolding: OffensiveHolding?
+    /// A live defensive foul and whether the offense took it (#338). Older plays have none.
+    public var defensiveFoul: DefensiveFoul?
     public var passerID, carrierID, targetID, defenderID: Int?
     public var firstReadID, blockerID, rusherID: Int?
     public var coverID: Int?
