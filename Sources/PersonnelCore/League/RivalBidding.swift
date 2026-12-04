@@ -183,10 +183,12 @@ extension RivalMarketSearch {
 extension Career {
     /// For a player who would not start: his grade over the club's current player in the depth slot he would take
     /// (`depth` is the club's read of its room, best first), or over a replacement-level 50 where that slot is empty.
+    /// A room holds `rosterSize` men, so a player who would only rank behind all of them adds nothing (#303).
     /// Nil for a player who would start. Never below zero.
-    static func depthGain(_ grade: Double, depth: [Double], seats: Int) -> Double? {
+    static func depthGain(_ grade: Double, depth: [Double], seats: Int, rosterSize: Int) -> Double? {
         guard depth.count >= seats, seats > 0, grade <= depth[seats - 1] else { return nil }
         let slot = depth.firstIndex { $0 < grade } ?? depth.count
+        guard slot < rosterSize else { return 0 }
         return max(0, grade - (slot < depth.count ? depth[slot] : 50))
     }
 
@@ -194,7 +196,7 @@ extension Career {
     /// his grade. A depth signing is worth what he adds over the player now in the slot he would take, by the club's
     /// staff read, at the position's weight (#261).
     static func springContribution(_ grade: Double, position: Position, depth: [Double]?, seats: Int) -> Double {
-        if let depth, let gain = depthGain(grade, depth: depth, seats: seats) {
+        if let depth, let gain = depthGain(grade, depth: depth, seats: seats, rosterSize: position.rosterSize) {
             return gain / 30 * sqrt(Double(position.starterSalary) / 14_500)
         }
         return max(0.15, (grade - 50) / 30)
