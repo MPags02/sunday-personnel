@@ -25,7 +25,19 @@ Every seed took sacks less often in year four than in its opener. Weighted quart
 
 The replay uses each calendar's 272 opening-season fixtures and the same game seeds across five arms. The teams keep their opening rosters, depth order and staff plans throughout the replay. The observer applies the measured year-one to year-four changes in power, speed, technique and awareness to quarterbacks, offensive linemen, or front-seven defenders separately. A fifth arm applies all three shifts together. Ratings stay within the engine's range. Game outcomes and calls can respond to those shifts.
 
-The replay reconciles pass attempts and sacks against each final box. It also counts charted pressure on attempts, sacks and scrambles, sacks among those marked pressures, and average release time on charted throws excluding spikes. This setup tests which group can drive a comparable change under the opening rosters. The actual year-four schedules, injuries and roster changes are part of the longitudinal result.
+The replay reconciles pass attempts and sacks against each final box. It counts pressure on attempts, sacks and scrambles with pass evidence, sacks among those marked pressures, and average release time on charted throws excluding spikes. Clock-stopping spikes still count as official attempts. This setup tests which group can drive a comparable change under the opening rosters. The actual year-four schedules, injuries and roster changes are part of the longitudinal result.
+
+On public engine `c0100fe0`, the six calendars completed 8,160 games across the five arms. Repeating the first calendar reproduced all five arms byte for byte. The opening-roster control took a sack on 6.61% of attempts plus sacks. Charted pressure occurred on 23.20% of dropbacks and resulted in a sack 27.75% of the time. [Opening-roster replay results](opening-roster-ratings-results.json)
+
+| Observed rating changes applied to | Pooled sack rate | Mean paired sack-rate change | Mean paired pressure-rate change | Mean paired sack conversion on pressure change |
+| --- | ---: | ---: | ---: | ---: |
+| Opening control | 6.61% | — | — | — |
+| Quarterbacks | 5.67% | −0.94 pp | −0.90 pp | −3.00 pp |
+| Offensive linemen | 6.23% | −0.38 pp | −1.57 pp | +0.32 pp |
+| Front-seven defenders | 7.29% | +0.69 pp | +1.58 pp | +0.89 pp |
+| All three groups | 5.84% | −0.77 pp | −0.81 pp | −2.37 pp |
+
+The quarterback changes lowered sack rates in all six calendars and had the largest effect in both seed groups, with declines of 0.99 and 0.90 percentage points. Better blocking mainly reduced the frequency of pressure. Better rushers increased sack rates in every calendar. The combined changes lowered the rate in every calendar. Their effect on a fixed opening roster supports rechecking quarterback improvement and the conversion of pressure into sacks after b119 lands. The fixed-roster opening control runs separate game replays and has a different sack rate from the full first-season career simulation.
 
 ```sh
 study=$PWD/Tools/Experiments/SacksAcrossSeasons

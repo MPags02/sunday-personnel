@@ -1,0 +1,319 @@
+{
+  "calendars": {
+    "32301": {
+      "blockers": {
+        "pressureRate": 0.2002391846921797,
+        "sackRate": 0.056194737402791094,
+        "sacksOnChartedPressure": 0.27395481693066737,
+        "throwTime": 2.0273133291587904
+      },
+      "combined": {
+        "pressureRate": 0.2101251182840921,
+        "sackRate": 0.05074884171964228,
+        "sacksOnChartedPressure": 0.23567675756817613,
+        "throwTime": 1.9875186646231247
+      },
+      "opening": {
+        "pressureRate": 0.22222797391034269,
+        "sackRate": 0.06279526514146186,
+        "sacksOnChartedPressure": 0.2755648730491498,
+        "throwTime": 2.0137421339822836
+      },
+      "passers": {
+        "pressureRate": 0.2140041002996373,
+        "sackRate": 0.05184785540868627,
+        "sacksOnChartedPressure": 0.2360599361336281,
+        "throwTime": 1.9930571460266102
+      },
+      "rushers": {
+        "pressureRate": 0.24079189686924493,
+        "sackRate": 0.06898910698310794,
+        "sacksOnChartedPressure": 0.278521351179095,
+        "throwTime": 1.9919342816197552
+      }
+    },
+    "32302": {
+      "blockers": {
+        "pressureRate": 0.2355097253445411,
+        "sackRate": 0.07064072997092148,
+        "sacksOnChartedPressure": 0.29238431209794563,
+        "throwTime": 2.0385364999684192
+      },
+      "combined": {
+        "pressureRate": 0.2387461001337097,
+        "sackRate": 0.06598210654737698,
+        "sacksOnChartedPressure": 0.26923874714789464,
+        "throwTime": 2.003592614689127
+      },
+      "opening": {
+        "pressureRate": 0.24475456231092027,
+        "sackRate": 0.07147511402937196,
+        "sacksOnChartedPressure": 0.28429027113237637,
+        "throwTime": 2.023413731016779
+      },
+      "passers": {
+        "pressureRate": 0.2408006771896629,
+        "sackRate": 0.062445793581960105,
+        "sacksOnChartedPressure": 0.2531017369727047,
+        "throwTime": 2.0024683969255217
+      },
+      "rushers": {
+        "pressureRate": 0.2621172526009566,
+        "sackRate": 0.08210388035569927,
+        "sacksOnChartedPressure": 0.30568096313017307,
+        "throwTime": 2.0053082119914754
+      }
+    },
+    "32303": {
+      "blockers": {
+        "pressureRate": 0.21194251734390485,
+        "sackRate": 0.05608852342520684,
+        "sacksOnChartedPressure": 0.25835866261398177,
+        "throwTime": 2.0250081605399095
+      },
+      "combined": {
+        "pressureRate": 0.2162175549831583,
+        "sackRate": 0.05092827432281627,
+        "sacksOnChartedPressure": 0.23001145475372278,
+        "throwTime": 1.9940211531092777
+      },
+      "opening": {
+        "pressureRate": 0.22720315971365096,
+        "sackRate": 0.06138974644465813,
+        "sacksOnChartedPressure": 0.2635810517166449,
+        "throwTime": 2.024295142410547
+      },
+      "passers": {
+        "pressureRate": 0.21855782582820868,
+        "sackRate": 0.05172413793103448,
+        "sacksOnChartedPressure": 0.23076923076923078,
+        "throwTime": 2.0023171637386206
+      },
+      "rushers": {
+        "pressureRate": 0.2449340940389534,
+        "sackRate": 0.07044171036708351,
+        "sacksOnChartedPressure": 0.28052208835341363,
+        "throwTime": 2.000298373982364
+      }
+    },
+    "32311": {
+      "blockers": {
+        "pressureRate": 0.21931156049551975,
+        "sackRate": 0.06725307866298065,
+        "sacksOnChartedPressure": 0.29872739450770264,
+        "throwTime": 2.0100146059423514
+      },
+      "combined": {
+        "pressureRate": 0.2290770675762519,
+        "sackRate": 0.0633502538071066,
+        "sacksOnChartedPressure": 0.26931376780319377,
+        "throwTime": 1.9722863818716079
+      },
+      "opening": {
+        "pressureRate": 0.2327375720285184,
+        "sackRate": 0.07145366049475639,
+        "sacksOnChartedPressure": 0.29878304657994126,
+        "throwTime": 1.9916115619371764
+      },
+      "passers": {
+        "pressureRate": 0.22163120567375885,
+        "sackRate": 0.06018986063421531,
+        "sacksOnChartedPressure": 0.2648888888888889,
+        "throwTime": 1.9795521091554014
+      },
+      "rushers": {
+        "pressureRate": 0.24866310160427807,
+        "sackRate": 0.07515030060120241,
+        "sacksOnChartedPressure": 0.2932551319648094,
+        "throwTime": 1.9841456180248795
+      }
+    },
+    "32312": {
+      "blockers": {
+        "pressureRate": 0.20377051679455258,
+        "sackRate": 0.058376028566992706,
+        "sacksOnChartedPressure": 0.28129675810473814,
+        "throwTime": 1.9651815256525456
+      },
+      "combined": {
+        "pressureRate": 0.20951453324447633,
+        "sackRate": 0.05492098263182601,
+        "sacksOnChartedPressure": 0.257646195253242,
+        "throwTime": 1.9308656498211532
+      },
+      "opening": {
+        "pressureRate": 0.21880715301767933,
+        "sackRate": 0.060149207336027355,
+        "sacksOnChartedPressure": 0.2695611794752728,
+        "throwTime": 1.952281932105212
+      },
+      "passers": {
+        "pressureRate": 0.20622568093385213,
+        "sackRate": 0.05030265080359007,
+        "sacksOnChartedPressure": 0.23932472691161866,
+        "throwTime": 1.9298771872257787
+      },
+      "rushers": {
+        "pressureRate": 0.233227481223852,
+        "sackRate": 0.06418102339933145,
+        "sacksOnChartedPressure": 0.26972120164253294,
+        "throwTime": 1.9403128560178722
+      }
+    },
+    "32313": {
+      "blockers": {
+        "pressureRate": 0.22560023423775133,
+        "sackRate": 0.06446272699909703,
+        "sacksOnChartedPressure": 0.2779580359074194,
+        "throwTime": 2.079799572927668
+      },
+      "combined": {
+        "pressureRate": 0.23810453369772094,
+        "sackRate": 0.06372277825277875,
+        "sacksOnChartedPressure": 0.25968436154949787,
+        "throwTime": 2.0381824404484523
+      },
+      "opening": {
+        "pressureRate": 0.24491780955160003,
+        "sackRate": 0.06872489959839358,
+        "sacksOnChartedPressure": 0.2718427323272438,
+        "throwTime": 2.0591915882732845
+      },
+      "passers": {
+        "pressureRate": 0.23546511627906977,
+        "sackRate": 0.06293777281494264,
+        "sacksOnChartedPressure": 0.2594685080560787,
+        "throwTime": 2.0465759944447415
+      },
+      "rushers": {
+        "pressureRate": 0.25598751280425347,
+        "sackRate": 0.07636583157259282,
+        "sacksOnChartedPressure": 0.2892530487804878,
+        "throwTime": 2.0468607146535898
+      }
+    }
+  },
+  "engineRevision": "c0100fe0086138b398238c08d0d15089bee3ece1",
+  "summary": {
+    "blockers": {
+      "counts": {
+        "attempts": 110253,
+        "chartedDropbacks": 120468,
+        "pressuredDropbacks": 26059,
+        "pressuredSacks": 7320,
+        "sacks": 7320,
+        "scrambles": 3442,
+        "throwSeconds": 222102.49591496773,
+        "timedThrows": 109706
+      },
+      "meanPairedChange": {
+        "pressureRate": -0.015712415270710402,
+        "sackRate": -0.0038286780027799116,
+        "sacksOnChartedPressure": 0.003176137646971,
+        "throwTime": 0.013552934077400288
+      },
+      "rates": {
+        "pressureRate": 0.2163147059800113,
+        "sackRate": 0.062259192161465644,
+        "sacksOnChartedPressure": 0.2809010322729191,
+        "throwTime": 2.024524601343297
+      }
+    },
+    "combined": {
+      "counts": {
+        "attempts": 109892,
+        "chartedDropbacks": 119630,
+        "pressuredDropbacks": 26783,
+        "pressuredSacks": 6812,
+        "sacks": 6812,
+        "scrambles": 3432,
+        "throwSeconds": 217460.79028105008,
+        "timedThrows": 109386
+      },
+      "meanPairedChange": {
+        "pressureRate": -0.008143887102217065,
+        "sackRate": -0.007722442627187065,
+        "sacksOnChartedPressure": -0.02367531170081696,
+        "throwTime": -0.023011530860423252
+      },
+      "rates": {
+        "pressureRate": 0.22388196940566749,
+        "sackRate": 0.058369893062791334,
+        "sacksOnChartedPressure": 0.2543404398312362,
+        "throwTime": 1.9880130024047875
+      }
+    },
+    "opening": {
+      "counts": {
+        "attempts": 109924,
+        "chartedDropbacks": 120791,
+        "pressuredDropbacks": 28020,
+        "pressuredSacks": 7776,
+        "sacks": 7776,
+        "scrambles": 3623,
+        "throwSeconds": 219982.18721259473,
+        "timedThrows": 109392
+      },
+      "meanPairedChange": {
+        "pressureRate": 0.0,
+        "sackRate": 0.0,
+        "sacksOnChartedPressure": 0.0,
+        "throwTime": 0.0
+      },
+      "rates": {
+        "pressureRate": 0.23197092498613306,
+        "sackRate": 0.0660662701784197,
+        "sacksOnChartedPressure": 0.27751605995717343,
+        "throwTime": 2.010953152082371
+      }
+    },
+    "passers": {
+      "counts": {
+        "attempts": 109870,
+        "chartedDropbacks": 119402,
+        "pressuredDropbacks": 26621,
+        "pressuredSacks": 6598,
+        "sacks": 6598,
+        "scrambles": 3501,
+        "throwSeconds": 217781.1422045886,
+        "timedThrows": 109303
+      },
+      "meanPairedChange": {
+        "pressureRate": -0.008993937388087014,
+        "sackRate": -0.009423303645040066,
+        "sacksOnChartedPressure": -0.03000168775807985,
+        "throwTime": -0.018448015368101367
+      },
+      "rates": {
+        "pressureRate": 0.22295271435989347,
+        "sackRate": 0.056650753855136175,
+        "sacksOnChartedPressure": 0.24784944216971563,
+        "throwTime": 1.992453475243942
+      }
+    },
+    "rushers": {
+      "counts": {
+        "attempts": 109311,
+        "chartedDropbacks": 121071,
+        "pressuredDropbacks": 29993,
+        "pressuredSacks": 8599,
+        "sacks": 8599,
+        "scrambles": 3651,
+        "throwSeconds": 217085.74880036977,
+        "timedThrows": 108821
+      },
+      "meanPairedChange": {
+        "pressureRate": 0.015845518101471126,
+        "sackRate": 0.006873993372391352,
+        "sacksOnChartedPressure": 0.008888438461647144,
+        "throwTime": -0.01594600557255769
+      },
+      "rates": {
+        "pressureRate": 0.2477306704330517,
+        "sackRate": 0.07292850479179035,
+        "sacksOnChartedPressure": 0.2867002300536792,
+        "throwTime": 1.9948883836793427
+      }
+    }
+  }
+}
