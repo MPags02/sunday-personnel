@@ -3,6 +3,8 @@ import Foundation
 
 struct ClubScoring: Codable {
     let club: String
+    let clubID: Int
+    let openingOffenseGradeSum: Int
     var points = 0, passTD = 0, rushTD = 0, passYards = 0, rushYards = 0
     var attempts = 0, completions = 0, carries = 0, interceptions = 0, sacks = 0
     var fg = 0, fgAttempts = 0, pat = 0, patAttempts = 0, punts = 0
@@ -21,8 +23,83 @@ struct Possession: Codable {
     var club: Int
     var firstSpot: Int
     var reachedTwenty = false
-    var snaps = 0
+    var snappedInsideTwenty = false
     var outcome = "end of period or possession"
+}
+
+private extension PlayEvent {
+    var isOffensiveSnap: Bool {
+        switch kind {
+        case .run, .completion, .incompletion, .interception, .sack, .scramble, .fumble, .kneel:
+            return true
+        case .kickoff, .punt, .fieldGoal, .missedKick, .offensivePenalty, .defensivePenalty:
+            return false
+        }
+    }
+
+    var scoredOffensiveTouchdown: Bool { points >= 6 && scoringTeam == offenseID }
+}
+
+struct DownResult: Codable {
+    var attempts = 0
+    var converted = 0
+
+    mutating func record(_ play: PlayEvent) {
+        attempts += 1
+        if play.firstDown || play.scoredOffensiveTouchdown { converted += 1 }
+    }
+}
+
+struct FeaturedFlow: Codable {
+    var games = 0
+    var earlyDownSnaps = 0, earlyDownYards = 0, gainsOfTwenty = 0
+    var possessions = 0, punts = 0, touchdowns = 0
+    var redZonePossessions = 0, redZoneTouchdowns = 0
+    var startSpots = [String: Int]()
+    var third = [String: DownResult](), fourth = [String: DownResult]()
+
+    mutating func record(_ play: PlayEvent) {
+        guard play.isOffensiveSnap else { return }
+        if play.yards >= 20 { gainsOfTwenty += 1 }
+        switch play.down {
+        case 1, 2:
+            earlyDownSnaps += 1
+            earlyDownYards += play.yards
+        case 3: third[distanceBand(play.toGo), default: DownResult()].record(play)
+        case 4: fourth[distanceBand(play.toGo), default: DownResult()].record(play)
+        default: break
+        }
+    }
+
+    mutating func record(_ drive: Possession) {
+        possessions += 1
+        if drive.outcome == "punt" { punts += 1 }
+        let touchdown = drive.outcome == "offensive touchdown"
+        if touchdown { touchdowns += 1 }
+        if drive.snappedInsideTwenty {
+            redZonePossessions += 1
+            if touchdown { redZoneTouchdowns += 1 }
+        }
+        let band: String
+        switch drive.firstSpot {
+        case ...20: band = "own 20 or deeper"
+        case 21...40: band = "own 21-40"
+        case 41...59: band = "midfield"
+        case 60...79: band = "opponent 21-40"
+        default: band = "opponent 20 or closer"
+        }
+        startSpots[band, default: 0] += 1
+    }
+
+    private func distanceBand(_ yards: Int) -> String {
+        switch yards {
+        case ...1: return "1 or less"
+        case 2...3: return "2-3"
+        case 4...6: return "4-6"
+        case 7...10: return "7-10"
+        default: return "11+"
+        }
+    }
 }
 
 func possessions(_ game: GameRecord) -> [Possession] {
@@ -41,12 +118,14 @@ func possessions(_ game: GameRecord) -> [Possession] {
         if play.kind == .kickoff { end(); continue }
         if let d = drive, d.club != play.offenseID { end() }
         if drive == nil { drive = Possession(club: play.offenseID, firstSpot: play.spot) }
-        if play.spot >= 80 { drive?.reachedTwenty = true }
-        if ![.offensivePenalty,.defensivePenalty,.punt,.fieldGoal,.missedKick].contains(play.kind) { drive?.snaps += 1 }
+        if play.spot >= 80 {
+            drive?.reachedTwenty = true
+            if play.isOffensiveSnap { drive?.snappedInsideTwenty = true }
+        }
         if play.kind == .fieldGoal { end("field goal") }
         else if play.kind == .missedKick { end("missed field goal") }
         else if play.kind == .punt { end("punt") }
-        else if play.points >= 6 && play.scoringTeam == play.offenseID { end("offensive touchdown") }
+        else if play.scoredOffensiveTouchdown { end("offensive touchdown") }
         else if play.turnoverLostBy == play.offenseID { end("turnover") }
         else if play.points > 0 { end("opponent score") }
         else if play.down == 4 && !play.firstDown && ![.offensivePenalty,.defensivePenalty].contains(play.kind) {
@@ -65,10 +144,23 @@ struct Season: Codable {
     let featuredDrivesStartingInsideTwenty: [String:Int]
     let featuredDrivesSnappingInRedZone: [String:Int]
     let featuredGames: Int
+    let featuredFlowByClub: [Int: FeaturedFlow]
 }
 
-let count = Int(CommandLine.arguments[1])!
-let firstSeed = UInt64(CommandLine.arguments[2])!
+func openingOffenseGradeSum(_ team: GameClub, in career: Career) -> Int {
+    let positions: [Position] = [.qb, .rb, .wr, .te, .ot, .og, .c]
+    let starters = positions.flatMap { position in
+        team.depth(at: position).prefix(position.startingJobs(in: team.plan))
+    }
+    precondition(starters.count == 11, "\(team.name) began without eleven offensive starters")
+    return starters.reduce(0) { $0 + career.staffGrade(of: $1, for: team.id) }
+}
+
+guard CommandLine.arguments.count == 4, let count = Int(CommandLine.arguments[1]), count > 0,
+      let firstSeed = UInt64(CommandLine.arguments[2]) else {
+    fputs("Usage: scoring-across-the-league COUNT FIRST_SEED OUTPUT.json\n", stderr)
+    exit(2)
+}
 let file = URL(fileURLWithPath: CommandLine.arguments[3])
 let encoder = JSONEncoder()
 encoder.outputFormatting = .sortedKeys
@@ -78,23 +170,33 @@ for index in 0..<count {
     var career = Career(seed: seed)
     let club = career.openings[index % 3]
     try career.acceptJob(club)
+    let openingOffense = career.clubs.map { openingOffenseGradeSum($0, in: career) }
+    var flowByClub = [Int: FeaturedFlow]()
     var chart = [String:Int](), deep = [String:Int](), redZone = [String:Int](), featured = 0
     while career.week <= 18 {
         let played = career.schedule.contains { $0.week == career.week && $0.includes(club) }
         try career.advanceWeek()
         if played, let game = career.latestGame {
             featured += 1
+            precondition(game.final && [game.homeID, game.awayID].contains(club))
+            for team in [game.homeID, game.awayID] {
+                flowByClub[team, default: FeaturedFlow()].games += 1
+            }
+            for play in game.events {
+                flowByClub[play.offenseID, default: FeaturedFlow()].record(play)
+            }
             for drive in possessions(game) {
                 chart[drive.outcome,default:0] += 1
                 if drive.firstSpot <= 20 { deep[drive.outcome,default:0] += 1 }
                 if drive.reachedTwenty { redZone[drive.outcome,default:0] += 1 }
+                flowByClub[drive.club, default: FeaturedFlow()].record(drive)
             }
         }
     }
     let games = career.schedule.filter { $0.week <= 18 }
     precondition(games.count == 272 && featured == 17)
     let clubs = career.clubs.map { team in
-        var totals = ClubScoring(club: team.name)
+        var totals = ClubScoring(club: team.name, clubID: team.id, openingOffenseGradeSum: openingOffense[team.id])
         let schedule = games.filter { $0.includes(team.id) }
         precondition(schedule.count == 17)
         totals.points = schedule.reduce(0) { $0 + ($1.home == team.id ? $1.homeScore! : $1.awayScore!) }
@@ -103,6 +205,7 @@ for index in 0..<count {
     }
     seasons.append(Season(seed: seed, user: club, clubs: clubs, featuredDrives: chart,
                           featuredDrivesStartingInsideTwenty: deep,
-                          featuredDrivesSnappingInRedZone: redZone, featuredGames: featured))
+                          featuredDrivesSnappingInRedZone: redZone, featuredGames: featured,
+                          featuredFlowByClub: flowByClub))
 }
 try encoder.encode(seasons).write(to: file)
