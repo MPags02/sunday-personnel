@@ -321,7 +321,10 @@ public enum Passing {
     }
 
     static func rushEngagement(protection: Double, rush: Double, draw: Double) -> Double {
-        3.52 * draw * exp((protection - rush) * 0.013)
+        // Rating mismatches move the block clock more. An even matchup lasts
+        // 5.3% longer to offset the earlier pressure from stronger rush wins.
+        let ratingGap = protection - rush
+        return 3.52 * draw * exp(0.052 + ratingGap * 0.0195)
     }
 
     /// A rusher who threatens the throw still needs this long to touch the passer.
