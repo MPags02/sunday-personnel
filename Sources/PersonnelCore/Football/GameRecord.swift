@@ -35,6 +35,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var safetyKick: SafetyKick?
     public var kickoffPlacement: KickoffPlacement?
     public var kickReturnFoul: KickReturnFoul?
+    public var kickSnapFoul: KickSnapFoul?
     public var attack: Attack?
     public var coverage: Coverage?
     var personnel: ScrimmagePersonnel?

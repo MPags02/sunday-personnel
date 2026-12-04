@@ -425,6 +425,10 @@ public extension PlayEvent {
                 if film.result.isEmpty { film.result = kind.rawValue.capitalized }
             }
         }
+        if let flag = kickSnapFoul {
+            let distance = abs(flag.enforcedSpot - flag.previousSpot)
+            film.chart.append(FilmFact(label: "Kick penalty", value: "\(flag.kind.call) · \(name(flag.offenderID)) · \(distance) yd"))
+        }
         if let flag = kickReturnFoul {
             film.chart.append(FilmFact(label: "Penalty", value: "\(flag.kind.call) · \(name(flag.offenderID))"))
         }

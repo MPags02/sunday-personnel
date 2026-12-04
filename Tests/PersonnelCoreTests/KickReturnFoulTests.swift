@@ -15,7 +15,14 @@ final class KickReturnFoulTests: XCTestCase {
         XCTAssertEqual(foul.enforcedSpot, 94)
     }
 
-    func testPuntNetUsesTheEnforcedSpotWithoutChangingGrossDistance() throws {
+    func testPlacekickFoulsMoveTheSnapAndRespectHalfDistance() {
+        let falseStart = KickSnapFoul(kind: .falseStart, offenderID: 7, spot: 85)
+        XCTAssertEqual(falseStart.enforcedSpot, 80)
+        let earlyRush = KickSnapFoul(kind: .neutralZoneInfraction, offenderID: 9, spot: 93)
+        XCTAssertEqual(earlyRush.enforcedSpot, 96)
+    }
+
+    func testPuntFieldPositionUsesTheEnforcedSpotAndNetUsesCreditedYards() throws {
         var event = PlayEvent(id: 7, quarter: 1, seconds: 400, offenseID: 2, down: 4, toGo: 8,
                               spot: 35, kind: .punt, yards: 45)
         event.returnYards = 5

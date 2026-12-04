@@ -568,7 +568,10 @@ final class FootballGameTests: XCTestCase {
                     XCTAssertEqual(next.spot, prior.kickReturnFoul?.enforcedSpot ?? prior.spot + gain)
                     XCTAssertEqual(next.offenseID, prior.offenseID)
                 }
-                if prior.kind == .kickoff && prior.returnerID == nil && prior.onside == nil { XCTAssertEqual(next.seconds, prior.seconds) }
+                if prior.kind == .kickoff && prior.returnerID == nil && prior.onside == nil
+                    || prior.kickSnapFoul != nil && prior.extraPointKickerID == nil {
+                    XCTAssertEqual(next.seconds, prior.seconds)
+                }
                 else { XCTAssertLessThan(next.seconds, prior.seconds) }
             }
             points += result.homePoints + result.awayPoints

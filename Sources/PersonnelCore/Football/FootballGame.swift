@@ -153,7 +153,17 @@ public struct FootballGame {
             event.defensiveUnit = rush.map(\.id)
             let accuracy = placekicking.accuracy(from: kickDistance)
             event.carrierID = kicker.id
-            if random.unit() < accuracy {
+            if let flag = KickSnapFoul.beforeKick(protection: protection, rush: rush, at: spot, seed: random.state) {
+                event.kickSnapFoul = flag
+                event.kind = flag.kind.calledOnKickingTeam ? .offensivePenalty : .defensivePenalty
+                event.yards = flag.enforcedSpot - spot
+                event.carrierID = nil
+                let offender = (protection + rush).first { $0.id == flag.offenderID }
+                let name = offender.map { " on \($0.name)" } ?? ""
+                event.detail = "\(flag.kind.call)\(name) before the field goal attempt."
+                spot = flag.enforcedSpot
+                if spot >= lineToGain { firstDown(&event) }
+            } else if random.unit() < accuracy {
                 event.kind = .fieldGoal
                 event.detail = "\(kicker.name) made a \(kickDistance)-yard field goal."
                 score(3, for: side, event: &event)
@@ -344,6 +354,7 @@ public struct FootballGame {
             // The scoop is live until the runner is down or scores.
             liveSeconds = max(liveSeconds, 3 + block.returnYards / 7)
         }
+        if event.kickSnapFoul != nil { liveSeconds = 0 }
         var elapsed = liveSeconds
         let deadBall = change || event.points > 0 || [.punt, .incompletion, .interception, .offensivePenalty, .defensivePenalty].contains(event.kind)
         if !deadBall {
