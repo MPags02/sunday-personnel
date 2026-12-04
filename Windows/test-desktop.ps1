@@ -192,6 +192,8 @@ try {
     $null = WaitControl 'Light mode' -ByName
     Click Theme
     $null = WaitControl 'Dark mode' -ByName
+    Click setupCareer
+    $null = WaitControl newSandbox
     Click new
     CloseDesktop
     $desktop = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden
