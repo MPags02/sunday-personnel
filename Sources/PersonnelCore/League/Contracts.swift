@@ -163,6 +163,9 @@ public struct Valuation: Equatable {
     public internal(set) var preferredIncumbent: Athlete?
     public var coachPrefers: String? { preferredIncumbent?.name }
     var returnJob: ReturnJobValue?
+    /// Unsigned past the opening spring round: a short deal returns him to the market at any age, so he takes one
+    /// rather than wait for money no club has (#9, #10). Never saved.
+    var provingYear = false
     public var roleIncludingReturns: String { returnJob.map { job + " + " + $0.label } ?? job }
     public var unsignedMarketNote: String? {
         unsignedSpringRound == nil ? nil : "Unsigned since spring · still considering late-market terms"
@@ -699,7 +702,7 @@ public enum Evaluation {
         let stability = preferences.security * Double(deal.guaranteed) * 0.18
         let receiving = value.receiving ?? ([.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club) : nil)
         let situation = value.expectedRole * (receiving?.support ?? 1)
-        let upside = player.age <= 29 ? OfferAppeal.earlyMarketWeight(years: paidYears) : 0
+        let upside = player.age <= 29 || value.provingYear ? OfferAppeal.earlyMarketWeight(years: paidYears) : 0
         let opportunity = Double(value.estimate) * situation
         return OfferAppeal(pay: annual, security: stability, role: opportunity * 0.12 * preferences.opportunity,
                            futureOpportunity: opportunity * upside * preferences.ambition, receiving: receiving)

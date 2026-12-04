@@ -125,7 +125,8 @@ final class CampRosterTests: XCTestCase {
         XCTAssertEqual(try choose()?.id, veteran.id)
         XCTAssertNil(try choose(omitting: [veteran.id]))
         ledger.freeAgents[1].weeksOut = 0
-        ledger.freeAgents[1].skills = Skills(power: 65, speed: 65, technique: 65, awareness: 65, hands: 65, stamina: 65)
+        // Camp has already lowered every unsigned ask (#9, #10), so the example reserve needs a price above the minimum.
+        ledger.freeAgents[1].skills = Skills(power: 78, speed: 78, technique: 78, awareness: 78, hands: 78, stamina: 78)
         XCTAssertNil(try choose(omitting: [veteran.id]), "A healthy reserve can decline the unchanged minimum offer.")
         ledger.freeAgents[1].skills = Skills(power: 99, speed: 99, technique: 99, awareness: 99, hands: 99, stamina: 99)
         XCTAssertEqual(try choose()?.id, veteran.id, "The highest-rated candidate can decline the funded offer.")

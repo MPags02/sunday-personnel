@@ -2,7 +2,7 @@ import XCTest
 @testable import PersonnelCore
 
 /// #197: a player unsigned since spring, or released at camp or in season, lowers his ask through the regular season.
-/// Each spring starts a fresh ask.
+/// Each spring starts a fresh ask. Since #9 and #10 the season opens where the spring rounds, draft and camp left it.
 final class InSeasonAskTests: XCTestCase {
     /// Carry `players` unsigned out of a finished spring into week one of the next regular season.
     private func carriedIntoSeason(seed: UInt64, players pick: (Career, Int) -> [Athlete]) throws -> (game: Career, club: Int, players: [Athlete]) {
@@ -30,12 +30,15 @@ final class InSeasonAskTests: XCTestCase {
         }
     }
 
+    /// The share of his estimate a veteran unsigned since spring asks in week one.
+    private let openingShare = LeagueMarket.askShare(stage: LeagueMarket.seasonOpeningStage)
+
     private func ask(_ game: Career, _ player: Athlete, club: Int) -> (target: Double, floor: Double) {
         let value = game.agentEvaluation(of: player, for: club)
-        return (game.market!.acceptanceTarget(for: value), 0.58 * Double(value.estimate))
+        return (game.market!.acceptanceTarget(for: value), openingShare * Double(value.estimate))
     }
 
-    func testAskFallsByEqualWeeklyStepsFromTheSpringFloorToTheMinimumSalary() throws {
+    func testAskFallsByEqualWeeklyStepsFromItsSeasonOpeningLevelToTheMinimumSalary() throws {
         let setup = try carriedIntoSeason(seed: 6184) { [richestFreeAgent($0, $1)].compactMap { $0 } }
         var game = setup.game
         let club = setup.club, players = setup.players
@@ -50,7 +53,7 @@ final class InSeasonAskTests: XCTestCase {
             targets.append(target)
         }
 
-        XCTAssertEqual(targets[0], ask(game, veteran, club: club).floor, accuracy: 0.001, "week one opens at the spring floor")
+        XCTAssertEqual(targets[0], ask(game, veteran, club: club).floor, accuracy: 0.001, "week one opens where camp left the ask")
         for week in 2...18 { XCTAssertLessThan(targets[week - 1], targets[week - 2], "week \(week)") }
         for week in 18...22 { XCTAssertEqual(targets[week - 1], 750, accuracy: 0.001, "week \(week)") }
 
@@ -78,14 +81,14 @@ final class InSeasonAskTests: XCTestCase {
             XCTAssertNil(game.market?.signings?[veteran.id], "week \(week)")
             return try XCTUnwrap(game.agentCounter(for: veteran.id, extending: false), "week \(week)").terms.annualOffer.originalAnnual
         }
-        let early = try counter(atWeek: 2), middle = try counter(atWeek: 8), late = try counter(atWeek: 14)
+        let early = try counter(atWeek: 2), middle = try counter(atWeek: 4), late = try counter(atWeek: 7)
         XCTAssertLessThan(middle, early)
         XCTAssertLessThan(late, middle)
     }
 
     func testCheapVeteranKeepsAnAskAlreadyBelowTheMinimum() throws {
         let setup = try carriedIntoSeason(seed: 6184) { game, club in
-            (game.market?.freeAgents ?? []).filter { 0.58 * Double(game.agentEvaluation(of: $0, for: club).estimate) < 750 }.prefix(1).map { $0 }
+            (game.market?.freeAgents ?? []).filter { self.openingShare * Double(game.agentEvaluation(of: $0, for: club).estimate) < 750 }.prefix(1).map { $0 }
         }
         var game = setup.game
         let club = setup.club, players = setup.players
@@ -194,7 +197,8 @@ final class InSeasonAskTests: XCTestCase {
         let veteran = try releaseRivalVeteran(&game, user: club)
         let atCamp = game.agentEvaluation(of: veteran, for: club)
         let campAsk = game.market!.acceptanceTarget(for: atCamp) / Double(atCamp.estimate)
-        XCTAssertEqual(campAsk, 0.58, accuracy: 0.0001)
+        // After seven spring rounds and the draft, camp is the ninth period of free agency.
+        XCTAssertEqual(campAsk, LeagueMarket.askShare(stage: 9), accuracy: 0.0001)
         game.year += 1
         game.week = 1
         game.market?.phase = .season
@@ -246,13 +250,15 @@ final class InSeasonAskTests: XCTestCase {
         var start = Career(seed: 6184)
         let club = start.openings[0]
         try start.acceptJob(club)
-        let rival = (club + 1) % start.clubs.count
-        let veterans = start.clubs[rival].players.filter { $0.age >= 26 }.sorted { a, b in
-            let left = start.market?.contracts[a.id]?.originalAnnual ?? 0, right = start.market?.contracts[b.id]?.originalAnnual ?? 0
-            return left == right ? a.id < b.id : left > right
-        }
         // The example is a released veteran whom no rival signs first, so the agent answers the GM's low offer.
-        for veteran in veterans.prefix(20) {
+        let candidates = (1...8).flatMap { offset -> [(rival: Int, veteran: Athlete)] in
+            let rival = (club + offset) % start.clubs.count
+            return start.clubs[rival].players.filter { $0.age >= 26 }.sorted { a, b in
+                let left = start.market?.contracts[a.id]?.originalAnnual ?? 0, right = start.market?.contracts[b.id]?.originalAnnual ?? 0
+                return left == right ? a.id < b.id : left > right
+            }.prefix(10).map { (rival, $0) }
+        }
+        for (rival, veteran) in candidates {
             var game = start
             game.week = 3
             game.market?.newsWeek = 3
