@@ -1,0 +1,317 @@
+{
+  "club": "Mill Creek Foundry",
+  "year": 2027,
+  "totals": {
+    "points": 114,
+    "opponent_points": 572,
+    "possessions_with_scrimmage": 209,
+    "starting_yards": 5588,
+    "third_downs": 240,
+    "third_down_yards_to_go": 1931,
+    "third_down_conversions": 56,
+    "sacks_taken": 50,
+    "accepted_offensive_penalties": 46,
+    "fourth_down_attempts": 26,
+    "fourth_down_conversions": 8
+  },
+  "punters": [
+    {
+      "id": "2353",
+      "name": "Diego Taylor",
+      "punts_for_club": 130,
+      "season_punts": 130,
+      "career_punts_through_season": 244
+    }
+  ],
+  "weeks": {
+    "1": {
+      "fixture": 11,
+      "points": 17,
+      "opponent_points": 39,
+      "punts_by_player": {
+        "2353": 7
+      },
+      "possessions_with_scrimmage": 12,
+      "starting_yards": 382,
+      "third_downs": 11,
+      "third_down_yards_to_go": 115,
+      "third_down_conversions": 2,
+      "sacks_taken": 4,
+      "accepted_offensive_penalties": 3,
+      "fourth_down_attempts": 0,
+      "fourth_down_conversions": 0
+    },
+    "2": {
+      "fixture": 27,
+      "points": 3,
+      "opponent_points": 45,
+      "punts_by_player": {
+        "2353": 10
+      },
+      "possessions_with_scrimmage": 13,
+      "starting_yards": 370,
+      "third_downs": 16,
+      "third_down_yards_to_go": 113,
+      "third_down_conversions": 4,
+      "sacks_taken": 8,
+      "accepted_offensive_penalties": 1,
+      "fourth_down_attempts": 1,
+      "fourth_down_conversions": 0
+    },
+    "3": {
+      "fixture": 42,
+      "points": 7,
+      "opponent_points": 31,
+      "punts_by_player": {
+        "2353": 5
+      },
+      "possessions_with_scrimmage": 10,
+      "starting_yards": 259,
+      "third_downs": 14,
+      "third_down_yards_to_go": 85,
+      "third_down_conversions": 6,
+      "sacks_taken": 0,
+      "accepted_offensive_penalties": 2,
+      "fourth_down_attempts": 1,
+      "fourth_down_conversions": 0
+    },
+    "4": {
+      "fixture": 63,
+      "points": 3,
+      "opponent_points": 31,
+      "punts_by_player": {
+        "2353": 7
+      },
+      "possessions_with_scrimmage": 11,
+      "starting_yards": 261,
+      "third_downs": 10,
+      "third_down_yards_to_go": 89,
+      "third_down_conversions": 1,
+      "sacks_taken": 3,
+      "accepted_offensive_penalties": 2,
+      "fourth_down_attempts": 0,
+      "fourth_down_conversions": 0
+    },
+    "5": {
+      "fixture": 79,
+      "points": 17,
+      "opponent_points": 20,
+      "punts_by_player": {
+        "2353": 4
+      },
+      "possessions_with_scrimmage": 10,
+      "starting_yards": 257,
+      "third_downs": 13,
+      "third_down_yards_to_go": 89,
+      "third_down_conversions": 5,
+      "sacks_taken": 2,
+      "accepted_offensive_penalties": 1,
+      "fourth_down_attempts": 1,
+      "fourth_down_conversions": 0
+    },
+    "6": {
+      "fixture": 95,
+      "points": 10,
+      "opponent_points": 16,
+      "punts_by_player": {
+        "2353": 9
+      },
+      "possessions_with_scrimmage": 12,
+      "starting_yards": 265,
+      "third_downs": 17,
+      "third_down_yards_to_go": 149,
+      "third_down_conversions": 5,
+      "sacks_taken": 3,
+      "accepted_offensive_penalties": 4,
+      "fourth_down_attempts": 2,
+      "fourth_down_conversions": 1
+    },
+    "7": {
+      "fixture": 111,
+      "points": 3,
+      "opponent_points": 37,
+      "punts_by_player": {
+        "2353": 7
+      },
+      "possessions_with_scrimmage": 12,
+      "starting_yards": 304,
+      "third_downs": 15,
+      "third_down_yards_to_go": 138,
+      "third_down_conversions": 4,
+      "sacks_taken": 3,
+      "accepted_offensive_penalties": 3,
+      "fourth_down_attempts": 2,
+      "fourth_down_conversions": 0
+    },
+    "8": {
+      "fixture": 123,
+      "points": 7,
+      "opponent_points": 36,
+      "punts_by_player": {
+        "2353": 8
+      },
+      "possessions_with_scrimmage": 13,
+      "starting_yards": 376,
+      "third_downs": 16,
+      "third_down_yards_to_go": 155,
+      "third_down_conversions": 5,
+      "sacks_taken": 2,
+      "accepted_offensive_penalties": 8,
+      "fourth_down_attempts": 1,
+      "fourth_down_conversions": 1
+    },
+    "10": {
+      "fixture": 138,
+      "points": 10,
+      "opponent_points": 32,
+      "punts_by_player": {
+        "2353": 7
+      },
+      "possessions_with_scrimmage": 12,
+      "starting_yards": 349,
+      "third_downs": 13,
+      "third_down_yards_to_go": 92,
+      "third_down_conversions": 2,
+      "sacks_taken": 3,
+      "accepted_offensive_penalties": 1,
+      "fourth_down_attempts": 3,
+      "fourth_down_conversions": 1
+    },
+    "11": {
+      "fixture": 153,
+      "points": 7,
+      "opponent_points": 33,
+      "punts_by_player": {
+        "2353": 5
+      },
+      "possessions_with_scrimmage": 12,
+      "starting_yards": 358,
+      "third_downs": 14,
+      "third_down_yards_to_go": 113,
+      "third_down_conversions": 5,
+      "sacks_taken": 1,
+      "accepted_offensive_penalties": 3,
+      "fourth_down_attempts": 3,
+      "fourth_down_conversions": 1
+    },
+    "12": {
+      "fixture": 168,
+      "points": 8,
+      "opponent_points": 58,
+      "punts_by_player": {
+        "2353": 11
+      },
+      "possessions_with_scrimmage": 16,
+      "starting_yards": 477,
+      "third_downs": 18,
+      "third_down_yards_to_go": 154,
+      "third_down_conversions": 3,
+      "sacks_taken": 6,
+      "accepted_offensive_penalties": 3,
+      "fourth_down_attempts": 2,
+      "fourth_down_conversions": 0
+    },
+    "13": {
+      "fixture": 186,
+      "points": 0,
+      "opponent_points": 41,
+      "punts_by_player": {
+        "2353": 8
+      },
+      "possessions_with_scrimmage": 13,
+      "starting_yards": 291,
+      "third_downs": 13,
+      "third_down_yards_to_go": 98,
+      "third_down_conversions": 2,
+      "sacks_taken": 1,
+      "accepted_offensive_penalties": 0,
+      "fourth_down_attempts": 1,
+      "fourth_down_conversions": 0
+    },
+    "14": {
+      "fixture": 202,
+      "points": 0,
+      "opponent_points": 20,
+      "punts_by_player": {
+        "2353": 6
+      },
+      "possessions_with_scrimmage": 10,
+      "starting_yards": 222,
+      "third_downs": 14,
+      "third_down_yards_to_go": 89,
+      "third_down_conversions": 5,
+      "sacks_taken": 4,
+      "accepted_offensive_penalties": 1,
+      "fourth_down_attempts": 2,
+      "fourth_down_conversions": 1
+    },
+    "15": {
+      "fixture": 214,
+      "points": 2,
+      "opponent_points": 20,
+      "punts_by_player": {
+        "2353": 8
+      },
+      "possessions_with_scrimmage": 11,
+      "starting_yards": 302,
+      "third_downs": 13,
+      "third_down_yards_to_go": 72,
+      "third_down_conversions": 2,
+      "sacks_taken": 0,
+      "accepted_offensive_penalties": 3,
+      "fourth_down_attempts": 2,
+      "fourth_down_conversions": 1
+    },
+    "16": {
+      "fixture": 235,
+      "points": 17,
+      "opponent_points": 38,
+      "punts_by_player": {
+        "2353": 7
+      },
+      "possessions_with_scrimmage": 13,
+      "starting_yards": 344,
+      "third_downs": 12,
+      "third_down_yards_to_go": 106,
+      "third_down_conversions": 1,
+      "sacks_taken": 6,
+      "accepted_offensive_penalties": 6,
+      "fourth_down_attempts": 2,
+      "fourth_down_conversions": 0
+    },
+    "17": {
+      "fixture": 251,
+      "points": 3,
+      "opponent_points": 55,
+      "punts_by_player": {
+        "2353": 12
+      },
+      "possessions_with_scrimmage": 15,
+      "starting_yards": 390,
+      "third_downs": 16,
+      "third_down_yards_to_go": 166,
+      "third_down_conversions": 2,
+      "sacks_taken": 2,
+      "accepted_offensive_penalties": 2,
+      "fourth_down_attempts": 0,
+      "fourth_down_conversions": 0
+    },
+    "18": {
+      "fixture": 266,
+      "points": 0,
+      "opponent_points": 20,
+      "punts_by_player": {
+        "2353": 9
+      },
+      "possessions_with_scrimmage": 14,
+      "starting_yards": 381,
+      "third_downs": 15,
+      "third_down_yards_to_go": 108,
+      "third_down_conversions": 2,
+      "sacks_taken": 2,
+      "accepted_offensive_penalties": 3,
+      "fourth_down_attempts": 3,
+      "fourth_down_conversions": 2
+    }
+  }
+}
