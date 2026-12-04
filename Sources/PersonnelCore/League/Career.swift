@@ -322,6 +322,12 @@ public struct Career: Codable, Equatable, Identifiable {
         if week <= 18 { runDevelopmentCheckpoint(after: week) }
         draft?.remainingVisits = 3
         if (18...21).contains(week) { try addNextRound() }
+        // Practice toward the next game can hurt players too (#332). Clubs whose season is over don't practice.
+        if week <= 21 {
+            let practicing = week <= 17 ? Array(clubs.indices)
+                : Array(Set(schedule.filter { $0.week == week + 1 }.flatMap { [$0.home, $0.away] })).sorted()
+            for club in practicing { _ = practiceWeek(for: club, intensity: 1, camp: false) }
+        }
         if week == 22 {
             guard let title = schedule.first(where: { $0.week == 22 }), let winner = title.winner else {
                 throw CareerError.incompletePlayoffs
