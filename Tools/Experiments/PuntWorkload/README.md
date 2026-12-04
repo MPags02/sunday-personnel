@@ -27,6 +27,25 @@ PYTHONPATH="$historical_repo/Tools" python3 Tools/Experiments/PuntWorkload/histo
   "$historical_engine" "$arm/opening-day.career" "$arm/season-end.career" "$replay_folder" > "$report"
 ```
 
+## Recovering a comparable high-punt season on Mac
+
+The historical Windows engine source in `8ea62ed1` also ran on Mac with a single-process file lease adapter, using seed `96317` and deterministic hashing. That replay produced different draft and game results. It independently confirmed two punters above 124 punts. In both arms all 17 sets of game scores matched their saved schedules, and every credited punt matched the box score and the season archive.
+
+| Mill Creek regular season | Acquired tackle | Drafted tackle |
+| --- | ---: | ---: |
+| Featured punter | Diego Taylor | Gideon Banks |
+| Punts in 2027 | 130 | 129 |
+| Career punts through 2027 | 244 | 137 |
+| Team points | 114 | 141 |
+| Possessions with a scrimmage snap | 209 | 196 |
+| Average starting spot, yards from own goal | 26.74 | 26.38 |
+| Third-down conversions | 56/240 | 58/234 |
+| Sacks taken | 50 | 62 |
+| Accepted offensive penalties | 46 | 51 |
+| Fourth-down conversions | 8/26 | 11/21 |
+
+Both offenses converted fewer than one fourth of their third downs. Starting field position was within half a yard across the two arms. The tackle acquisition arm punted once more despite taking 12 fewer sacks. The weekly punt counts and both archived career totals are in the [acquired tackle replay](historical-trade.json) and [drafted tackle replay](historical-keep.json).
+
 ## League and NFL reference
 
 The historical public game averaged 4.81 punts and 2.33 sacks taken per team-game across 24 leagues. The 2024 NFL averaged 3.74 punts and 2.42 sacks taken. The game's punt excess appeared alongside a similar league-wide sack rate. In the 408 featured historical games, 1,247 of 2,245 drives starting at the own 20 or deeper ended in punts (55.5%). Drives beginning farther upfield ended in punts 2,963 times in 7,187 possessions (41.2%). This comparison measures field-position association across the featured games. The two league-wide rates use every team-game in their respective samples. [Archived scoring and possession results](https://github.com/MPags02/sunday-personnel/blob/1f1ecf094123a18c7fb7fbb79f640d9753bc79cd/Tools/Experiments/ScoringAcrossTheLeague/league-and-drive-results.json)
@@ -61,7 +80,7 @@ Run from a clean worktree. Choose a new scratch directory. The build attaches an
 ```sh
 study=Tools/Experiments/PuntWorkload
 scratch=/absolute/path/to/empty/punt-workload-scratch
-sh "$study/build.sh" "$scratch"
+sh "$study/build.sh" "$scratch" 824a44b2
 for seed in 96317 61017; do
     SWIFT_DETERMINISTIC_HASHING=1 "$scratch/punt-workload" "$seed" 2 > "$scratch/$seed.jsonl"
 done
