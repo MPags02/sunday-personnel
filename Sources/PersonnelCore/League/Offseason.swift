@@ -226,7 +226,8 @@ public extension Career {
             let formerClub = taughtAtDeparture ?? season.flatMap { $0.year == year && clubs.indices.contains($0.club) ? $0.club : nil }
             let local = formerClub.flatMap { clubLines?[$0] } ?? (clubLines == nil ? line : PlayerLine())
             var preparation = individualReview(p.id)
-            if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away, standing: overallRead(of: p, by: nil)) {
+            if seasonsWithoutASnap(p.id, playedThisSeason: line.snaps > 0, archive: archive) >= Self.seasonsUnsignedBeforeLeaving
+                || preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away, standing: overallRead(of: p, by: nil)) {
                 // A player who never had a club record still leaves the league. His last club stays unrecorded.
                 let last = archive[p.id]?.last(where: { clubs.indices.contains($0.club) })
                 retirees = (retirees ?? []) + [RetiredPlayer(athlete: p, clubID: last?.club ?? -1, year: year)]
@@ -340,6 +341,20 @@ public extension Career {
         m.phase = .freeAgency
         market = m
         draft?.remainingVisits = 6
+    }
+
+    /// A free agent who has gone this many regular seasons without a snap leaves the league (#301). Unsigned players
+    /// otherwise piled up in the pool year after year.
+    internal static let seasonsUnsignedBeforeLeaving = 2
+
+    /// Completed regular seasons since this player last took a snap, or since he entered the league. A player from the
+    /// opening pool with no record counts from the career's first season.
+    internal func seasonsWithoutASnap(_ player: Int, playedThisSeason: Bool, archive: [Int: [PlayerSeason]]?) -> Int {
+        if playedThisSeason { return 0 }
+        let lastPlayed = archive?[player]?.last(where: { $0.line.snaps > 0 })?.year
+        let entered = draftArchive?[player]?.collegeClassYear
+        let idleSince = lastPlayed ?? entered.map { $0 - 1 } ?? (history.first?.year ?? year) - 1
+        return year - idleSince
     }
 
     /// The club can already fund the tender and wants this season. Give the player the same
