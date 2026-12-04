@@ -259,7 +259,7 @@ public struct Career: Codable, Equatable, Identifiable {
         if week.isMultiple(of: 2) && week <= 9 { runTradeDesk() }
         if rivalVacancy || dueForUpgradeReview || market?.offers.isEmpty == false { try resolveMarketRound(settlingWaivers: false) }
         try finishPracticeInvitations(practice)
-        if week == 9 { reviewRivalQuarterbackRooms() }
+        reviewRivalQuarterbackRooms()
         var changedTeachers: [Int: Int] = [:]
         if week <= 18 {
             market?.recordTrainingWeek(year: year, clubs: clubs)
