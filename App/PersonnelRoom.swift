@@ -133,7 +133,11 @@ struct PayrollRoom: View {
                         LabeledContent("Carried from \(String(rollover.fromYear))", value: money(rollover.amount(for: club)))
                         LabeledContent("Adjusted cap", value: money(market.adjustedCap(for: club)))
                     }
-                    LabeledContent("Current cap room", value: money(market.capRoom(for: team)))
+                    let room = money(market.capRoom(for: team))
+                    LabeledContent("Current cap room", value: room)
+                        .accessibilityLabel("Current cap room")
+                        .accessibilityValue(room)
+                        .accessibilityIdentifier("payroll-cap-room")
                     if let earned = market.developmentalPayEarned?[club], earned > 0 {
                         LabeledContent("Paid to practice players and call-ups", value: money(earned))
                     }
