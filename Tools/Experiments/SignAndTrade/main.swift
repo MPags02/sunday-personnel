@@ -50,7 +50,7 @@ struct IncumbentResult: Encodable {
 
 struct MarketSample: Encodable {
     let seed: UInt64
-    let year, user, quotePercent: Int
+    let year, user, quotePercent, springRound: Int
     let club: String
     let regularSeasonRivalTrades: Int
     let candidates: [CandidateResult]
@@ -189,10 +189,11 @@ func measure<T>(_ context: String, _ operation: () throws -> T) -> T {
 }
 
 let arguments = CommandLine.arguments
-guard (3...4).contains(arguments.count), let seed = UInt64(arguments[1]),
+guard (3...5).contains(arguments.count), let seed = UInt64(arguments[1]),
       let limit = Int(arguments[2]), limit > 0,
-      let quotePercent = Int(arguments.count == 4 ? arguments[3] : "108"), (1...200).contains(quotePercent) else {
-    fputs("Usage: sign-and-trade SEED CANDIDATE_LIMIT [QUOTE_PERCENT]\n", stderr)
+      let quotePercent = Int(arguments.count >= 4 ? arguments[3] : "108"), (1...200).contains(quotePercent),
+      let springRound = Int(arguments.count == 5 ? arguments[4] : "1"), (1...6).contains(springRound) else {
+    fputs("Usage: sign-and-trade SEED CANDIDATE_LIMIT [QUOTE_PERCENT [SPRING_ROUND]]\n", stderr)
     exit(2)
 }
 var opening = measure("Seed \(seed), create first appointment") { try Career.firstAppointment(seed: seed) }
@@ -206,6 +207,10 @@ while !opening.seasonEnded {
 let regularSeasonRivalTrades = completedRivalTrades(in: opening, user: user)
 measure("Seed \(seed), open retention") { try opening.openRetention() }
 measure("Seed \(seed), open free agency") { try opening.openFreeAgency() }
+for earlierRound in 1..<springRound {
+    measure("Seed \(seed), settle earlier round \(earlierRound)") { try opening.resolveMarketRound() }
+}
+precondition(opening.market?.round == springRound, "The spring market did not reach the requested round")
 var control = opening
 measure("Seed \(seed), no-bid round") { try control.resolveMarketRound() }
 
@@ -226,6 +231,7 @@ let incumbentControls = positions.sorted().compactMap { position -> IncumbentRes
         annual: contract.originalAnnual, pickOffers: pickOffers)
 }
 let sample = MarketSample(seed: seed, year: opening.personnelYear, user: user, quotePercent: quotePercent,
+                          springRound: springRound,
                           club: opening.clubs[user].name, regularSeasonRivalTrades: regularSeasonRivalTrades,
                           candidates: results, incumbentControls: incumbentControls)
 let encoder = JSONEncoder()
