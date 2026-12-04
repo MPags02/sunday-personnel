@@ -421,9 +421,9 @@ public enum Passing {
         } : nil
         let threeStep = threeStepDrop(matchup, deep: deep, toMarker: marker != nil)
         let screenDepth = matchup.screen?.kind.targetDepth(draw: gain)
-        let window: Double
+        let routeTiming: Double
         if let screen = matchup.screen, let screenDepth {
-            window = screen.kind.window(receiver: receiver, depth: screenDepth, timing: timingDraw)
+            routeTiming = screen.kind.window(receiver: receiver, depth: screenDepth, timing: timingDraw)
         } else {
             let ordinary = routeWindow(receiver, deep: deep, timing: timingDraw)
             if let marker {
@@ -431,10 +431,27 @@ public enum Passing {
                 let flight = 0.36 + Double(marker.depth) * 0.036
                 let anticipation = min(0.88, max(0.08, 0.50 + (qb.skills.awareness - 70) * 0.009
                     + (receiver.skills.technique - 70) * 0.005))
-                window = max(ordinary, marker.ready - flight * anticipation)
-            } else if let primary { window = primary.window }
-            else { window = threeStep ? ThrowGeometry.threeStepWindow(ordinary, quarterback: qb) : ordinary }
+                routeTiming = max(ordinary, marker.ready - flight * anticipation)
+            } else if let primary { routeTiming = primary.window }
+            else { routeTiming = threeStep ? ThrowGeometry.threeStepWindow(ordinary, quarterback: qb) : ordinary }
         }
+        let neutralSeparation = 0.65 + (receiver.skills.technique - 70) * 0.009
+            + (receiver.skills.speed - 65) * (deep ? 0.009 : 0.003)
+            + (deep && matchup.shell == .quarters ? -0.17 : 0) - congestion * 0.21
+            + receiverVertical * (deep ? 0.16 : -0.11)
+        let baseSeparation = neutralSeparation + (70 - cover) * 0.009
+            + cornerGamble * (deep ? (matchup.shell == .quarters ? 0.06 : 0.23) : -0.18)
+        let safetyStep = deep && matchup.safetyInRunSupport ? 0.14 : 0.0
+        let separation = chance(baseSeparation + safetyStep)
+        let firstDepth = primary?.depth ?? marker?.depth ?? ReceivingPlay.targetDepth(qb: qb, deep: deep,
+            backRelease: matchup.backReadAlignment == .backfield && !deep, draw: gain)
+        let targetDepth = ReceivingPlay.inboundsTarget(firstDepth, goal: matchup.yardsToGoal, seed: seed)
+        let bracketClosedFirst = matchup.screen == nil && matchup.bracket?.inThrowingLane(for: receiver,
+            airYards: targetDepth, readTime: routeTiming, seed: seed) == true
+        let open = separationDraw < separation && !bracketClosedFirst
+        // Against pressure man the quarterback knows the coverage at the snap. A vertical route that has beaten his
+        // man is thrown on the win, leading the receiver, instead of when he reaches the landmark (#312).
+        let window = open && deep ? ManCoverageShot.window(routeTiming, matchup: matchup, depth: targetDepth, seed: seed) : routeTiming
         let firstRelease = releaseTime(qb, window: window)
         let blitz = matchup.shell == .press
         var pickup = RandomSource(seed: seed ^ 0xb4c90ea74d2f1361)
@@ -494,20 +511,6 @@ public enum Passing {
         let extraFirst = extra < min(protectedInside, protectedEdge)
         let interiorFirst = extraFirst ? matchup.blitz?.lane == .interior : protectedInside < protectedEdge
         let pressure = max(0.65, min(protectedInside, protectedEdge, extra))
-        let neutralSeparation = 0.65 + (receiver.skills.technique - 70) * 0.009
-            + (receiver.skills.speed - 65) * (deep ? 0.009 : 0.003)
-            + (deep && matchup.shell == .quarters ? -0.17 : 0) - congestion * 0.21
-            + receiverVertical * (deep ? 0.16 : -0.11)
-        let baseSeparation = neutralSeparation + (70 - cover) * 0.009
-            + cornerGamble * (deep ? (matchup.shell == .quarters ? 0.06 : 0.23) : -0.18)
-        let safetyStep = deep && matchup.safetyInRunSupport ? 0.14 : 0.0
-        let separation = chance(baseSeparation + safetyStep)
-        let firstDepth = primary?.depth ?? marker?.depth ?? ReceivingPlay.targetDepth(qb: qb, deep: deep,
-            backRelease: matchup.backReadAlignment == .backfield && !deep, draw: gain)
-        let targetDepth = ReceivingPlay.inboundsTarget(firstDepth, goal: matchup.yardsToGoal, seed: seed)
-        let bracketClosedFirst = matchup.screen == nil && matchup.bracket?.inThrowingLane(for: receiver,
-            airYards: targetDepth, readTime: window, seed: seed) == true
-        let open = separationDraw < separation && !bracketClosedFirst
         let next = open || matchup.screen != nil ? nil : progression(matchup, firstDeep: deep, threeStep: threeStep, firstRelease: firstRelease,
             pressure: pressure, planned: secondary, depthDraw: gain, seed: seed)
         let plannedRelease = next?.release ?? firstRelease

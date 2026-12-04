@@ -37,7 +37,10 @@ final class VerticalPlayCallTests: XCTestCase {
                 guard let pass = play.pass, let (matchup, draw) = draws[play.id], let call = matchup.verticalCall else { continue }
                 if let family = pass.firstVerticalPattern {
                     let planned = try XCTUnwrap(call.landmark(for: matchup.receiver, at: call.primary, goal: matchup.yardsToGoal, seed: draw))
-                    XCTAssertEqual(pass.routeTime, planned.window, accuracy: 0.0001)
+                    // A won route against a recognized pressure man look leaves on the win (#312).
+                    let depth = ReceivingPlay.inboundsTarget(planned.depth, goal: matchup.yardsToGoal, seed: draw)
+                    let timing = pass.separated ? ManCoverageShot.window(planned.window, matchup: matchup, depth: depth, seed: draw) : planned.window
+                    XCTAssertEqual(pass.routeTime, timing, accuracy: 0.0001)
                     XCTAssertEqual(family, planned.pattern)
                     families.insert(family)
                     let facts = play.film(name: String.init).chart
