@@ -1194,6 +1194,23 @@ public struct FootballGame {
             let defender = event.targetDefender
             let name = group.defense.first { $0.id == defender }?.name ?? group.corner.name
             event.detail = "Pass interference on \(name). Ball at the foul and an automatic first down."
+        } else if var foul = DefensiveFoul.resolve(on: event, offense: group.offense, defense: group.defense, seed: random.state) {
+            let enforced = min(foul.yards, max(0, (100 - spot) / 2))
+            let end = spot + event.yards
+            let offenseKeptBall = ![.interception, .fumble].contains(originalKind)
+            // The offense keeps a touchdown, or a gain that already reached the line to gain by more than the foul gives.
+            let keepPlay = offenseKeptBall && (end >= 100 || (end >= lineToGain && event.yards >= enforced))
+            let name = group.defense.first { $0.id == foul.playerID }?.name ?? "the defense"
+            if keepPlay {
+                foul.declined = true
+                event.defensiveFoul = foul
+                event.detail += " \(foul.kind.rawValue) on \(name), declined."
+                return false
+            }
+            event.kind = .defensivePenalty
+            event.yards = enforced
+            event.defensiveFoul = foul
+            event.detail = "\(foul.kind.rawValue) on \(name). \(foul.yards) yards and an automatic first down."
         } else { return false }
         event.pass = nil
         event.pressureResponse = nil
