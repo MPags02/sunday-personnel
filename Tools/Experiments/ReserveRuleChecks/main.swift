@@ -12,6 +12,7 @@ XCTMain([testCase([
     ("testRivalRestoresClearedKickerWhenHisVacatedRosterSpotWentToAnotherPosition", ReserveTests.testRivalRestoresClearedKickerWhenHisVacatedRosterSpotWentToAnotherPosition),
     ("testIRUsesPlayedClubGamesAndPersistsReturnLimits", ReserveTests.testIRUsesPlayedClubGamesAndPersistsReturnLimits),
     ("testPlayoffByeCountsAndAddsTwoReturnDesignations", ReserveTests.testPlayoffByeCountsAndAddsTwoReturnDesignations),
+    ("testReserveReturnsUseTheCustomRosterAndPlayoffCalendar", ReserveTests.testReserveReturnsUseTheCustomRosterAndPlayoffCalendar),
     ("testCutdownDesignationsUseTwoOfTheEightReturns", ReserveTests.testCutdownDesignationsUseTwoOfTheEightReturns),
     ("testRivalPlacesALongInjuryEvenWhenTheStartersAreHealthy", ReserveTests.testRivalPlacesALongInjuryEvenWhenTheStartersAreHealthy),
     ("testRivalSearchesForAnInjuryReplacementWithoutAHumanBid", ReserveTests.testRivalSearchesForAnInjuryReplacementWithoutAHumanBid)
