@@ -17,7 +17,7 @@ public struct RunningBackTape: Codable, Equatable {
         let blocking = (line.unit() - line.unit()) * 0.22
         var film = RandomSource(seed: UInt64(prospect.id) &* 31_337 &+ UInt64(assignment.reps) &* 103 &+ (zone ? 1 : 2))
         for _ in 0..<assignment.reps {
-            let read = RunRead(space: film.unit() + blocking, zone: zone, back: prospect.athlete, draw: film.unit())
+            let read = RunRead(space: film.unit() + blocking, zone: zone, back: prospect.scoutedAthlete, draw: film.unit())
             switch read.lane {
             case .penetration: penetration.add(read)
             case .developing: developing.add(read)
@@ -239,7 +239,7 @@ extension Prospect {
     /// trusted more against the tape (#424); the default is the league's ordinary director.
     func initialRoleReading(_ role: PlayerRole, observer: Int, professionalReps: Int = 0,
                             measurements: [ScoutedRating] = [], scoutQuality: Int = 65) -> CollegeAssignment.Reading {
-        let base = Double(Evaluation.grade(athlete, observer: observer, evidence: professionalReps, scoutQuality: scoutQuality))
+        let base = Double(Evaluation.grade(scoutedAthlete, observer: observer, evidence: professionalReps, scoutQuality: scoutQuality))
         let read = roleRead(role, base: base, measurements: measurements)
         let sharpness = Evaluation.observationMargin(evidence: professionalReps, scoutQuality: scoutQuality)
             / Evaluation.observationMargin(evidence: professionalReps, scoutQuality: 65)

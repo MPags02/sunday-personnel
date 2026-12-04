@@ -64,7 +64,7 @@ extension Prospect {
         guard let assignment = own.assignment(for: role) else {
             if !own.visits.isEmpty { return own.scoutingEstimate(observer: club, role: role) }
             // With no visit, only the prospect's observed tendencies move the club's overall read.
-            let read = roleRead(role, base: Double(Evaluation.grade(athlete, observer: club, scoutQuality: quality)), measurements: [])
+            let read = roleRead(role, base: Double(Evaluation.grade(scoutedAthlete, observer: club, scoutQuality: quality)), measurements: [])
             return ScoutingEstimate(midpoint: max(25, min(99, Int(read.center.rounded()))), uncertainty: 12)
         }
         let testing = own.visits.filter { $0.method != .film }

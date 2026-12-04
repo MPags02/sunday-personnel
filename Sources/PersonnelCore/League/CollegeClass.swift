@@ -104,23 +104,55 @@ struct CollegeProgram {
     }
 }
 
+/// How a prospect's college play shows his pro ability (#343). Every club watches the same games against the same
+/// college opposition, so the gap is shared league-wide; each club's own read error comes on top of it. Timed and
+/// measured traits show close to the truth. Technique, awareness and hands against college players can mislead.
+enum CollegeTranslation {
+    /// The standard deviation of the shared gap in football skills, in rating points.
+    static let spread = 6.0
+    static let footballSkills: Set<PersonnelSkill> = [.technique, .awareness, .hands]
+
+    static func showing(_ skills: Skills, random: inout RandomSource) -> Skills {
+        func normal() -> Double {
+            let u = max(1e-12, random.unit()), v = random.unit()
+            return sqrt(-2 * log(u)) * cos(2 * .pi * v)
+        }
+        let shared = normal() * spread
+        var shown = skills
+        for skill in PersonnelSkill.allSkills {
+            let gap = footballSkills.contains(skill) ? shared + normal() * spread * 0.5 : shared * 0.3 + normal() * spread * 0.25
+            shown[keyPath: skill.key] = min(99, max(25, skills[keyPath: skill.key] + gap))
+        }
+        return shown
+    }
+}
+
 enum CollegeClass {
+    /// The prospects clubs track each year: the combine group plus the pro-day prospects (#342). A class of about 250
+    /// picks drawn from only 272 left day three to the bottom of the class.
+    static let trackedProspects = 448
+    static let coreProspects = 272
+
     static func generate(year: Int, random: inout RandomSource) -> [Prospect] {
+        // The deeper class and every prospect's college showing come from their own streams, seeded from the shared
+        // state without drawing from it, so the shared stream advances exactly as it did for the original class.
+        var translation = RandomSource(seed: random.state ^ 0x5be0_cd19_137e_2179)
+        var depth = RandomSource(seed: random.state ^ 0x1f83_d9ab_fb41_bd6b)
         let positions = Position.allCases
         let weights = positions.map { Double($0.rosterSize) * (0.58 + random.unit() * 0.90) }
         let strength = positions.map { _ in (random.unit() - 0.5) * 15 }
         var pool = positions.indices.flatMap { i in Array(repeating: i, count: positions[i].startingJobs + 1) }
         let total = weights.reduce(0,+)
-        while pool.count < 272 {
+        func drawPosition(_ random: inout RandomSource) -> Int {
             var draw = random.unit() * total
-            let index = weights.indices.first { i in draw -= weights[i]; return draw < 0 } ?? weights.count - 1
-            pool.append(index)
+            return weights.indices.first { i in draw -= weights[i]; return draw < 0 } ?? weights.count - 1
         }
+        while pool.count < coreProspects { pool.append(drawPosition(&random)) }
         var counts = Array(repeating: [Position: Int](), count: CollegeProgram.all.count)
         var totals = Array(repeating: 0, count: counts.count)
         var players: [Prospect] = []
         var usedNames = Set<String>()
-        for (i, group) in pool.enumerated() {
+        func prospect(_ i: Int, group: Int, random: inout RandomSource) -> Prospect {
             let position = positions[group]
             let choices = counts.indices.filter { totals[$0] < 10 && counts[$0][position, default: 0] < position.startingJobs }
             let candidates = choices.isEmpty ? counts.indices.filter { totals[$0] == totals.min() } : choices
@@ -133,11 +165,18 @@ enum CollegeClass {
             let entry = PlayerCeiling.entryLevel(prime: level, age: age, position: position)
             let player = RosterFactory.athlete(id: 1_000_000 + year * 1000 + i, position: position, age: age, level: entry,
                                                random: &random, usedNames: &usedNames)
+            var shown = player
+            shown.skills = CollegeTranslation.showing(player.skills, random: &translation)
             let snaps = random.integer(160...950)
-            let tape = school.tape(for: player, snaps: snaps, random: &random)
-            players.append(Prospect(athlete: player, school: school.name, collegeSnaps: snaps, collegeNote: tape.note,
-                                    collegeProduction: tape.production, collegeAssignments: tape.assignments))
+            // His college production comes from how he played there, so it carries the same gap as every read.
+            let tape = school.tape(for: shown, snaps: snaps, random: &random)
+            var prospect = Prospect(athlete: player, school: school.name, collegeSnaps: snaps, collegeNote: tape.note,
+                                    collegeProduction: tape.production, collegeAssignments: tape.assignments)
+            prospect.collegeShowing = shown.skills
+            return prospect
         }
+        for (i, group) in pool.enumerated() { players.append(prospect(i, group: group, random: &random)) }
+        for i in coreProspects..<trackedProspects { players.append(prospect(i, group: drawPosition(&depth), random: &depth)) }
         return players
     }
 }
