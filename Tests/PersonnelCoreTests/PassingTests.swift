@@ -405,6 +405,11 @@ final class PassingTests: XCTestCase {
         cover.skills.awareness += 6
         XCTAssertEqual(placed(), start, accuracy: 1e-9, "A passer and a defender improving alike leave the throw as it was.")
         XCTAssertEqual(Passing.ballSkill(cover), cover.skills.technique * 0.73 + cover.skills.awareness * 0.27, accuracy: 1e-9)
+        // Against the opening league's average defender a throw is placed as it was against the old anchor.
+        cover.skills.technique = 67 + Passing.openingCoverBallSkillEdge
+        cover.skills.awareness = 67 + Passing.openingCoverBallSkillEdge
+        XCTAssertEqual(placed(), Passing.placement(qb, deep: false, outlet: true) - 0.842 + 0.662
+                       + (6.5 - 9) * 0.006, accuracy: 1e-9)
         // A throw nobody covers keeps the league anchor.
         XCTAssertEqual(Passing.placement(qb, deep: false, outlet: true),
                        0.842 + (qb.skills.technique - 67) * 0.0035, accuracy: 1e-9)
@@ -421,8 +426,8 @@ final class PassingTests: XCTestCase {
         let short = try XCTUnwrap(clubs[1].depth(at: .cb).first), deep = try XCTUnwrap(clubs[1].depth(at: .s).first)
         let outlet = try XCTUnwrap(clubs[1].depth(at: .lb).first)
         pass.duties = CoverageDuties(short: short, deep: deep, outlet: outlet)
-        XCTAssertEqual(Passing.disguise(pass, deep: false), short.skills.awareness)
-        XCTAssertEqual(Passing.disguise(pass, deep: true), deep.skills.awareness)
+        XCTAssertEqual(Passing.disguise(pass, deep: false), short.skills.awareness - Passing.openingCoverDisguiseEdge, accuracy: 1e-9)
+        XCTAssertEqual(Passing.disguise(pass, deep: true), deep.skills.awareness - Passing.openingCoverDisguiseEdge, accuracy: 1e-9)
         let disguise = Passing.disguise(pass, deep: false)
         let start = Passing.releaseTime(qb, window: 1.8, disguise: disguise)
         XCTAssertGreaterThan(Passing.releaseTime(qb, window: 1.8, disguise: disguise + 6), start)
@@ -451,8 +456,9 @@ final class PassingTests: XCTestCase {
             if b.readyTime > a.readyTime { later += 1 }
             XCTAssertGreaterThanOrEqual(b.readyTime, a.readyTime - 1e-9)
             // He is ready for the second read no sooner than his reset from the first, timed against its defender.
-            let first = Passing.releaseTime(qb, window: played.routeTime, disguise: 95)
-            let reset = first + max(0.15, 0.42 - (qb.skills.awareness - 95) * 0.006)
+            let hiddenRead = 95 - Passing.openingCoverDisguiseEdge
+            let first = Passing.releaseTime(qb, window: played.routeTime, disguise: hiddenRead)
+            let reset = first + max(0.15, 0.42 - (qb.skills.awareness - hiddenRead) * 0.006)
             XCTAssertGreaterThanOrEqual(b.readyTime, reset - 1e-9)
             if abs(b.readyTime - reset) < 1e-9 { resetBound += 1 }
         }
