@@ -32,7 +32,20 @@ Three independent markets made 36 offers and signed 30 players with the GM's clu
 
 On the remaining transaction, 19 clubs offered a pick for Damian Ahmed under the original valuation. The baseline best return was a 2027 third-round pick. Under trial pricing, the only buyer offered a 2029 seventh-round pick. Its staff projected him as a full-time center and estimated his value at $7.65M against the $2.35M contract. Its best affordable alternative graded over 22 points lower. The signing and the trade still left the seller with an extra pick at no current cap charge. [Reserved-market results](reserve-market-results.json)
 
-With employment protected, the original three reserved seeds completed. Seeds 27611 and 27612 reproduced all earlier rows in both arms. Seed 27613 added nine baseline picks and zero trial picks. Across the original set, immediate pick gains fell from 24 to one, with 30 GM signings, 22 ordinary rival trades and three incumbent pick offers out of four in both arms. The comparison on the combined release base with #261 is pending. [Original held-out results](heldout-price-results.json)
+With employment protected, the original three reserved seeds completed. Seeds 27611 and 27612 reproduced all earlier rows in both arms. Seed 27613 added nine baseline picks and zero trial picks. Across the original set, immediate pick gains fell from 24 to one, with 30 GM signings, 22 ordinary rival trades and three incumbent pick offers out of four in both arms. [Original held-out results](heldout-price-results.json)
+
+## Combined release preview
+
+The cumulative Mac preview included the queued #261 depth bidding changes and the prepared #271, #274 and #277 changes in both arms. The single baseline repeat produced byte-identical output. At the standard 108% quote, the arms had identical candidates, signings, previously completed rival trades and incumbent pick offers in all six markets.
+
+| Markets | GM signings, each arm | Baseline immediate picks | Trial immediate picks |
+| --- | ---: | ---: | ---: |
+| Development, 108% | 24 | 17 | 1 |
+| Held out, 108% | 34 | 27 | 0 |
+| Two markets, 100% | 16 | 13 | 0 |
+| Two markets, 120% | 21 | 16 | 0 |
+
+The six standard-quote markets kept 65 ordinary rival trades and eight incumbent pick offers out of 11 in both arms. The remaining development pick was a 2029 seventh. The buyer projected a full-time job for the linebacker and valued him at $9.75M against his $3.35M deal. Compare the public engine tree with this preview before queueing. [Paired release-preview results](combined-release-preview-results.json)
 
 ## Reproduce
 

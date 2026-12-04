@@ -1,0 +1,223 @@
+{
+  "baseline": {
+    "local_revision": "c7bac70231c0ef373444f353ddc8e5813dd7a300",
+    "source_tree": "ef4b03d8615bf09e45793c2104b5830915d7c1a2"
+  },
+  "deterministic_baseline_repeat": {
+    "quote_percent": 108,
+    "seed": 27601,
+    "sha256": "9d6335cf8fcb40eb0fa95e858417e579a0a2b0294bb473619a12a07323e588df"
+  },
+  "groups": {
+    "development": {
+      "baseline": {
+        "returned_pick_rounds": {
+          "2": 1,
+          "3": 3,
+          "4": 5,
+          "5": 2,
+          "6": 2,
+          "7": 4
+        },
+        "totals": {
+          "completed_trades": 17,
+          "incumbent_controls": 2,
+          "incumbents_receiving_a_pick_offer": 1,
+          "net_picks": 17,
+          "observed_markets": 3,
+          "pick_gain_without_higher_cap_charge": 17,
+          "quotes": 36,
+          "regular_season_rival_trades": 34,
+          "shop_returned_a_pick": 17,
+          "signed_by_user": 24,
+          "signed_elsewhere": 11
+        }
+      },
+      "quote_percent": 108,
+      "seeds": [
+        27601,
+        27602,
+        27603
+      ],
+      "trial": {
+        "returned_pick_rounds": {
+          "7": 1
+        },
+        "totals": {
+          "completed_trades": 1,
+          "incumbent_controls": 2,
+          "incumbents_receiving_a_pick_offer": 1,
+          "net_picks": 1,
+          "observed_markets": 3,
+          "pick_gain_without_higher_cap_charge": 1,
+          "quotes": 36,
+          "regular_season_rival_trades": 34,
+          "shop_returned_a_pick": 1,
+          "signed_by_user": 24,
+          "signed_elsewhere": 11
+        }
+      }
+    },
+    "held_out": {
+      "baseline": {
+        "returned_pick_rounds": {
+          "3": 8,
+          "4": 7,
+          "5": 4,
+          "6": 4,
+          "7": 4
+        },
+        "totals": {
+          "completed_trades": 27,
+          "incumbent_controls": 9,
+          "incumbents_receiving_a_pick_offer": 7,
+          "net_picks": 27,
+          "observed_markets": 3,
+          "pick_gain_without_higher_cap_charge": 27,
+          "quotes": 36,
+          "regular_season_rival_trades": 31,
+          "shop_returned_a_pick": 27,
+          "signed_by_user": 34,
+          "signed_elsewhere": 1
+        }
+      },
+      "quote_percent": 108,
+      "seeds": [
+        27611,
+        27612,
+        27613
+      ],
+      "trial": {
+        "returned_pick_rounds": {},
+        "totals": {
+          "completed_trades": 0,
+          "incumbent_controls": 9,
+          "incumbents_receiving_a_pick_offer": 7,
+          "net_picks": 0,
+          "observed_markets": 3,
+          "pick_gain_without_higher_cap_charge": 0,
+          "quotes": 36,
+          "regular_season_rival_trades": 31,
+          "shop_returned_a_pick": 0,
+          "signed_by_user": 34,
+          "signed_elsewhere": 1
+        }
+      }
+    },
+    "sensitivity_100": {
+      "baseline": {
+        "returned_pick_rounds": {
+          "3": 6,
+          "4": 4,
+          "5": 1,
+          "7": 2
+        },
+        "totals": {
+          "completed_trades": 13,
+          "incumbent_controls": 5,
+          "incumbents_receiving_a_pick_offer": 2,
+          "net_picks": 13,
+          "observed_markets": 2,
+          "pick_gain_without_higher_cap_charge": 13,
+          "quotes": 24,
+          "regular_season_rival_trades": 22,
+          "shop_returned_a_pick": 13,
+          "signed_by_user": 16,
+          "signed_elsewhere": 8
+        }
+      },
+      "quote_percent": 100,
+      "seeds": [
+        27602,
+        27612
+      ],
+      "trial": {
+        "returned_pick_rounds": {},
+        "totals": {
+          "completed_trades": 0,
+          "incumbent_controls": 5,
+          "incumbents_receiving_a_pick_offer": 2,
+          "net_picks": 0,
+          "observed_markets": 2,
+          "pick_gain_without_higher_cap_charge": 0,
+          "quotes": 24,
+          "regular_season_rival_trades": 22,
+          "shop_returned_a_pick": 0,
+          "signed_by_user": 16,
+          "signed_elsewhere": 8
+        }
+      }
+    },
+    "sensitivity_120": {
+      "baseline": {
+        "returned_pick_rounds": {
+          "3": 4,
+          "4": 6,
+          "5": 2,
+          "6": 1,
+          "7": 3
+        },
+        "totals": {
+          "completed_trades": 16,
+          "incumbent_controls": 4,
+          "incumbents_receiving_a_pick_offer": 2,
+          "net_picks": 16,
+          "observed_markets": 2,
+          "pick_gain_without_higher_cap_charge": 16,
+          "quotes": 24,
+          "regular_season_rival_trades": 22,
+          "shop_returned_a_pick": 16,
+          "signed_by_user": 21,
+          "signed_elsewhere": 3
+        }
+      },
+      "quote_percent": 120,
+      "seeds": [
+        27602,
+        27612
+      ],
+      "trial": {
+        "returned_pick_rounds": {},
+        "totals": {
+          "completed_trades": 0,
+          "incumbent_controls": 4,
+          "incumbents_receiving_a_pick_offer": 2,
+          "net_picks": 0,
+          "observed_markets": 2,
+          "pick_gain_without_higher_cap_charge": 0,
+          "quotes": 24,
+          "regular_season_rival_trades": 22,
+          "shop_returned_a_pick": 0,
+          "signed_by_user": 21,
+          "signed_elsewhere": 3
+        }
+      }
+    }
+  },
+  "preview_includes": [
+    "pending release batches through b111 (#261)",
+    "#271",
+    "#274",
+    "#277"
+  ],
+  "remaining_development_trade": {
+    "buyer": {
+      "alternativeEstimate": 1200,
+      "alternativeGrade": 64.91038299430272,
+      "estimate": 9750,
+      "expectedRole": 1,
+      "name": "Bayou Port Egrets",
+      "projectedGrade": 81.29988826344257
+    },
+    "contract_annual": 3350,
+    "name": "Jeremy Dur\u00e1n",
+    "pick_round": 7,
+    "pick_year": 2029,
+    "position": "LB",
+    "seed": 27601
+  },
+  "trial": {
+    "local_revision": "17dfcf91a6d7a447acc3bf3d67a98529645fb0ef",
+    "source_tree": "f005253d743397b6d2ddf504c278f4ed2e991ad8"
+  }
+}
