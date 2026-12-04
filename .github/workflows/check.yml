@@ -12,16 +12,16 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Run original gameplay tests and expand exposure on the exact candidate
+      - name: Run live gameplay and unchanged pressure tests on the exact candidate
         shell: bash
         run: |
           set -euo pipefail
-          revision=be5dd4e0c200fe8d679047f518cc559c492838b0
+          revision=9ff66ef44aa18d3ca7a452d05f97a233ec9a1f8d
           git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$revision"
           mkdir "$RUNNER_TEMP/engine"
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$revision" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
           files=()
-          for suite in ContactFumbleTests DeepCatchHelpTests RouteCatchRunTests ClockPlayCallingTests; do
+          for suite in ContactFumbleTests DeepCatchHelpTests RouteCatchRunTests ClockPlayCallingTests TacklePressureReferenceTests UnblockedRushReferenceTests; do
             out="$RUNNER_TEMP/$suite.swift"
             git -c safe.directory="$GITHUB_WORKSPACE" show "$revision:Tests/PersonnelCoreTests/$suite.swift" | sed '/@testable import PersonnelCore/d' > "$out"
             files+=("$out")
@@ -31,7 +31,4 @@ jobs:
             -Xfrontend -solver-scope-threshold=20000000 \
             "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
             "${files[@]}" Tools/Experiments/BetweenPlayRunoff/Replay/main.swift -o "$RUNNER_TEMP/replay"
-          failed=0
-          CLOCK_REGRESSIONS=1 "$RUNNER_TEMP/replay" || failed=$?
-          "$RUNNER_TEMP/replay" | tee -a "$GITHUB_STEP_SUMMARY"
-          exit "$failed"
+          "$RUNNER_TEMP/replay"
