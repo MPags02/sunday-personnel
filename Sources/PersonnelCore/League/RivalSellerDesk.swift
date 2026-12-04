@@ -1,0 +1,183 @@
+import Foundation
+
+/// Why a rival club is listening to offers for its veterans (#367).
+enum RivalSaleReason: Equatable {
+    /// In season, after four games, at a .400 record or worse.
+    case outOfContention
+    /// In the offseason, under an ownership mandate to build a competitive roster.
+    case rebuilding
+    /// Its payroll leaves no room to fill the roster at the minimum salary.
+    case capRelief
+
+    /// The share of its own value a selling club asks for a player it is listening on.
+    var askingShare: Double {
+        switch self {
+        case .capRelief: return 0.5
+        case .outOfContention: return 0.6
+        case .rebuilding: return 0.75
+        }
+    }
+}
+
+extension Career {
+    func regularSeasonRecord(of club: Int) -> (wins: Int, games: Int) {
+        let games = schedule.filter { $0.played && $0.week <= 18 && $0.includes(club) }
+        return (games.filter { $0.winner == club }.count, games.count)
+    }
+
+    /// Why this rival would sell, or nil. The GM's club never sells on its own.
+    func rivalSaleReason(for id: Int) -> RivalSaleReason? {
+        guard id != userClub, clubs.indices.contains(id), offices.indices.contains(id), let ledger = market else { return nil }
+        switch ledger.phase {
+        case .season:
+            let record = regularSeasonRecord(of: id)
+            return record.games >= 4 && record.wins * 5 <= record.games * 2 ? .outOfContention : nil
+        case .retention, .freeAgency, .camp:
+            if signingRoom(ledger, club: clubs[id], signing: .k) < 0 { return .capRelief }
+            return offices[id].targetWins <= 7 ? .rebuilding : nil
+        default:
+            return nil
+        }
+    }
+
+    /// The veterans a selling rival will listen on. A club judges its own players by their true ratings (#237).
+    func rivalSaleCandidates(for id: Int, reason: RivalSaleReason) -> [Athlete] {
+        guard let ledger = market else { return [] }
+        let club = clubs[id]
+        return club.players.filter { player in
+            guard player.weeksOut == 0, player.grade >= 66, let deal = ledger.contracts[player.id], deal.years > 0,
+                  deal.developmentalPay == nil else { return false }
+            if let signed = ledger.signings?[player.id], signed.club == id, signed.year >= year - 1, deal.matchesSigning(signed.terms) {
+                return false
+            }
+            switch reason {
+            case .capRelief:
+                return deal.current >= ledger.cap * 3 / 100 && evaluation(of: player, for: id).estimate < deal.current
+            case .outOfContention, .rebuilding:
+                let expiring = deal.years == 1 && ledger.extensions[player.id] == nil
+                return player.age >= 29 || (expiring && player.age >= 26)
+            }
+        }
+    }
+
+    /// A selling rival asks less than its full value for a player it listed. Other packages keep the full price.
+    func saleAskingShare(_ trade: TradeProposal) -> Double {
+        guard trade.wanted.picks.isEmpty, !trade.wanted.players.isEmpty,
+              let reason = rivalSaleReason(for: trade.seller) else { return 1 }
+        let listed = Set(rivalSaleCandidates(for: trade.seller, reason: reason).map(\.id))
+        guard trade.wanted.players.allSatisfy(listed.contains) else { return 1 }
+        return reason.askingShare * rentalShare(trade.wanted.players)
+    }
+
+    /// In season, a player whose contract ends with the year is only a rental: both clubs price the weeks left.
+    func rentalShare(_ players: [Int]) -> Double {
+        guard let ledger = market, ledger.phase == .season, !players.isEmpty,
+              players.allSatisfy({ ledger.contracts[$0]?.years == 1 && ledger.extensions[$0] == nil }) else { return 1 }
+        return max(0.3, Double(max(0, 19 - week)) / 18)
+    }
+
+    /// A buyer for a listed veteran: a club whose staff reads him as a clear upgrade on a starter. In season only a
+    /// contender (.600 or better after four games) buys; in the offseason any club that is not selling may.
+    private func saleBuyerUpgrade(_ player: Athlete, buyer: Int) -> Int? {
+        guard buyer != userClub, let ledger = market else { return nil }
+        let threshold: Int
+        if ledger.phase == .season {
+            let record = regularSeasonRecord(of: buyer)
+            guard record.games >= 4, record.wins * 5 >= record.games * 3 else { return nil }
+            threshold = 3
+        } else {
+            guard rivalSaleReason(for: buyer) == nil else { return nil }
+            threshold = 5
+        }
+        let club = clubs[buyer]
+        let seats = player.position.startingJobs(in: club.plan)
+        let starters = club.depth(at: player.position).filter { $0.weeksOut == 0 }.prefix(seats)
+        let read = staffGrade(of: player, for: buyer)
+        let weakest = starters.count < seats ? 45 : starters.map { staffGrade(of: $0, for: buyer) }.min() ?? 45
+        let gain = read - weakest
+        return gain >= threshold ? gain : nil
+    }
+
+    /// The buyer's least valued releasable reserve, by its staff read, when a full roster needs a spot.
+    private func saleRosterSpot(for buyer: Int, receiving position: Position) -> Athlete? {
+        guard let ledger = market else { return nil }
+        let club = clubs[buyer]
+        var reserves: [Athlete] = []
+        for pos in Position.allCases {
+            let healthy = club.depth(at: pos).filter { $0.weeksOut == 0 }
+            let keep = pos.minimumRosterDepth - (pos == position ? 1 : 0)
+            reserves += healthy.dropFirst(max(keep, pos.startingJobs(in: club.plan)))
+                .filter { canReleaseReserve($0, club: club, ledger: ledger) && (ledger.contracts[$0.id]?.current ?? .max) <= 1_000 }
+        }
+        return reserves.min { a, b in
+            let left = staffGrade(of: a, for: buyer), right = staffGrade(of: b, for: buyer)
+            return left == right ? a.id < b.id : left < right
+        }
+    }
+
+    /// Selling rivals shop listed veterans to clubs that want them, for picks (#367). A deal needs the seller's
+    /// acceptance through the usual assessment, and costs the buyer no more than its own value of the player.
+    /// Draws nothing from the league's random stream: proposal ids come from the player and the date.
+    mutating func runSellerDesk() {
+        guard tradeWindowOpen, let ledger = market, ledger.phase != .draft else { return }
+        let limit = ledger.phase == .season ? 53 : 90
+        let sellers = clubs.indices.compactMap { id in rivalSaleReason(for: id).map { (id, $0) } }
+        var committed = Set<Int>()
+        for (seller, reason) in sellers where !committed.contains(seller) {
+            let listed = rivalSaleCandidates(for: seller, reason: reason)
+                .sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+            sale: for player in listed {
+                var buyers: [(club: Int, gain: Int)] = []
+                for buyer in clubs.indices where buyer != seller && !committed.contains(buyer) {
+                    if let gain = saleBuyerUpgrade(player, buyer: buyer) { buyers.append((buyer, gain)) }
+                }
+                buyers.sort { a, b in a.gain == b.gain ? a.club < b.club : a.gain > b.gain }
+                for (buyer, _) in buyers.prefix(4) {
+                    if let trade = saleProposal(player, from: seller, to: buyer, limit: limit) {
+                        if let spot = trade.release { try? release(spot.id, from: buyer) }
+                        transferAssets(trade.proposal)
+                        committed.insert(seller)
+                        committed.insert(buyer)
+                        break sale
+                    }
+                }
+            }
+        }
+    }
+
+    private func saleProposal(_ player: Athlete, from seller: Int, to buyer: Int, limit: Int)
+        -> (proposal: TradeProposal, release: Athlete?)? {
+        let wanted = TradeAssets(players: [player.id])
+        guard let worth = try? tradeValue(wanted, from: seller, for: buyer), worth > 0 else { return nil }
+        let contending = market?.phase == .season || offices[buyer].targetWins >= 10
+        let budget = worth * (contending ? 1.1 : 1.0) * rentalShare([player.id])
+        var picks: [(right: PickRight, value: Double)] = availablePicks(buyer).map { ($0, expectedPickValue($0)) }
+        picks.sort { a, b in a.value == b.value ? a.right.id < b.right.id : a.value < b.value }
+        var packages: [[PickRight]] = picks.map { [$0.right] }
+        let cheap = picks.prefix(6)
+        for i in cheap.indices { for j in cheap.indices where j > i { packages.append([cheap[i].right, cheap[j].right]) } }
+        let costs = Dictionary(uniqueKeysWithValues: picks.map { ($0.right.id, $0.value) })
+        func cost(_ package: [PickRight]) -> Double { package.reduce(0.0) { $0 + (costs[$1.id] ?? 0) } }
+        packages = packages.filter { cost($0) <= budget }
+        packages.sort { a, b in cost(a) == cost(b) ? a.count < b.count : cost(a) < cost(b) }
+        let spot = clubs[buyer].players.count >= limit ? saleRosterSpot(for: buyer, receiving: player.position) : nil
+        if clubs[buyer].players.count >= limit && spot == nil { return nil }
+        var trial = self
+        if let spot { try? trial.release(spot.id, from: buyer) }
+        let id = (UInt64(year) << 40) | (UInt64(max(0, week)) << 32) | UInt64(max(0, player.id))
+        for package in packages {
+            var proposal = TradeProposal(id: id, buyer: buyer, seller: seller, offered: TradeAssets(picks: package.map(\.id)),
+                                         wanted: wanted, year: year, week: week)
+            guard (try? trial.assess(proposal))?.acceptable == true else { continue }
+            let reason: String
+            switch rivalSaleReason(for: seller) {
+            case .capRelief?: reason = "The \(clubs[seller].name) front office moved salary to make room."
+            case .outOfContention?: reason = "The \(clubs[seller].name) front office sold a veteran after a losing start."
+            default: reason = "The \(clubs[seller].name) front office is rebuilding and moved a veteran for picks."
+            }
+            proposal.reason = reason
+            return (proposal, spot)
+        }
+        return nil
+    }
+}
