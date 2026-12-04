@@ -137,8 +137,8 @@ final class CollegeClassTests: XCTestCase {
             var rng = RandomSource(seed: seed), copy = rng
             let office = DraftOffice(year: 2029, random: &rng)
             XCTAssertEqual(office, DraftOffice(year: 2029, random: &copy))
-            XCTAssertEqual(office.board.count, 272)
-            XCTAssertEqual(Set(office.board.map(\.id)).count, 272)
+            XCTAssertEqual(office.board.count, CollegeClass.trackedProspects)
+            XCTAssertEqual(Set(office.board.map(\.id)).count, CollegeClass.trackedProspects)
             XCTAssertEqual(office.remainingSupply.values.reduce(0) { $0 + $1.early }, 96)
             let tackles = try XCTUnwrap(office.remainingSupply[.ot])
             counts.insert(tackles.total)
