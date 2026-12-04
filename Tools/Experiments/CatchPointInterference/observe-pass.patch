@@ -1,0 +1,18 @@
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -798,6 +798,15 @@
+         var receiverContact: Athlete?
+         var playedBallFirst = false
+         defer {
++            if matchup.screen == nil && air > 1 {
++                let onRelease = targetMarker.map {
++                    FieldCatchPoint.markerLeverage(receiver: catcher, defender: $0, shell: matchup.shell,
++                                                   air: air, vertical: longThrow, lead: lead, seed: seed).initial
++                }
++                CatchPointAudit.file(air: air, reachable: reachableWithoutContact, arrival: arrival,
++                                    receiverContact: receiverContact != nil, ballFirst: playedBallFirst,
++                                    onRelease: onRelease)
++            }
+             if let onInterference, matchup.screen == nil, reachableWithoutContact, !playedBallFirst {
+                 var whistle = RandomSource(seed: seed ^ 0x1f19b42adf1c7b09)
+                 if let call = DefensivePassInterference.atCatchPoint(receiver: catcher, arrival: arrival,
