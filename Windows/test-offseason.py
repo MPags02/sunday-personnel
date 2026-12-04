@@ -703,7 +703,10 @@ def test(engine, saves):
                         assert blitz["blockerID"] == p["pickup"]["playerID"]
                     else:
                         help_lane = p["pickup"].get("lane", "Edge")
-                        if help_lane != p["rushLane"]:
+                        if help_lane == "Edge" and p.get("farEdgeLed"):
+                            # The far edge led his side. The help still went to the near edge.
+                            opponent = p["oppositeEdge"]["rusherID"]
+                        elif help_lane != p["rushLane"]:
                             opponent = p["otherRush"]["rusherID"]
                         elif blitz.get("arrivedFirst"):
                             opponent = blitz["displaced"]["rusherID"]
