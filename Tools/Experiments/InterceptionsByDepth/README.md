@@ -16,6 +16,8 @@ The counts come from the checked-in [SecondaryBallSkills matched calendars](../S
 
 Only 12.0% of engine targets were 13 or more yards downfield, versus 24.6% in the NFL sample. The engine intercepted behind-the-line and 0–5-yard targets more often. Per-target interception rates at 20 or more yards were within a tenth of a percentage point. Increasing the deep interception chance alone would leave the short-throw excess and the different mix of targets in place.
 
+Across the archived named targets, the engine interception rate was 2.49% and the NFL rate was 2.33%. Applying the NFL's per-depth rates to the engine's target mix gives 2.05%. Applying the engine's rates to the NFL's target mix gives 2.82%. These weighted comparisons show how the mix of targets can mask the excess turnover risk on short throws.
+
 The resolver gives an inaccurate pass an interception chance even when no defender was charted at the catch point. Its chance also includes pressure, the read window and quarterback risk. The catch-point arrival check runs on non-screen first and second reads and on bracketed outlets. Count both the windows and actual arrivals before changing either mechanism.
 
 ## Reproduce the current-engine observer
@@ -29,7 +31,8 @@ swift build -c release --target PersonnelCore --scratch-path "$scratch" --jobs 2
 build=$(swift build -c release --scratch-path "$scratch" --show-bin-path)
 swiftc -O -I "$build/Modules" "$study/main.swift" \
     "$build"/PersonnelCore.build/*.swift.o -o "$scratch/interceptions-by-depth"
-SWIFT_DETERMINISTIC_HASHING=1 "$scratch/interceptions-by-depth" 30601 30602 30603
+SWIFT_DETERMINISTIC_HASHING=1 "$scratch/interceptions-by-depth" 30601 30602 30603 > "$scratch/baseline.json"
+python3 "$study/compare.py" "$scratch/baseline.json"
 ```
 
-Development calendars use seeds 30601 through 30603. Seeds 30611 through 30613 are reserved for an independent test of a candidate.
+Development calendars use seeds 30601 through 30603. Seeds 30611 through 30613 are reserved for an independent test of a candidate. Pass a candidate JSON file as the optional second input to compare the same seeds and recompute the weighted interception rates. The summary uses the four depth bands from #306.
