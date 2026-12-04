@@ -17,19 +17,26 @@ struct ReserveRoom: View {
                     if players.isEmpty { Text("No players on injured reserve.").foregroundStyle(.secondary) }
                     ForEach(players) { p in
                         let eligibility = career.injuredReserveEligibility(for: p.id, club: club)
+                        let title = career.marketLine(for: p, observer: club).text
+                        let status = reserveStatus(p, eligibility: eligibility)
                         NavigationLink {
                             AthleteCard(athlete: p, line: career.statistics[p.id])
                         } label: {
-                            LabeledContent(career.marketLine(for: p, observer: club).text, value: reserveStatus(p, eligibility: eligibility))
+                            LabeledContent(title, value: status)
                         }
+                        .accessibilityLabel(title)
+                        .accessibilityValue(status)
+                        .accessibilityIdentifier("injured-reserve-player-\(p.id)")
                         if p.weeksOut == 0 && eligibility == .eligible {
                             if career.clubs[club].players.count >= (m.phase == .season ? 53 : 90) {
                                 NavigationLink("Choose a roster spot for \(p.name)") { InjuryReturnRoom(playerID: p.id, club: club) }
+                                    .accessibilityIdentifier("activate-injured-reserve-\(p.id)")
                             } else {
                                 let slot = career.injuryReturn(for: p.id, club: club)?.openSlot
                                 Button(slot.map { "Activate \(p.name) at \($0)" } ?? "Activate \(p.name)") {
                                     store.edit { try $0.activateReserve(p.id) }
                                 }
+                                .accessibilityIdentifier("activate-injured-reserve-\(p.id)")
                             }
                         }
                     }
@@ -49,6 +56,7 @@ struct ReserveRoom: View {
                                 Button("Place \(career.nameWithOverall(p, observer: club)) on IR · \(p.weeksOut) wk") {
                                     store.edit { try $0.placeOnIR(p.id) }
                                 }
+                                .accessibilityIdentifier("place-on-injured-reserve-\(p.id)")
                             }
                         }
                     }
