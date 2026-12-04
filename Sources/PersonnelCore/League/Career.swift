@@ -164,6 +164,8 @@ public struct Career: Codable, Equatable, Identifiable {
     var inSeasonGains: [Int: Skills]?
     /// The GM's latest in-season development update. Older saves have none.
     public var developmentUpdate: DevelopmentUpdate?
+    /// League editor changes (#279). Older and unedited careers have none.
+    public internal(set) var editorLog: EditorLog?
     public var random: RandomSource
     public private(set) var creationSettings: CareerSettings?
     public var effectiveSettings: CareerSettings { creationSettings ?? CareerSettings() }
