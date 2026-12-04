@@ -284,14 +284,19 @@ final class PassingTests: XCTestCase {
         var deep = base
         deep.duties?.deep.skills.technique = 99
         deep.duties?.deep.skills.speed = 99
-        var closed = 0, brokeUp = 0, downfield = 0
+        var closed = 0, brokeUp = 0, downfield = 0, passedUp = 0
         for seed in UInt64(0)..<4_096 {
             let old = Passing.resolve(base, seed: seed), short = Passing.resolve(covered, seed: seed)
             let top = Passing.resolve(deep, seed: seed)
             XCTAssertEqual(old.pressureTime, short.pressureTime)
             XCTAssertEqual(old.pressureTime, top.pressureTime)
-            if old.target == .outlet {
-                XCTAssertEqual(short.target, .outlet)
+            if old.target == .outlet && short.target != .outlet {
+                // A passer who stayed on a covered first read only checks down to an outlet he sees open.
+                XCTAssertTrue(old.outletCoverage?.open == true)
+                XCTAssertFalse(old.pressured)
+                XCTAssertNil(old.secondRead)
+                passedUp += 1
+            } else if old.target == .outlet {
                 XCTAssertEqual(short.outletCoverage?.defenderID, underneath.id)
                 if old.outletCoverage?.open == true && short.outletCoverage?.open == false { closed += 1 }
                 if old.result == .caught && short.result != .caught { brokeUp += 1 }
@@ -304,6 +309,7 @@ final class PassingTests: XCTestCase {
         XCTAssertGreaterThan(closed, 0)
         XCTAssertGreaterThan(brokeUp, 0)
         XCTAssertGreaterThan(downfield, 0)
+        XCTAssertGreaterThan(passedUp, 0)
     }
 
     func testSameRushExposesDeepPreferenceAndRewardsProtection() {
