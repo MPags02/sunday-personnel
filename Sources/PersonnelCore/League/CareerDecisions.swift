@@ -112,8 +112,14 @@ public extension Career {
     private mutating func playCampWeek(_ user: Int?) throws {
         let gameNumber = completedPreseasonGames + 1
         try settleCampRecruitment(before: gameNumber)
+        if gameNumber == 2 { answerRivalHoldouts() }
+        let holdouts = chargeMissedExhibition()
         func campTeam(_ id: Int) -> GameClub {
             var team = clubs[id]
+            for id in holdouts where team.players.contains(where: { $0.id == id }) {
+                team.players.removeAll { $0.id == id }
+                team.vacateReturns(id)
+            }
             for position in Position.allCases {
                 let depth = team.depth(at: position).filter { $0.weeksOut == 0 }
                 let jobs = position.startingJobs(in: team.plan)

@@ -680,5 +680,6 @@ public extension Career {
         market?.phase = .camp
         runTrainingCamp()
         recoverMedicalTime(weeks: MedicalCalendar.toCamp, ending: "Summer \(year + 1) · before camp")
+        openCampHoldouts()
     }
 }
