@@ -1177,14 +1177,17 @@ public struct FootballGame {
                   let defender = group.defense.first(where: { $0.id == call.defenderID }) {
             let gain = call.enforcedYards(from: spot)
             event.defensivePassInterference = call
-            if originalKind == .completion && event.yards >= gain && spot + event.yards >= lineToGain {
+            if originalKind == .completion && event.yards >= gain && spot + event.yards >= lineToGain,
+               ContactFumble.resolve(event, group: group, facts: contactFacts,
+                                     fumblerOnly: onlyFumblerAdvances(event), seed: random.state) == nil {
                 event.detail += " Defensive pass interference on \(defender.name), declined."
                 return false
             }
             event.kind = .defensivePenalty
             event.yards = gain
             event.tackle = nil
-            event.detail = "Pass interference on \(defender.name). Ball at the foul and an automatic first down."
+            let enforcement = spot + call.airYards >= 100 ? "Ball at the one" : "Ball at the foul"
+            event.detail = "Pass interference on \(defender.name). \(enforcement) and an automatic first down."
         } else { return false }
         event.pass = nil
         event.pressureResponse = nil
