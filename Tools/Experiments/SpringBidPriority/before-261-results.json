@@ -134,6 +134,67 @@
     "role": 1.0,
     "score": 2.1250034895119363
   },
+  "openingPunterDemandBySeed": {
+    "31801": [],
+    "31802": [
+      {
+        "clubFirstBids": 1,
+        "medianAnnualOffer": 800,
+        "medianProjectedGrade": 80.02736535550552,
+        "openingRoundSigningClub": null,
+        "openingRoundWasWinnersFirstSigning": false,
+        "openingRoundWinnerAmongFirstBidders": false,
+        "player": 2853,
+        "vacantStartingJobs": 0
+      }
+    ],
+    "31803": [
+      {
+        "clubFirstBids": 1,
+        "medianAnnualOffer": 2610,
+        "medianProjectedGrade": 90.08141838065626,
+        "openingRoundSigningClub": 12,
+        "openingRoundWasWinnersFirstSigning": true,
+        "openingRoundWinnerAmongFirstBidders": false,
+        "player": 2553,
+        "vacantStartingJobs": 0
+      }
+    ],
+    "31811": [],
+    "31812": [
+      {
+        "clubFirstBids": 2,
+        "medianAnnualOffer": 2775.0,
+        "medianProjectedGrade": 95.81447350291337,
+        "openingRoundSigningClub": 31,
+        "openingRoundWasWinnersFirstSigning": true,
+        "openingRoundWinnerAmongFirstBidders": false,
+        "player": 1453,
+        "vacantStartingJobs": 0
+      },
+      {
+        "clubFirstBids": 7,
+        "medianAnnualOffer": 3250,
+        "medianProjectedGrade": 97.97059405940594,
+        "openingRoundSigningClub": 20,
+        "openingRoundWasWinnersFirstSigning": true,
+        "openingRoundWinnerAmongFirstBidders": true,
+        "player": 1653,
+        "vacantStartingJobs": 1
+      },
+      {
+        "clubFirstBids": 1,
+        "medianAnnualOffer": 3000,
+        "medianProjectedGrade": 94.20652303571761,
+        "openingRoundSigningClub": 13,
+        "openingRoundWasWinnersFirstSigning": true,
+        "openingRoundWinnerAmongFirstBidders": true,
+        "player": 2153,
+        "vacantStartingJobs": 0
+      }
+    ],
+    "31813": []
+  },
   "pairedPunterBidMedian": {
     "annual": 2832.0,
     "appealToAsk": 1.2077912301371687,

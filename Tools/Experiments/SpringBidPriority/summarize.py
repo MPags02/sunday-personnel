@@ -16,15 +16,35 @@ def describe(offers):
     return result
 
 
+def opening_punter_demand(targets, opening_signings, first_purchase):
+    winners = {signing["player"]: signing["club"] for signing in opening_signings}
+    demand = []
+    for player, bidders in sorted(targets.items()):
+        winner = winners.get(player)
+        demand.append({
+            "player": player,
+            "clubFirstBids": len(bidders),
+            "vacantStartingJobs": sum(job["punterOpen"] for job in bidders),
+            "medianProjectedGrade": median(job["first"]["grade"] for job in bidders),
+            "medianAnnualOffer": median(job["first"]["annual"] for job in bidders),
+            "openingRoundSigningClub": winner,
+            "openingRoundWinnerAmongFirstBidders": any(job["club"] == winner for job in bidders),
+            "openingRoundWasWinnersFirstSigning": winner is not None and first_purchase[winner]["player"] == player,
+        })
+    return demand
+
+
 def summarize(calendars):
     first_signings, players_left = Counter(), Counter()
     punter_bids, paired_punters, paired_backs = [], [], []
     free_punter_jobs = 0
     round_bids = defaultdict(Counter)
+    punter_demand_by_seed = {}
     for seed, rounds in sorted(calendars.items()):
         if set(rounds) != set(range(1, 7)):
             raise ValueError(f"Seed {seed} requires all six spring rounds.")
         first_purchase = {}
+        opening_punter_targets = defaultdict(list)
         first_round = rounds[1]
         gm = first_round.get("gm")
         free_punter_jobs += sum(job["punterOpen"] for job in first_round["bids"] if job["club"] != gm)
@@ -40,6 +60,7 @@ def summarize(calendars):
                 if row["round"] != 1 or first["position"] != "P":
                     continue
                 punter_bids.append(first)
+                opening_punter_targets[first["player"]].append(job)
                 players_left["punterFirstWithStarterInPlace"] += not job["punterOpen"]
                 if "back" in job:
                     paired_punters.append(first)
@@ -64,6 +85,9 @@ def summarize(calendars):
         )
         first_signings.update(signing["position"] for signing in first_purchase.values())
         first_signings["noSigning"] += 32 - (gm is not None) - len(first_purchase)
+        punter_demand_by_seed[seed] = opening_punter_demand(
+            opening_punter_targets, first_round["signings"], first_purchase
+        )
     return {
         "seeds": sorted(calendars),
         "firstRoundClubJobs": dict(round_bids[1]),
@@ -71,6 +95,7 @@ def summarize(calendars):
         "firstBidsByRound": round_bids,
         "punterStartingVacanciesAtOpening": free_punter_jobs,
         "openingPunterBidMedian": describe(punter_bids),
+        "openingPunterDemandBySeed": punter_demand_by_seed,
         "openingPairCount": len(paired_backs),
         "pairedPunterBidMedian": describe(paired_punters),
         "pairedRunningBackBidMedian": describe(paired_backs),

@@ -18,6 +18,12 @@ This projection tests #261, #303 and b113 together. The release comparison will 
 
 The same six seeds on `c0100fe0` preserve the same GM choices and 187 rival clubs. Punters drew 12 first funded bids (6.4%) and nine first signings (4.8%). Running backs drew 10 first bids and 20 first signings. All nine productive backs who entered that market signed, and six were their club's first signing. In both sources the same seed supplied ten of the early punter bids. On the other five seeds the earlier source recorded two first punter bids and the projection recorded five. The sample places the earlier and projected engines well below the issue's historical 69% observation. Attribution of the historical gap requires the original engine and inputs. [Earlier public-engine results](before-261-results.json)
 
+### What drove the concentration in one calendar
+
+In seed `31812`, the earlier engine's 10 first bids went to three punters. One punter drew seven of those bids, six from clubs that already had a starter. The same punter drew five of the projected engine's 10 first bids, all from clubs with a starter. His median projected grade among those bidders was 97.97 on the earlier engine and 99.48 on the projection. The projected engine's 10 bids went to four punters. In both replays four clubs made a punter their first actual signing in this seed.
+
+The `openingPunterDemandBySeed` rows group first funded bids by target and show who signed him in the opening round. They also track open starting jobs and terms for each group of bidders. This shows how repeat interest in a few highly rated players and competition for the same contract can raise first-bid counts. The exact #261 release comparison still needs to separate that pattern from any recurring position-wide preference.
+
 ## Reproduce
 
 ```sh
