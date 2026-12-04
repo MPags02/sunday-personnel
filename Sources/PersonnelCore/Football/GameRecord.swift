@@ -794,21 +794,29 @@ public struct GameRecord: Codable, Equatable {
             // The charts credit the first rusher within reach, who need not be the first to come free.
             let first = event.chartedPressureRusherID
             func pressured(_ rusher: Int?) -> Bool { rusher != nil && rusher == first }
+            // The far tackle never has the back's help. Older film charted no far duel.
+            let farRusher = pass.farEdge?.rusherID
+            func help(for rusher: Int?) -> Bool? { rusher != nil && rusher == farRusher ? frontHelp.map { _ in false } : frontHelp }
             let threeStep = PressureReference.threeStep(event, pass)
             recordRush(blocker: event.blockerID, rusher: event.rusherID, lane: pass.rushLane,
-                       deep: pass.lookedDeep, threeStep: threeStep, helped: pass.blitz?.arrivedFirst == true ? false : frontHelp,
+                       deep: pass.lookedDeep, threeStep: threeStep, helped: pass.blitz?.arrivedFirst == true ? false : help(for: event.rusherID),
                        helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pressured(event.rusherID),
                        additional: event.rusherID.map(additional.contains) ?? false,
                        sackAllowed: charted ? event.sackAllowedBy != nil : nil)
             if let other = pass.otherRush, let first = pass.rushLane {
                 recordRush(blocker: other.blockerID, rusher: other.rusherID, lane: first == .interior ? .edge : .interior,
-                           deep: pass.lookedDeep, threeStep: threeStep, helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pressured(other.rusherID),
+                           deep: pass.lookedDeep, threeStep: threeStep, helped: help(for: other.rusherID), helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pressured(other.rusherID),
                            additional: additional.contains(other.rusherID), sackAllowed: charted ? false : nil)
+            }
+            if let trailing = pass.oppositeEdge {
+                recordRush(blocker: trailing.blockerID, rusher: trailing.rusherID, lane: .edge, deep: pass.lookedDeep,
+                           threeStep: threeStep, helped: help(for: trailing.rusherID), helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage,
+                           extraRusher: pass.blitz != nil, pressured: pressured(trailing.rusherID), additional: additional.contains(trailing.rusherID), sackAllowed: charted ? false : nil)
             }
             if let blitz = pass.blitz {
                 if let placed = blitz.displaced {
                     recordRush(blocker: placed.blockerID, rusher: placed.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
-                               threeStep: threeStep, helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pressured(placed.rusherID),
+                               threeStep: threeStep, helped: help(for: placed.rusherID), helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pressured(placed.rusherID),
                                additional: additional.contains(placed.rusherID), sackAllowed: charted ? false : nil)
                 } else {
                     recordRush(blocker: blitz.blockerID, rusher: blitz.rusherID, lane: blitz.lane, deep: pass.lookedDeep,

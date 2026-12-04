@@ -172,6 +172,12 @@ public struct PassEvidence: Codable, Equatable {
     public var otherRush: RushAssignment?
     /// The end and tackle on the charted side exchanged lanes after the snap (#310).
     public var stunt: StuntChart?
+    /// The tackle and edge on the other side of the formation. Older film charted one edge duel only.
+    public var farEdge: RushAssignment?
+    /// The far edge threatened before the near edge.
+    public var farEdgeLed: Bool?
+    /// The edge duel that did not arrive first among the two edges.
+    public var oppositeEdge: RushAssignment?
     var interiorSupport: InteriorSupportContact?
     public var additionalPressures: [RushPressure]?
     public var blitz: BlitzChart?
@@ -260,6 +266,8 @@ public struct PassMatchup {
     var secondRoute: SecondRoute?
     var screen: ScreenPass?
     var interiorRush: (protection: Double, rush: Double)?
+    /// The other tackle's duel with the other edge, resolved on its own clock.
+    var farEdge: ProtectionDuel?
     var lineSupport: InteriorLineSupport?
     var frontHelpLane: RushLane = .edge
     var interiorShade: Bool?
@@ -519,6 +527,19 @@ public enum Passing {
             let shade = matchup.interiorShade == true ? 1.75 : 1.1
             inside = max(inside, RushApproach.firstApproach(width: shade, depth: depth, rusher: front.inside, seed: seed ^ 0x92e3))
         }
+        // The other tackle and edge have their own contest and their own trip to the pocket.
+        // Only the pocket's depth and an overload call are common to both sides.
+        let far: Double = matchup.farEdge.map { duel in
+            var farDraw = RandomSource(seed: seed ^ 0x2f0e20ed9c41b7a3)
+            let width = duel.rusher.style.vertical
+            let clock = rushArrival(protection: duel.protection, rush: duel.rush, draw: farDraw.unit())
+                - overload - (width - 0.5) * 0.40
+            // His side splits the short and long paths with the defensive tackle beside him, as the near side
+            // does in RushClocks. That tackle's own rush is not charted yet, so only the edge's share is applied.
+            let path = max(0, (farDraw.unit() - 0.62) * 3.5)
+            return max(clock + path, RushApproach.firstApproach(width: 3.65 + 3.25 * width, depth: depth,
+                                                                rusher: duel.rusher, seed: seed ^ 0x6c1f20ed))
+        } ?? .infinity
         var rushDraw = RandomSource(seed: seed ^ 0x59ba041f7623c8d1)
         let third = matchup.blitz.map { blitz in
             let travel = RushApproach.firstApproach(width: blitz.alignment.width, depth: depth, rusher: blitz.rusher,
@@ -530,9 +551,16 @@ public enum Passing {
         let protectedInside = inside + (helpsInside ? helpTime : 0)
         let protectedEdge = edge + (picksUpBlitz || helpsInside ? 0 : helpTime)
         let extra = third + (picksUpBlitz ? helpTime : 0)
-        let extraFirst = extra < min(protectedInside, protectedEdge)
-        let interiorFirst = extraFirst ? matchup.blitz?.lane == .interior : protectedInside < protectedEdge
-        let pressure = max(0.65, min(protectedInside, protectedEdge, extra))
+        let farLeads = far < protectedEdge
+        let leadingEdge = min(protectedEdge, far)
+        let edgeRusher = farLeads ? matchup.farEdge?.rusher : matchup.rushPersonnel?.edge
+        let extraFirst = extra < min(protectedInside, leadingEdge)
+        let interiorFirst = extraFirst ? matchup.blitz?.lane == .interior : protectedInside < leadingEdge
+        let pressure = max(0.65, min(protectedInside, leadingEdge, extra))
+        // An escape outside runs away from the inside rush, toward the far edge when he is charted.
+        let outsideEscape = matchup.farEdge == nil ? protectedEdge : far
+        var escapeMatchup = matchup
+        if let farDuel = matchup.farEdge, interiorFirst || farLeads { escapeMatchup.edgeWidth = farDuel.rusher.style.vertical }
         // Charts only: who first came within reach of the passer, engaged or free. Before the first rusher
         // comes free the passer has not reacted to anyone, so his drift does not depend on what he saw.
         let proximity = matchup.rushPersonnel.map { front -> RushProximity in
@@ -553,6 +581,10 @@ public enum Passing {
             }
             if let blitz = matchup.blitz {
                 lanes.append(.init(lane: blitz.lane, rusherID: blitz.rusher.id, free: extra, near: max(0.65, extra), order: 2))
+            }
+            if let farDuel = matchup.farEdge {
+                lanes.append(lane(.edge, farDuel.rusher, width: 3.65 + 3.25 * farDuel.rusher.style.vertical,
+                                  protection: farDuel.protection, rush: farDuel.rush, free: far, order: 3))
             }
             return RushProximity(lanes: lanes)
         }
@@ -593,6 +625,7 @@ public enum Passing {
                     return (.init(player: rusher, contact: contact), contact - start)
                 }
                 var rushes = [approach(front.edge, .edge, protectedEdge)]
+                if let farDuel = matchup.farEdge { rushes.append(approach(farDuel.rusher, .edge, far)) }
                 if matchup.interiorRush != nil { rushes.append(approach(front.inside, .interior, protectedInside)) }
                 if let blitz = matchup.blitz { rushes.append(approach(blitz.rusher, blitz.lane, extra, free: blitz.blocker == nil)) }
                 finish = SackFinish.resolve(quarterback: qb, rushers: rushes.map(\.0), seed: seed)
@@ -628,6 +661,10 @@ public enum Passing {
                 play.sackDepth = sackDepth
             }
             if matchup.interiorRush != nil { play.rushLane = interiorFirst ? .interior : .edge }
+            if let farDuel = matchup.farEdge {
+                play.farEdge = RushAssignment(blockerID: farDuel.blocker.id, rusherID: farDuel.rusher.id)
+                play.farEdgeLed = farLeads
+            }
             if let call = matchup.blitz {
                 play.blitz = BlitzChart(rusherID: call.rusher.id, blockerID: call.blocker?.id, lane: call.lane,
                                         rotationID: call.replacement, helperPicksUp: call.helperPicksUp, arrivedFirst: extraFirst)
@@ -641,6 +678,7 @@ public enum Passing {
                         first: first.rusherID, edge: proximity.near(front.edge.id) ?? .infinity,
                         inside: matchup.interiorRush == nil ? .infinity : proximity.near(front.inside.id) ?? .infinity,
                         extra: matchup.blitz.flatMap { proximity.near($0.rusher.id) } ?? .infinity,
+                        far: matchup.farEdge.flatMap { proximity.near($0.rusher.id) } ?? .infinity,
                         until: play.chartEnd, sackFinish: finish)
                 }
             }
@@ -675,7 +713,7 @@ public enum Passing {
                 play.matchupNote = "The \(defender) drove on the early break and lost leverage on the vertical route."
             } else if cornerGamble > 0.27 && !deep && !open {
                 play.matchupNote = "The \(defender) drove downhill and closed the early window."
-            } else if result == .scrambled && pressured && !interiorFirst && matchup.edgeWidth > 0.72 {
+            } else if result == .scrambled && pressured && !interiorFirst && escapeMatchup.edgeWidth > 0.72 {
                 play.matchupNote = "The wide rush left an escape lane inside."
             }
             return play
@@ -702,7 +740,7 @@ public enum Passing {
             slid = run.slid
             // Where the run left the pocket and the underneath defender. Only a fumble on this run uses it.
             let rushers = [matchup.rushPersonnel?.edge, matchup.interiorRush == nil ? nil : matchup.rushPersonnel?.inside,
-                           matchup.blitz?.rusher].compactMap { $0 }
+                           matchup.blitz?.rusher, matchup.farEdge?.rusher].compactMap { $0 }
             onContact(PassContactFacts(scramble: ScrambleRun(takeoffDepth: cleanPocketRunDepth ?? depth, lane: path.lane,
                 cover: support, coverMet: met, rushers: rushers, pressuredBy: firstRusher)))
             return outcome(.scrambled, run.yards)
@@ -712,7 +750,7 @@ public enum Passing {
         func escapeChase(_ path: QuarterbackEscape) -> EscapePursuit? {
             guard let front = matchup.rushPersonnel else { return nil }
             var lane: [(Athlete, Double)] = []
-            if path.lane == .edge { lane.append((front.edge, protectedEdge)) }
+            if path.lane == .edge { lane.append((matchup.farEdge?.rusher ?? front.edge, outsideEscape)) }
             else if matchup.interiorRush != nil { lane.append((front.inside, protectedInside)) }
             if let blitz = matchup.blitz, blitz.lane == path.lane { lane.append((blitz.rusher, extra)) }
             guard let free = lane.min(by: { $0.1 == $1.1 ? $0.0.id < $1.0.id : $0.1 < $1.1 }), free.1.isFinite else { return nil }
@@ -727,8 +765,8 @@ public enum Passing {
             let outlet = !outletAvailable(at: plannedRelease) ? nil : duties.outletRead(receiver: matchup.outlet, shell: matchup.shell,
                                                             learning: matchup.coverageLearning, seed: seed).chart
             if outlet?.open != true, let exit = QuarterbackEscape.afterCoveredReads(
-                matchup, ready: plannedRelease, depth: depth, edge: protectedEdge, inside: protectedInside,
-                extra: extra, interiorFirst: interiorFirst, seed: seed
+                escapeMatchup, ready: plannedRelease, depth: depth, edge: leadingEdge, inside: protectedInside,
+                extra: extra, interiorFirst: interiorFirst, outside: outsideEscape, edgeRusher: edgeRusher, seed: seed
             ) {
                 actionTime = exit.decision
                 cleanPocketRunDepth = exit.depth
@@ -740,8 +778,9 @@ public enum Passing {
             let outlet = !outletAvailable(at: firstRelease) ? nil : duties.outletRead(receiver: matchup.outlet, shell: matchup.shell,
                                                             learning: matchup.coverageLearning, seed: seed).chart
             if outlet?.open != true, let exit = QuarterbackEscape.afterCoveredReads(
-                matchup, ready: firstRelease, depth: depth, edge: protectedEdge, inside: protectedInside,
-                extra: extra, interiorFirst: interiorFirst, seed: seed, impatient: true
+                escapeMatchup, ready: firstRelease, depth: depth, edge: leadingEdge, inside: protectedInside,
+                extra: extra, interiorFirst: interiorFirst, outside: outsideEscape, edgeRusher: edgeRusher, seed: seed,
+                impatient: true
             ) {
                 actionTime = exit.decision
                 cleanPocketRunDepth = exit.depth
@@ -761,9 +800,9 @@ public enum Passing {
                 + (pressure - 2.2) * 0.07 - (qb.style.patience - 0.5) * 0.20 - (matchup.shell == .disguise ? 0.09 : 0))
             let sawPressure = pressureRead < recognition
             let firstRusher = extraFirst ? matchup.blitz?.rusher :
-                (interiorFirst ? matchup.rushPersonnel?.inside : matchup.rushPersonnel?.edge)
-            let path = QuarterbackEscape(interiorFirst: interiorFirst, edge: protectedEdge, inside: protectedInside,
-                extra: extra, pressure: pressure, matchup: matchup, firstRusher: firstRusher)
+                (interiorFirst ? matchup.rushPersonnel?.inside : edgeRusher)
+            let path = QuarterbackEscape(interiorFirst: interiorFirst, edge: outsideEscape, inside: protectedInside,
+                extra: extra, pressure: pressure, matchup: escapeMatchup, firstRusher: firstRusher)
             var movement = RandomSource(seed: seed ^ 0x88a3e615f9d04b27)
             let tuck = chance(0.14 + (qb.skills.speed - 65) * 0.006 + (outletAvailable(at: pressure) ? 0 : 0.14)
                 + (deep ? 0.08 : 0) + (qb.style.patience - 0.5) * 0.12)

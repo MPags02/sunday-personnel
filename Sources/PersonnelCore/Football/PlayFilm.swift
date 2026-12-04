@@ -30,6 +30,8 @@ public extension PlayEvent {
     var pickupOpponentID: Int? {
         guard let pass, pass.pickup != nil else { return nil }
         if let id = pass.pickup?.opponentID { return id }
+        // The chip goes to the near edge, who trails when the far edge got home first (#20).
+        if pass.farEdgeLed == true { return pass.oppositeEdge?.rusherID }
         return pass.rushLane == .interior ? pass.otherRush?.rusherID : rusherID
     }
 
