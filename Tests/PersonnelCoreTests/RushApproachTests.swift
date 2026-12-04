@@ -17,9 +17,12 @@ final class RushApproachTests: XCTestCase {
                     || Passing.threeStepDrop(matchup, deep: pass.lookedDeep, toMarker: pass.firstBreakAtMarker != nil)
                 let depth = ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: release, seed: seed,
                                                ownGoal: matchup.ownGoal, threeStep: threeStep).depthBehindLine
-                let width = lane == .edge ? 3.65 + 3.25 * matchup.edgeWidth : (matchup.interiorShade == true ? 1.75 : 1.1)
+                let far = pass.farEdgeLed == true && lane == .edge ? matchup.farEdge?.rusher : nil
+                let edgeWidth = far?.style.vertical ?? matchup.edgeWidth
+                let width = lane == .edge ? 3.65 + 3.25 * edgeWidth : (matchup.interiorShade == true ? 1.75 : 1.1)
                 let earliest = RushApproach.firstApproach(width: width, depth: depth,
-                    rusher: lane == .edge ? front.edge : front.inside, seed: lane == .edge ? seed : seed ^ 0x92e3)
+                    rusher: lane == .edge ? far ?? front.edge : front.inside,
+                    seed: far != nil ? seed ^ 0x6c1f20ed : (lane == .edge ? seed : seed ^ 0x92e3))
                 XCTAssertGreaterThanOrEqual(pass.pressureTime + 0.000001, earliest)
                 if abs(pass.pressureTime - earliest) < 0.000001 { limitedByTravel += 1 }
                 if !pass.pressured && pass.actionTime < pass.pressureTime { threwBeforeRush += 1 }
