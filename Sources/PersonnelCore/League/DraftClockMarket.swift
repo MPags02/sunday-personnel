@@ -137,12 +137,12 @@ struct DraftClockMarket {
                 floor = max(chartGap, cost + margin)
                 // A club with comparable prospects later can call a buyer that prefers moving up
                 // but would not have paid the additional margin required to start a negotiation.
-                sellerCanCall = current.round >= 3 && cost <= margin
+                sellerCanCall = current.round >= 4 && cost <= margin / 2
             }
-            let limit = sellerCanCall ? buyerGain : callingLimit
+            let limit = sellerCanCall ? buyerGain - margin / 2 : callingLimit
             guard limit >= floor else { continue }
             let rights = game.availablePicks(buyer).filter { $0.id != back.id && $0.year <= draft.year + 1 }
-            for extra in extraPicks(from: rights, price: floor...limit, canCombine: current.round >= 3) {
+            for extra in extraPicks(from: rights, price: floor...limit, canCombine: current.round >= 4) {
                 let bid = DraftClockBid(slot: draft.cursor + 1, buyer: buyer, seller: current.owner,
                                         offered: [back.id] + extra.ids, currentRight: current.id, target: target.id,
                                         sellerInitiated: extra.cost > callingLimit ? true : nil)
