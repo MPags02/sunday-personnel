@@ -506,7 +506,9 @@ public enum Passing {
         let third = matchup.blitz.map { blitz in
             let travel = RushApproach.firstApproach(width: blitz.alignment.width, depth: depth, rusher: blitz.rusher,
                                                     seed: seed ^ 0x3fbd2a71, alignmentDepth: blitz.alignment.depth)
-            return max(travel, blitz.arrival(draw: rushDraw.unit()))
+            let clock = blitz.arrival(draw: rushDraw.unit())
+            // A designed free rusher's short delay comes on top of his path; otherwise the later of the two decides.
+            return blitz.overload && blitz.blocker == nil ? travel + clock : max(travel, clock)
         } ?? .infinity
         let protectedInside = inside + (helpsInside ? helpTime : 0)
         let protectedEdge = edge + (picksUpBlitz || helpsInside ? 0 : helpTime)
@@ -626,6 +628,7 @@ public enum Passing {
             if let call = matchup.blitz {
                 play.blitz = BlitzChart(rusherID: call.rusher.id, blockerID: call.blocker?.id, lane: call.lane,
                                         rotationID: call.replacement, helperPicksUp: call.helperPicksUp, arrivedFirst: extraFirst)
+                if call.overload { play.blitz?.overload = true }
             }
             if let proximity, let first = proximity.first {
                 play.proximity = ProximityPressure(time: first.near, lane: first.lane, rusherID: first.rusherID)
