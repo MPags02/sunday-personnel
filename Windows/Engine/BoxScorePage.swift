@@ -40,7 +40,7 @@ func gameFilmRow(_ play: PlayEvent, in career: Career, name: (Int) -> String,
     var cells = [play.filmClock, club, result, play.filmYards]
     if let columns {
         let (first, second) = columns.players(play)
-        cells = [play.filmClock, first.map(name) ?? "—", result, second.map(name) ?? "—"]
+        cells = [play.filmClock, first.map(name) ?? "None", result, second.map(name) ?? "None"]
     }
     return Entry(key: String(play.id), cells: cells,
                  detail: detail.joined(separator: "\n"), snapChart: film.chart.map(\.line))
