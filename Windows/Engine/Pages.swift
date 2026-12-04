@@ -524,7 +524,7 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
     let review = market.retentionReview(for: team)
     var page = Page(screen: "Expiring contracts", title: "Expiring contracts",
                     subtitle: "\(review.deadline)   ·   Franchise tag: \(review.tagStatus)",
-                    columns: ["Player", "Pos", "Last season", "Estimate / yr", "Re-sign read"])
+                    columns: ["Player", "Pos", "Last season", "Estimate / yr"])
     page.actions = [Choice("navigate", "Back to office", option: "Office")]
     for player in review.players {
         let value = career.evaluation(of: player, for: team.id, extensionMarket: market)
@@ -539,8 +539,7 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
         let face = PlayerCardFace(player, career: career.id, affiliation: team.name, edition: "\(career.personnelYear) retention",
                                   grade: grade.grade, gradeLabel: grade.label,
                                   context: money(value.estimate), contextLabel: "Club estimate / yr")
-        let outlook = career.resignRead(of: player, club: team.id)?.outlook.rawValue ?? ""
-        page.rows.append(Entry(key: String(player.id), cells: [career.nameWithOverall(player, observer: team.id), player.position.rawValue, workload, money(value.estimate), outlook],
+        page.rows.append(Entry(key: String(player.id), cells: [career.nameWithOverall(player, observer: team.id), player.position.rawValue, workload, money(value.estimate)],
                                detail: details.joined(separator: "\n"), actions: [Choice("focus", "Review contract", option: "Roster")],
                                card: face, franchiseTag: tag?.summary))
     }
