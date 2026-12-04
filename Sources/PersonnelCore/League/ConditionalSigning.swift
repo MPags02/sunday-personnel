@@ -76,7 +76,7 @@ extension Career {
         guard var ledger = market, clubs.indices.contains(id) else { throw DealError.notEligible }
         if !extending, let term = initialRookieTerm(for: player, club: id), deal.years != term { throw DealError.rookieTerm }
         let club = clubs[id]
-        let needsSpot = !extending && releasing == nil && club.players.count >= (ledger.phase == .season ? 53 : 90)
+        let needsSpot = !extending && releasing == nil && club.players.count >= ledger.rosterLimit
         var offset = 0
         let room: [Int]
         if extending {
@@ -103,7 +103,7 @@ extension Career {
     }
 
     func signingOpening(in ledger: LeagueMarket, club: GameClub, for incoming: Athlete, releasing id: Int?) throws -> SigningOpening {
-        let limit = ledger.phase == .season ? 53 : 90
+        let limit = ledger.rosterLimit
         var remaining = club
         var charges: [Int] = []
         var released: Athlete?
@@ -235,7 +235,7 @@ extension Career {
             (player.id, proScoutingFilm(for: player))
         })
         var searches: [RivalMarketSearch] = []
-        for club in clubs where club.id != user && club.players.count <= 53 && (scope == nil || scope?[club.id] != nil) {
+        for club in clubs where club.id != user && club.players.count <= ledger.activeLimit && (scope == nil || scope?[club.id] != nil) {
             // A trade offer already promised this roster and its cap room to another club.
             if tradeInbox?.contains(where: { $0.buyer == club.id && $0.seller == user && $0.reason != nil }) == true { continue }
             var evaluations: [Int: Valuation] = [:]

@@ -25,7 +25,7 @@ public struct RetentionReview {
 }
 
 public enum CampError: String, LocalizedError {
-    case roster = "Set a 53-player active roster before opening week. Camp staff can fill vacancies and recommend cuts."
+    case roster = "Fill the active roster to the league limit before opening week. Camp staff can fill vacancies and recommend cuts."
     case cap = "Reduce salary commitments before opening week."
     case protected = "The protected players leave too little room for a legal roster. Remove a protection or free cap space."
     public var errorDescription: String? { rawValue }
@@ -414,7 +414,8 @@ public extension Career {
         let reads = Dictionary(uniqueKeysWithValues: club.players.map { ($0.id, staffSkills(of: $0, for: id)) })
         let assessments = Dictionary(uniqueKeysWithValues: club.players.map { ($0.id, staffGrade(of: $0, for: id)) })
         var choices = try CampDepth(club: club, film: preseasonStatistics ?? [:], protected: protected, returnMerit: returns,
-                                    reads: reads, assessments: assessments, pairsTightEnds: id != userClub)
+                                    reads: reads, assessments: assessments, pairsTightEnds: id != userClub,
+                                    limit: m.activeLimit)
         let kept = try choices.affordableRoster(for: club, ledger: m, protected: protected)
         var released = Set<Int>()
         for position in Position.allCases {
@@ -430,7 +431,7 @@ public extension Career {
         for position in Position.allCases {
             let missing = max(0, choices.slots[position, default: 0] - (chart[position]?.count ?? 0))
             for _ in 0..<missing {
-                let remaining = 53 - club.players.count
+                let remaining = m.activeLimit - club.players.count
                 let room = m.capRoom(for: club) - (remaining - 1) * 750
                 guard room >= 750 else { throw CampError.cap }
                 // A rival fills depth without touching its cap reserve (#348); an empty starting job may use it.
@@ -458,7 +459,7 @@ public extension Career {
                 m.appendNews("\(club.name) signed \(player.name) to the opening roster.", clubs: [club.id], players: [player.id])
             }
         }
-        guard club.players.count == 53 else { throw CampError.roster }
+        guard club.players.count == m.activeLimit else { throw CampError.roster }
         // Preserve user depth order for retained players. CPU teams set their own chart.
         if id != userClub {
             let decisions = setRivalOpeningDepth(&club, previousSeason: m.lastSeason)
@@ -481,11 +482,11 @@ public extension Career {
         guard market?.phase == .camp, let finish = history.last else { throw DealError.wrongPhase }
         let user = userClub
         // Pending camp offers settle after the fixtures, just as they do when the GM plays them individually.
-        if let user, market?.offers.isEmpty != false && clubs[user].players.count != 53 { throw CampError.roster }
+        if let user, market?.offers.isEmpty != false && clubs[user].players.count != activeRosterLimit { throw CampError.roster }
         try playRemainingExhibitions(for: user)
         if market?.offers.isEmpty == false { try resolveMarketRound() }
         if let user {
-            guard clubs[user].players.count == 53 else { throw CampError.roster }
+            guard clubs[user].players.count == activeRosterLimit else { throw CampError.roster }
             guard let m = market, m.capRoom(for: clubs[user]) >= 0 else { throw CampError.cap }
         }
         // A career imported after retention can still reach its first option review before opening day.
