@@ -15,10 +15,9 @@ struct CustomLeagueSetup: View {
                 }
                 .accessibilityValue(rules.capLabel)
                 .accessibilityIdentifier("custom-cap")
-            } header: {
-                Text("Salary cap")
             } footer: {
-                Text("Each club's cap for the whole career. It never grows. Contracts and the market are priced against it.")
+                // Primary text: the grouped-list gray falls just short of the contrast audit in Light.
+                Text("Each club's cap for the whole career. It never grows. Contracts and the market are priced against it.").foregroundStyle(.primary)
             }
             Section {
                 Stepper(value: $rules.activeRoster, in: LeagueRules.activeRosterRange) {
@@ -26,16 +25,15 @@ struct CustomLeagueSetup: View {
                 }
                 .accessibilityValue("\(rules.activeRoster) players")
                 .accessibilityIdentifier("custom-roster")
-            } header: {
-                Text("Roster size")
             } footer: {
-                Text("Every club cuts to this many players before opening week. The offseason limit stays at 90 and practice squads keep 12.")
+                // Primary text: the grouped-list gray falls just short of the contrast audit in Light.
+                Text("Every club cuts to this many players before opening week. The offseason limit stays at 90 and practice squads keep 12.").foregroundStyle(.primary)
             }
             Section {
                 Text(rules.summary).font(.headline)
                 if !rules.isStandard {
                     Text("Custom leagues are marked on the career shelf and are never used for balance studies.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote)
                     Button("Reset to standard rules") { rules = .standard }
                         .frame(minHeight: 44)
                 }
