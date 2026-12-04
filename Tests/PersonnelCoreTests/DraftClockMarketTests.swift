@@ -94,6 +94,39 @@ final class DraftClockMarketTests: XCTestCase {
                        + "\(room.game.clubs[room.seller].name) for #9.")
     }
 
+    func testDayThreeDealCanCrossRoundsAndIncludeAFuturePick() throws {
+        let fixture = try makeRoom()
+        var room = fixture
+        var board = try XCTUnwrap(room.game.draft)
+        let sequence = board.order.map(\.owner)
+        board.order = (1...7).flatMap { round in
+            sequence.map { PickRight(year: board.year, round: round, original: $0, owner: $0) }
+        }
+        board.cursor = 4 * 32 + 8
+        board.usesSlotPricing = true
+        let targetSlot = 5 * 32 + 20
+        let back = PickRight(year: board.year, round: 6, original: fixture.buyer, owner: fixture.buyer)
+        XCTAssertEqual(board.order[targetSlot], back)
+        for index in board.order.indices where board.order[index].owner == fixture.buyer && board.order[index].id != back.id {
+            board.order[index].owner = fixture.fillers[0]
+        }
+        let future = (4...7).map { PickRight(year: board.year + 1, round: $0, original: fixture.buyer, owner: fixture.buyer) }
+        room.game.draft = board
+        room.game.pickRights = board.order + future
+        var calls = desk(room)
+        calls.rooms[fixture.seller]?[fixture.pool[58].id] = 85
+        let bid = try XCTUnwrap(calls.offer(for: room.game, draft: board))
+        XCTAssertEqual(bid.slot, 137)
+        XCTAssertEqual(bid.buyer, fixture.buyer)
+        XCTAssertEqual(bid.offered.first, back.id)
+        XCTAssertTrue(bid.offered.dropFirst().allSatisfy(Set(future.map(\.id)).contains))
+        XCTAssertTrue(room.game.draftTradeFits(bid, draft: board, user: nil))
+
+        try room.game.settleDraftClockBid(bid)
+        XCTAssertEqual(room.game.draft?.selected.last?.teamID, fixture.buyer)
+        XCTAssertTrue(room.game.availablePicks(fixture.seller).contains { $0.id == back.id })
+    }
+
     func testARivalTradeKeepsTheSharedRandomStreamInStep() throws {
         var room = try makeRoom(user: true)
         // The GM picks last in the round, so the draft stops there before camp.
