@@ -181,7 +181,7 @@ public extension Career {
         guard let current = depth.firstIndex(where: { $0.id == arrival.id }) else { return nil }
         let player = depth[current]
         let position = player.position.rawValue
-        let health = player.weeksOut > 0 ? " · Out \(player.weeksOut) wk" : ""
+        let health = player.weeksOut > 0 ? " · " + (injuryStatus(of: player)?.short ?? "Out \(player.weeksOut) wk") : ""
         let slot = "Current depth · \(position)\(current + 1)" + health
         guard player.weeksOut == 0, let target = clubs[club].preferredNewcomerRank(for: player, aheadOf: depth[..<current], grade: grade) else {
             return SigningDepth(current: slot, placement: nil)
