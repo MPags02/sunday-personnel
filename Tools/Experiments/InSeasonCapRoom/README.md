@@ -24,3 +24,19 @@ python3 "$study/summarize.py" "$(git -C "$engine" rev-parse HEAD)" "$scratch/wee
 ```
 
 When linking against a source revision that includes #271, pass `-D ADJUSTED_CAP` to `swiftc` so the club payroll rows use the rollover-adjusted cap.
+
+## Projected release results
+
+Six careers on `a4c78831` produced 4,857 veteran-weeks and 3,348 rival club-weeks. The first development season reproduced byte for byte. Every sampled veteran had a quote affordable by at least one rival before a release. The median rival had about $1.24 million of cash room in development and $1.30 million on the independent calendars. About 46% of club-weeks were below $1 million in each sample. [Weekly and position-level results](projected-results.json)
+
+| Observation | Development | Independent |
+| --- | ---: | ---: |
+| Veteran-weeks | 2,390 | 2,467 |
+| A quote affordable only at clubs with full rosters | 1,565 | 1,878 |
+| A rival quotes at least a 60% role | 708 | 556 |
+| All rivals offering that larger role fall short on cap | 223 | 75 |
+| An open roster spot, funded quote and 60% role coincide | 5 | 24 |
+| Actual signings | 25 | 32 |
+| Actual signings with a release | 15 | 24 |
+
+On independent calendars, a same-position reserve release produced a funded offer at a 60% role in 632 veteran-weeks that lacked a funded direct opening at that role. Running backs accounted for 52 of those observations and one actual signing with a release. These are modeled opportunities, and end-of-week signings still depend on the club selecting that player, clearing its roster move and the player accepting. The landed b113 replay can test how much cap relief could help beyond the funded opportunities already created by a release.

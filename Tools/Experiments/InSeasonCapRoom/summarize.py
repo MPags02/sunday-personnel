@@ -11,7 +11,7 @@ def fits(offer, field, room):
     return field in offer and room in offer and offer[field] <= offer[room]
 
 
-def collect(row, counts, annual_asks):
+def collect(row, counts, annual_asks, positions):
     club_ids = {club["club"] for club in row["clubs"]}
     if club_ids != set(range(32)):
         raise ValueError("A snapshot must contain all 32 clubs.")
@@ -25,24 +25,42 @@ def collect(row, counts, annual_asks):
         priced = [offer for offer in rivals if "bookedSalary" in offer]
         funded = [offer for offer in priced if fits(offer, "bookedSalary", "signingRoom")]
         direct = [offer for offer in funded if offer["freeRosterSpot"]]
+        starter_quotes = [offer for offer in priced if offer["expectedRole"] >= .6]
+        starter_funded = [offer for offer in starter_quotes if fits(offer, "bookedSalary", "signingRoom")]
         without_payroll_help = bool(priced) and not funded
         with_release = any(fits(offer, "bookedSalaryAfterReserve", "roomAfterReserve") for offer in rivals)
         floor_fits = any(offer["signingRoom"] >= row["minimumBookedSalary"] for offer in rivals)
         if priced:
             annual_asks.append(min(offer["requestedAnnual"] for offer in priced))
 
-        counts["veteranWeeks"] += 1
-        counts["noOneYearQuote"] += not priced
-        counts["capShortEveryRival"] += without_payroll_help
-        counts["minimumSalaryTooExpensiveEveryRival"] += not floor_fits
-        counts["fitsOneOrMoreRivals"] += bool(funded)
-        counts["fitsOnlyFullRivals"] += bool(funded and not direct)
-        counts["fitsDirectly"] += bool(direct)
-        counts["fitsDirectlyWithStartingRole"] += any(offer["expectedRole"] >= .6 for offer in direct)
-        counts["samePositionReleaseMakesAffordable"] += without_payroll_help and with_release
-        counts["samePositionReleaseOpensFundedSpot"] += not direct and with_release
-        counts["signed"] += "signedWith" in veteran
-        counts["signingsWithRelease"] += "releaseForSigning" in veteran
+        observations = {
+            "veteranWeeks": 1,
+            "noOneYearQuote": not priced,
+            "capShortEveryRival": without_payroll_help,
+            "minimumSalaryTooExpensiveEveryRival": not floor_fits,
+            "fitsOneOrMoreRivals": bool(funded),
+            "fitsOnlyFullRivals": bool(funded and not direct),
+            "fitsDirectly": bool(direct),
+            "startingRoleQuoted": bool(starter_quotes),
+            "startingRoleCapShort": bool(starter_quotes and not starter_funded),
+            "startingRoleCapFits": bool(starter_funded),
+            "fitsDirectlyWithStartingRole": any(offer["freeRosterSpot"] for offer in starter_funded),
+            "samePositionReleaseMakesAffordable": without_payroll_help and with_release,
+            "samePositionReleaseOpensFundedSpot": not direct and with_release,
+            "signed": "signedWith" in veteran,
+            "signingsWithRelease": "releaseForSigning" in veteran,
+        }
+        if row.get("starterRoleAfterReserveTracked"):
+            after_reserve = [offer for offer in rivals if offer.get("expectedRoleAfterReserve", 0) >= .6]
+            observations["starterRoleReserveAlternativesTracked"] = 1
+            observations["startingRoleAfterReserveFits"] = any(
+                fits(offer, "bookedSalaryAfterReserve", "roomAfterReserve") for offer in after_reserve
+            )
+            observations["startingRoleUnlockedByReserve"] = (
+                not observations["fitsDirectlyWithStartingRole"] and observations["startingRoleAfterReserveFits"]
+            )
+        counts.update(observations)
+        positions[veteran["position"]].update(observations)
     categories = sum(counts[key] for key in ("noOneYearQuote", "capShortEveryRival", "fitsOneOrMoreRivals"))
     if categories != counts["veteranWeeks"]:
         raise ValueError("Cap outcomes must reconcile to the veteran observations.")
@@ -56,7 +74,7 @@ def main():
     args = parser.parse_args()
     seen = defaultdict(set)
     clubs_per_week, annual_asks, room = defaultdict(list), defaultdict(list), []
-    counts, counts_by_week = Counter(), defaultdict(Counter)
+    counts, counts_by_week, counts_by_position = Counter(), defaultdict(Counter), defaultdict(Counter)
     players = set()
     with args.snapshots.open(encoding="utf-8") as stream:
         for line in stream:
@@ -69,7 +87,7 @@ def main():
             clubs_per_week[week].extend(club_room)
             room.extend(club_room)
             players.update((seed, player["id"]) for player in row["veterans"])
-            collect(row, counts_by_week[week], annual_asks[week])
+            collect(row, counts_by_week[week], annual_asks[week], counts_by_position)
     if not seen or any(weeks != set(range(1, 19)) for weeks in seen.values()):
         raise ValueError("A complete regular season is required for every seed.")
     for week in counts_by_week.values():
@@ -83,6 +101,7 @@ def main():
         "rivalWeeksBelowOneMillion": sum(value < 1000 for value in room),
         "rivalWeeksOverCap": sum(value < 0 for value in room),
         "allVeteranWeeks": counts,
+        "positions": counts_by_position,
         "weeks": {
             week: dict(counts_by_week[week], medianRivalRoom=median(rooms),
                        rivalsBelowOneMillion=sum(value < 1000 for value in rooms),

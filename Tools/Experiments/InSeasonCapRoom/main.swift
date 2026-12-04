@@ -12,6 +12,7 @@ struct Funding: Encodable {
     let freeRosterSpot: Bool
     let reserveExit: Int?
     let roomAfterReserve, bookedSalaryAfterReserve: Int?
+    let expectedRoleAfterReserve: Double?
 }
 
 struct Veteran: Encodable {
@@ -25,6 +26,7 @@ struct Veteran: Encodable {
 struct Snapshot: Encodable {
     let seed: UInt64
     let year, week, gm, minimumBookedSalary: Int
+    let starterRoleAfterReserveTracked = true
     let clubs: [ClubCap]
     var veterans: [Veteran]
 }
@@ -74,17 +76,18 @@ func measure(_ career: Career, seed: UInt64, gm: Int) throws -> Snapshot {
             let room = career.signingRoom(market, club: team, signing: player.position)
             let space = (try? career.signingOpening(in: market, club: team, for: player, releasing: nil)) != nil
             let exit = reserves[team.id]?[player.position]
-            var releaseRoom: Int?, releaseCost: Int?
+            var releaseRoom: Int?, releaseCost: Int?, releaseRole: Double?
             if let exit, let opening = try? career.signingOpening(in: market, club: team, for: player, releasing: exit) {
                 releaseRoom = career.offerRoom(in: market, opening: opening, position: player.position, years: 1).first
                 let after = career.agentEvaluation(of: player, for: team.id, releasing: exit)
+                releaseRole = after.expectedRole
                 releaseCost = try oneYearAsk(player: player, team: opening.club, personal: after,
                                             market: market, week: career.week)?.current
             }
             return Funding(club: team.id, signingRoom: room, requestedAnnual: quote?.originalAnnual,
                            bookedSalary: quote?.current, expectedRole: personal.expectedRole, freeRosterSpot: space,
                            reserveExit: releaseRoom == nil ? nil : exit, roomAfterReserve: releaseRoom,
-                           bookedSalaryAfterReserve: releaseCost)
+                           bookedSalaryAfterReserve: releaseCost, expectedRoleAfterReserve: releaseRole)
         }
         return Veteran(id: player.id, age: player.age, priorSnaps: snaps, name: player.name, position: player.position, rivals: funding)
     }
