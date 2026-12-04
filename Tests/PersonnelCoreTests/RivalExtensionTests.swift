@@ -1,0 +1,83 @@
+import XCTest
+@testable import PersonnelCore
+
+final class RivalExtensionTests: XCTestCase {
+    func testYoungRivalStarterAgreesToFiveYearsBeyondHisExistingTerm() throws {
+        let (initial, player, club, old) = try extensionFixture()
+        var career = initial
+        let ownStarter = try XCTUnwrap(career.clubs[0].depth(at: .qb).first)
+        let ledger = try XCTUnwrap(career.market)
+        career.reviewRivalVeteranExtensions()
+
+        let extensionDeal = try XCTUnwrap(career.market?.extensions[player.id])
+        XCTAssertEqual(extensionDeal.years, 5)
+        XCTAssertEqual(extensionDeal.releaseCharges.prefix(2), extensionDeal.salaries.prefix(2))
+        XCTAssertEqual(career.market?.contracts[player.id], old)
+        XCTAssertNil(career.market?.extensions[ownStarter.id])
+        XCTAssertEqual(career.market?.committed(club, year: 0), ledger.committed(club, year: 0))
+        for (offset, salary) in extensionDeal.salaries.enumerated() {
+            let season = old.years + offset
+            XCTAssertLessThanOrEqual(salary, career.signingRoom(ledger, club: club, signing: player.position, offset: season))
+            XCTAssertGreaterThanOrEqual(career.market?.capRoom(for: club, year: season) ?? -1, 0)
+        }
+        let transactions = try XCTUnwrap(career.market?.transactionSeasons?[career.year])
+        XCTAssertTrue(transactions.contains { $0.clubIDs == [club.id] && $0.playerIDs == [player.id] && $0.week == 1 })
+
+        career.reviewRivalVeteranExtensions()
+        XCTAssertEqual(career.market?.extensions[player.id], extensionDeal)
+        let movesAfterReview = career.market?.transactionSeasons?[career.year]?.filter { $0.playerIDs == [player.id] }
+        XCTAssertEqual(movesAfterReview, transactions.filter { $0.playerIDs == [player.id] })
+    }
+
+    func testRivalExtensionCannotSpendReservedCapInALaterSeason() throws {
+        let (initial, player, club, old) = try extensionFixture()
+        var career = initial
+        let cap = try XCTUnwrap(career.market?.cap)
+        career.market?.dead[club.id] = [0, 0, 0, cap]
+        let ledger = try XCTUnwrap(career.market)
+        XCTAssertGreaterThan(career.signingRoom(ledger, club: club, signing: player.position, offset: old.years), cap / 20)
+
+        career.reviewRivalVeteranExtensions()
+        XCTAssertNil(career.market?.extensions[player.id])
+        XCTAssertEqual(career.market?.contracts[player.id], old)
+    }
+
+    func testDraftedRivalStarterMustCompleteThreeSeasons() throws {
+        let (initial, player, _, _) = try extensionFixture()
+        var career = initial
+        career.draftArchive = [
+            player.id: Prospect(athlete: player, school: "Ridge", collegeSnaps: 100, collegeNote: "",
+                                draftSlot: 1, collegeClassYear: career.year - 2)
+        ]
+        career.reviewRivalVeteranExtensions()
+        XCTAssertNil(career.market?.extensions[player.id])
+
+        career.draftArchive?[player.id]?.collegeClassYear = career.year - 3
+        career.reviewRivalVeteranExtensions()
+        XCTAssertEqual(career.market?.extensions[player.id]?.years, 5)
+    }
+
+    private func extensionFixture() throws -> (Career, Athlete, GameClub, Deal) {
+        var career = Career(seed: 61750)
+        career.userClub = 0
+        let old = try Deal(annual: 15_000, years: 2, guaranteed: 18_000, shape: .even)
+        let inexpensive = try Deal(annual: 750, years: 3, guaranteed: 750, shape: .even)
+        let rival = try XCTUnwrap(career.clubs.dropFirst().first { club in
+            guard let player = club.depth(at: .qb).first else { return false }
+            return PlayerPreferences(player).security >= 0.57
+        }).id
+        career.market?.newsYear = career.year
+        career.market?.newsWeek = 1
+        for club in [0, rival] {
+            let starter = try XCTUnwrap(career.clubs[club].depth(at: .qb).first)
+            let index = try XCTUnwrap(career.clubs[club].players.firstIndex { $0.id == starter.id })
+            career.clubs[club].players[index].age = 24
+            career.clubs[club].players[index].skills = Skills(power: 98, speed: 98, technique: 98, awareness: 98,
+                                                               hands: 98, stamina: 98)
+            for player in career.clubs[club].players { career.market?.contracts[player.id] = inexpensive }
+            career.market?.contracts[starter.id] = old
+        }
+        let player = try XCTUnwrap(career.clubs[rival].depth(at: .qb).first)
+        return (career, player, career.clubs[rival], old)
+    }
+}
