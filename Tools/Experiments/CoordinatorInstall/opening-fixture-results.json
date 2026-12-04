@@ -1,0 +1,82 @@
+{
+  "teaching_90_vs_50_new": {
+    "all": {
+      "paired_games": 527,
+      "margin_per_game": -0.009487666034155597,
+      "points_against_per_game": -0.19165085388994307,
+      "mean_familiarity": 0.04462049335863373
+    },
+    "calendars": {
+      "fixture-918/open-2026": {
+        "paired_games": 527,
+        "margin_per_game": -0.009487666034155597,
+        "points_against_per_game": -0.19165085388994307,
+        "mean_familiarity": 0.04462049335863373
+      }
+    }
+  },
+  "teaching_70_vs_50_new": {
+    "all": {
+      "paired_games": 527,
+      "margin_per_game": -0.07969639468690702,
+      "points_against_per_game": -0.07210626185958255,
+      "mean_familiarity": 0.025800126502213822
+    },
+    "calendars": {
+      "fixture-918/open-2026": {
+        "paired_games": 527,
+        "margin_per_game": -0.07969639468690702,
+        "points_against_per_game": -0.07210626185958255,
+        "mean_familiarity": 0.025800126502213822
+      }
+    }
+  },
+  "fully_installed_vs_new_at_70": {
+    "all": {
+      "paired_games": 527,
+      "margin_per_game": -0.04364326375711575,
+      "points_against_per_game": 0.10056925996204934,
+      "mean_familiarity": 0.07508538899430732
+    },
+    "calendars": {
+      "fixture-918/open-2026": {
+        "paired_games": 527,
+        "margin_per_game": -0.04364326375711575,
+        "points_against_per_game": 0.10056925996204934,
+        "mean_familiarity": 0.07508538899430732
+      }
+    }
+  },
+  "teaching_90_vs_50_installed": {
+    "all": {
+      "paired_games": 527,
+      "margin_per_game": 0,
+      "points_against_per_game": 0,
+      "mean_familiarity": 0.0
+    },
+    "calendars": {
+      "fixture-918/open-2026": {
+        "paired_games": 527,
+        "margin_per_game": 0,
+        "points_against_per_game": 0,
+        "mean_familiarity": 0.0
+      }
+    }
+  },
+  "adaptation_90_vs_50_installed": {
+    "all": {
+      "paired_games": 527,
+      "margin_per_game": 0.003795066413662239,
+      "points_against_per_game": -0.6148007590132827,
+      "mean_familiarity": 0.0
+    },
+    "calendars": {
+      "fixture-918/open-2026": {
+        "paired_games": 527,
+        "margin_per_game": 0.003795066413662239,
+        "points_against_per_game": -0.6148007590132827,
+        "mean_familiarity": 0.0
+      }
+    }
+  }
+}

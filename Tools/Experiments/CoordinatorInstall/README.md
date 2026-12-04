@@ -19,3 +19,7 @@ python3 "$STUDY_DIR/summarize.py" run.csv > report.json
 ```
 
 The report gives the paired margin and points allowed per game and mean familiarity difference, by calendar and pooled. The replay fixes each club's opening roster and film, so its scores estimate this setup's football effect. A separate hiring comparison needs the real affordable slates and released policy at the decision checkpoint. Hold out whole career seeds in that comparison.
+
+## Opening-fixture check
+
+The first compiled replay used `week1-918-first` in the engine with the #74 source patch applied to `866308fb`. All 31 rival clubs and 17 fixtures completed, for 527 matched games in each arm. Teaching 90 increased mean defensive familiarity by 0.0446 versus teaching 50 on a new scheme. The same comparison allowed 0.19 fewer points per game and changed scoring margin by −0.01. Every score matched exactly between teaching grades on the fully installed defense. One draw on one calendar leaves the margin effect unresolved. [Paired fixture results](opening-fixture-results.json)
