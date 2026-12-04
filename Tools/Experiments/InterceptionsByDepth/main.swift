@@ -51,7 +51,8 @@ struct Calendar: Encodable {
         let gameInterceptions = game.players.values.reduce(0) { $0 + $1.interceptions }
         officialInterceptions += gameInterceptions
         var eventInterceptions = 0
-        for snap in game.events where snap.scrimmageTry == nil {
+        // A two-point try is nested inside the scoring snap. The scoring pass still counts.
+        for snap in game.events where snap.passerID != nil {
             guard [.completion, .incompletion, .interception].contains(snap.kind) else { continue }
             if snap.kind == .interception { eventInterceptions += 1 }
             guard snap.targetID != nil, let pass = snap.pass, let air = pass.targetAirYards else {
@@ -68,7 +69,10 @@ struct Calendar: Encodable {
             let window = pass.targetOpen.map { $0 ? "open" : "closed" } ?? "unknown"
             targetsByDepthAndWindow[depth, default: [:]][window, default: Targets()].record(snap, pass: pass)
         }
-        precondition(eventInterceptions == gameInterceptions, "Interceptions disagree with the gamebook")
+        guard eventInterceptions == gameInterceptions else {
+            fputs("Seed \(seed), game \(games): \(eventInterceptions) interception events and \(gameInterceptions) quarterback interceptions.\n", stderr)
+            exit(1)
+        }
     }
 }
 
