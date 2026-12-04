@@ -104,7 +104,9 @@ final class PuntChartTests: XCTestCase {
     func testLivePuntsReconcileScoringPossessionOfficialYardsAndIndividualCredits() throws {
         let career = Career(seed: 38111)
         var seen = Set<String>()
-        for seed in 1...192 {
+        // At least 192 games, and more until each kind of punt finish has appeared.
+        for seed in 1...768 {
+            if seed > 192 && seen.count == 4 { break }
             let home = career.clubs[seed % 32], away = career.clubs[(seed + 11) % 32]
             var sim = try FootballGame(home: home, away: away, seed: UInt64(seed))
             let game = sim.finish()
