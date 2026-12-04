@@ -46,3 +46,25 @@ export SWIFT_DETERMINISTIC_HASHING=1
 python3 "$study/current.py" ENGINE_REVISION OBSERVER_REVISION \
     "$scratch/matched.json" "$scratch/held-out.json" "$scratch/current.json"
 ```
+
+### Measured current baseline
+
+Public engine `adff67d0` completed both 24-calendar cohorts. The first matched calendar reproduced exactly. The report reconciles 6,528 games, 768 club seasons and 408 featured games per cohort. [Current results and the lowest scoring clubs](current-league-and-drive-results.json)
+
+| Cohort | Points per club-game | Passing TD | Rushing TD | Punts | Club seasons below 200 | Lowest club points |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Historical game, original seeds | 19.49 | 1.28 | 0.72 | 4.81 | 51 | 96 |
+| Current game, original seeds | 20.28 | 1.38 | 0.74 | 4.31 | 37 | 102 |
+| Current game, independent seeds | 20.39 | 1.40 | 0.75 | 4.31 | 50 | 74 |
+| 2024 NFL | 22.91 | 1.49 | 0.94 | 3.74 | 0 | 258 |
+
+The NFL tallies use the same official league totals as the archive. The lowest season across its four NFL seasons was 236 points. [2024 NFL standings](https://www.nfl.com/standings/league/2024/REG) and [2023 NFL standings](https://www.nfl.com/standings/league/2023/REG)
+
+| Cohort and opening quartile | Points per club-game | Featured offense games | Drives starting at own 20 or deeper | Early-down yards per snap | Red-zone drives per game | Third-down conversion |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original, lowest | 15.88 | 273 | 30.1% | 4.48 | 2.24 | 33.2% |
+| Original, highest | 24.97 | 98 | 30.2% | 5.67 | 3.42 | 44.3% |
+| Independent, lowest | 16.01 | 218 | 30.5% | 4.49 | 2.35 | 36.0% |
+| Independent, highest | 25.20 | 186 | 27.8% | 5.89 | 3.63 | 44.7% |
+
+The lowest opening quartile accounted for 74 of 87 sub-200 seasons. In both cohorts it started deep at a similar rate to the highest quartile and had fewer red-zone drives, more third-and-longs, and fewer third-down conversions. These are opening roster groups with different staff and opponents. The report identifies individual low clubs for a replay against the same opponents, where changing one unit at a time can separate the personnel effect from the schedule.
