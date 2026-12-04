@@ -151,12 +151,13 @@ final class ActiveSalaryTests: XCTestCase {
         game.market?.recordActiveWeek(7, clubs: game.clubs)
         game.market?.recordActiveWeek(7, clubs: game.clubs)
         XCTAssertEqual(game.market?.activePayroll?.earnedByClub[buyer]?[a.id], 1_000)
-        XCTAssertEqual(game.market?.contracts[a.id]?.releaseCharges, [11_000, 6_000])
+        // The unpaid signing bonus, including next season's share, speeds up onto this year's cap (#349).
+        XCTAssertEqual(game.market?.contracts[a.id]?.releaseCharges, [17_000, 0])
         XCTAssertTrue(game.market!.contracts[a.id]!.matchesSigning(terms))
         let priorDead = game.market?.dead[buyer] ?? []
         try game.release(a.id, from: buyer)
-        XCTAssertEqual(game.market!.dead[buyer]![0], (priorDead.first ?? 0) + 11_000)
-        XCTAssertEqual(bill(game, buyer), original[1] + 9_600)
+        XCTAssertEqual(game.market!.dead[buyer]![0], (priorDead.first ?? 0) + 17_000)
+        XCTAssertEqual(bill(game, buyer), original[1] + 9_600 + 6_000)
         XCTAssertEqual(game.market?.activePayroll?.earnedByClub[seller]?[a.id], 6_000)
     }
 
