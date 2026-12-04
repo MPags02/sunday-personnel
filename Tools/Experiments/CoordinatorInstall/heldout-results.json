@@ -1,0 +1,112 @@
+{
+  "teaching_90_vs_50_new": {
+    "all": {
+      "paired_games": 4216,
+      "margin_per_game": 0.06665085388994307,
+      "points_against_per_game": -0.07518975332068312,
+      "mean_familiarity": 0.045665717900063206
+    },
+    "calendars": {
+      "holdout-111428/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": 0.1318785578747628,
+        "points_against_per_game": -0.11907020872865275,
+        "mean_familiarity": 0.04492093611638199
+      },
+      "holdout-72431/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": 0.0014231499051233396,
+        "points_against_per_game": -0.031309297912713474,
+        "mean_familiarity": 0.046410499683744416
+      }
+    }
+  },
+  "teaching_70_vs_50_new": {
+    "all": {
+      "paired_games": 4216,
+      "margin_per_game": 0.023719165085388995,
+      "points_against_per_game": -0.0424573055028463,
+      "mean_familiarity": 0.026614484503478843
+    },
+    "calendars": {
+      "holdout-111428/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": 0.11385199240986717,
+        "points_against_per_game": -0.10863377609108159,
+        "mean_familiarity": 0.026176470588235325
+      },
+      "holdout-72431/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": -0.06641366223908918,
+        "points_against_per_game": 0.023719165085388995,
+        "mean_familiarity": 0.027052498418722364
+      }
+    }
+  },
+  "fully_installed_vs_new_at_70": {
+    "all": {
+      "paired_games": 4216,
+      "margin_per_game": 0.16579696394686907,
+      "points_against_per_game": -0.10649905123339659,
+      "mean_familiarity": 0.07537001897533198
+    },
+    "calendars": {
+      "holdout-111428/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": 0.16318785578747627,
+        "points_against_per_game": -0.06973434535104364,
+        "mean_familiarity": 0.07500948766603407
+      },
+      "holdout-72431/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": 0.16840607210626185,
+        "points_against_per_game": -0.1432637571157495,
+        "mean_familiarity": 0.0757305502846299
+      }
+    }
+  },
+  "teaching_90_vs_50_installed": {
+    "all": {
+      "paired_games": 4216,
+      "margin_per_game": 0,
+      "points_against_per_game": 0,
+      "mean_familiarity": 0.0
+    },
+    "calendars": {
+      "holdout-111428/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": 0,
+        "points_against_per_game": 0,
+        "mean_familiarity": 0.0
+      },
+      "holdout-72431/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": 0,
+        "points_against_per_game": 0,
+        "mean_familiarity": 0.0
+      }
+    }
+  },
+  "adaptation_90_vs_50_installed": {
+    "all": {
+      "paired_games": 4216,
+      "margin_per_game": 1.0562144212523719,
+      "points_against_per_game": -0.7051707779886148,
+      "mean_familiarity": 0.0
+    },
+    "calendars": {
+      "holdout-111428/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": 0.7229601518026565,
+        "points_against_per_game": -0.6370967741935484,
+        "mean_familiarity": 0.0
+      },
+      "holdout-72431/open-2026": {
+        "paired_games": 2108,
+        "margin_per_game": 1.3894686907020872,
+        "points_against_per_game": -0.7732447817836812,
+        "mean_familiarity": 0.0
+      }
+    }
+  }
+}
