@@ -6,13 +6,22 @@ import XCTest
 final class DepthBidGainTests: XCTestCase {
     func testTheGainIsOverThePlayerInTheSlotHeWouldTake() {
         let room = [80.0, 66.0, 55.0]
-        XCTAssertNil(Career.depthGain(81, depth: room, seats: 1), "a player who would start is not a depth signing")
-        XCTAssertEqual(Career.depthGain(70, depth: room, seats: 1), 4, "takes the second slot from the 66")
-        XCTAssertEqual(Career.depthGain(60, depth: room, seats: 1), 5, "takes the third slot from the 55")
-        XCTAssertEqual(Career.depthGain(52, depth: room, seats: 1), 2, "below everyone: over replacement level")
-        XCTAssertEqual(Career.depthGain(45, depth: room, seats: 1), 0, "never below zero")
-        XCTAssertNil(Career.depthGain(60, depth: [80], seats: 2), "an open starting job is not a depth slot")
-        XCTAssertEqual(Career.depthGain(66, depth: [80, 70, 66], seats: 2), 16, "a tie does not displace the 66: he fills the next, empty slot")
+        XCTAssertNil(Career.depthGain(81, depth: room, seats: 1, rosterSize: 4), "a player who would start is not a depth signing")
+        XCTAssertEqual(Career.depthGain(70, depth: room, seats: 1, rosterSize: 4), 4, "takes the second slot from the 66")
+        XCTAssertEqual(Career.depthGain(60, depth: room, seats: 1, rosterSize: 4), 5, "takes the third slot from the 55")
+        XCTAssertEqual(Career.depthGain(52, depth: room, seats: 1, rosterSize: 4), 2, "below everyone: over replacement level")
+        XCTAssertEqual(Career.depthGain(45, depth: room, seats: 1, rosterSize: 4), 0, "never below zero")
+        XCTAssertNil(Career.depthGain(60, depth: [80], seats: 2, rosterSize: 4), "an open starting job is not a depth slot")
+        XCTAssertEqual(Career.depthGain(66, depth: [80, 70, 66], seats: 2, rosterSize: 4), 16, "a tie does not displace the 66: he fills the next, empty slot")
+    }
+
+    func testAPlayerWhoWouldRankBehindAFullRoomAddsNothing() {
+        XCTAssertEqual(Career.depthGain(66, depth: [80, 70, 66], seats: 1, rosterSize: 3), 0, "ties the last man in a full room")
+        XCTAssertEqual(Career.depthGain(52, depth: [80, 70, 66], seats: 1, rosterSize: 3), 0, "below a full room")
+        XCTAssertEqual(Career.depthGain(60, depth: [80, 70, 66, 58], seats: 1, rosterSize: 3), 0, "only outranks a man beyond the room")
+        XCTAssertEqual(Career.depthGain(68, depth: [80, 70, 66], seats: 1, rosterSize: 3), 2, "still displaces the last man")
+        XCTAssertEqual(Career.springContribution(66, position: .qb, depth: [80, 70, 66], seats: 1), 0,
+                       "a fourth quarterback adds nothing to a full three-man room")
     }
 
     func testADepthBidIsWorthMoreWhenTheSlotHeWouldTakeIsWeaker() {
