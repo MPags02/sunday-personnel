@@ -205,13 +205,14 @@ extension Career {
     /// Ranked choices a club keeps for its one in-season upgrade.
     static let upgradeChoices = 3
 
-    /// At four regular-season checkpoints, a full club can pursue one clear upgrade. In other weeks a club that has lost a
+    /// At four regular-season checkpoints, a club can pursue one clear upgrade. In other weeks a club that has lost a
     /// starter reviews only that position. Compare the actual starter, reserve, contract and cap before a bid goes to the agent.
+    /// A club with an open roster spot can fill it without a release, or still release a reserve to fund the move (#317).
     func rivalReplacementSearches(in ledger: LeagueMarket, priority: [Athlete], user: Int?) throws -> [RivalMarketSearch] {
         let available = Dictionary(grouping: priority.filter { $0.weeksOut == 0 }, by: \.position)
         let scope: [Int: Set<Position>]? = scheduledUpgradeReview ? nil : lostStarterReviews
         var searches: [RivalMarketSearch] = []
-        for club in clubs where club.id != user && club.players.count == 53 && (scope == nil || scope?[club.id] != nil) {
+        for club in clubs where club.id != user && club.players.count <= 53 && (scope == nil || scope?[club.id] != nil) {
             // A trade offer already promised this roster and its cap room to another club.
             if tradeInbox?.contains(where: { $0.buyer == club.id && $0.seller == user && $0.reason != nil }) == true { continue }
             var evaluations: [Int: Valuation] = [:]
@@ -235,33 +236,36 @@ extension Career {
                 guard let first = pool.first else { continue }
                 let same = expendableReserve(at: pos, healthy: healthy, seats: seats, club: club, ledger: ledger)
                 let positionalSavings = same.flatMap { ledger.contracts[$0.id] }.map { $0.current - ($0.releaseCharges.first ?? 0) } ?? 0
-                var exits = same.map { [UpgradeReserve(player: $0, savings: positionalSavings, cost: 0, samePositionCost: 0)] } ?? []
-                exits += spares.filter { $0.savings > positionalSavings }
+                // `nil` is the club's open roster spot, filled without a release.
+                var exits: [UpgradeReserve?] = club.players.count < 53 ? [nil] : []
+                exits += same.map { [UpgradeReserve(player: $0, savings: positionalSavings, cost: 0, samePositionCost: 0)] } ?? []
+                exits += spares.filter { $0.savings > positionalSavings }.map { Optional($0) }
                 guard !exits.isEmpty else { continue }
                 // A move in another room also has to improve on an available teammate who could take this job.
                 let internalCandidates = healthy.map { currentAssessment($0).projectedGrade }.sorted(by: >)
                 let internalStarter = internalCandidates.count >= seats ? internalCandidates[seats - 1] : Double(incumbent)
                 var fundedAtPosition = Set<Int>()
                 for exit in exits {
-                    guard let opening = try? signingOpening(in: ledger, club: club, for: first, releasing: exit.player.id) else { continue }
+                    let outgoing = exit?.player
+                    guard let opening = try? signingOpening(in: ledger, club: club, for: first, releasing: outgoing?.id) else { continue }
                     let funds = annualOfferRoom(offerRoom(in: ledger, opening: opening, position: pos, years: RookieScale.undraftedYears))
                     guard funds[0] >= 750 else { continue }
-                    let standardExit = exit.player.id == same?.id
+                    let standardExit = outgoing == nil || outgoing?.id == same?.id
                     let inHouse = standardExit ? Double(incumbent) : max(Double(incumbent), internalStarter)
-                    let cost = exit.player.position == pos ? exit.samePositionCost : exit.cost
+                    let cost = exit.map { $0.player.position == pos ? $0.samePositionCost : $0.cost } ?? 0
                     var adjustedIncumbent = inHouse + cost / sqrt(Double(pos.starterSalary) / 14_500)
-                    if !standardExit && exit.player.position == pos {
-                        adjustedIncumbent = max(adjustedIncumbent, currentAssessment(exit.player).projectedGrade)
+                    if !standardExit, let outgoing, outgoing.position == pos {
+                        adjustedIncumbent = max(adjustedIncumbent, currentAssessment(outgoing).projectedGrade)
                     }
                     let requiredRole = standardExit ? 0.6 : 0.8
                     for player in pool where !fundedAtPosition.contains(player.id) {
                         // A receiving forecast includes the rest of the offense. Other positions price the
                         // same job when the roster opening comes from a different position.
-                        let recalculate = exit.player.position == pos || pos == .wr || pos == .te
-                        let value = recalculate ? evaluation(of: player, for: club.id, releasing: exit.player.id) : currentAssessment(player)
+                        let recalculate = outgoing?.position == pos || pos == .wr || pos == .te
+                        let value = recalculate ? evaluation(of: player, for: club.id, releasing: outgoing?.id) : currentAssessment(player)
                         guard value.projectedGrade >= adjustedIncumbent + 6, value.expectedRole >= requiredRole else { continue }
                         let salary = min(funds[0], value.estimate)
-                        let personal = agentEvaluation(of: player, for: club.id, releasing: exit.player.id)
+                        let personal = agentEvaluation(of: player, for: club.id, releasing: outgoing?.id)
                         if value.undraftedOffer == nil {
                             // Only a one-year veteran offer is funded here. Test its greatest possible guarantee first.
                             let maximum = try Deal(annual: salary, years: 1, guaranteed: salary, shape: .even)
@@ -275,7 +279,7 @@ extension Career {
                         if standardExit { fundedAtPosition.insert(player.id) }
                         options.append((proposal.priority, options.count, pos,
                                         MarketOffer(playerID: player.id, clubID: club.id, deal: proposal.deal,
-                                                    releasing: exit.player.id, releaseTerms: ReleaseTerms(exit.player.id, ledger: ledger),
+                                                    releasing: outgoing?.id, releaseTerms: ReleaseTerms(outgoing?.id, ledger: ledger),
                                                     negotiationNote: proposal.note)))
                     }
                 }
