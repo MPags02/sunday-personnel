@@ -21,7 +21,7 @@ jobs:
           mkdir "$RUNNER_TEMP/engine"
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$revision" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
           files=()
-          for suite in ContactFumbleTests DeepCatchHelpTests ClockPlayCallingTests; do
+          for suite in ContactFumbleTests DeepCatchHelpTests RouteCatchRunTests ClockPlayCallingTests; do
             out="$RUNNER_TEMP/$suite.swift"
             git -c safe.directory="$GITHUB_WORKSPACE" show "$revision:Tests/PersonnelCoreTests/$suite.swift" | sed '/@testable import PersonnelCore/d' > "$out"
             files+=("$out")
