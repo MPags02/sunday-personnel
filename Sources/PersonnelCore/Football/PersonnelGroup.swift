@@ -430,6 +430,8 @@ struct Formation {
     private let receiverDraw: Double
     /// The offensive staff's read of the opponent's players, from the weekly plan.
     private let attackerRead: [Int: Skills]?
+    /// This snap's wear on the defensive front (#297), so the offense's read sees a tired lineman as tired.
+    private let frontWear: [Int: Double]
     private(set) var backReadAlignment: BackReadAlignment?
     let protection, rush, pursuit: Double
     let wideZoneBlock, downhillBlock: Double
@@ -441,7 +443,10 @@ struct Formation {
     }
 
     /// The offense's staff read of an opposing player. A club outside a league sees him as he is.
-    func offenseRead(_ player: Athlete) -> Skills { attackerRead?[player.id] ?? player.skills }
+    func offenseRead(_ player: Athlete) -> Skills {
+        guard let read = attackerRead?[player.id] else { return player.skills }
+        return FrontFatigue.worn(read, wear: frontWear[player.id, default: 0])
+    }
 
     var edgeMatchup: ProtectionDuel { edgeMatchup(rusherSkills: edge.skills) }
 
@@ -591,6 +596,8 @@ struct Formation {
         personnel.recordEmergencyPlayers(offense: offense, defense: defense)
         // The front plays each snap on the legs it has left (#297). Selection above already weighed wear.
         defense = defense.map { FrontFatigue.worn($0, wear: defensiveWear[$0.id, default: 0]) }
+        frontWear = Dictionary(uniqueKeysWithValues: defense.filter { FrontFatigue.applies(to: $0.position) }
+            .map { ($0.id, defensiveWear[$0.id, default: 0]) })
         self.personnel = personnel
         self.offense = offense
         self.defense = defense
