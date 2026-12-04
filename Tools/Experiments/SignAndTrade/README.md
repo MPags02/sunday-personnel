@@ -59,6 +59,19 @@ This preview adds the declining asks from #9 and #10. It uses the same three res
 
 Both price rules had the same signing outcomes, the same 35 ordinary trades across the preceding seasons, and the same incumbent pick offers within each comparison. All remaining returns were seventh-round picks from clubs that projected a full-time role for the player. The cheaper round-six quotes produced the same two returns. The upcoming #301 retirement rule changes which unsigned veterans enter these markets. Verify the public engine after that change lands. [Paired late-market results](late-market-price-results.json)
 
+## Waiting until the opener is over
+
+A controlled check used the first job on seed 114. The club's first quarterback was on a $1M one-year spring signing with a $200K guarantee. The next club had one roster spot open after removing its first quarterback. The check assessed each pick across all rival clubs before the opener, then again after recording the first salary week and advancing the trade clock. The seller kept the $55K installment and the buyer would assume the remaining $945K.
+
+| Pricing rule | Week | Buyer value | Feasible pick offers | Best round |
+| --- | ---: | ---: | ---: | ---: |
+| Opener-limited surplus | 1 | $8.512M | 15 | 3 |
+| Opener-limited surplus | 2 | $24.401M | 18 | 2 |
+| Surplus for the signed season | 1 | $8.512M | 15 | 3 |
+| Surplus for the signed season | 2 | $8.039M | 15 | 3 |
+
+The revised rule checks the signing's season and terms, so the same one-year signing keeps its surplus valuation as the club earns salary. The buyer's projection still sets the value of the remaining weeks. All 15 focused trade tests passed on `782d57ff`, including camp, the opener, the earned salary in Week 2 and the legacy path with no matching signing receipt. This controlled trade-window check should be repeated on the public base with the late-market comparisons before queueing.
+
 ## Reproduce
 
 Build the release module from the same worktree as the observer and choose a fresh scratch directory. The observer keeps career changes in memory.
