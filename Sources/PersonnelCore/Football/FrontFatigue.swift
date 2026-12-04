@@ -15,12 +15,21 @@ enum FrontFatigue {
 
     /// The lineman as he plays this snap. Everyone else, and a fresh lineman, plays as he is.
     static func worn(_ player: Athlete, wear: Double) -> Athlete {
-        let excess = wear - onset
-        guard applies(to: player.position), excess > 0 else { return player }
+        guard applies(to: player.position), wear > onset else { return player }
         var tired = player
-        tired.skills.power = max(1, player.skills.power - physicalLoss * excess)
-        tired.skills.speed = max(1, player.skills.speed - physicalLoss * excess)
-        tired.skills.technique = max(1, player.skills.technique - techniqueLoss * excess)
+        tired.skills = worn(player.skills, wear: wear)
+        return tired
+    }
+
+    /// A lineman's skills, as rated or as read, after this snap's wear. A staff that reads him exactly reads him
+    /// tired exactly, so an exact read plays the same game as no read.
+    static func worn(_ skills: Skills, wear: Double) -> Skills {
+        let excess = wear - onset
+        guard excess > 0 else { return skills }
+        var tired = skills
+        tired.power = max(1, skills.power - physicalLoss * excess)
+        tired.speed = max(1, skills.speed - physicalLoss * excess)
+        tired.technique = max(1, skills.technique - techniqueLoss * excess)
         return tired
     }
 }

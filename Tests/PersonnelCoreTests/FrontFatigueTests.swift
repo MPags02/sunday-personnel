@@ -43,4 +43,18 @@ final class FrontFatigueTests: XCTestCase {
         let tackle = Athlete(id: 2, name: "Tackle", position: .dt, age: 26, skills: skills, style: style)
         XCTAssertEqual(FrontFatigue.worn(tackle, wear: 0.85).skills.power, 70 - 0.55 * FrontFatigue.physicalLoss, accuracy: 1e-9)
     }
+
+    func testAnExactReadSeesATiredLinemanAsTired() throws {
+        let clubs = Career(seed: 80711).clubs
+        var reader = clubs[3]
+        reader.plan.opponentRead = Dictionary(uniqueKeysWithValues: clubs[5].players.map { ($0.id, $0.skills) })
+        let defense = try AvailableRoster(clubs[5])
+        let fresh = Formation(attackers: try AvailableRoster(reader), defenders: defense, nickel: false, heavy: false,
+                              targetDraw: 0.5, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
+        let wear = Dictionary(uniqueKeysWithValues: fresh.defense.map { ($0.id, 0.8) })
+        let late = Formation(attackers: try AvailableRoster(reader), defenders: defense, nickel: false, heavy: false,
+                             targetDraw: 0.5, leftEdge: true, offensiveWear: [:], defensiveWear: wear)
+        for player in late.defense { XCTAssertEqual(late.offenseRead(player), player.skills) }
+        XCTAssertLessThan(late.offenseRead(late.edge).power, fresh.offenseRead(fresh.edge).power)
+    }
 }
