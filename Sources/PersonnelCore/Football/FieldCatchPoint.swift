@@ -170,9 +170,13 @@ enum FieldCatchPoint {
     static func reachesBallFirst(_ position: RouteCatchRun.MarkerPosition, defender: Athlete, receiver: Athlete,
                                  short: Double, across: Double, receiverBack: Double = 0) -> Bool {
         let remaining = hypot(position.forward + short, position.lateral - across)
-        guard remaining < hypot(short - receiverBack, across) else { return false }
+        return canReachBall(remaining, before: hypot(short - receiverBack, across), defender: defender, receiver: receiver)
+    }
+
+    private static func canReachBall(_ distance: Double, before receiverDistance: Double,
+                                     defender: Athlete, receiver: Athlete) -> Bool {
         let reach = max(0.45, min(0.90, 0.68 + (defender.skills.technique - receiver.skills.hands) * 0.003))
-        return remaining <= reach
+        return distance < receiverDistance && distance <= reach
     }
 
     /// Sample an errant ball outside the receiver's catch radius at the throw's actual distance.
@@ -184,8 +188,9 @@ enum FieldCatchPoint {
         return (offset * cos(bearing), offset * sin(bearing))
     }
 
-    static func contestShortThrow(_ marker: Arrival, receiver: Athlete, geometry: ThrowGeometry,
-                                  quarterback: Athlete, passDraw: Double, placementWindow: Double, seed: UInt64) -> Arrival? {
+    static func contestShortThrow(_ marker: Arrival?, receiver: Athlete, geometry: ThrowGeometry, travel: Double,
+                                  help: ReceptionHelpAssignments?, quarterback: Athlete, passDraw: Double,
+                                  placementWindow: Double, seed: UInt64) -> Arrival? {
         let ball: (short: Double, across: Double)
         if passDraw < placementWindow {
             ball = ballOffset(placement: passDraw / placementWindow, seed: seed)
@@ -194,9 +199,28 @@ enum FieldCatchPoint {
             let quantile = (passDraw - placementWindow) / (1 - placementWindow)
             ball = missedBall(geometry: geometry, technique: quarterback.skills.technique, quantile: quantile, draw: &draw)
         }
-        guard reachesBallFirst(marker.position, defender: marker.defender, receiver: receiver,
-                               short: ball.short, across: ball.across) else { return nil }
-        return marker.relativeToBall(short: ball.short, across: ball.across)
+        var nearest: Arrival?
+        if let marker, reachesBallFirst(marker.position, defender: marker.defender, receiver: receiver,
+                                       short: ball.short, across: ball.across) {
+            nearest = marker.relativeToBall(short: ball.short, across: ball.across)
+        }
+        guard let help else { return nearest }
+        // A free hook defender can rally from his own landmark while the pass is in flight.
+        let sign = help.sign(of: receiver, seed: seed)
+        let width = (geometry.lateralDistance + ball.across) * sign
+        let depth = Double(geometry.airYards) - ball.short
+        let receiverDistance = hypot(ball.short, ball.across)
+        for pursuer in help.pursuers where travel > ReceptionPursuer.reaction(pursuer.defender) {
+            let distance = pursuer.distanceAtArrival(width: width, depth: depth, flight: travel)
+            guard distance < (nearest?.distance ?? .infinity),
+                  canReachBall(distance, before: receiverDistance, defender: pursuer.defender, receiver: receiver) else { continue }
+            let forward = pursuer.depth - depth
+            let lateral = (pursuer.width - width) * sign
+            let scale = distance / max(0.01, hypot(forward, lateral))
+            nearest = Arrival(defender: pursuer.defender, distance: distance, markerTrackedBall: false,
+                position: .init(forward: forward * scale, lateral: lateral * scale, motion: 0))
+        }
+        return nearest
     }
 
     /// On an underthrown deep ball the receiver can slow his stride while it is still in the air. The miss is

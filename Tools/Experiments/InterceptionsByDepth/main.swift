@@ -9,6 +9,8 @@ struct Targets: Encodable {
     var breakups = 0
     var markerInterceptionAttempts = 0
     var markerInterceptions = 0
+    var helpInterceptionAttempts = 0
+    var helpInterceptions = 0
     var interceptionsWithOtherChartedArrival = 0
     var interceptionsWithoutChartedArrival = 0
     var interceptionsWithReturnYards = 0
@@ -18,11 +20,19 @@ struct Targets: Encodable {
         if pass.pressured { thrownUnderPressure += 1 }
         if snap.kind == .completion { completions += 1 }
         if pass.breakupByID != nil { breakups += 1 }
-        if pass.interceptionAttemptID != nil { markerInterceptionAttempts += 1 }
+        var attemptedByHelp = false
+        if let defender = pass.interceptionAttemptID {
+            attemptedByHelp = snap.targetDefender.map { $0 != defender } ?? false
+            if attemptedByHelp { helpInterceptionAttempts += 1 }
+            else { markerInterceptionAttempts += 1 }
+        }
         guard snap.kind == .interception else { return }
         interceptions += 1
         if snap.returnYards != nil { interceptionsWithReturnYards += 1 }
-        if pass.interceptionAttemptID != nil {
+        if attemptedByHelp {
+            helpInterceptions += 1
+            interceptionsWithOtherChartedArrival += 1
+        } else if pass.interceptionAttemptID != nil {
             markerInterceptions += 1
         } else if pass.catchPointDefenderID != nil {
             interceptionsWithOtherChartedArrival += 1

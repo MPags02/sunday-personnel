@@ -820,23 +820,22 @@ public enum Passing {
             let openWindow = chance((base + (outlet ? 0.035 : 0.14) - penalty) * placementFactor)
             let interception = chance(0.04 + (catchWindow || (outlet && matchup.duties == nil) ? 0 : 0.065) + (pressured ? 0.04 : 0)
                 + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
-            // Chart the ordinary short marker at the actual ball when the catch-point model has no arrival.
-            let shortMissMarker = arrival == nil && air < FieldCatchPoint.markerChartDepth && matchup.screen == nil
+            // On an uncharted short throw, the marker and free underneath defenders can play the actual ball.
+            let shortContestMarker = arrival == nil && air < FieldCatchPoint.markerChartDepth && matchup.screen == nil
                 ? targetMarker : nil
-            if let defender = shortMissMarker {
+            if let defender = shortContestMarker {
                 let marker = FieldCatchPoint.marker(receiver: catcher, defender: defender, shell: matchup.shell,
                                                     air: air, vertical: longThrow, lead: lead, travel: travel, seed: seed)
-                if marker.sawFlight {
-                    // A closed window can spoil a throw whose placement was within the receiver's reach.
-                    arrival = FieldCatchPoint.contestShortThrow(marker.arrival, receiver: catcher, geometry: geometry,
-                        quarterback: qb, passDraw: ball, placementWindow: max(completion, openWindow), seed: seed)
-                }
+                // A closed window can spoil a throw whose placement was within the receiver's reach.
+                arrival = FieldCatchPoint.contestShortThrow(marker.sawFlight ? marker.arrival : nil, receiver: catcher,
+                    geometry: geometry, travel: travel, help: matchup.catchHelp, quarterback: qb, passDraw: ball,
+                    placementWindow: max(completion, openWindow), seed: seed)
             }
-            if let arrival, arrival.defender.id == targetMarker?.id {
+            if let arrival, shortContestMarker != nil || arrival.defender.id == targetMarker?.id {
                 // The throw is off the receiver's line. Only the defender who reached him
                 // can make this play. The harder errors to field can still be knocked away.
                 let ordinaryHold = 0.66
-                let opportunity = shortMissMarker == nil ? min(1, interception / ordinaryHold) : 1
+                let opportunity = shortContestMarker == nil ? min(1, interception / ordinaryHold) : 1
                 if turnover < opportunity {
                     let grip = (arrival.defender.skills.hands - 75) * 0.006
                     let reach = (0.6 - arrival.distance) * 0.09
@@ -846,7 +845,7 @@ public enum Passing {
                     play.catchable = false
                     play.interceptionAttemptID = arrival.defender.id
                     if caught {
-                        play.interceptionStart = markerPick(arrival.defender)
+                        if arrival.defender.id == targetMarker?.id { play.interceptionStart = markerPick(arrival.defender) }
                         interceptedAt()
                     }
                     if !caught {
@@ -856,7 +855,7 @@ public enum Passing {
                     return play
                 }
             }
-            let fallbackPick = shortMissMarker == nil && turnover < interception
+            let fallbackPick = shortContestMarker == nil && turnover < interception
             var miss = outcome(fallbackPick ? .intercepted : .incomplete, 0)
             miss.catchable = false
             // The marker secures the misplaced throw unless a defender charted at the catch point was nearer.
