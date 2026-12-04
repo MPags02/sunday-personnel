@@ -63,16 +63,26 @@ final class TradeContractTests: XCTestCase {
         extended.market?.signings = nil
         XCTAssertEqual(try extended.tradeValue(asset, from: owner, for: buyer), renewed, accuracy: 1e-9)
 
+        game.market?.phase = .camp
+        game.week = 24
+        XCTAssertEqual(try game.tradeValue(asset, from: owner, for: buyer), expected, accuracy: 1e-9)
+
         game.market?.phase = .season
         game.year += 1
         game.week = 1
         let openingValue = deal.tradeSurplus(annualValue: game.evaluation(of: player, for: buyer).estimate, extension: nil)
         XCTAssertEqual(try game.tradeValue(asset, from: owner, for: buyer), openingValue, accuracy: 1e-9)
 
+        let clubs = game.clubs
+        game.market?.recordActiveWeek(1, clubs: clubs)
         game.week = 2
-        let afterOpening = try game.tradeValue(asset, from: owner, for: buyer)
-        game.market?.signings = nil
+        let remaining = try XCTUnwrap(game.market?.contracts[player.id])
+        XCTAssertLessThan(remaining.current, deal.current)
+        let afterOpening = remaining.tradeSurplus(annualValue: game.evaluation(of: player, for: buyer).estimate,
+                                                 extension: nil, firstSeasonShare: 17.0 / 18.0)
         XCTAssertEqual(try game.tradeValue(asset, from: owner, for: buyer), afterOpening, accuracy: 1e-9)
+        game.market?.signings = nil
+        XCTAssertGreaterThan(try game.tradeValue(asset, from: owner, for: buyer), afterOpening)
     }
 
     func testBothClubsPriceAnExtensionAndCheckItsLastSalary() throws {
