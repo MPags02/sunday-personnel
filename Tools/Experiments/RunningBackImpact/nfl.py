@@ -225,7 +225,8 @@ def summarize_movers(rows, x, y):
                  for _ in range(2000)]
         valid = sorted(value for value in draws if value is not None)
         interval = [valid[int(p * (len(valid) - 1))] for p in (.025, .975)] if valid else None
-    return {"count": len(rows), "slope": point, "teamBootstrap95": interval}
+    return {"count": len(rows), "destinationClubs": len(groups), "slope": point,
+            "teamBootstrap95": interval}
 
 
 def main():
@@ -245,7 +246,14 @@ def main():
     validation = seasons[2024][0]["counts"]
     if validation["allRushAttempts"] != 14687:
         raise ValueError(f"2024 NFL record book lists 14,687 rushes. Found {validation['allRushAttempts']:,}.")
-    report = {"sourceSHA256": sources, "seasons": {year: season[0] for year, season in seasons.items()}}
+    summaries = {year: season[0] for year, season in seasons.items()}
+    pooled = {"backCarries": sum(season["counts"]["backCarries"] for season in summaries.values())}
+    for measure in ("rawClubYPCSD", "adjustedClubYPCSD"):
+        pooled[measure] = {
+            key: sqrt(fmean(season[measure][key] ** 2 for season in summaries.values()))
+            for key in ("observed", "sampling", "remaining")
+        }
+    report = {"sourceSHA256": sources, "seasons": summaries, "acrossSeasons": pooled}
     for minimum in (80, 100, 150):
         movers, stayers = transitions(seasons, minimum)
         summary = {

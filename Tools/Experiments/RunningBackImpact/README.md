@@ -1,22 +1,28 @@
 # Running back impact on club rushing
 
-The first comparison uses 47,255 designed carries by NFL backs in 2022–25. The standard deviation of club yards per carry ranges from 0.36 to 0.48 across these four years. After accounting for game-to-game sampling variation, it ranges from 0.12 to 0.37. The earlier Sunday Personnel study found 0.71 observed and approximately 0.64 after correcting for carry-level sampling variation across six simulated seasons. A matched simulator replay will use the same game-level correction as the NFL comparison. [NFL results and input hashes](nfl-results.json) · [Issue #314](https://github.com/MPags02/sunday-personnel/issues/314)
+The comparison uses 115,614 designed carries by NFL backs in 2016–25. Across ten seasons the root-mean-square club standard deviation is 0.441 yards per carry. It falls to 0.289 after estimating game-to-game sampling variance and is 0.340 after also adjusting for down, distance and field position. The earlier Sunday Personnel audit measured 0.709 observed and about 0.64 after a carry-level sampling correction across six simulated seasons. The paired simulator replay uses the same game-level correction as the NFL comparison. [NFL results and input hashes](nfl-results.json) · [Issue #314](https://github.com/MPags02/sunday-personnel/issues/314)
 
 | NFL season | Back carries | Yards per carry | Observed club SD | Game sampling SD | Remaining club SD | Adjusted remaining club SD |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2016 | 11,462 | 4.157 | 0.467 | 0.338 | 0.323 | 0.357 |
+| 2017 | 11,758 | 4.017 | 0.395 | 0.330 | 0.218 | 0.280 |
+| 2018 | 10,956 | 4.351 | 0.423 | 0.365 | 0.213 | 0.296 |
+| 2019 | 11,198 | 4.259 | 0.490 | 0.357 | 0.336 | 0.385 |
+| 2020 | 11,145 | 4.381 | 0.415 | 0.351 | 0.222 | 0.237 |
+| 2021 | 11,840 | 4.251 | 0.446 | 0.290 | 0.339 | 0.401 |
 | 2022 | 11,828 | 4.397 | 0.362 | 0.342 | 0.119 | 0.180 |
 | 2023 | 11,729 | 4.145 | 0.474 | 0.313 | 0.356 | 0.412 |
 | 2024 | 11,832 | 4.360 | 0.476 | 0.298 | 0.371 | 0.420 |
 | 2025 | 11,866 | 4.347 | 0.445 | 0.342 | 0.285 | 0.344 |
 
-Among 16 qualifying acquisitions, a one-yard advantage in the incoming back's prior yards per carry corresponded to a 0.17-yard improvement in his new club's yards per carry. After adjustment for down, distance and field position, the estimate was 0.10 yards with a 95% club-resampled interval from −0.49 to +0.40. The point estimates were 0.08 and 0.14 at the 80- and 150-carry cutoffs. The four 2025 moves alone gave −0.06. The 43 same-lead transitions had a 0.60-yard standard deviation in adjusted club change. The sample is too small to set a rating coefficient from the transfer slope, and concurrent changes in line personnel, opponents, scheme and player health affect these estimates.
+Among 31 qualifying acquisitions, a one-yard advantage in the incoming back's prior yards per carry corresponded to a 0.24-yard improvement in his new club's yards per carry. The adjusted estimate was 0.25 yards with a 95% club-resampled interval from +0.03 to +0.45. The estimates at the 80- and 150-carry cutoffs were 0.26 and 0.32. The 27 moves through 2024 gave +0.29, and the four 2025 moves alone gave −0.06. The 129 same-lead transitions had a 0.57-yard standard deviation in adjusted club change. Concurrent changes in line personnel, opponents, scheme and player health affect these estimates. The transfer slope describes the historical association and the club-season spread supplies the simulator calibration target.
 
 ## Reproduce the NFL comparison
 
 Place the regular-season files `play_by_play_YEAR.csv.gz` and the roster files `roster_YEAR.csv` in their respective input directories. The study joins a rusher to the seasonal roster by franchise and player ID, with a league lookup for unique roster positions. It includes RB, FB and HB and excludes scrambles, kneels, lateral split carries, aborted snaps, conversion tries and plays marked `no_play`. The 2024 input has 14,687 regular-season rush flags, matching the league count. One of those flags is a Houston fake punt also marked `no_play`. The play is excluded from the designed carry comparison. [nflverse play by play](https://nflreadr.nflverse.com/reference/load_pbp.html) · [nflverse rosters](https://nflreadr.nflverse.com/reference/load_rosters.html) · [NFL Record & Fact Book](https://static.clubs.nfl.com/image/upload/saints/bvaqvsl0fwdhlxu6wnw2.pdf#page=278)
 
 ```sh
-python3 Tools/Experiments/RunningBackImpact/nfl.py PBP_DIRECTORY ROSTER_DIRECTORY nfl-results.json --first-season 2022
+python3 Tools/Experiments/RunningBackImpact/nfl.py PBP_DIRECTORY ROSTER_DIRECTORY nfl-results.json
 ```
 
 Each regular-season carry's adjusted yards subtract the mean from other clubs that year in the same down, yards-to-go bucket and field zone. Bins with fewer than 32 other clubs' carries use the overall season mean. For each club, the game-level residuals from its season YPC estimate its sampling variance. The remaining club variance is the observed variance less the mean sampling variance, floored at zero.
