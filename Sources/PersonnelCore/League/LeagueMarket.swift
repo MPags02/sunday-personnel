@@ -95,7 +95,7 @@ struct ReleasedFreeAgents: Codable, Equatable {
     var players: [Int: ReleaseAsk]
 }
 
-/// The week a released player's in-season ask starts to fall and the negotiating round his ask stood at when he left.
+/// The week a released player's in-season ask starts to fall and the free-agency period his ask stood at when he left.
 struct ReleaseAsk: Codable, Equatable {
     let week, round: Int
 }
@@ -112,15 +112,39 @@ public struct LeagueMarket: Codable, Equatable {
     /// By this regular-season week an unsigned veteran's ask has fallen to the minimum salary.
     static let finalRegularWeek = 18
 
+    /// Spring bidding rounds before the draft, by the calendar. A GM who starts the draft sooner still moves the
+    /// calendar past them.
+    static let springMarketRounds = 6
+    /// The period an unsigned veteran's ask has reached when the regular season opens: the spring rounds, the draft
+    /// and training camp (#9, #10).
+    static let seasonOpeningStage = springMarketRounds + 3
+
+    /// Each period of free agency an unsigned player passes lowers his ask by the same step: every spring round,
+    /// then the draft, then camp. A player released in season starts fresh.
+    var askStage: Int {
+        switch phase {
+        case .freeAgency: return round
+        case .draft: return max(round, Self.springMarketRounds) + 1
+        case .camp: return max(round, Self.springMarketRounds) + 2
+        default: return round
+        }
+    }
+
+    /// The share of his own estimate an agent asks for after `stage` periods without a contract.
+    static func askShare(stage: Int) -> Double {
+        0.91 - Double(min(stage, seasonOpeningStage)) * 0.07
+    }
+
     func acceptanceTarget(for value: Valuation) -> Double {
         let unsigned = phase == .season ? value.seasonAsk : nil
-        let negotiatingRound = max(round, unsigned?.round ?? 0)
-        let target = Double(value.estimate) * max(0.58, 0.91 - Double(negotiatingRound) * 0.07)
+        let stage = max(askStage, unsigned?.round ?? 0)
+        let target = Double(value.estimate) * Self.askShare(stage: stage)
         let minimum = Double(Self.minimumSalary)
         guard let unsigned, target > minimum else { return target }
-        // A veteran unsigned since spring opens the season at his spring floor. A player released at camp keeps his camp ask,
-        // and one released in season his fresh ask. Each lowers it by the same amount every week from that start, so the
-        // minimum salary meets it by the final regular-season week. Each spring starts a fresh ask.
+        // A veteran unsigned since spring opens the season where the spring rounds, draft and camp left his ask. A player
+        // released at camp keeps his camp ask, and one released in season his fresh ask. Each lowers it by the same amount
+        // every week from that start, so the minimum salary meets it by the final regular-season week (#197). Each spring
+        // starts a fresh ask.
         let span = max(1, Self.finalRegularWeek - unsigned.fromWeek)
         let elapsed = Double(min(max(0, unsigned.week - unsigned.fromWeek), span)) / Double(span)
         return target - (target - minimum) * elapsed
@@ -325,7 +349,8 @@ public struct LeagueMarket: Codable, Equatable {
     mutating func noteRelease(_ id: Int) {
         guard phase == .season || phase == .camp, let season = newsYear else { return }
         if releasedFreeAgents?.year != season { releasedFreeAgents = ReleasedFreeAgents(year: season, players: [:]) }
-        releasedFreeAgents?.players[id] = ReleaseAsk(week: phase == .season ? max(1, newsWeek ?? 1) : 1, round: round)
+        let stage = askStage
+        releasedFreeAgents?.players[id] = ReleaseAsk(week: phase == .season ? max(1, newsWeek ?? 1) : 1, round: stage)
     }
 
     /// A club keeps its true read of a player it lets go in the offseason until the next season starts (#239).
@@ -573,7 +598,7 @@ public extension Career {
         let unsigned = market?.phase == .season && extensionMarket == nil && market?.contracts[p.id] == nil
         let springRound = unsigned && carried?.year == year && carried?.players.contains(p.id) == true ? carried?.round : nil
         let release = unsigned && springRound == nil && released?.year == year ? released?.players[p.id] : nil
-        let seasonAsk = springRound.map { SeasonAsk(round: $0, fromWeek: 1, week: week) }
+        let seasonAsk = springRound.map { _ in SeasonAsk(round: LeagueMarket.seasonOpeningStage, fromWeek: 1, week: week) }
             ?? release.map { SeasonAsk(round: $0.round, fromWeek: $0.week, week: week) }
         let reference = market?.comparablePay(for: atStart, value: value, durability: durability)
         if let reference { notes += " Based on \(reference.deals) comparable deals." }
@@ -585,7 +610,9 @@ public extension Career {
         return Valuation(estimate: (reference?.pay ?? asking) + extra, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
                          fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
                          unsignedSpringRound: springRound, seasonAsk: seasonAsk,
-                         returnJob: extra > 0 ? job : nil)
+                         returnJob: extra > 0 ? job : nil,
+                         provingYear: unsigned ? seasonAsk != nil : extensionMarket == nil && market?.contracts[p.id] == nil
+                            && market?.phase.preparesNextSeason == true && (market?.askStage ?? 0) >= 2)
     }
 
     mutating func release(_ playerID: Int) throws {
