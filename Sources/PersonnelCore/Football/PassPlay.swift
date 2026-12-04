@@ -817,17 +817,19 @@ public enum Passing {
         }
         if ball >= completion {
             let missQuantile = (ball - completion) / (1 - completion)
+            let openWindow = chance((base + (outlet ? 0.035 : 0.14) - penalty) * placementFactor)
             let interception = chance(0.04 + (catchWindow || (outlet && matchup.duties == nil) ? 0 : 0.065) + (pressured ? 0.04 : 0)
                 + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
-            // Chart the ordinary short marker at the missed ball when the catch-point model has no arrival.
+            // Chart the ordinary short marker at the actual ball when the catch-point model has no arrival.
             let shortMissMarker = arrival == nil && air < FieldCatchPoint.markerChartDepth && matchup.screen == nil
                 ? targetMarker : nil
             if let defender = shortMissMarker {
                 let marker = FieldCatchPoint.marker(receiver: catcher, defender: defender, shell: matchup.shell,
                                                     air: air, vertical: longThrow, lead: lead, seed: seed)
                 if marker.sawFlight {
-                    arrival = FieldCatchPoint.contestShortMiss(marker.arrival, receiver: catcher, geometry: geometry,
-                                                               quarterback: qb, quantile: missQuantile, seed: seed)
+                    // A closed window can spoil a throw whose placement was within the receiver's reach.
+                    arrival = FieldCatchPoint.contestShortThrow(marker.arrival, receiver: catcher, geometry: geometry,
+                        quarterback: qb, passDraw: ball, placementWindow: max(completion, openWindow), seed: seed)
                 }
             }
             if let arrival, arrival.defender.id == targetMarker?.id {
@@ -863,7 +865,6 @@ public enum Passing {
             if miss.result == .intercepted { interceptedAt() }
             // Only a reachable, otherwise catchable throw can become a breakup. A tight
             // window can also force a miss without the defender contacting ball or receiver.
-            let openWindow = chance((base + (outlet ? 0.035 : 0.14) - penalty) * placementFactor)
             let openDropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022)
             if miss.result == .incomplete && !catchWindow && ball < openWindow && catchDraw >= openDropRate,
                let defender = catchDefender ?? (outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned)) {

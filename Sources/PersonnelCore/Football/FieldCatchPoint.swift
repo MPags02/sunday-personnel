@@ -184,10 +184,16 @@ enum FieldCatchPoint {
         return (offset * cos(bearing), offset * sin(bearing))
     }
 
-    static func contestShortMiss(_ marker: Arrival, receiver: Athlete, geometry: ThrowGeometry,
-                                 quarterback: Athlete, quantile: Double, seed: UInt64) -> Arrival? {
-        var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
-        let ball = missedBall(geometry: geometry, technique: quarterback.skills.technique, quantile: quantile, draw: &draw)
+    static func contestShortThrow(_ marker: Arrival, receiver: Athlete, geometry: ThrowGeometry,
+                                  quarterback: Athlete, passDraw: Double, placementWindow: Double, seed: UInt64) -> Arrival? {
+        let ball: (short: Double, across: Double)
+        if passDraw < placementWindow {
+            ball = ballOffset(placement: passDraw / placementWindow, seed: seed)
+        } else {
+            var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
+            let quantile = (passDraw - placementWindow) / (1 - placementWindow)
+            ball = missedBall(geometry: geometry, technique: quarterback.skills.technique, quantile: quantile, draw: &draw)
+        }
         guard reachesBallFirst(marker.position, defender: marker.defender, receiver: receiver,
                                short: ball.short, across: ball.across) else { return nil }
         return marker.relativeToBall(short: ball.short, across: ball.across)
