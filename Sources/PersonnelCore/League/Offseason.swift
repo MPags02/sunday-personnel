@@ -456,6 +456,11 @@ public extension Career {
         decideRivalFifthYearOptions()
         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
         if let board = draft {
+            // An undrafted rookie no club signed through camp goes home rather than waiting in the veteran pool (#342).
+            let unsigned = Set(board.board.filter { $0.teamID == nil }.map(\.id))
+            market?.freeAgents.removeAll { unsigned.contains($0.id) }
+        }
+        if let board = draft {
             var archive = draftArchive ?? [:]
             for var file in board.selected + board.board.filter({ $0.teamID == nil }) {
                 file.collegeClassYear = board.year
