@@ -66,3 +66,9 @@ Each arm reconciled 816 games in each cohort. On throws under 10 air yards, pick
 The 2022–25 NFL play-by-play reference covers 1,087 regular-season games. Its exact four-band interception rates were 0.76%, 1.43%, 3.65% and 6.03%. The 2024 extract matched the official 17,811 attempts and 387 interceptions, including 10 picks without a named target and depth. The per-depth denominators use named targets with recorded air yards. [Counts and file hashes](nfl-2022-25-depth.json) · [nflverse play-by-play](https://nflreadr.nflverse.com/reference/load_pbp.html) · [2024 NFL passing totals](https://www.nfl.com/stats/team-stats/offense/passing/2024/reg/all)
 
 Reproduce the four-season NFL split with `python3 Tools/Experiments/InterceptionsByDepth/nfl.py OUTPUT.json --first-season 2022`. Use `--cache-directory` to reuse downloaded nflverse season files.
+
+### Quarterback technique sensitivity
+
+The development calendars replayed with each quarterback's technique moved by ten points in each direction. Other skills, opponent schedules and game seeds were held fixed. At −10 technique, the 0–9-yard interception rate went from 2.41% to 1.35%. At +10 it went from 1.84% to 1.05%. In both cases the trial removed every uncharted short interception assigned to a non-screen marker who had failed to see the throw. At 20 or more yards, the candidate rates were 6.38% and 6.15%. [Sensitivity results](vision-technique-sensitivity.json)
+
+Run either sensitivity with `interceptions-by-depth --qb-technique-shift -10 30601 30602 30603` or `interceptions-by-depth --qb-technique-shift 10 30601 30602 30603` on each arm.
