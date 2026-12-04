@@ -11,6 +11,13 @@ def fits(offer, field, room):
     return field in offer and room in offer and offer[field] <= offer[room]
 
 
+def upgrade_funding(rivals, path):
+    return Counter(
+        (fits(quote, "requiredAnnual", "clubAnnualValue"), fits(quote, "bookedSalary", "signingRoom"))
+        for offer in rivals if (quote := offer.get(path)) is not None
+    )
+
+
 def collect(row, counts, annual_asks, positions):
     club_ids = {club["club"] for club in row["clubs"]}
     if club_ids != set(range(32)):
@@ -60,14 +67,10 @@ def collect(row, counts, annual_asks, positions):
                 not observations["fitsDirectlyWithStartingRole"] and observations["startingRoleAfterReserveFits"]
             )
         if row.get("upgradeFundingTracked"):
-            upgrades = [offer["sameRoomUpgrade"] for offer in rivals if "sameRoomUpgrade" in offer]
-            funding = Counter(
-                (fits(quote, "requiredAnnual", "clubAnnualValue"), fits(quote, "bookedSalary", "signingRoom"))
-                for quote in upgrades
-            )
+            funding = upgrade_funding(rivals, "sameRoomUpgrade")
             observations["upgradeFundingTracked"] = 1
-            observations["qualifiesForSameRoomUpgrade"] = bool(upgrades)
-            observations["sameRoomUpgradeOptions"] = len(upgrades)
+            observations["qualifiesForSameRoomUpgrade"] = bool(funding)
+            observations["sameRoomUpgradeOptions"] = sum(funding.values())
             observations["sameRoomUpgradeOptionsFunded"] = funding[True, True]
             observations["sameRoomUpgradeOptionsCapOnly"] = funding[True, False]
             observations["sameRoomUpgradeOptionsPriceOnly"] = funding[False, True]
@@ -77,6 +80,22 @@ def collect(row, counts, annual_asks, positions):
                 funding[True, False] > 0 and funding[True, True] == 0
             )
             observations["presentInRivalUpgradeSearch"] = veteran["rivalUpgradeSearches"] > 0
+            if "rivalDirectUpgradeSearches" in veteran:
+                openings = upgrade_funding(rivals, "openRosterUpgrade")
+                direct_searches = veteran["rivalDirectUpgradeSearches"]
+                all_searches = veteran["rivalUpgradeSearches"]
+                if not 0 <= direct_searches <= all_searches:
+                    raise ValueError("Direct upgrade shortlist entries exceed the total.")
+                observations["openRosterUpgradeFundingTracked"] = 1
+                observations["qualifiesForOpenRosterUpgrade"] = bool(openings)
+                observations["openRosterUpgradeOptions"] = sum(openings.values())
+                observations["openRosterUpgradeOptionsFunded"] = openings[True, True]
+                observations["openRosterUpgradeOptionsCapOnly"] = openings[True, False]
+                observations["openRosterUpgradeOptionsPriceOnly"] = openings[False, True]
+                observations["openRosterUpgradeOptionsBothShort"] = openings[False, False]
+                observations["presentInDirectRivalUpgradeSearch"] = direct_searches > 0
+                observations["presentInReleaseRivalUpgradeSearch"] = all_searches > direct_searches
+                observations["signingsWithoutRelease"] = observations["signed"] and not observations["signingsWithRelease"]
         counts.update(observations)
         positions[veteran["position"]].update(observations)
     categories = sum(counts[key] for key in ("noOneYearQuote", "capShortEveryRival", "fitsOneOrMoreRivals"))

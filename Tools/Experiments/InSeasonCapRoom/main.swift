@@ -14,6 +14,7 @@ struct Funding: Encodable {
     let roomAfterReserve, bookedSalaryAfterReserve: Int?
     let expectedRoleAfterReserve: Double?
     let sameRoomUpgrade: UpgradeFunding?
+    let openRosterUpgrade: UpgradeFunding?
 }
 
 struct UpgradeFunding: Encodable {
@@ -27,6 +28,7 @@ struct Veteran: Encodable {
     let rivals: [Funding]
     var signedWith, signedAnnual, releaseForSigning: Int?
     let rivalUpgradeSearches: Int
+    let rivalDirectUpgradeSearches: Int
 }
 
 struct Snapshot: Encodable {
@@ -77,16 +79,31 @@ func measure(_ career: Career, seed: UInt64, gm: Int) throws -> Snapshot {
     })
     let lists = career.dueForUpgradeReview
         ? try career.rivalReplacementSearches(in: market, priority: market.freeAgents, user: gm) : []
-    let searchesByPlayer = Dictionary(grouping: lists.flatMap(\.candidates), by: \.playerID).mapValues(\.count)
+    let searchesByPlayer = Dictionary(grouping: lists.flatMap(\.candidates), by: \.playerID)
 
     let veterans = try candidates.map { player, snaps in
         let funding = try career.clubs.filter { $0.id != gm }.map { team in
             let personal = career.agentEvaluation(of: player, for: team.id)
             let quote = try oneYearAsk(player: player, team: team, personal: personal, market: market, week: career.week)
             let room = career.signingRoom(market, club: team, signing: player.position)
-            let space = (try? career.signingOpening(in: market, club: team, for: player, releasing: nil)) != nil
+            let directOpening = try? career.signingOpening(in: market, club: team, for: player, releasing: nil)
             let exit = reserves[team.id]?[player.position]
-            var releaseRoom: Int?, releaseCost: Int?, releaseRole: Double?, upgrade: UpgradeFunding?
+
+            func qualifyingUpgrade(releasing exit: Int?, terms: Deal, room: Int) -> UpgradeFunding? {
+                let incumbent = career.weakestStarterRead(team, at: player.position, ledger: market) ?? 50
+                let screeningGrade = career.staffGrade(of: player, for: team.id)
+                guard screeningGrade + 8 >= incumbent + 6 else { return nil }
+                let value = career.evaluation(of: player, for: team.id, releasing: exit)
+                guard value.projectedGrade >= Double(incumbent + 6), value.expectedRole >= 0.6 else { return nil }
+                return UpgradeFunding(clubAnnualValue: value.estimate, requiredAnnual: terms.originalAnnual,
+                                      bookedSalary: terms.current, signingRoom: room)
+            }
+
+            var openRosterUpgrade: UpgradeFunding?
+            if directOpening != nil, let quote {
+                openRosterUpgrade = qualifyingUpgrade(releasing: nil, terms: quote, room: room)
+            }
+            var releaseRoom: Int?, releaseCost: Int?, releaseRole: Double?, sameRoomUpgrade: UpgradeFunding?
             if let exit, let opening = try? career.signingOpening(in: market, club: team, for: player, releasing: exit) {
                 releaseRoom = career.offerRoom(in: market, opening: opening, position: player.position, years: 1).first
                 let after = career.agentEvaluation(of: player, for: team.id, releasing: exit)
@@ -95,24 +112,19 @@ func measure(_ career: Career, seed: UInt64, gm: Int) throws -> Snapshot {
                                               market: market, week: career.week)
                 releaseCost = required?.current
                 if let required, let releaseRoom, team.players.count == 53 {
-                    let value = career.evaluation(of: player, for: team.id, releasing: exit)
-                    let incumbent = career.weakestStarterRead(team, at: player.position, ledger: market) ?? 50
-                    let screeningGrade = career.staffGrade(of: player, for: team.id)
-                    if screeningGrade + 8 >= incumbent + 6, value.projectedGrade >= Double(incumbent + 6),
-                       value.expectedRole >= 0.6 {
-                        upgrade = UpgradeFunding(clubAnnualValue: value.estimate, requiredAnnual: required.originalAnnual,
-                                                 bookedSalary: required.current, signingRoom: releaseRoom)
-                    }
+                    sameRoomUpgrade = qualifyingUpgrade(releasing: exit, terms: required, room: releaseRoom)
                 }
             }
             return Funding(club: team.id, signingRoom: room, requestedAnnual: quote?.originalAnnual,
-                           bookedSalary: quote?.current, expectedRole: personal.expectedRole, freeRosterSpot: space,
+                           bookedSalary: quote?.current, expectedRole: personal.expectedRole, freeRosterSpot: directOpening != nil,
                            reserveExit: releaseRoom == nil ? nil : exit, roomAfterReserve: releaseRoom,
                            bookedSalaryAfterReserve: releaseCost, expectedRoleAfterReserve: releaseRole,
-                           sameRoomUpgrade: upgrade)
+                           sameRoomUpgrade: sameRoomUpgrade, openRosterUpgrade: openRosterUpgrade)
         }
+        let searches = searchesByPlayer[player.id, default: []]
         return Veteran(id: player.id, age: player.age, priorSnaps: snaps, name: player.name, position: player.position,
-                       rivals: funding, rivalUpgradeSearches: searchesByPlayer[player.id] ?? 0)
+                       rivals: funding, rivalUpgradeSearches: searches.count,
+                       rivalDirectUpgradeSearches: searches.filter { $0.releasing == nil }.count)
     }
     let minimum = try Deal(annual: LeagueMarket.minimumSalary, years: 1, guaranteed: 0, shape: .even)
         .starting(in: career.week, guaranteeIsCash: false)

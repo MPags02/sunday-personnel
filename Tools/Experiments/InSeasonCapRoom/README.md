@@ -50,3 +50,9 @@ The four scheduled upgrade-review weeks had 22 signings involving a release. Eig
 The same three independent careers reproduced their previous salary and signing counts with the added upgrade screen. Across 2,467 veteran-weeks, 27 passed the same-position grade and role screen at one or more rivals, yielding 81 club-player-week options. Of those options, 55 cleared both the annual willingness to pay and the remaining cash cap, 25 fell short only on cap, and one fell short only on the club's valuation. The 25 cap-limited options covered nine veteran-weeks. Each of those nine had another qualifying rival able to fund the same-position move. The ordinary planner's shortlist also includes cross-position moves and listed a study veteran in 32 veteran-weeks. [Upgrade funding results](upgrade-results.json)
 
 The qualifying upgrade pool is small, and each observed candidate with a cap-short rival had a funded alternative. The released b113 tree is the next check before choosing a cap or roster-policy change.
+
+### Open roster spots in the b113 replay
+
+The b113 release also includes #317, which lets a rival with an open roster spot participate in in-season upgrade reviews. The observer reports open-spot candidates by the same six-grade improvement and 60% role screen and splits their quoted terms by cap affordability and the club's valuation. The existing same-position release counts retain their full-roster eligibility so the earlier results remain comparable.
+
+The market's own pre-week shortlists are split by whether their offers carry a release. This includes cross-position releases. Separately, the end-of-week signing totals show which veterans signed without a release. The shortlist and transaction samples describe different points in the week, when waivers and roster preparation can change a club's options.
