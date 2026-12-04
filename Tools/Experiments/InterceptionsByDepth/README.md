@@ -16,7 +16,7 @@ The counts come from the checked-in [SecondaryBallSkills matched calendars](../S
 
 Only 12.0% of engine targets were 13 or more yards downfield, versus 24.6% in the NFL sample. The engine intercepted behind-the-line and 0–5-yard targets more often. Per-target interception rates at 20 or more yards were within a tenth of a percentage point. Increasing the deep interception chance alone would leave the short-throw excess and the different mix of targets in place.
 
-The resolver gives an inaccurate pass an interception chance even when no defender was charted at the catch point. Its chance also includes pressure, the read window and quarterback risk. The catch-point model covers most non-bracketed outlets and screens separately from ordinary downfield arrivals. Count both the windows and actual arrivals before changing either mechanism.
+The resolver gives an inaccurate pass an interception chance even when no defender was charted at the catch point. Its chance also includes pressure, the read window and quarterback risk. The catch-point arrival check runs on non-screen first and second reads and on bracketed outlets. Count both the windows and actual arrivals before changing either mechanism.
 
 ## Reproduce the current-engine observer
 
