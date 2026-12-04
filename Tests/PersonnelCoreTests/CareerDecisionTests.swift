@@ -21,7 +21,8 @@ final class CareerDecisionTests: XCTestCase {
         XCTAssertTrue(tape.allSatisfy { $0.year == previous.year && $0.gameBook != nil })
         for club in game.clubs {
             XCTAssertEqual(club.players.count, 53)
-            XCTAssertLessThanOrEqual(market.committed(club), market.cap)
+            XCTAssertLessThanOrEqual(market.committed(club), market.adjustedCap(for: club.id),
+                                     "\(club.name) must fit its opening roster under its cap including rollover")
             XCTAssertEqual(tape.filter { $0.week <= 18 && ($0.home == club.id || $0.away == club.id) }.count, 17)
             XCTAssertNotNil(game.openingDepthReports?[club.id])
         }
