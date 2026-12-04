@@ -24,13 +24,15 @@ The buyer-context replay reproduced all 16 trades and the original baseline coun
 
 A club acquiring a freshly signed one-year deal uses its own projected contract surplus as the trade value. For an unextended signing, this applies in the signing week and through the first regular-season kickoff after a spring signing. The standard player price applies after that period and when the player has signed an extension.
 
-Both arms made 36 offers and signed 25 players with the GM's club. Immediate picks gained at zero additional cap cost fell from 16 to zero. The same three preceding seasons recorded 17 ordinary rival trades in each arm, and six of seven incumbent comparisons drew a pick offer in each arm. All 15 focused trade checks passed, including the signing week and opening-week regression. These development results cover the original engine revision and the experimental pricing branch. The held-out markets and current release-base comparison are pending. [Paired development results](development-price-results.json)
+Both arms made 36 offers and signed 25 players with the GM's club. Immediate picks gained at zero additional cap cost fell from 16 to zero. The same three preceding seasons recorded 17 ordinary rival trades in each arm, and six of seven incumbent comparisons drew a pick offer in each arm. All 15 focused trade checks passed, including the signing week and opening-week regression. These development results cover the original engine revision and the experimental pricing branch. [Paired development results](development-price-results.json)
 
-## First reserved-market results
+## Reserved-market results
 
 Three independent markets made 36 offers and signed 30 players with the GM's club in both arms. Immediate pick gains fell from 19 to one. Both arms kept all 20 ordinary rival trades and three of four incumbent pick offers. Seed 27613 ended with a dismissed GM and could not open the no-bid round in either arm. This first report uses 27614 in its place. The secure-job replay retains the three original seeds.
 
 On the remaining transaction, 19 clubs offered a pick for Damian Ahmed under the original valuation. The baseline best return was a 2027 third-round pick. Under trial pricing, the only buyer offered a 2029 seventh-round pick. Its staff projected him as a full-time center and estimated his value at $7.65M against the $2.35M contract. Its best affordable alternative graded over 22 points lower. The signing and the trade still left the seller with an extra pick at no current cap charge. [Reserved-market results](reserve-market-results.json)
+
+With employment protected, the original three reserved seeds completed. Seeds 27611 and 27612 reproduced all earlier rows in both arms. Seed 27613 added nine baseline picks and zero trial picks. Across the original set, immediate pick gains fell from 24 to one, with 30 GM signings, 22 ordinary rival trades and three incumbent pick offers out of four in both arms. The comparison on the combined release base with #261 is pending. [Original held-out results](heldout-price-results.json)
 
 ## Reproduce
 
