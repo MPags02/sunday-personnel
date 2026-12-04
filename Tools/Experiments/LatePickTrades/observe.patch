@@ -1,0 +1,87 @@
+--- a/Sources/PersonnelCore/League/RivalTradeDesk.swift
++++ b/Sources/PersonnelCore/League/RivalTradeDesk.swift
+@@ -98,7 +98,10 @@
+         let buyer = clubs[need.club]
+         let pos = need.position
+         let shortlist = rivalTradeTargets(for: need, excluding: committed).prefix(8)
++        PickTradeAudit.count("Needs without a viable target", shortlist.isEmpty ? 1 : 0)
+         guard !shortlist.isEmpty else { return nil }
++        PickTradeAudit.count("Shortlisted targets", shortlist.count)
++        var viableSwap = false
+         var expendable: [Athlete] = []
+         for other in Position.allCases where other != pos {
+             let healthy = buyer.depth(at: other).filter { $0.weeksOut == 0 }
+@@ -121,21 +124,45 @@
+             let premium = need.purpose == .cover ? (contending ? 0.22 : 0.10) : 0.08
+             let budget = max(750, value) + Double(pos.starterSalary) * premium
+             for var offered in packages {
++                PickTradeAudit.count("Packages evaluated")
++                let plainOffer = offered
+                 guard let theirValue = try? tradeValue(offered, from: buyer.id, for: target.club),
+                       let ourCost = try? tradeValue(offered, from: buyer.id, for: buyer.id) else { continue }
+                 var cost = ourCost
+                 if offered.empty || theirValue < ask * 1.05 {
+-                    guard let pick = picks.first(where: { theirValue + $0.cost >= ask * 1.05 }) else { continue }
++                    guard let pick = picks.first(where: { theirValue + $0.cost >= ask * 1.05 }) else {
++                        PickTradeAudit.count("Packages with no single pick meeting the seller price")
++                        continue
++                    }
++                    PickTradeAudit.count("Single-pick quote round " + String(pick.right.round))
+                     offered.picks.append(pick.right.id)
+                     cost += pick.cost
+                 }
+-                guard cost <= budget else { continue }
++                guard cost <= budget else {
++                    PickTradeAudit.count("Packages above buyer budget")
++                    if !viableSwap {
++                        viableSwap = auditCanBalancePickSwap(buyer: buyer.id, seller: target.club, offered: plainOffer,
++                            wanted: wanted, picks: picks, ask: ask, valueToSeller: theirValue, costToBuyer: ourCost, budget: budget)
++                    }
++                    continue
++                }
+                 var proposal = TradeProposal(id: 0, buyer: buyer.id, seller: target.club, offered: offered, wanted: wanted, year: year, week: week)
+-                guard (try? assess(proposal))?.acceptable == true else { continue }
++                guard let evaluation = try? assess(proposal) else {
++                    PickTradeAudit.count("Packages rejected as invalid")
++                    continue
++                }
++                guard evaluation.acceptable else {
++                    if evaluation.reason.hasSuffix("needs cap room.") { PickTradeAudit.count("Packages short of cap room") }
++                    else if evaluation.reason.hasSuffix("needs a roster spot.") { PickTradeAudit.count("Packages short of roster space") }
++                    else { PickTradeAudit.count("Packages declined by the seller") }
++                    continue
++                }
++                PickTradeAudit.count("Needs with an agreed quoted package")
+                 proposal.reason = need.reason
+                 return proposal
+             }
+         }
++        if viableSwap { PickTradeAudit.count("Unfilled needs with a mutually affordable legal pick swap") }
+         return nil
+     }
+ }
+--- a/Sources/PersonnelCore/League/Trades.swift
++++ b/Sources/PersonnelCore/League/Trades.swift
+@@ -631,7 +631,10 @@
+                 return (a.club + clubs.count - first) % clubs.count < (b.club + clubs.count - first) % clubs.count
+             }
+         var committed = Set<Int>()
++        PickTradeAudit.count("Scheduled reviews")
++        PickTradeAudit.count("Clubs with a roster need", needs.count)
+         for need in needs.prefix(8) where !committed.contains(need.club) {
++            PickTradeAudit.count("Club needs reviewed")
+             guard var proposal = rivalOffer(for: need, excluding: committed) else { continue }
+             proposal.id = random.next()
+             committed.insert(proposal.buyer)
+@@ -639,7 +642,10 @@
+             if proposal.seller == user {
+                 proposal.pricedExtensions = extensionsInTrade(proposal)
+                 tradeInbox?.append(proposal)
+-            } else { transferAssets(proposal) }
++            } else {
++                PickTradeAudit.completed(proposal, in: self)
++                transferAssets(proposal)
++            }
+             if committed.count >= 6 { break }
+         }
+     }
