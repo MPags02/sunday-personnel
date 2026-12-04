@@ -62,3 +62,7 @@ The reported #309 defect has a direct control on this branch. When the short fal
 | 20+ | 4,896 / 4,944 | 6.03% / 6.17% | 5,038 / 5,030 | 5.60% / 5.88% |
 
 Each arm reconciled 816 games in each cohort. On throws under 10 air yards, picks assigned to unseen, uncharted non-screen markers fell from 314 to zero in development and 291 to zero held out. Across both cohorts the share of picks on throws under ten air yards fell from 53.6% to 38.8%. The control compiled from public `adff67d0` exactly reproduced the archived `1e8ec444` development scoreboard, official attempts and interceptions by seed. [Paired results and visibility counts](vision-gate-results.json)
+
+The 2022–25 NFL play-by-play reference covers 1,087 regular-season games. Its exact four-band interception rates were 0.76%, 1.43%, 3.65% and 6.03%. The 2024 extract matched the official 17,811 attempts and 387 interceptions, including 10 picks without a named target and depth. The per-depth denominators use named targets with recorded air yards. [Counts and file hashes](nfl-2022-25-depth.json) · [nflverse play-by-play](https://nflreadr.nflverse.com/reference/load_pbp.html) · [2024 NFL passing totals](https://www.nfl.com/stats/team-stats/offense/passing/2024/reg/all)
+
+Reproduce the four-season NFL split with `python3 Tools/Experiments/InterceptionsByDepth/nfl.py OUTPUT.json --first-season 2022`. Use `--cache-directory` to reuse downloaded nflverse season files.

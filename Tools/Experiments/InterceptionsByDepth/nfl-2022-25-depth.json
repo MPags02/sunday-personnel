@@ -1,0 +1,236 @@
+{
+  "seasons": [
+    {
+      "year": 2022,
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2022.csv.gz",
+      "sourceSHA256": "22a11c660d79125406a31ebf1af83d2df58fe32ca9b1ddc13a8582bf3daa1488",
+      "games": 271,
+      "totals": {
+        "attempts": 18069,
+        "interceptions": 418,
+        "interceptionsWithoutNamedTargetAndDepth": 9
+      },
+      "byDepth": {
+        "behind line": {
+          "targets": 2938,
+          "interceptions": 22
+        },
+        "0-9": {
+          "targets": 8765,
+          "interceptions": 116
+        },
+        "10-19": {
+          "targets": 3609,
+          "interceptions": 133
+        },
+        "20+": {
+          "targets": 1994,
+          "interceptions": 138
+        }
+      },
+      "byDepthInField": {
+        "behind line": {
+          "targets": 2938,
+          "interceptions": 22
+        },
+        "0-9": {
+          "targets": 8244,
+          "interceptions": 97
+        },
+        "10-19": {
+          "targets": 3289,
+          "interceptions": 123
+        },
+        "20+": {
+          "targets": 1762,
+          "interceptions": 119
+        }
+      }
+    },
+    {
+      "year": 2023,
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2023.csv.gz",
+      "sourceSHA256": "05c0db35e6e7276f11b4e8495dac0c4a08a1dbc1890b4ce3b840761e3ce7f553",
+      "games": 272,
+      "totals": {
+        "attempts": 18315,
+        "interceptions": 430,
+        "interceptionsWithoutNamedTargetAndDepth": 10
+      },
+      "byDepth": {
+        "behind line": {
+          "targets": 3225,
+          "interceptions": 21
+        },
+        "0-9": {
+          "targets": 8667,
+          "interceptions": 132
+        },
+        "10-19": {
+          "targets": 3525,
+          "interceptions": 143
+        },
+        "20+": {
+          "targets": 2066,
+          "interceptions": 124
+        }
+      },
+      "byDepthInField": {
+        "behind line": {
+          "targets": 3225,
+          "interceptions": 21
+        },
+        "0-9": {
+          "targets": 8115,
+          "interceptions": 121
+        },
+        "10-19": {
+          "targets": 3219,
+          "interceptions": 130
+        },
+        "20+": {
+          "targets": 1835,
+          "interceptions": 112
+        }
+      }
+    },
+    {
+      "year": 2024,
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2024.csv.gz",
+      "sourceSHA256": "323fe04d88243977fafb83749d797cf5aa742cd4056e24b1de9d3215db286b13",
+      "games": 272,
+      "totals": {
+        "attempts": 17811,
+        "interceptions": 387,
+        "interceptionsWithoutNamedTargetAndDepth": 10
+      },
+      "byDepth": {
+        "behind line": {
+          "targets": 3060,
+          "interceptions": 24
+        },
+        "0-9": {
+          "targets": 8466,
+          "interceptions": 107
+        },
+        "10-19": {
+          "targets": 3525,
+          "interceptions": 123
+        },
+        "20+": {
+          "targets": 1962,
+          "interceptions": 123
+        }
+      },
+      "byDepthInField": {
+        "behind line": {
+          "targets": 3060,
+          "interceptions": 24
+        },
+        "0-9": {
+          "targets": 7869,
+          "interceptions": 89
+        },
+        "10-19": {
+          "targets": 3179,
+          "interceptions": 107
+        },
+        "20+": {
+          "targets": 1712,
+          "interceptions": 110
+        }
+      }
+    },
+    {
+      "year": 2025,
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2025.csv.gz",
+      "sourceSHA256": "c5d8ea60b5b9163a6db133a0a7a868fb4a325cda03a22e9e1cf620a6868ac280",
+      "games": 272,
+      "totals": {
+        "attempts": 17438,
+        "interceptions": 380,
+        "interceptionsWithoutNamedTargetAndDepth": 5
+      },
+      "byDepth": {
+        "behind line": {
+          "targets": 2902,
+          "interceptions": 25
+        },
+        "0-9": {
+          "targets": 8199,
+          "interceptions": 134
+        },
+        "10-19": {
+          "targets": 3572,
+          "interceptions": 121
+        },
+        "20+": {
+          "targets": 1936,
+          "interceptions": 95
+        }
+      },
+      "byDepthInField": {
+        "behind line": {
+          "targets": 2902,
+          "interceptions": 25
+        },
+        "0-9": {
+          "targets": 7662,
+          "interceptions": 118
+        },
+        "10-19": {
+          "targets": 3246,
+          "interceptions": 111
+        },
+        "20+": {
+          "targets": 1691,
+          "interceptions": 84
+        }
+      }
+    }
+  ],
+  "byDepth": {
+    "behind line": {
+      "targets": 12125,
+      "interceptions": 92,
+      "interceptionRatePct": 0.759
+    },
+    "0-9": {
+      "targets": 34097,
+      "interceptions": 489,
+      "interceptionRatePct": 1.434
+    },
+    "10-19": {
+      "targets": 14231,
+      "interceptions": 520,
+      "interceptionRatePct": 3.654
+    },
+    "20+": {
+      "targets": 7958,
+      "interceptions": 480,
+      "interceptionRatePct": 6.032
+    }
+  },
+  "byDepthInField": {
+    "behind line": {
+      "targets": 12125,
+      "interceptions": 92,
+      "interceptionRatePct": 0.759
+    },
+    "0-9": {
+      "targets": 31890,
+      "interceptions": 425,
+      "interceptionRatePct": 1.333
+    },
+    "10-19": {
+      "targets": 12933,
+      "interceptions": 471,
+      "interceptionRatePct": 3.642
+    },
+    "20+": {
+      "targets": 7000,
+      "interceptions": 425,
+      "interceptionRatePct": 6.071
+    }
+  }
+}
