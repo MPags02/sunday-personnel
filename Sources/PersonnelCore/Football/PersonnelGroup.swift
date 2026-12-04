@@ -208,8 +208,17 @@ struct AvailableRoster {
         let front: Set<Position> = [.edge, .dt]
         guard defense.count == 11, offense.count == 11, defense[0...3].allSatisfy({ front.contains($0.position) })
         else { return nil }
-        let reserve = passingFront && subPackage
-            ? firstAvailable(.edge, excluding: Set(defense.map(\.id)), wear: wear) : nil
+        // In a sub package on a passing down he picks his freshest best pass rushers off the bench, by their true
+        // ratings, without touching the depth chart: one end and one tackle (#310).
+        let onField = Set(defense.map(\.id))
+        func bench(_ position: Position, _ rush: (Skills) -> Double) -> Athlete? {
+            (byPosition[position] ?? []).filter {
+                !onField.contains($0.id) && wear[$0.id, default: 0] < rotationThresholds[$0.id, default: 0.85]
+            }.max { (rush($0.skills) - 7 * wear[$0.id, default: 0], $1.id) < (rush($1.skills) - 7 * wear[$1.id, default: 0], $0.id) }
+        }
+        let rotating = passingFront && subPackage
+        let reserve = rotating ? bench(.edge, \.edgeRush) : nil
+        let reserveTackle = rotating ? bench(.dt, \.interiorRush) : nil
         let runWeight = passingFront ? 0.22 : 0.85
         let center = read(offense[4])
 
@@ -240,6 +249,10 @@ struct AvailableRoster {
             if let reserve {
                 options.append((inside: end, outside: reserve, exchanged: false))
                 options.append((inside: reserve, outside: end, exchanged: false))
+                if tackle.position == .dt { options.append((inside: tackle, outside: reserve, exchanged: false)) }
+            }
+            if let reserveTackle, end.position == .edge {
+                options.append((inside: reserveTackle, outside: end, exchanged: false))
             }
             for option in options {
                 let gain = value(option.inside, option.outside, side: side) - original
