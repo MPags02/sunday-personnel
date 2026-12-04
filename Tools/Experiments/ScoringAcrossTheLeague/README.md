@@ -24,3 +24,25 @@ personnel-changes-scoring.exe 24 812471 personnel-changes.json
 python nfl.py nfl-regular-seasons.json
 python compare.py public.json personnel-changes.json nfl-regular-seasons.json league-and-drive-results.json
 ```
+
+## Current engine comparison
+
+The current observer keeps the original opening-career procedure and the original 24 seeds. A second cohort starts at 912471 and uses the same interval of 157 and the same cycling of jobs. League scores count all clubs from the final schedule. Drive and down counts come from both offenses in the 17 featured games of each league.
+
+Opening offense quartiles rank each simulated league's clubs using their own staff grades for the 11 listed starters before Week 1. A club stays in its opening quartile for the full season. The featured offense rows count early-down yards, gains of at least 20, opening field position, and third- and fourth-down attempts and conversions. The new red-zone measure counts a drive only after an offensive scrimmage snap at the opponent's 20 or closer. The older position-based count is retained for the historical comparison and can include a kick or penalty.
+
+Build the observer against the testing-enabled core. Use an absolute scratch path outside the checkout.
+
+```sh
+study=Tools/Experiments/ScoringAcrossTheLeague
+scratch=/absolute/path/to/scoring-study-scratch
+swift build -c release --target PersonnelCore --scratch-path "$scratch" --jobs 2 -Xswiftc -enable-testing
+bin=$(swift build -c release --scratch-path "$scratch" --show-bin-path)
+swiftc -O -I "$bin/Modules" "$study/main.swift" \
+    "$bin"/PersonnelCore.build/*.swift.o -o "$scratch/scoring-across-the-league"
+export SWIFT_DETERMINISTIC_HASHING=1
+"$scratch/scoring-across-the-league" 24 812471 "$scratch/matched.json"
+"$scratch/scoring-across-the-league" 24 912471 "$scratch/held-out.json"
+python3 "$study/current.py" ENGINE_REVISION OBSERVER_REVISION \
+    "$scratch/matched.json" "$scratch/held-out.json" "$scratch/current.json"
+```
