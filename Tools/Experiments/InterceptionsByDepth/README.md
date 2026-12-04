@@ -66,3 +66,9 @@ The 0–9-yard rate fell below the comparison target. Closed windows at that dep
 ### Closed window and placement
 
 The second trial (`4dfae16c`) treated throws inside the unguarded window as reachable by the receiver, even if coverage spoiled the throw. It let a defender who saw the flight play that catchable ball from his charted position. On the same 816 games it recorded 907 interceptions, including 217 at 0–9 yards (0.76%). At that depth it recorded 138 closed-window picks and 79 open-window picks, compared with 93 and 80 in the first trial. The behind-line and 20+ rates were 0.85% and 6.05%. Total points were 31,724. The short rate still fell below the NFL comparison. The marker model estimated flight from downfield yards, even for throws that traveled across the formation to an outside target. The next arm measures his movement for the throw's actual flight. [Development results and window splits](short-placement-development.json)
+
+### Actual flight time
+
+The third trial (`d0ce2d95`) measured the marker's movement using the throw's actual flight. In 816 games, 207 of 28,574 targets at 0–9 yards were intercepted (0.72%). Behind the line the rate was 0.80%, and at 20+ it was 5.97%. There were 887 interceptions and 31,711 total points. Flight time alone did little to restore the missing short opportunities. [Development results and window splits](short-flight-development.json)
+
+The #309 review also found that 47.5% of its short interceptions went to assigned markers who had never seen the throw. The earlier resolver can award a pick when the marker has no charted arrival. The new comparison keeps the vision check and tests whether free underneath zone defenders can reach the same ball from their existing release landmarks. [#309 finding on #306](https://github.com/MPags02/sunday-personnel/issues/306)
