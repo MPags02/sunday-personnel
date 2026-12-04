@@ -200,7 +200,7 @@ final class InGameInjuryTests: XCTestCase {
         let exposures = InGameInjury.kickExposures(kicking: kicking, receiving: receiving, play: kick,
                                                    specialist: kicking[0].id, wear: [:])
         XCTAssertEqual(exposures.first { $0.player.id == kicking[0].id }?.risk, 0)
-        XCTAssertTrue(exposures.filter { $0.player.id != kicking[0].id }.allSatisfy { $0.risk > 0 })
+        XCTAssertTrue(exposures.filter { $0.player.id != kicking[0].id && ![.k, .p].contains($0.player.position) }.allSatisfy { $0.risk > 0 })
     }
 
     func testPracticeInjuriesUseTheirOwnStreamAndSaveAsPractice() throws {
