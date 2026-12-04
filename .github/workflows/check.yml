@@ -15,7 +15,7 @@ jobs:
       matrix:
         include:
           - arm: extensions
-            revision: 2643c58d8ed528924e918fdb076cd5b191531ceb
+            revision: 2b8674311770f27c8967143d59c342d9ccf2df7e
     steps:
       - uses: actions/checkout@v4
       - name: Test rival extension rules and compare six measured seasons after a warm-up

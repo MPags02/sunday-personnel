@@ -6,7 +6,8 @@ if ProcessInfo.processInfo.environment["RIVAL_EXTENSION_TESTS"] == "1" {
     XCTMain([testCase([
         ("strong starter earns a five-year deal", RivalExtensionTests.testYoungRivalStarterAgreesToFiveYearsBeyondHisExistingTerm),
         ("later cap commitments prevent excess salary", RivalExtensionTests.testRivalExtensionCannotSpendReservedCapInALaterSeason),
-        ("drafted starter completes three seasons", RivalExtensionTests.testDraftedRivalStarterMustCompleteThreeSeasons)
+        ("drafted starter completes three seasons", RivalExtensionTests.testDraftedRivalStarterMustCompleteThreeSeasons),
+        ("two remaining market-rate seasons delay extensions", RivalExtensionTests.testRivalWaitsWhenTwoRemainingSeasonsAlreadyPayThePlayersMarketRate)
     ])])
 }
 #endif
