@@ -1,0 +1,70 @@
+{
+  "standings": [
+    {
+      "year": 2022,
+      "teamGames": 542,
+      "points": 11860,
+      "pointsPerTeamGame": 21.8819,
+      "lowestSeasonPoints": 287,
+      "highestSeasonPoints": 496,
+      "source": "https://www.nfl.com/standings/league/2022/REG"
+    },
+    {
+      "year": 2023,
+      "teamGames": 544,
+      "points": 11842,
+      "pointsPerTeamGame": 21.7684,
+      "lowestSeasonPoints": 236,
+      "highestSeasonPoints": 509,
+      "source": "https://www.nfl.com/standings/league/2023/REG"
+    },
+    {
+      "year": 2024,
+      "teamGames": 544,
+      "points": 12464,
+      "pointsPerTeamGame": 22.9118,
+      "lowestSeasonPoints": 258,
+      "highestSeasonPoints": 564,
+      "source": "https://www.nfl.com/standings/league/2024/REG"
+    },
+    {
+      "year": 2025,
+      "teamGames": 544,
+      "points": 12519,
+      "pointsPerTeamGame": 23.0129,
+      "lowestSeasonPoints": 241,
+      "highestSeasonPoints": 518,
+      "source": "https://www.nfl.com/standings/league/2025/REG"
+    }
+  ],
+  "passing": {
+    "source": "https://www.nfl.com/stats/team-stats/offense/passing/2024/reg/all",
+    "counts": {
+      "attempts": 17811,
+      "passTD": 809,
+      "interceptions": 387,
+      "sacks": 1314
+    }
+  },
+  "rushing": {
+    "source": "https://www.nfl.com/stats/team-stats/offense/rushing/2024/reg/all",
+    "counts": {
+      "carries": 14687,
+      "rushTD": 511,
+      "yards": 65174
+    }
+  },
+  "kicking": {
+    "source": "https://www.nfl.com/stats/team-stats/special-teams/field-goals/2024/reg/all",
+    "counts": {
+      "fg": 937,
+      "fgAttempts": 1115
+    }
+  },
+  "punting": {
+    "source": "https://www.nfl.com/stats/team-stats/special-teams/punts/2024/reg/all",
+    "counts": {
+      "punts": 2034
+    }
+  }
+}
