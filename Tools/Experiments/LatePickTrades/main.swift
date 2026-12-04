@@ -4,7 +4,8 @@ import XCTest
 if ProcessInfo.processInfo.environment["RIVAL_PICK_TESTS"] == "1" {
     XCTMain([testCase([
         ("seller returns a late pick to make the veteran affordable", RivalPickTradeTests.testSellerReturnsALatePickToMakeTheVeteranAffordable),
-        ("two upcoming late rights can clear the same ask", RivalPickTradeTests.testTwoUpcomingLateRightsCanClearTheSameAsk)
+        ("two upcoming late rights can clear the same ask", RivalPickTradeTests.testTwoUpcomingLateRightsCanClearTheSameAsk),
+        ("both clubs stay within the cap across the full contract term", RivalPickTradeTests.testReserveSalaryMakesRoomForAVeteranInBothClubsAcrossAllYears)
     ])])
 }
 
