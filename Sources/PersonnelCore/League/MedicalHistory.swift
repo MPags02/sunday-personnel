@@ -5,6 +5,8 @@ public struct InjuryRecord: Codable, Equatable {
     public let preseason: Bool
     var followUp: MedicalFollowUp?
     var exit: MedicalExit?
+    /// Hurt in practice or camp rather than in a game (#332). Older records have none.
+    var practice: Bool? = nil
 }
 
 struct MedicalExit: Codable, Equatable {
@@ -142,6 +144,37 @@ extension Career {
         injuriesByPlayer?[player, default: []].append(report)
     }
 
+    /// One week of practice for one club (#332). Each healthy player carries his own risk, set by how much
+    /// running and contact his position does in practice and by his age. Camp weeks are padded and longer.
+    /// Draws come from a stream of their own, so no other decision's random numbers move.
+    /// Returns the players hurt and how many games each will miss, starting with the club's next game.
+    mutating func practiceWeek(for club: Int, intensity: Double, camp: Bool) -> [Int: Int] {
+        var draws = RandomSource(seed: random.state ^ (UInt64(club + 1) &* 0x9e3779b97f4a7c15)
+                                 ^ (UInt64(week + 40 * (campGamesPlayed ?? 0)) &* 0xbf58476d1ce4e5b9)
+                                 ^ (camp ? 0x94d049bb133111eb : 0x2545f4914f6cdd1d))
+        let treatment = clubs[club].plan.recovery ?? 0.65
+        var hurt: [Int: Int] = [:]
+        for athlete in clubs[club].players.sorted(by: { $0.id < $1.id }) where athlete.weeksOut == 0 {
+            let roll = draws.unit()
+            guard roll < PracticeInjury.weeklyRisk(athlete, camp: camp) * intensity else { continue }
+            let weeks = InGameInjury.weeks(kind: draws.unit(), length: draws.unit(), rounding: draws.unit(),
+                                           treatment: treatment, age: athlete.age, practice: true)
+            hurt[athlete.id] = weeks
+            let preseason = market?.phase == .camp
+            let report = InjuryRecord(year: preseason ? year + 1 : year,
+                                      week: preseason ? (campGamesPlayed ?? 0) : week, club: club,
+                                      expectedWeeks: weeks, preseason: preseason,
+                                      followUp: medicalFollowUp(for: athlete, club: club, incident: 50_000 + week),
+                                      exit: nil, practice: true)
+            if injuriesByPlayer == nil { injuriesByPlayer = [:] }
+            injuriesByPlayer?[athlete.id, default: []].append(report)
+        }
+        for index in clubs[club].players.indices {
+            if let weeks = hurt[clubs[club].players[index].id] { clubs[club].players[index].weeksOut = weeks }
+        }
+        return hurt
+    }
+
     private func medicalFollowUp(for athlete: Athlete, club: Int, incident: Int) -> MedicalFollowUp {
         let depth = clubs[club].depth(at: athlete.position).filter { $0.weeksOut == 0 }
         let starters = depth.prefix(athlete.position.startingJobs(in: clubs[club].plan)).map(\.id)
@@ -249,5 +282,22 @@ extension Career {
             }
             return lines.joined(separator: "\n")
         }
+    }
+}
+
+enum PracticeInjury {
+    /// Chance of a missed-time practice injury in one ordinary in-season week. Practice is mostly
+    /// unpadded running, so soft-tissue strains dominate and the positions that sprint carry the most.
+    static func weeklyRisk(_ athlete: Athlete, camp: Bool) -> Double {
+        let position: Double
+        switch athlete.position {
+        case .wr, .cb, .rb, .s: position = 1.2
+        case .lb, .te: position = 1.1
+        case .ot, .og, .c, .edge, .dt: position = 1.0
+        case .qb: position = 0.4
+        case .k, .p: position = 0.3
+        }
+        let aging = 1 + 0.04 * Double(max(0, athlete.age - 28))
+        return (camp ? 0.016 : 0.0055) * position * aging
     }
 }
