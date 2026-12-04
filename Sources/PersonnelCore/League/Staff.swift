@@ -338,7 +338,7 @@ public extension Career {
         staffOffice = front
     }
 
-    /// Owner decisions use the original mandate and patience. The GM's old league keeps running.
+    /// Owner decisions use the original mandate and each GM's effective review horizon.
     mutating func reviewOffices() {
         guard var front = staffOffice, let finish = history.last else { return }
         let user = userClub
@@ -350,7 +350,7 @@ public extension Career {
             offices[id].lastReview = review.assessment
             offices[id].reviewedTargetWins = offices[id].targetWins
             front.pressure[id] = offices[id].pressureAfterReview(front.pressure[id], met: review.met)
-            if front.pressure[id] >= offices[id].patience && !(id == user && front.secureJob) {
+            if front.pressure[id] >= reviewHorizon(for: id) && !(id == user && isJobSecure) {
                 vacancies.append(id)
                 front.pressure[id] = 0
                 offices[id].reason = "Ownership opened the job after the club finished \(row.label)."
@@ -437,6 +437,6 @@ extension Career {
               let previous = finish.standings.first(where: { dismissalEvent(club: $0.id, record: $0.label, season: finish.year) == event }) else { return nil }
         let owner = offices[previous.id]
         let mandate = JobOpening.condition(for: owner.reviewedTargetWins ?? owner.targetWins)
-        return "Dismissed by \(clubs[previous.id].name) after \(previous.label) · \(mandate) · \(owner.patience)-season review"
+        return "Dismissed by \(clubs[previous.id].name) after \(previous.label) · \(mandate) · \(humanReviewHorizon(for: previous.id))-season review"
     }
 }
