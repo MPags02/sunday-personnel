@@ -103,10 +103,13 @@ final class LeagueEditorTests: XCTestCase {
 
     func testCareerSavesItsScheduleAndUsesTheConfiguredPlayoffDates() throws {
         let rules = LeagueRules(regularSeasonGames: 12)
-        let career = Career(seed: 44, rules: rules)
+        let settings = CareerSettings(difficulty: .challenging, sandbox: true)
+        let career = Career(seed: 44, rules: rules, settings: settings)
         var restored = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(career))
         XCTAssertEqual(restored, career)
         XCTAssertEqual(restored.leagueRules, rules)
+        XCTAssertEqual(restored.effectiveSettings, settings)
+        XCTAssertTrue(restored.isJobSecure)
         XCTAssertEqual(restored.schedule.count, 12 * 16)
         XCTAssertEqual(restored.schedule.map(\.week).max(), 12)
         XCTAssertTrue(restored.isCustomLeague)

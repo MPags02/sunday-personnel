@@ -4,6 +4,7 @@ import SwiftUI
 struct CustomLeagueSetup: View {
     @EnvironmentObject var store: FrontOffice
     @State private var rules = LeagueRules.standard
+    @State private var settings = CareerSettings()
 
     var body: some View {
         Form {
@@ -43,11 +44,12 @@ struct CustomLeagueSetup: View {
                         .frame(minHeight: 44)
                 }
             }
+            CareerSettingsFields(settings: $settings)
         }
         .navigationTitle("Custom league")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Button { store.newCareer(rules: rules) } label: {
+            Button { store.newCareer(rules: rules, settings: settings) } label: {
                 Text(rules.isStandard ? "Start a standard career" : "Start custom league").fontWeight(.semibold)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }

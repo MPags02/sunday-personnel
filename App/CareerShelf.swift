@@ -43,18 +43,20 @@ private struct ExportedCareer: Identifiable {
 
 struct CareerShelf: View {
     @EnvironmentObject private var store: FrontOffice
+    @State private var reader = CareerShelfReader()
+    @State private var settingUp = false
+    @State private var customLeague = false
     @State private var importing = false
     @State private var incoming: CareerDisk.Import?
     @State private var reviewing = false
     @State private var exported: ExportedCareer?
-    @State private var customLeague = false
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
                     // Side by side, these buttons can lose their titles in a list on iOS 26.
-                    Button { store.newCareer() } label: {
+                    Button { settingUp = true } label: {
                         Label("Start a career", systemImage: "plus.circle.fill")
                     }
                     Button { importing = true } label: {
@@ -66,7 +68,7 @@ struct CareerShelf: View {
                 if !store.saves.isEmpty {
                     Section("Saved careers") {
                         ForEach(store.saves, id: \.self) { id in
-                            SavedCareerRow(id: id) { export(id) }
+                            SavedCareerRow(id: id, reader: reader) { export(id) }
                         }
                     }
                 }
@@ -83,6 +85,12 @@ struct CareerShelf: View {
                 }
             }
             .navigationDestination(isPresented: $customLeague) { CustomLeagueSetup() }
+        }
+        .sheet(isPresented: $settingUp) {
+            NewCareerSetup { settings in
+                settingUp = false
+                store.newCareer(settings: settings)
+            }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.personnelCareer]) { result in
             switch result {
@@ -167,27 +175,135 @@ struct CareerShelf: View {
     }
 }
 
-private struct SavedCareerRow: View {
-    @EnvironmentObject var store: FrontOffice
-    let id: UUID
-    let export: () -> Void
-    @State private var label = "Open career"
+private struct NewCareerSetup: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var settings = CareerSettings()
+    let create: (CareerSettings) -> Void
 
     var body: some View {
-        HStack {
+        NavigationStack {
+            Form {
+                CareerSettingsFields(settings: $settings)
+                Button("Create career") { create(settings) }
+                    .fontWeight(.semibold)
+            }
+            .navigationTitle("New career")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+    }
+}
+
+struct CareerSettingsFields: View {
+    @Binding var settings: CareerSettings
+
+    var body: some View {
+        Section("General manager") {
+            Picker("Difficulty", selection: $settings.difficulty) {
+                ForEach(CareerDifficulty.allCases, id: \.self) { difficulty in
+                    Text(difficulty.name).tag(difficulty)
+                }
+            }
+            .accessibilityIdentifier("career-difficulty")
+            Text(settings.difficulty.summary).font(.footnote)
+            Toggle("Sandbox", isOn: $settings.sandbox)
+                .accessibilityIdentifier("career-sandbox")
+            Text("In Sandbox, owners can review your performance, but you cannot be fired.")
+                .font(.footnote)
+        }
+    }
+}
+
+private struct SavedCareerSummary: Sendable {
+    let club: Int?
+    let name, checkpoint, settings: String
+    let record, spokenRecord: String?
+
+    var title: String { "\(name) · \(checkpoint)" }
+    var spoken: String { [title, spokenRecord, settings].compactMap { $0 }.joined(separator: ", ") }
+
+    init(_ career: Career) {
+        club = career.userClub
+        settings = career.effectiveSettings.label
+        let phase = career.staffOffice?.retired == true ? "Retired" : career.calendarPeriod
+        let marks = [career.isCustomLeague ? "Custom league" : nil, career.isEdited ? "Edited" : nil].compactMap { $0 }
+        checkpoint = ([String(career.personnelYear), phase] + marks).joined(separator: " · ")
+        if let club, career.clubs.indices.contains(club) {
+            name = career.clubs[club].name
+            let standings = career.standings[club]
+            let recordTitle = career.personnelYear == career.year ? "Record" : "\(career.year) record"
+            record = "\(recordTitle) · \(standings.label)"
+            spokenRecord = "\(career.year) record. Wins \(standings.wins), losses \(standings.losses), ties \(standings.ties)."
+        } else {
+            name = "Job interviews"
+            record = nil
+            spokenRecord = nil
+        }
+    }
+}
+
+/// Decode one visible save at a time using a session separate from the open career.
+private actor CareerShelfReader {
+    func summary(for id: UUID, in directory: URL) -> SavedCareerSummary? {
+        guard !Task.isCancelled, let career = try? CareerDisk(directory: directory).load(id) else { return nil }
+        return SavedCareerSummary(career)
+    }
+}
+
+private struct SavedCareerRow: View {
+    @EnvironmentObject var store: FrontOffice
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let id: UUID
+    let reader: CareerShelfReader
+    let export: () -> Void
+    @State private var summary: SavedCareerSummary?
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 8))
+        layout {
             Button { store.open(id) } label: {
-                Text(label).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                HStack(spacing: 10) {
+                    if let club = summary?.club {
+                        ClubCrest(club: club).frame(width: 36, height: 36)
+                    } else {
+                        Image(systemName: "person.crop.rectangle")
+                            .frame(width: 36, height: 36)
+                            .foregroundStyle(Color.secondary)
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(summary?.name ?? "Open career").font(.headline)
+                        if let summary {
+                            Text(summary.checkpoint)
+                                .font(.subheadline).foregroundStyle(Color.secondary)
+                            if let record = summary.record { Text(record).font(.caption).monospacedDigit() }
+                            Text(summary.settings).font(.caption).foregroundStyle(Color.secondary)
+                        }
+                    }
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .foregroundStyle(Color.primary)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
             }
+            .accessibilityLabel(Text(verbatim: summary?.spoken ?? "Open career"))
+            .accessibilityIdentifier("saved-career-\(id.uuidString)")
             Button(action: export) {
-                Image(systemName: "square.and.arrow.up").frame(width: 44, height: 44)
+                if typeSize.isAccessibilitySize {
+                    Label("Export career", systemImage: "square.and.arrow.up").frame(minHeight: 44)
+                } else {
+                    Image(systemName: "square.and.arrow.up").frame(width: 44, height: 44)
+                }
             }
-            .accessibilityLabel("Export \(label)")
+            .accessibilityLabel("Export \(summary?.title ?? "Open career")")
+            .accessibilityIdentifier("export-career-\(id.uuidString)")
         }
         .buttonStyle(.borderless)
         .task(id: id) {
-            let disk = store.disk
-            if let title = await Task.detached(operation: { try? disk.label(for: id) }).value { label = title }
+            let loaded = await reader.summary(for: id, in: store.disk.directory)
+            if !Task.isCancelled { summary = loaded }
         }
     }
 }
