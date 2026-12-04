@@ -126,7 +126,8 @@ public struct CareerDisk {
     private func title(_ game: Career) -> String {
         let club = game.userClub.map { game.clubs[$0].name } ?? "Job interviews"
         let phase = game.staffOffice?.retired == true ? "Retired" : game.calendarPeriod
-        return "\(club) · \(game.personnelYear) · \(phase)"
+        let marks = [game.isCustomLeague ? "Custom league" : nil, game.isEdited ? "Edited" : nil].compactMap { $0 }
+        return (["\(club)", "\(game.personnelYear)", phase] + marks).joined(separator: " · ")
     }
 
     public func load(_ id: UUID) throws -> Career {
