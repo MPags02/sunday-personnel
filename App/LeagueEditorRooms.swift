@@ -69,7 +69,7 @@ struct LeagueEditorRoom: View {
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                     }
                     .font(.subheadline)
-                    LabeledContent("Status", value: career.isEdited ? "Edited" : "Not edited")
+                    LabeledContent("Status") { Text(career.isEdited ? "Edited" : "Not edited").accessibilityIdentifier("editor-status") }
                     LabeledContent("League rules", value: career.leagueRules.isStandard ? "Standard" : "Custom")
                 }
                 Section("Edit") {
