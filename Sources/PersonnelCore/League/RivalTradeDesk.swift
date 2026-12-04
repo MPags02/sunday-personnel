@@ -1,7 +1,7 @@
 import Foundation
 
 struct RivalTradeNeed {
-    enum Purpose { case cover, upgrade, successor }
+    enum Purpose { case cover, upgrade, successor, reserve }
     let club: Int
     let position: Position
     let purpose: Purpose
@@ -112,6 +112,19 @@ extension Career {
         return needs.max { $0.priority < $1.priority }
     }
 
+    func rivalSpringReserveNeed(for id: Int) -> RivalTradeNeed? {
+        guard market?.phase == .freeAgency else { return nil }
+        let club = clubs[id]
+        let rooms = Position.allCases.filter { position in
+            let jobs = position.startingJobs(in: club.plan)
+            let available = club.depth(at: position).filter { $0.weeksOut <= MedicalCalendar.toDraft }
+            return position.rosterSize > jobs && available.count == jobs
+        }
+        guard let position = rooms.max(by: { $0.starterSalary < $1.starterSalary }) else { return nil }
+        return RivalTradeNeed(club: id, position: position, purpose: .reserve, priority: 0, minimumGrade: 57,
+                              reason: "The \(club.name) front office added \(position.rawValue) depth before the draft.")
+    }
+
     /// The players a rival front office would ask about for a need, best first: its staff read of each one, less
     /// salary. Each must beat the need's minimum and the staff read of the best free agent it could afford instead.
     func rivalTradeTargets(for need: RivalTradeNeed, excluding committed: Set<Int>) -> [(club: Int, player: Athlete, score: Int)] {
@@ -136,6 +149,7 @@ extension Career {
                 let expiring = deal.years == 1 && market.extensions[player.id] == nil
                 guard rank >= jobs || (expiring && successor >= staffGrade(of: player, for: buyer.id) - 3) else { continue }
                 if need.purpose == .successor && (player.age > 26 || expiring) { continue }
+                if need.purpose == .reserve && (rank < jobs || player.age < 24 || deal.years > 2) { continue }
                 let observed = staffGrade(of: player, for: buyer.id)
                 guard observed >= minimum else { continue }
                 let salaryWeight = min(15, 5 * deal.current / max(750, pos.starterSalary))
@@ -170,7 +184,13 @@ extension Career {
         let fixtures = schedule.filter { $0.played && $0.week <= 18 && $0.includes(buyer.id) }
         let wins = fixtures.filter { $0.winner == buyer.id }.count
         let contending = fixtures.count >= 4 ? wins * 5 >= fixtures.count * 3 : offices[buyer.id].targetWins >= 10
-        let rights = availablePicks(buyer.id).filter { need.purpose != .cover || $0.round >= (contending ? 3 : 5) }
+        let rights = availablePicks(buyer.id).filter { right in
+            switch need.purpose {
+            case .reserve: return right.year == year + 1 && right.round >= 5
+            case .cover: return right.round >= (contending ? 3 : 5)
+            default: return true
+            }
+        }
         var picks: [RivalPickTrade.Quote] = rights.map { ($0, expectedPickValue($0)) }
         picks.sort { $0.cost == $1.cost ? $0.right.id < $1.right.id : $0.cost < $1.cost }
         var balanced: TradeProposal?
@@ -178,7 +198,12 @@ extension Career {
             let wanted = TradeAssets(players: [target.player.id])
             guard let ask = try? tradeValue(wanted, from: target.club, for: target.club),
                   let value = try? tradeValue(wanted, from: target.club, for: buyer.id) else { continue }
-            let premium = need.purpose == .cover ? (contending ? 0.22 : 0.10) : 0.08
+            let premium: Double
+            switch need.purpose {
+            case .cover: premium = contending ? 0.22 : 0.10
+            case .reserve: premium = 0
+            default: premium = 0.08
+            }
             let budget = max(750, value) + Double(pos.starterSalary) * premium
             let change: [RivalPickTrade.Quote] = availablePicks(target.club).filter { $0.year == year + 1 && $0.round >= 5 }
                 .map { ($0, expectedPickValue($0)) }.sorted { $0.right.id < $1.right.id }

@@ -62,6 +62,25 @@ final class RivalPickTradeTests: XCTestCase {
         XCTAssertTrue(game.rivalTradePreservesDraftFunding(trade))
     }
 
+    func testSpringReserveSearchFollowsAnUnfilledBackupJob() throws {
+        var game = Career(seed: 56739)
+        let buyer = 0
+        let quarterback = try XCTUnwrap(game.clubs[buyer].depth(at: .qb).first)
+        let quarterbackRoom = game.clubs[buyer].depth(at: .qb)
+        game.clubs[buyer].players.removeAll { $0.position == .qb && $0.id != quarterback.id }
+
+        XCTAssertNil(game.rivalSpringReserveNeed(for: buyer))
+
+        game.market?.phase = .freeAgency
+        let need = try XCTUnwrap(game.rivalSpringReserveNeed(for: buyer))
+        XCTAssertEqual(need.position, .qb)
+        XCTAssertEqual(need.purpose, .reserve)
+        XCTAssertTrue(need.reason.contains("depth"))
+
+        game.clubs[buyer].players.append(contentsOf: quarterbackRoom.dropFirst())
+        XCTAssertNotEqual(game.rivalSpringReserveNeed(for: buyer)?.position, .qb)
+    }
+
     private func pick(round: Int, price: Double, owner: Int = 0, year: Int = 2027) -> RivalPickTrade.Quote {
         (PickRight(year: year, round: round, original: owner, owner: owner), price)
     }

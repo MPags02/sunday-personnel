@@ -652,8 +652,8 @@ public extension Career {
             }
         var committed = Set<Int>()
         if spring, let user { committed.insert(user) }
-        for need in needs.prefix(spring ? needs.count : 8) where !committed.contains(need.club) {
-            guard var proposal = rivalOffer(for: need, excluding: committed) else { continue }
+        func pursue(_ need: RivalTradeNeed) {
+            guard !committed.contains(need.club), var proposal = rivalOffer(for: need, excluding: committed) else { return }
             proposal.id = random.next()
             committed.insert(proposal.buyer)
             committed.insert(proposal.seller)
@@ -661,7 +661,17 @@ public extension Career {
                 proposal.pricedExtensions = extensionsInTrade(proposal)
                 tradeInbox?.append(proposal)
             } else { transferAssets(proposal) }
+        }
+        for need in needs.prefix(spring ? needs.count : 8) {
+            pursue(need)
             if !spring && committed.count >= 6 { break }
+        }
+        if spring {
+            // Once starting needs have been reviewed, consider late-pick deals for clubs still short of a reserve.
+            let rotation = clubs.indices.map { ($0 + first) % clubs.count }
+            for id in rotation where !committed.contains(id) {
+                if let need = rivalSpringReserveNeed(for: id) { pursue(need) }
+            }
         }
     }
 }
