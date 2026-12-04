@@ -36,7 +36,7 @@ final class ProspectRoleReadTests: XCTestCase {
         let (game, user) = try newCareer()
         var differsFromTrueSkills = 0
         for (prospect, role) in try unchartedRoles(game) where prospect.visits.isEmpty {
-            let base = Evaluation.grade(prospect.athlete, observer: user, evidence: 0)
+            let base = Evaluation.grade(prospect.scoutedAthlete, observer: user, evidence: 0)
             let estimate = prospect.scoutingEstimate(observer: user, role: role).midpoint
             XCTAssertEqual(estimate, tendencyRead(prospect, role: role, base: base), "\(prospect.athlete.name) \(role.name)")
             if estimate != role.estimate(prospect.athlete, baseline: base) { differsFromTrueSkills += 1 }
@@ -52,7 +52,7 @@ final class ProspectRoleReadTests: XCTestCase {
         for (prospect, role) in try unchartedRoles(game) where prospect.visits.isEmpty && prospect.otherClubFiles?[rival] == nil {
             // A director who specializes in the position reads it more sharply, as on a professional read.
             let quality = (scout?.evaluation ?? 65) + (scout?.specialty == prospect.athlete.position ? 8 : 0)
-            let base = Evaluation.grade(prospect.athlete, observer: rival, scoutQuality: quality)
+            let base = Evaluation.grade(prospect.scoutedAthlete, observer: rival, scoutQuality: quality)
             let grade = prospect.rivalDraftGrade(for: role, club: rival, scout: scout)
             XCTAssertEqual(grade, tendencyRead(prospect, role: role, base: base), "\(prospect.athlete.name) \(role.name)")
             if grade != role.estimate(prospect.athlete, baseline: base) { differsFromTrueSkills += 1 }
@@ -71,7 +71,7 @@ final class ProspectRoleReadTests: XCTestCase {
             let filed = try XCTUnwrap(game.draft?.board.first { $0.id == prospect.id })
             let visit = try XCTUnwrap(filed.visits.last)
             let scout = game.staffMember(.scouting, club: user)
-            let observed = Evaluation.grade(prospect.athlete, observer: user, evidence: visit.weight ?? 160,
+            let observed = Evaluation.grade(prospect.scoutedAthlete, observer: user, evidence: visit.weight ?? 160,
                                             scoutQuality: scout?.evaluation ?? 65)
             // Sum the skill shifts first, as the scouting file does, so rounding matches exactly.
             let signal = Double(observed) + prospect.individualRatings(observer: user, using: [visit]).reduce(0.0) { total, rating in
