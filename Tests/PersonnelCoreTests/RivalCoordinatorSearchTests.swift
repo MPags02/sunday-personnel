@@ -75,6 +75,36 @@ final class RivalCoordinatorSearchTests: XCTestCase {
         XCTAssertNil(game.rivalSuccessor(replacing: coach, at: rival, in: office))
     }
 
+    func testTeachingBreaksAnEqualPriceTieWhileADefenseIsStillInstalling() throws {
+        var (game, _, rival) = try market()
+        let installed = game.clubs[rival].plan.defense
+        let other = try XCTUnwrap(Coverage.allCases.first { $0 != installed })
+        let picks = pool(&game, .defense, [(nil, other, 70, 50, 90), (nil, other, 70, 90, 50)])
+        let (slower, faster) = (picks[0], picks[1])
+        XCTAssertEqual(slower.salary(as: .defense), faster.salary(as: .defense))
+        let incumbent = try XCTUnwrap(game.staffMember(.defense, club: rival))
+        let office = try XCTUnwrap(game.staffOffice)
+        let route = StaffHireRoute.promotion(incumbent.id, from: rival)
+
+        func teachingAdvantage(in state: Career) -> Double {
+            state.coordinatorOutlook(faster, as: .defense, at: rival, office: office, systemWork: [:])
+                - state.coordinatorOutlook(slower, as: .defense, at: rival, office: office, systemWork: [:])
+        }
+
+        let springAdvantage = teachingAdvantage(in: game)
+        XCTAssertGreaterThan(springAdvantage, 0)
+        XCTAssertEqual(game.previewStaffHire(route)?.replacement?.id, faster.id)
+
+        game.market?.phase = .camp
+        game.campGamesPlayed = MedicalCalendar.exhibitions
+        XCTAssertGreaterThan(teachingAdvantage(in: game), springAdvantage)
+
+        game.clubs[rival].plan.defense = other
+        game.clubs[rival].plan.defensiveFamiliarity = 1
+        XCTAssertEqual(teachingAdvantage(in: game), 0, accuracy: 1e-9)
+        XCTAssertEqual(game.previewStaffHire(route)?.replacement?.id, slower.id)
+    }
+
     func testAHeadCoachWhoCallsTheOffenseKeepsTheSubordinateJobAtTheMinimum() throws {
         var (game, _, rival) = try market()
         let installed = game.clubs[rival].plan.offense
