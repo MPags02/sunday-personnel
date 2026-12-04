@@ -147,6 +147,21 @@ The companion NFL chart covers every regular-season game from 2022 through 2025.
 
 The script reads four existing compressed files, reconciles game and point totals against the official standings, and checks 2024 passing and rushing touchdowns against the official totals. The report records the source hashes. [nflverse play-by-play files](https://github.com/nflverse/nflverse-data/releases/tag/pbp)
 
+The four seasons cover 1,087 NFL games and reconcile all 48,685 points. The 2024 file reconciles 809 passing and 511 rushing touchdowns. The simulation columns use the two featured-game cohorts on `84cdb812`, with 816 club-games each. [NFL drive counts and source digests](nfl-drive-results.json) · [Simulation counts](short-pursuit-results.json)
+
+| Measure | NFL 2022–25 | Game, original seeds | Game, independent seeds |
+| --- | ---: | ---: | ---: |
+| Drives starting at own 20 or deeper | 24.9% | 28.5% | 29.1% |
+| Yards per first- or second-down snap | 5.40 | 5.06 | 5.19 |
+| Third-down snaps with 7 or more yards to go | 46.6% | 50.7% | 49.1% |
+| Third-down conversion per charted snap | 38.8% | 37.7% | 38.0% |
+| Drives with a red-zone snap per club-game | 3.20 | 2.82 | 2.75 |
+| TDs per drive with a red-zone snap | 56.8% | 59.2% | 58.5% |
+| TDs on drives without a red-zone snap per club-game | 0.53 | 0.40 | 0.39 |
+| Total offensive TDs per club-game | 2.35 | 2.07 | 2.00 |
+
+Both game cohorts started more drives deep and faced more third-and-longs. They recorded 0.38 and 0.45 fewer red-zone trips per club-game while converting a slightly larger share of those trips. Fewer red-zone entries and fewer touchdowns on other drives account for the offensive touchdown gap in these samples. The next released-engine replay can check how much of the gap remains after the queued gameplay changes.
+
 ```sh
 python3 Tools/Experiments/ScoringAcrossTheLeague/nfl_drives.py /path/to/compressed-inputs nfl-drive-results.json
 ```

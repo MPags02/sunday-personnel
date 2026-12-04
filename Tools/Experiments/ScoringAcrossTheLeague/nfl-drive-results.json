@@ -1,0 +1,153 @@
+{
+  "seasons": {
+    "2022": {
+      "earlyDownSnaps": 26416,
+      "earlyDownYards": 144207,
+      "passingTouchdowns": 750,
+      "points": 11860,
+      "possessions": 5918,
+      "possessionsStartingAtOwn20OrDeeper": 1544,
+      "punts": 2200,
+      "redZonePossessions": 1699,
+      "redZoneTouchdowns": 963,
+      "rushingTouchdowns": 487,
+      "sourceSHA256": "22a11c660d79125406a31ebf1af83d2df58fe32ca9b1ddc13a8582bf3daa1488",
+      "teamGames": 542,
+      "third": {
+        "1 or less": {
+          "attempts": 918,
+          "converted": 619
+        },
+        "11+": {
+          "attempts": 1287,
+          "converted": 182
+        },
+        "2-3": {
+          "attempts": 1127,
+          "converted": 601
+        },
+        "4-6": {
+          "attempts": 1713,
+          "converted": 729
+        },
+        "7-10": {
+          "attempts": 1938,
+          "converted": 596
+        }
+      },
+      "touchdowns": 1241
+    },
+    "2023": {
+      "earlyDownSnaps": 26324,
+      "earlyDownYards": 139225,
+      "passingTouchdowns": 754,
+      "points": 11842,
+      "possessions": 6023,
+      "possessionsStartingAtOwn20OrDeeper": 1428,
+      "punts": 2263,
+      "redZonePossessions": 1714,
+      "redZoneTouchdowns": 946,
+      "rushingTouchdowns": 470,
+      "sourceSHA256": "05c0db35e6e7276f11b4e8495dac0c4a08a1dbc1890b4ce3b840761e3ce7f553",
+      "teamGames": 544,
+      "third": {
+        "1 or less": {
+          "attempts": 838,
+          "converted": 567
+        },
+        "11+": {
+          "attempts": 1356,
+          "converted": 179
+        },
+        "2-3": {
+          "attempts": 1179,
+          "converted": 612
+        },
+        "4-6": {
+          "attempts": 1775,
+          "converted": 772
+        },
+        "7-10": {
+          "attempts": 2060,
+          "converted": 616
+        }
+      },
+      "touchdowns": 1225
+    },
+    "2024": {
+      "earlyDownSnaps": 26162,
+      "earlyDownYards": 143321,
+      "passingTouchdowns": 809,
+      "points": 12464,
+      "possessions": 5829,
+      "possessionsStartingAtOwn20OrDeeper": 1388,
+      "punts": 2046,
+      "redZonePossessions": 1793,
+      "redZoneTouchdowns": 1033,
+      "rushingTouchdowns": 511,
+      "sourceSHA256": "323fe04d88243977fafb83749d797cf5aa742cd4056e24b1de9d3215db286b13",
+      "teamGames": 544,
+      "third": {
+        "1 or less": {
+          "attempts": 814,
+          "converted": 562
+        },
+        "11+": {
+          "attempts": 1327,
+          "converted": 183
+        },
+        "2-3": {
+          "attempts": 1167,
+          "converted": 601
+        },
+        "4-6": {
+          "attempts": 1719,
+          "converted": 756
+        },
+        "7-10": {
+          "attempts": 1857,
+          "converted": 591
+        }
+      },
+      "touchdowns": 1323
+    },
+    "2025": {
+      "earlyDownSnaps": 25571,
+      "earlyDownYards": 137146,
+      "passingTouchdowns": 811,
+      "points": 12519,
+      "possessions": 5700,
+      "possessionsStartingAtOwn20OrDeeper": 1485,
+      "punts": 1933,
+      "redZonePossessions": 1754,
+      "redZoneTouchdowns": 1012,
+      "rushingTouchdowns": 510,
+      "sourceSHA256": "c5d8ea60b5b9163a6db133a0a7a868fb4a325cda03a22e9e1cf620a6868ac280",
+      "teamGames": 544,
+      "third": {
+        "1 or less": {
+          "attempts": 854,
+          "converted": 565
+        },
+        "11+": {
+          "attempts": 1302,
+          "converted": 196
+        },
+        "2-3": {
+          "attempts": 1167,
+          "converted": 631
+        },
+        "4-6": {
+          "attempts": 1659,
+          "converted": 707
+        },
+        "7-10": {
+          "attempts": 1886,
+          "converted": 579
+        }
+      },
+      "touchdowns": 1323
+    }
+  },
+  "source": "https://github.com/nflverse/nflverse-data/releases/tag/pbp"
+}
