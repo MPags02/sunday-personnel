@@ -1694,7 +1694,7 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(shelf.navigationBars["Custom league"].waitForExistence(timeout: 10))
         let roster = shelf.steppers["custom-roster"]
         XCTAssertTrue(roster.waitForExistence(timeout: 10))
-        roster.buttons["Decrement"].tap()
+        roster.buttons["custom-roster-Decrement"].tap()
         XCTAssertTrue(shelf.staticTexts["52 players"].waitForExistence(timeout: 5))
         XCTAssertTrue(shelf.buttons["Start custom league"].exists)
         capture("Custom league rules", in: shelf)
@@ -1713,7 +1713,7 @@ final class CareerFlowTests: XCTestCase {
         tap(app.cells.element(boundBy: 1), app: app)
         let age = app.steppers.firstMatch
         XCTAssertTrue(age.waitForExistence(timeout: 10))
-        age.buttons["Increment"].tap()
+        age.buttons.element(boundBy: 1).tap()
         capture("Edit a player", in: app)
         tap(app.buttons["editor-save"], app: app)
         awaitIdle(app)
