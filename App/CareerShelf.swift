@@ -58,10 +58,6 @@ struct CareerShelf: View {
                     Button { store.newCareer() } label: {
                         Label("Start a career", systemImage: "plus.circle.fill")
                     }
-                    Button { customLeague = true } label: {
-                        Label("Start a custom league", systemImage: "slider.horizontal.3")
-                    }
-                    .accessibilityIdentifier("custom-league")
                     Button { importing = true } label: {
                         Label("Import career", systemImage: "square.and.arrow.down")
                     }
@@ -77,6 +73,16 @@ struct CareerShelf: View {
                 }
             }
             .navigationTitle("Careers")
+            .toolbar {
+                // Kept out of the list so the shelf stays short at accessibility text sizes.
+                ToolbarItem(placement: .primaryAction) {
+                    Button { customLeague = true } label: {
+                        Image(systemName: "slider.horizontal.3").frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel("Start a custom league")
+                    .accessibilityIdentifier("custom-league")
+                }
+            }
             .navigationDestination(isPresented: $customLeague) { CustomLeagueSetup() }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.personnelCareer]) { result in
