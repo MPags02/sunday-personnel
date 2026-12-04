@@ -90,7 +90,7 @@ public struct OffensiveHolding: Codable, Equatable {
             consider(climb.blockerID, climb.linebackerID, "Climbing block", outside: false, exposure: climb.blockerSealed ? 1 : 2.8)
         }
         if let receiver = read?.shedReceiverBlock {
-            consider(receiver.receiverID, receiver.cornerID, "Perimeter block", outside: true, exposure: 4.0)
+            consider(receiver.receiverID, receiver.cornerID, "Perimeter block", outside: true, exposure: 5.8)
         }
         if let receiver = read?.receiverBlock {
             consider(receiver.receiverID, receiver.cornerID, "Perimeter block", outside: true, exposure: 2.7)
@@ -113,8 +113,10 @@ public struct OffensiveHolding: Codable, Equatable {
                   edgeSeal || block.kind == .climb || block.climbsTo != nil else { continue }
             let shed = block.shedTenths.map { $0 - contact <= 11 } ?? false
             let opponent = block.climbTenths == nil ? block.defenderID : block.climbsTo ?? block.defenderID
+            // A tight end isolated on the edge loses the runner's lane when he comes off his man.
+            let exposure = shed ? (edgeSeal && tightEnd ? 2.45 : 1.65) : 0.55
             consider(block.blockerID, opponent, edgeSeal ? "Edge seal" : "Second-level block",
-                     outside: edgeSeal, exposure: shed ? 1.65 : 0.55)
+                     outside: edgeSeal, exposure: exposure)
         }
         return eligible
     }

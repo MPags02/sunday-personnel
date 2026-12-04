@@ -966,7 +966,9 @@ public struct FootballGame {
                 read.firstContact = RunRead.Contact(defenderID: defender.id, escaped: escaped, yardsFromLine: mark >= -spot ? mark : nil)
                 read.fitTrack = track
                 if event.receiverMotion == nil, event.shortYardage == nil, event.readOption == nil {
-                    let perimeter = arrival.receiverBlocks(in: group, before: contactDepth,
+                    // Receiver blocks can matter on the yards the runner gains after breaking contact.
+                    let end = min(Double(100 - spot), max(contactDepth, jointFinish?.spot ?? yards))
+                    let perimeter = arrival.receiverBlocks(in: group, before: contactDepth, through: end,
                         shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown,
                         pressed: read.pressed, seed: random.state)
                     read.receiverBlock = perimeter.sealed

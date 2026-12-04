@@ -40,7 +40,7 @@ public struct OffensivePassFoul: Codable, Equatable {
         let force = (receiver.skills.power - marker.skills.power) * 0.0004
         let restraint = (receiver.skills.technique - 65) * 0.00038
         let risk = (receiver.style.risk - 0.5) * 0.015
-        let chance = room * min(0.10, max(0.015, 0.061 + force - restraint + risk))
+        let chance = room * min(0.10, max(0.015, 0.047 + force - restraint + risk))
         var contact = RandomSource(seed: seed ^ 0xe916abcd807b431d)
         guard contact.unit() < chance else { return nil }
         return Self(kind: .interference, offenderID: receiver.id, opponentID: marker.id, depth: Double(air))
@@ -49,7 +49,7 @@ public struct OffensivePassFoul: Codable, Equatable {
     static func rushedDiscard(qb: Athlete, rusher: Athlete, depth: Double, hasOutlet: Bool, seed: UInt64) -> Self? {
         // This discard is thrown before he starts his escape. A legal throw can still go toward an eligible outlet.
         guard !hasOutlet else { return nil }
-        let rushed = min(0.27, max(0.05, 0.170 + (65 - qb.skills.awareness) * 0.002 + (qb.style.risk - 0.5) * 0.046))
+        let rushed = min(0.27, max(0.05, 0.190 + (65 - qb.skills.awareness) * 0.002 + (qb.style.risk - 0.5) * 0.046))
         var reaction = RandomSource(seed: seed ^ 0xacf91d87f0362b47)
         guard reaction.unit() < rushed else { return nil }
         return Self(kind: .grounding, offenderID: qb.id, opponentID: rusher.id, depth: -depth)

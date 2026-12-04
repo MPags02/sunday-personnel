@@ -59,21 +59,21 @@ extension RunFitArrival {
 
     /// A successful block erases a contact a full yard ahead of the actual hit. A corner
     /// who can still get there can supply a beaten engagement, including at the actual hit.
-    func receiverBlocks(in group: Formation, before firstContact: Double, shell: Coverage,
-                        safetyDown: Bool, pressed: Bool, seed: UInt64)
+    func receiverBlocks(in group: Formation, before firstContact: Double, through lastYard: Double,
+                        shell: Coverage, safetyDown: Bool, pressed: Bool, seed: UInt64)
         -> (sealed: RunRead.ReceiverBlock?, shed: RunRead.ReceiverBlock?) {
-        guard firstContact >= 0.5 else { return (nil, nil) }
+        guard lastYard >= 0.5 else { return (nil, nil) }
         let path = RunSupportTrack(fit: self, runner: group.back, pressed: pressed, seed: seed)
         typealias Arrival = (depth: Double, time: Double, block: RunRead.ReceiverBlock)
         var sealed: Arrival?, shed: Arrival?
-        for slot in 7...8 {
-            let receiver = group.offense[slot], corner = group.defense[slot]
+        for slot in 6...8 {
+            let receiver = group.offense[slot == 6 ? 9 : slot], corner = group.defense[slot]
             guard receiver.position == .wr, corner.position == .cb else { continue }
             let support = RunSupportApproach(group: group, slot: slot, shell: shell,
                                             singleHigh: safetyDown, seed: seed)
             var depth = 0.5
             let block = RunRead.ReceiverBlock(receiverID: receiver.id, cornerID: corner.id)
-            while depth <= firstContact {
+            while depth <= lastYard {
                 let width = path.width(at: depth), runner = path.time(at: depth)
                 let free = support.reach(width: width, depth: depth, unblocked: true)
                 if free + 0.05 <= runner {
