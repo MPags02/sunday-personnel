@@ -23,12 +23,16 @@ def controls(report):
 def compare(reports):
     reference = reports[0]
     offsets = {}
+    source_hashes = {}
     for report in reports:
         offset = report.get("trialProtectionOffset", 0)
         if offset in offsets or controls(report) != controls(reference):
             raise ValueError("Offsets must be distinct and share the same control rates.")
-        if report["engineRevision"] != reference["engineRevision"]:
-            raise ValueError("Every trial must use the same engine revision.")
+        if (report["engineRevision"], report["playsPerClubAndTrial"]) != (
+            reference["engineRevision"], reference["playsPerClubAndTrial"]
+        ):
+            raise ValueError("Every trial must use the same engine revision and schedule.")
+        source_hashes[offset] = report["sourceSHA256"]
         offsets[offset] = {
             sensitivity: {
                 cohort: {
@@ -48,7 +52,9 @@ def compare(reports):
                 for sensitivity in TRIALS}
     return {
         "engineRevision": reference["engineRevision"],
+        "playsPerClubAndTrial": reference["playsPerClubAndTrial"],
         "selectedByDevelopmentPressure": selected,
+        "sourceSHA256ByOffset": source_hashes,
         "trialsByOffset": offsets,
     }
 

@@ -1,0 +1,336 @@
+{
+  "engineRevision": "c0100fe0086138b398238c08d0d15089bee3ece1",
+  "playsPerClubAndTrial": 992,
+  "selectedByDevelopmentPressure": {
+    "1.5": 4,
+    "2": 8
+  },
+  "sourceSHA256ByOffset": {
+    "0": "34daa2a50e25e91864f1674a7e70a5af422ba5cb5dc9125607420ea517949c9d",
+    "2": "a435e034248427fc1b1c69ca353067a6ac19d15f51581a137248716581a77117",
+    "4": "80b377ffbb1f49ca578a580777fddf72a6c656a4845619355cd85f6fac8bfaf1",
+    "8": "f9e3457c73bc571cb2a248b6bb323aa7aee558520380b5b98688199d81df5714"
+  },
+  "trialsByOffset": {
+    "0": {
+      "1.5": {
+        "development": {
+          "Quick game": {
+            "defenseSackSpread": 0.0037634408602150553,
+            "offenseSackSpread": 0.0045698924731182875,
+            "pressureRate": 0.0037592405913978535,
+            "sackRate": 0.0016591061827956977
+          },
+          "Spread vertical": {
+            "defenseSackSpread": 0.005745967741935484,
+            "offenseSackSpread": 0.006955645161290321,
+            "pressureRate": 0.009545110887096772,
+            "sackRate": 0.0030346942204301087
+          }
+        },
+        "heldOut": {
+          "Quick game": {
+            "defenseSackSpread": -0.0011088709677419366,
+            "offenseSackSpread": 0.0010752688172043032,
+            "pressureRate": 0.006877940188172037,
+            "sackRate": 0.0016801075268817207
+          },
+          "Spread vertical": {
+            "defenseSackSpread": 0.003797043010752688,
+            "offenseSackSpread": 0.006250000000000005,
+            "pressureRate": 0.01463793682795699,
+            "sackRate": 0.004116263440860216
+          }
+        }
+      },
+      "2": {
+        "development": {
+          "Quick game": {
+            "defenseSackSpread": 0.007022849462365591,
+            "offenseSackSpread": 0.007862903225806456,
+            "pressureRate": 0.008505544354838704,
+            "sackRate": 0.003286710349462365
+          },
+          "Spread vertical": {
+            "defenseSackSpread": 0.0113239247311828,
+            "offenseSackSpread": 0.01145833333333334,
+            "pressureRate": 0.02104334677419355,
+            "sackRate": 0.005922379032258063
+          }
+        },
+        "heldOut": {
+          "Quick game": {
+            "defenseSackSpread": 0.0027889784946236534,
+            "offenseSackSpread": 0.0036962365591397847,
+            "pressureRate": 0.01452242943548387,
+            "sackRate": 0.0032867103494623666
+          },
+          "Spread vertical": {
+            "defenseSackSpread": 0.011424731182795701,
+            "offenseSackSpread": 0.010954301075268819,
+            "pressureRate": 0.029391381048387094,
+            "sackRate": 0.008117019489247314
+          }
+        }
+      }
+    },
+    "2": {
+      "1.5": {
+        "development": {
+          "Quick game": {
+            "defenseOfficialSackSpread": 0.0015069620139581362,
+            "defenseSackSpread": 0.0014448924731182793,
+            "offenseOfficialSackSpread": 0.004402932502277816,
+            "offenseSackSpread": 0.004233870967741935,
+            "officialSackRate": 0.0010075357236760214,
+            "pressureRate": 0.0009975638440860163,
+            "sackRate": 0.0009765624999999991
+          },
+          "Spread vertical": {
+            "defenseOfficialSackSpread": 0.0022069311661702825,
+            "defenseSackSpread": 0.00241935483870968,
+            "offenseOfficialSackSpread": 0.006466464119817719,
+            "offenseSackSpread": 0.006115591397849455,
+            "officialSackRate": 0.0018096821491740394,
+            "pressureRate": 0.004179267473118281,
+            "sackRate": 0.0017641129032258049
+          }
+        },
+        "heldOut": {
+          "Quick game": {
+            "defenseOfficialSackSpread": -0.0011233085855058735,
+            "defenseSackSpread": -0.0011088709677419366,
+            "offenseOfficialSackSpread": 0.0010072201099810961,
+            "offenseSackSpread": 0.0010080645161290348,
+            "officialSackRate": 0.0015529370524298841,
+            "pressureRate": 0.004746303763440855,
+            "sackRate": 0.001533098118279571
+          },
+          "Spread vertical": {
+            "defenseOfficialSackSpread": 0.00020590997145533696,
+            "defenseSackSpread": 0.0002352150537634374,
+            "offenseOfficialSackSpread": 0.005847481353058923,
+            "offenseSackSpread": 0.005813172043010754,
+            "officialSackRate": 0.002742064375288828,
+            "pressureRate": 0.010196152553763438,
+            "sackRate": 0.0026986727150537654
+          }
+        }
+      },
+      "2": {
+        "development": {
+          "Quick game": {
+            "defenseOfficialSackSpread": 0.005676678977345524,
+            "defenseSackSpread": 0.00567876344086022,
+            "offenseOfficialSackSpread": 0.0070654234046609405,
+            "offenseSackSpread": 0.007123655913978497,
+            "officialSackRate": 0.002737234259543682,
+            "pressureRate": 0.005649361559139777,
+            "sackRate": 0.0026566700268817202
+          },
+          "Spread vertical": {
+            "defenseOfficialSackSpread": 0.010552238199780309,
+            "defenseSackSpread": 0.010819892473118283,
+            "offenseOfficialSackSpread": 0.01241599864298037,
+            "offenseSackSpread": 0.011693548387096778,
+            "officialSackRate": 0.004965997581692726,
+            "pressureRate": 0.015467489919354835,
+            "sackRate": 0.0048198084677419355
+          }
+        },
+        "heldOut": {
+          "Quick game": {
+            "defenseOfficialSackSpread": 0.002107133894278803,
+            "defenseSackSpread": 0.002150537634408596,
+            "offenseOfficialSackSpread": 0.0023730830834270858,
+            "offenseSackSpread": 0.0023857526881720433,
+            "officialSackRate": 0.0029219543014489323,
+            "pressureRate": 0.01184475806451613,
+            "sackRate": 0.0028876848118279575
+          },
+          "Spread vertical": {
+            "defenseOfficialSackSpread": 0.01018846401591935,
+            "defenseSackSpread": 0.009946236559139794,
+            "offenseOfficialSackSpread": 0.011197193269562736,
+            "offenseSackSpread": 0.011189516129032259,
+            "officialSackRate": 0.006950120295462675,
+            "pressureRate": 0.02409904233870967,
+            "sackRate": 0.006846438172043011
+          }
+        }
+      }
+    },
+    "4": {
+      "1.5": {
+        "development": {
+          "Quick game": {
+            "defenseOfficialSackSpread": 0.0011649258975746032,
+            "defenseSackSpread": 0.0010080645161290324,
+            "offenseOfficialSackSpread": 0.0032797605281756326,
+            "offenseSackSpread": 0.003225806451612901,
+            "officialSackRate": 0.0005930169060559244,
+            "pressureRate": -0.0018796202956989267,
+            "sackRate": 0.0005775369623655926
+          },
+          "Spread vertical": {
+            "defenseOfficialSackSpread": 0.0015322429951632407,
+            "defenseSackSpread": 0.001545698924731181,
+            "offenseOfficialSackSpread": 0.004762472623634744,
+            "offenseSackSpread": 0.004502688172043012,
+            "officialSackRate": 0.0008254649783175066,
+            "pressureRate": -0.001071068548387094,
+            "sackRate": 0.0008190524193548403
+          }
+        },
+        "heldOut": {
+          "Quick game": {
+            "defenseOfficialSackSpread": -0.001154517042568683,
+            "defenseSackSpread": -0.0011088709677419366,
+            "offenseOfficialSackSpread": 0.0014157988760507567,
+            "offenseSackSpread": 0.001411290322580647,
+            "officialSackRate": 0.0015151244484624294,
+            "pressureRate": 0.0022681451612903227,
+            "sackRate": 0.0014910954301075262
+          },
+          "Spread vertical": {
+            "defenseOfficialSackSpread": -0.001768902916005716,
+            "defenseSackSpread": -0.0016801075268817166,
+            "offenseOfficialSackSpread": 0.005615145342814946,
+            "offenseSackSpread": 0.005544354838709677,
+            "officialSackRate": 0.0016058109661094787,
+            "pressureRate": 0.005103326612903229,
+            "sackRate": 0.0015646001344086062
+          }
+        }
+      },
+      "2": {
+        "development": {
+          "Quick game": {
+            "defenseOfficialSackSpread": 0.003746243749612276,
+            "defenseSackSpread": 0.004065860215053767,
+            "offenseOfficialSackSpread": 0.005540519495666999,
+            "offenseSackSpread": 0.005510752688172045,
+            "officialSackRate": 0.0020384130461261443,
+            "pressureRate": 0.0029926915322580627,
+            "sackRate": 0.00197412634408602
+          },
+          "Spread vertical": {
+            "defenseOfficialSackSpread": 0.008324805152141861,
+            "defenseSackSpread": 0.008467741935483877,
+            "offenseOfficialSackSpread": 0.010458238950452543,
+            "offenseSackSpread": 0.009778225806451608,
+            "officialSackRate": 0.0035966641079614556,
+            "pressureRate": 0.010353662634408603,
+            "sackRate": 0.003496723790322579
+          }
+        },
+        "heldOut": {
+          "Quick game": {
+            "defenseOfficialSackSpread": 0.0026373345765529923,
+            "defenseSackSpread": 0.002688172043010747,
+            "offenseOfficialSackSpread": 0.0020729230277135697,
+            "offenseSackSpread": 0.002016129032258068,
+            "officialSackRate": 0.002533652013486372,
+            "pressureRate": 0.009713121639784938,
+            "sackRate": 0.002499159946236559
+          },
+          "Spread vertical": {
+            "defenseOfficialSackSpread": 0.008140716478208167,
+            "defenseSackSpread": 0.0076612903225806465,
+            "offenseOfficialSackSpread": 0.010815356356002398,
+            "offenseSackSpread": 0.010786290322580648,
+            "officialSackRate": 0.005482298527549954,
+            "pressureRate": 0.0192372311827957,
+            "sackRate": 0.005386844758064518
+          }
+        }
+      }
+    },
+    "8": {
+      "1.5": {
+        "development": {
+          "Quick game": {
+            "defenseOfficialSackSpread": -0.0014807106504425814,
+            "defenseSackSpread": -0.0013440860215053762,
+            "offenseOfficialSackSpread": 0.0015696224294014759,
+            "offenseSackSpread": 0.0015793010752688148,
+            "officialSackRate": -0.0004394414007205102,
+            "pressureRate": -0.007234963037634411,
+            "sackRate": -0.0004305275537634405
+          },
+          "Spread vertical": {
+            "defenseOfficialSackSpread": 0.0005846974815240982,
+            "defenseSackSpread": 0.0008064516129032279,
+            "offenseOfficialSackSpread": 0.00028593611395247065,
+            "offenseSackSpread": 0.0003024193548387133,
+            "officialSackRate": -0.0013857924541592096,
+            "pressureRate": -0.01098370295698925,
+            "sackRate": -0.0013230846774193543
+          }
+        },
+        "heldOut": {
+          "Quick game": {
+            "defenseOfficialSackSpread": -0.0007662834337631019,
+            "defenseSackSpread": -0.0007728494623655923,
+            "offenseOfficialSackSpread": 0.0010618932576533572,
+            "offenseSackSpread": 0.0010080645161290355,
+            "officialSackRate": 0.0012984397315523894,
+            "pressureRate": -0.0022891465053763486,
+            "sackRate": 0.001270581317204302
+          },
+          "Spread vertical": {
+            "defenseOfficialSackSpread": -0.005636803816143503,
+            "defenseSackSpread": -0.005645161290322581,
+            "offenseOfficialSackSpread": 0.004735606628065582,
+            "offenseSackSpread": 0.004603494623655912,
+            "officialSackRate": -0.0007235367271001732,
+            "pressureRate": -0.004242271505376348,
+            "sackRate": -0.0007560483870967758
+          }
+        }
+      },
+      "2": {
+        "development": {
+          "Quick game": {
+            "defenseOfficialSackSpread": 0.002271909104704066,
+            "defenseSackSpread": 0.0026545698924731174,
+            "offenseOfficialSackSpread": 0.004799914618052749,
+            "offenseSackSpread": 0.004838709677419347,
+            "officialSackRate": 0.0009040662851078199,
+            "pressureRate": -0.0017641129032258073,
+            "sackRate": 0.0008715557795698917
+          },
+          "Spread vertical": {
+            "defenseOfficialSackSpread": 0.006180165320997956,
+            "defenseSackSpread": 0.006115591397849461,
+            "offenseOfficialSackSpread": 0.008004711905662184,
+            "offenseSackSpread": 0.00752688172043011,
+            "officialSackRate": 0.0012660308074882432,
+            "pressureRate": 0.00021001344086021834,
+            "sackRate": 0.0012600806451612903
+          }
+        },
+        "heldOut": {
+          "Quick game": {
+            "defenseOfficialSackSpread": 0.0009687080949457178,
+            "defenseSackSpread": 0.00094086021505376,
+            "offenseOfficialSackSpread": 0.0020329597784715125,
+            "offenseSackSpread": 0.001982526881720433,
+            "officialSackRate": 0.0019376687064843877,
+            "pressureRate": 0.004809307795698922,
+            "sackRate": 0.0019006216397849472
+          },
+          "Spread vertical": {
+            "defenseOfficialSackSpread": 0.0034630409199272023,
+            "defenseSackSpread": 0.003360215053763447,
+            "offenseOfficialSackSpread": 0.008411091000010688,
+            "offenseSackSpread": 0.008333333333333335,
+            "officialSackRate": 0.0028361409608837185,
+            "pressureRate": 0.009177587365591386,
+            "sackRate": 0.002751176075268818
+          }
+        }
+      }
+    }
+  }
+}

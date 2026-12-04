@@ -51,6 +51,17 @@ The roster replay also accepts a protection offset for the two higher-sensitivit
 
 Run the grid at 0, 2, 4 and 8 points of protection offset. For each multiplier, choose the offset that minimizes the larger absolute change in the two attacks' development pressure rates. Use the independent leagues to check both attacks after making that choice.
 
+The three new offsets covered 3,428,352 standardized dropbacks on the same `c0100fe0` engine. The four-point summary reproduced byte for byte, including its raw result digest. Every offset preserved the previous control rates. The development results selected four protection points at 1.5× and eight at 2.0×. At equal ratings these offsets lengthen contact by 5.3% and 11.0% respectively. [Offset grid and selected trials](pressure-offset-results.json)
+
+| Selected trial | Independent attack | Mean pressure change | Mean sack-rate change | Change in sacks-allowed spread | Change in sacks-made spread |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1.5×, +4 | Quick game | +0.23 pp | +0.15 pp | +0.14 pp | −0.12 pp |
+| 1.5×, +4 | Spread vertical | +0.51 pp | +0.16 pp | +0.56 pp | −0.18 pp |
+| 2.0×, +8 | Quick game | +0.48 pp | +0.19 pp | +0.20 pp | +0.10 pp |
+| 2.0×, +8 | Spread vertical | +0.92 pp | +0.28 pp | +0.84 pp | +0.35 pp |
+
+The offset reduced the 2.0× Spread vertical pressure increase from 2.94 to 0.92 points. Both selected trials retained a wider spread in sacks allowed, and the 2.0× trial also widened sacks made in both attacks. The trial still raised held-out pressure in each attack compared with the unchanged 1.0× control. The released front rotation and pressure refit are the next test of how these effects carry over to games.
+
 ## Reproduce
 
 ```sh
