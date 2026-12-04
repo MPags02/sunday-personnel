@@ -266,10 +266,17 @@ public extension Career {
     }
 
     private func playerTradeValue(_ id: Int, from owner: Int, for observer: Int) throws -> Double {
-        guard let p = clubs[owner].players.first(where: { $0.id == id }), let deal = market?.contracts[id], deal.years > 0 else { throw TradeError.ownership }
+        guard let market, let p = clubs[owner].players.first(where: { $0.id == id }),
+              let deal = market.contracts[id], deal.years > 0 else { throw TradeError.ownership }
         let projection = evaluation(of: p, for: observer)
-        let share = market?.phase == .season ? Double(max(0, 19 - week)) / 18 : 1
-        let control = deal.tradeSurplus(annualValue: projection.estimate, extension: market?.extensions[id], firstSeasonShare: share)
+        let share = market.phase == .season ? Double(max(0, 19 - week)) / 18 : 1
+        let extensionDeal = market.extensions[id]
+        let control = deal.tradeSurplus(annualValue: projection.estimate, extension: extensionDeal, firstSeasonShare: share)
+        // A buyer pays for the value above salary on an unextended one-year deal just signed this spring.
+        if observer != owner, market.phase.preparesNextSeason, deal.years == 1, extensionDeal == nil,
+           let signing = market.signings?[id], signing.year == year, signing.week == week, signing.terms.years == 1 {
+            return control
+        }
         let youth = max(0, 28 - p.age)
         return Double(projection.estimate) * 0.68 + control + Double(youth) * 450
     }
