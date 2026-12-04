@@ -37,7 +37,8 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         p.rows = g.openings.map { id in
             let job = g.offices[id], team = g.clubs[id]
             let room = g.market.map { money($0.cap - $0.committed(team)) } ?? "—"
-            return Entry(key: String(id), cells: [team.name, g.lastSeasonRecord(for: id), job.condition, "\(job.patience) yr", room],
+            let mandate = JobOpening.condition(for: job.targetWins, regularSeasonGames: g.regularSeasonGames)
+            return Entry(key: String(id), cells: [team.name, g.lastSeasonRecord(for: id), mandate, "\(job.patience) yr", room],
                          detail: "Head coach: \(job.coach)\nOffense: \(team.plan.offense.rawValue)   ·   Defense: \(team.plan.defense.rawValue)",
                          actions: [Choice("navigate", "Inspect the job", option: "Interview/\(id)"), Choice("job", "Accept job")], clubID: id)
         }
@@ -59,7 +60,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     case "League feed": p = leagueFeedPage(g)
     case "Roster": p = playerPage(g, t, m, market: false)
     case "New starter injuries":
-        p = Page(screen: room, title: room, subtitle: "From \(Career.weekName(g.week - 1))", columns: ["Starter", "Position", "Recovery"])
+        p = Page(screen: room, title: room, subtitle: "From \(g.weekName(for: g.week - 1))", columns: ["Starter", "Position", "Recovery"])
         p.actions = [Choice("navigate", "Back to Office", option: "Office")]
         p.rows = (g.weeklyStarterInjuries(for: id)?.players ?? []).map { player in
             Entry(key: String(player.id), cells: [g.nameWithOverall(player, observer: id), player.position.rawValue, WeeklyStarterInjuries.absence(player)],
@@ -187,7 +188,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     case "Standings":
         p = Page(screen: room, title: "League standings", subtitle: "Regular-season record across the league.", columns: ["Club", "Record", "Points for", "Points against"])
         p.actions = [Choice("navigate", "Playoff picture", option: "Playoff picture"), Choice("navigate", "Season schedule", option: "Schedule"), Choice("navigate", "League leaders", option: "Leaders"), Choice("navigate", "League history", option: "History")]
-        p.rows = Standings.ranked(Standings.table(g.schedule)).map { s in
+        p.rows = Standings.ranked(g.standings).map { s in
             Entry(key: String(s.id), cells: [g.clubs[s.id].name, s.label, String(s.pointsFor), String(s.pointsAgainst)],
                   detail: "\(g.offices[s.id].mandate) · Head coach \(g.offices[s.id].coach)\n\n\(g.clubs[s.id].plan.offense.rawValue) / \(g.clubs[s.id].plan.defense.rawValue)",
                   actions: [Choice("navigate", "Open club report", option: "Club/\(s.id)")], clubID: s.id)
@@ -205,7 +206,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     }
     if p.screen == "Standings" { p.actions.append(Choice("navigate", "GM career", option: "GM career")) }
     if (p.screen == "Film" || p.screen.hasPrefix("Box/")), let game = g.latestGame {
-        p.context = "\(t.name)   /   \(game.periodLabel)"
+        p.context = "\(t.name)   /   \(game.periodLabel(regularSeasonWeeks: g.regularSeasonWeeks))"
     } else {
         p.context = "\(t.name)   /   \(g.personnelYear)   /   \(g.calendarPeriod)   /   \(money(m.cap - m.committed(t))) cap room"
     }
@@ -341,10 +342,10 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
             p.actions.insert(Choice("navigate", deadline, option: "Trade calls"), at: 0)
         }
         if let update = g.developmentUpdate, update.club == t.id, update.year == g.year {
-            p.actions.append(Choice("navigate", "Development update · after \(Career.weekName(update.week))", option: "Development update"))
+            p.actions.append(Choice("navigate", "Development update · after \(g.weekName(for: update.week))", option: "Development update"))
         }
-        if g.week >= 15 {
-            let field = PlayoffPicture(schedule: g.schedule, conference: t.id / 16)
+        if g.week >= g.playoffPreviewWeek {
+            let field = g.playoffPicture(conference: t.id / 16)
             let status = field.status(for: t.id, entering: g.week) { g.clubs[$0].name }
             if let game = g.matchup(for: t.id) {
                 let home = game.home == t.id
@@ -427,7 +428,7 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
                             detail: "Available players, recent claims and clearances.",
                             actions: [Choice("navigate", "Open report", option: "Waiver wire report")]), at: briefingCount)
         if let last = g.previousClubGame(t.id) {
-            p.rows.insert(Entry(key: "last-game", cells: ["Last game · \(Career.weekName(last.week))", last.result(for: t.id, in: g)],
+            p.rows.insert(Entry(key: "last-game", cells: ["Last game · \(g.weekName(for: last.week))", last.result(for: t.id, in: g)],
                                 detail: last.result(for: t.id, in: g),
                                 actions: [Choice("navigate", "Open game", option: "Archive/\(last.id)")]), at: 0)
         }
@@ -1247,11 +1248,12 @@ func campReportPage(_ g: Career, _ t: GameClub) -> Page {
 
 /// In-season development (#268): own players' changes in true overall at the latest checkpoint.
 func developmentUpdatePage(_ g: Career, _ t: GameClub) -> Page {
+    let dates = g.developmentCheckpointWeeks.map(String.init).joined(separator: ", ")
     var p = Page(screen: "Development update", title: "Development update",
-                 subtitle: "Development updates arrive after Weeks 4, 8, 12 and 16.", columns: ["Player", "Pos", "Overall", "Change", "Reason"])
+                 subtitle: "Development updates arrive after weeks \(dates).", columns: ["Player", "Pos", "Overall", "Change", "Reason"])
     p.actions = [Choice("navigate", "Back to Office", option: "Office")]
     guard let update = g.developmentUpdate, update.club == t.id else { return p }
-    p.subtitle = "After \(Career.weekName(update.week)) · small changes from snaps, coaching and mentors"
+    p.subtitle = "After \(g.weekName(for: update.week)) · small changes from snaps, coaching and mentors"
     p.rows = update.players.map { change in
         let delta = change.change > 0 ? "+\(change.change)" : "\(change.change)"
         return Entry(key: String(change.playerID), cells: [change.name, change.position.rawValue, "\(change.after)", delta, change.reason],

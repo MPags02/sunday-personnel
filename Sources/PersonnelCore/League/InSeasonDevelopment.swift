@@ -20,10 +20,9 @@ enum InSeasonDevelopment {
 
     /// One checkpoint's change for a player. `week` is the week just played.
     static func change(for player: Athlete, line: PlayerLine, week: Int, plan: StaffPlan, coach: StaffMember?,
-                       mentor: Double, regularSeasonWeeks: Int = LeagueRules.standardSeasonWeeks) -> Skills {
+                       mentor: Double, checkpointWeeks: [Int] = checkpoints) -> Skills {
         var change = Skills.zero
-        let dates = checkpoints(for: regularSeasonWeeks)
-        guard let ceiling = player.ceiling, let checkpoint = dates.firstIndex(of: week) else { return change }
+        guard let ceiling = player.ceiling, let checkpoint = checkpointWeeks.firstIndex(of: week) else { return change }
         let pos = player.position
         let specialist = pos == .k || pos == .p
         let teams = line.specialSnaps ?? 0
@@ -33,7 +32,7 @@ enum InSeasonDevelopment {
         let teaching = Double((coach?.teaching ?? 65) + (coach?.specialty == pos ? 7 : 0)) / 65
         let practiceAccess = player.weeksOut > 0 ? 0.55 : 1.0
         let role = PlayerRole.preferred(at: pos, in: plan)
-        let fade = checkpoint >= dates.count / 2 ? Aging.skillLosses(age: player.age + 1, position: pos, luck: 0.5) : Skills.zero
+        let fade = checkpoint >= checkpointWeeks.count / 2 ? Aging.skillLosses(age: player.age + 1, position: pos, luck: 0.5) : Skills.zero
         for skill in PersonnelSkill.allSkills {
             let fit = 0.8 + 0.4 * role.filmWeight(for: skill.key)
             let rate = DevelopmentWork.growthRate(age: player.age + 1, position: pos, workload: workload, teaching: teaching,
@@ -66,10 +65,12 @@ public struct DevelopmentUpdate: Codable, Equatable {
 }
 
 extension Career {
+    public var developmentCheckpointWeeks: [Int] { InSeasonDevelopment.checkpoints(for: regularSeasonWeeks) }
+
     /// Run the development checkpoint after the week just played, if it is one.
     mutating func runDevelopmentCheckpoint(after played: Int) {
-        let weeks = regularSeasonWeeks
-        guard InSeasonDevelopment.checkpoints(for: weeks).contains(played) else { return }
+        let dates = developmentCheckpointWeeks
+        guard dates.contains(played) else { return }
         var gains = inSeasonGains ?? [:]
         var own: [CampChange] = []
         let observer = userClub
@@ -83,7 +84,7 @@ extension Career {
                 let line = stats[player.id] ?? PlayerLine()
                 let mentor = mentors[player.id]
                 let change = InSeasonDevelopment.change(for: player, line: line, week: played, plan: plan, coach: coach,
-                                                        mentor: mentor?.boost ?? 0, regularSeasonWeeks: weeks)
+                                                        mentor: mentor?.boost ?? 0, checkpointWeeks: dates)
                 guard change != .zero else { return }
                 let before = player.grade
                 var applied = Skills.zero

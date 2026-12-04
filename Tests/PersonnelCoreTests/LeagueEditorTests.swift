@@ -4,7 +4,7 @@ import XCTest
 /// Custom league rules and the league editor (#279).
 final class LeagueEditorTests: XCTestCase {
     private func playSeasonAndOffseason(_ career: inout Career, user: Int) throws {
-        for _ in 1...22 { try career.advanceWeek() }
+        while !career.seasonEnded { try career.advanceWeek() }
         try career.openRetention()
         try career.openFreeAgency()
         try career.resolveMarketRound()
@@ -121,6 +121,28 @@ final class LeagueEditorTests: XCTestCase {
         restored.week += 1
         XCTAssertTrue(restored.seasonEnded)
         XCTAssertEqual(restored.weekName, "Season review")
+    }
+
+    func testShortCalendarCarriesThroughTwoSeasonsAndArchivesRegularGames() throws {
+        let rules = LeagueRules(regularSeasonGames: 4)
+        var career = Career(seed: 3_141, rules: rules)
+        let user = try XCTUnwrap(career.openings.first)
+        try career.acceptJob(user)
+        career.staffOffice?.secureJob = true
+        for _ in 0..<2 {
+            let year = career.year
+            try playSeasonAndOffseason(&career, user: user)
+            let season = try XCTUnwrap(career.history.last)
+            XCTAssertEqual(season.year, year)
+            XCTAssertEqual(career.year, year + 1)
+            XCTAssertEqual(career.week, 1)
+            XCTAssertEqual(career.leagueRules, rules)
+            XCTAssertEqual(career.schedule.count, 4 * 16)
+            XCTAssertTrue(season.standings.allSatisfy { $0.wins + $0.losses + $0.ties == 4 })
+            XCTAssertEqual(career.leagueGameSeasons?[year]?.count, 4 * 16)
+            XCTAssertEqual(career.recordedPlayoffGames(in: year).count, 13)
+            XCTAssertTrue(career.recordedPlayoffGames(in: year).contains { $0.result.week == 8 })
+        }
     }
 
     func testGeneratedRostersFitACustomLimitFromTheirOwnStream() {

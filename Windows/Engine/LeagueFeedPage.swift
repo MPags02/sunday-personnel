@@ -6,7 +6,7 @@ func leagueFeedPage(_ career: Career) -> Page {
     page.actions = [Choice("navigate", "Back to Office", option: "Office")]
     let people = career.currentPersonnel()
     page.rows = headlines.map { headline in
-        let cells = [headline.period, headline.kind.rawValue, headline.summary]
+        let cells = [headline.period(regularSeasonWeeks: career.regularSeasonWeeks), headline.kind.rawValue, headline.summary]
         var row = Entry(key: headline.id, cells: cells, detail: headline.summary)
         if let player = headline.playerID {
             row = playerFileEntry(career, player: player, key: headline.id, cells: cells, detail: headline.summary)

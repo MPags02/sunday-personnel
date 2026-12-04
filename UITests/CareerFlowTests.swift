@@ -1074,6 +1074,7 @@ final class CareerFlowTests: XCTestCase {
     func testCustomLeagueSetupAndLeagueEditorMarkTheCareer() throws {
         // The shelf offers custom rules beside the one-tap standard start (#279).
         let shelf = XCUIApplication()
+        shelf.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
         shelf.launch()
         tap(shelf.buttons["custom-league"], app: shelf)
         XCTAssertTrue(shelf.navigationBars["Custom league"].waitForExistence(timeout: 10))
@@ -1082,9 +1083,20 @@ final class CareerFlowTests: XCTestCase {
         roster.buttons["custom-roster-Decrement"].tap()
         let fewer = NSPredicate(format: "value == '52 players'")
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: fewer, object: roster)], timeout: 5), .completed)
+        let schedule = shelf.steppers["custom-schedule"]
+        tap(schedule.buttons["custom-schedule-Decrement"], app: shelf)
+        let shorter = NSPredicate(format: "value == '16 per club'")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: shorter, object: schedule)], timeout: 5), .completed)
         XCTAssertTrue(shelf.buttons["Start custom league"].exists)
         capture("Custom league rules", in: shelf)
         try shelf.performAccessibilityAudit(for: [.sufficientElementDescription, .contrast])
+        tap(shelf.buttons["Start custom league"], app: shelf)
+        XCTAssertTrue(shelf.navigationBars["Job offers"].waitForExistence(timeout: 90))
+        shelf.terminate()
+        shelf.launch()
+        let customSave = shelf.buttons.matching(NSPredicate(format: "label CONTAINS 'Custom league' AND NOT label BEGINSWITH 'Export '")).firstMatch
+        tap(customSave, app: shelf)
+        XCTAssertTrue(shelf.navigationBars["Job offers"].waitForExistence(timeout: 30))
         shelf.terminate()
 
         // Editing is a separate mode reached from career options, and the first saved change marks the career.

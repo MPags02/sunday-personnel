@@ -28,7 +28,7 @@ func playerPlayoffsPage(_ game: Career, room: String) -> Page {
         let line = row?.player.line ?? record.total
         let role = row?.player.position ?? position
         var page = Page(screen: room, title: athlete.name, subtitle: row.map {
-            "\($0.year) · \(Career.weekName($0.week)) · \(game.clubs[$0.club].name) · \($0.result(in: game))"
+            "\($0.year) · \(game.weekName(for: $0.week)) · \(game.clubs[$0.club].name) · \($0.result(in: game))"
         } ?? "\(heading) · \(record.appearanceCount)", columns: ["Statistic"])
         page.actions = [back]
         let facts = [line.headline(at: role)] + line.supportingFacts(at: role)
@@ -48,7 +48,7 @@ func playerPlayoffsPage(_ game: Career, room: String) -> Page {
     }
     for row in record.games {
         let headline = row.player.line.headline(at: row.player.position ?? position)
-        page.rows.append(Entry(key: String(row.id), cells: ["\(row.year) · \(Career.weekName(row.week))", row.result(in: game), headline],
+        page.rows.append(Entry(key: String(row.id), cells: ["\(row.year) · \(game.weekName(for: row.week))", row.result(in: game), headline],
             detail: game.clubs[row.club].name + "\n" + headline,
             actions: [Choice("navigate", "Open game line", option: base + "/\(row.id)" + suffix)]))
     }

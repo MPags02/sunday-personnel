@@ -6,7 +6,7 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
     if path.count > 1, path[1] == "Coaches" { return coachingHistoryPage(career, room: room) }
     if let page = honorsHistoryPage(career, room: room, path: path) { return page }
     let coachMoves = career.staffOffice?.appointments ?? []
-    let finals = (career.filmArchive ?? []).filter { $0.week == 22 }
+    let finals = (career.filmArchive ?? []).filter { $0.week == career.championshipWeek }
     guard path.count >= 2, let year = Int(path[1]), let finish = career.history.first(where: { $0.year == year }) else {
         var page = Page(screen: "History", title: "League history",
                         subtitle: career.history.isEmpty ? "The first championship is still ahead." : "Choose a season to revisit the final, awards and standings.",
@@ -43,7 +43,7 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
                 if film.gameBook == nil { actions = [] }
                 actions.append(Choice("navigate", "Open game film", option: archive))
             }
-            return Entry(key: String(game.id), cells: [Career.weekName(result.week), matchup, score],
+            return Entry(key: String(game.id), cells: [career.weekName(for: result.week), matchup, score],
                          detail: "\(matchup) · Final \(score)", actions: actions)
         }
         return page

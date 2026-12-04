@@ -124,7 +124,7 @@ let lease: HANDLE? = {
 
 func shelf() throws -> Page {
     var p = Page(screen: "Careers", title: "Sunday Personnel", subtitle: "Choose a career or take a new front-office job.", columns: ["Saved career"])
-    p.actions = [Choice("new", "New career"), Choice("import", "Import career")]
+    p.actions = [Choice("new", "New career"), Choice("customSchedule", "Custom schedule"), Choice("import", "Import career")]
     p.rows = try disk.ids().map { id in
         let label = (try? disk.label(for: id)) ?? "Unreadable career"
         let open = label.hasSuffix(" · Retired") ? "Open career archive" : "Resume career"
@@ -174,8 +174,27 @@ func respond(_ r: Request) throws -> Page {
         tradeBuilder = nil
         return desktopPage(game, "Office")
     }
-    if r.action == "new" {
-        let game = try Career.firstAppointment(seed: r.seed ?? UInt64.random(in: 0...UInt64.max))
+    if r.action == "customSchedule" {
+        var page = Page(screen: "Custom schedule", title: "Regular-season games",
+                        subtitle: "Choose how many games each club plays before the playoffs.", columns: ["Games per club", "Calendar"])
+        page.actions = [Choice("shelf", "Back to careers")]
+        page.rows = LeagueRules.scheduleRange.map { count in
+            let weeks = LeagueRules(regularSeasonGames: count).regularSeasonWeeks
+            let calendar = count == weeks ? "\(weeks) weeks" : "\(weeks) weeks with a bye"
+            return Entry(key: String(count), cells: [String(count), calendar], detail: "\(count) regular-season games per club.",
+                         actions: [Choice("newScheduledCareer", "Start \(count)-game career", option: String(count))])
+        }
+        return page
+    }
+    if r.action == "new" || r.action == "newScheduledCareer" {
+        var rules = LeagueRules.standard
+        if r.action == "newScheduledCareer" {
+            guard let count = r.option.flatMap(Int.init), LeagueRules.scheduleRange.contains(count) else {
+                throw DesktopError("Choose a supported number of regular-season games.")
+            }
+            rules.regularSeasonGames = count
+        }
+        let game = try Career.firstAppointment(seed: r.seed ?? UInt64.random(in: 0...UInt64.max), rules: rules)
         try disk.save(game)
         current = game
         return desktopPage(game, "Office")
@@ -302,7 +321,8 @@ func respond(_ r: Request) throws -> Page {
         destination = "Office"
     case "week": try game.advanceWeek()
     case "advanceCalendar":
-        guard !game.seasonEnded, let destinationWeek = Int(r.option ?? ""), (game.week + 1...23).contains(destinationWeek) else { throw CareerError.seasonFinished }
+        guard !game.seasonEnded, let destinationWeek = Int(r.option ?? ""),
+              (game.week + 1...game.seasonReviewWeek).contains(destinationWeek) else { throw CareerError.seasonFinished }
         try game.advance(to: destinationWeek) { completedWeek in
             try disk.save(completedWeek)
             current = completedWeek

@@ -19,7 +19,7 @@ func filmArchivePage(_ game: Career, room: String) -> Page {
             return archivedBookPage(game, entry: entry, book: book, room: room)
         }
         var page = Page(screen: room, title: "\(game.clubs[entry.away].name) at \(game.clubs[entry.home].name)",
-                        subtitle: "\(entry.year) · \(Career.weekName(entry.week)) · Final \(entry.awayPoints)–\(entry.homePoints)",
+                        subtitle: "\(entry.year) · \(game.weekName(for: entry.week)) · Final \(entry.awayPoints)–\(entry.homePoints)",
                         columns: ["Time", "Club", "Play", "Yards"])
         page.actions = [Choice("navigate", "Back to film archive", option: "Archive")]
         if entry.gameBook != nil { page.actions.append(Choice("navigate", "Box score", option: "Archive/\(id)/Book")) }
@@ -37,7 +37,7 @@ func filmArchivePage(_ game: Career, room: String) -> Page {
     page.actions = [Choice("navigate", "Latest game", option: "Film")]
     page.rows = game.clubFilmArchive.reversed().map { entry in
         let matchup = game.clubs[entry.away].name + " at " + game.clubs[entry.home].name
-        return Entry(key: String(entry.id), cells: ["\(entry.year) · \(Career.weekName(entry.week))", matchup, "\(entry.awayPoints)–\(entry.homePoints)"],
+        return Entry(key: String(entry.id), cells: ["\(entry.year) · \(game.weekName(for: entry.week))", matchup, "\(entry.awayPoints)–\(entry.homePoints)"],
                      detail: entry.reviewNote ?? "\(entry.plays.count) archived plays.",
                      actions: [Choice("navigate", "Open game film", option: "Archive/\(entry.id)")])
     }
@@ -47,7 +47,7 @@ func filmArchivePage(_ game: Career, room: String) -> Page {
 private func archivedBookPage(_ game: Career, entry: any GameBookFixture, book: GameBook, room: String) -> Page {
     let base = "Archive/\(entry.year * 1_000 + entry.fixture)"
     let away = game.clubs[entry.away].name, home = game.clubs[entry.home].name
-    let score = "\(entry.year) · \(Career.weekName(entry.week)) · \(away) \(entry.awayPoints) at \(home) \(entry.homePoints)"
+    let score = "\(entry.year) · \(game.weekName(for: entry.week)) · \(away) \(entry.awayPoints) at \(home) \(entry.homePoints)"
     let path = room.split(separator: "/")
     let side = path.count > 3 ? path[3] : nil
     if side == "Away" || side == "Home" {

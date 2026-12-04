@@ -192,6 +192,12 @@ try {
     $null = WaitControl 'Light mode' -ByName
     Click Theme
     $null = WaitControl 'Dark mode' -ByName
+    Click customSchedule
+    $null = WaitControl 'Regular-season games' -ByName
+    $scheduleRows = (WaitControl Entries).GetCurrentPattern([System.Windows.Automation.GridPattern]::Pattern)
+    if ($scheduleRows.Current.RowCount -ne 31 -or $scheduleRows.Current.ColumnCount -ne 2) { throw 'Custom schedule choices are incomplete.' }
+    $null = WaitControl 'Start 4-game career' -ByName
+    Click shelf
     Click new
     CloseDesktop
     $desktop = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden

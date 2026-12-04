@@ -121,7 +121,7 @@ private func recordBookPage(_ career: Career, path: [Substring]) -> Page {
                                     : Choice("navigate", "League records", option: "History/Records/\(span.rawValue)/\(category.rawValue)"))
     page.rows = career.recordBook(category, span: span, club: club).enumerated().map { index, record in
         let team = career.clubs.indices.contains(record.club) ? career.clubs[record.club].name : "Several clubs"
-        let when = record.year.map { year in record.week.map { "\(year) · \(Career.weekName($0))" } ?? String(year) } ?? team
+        let when = record.year.map { year in record.week.map { "\(year) · \(career.weekName(for: $0))" } ?? String(year) } ?? team
         return playerFileEntry(career, player: record.player, key: record.id,
                                cells: [String(index + 1), record.name, when, category.format(record.value)],
                                detail: "\(category.rawValue) · \(category.format(record.value)) · \(record.name) · \(team)")

@@ -349,6 +349,32 @@ def test_injury_return(send, saves):
     print(f"{starter['cells'][0]} returned to {slot} after releasing {cut['cells'][0]}. {fill['cells'][0]} stayed on the roster.", flush=True)
 
 
+def test_custom_schedule(send, saves):
+    assert any(action["code"] == "customSchedule" for action in send("shelf")["actions"])
+    choices = send("customSchedule")
+    assert choices["title"] == "Regular-season games"
+    standard = next(row for row in choices["rows"] if row["cells"][0] == "17")
+    assert standard["cells"][1] == "18 weeks with a bye"
+    short = next(row for row in choices["rows"] if row["cells"][0] == "4")
+    assert short["cells"][1] == "4 weeks"
+    start = short["actions"][0]
+    jobs = send(start["code"], option=start["option"], seed=918)
+    save_id = jobs["careerID"]
+    send("job", key=jobs["rows"][0]["key"])
+    assert send("view", screen="Schedule/4")["title"] == "Week 4"
+    assert send("view", screen="Schedule/5")["title"] == "Wild card"
+    assert send("view", screen="Schedule/8")["title"] == "Championship"
+    calendar = send("view", screen="Calendar")
+    assert next(a for a in calendar["actions"] if a["title"] == "To season review")["option"] == "9"
+    assert send("seasonEnd")["phase"] == "Season review"
+    send("shelf")
+    assert send("load", key=save_id)["phase"] == "Season review"
+    record = plistlib.loads((saves / (save_id + ".career")).read_bytes())["career"]
+    assert record["customGameCount"] == 4 and record["week"] == 9
+    assert all(row["wins"] + row["losses"] + row["ties"] == 4 for row in record["history"][-1]["standings"])
+    print("Windows custom 4-game schedule reached the review, archived only regular games, and reloaded.", flush=True)
+
+
 def test(engine, saves):
     env = dict(os.environ, SUNDAY_PERSONNEL_SAVES=str(saves), PATH=os.environ["SystemRoot"] + r"\System32")
 
@@ -1123,6 +1149,7 @@ def test(engine, saves):
         test_free_agent_grades_after_hiring_a_scout(send)
         test_spring_offer_describes_the_coachs_actual_opening(send)
         test_injury_return(send, saves)
+        test_custom_schedule(send, saves)
         stop()
         print("All owned picks, camp cutdown, year two, retirement and the read-only archive passed.", flush=True)
     finally:

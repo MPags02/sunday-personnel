@@ -3,7 +3,7 @@ import Foundation
 func playoffPicturePage(_ career: Career, room: String, user: Int) -> Page {
     let selected = Int(room.split(separator: "/").dropFirst().first ?? "")
     let conference = selected.flatMap { (0..<2).contains($0) ? $0 : nil } ?? user / 16
-    let field = PlayoffPicture(schedule: career.schedule, conference: conference)
+    let field = career.playoffPicture(conference: conference)
     let other = conference == 0 ? "Federation" : "Continental"
     let name = { career.clubs[$0].name }
     var page = Page(screen: "Playoff picture/\(conference)", title: field.title,

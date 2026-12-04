@@ -46,7 +46,7 @@ func individualGamesPage(_ game: Career, id: Int, name: String, rows: [LeaderGam
             return page
         }
         var page = Page(screen: room, title: name,
-            subtitle: "\(row.year) · \(Career.weekName(row.week)) · \(game.clubs[row.club].name) · \(row.resultLabel(in: game))",
+            subtitle: "\(row.year) · \(game.weekName(for: row.week)) · \(game.clubs[row.club].name) · \(row.resultLabel(in: game))",
             columns: ["Statistic", "Game line"])
         page.actions = [back]
         page.rows = row.gameFacts(for: stat).map { label, value in Entry(key: label, cells: [label, value], detail: value) }
@@ -64,7 +64,7 @@ func individualGamesPage(_ game: Career, id: Int, name: String, rows: [LeaderGam
         let value = row.valueLabel(for: stat)
         let line = stat.flatMap { $0 == .sacksAllowed ? nil : $0.label }.map { $0 + " · " + value } ?? value
         let result = row.resultLabel(in: game)
-        return Entry(key: String(row.id), cells: ["\(row.year) · \(Career.weekName(row.week))", result, value],
+        return Entry(key: String(row.id), cells: ["\(row.year) · \(game.weekName(for: row.week))", result, value],
             detail: line + "\n" + result, actions: [action])
     }
     return page

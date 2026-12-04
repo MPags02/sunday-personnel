@@ -135,6 +135,7 @@ public struct Career: Codable, Equatable, Identifiable {
     public var seasonReviewWeek: Int { championshipWeek + 1 }
     public var seasonEnded: Bool { week > championshipWeek }
     public var standings: [TeamStanding] { Standings.table(schedule, through: regularSeasonWeeks) }
+    public var playoffPreviewWeek: Int { regularSeasonWeeks - max(1, regularSeasonWeeks / 6) }
 
     public func playoffPicture(conference: Int) -> PlayoffPicture {
         PlayoffPicture(schedule: schedule, conference: conference, regularSeasonWeeks: regularSeasonWeeks)

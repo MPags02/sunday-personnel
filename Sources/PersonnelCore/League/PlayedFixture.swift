@@ -2,16 +2,22 @@ public enum PlayedFixture: Codable, Equatable {
     case scheduled(year: Int, week: Int, fixture: Int)
     case preseason(year: Int, number: Int)
 
-    public var label: String {
+    public var label: String { label(regularSeasonWeeks: LeagueRules.standardSeasonWeeks) }
+
+    public func label(regularSeasonWeeks: Int) -> String {
         switch self {
-        case let .scheduled(year, week, _): return "\(year) · \(Career.weekName(week))"
+        case let .scheduled(year, week, _): return "\(year) · \(Career.weekName(week, regularSeasonWeeks: regularSeasonWeeks))"
         case let .preseason(year, number): return "\(year) · Preseason \(number)"
         }
     }
 }
 
 public extension GameRecord {
-    var periodLabel: String { playedFixture?.label ?? "Game date unrecorded" }
+    var periodLabel: String { periodLabel(regularSeasonWeeks: LeagueRules.standardSeasonWeeks) }
+
+    func periodLabel(regularSeasonWeeks: Int) -> String {
+        playedFixture?.label(regularSeasonWeeks: regularSeasonWeeks) ?? "Game date unrecorded"
+    }
 }
 
 extension Career {
