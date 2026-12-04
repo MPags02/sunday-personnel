@@ -121,6 +121,22 @@
     "punterFirstWithStarterInPlace": 12
   },
   "openingPairCount": 3,
+  "openingPlannedSearches": {
+    "C": 6,
+    "CB": 21,
+    "DT": 11,
+    "EDGE": 27,
+    "K": 1,
+    "LB": 6,
+    "OG": 9,
+    "OT": 18,
+    "P": 15,
+    "QB": 4,
+    "RB": 13,
+    "S": 18,
+    "TE": 11,
+    "WR": 27
+  },
   "openingPunterBidMedian": {
     "annual": 2726,
     "appealToAsk": 1.2654961446404562,

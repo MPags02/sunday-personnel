@@ -36,6 +36,7 @@ def opening_punter_demand(targets, opening_signings, first_purchase):
 
 def summarize(calendars):
     first_signings, players_left = Counter(), Counter()
+    opening_searches = Counter()
     punter_bids, paired_punters, paired_backs = [], [], []
     free_punter_jobs = 0
     round_bids = defaultdict(Counter)
@@ -52,6 +53,8 @@ def summarize(calendars):
             for job in row["bids"]:
                 if job["club"] == row.get("gm"):
                     continue
+                if row["round"] == 1 and "plannedPosition" in job:
+                    opening_searches[job["plannedPosition"]] += 1
                 first = job.get("first")
                 if first is None:
                     round_bids[row["round"]]["noBid"] += 1
@@ -88,7 +91,7 @@ def summarize(calendars):
         punter_demand_by_seed[seed] = opening_punter_demand(
             opening_punter_targets, first_round["signings"], first_purchase
         )
-    return {
+    report = {
         "seeds": sorted(calendars),
         "firstRoundClubJobs": dict(round_bids[1]),
         "firstSpringSignings": first_signings,
@@ -101,6 +104,11 @@ def summarize(calendars):
         "pairedRunningBackBidMedian": describe(paired_backs),
         "observations": players_left,
     }
+    if opening_searches:
+        if sum(opening_searches.values()) != sum(round_bids[1].values()):
+            raise ValueError("Planned searches were recorded for only part of the opening round sample.")
+        report["openingPlannedSearches"] = dict(opening_searches)
+    return report
 
 
 def main():

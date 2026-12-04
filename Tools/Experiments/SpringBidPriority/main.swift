@@ -9,6 +9,7 @@ struct Bid: Encodable {
 
 struct ClubJobs: Encodable {
     let club: Int
+    let plannedPosition: String
     let first, back: Bid?
     let punterOpen: Bool
 }
@@ -81,7 +82,9 @@ func springRound(_ career: inout Career, seed: UInt64, trackedBacks: Set<Int>) t
         let first = searches.lazy.compactMap { firstBid($0, club: club, agents: agents, market: market, career: preview) }.first
         let back = searches.lazy.filter { $0.position == .rb }
             .compactMap { firstBid($0, club: club, agents: agents, market: market, career: preview) }.first
-        return ClubJobs(club: club.id, first: first, back: back, punterOpen: punters < Position.p.startingJobs(in: club.plan))
+        let plannedPosition = searches.first(where: \.active)?.position.rawValue ?? "noSearch"
+        return ClubJobs(club: club.id, plannedPosition: plannedPosition, first: first, back: back,
+                        punterOpen: punters < Position.p.startingJobs(in: club.plan))
     }
 
     let oldTransactions = career.market?.transactionSeasons?[leagueYear]?.count ?? 0
