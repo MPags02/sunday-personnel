@@ -9,15 +9,14 @@ struct CustomLeagueSetup: View {
     var body: some View {
         Form {
             CareerSettingsFields(settings: $settings)
+            // The explanations sit in rows, not footers: footer gray falls just short of the contrast audit in Light.
             Section {
                 Stepper(value: $rules.salaryCap, in: LeagueRules.capRange, step: LeagueRules.capStep) {
                     LabeledContent("Salary cap", value: rules.capLabel)
                 }
                 .accessibilityValue(rules.capLabel)
                 .accessibilityIdentifier("custom-cap")
-            } footer: {
-                // Primary text: the grouped-list gray falls just short of the contrast audit in Light.
-                Text("Each club's cap for the whole career. It never grows. Contracts and the market are priced against it.").foregroundStyle(.primary)
+                Text("Each club's cap for the whole career. It never grows. Contracts and the market are priced against it.").font(.footnote)
             }
             Section {
                 Stepper(value: $rules.activeRoster, in: LeagueRules.activeRosterRange) {
@@ -25,9 +24,7 @@ struct CustomLeagueSetup: View {
                 }
                 .accessibilityValue("\(rules.activeRoster) players")
                 .accessibilityIdentifier("custom-roster")
-            } footer: {
-                // Primary text: the grouped-list gray falls just short of the contrast audit in Light.
-                Text("Every club cuts to this many players before opening week. The offseason limit stays at 90 and practice squads keep 12.").foregroundStyle(.primary)
+                Text("Every club cuts to this many players before opening week. The offseason limit stays at 90 and practice squads keep 12.").font(.footnote)
             }
             Section {
                 Text(rules.summary).font(.headline)
