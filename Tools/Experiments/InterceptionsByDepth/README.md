@@ -36,3 +36,16 @@ python3 "$study/compare.py" "$scratch/baseline.json"
 ```
 
 Development calendars use seeds 30601 through 30603. Seeds 30611 through 30613 are reserved for an independent test of a candidate. Pass a candidate JSON file as the optional second input to compare the same seeds and recompute the weighted interception rates. The summary uses the four depth bands from #306.
+
+## Current engine development baseline
+
+The observer reconciled all 1,312 interceptions in 816 games with the quarterback lines. The 52,153 official attempts included 50,350 named targets with air yards.
+
+| Air yards | Targets | Interceptions | Rate per target | Interceptions without a charted arrival |
+| --- | ---: | ---: | ---: | ---: |
+| Behind line | 6,743 | 94 | 1.39% | 91 |
+| 0–9 | 28,614 | 597 | 2.09% | 550 |
+| 10–19 | 10,097 | 326 | 3.23% | 157 |
+| 20+ | 4,896 | 295 | 6.03% | 134 |
+
+Below 10 air yards, 641 of 691 interceptions had no charted arrival. At 0–9 yards, closed windows accounted for 344 interceptions on 5,772 targets and open windows for 253 on 22,842. The current catch-point model normally starts tracking the receiver's own marker at 10 air yards. That makes the next comparison a test of whether a defender could reach the actual miss on shorter throws. [Current baseline and read splits](current-development-baseline.json)
