@@ -320,8 +320,14 @@ public enum Passing {
         return approach + rushEngagement(protection: protection, rush: rush, draw: draw)
     }
 
+    /// How strongly the gap between blocker and rusher stretches or shortens the block. NFL charting puts an
+    /// elite tackle's pressure rate allowed at about half a median starter's, and an elite rusher's pressure rate
+    /// at nearly twice a median starter's. At 0.013 a 17-point gap moved the block only about 20%, and an
+    /// All-Pro tackle was worth no wins over a 75-rated one (#321).
+    static let duelSensitivity = 0.039
+
     static func rushEngagement(protection: Double, rush: Double, draw: Double) -> Double {
-        3.52 * draw * exp((protection - rush) * 0.013)
+        3.52 * draw * exp((protection - rush) * duelSensitivity)
     }
 
     /// A rusher who threatens the throw still needs this long to touch the passer.

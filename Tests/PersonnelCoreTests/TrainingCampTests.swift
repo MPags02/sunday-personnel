@@ -76,11 +76,17 @@ final class TrainingCampTests: XCTestCase {
     }
 
     func testOffseasonHoldsBackCampWorkAndCampReportsTheGMsOwnPlayers() throws {
-        var game = Career(seed: 26_404)
-        let club = game.openings[0]
-        try game.acceptJob(club)
-        while !game.seasonEnded { try game.advanceWeek() }
-        try game.openRetention()
+        // The GM has to keep his job through the review, so take the first opening whose season doesn't end in a firing.
+        var game = Career(seed: 26_404), club = game.openings[0]
+        for opening in Career(seed: 26_404).openings {
+            game = Career(seed: 26_404)
+            club = opening
+            try game.acceptJob(club)
+            while !game.seasonEnded { try game.advanceWeek() }
+            try game.openRetention()
+            if game.userClub == club { break }
+        }
+        XCTAssertEqual(game.userClub, club)
         let held = try XCTUnwrap(game.campWork)
         XCTAssertFalse(held.isEmpty)
         XCTAssertTrue(held.values.allSatisfy { $0.year == game.year + 1 })
