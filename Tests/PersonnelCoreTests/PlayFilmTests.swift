@@ -7,7 +7,7 @@ final class PlayFilmTests: XCTestCase {
                              spot: 33, kind: .interception, yards: 0)
         play.detail = "Interception."
         let legacy = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(play))
-        XCTAssertEqual(legacy.filmYards, "—")
+        XCTAssertEqual(legacy.filmYards, "Not recorded")
         XCTAssertEqual(legacy.film(name: String.init).result, "Interception")
         for gain in [0, 11] {
             play.returnYards = gain

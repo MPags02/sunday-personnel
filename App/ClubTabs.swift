@@ -540,7 +540,7 @@ struct AthleteCard: View {
                     }
                     let affiliation = file.club.map { career.clubs[$0].name } ?? (file.retired ? "League archive" : "Free agent")
                     let assessment = career.displayedProGrade(athlete, observer: career.userClub ?? file.club ?? 0, onMarket: file.club == nil)
-                    let grade = file.retired ? career.priorSeasons(athlete.id).reversed().compactMap(\.grade).first.map(String.init) ?? "—"
+                    let grade = file.retired ? career.priorSeasons(athlete.id).reversed().compactMap(\.grade).first.map(String.init) ?? "Not filed"
                         : assessment.grade
                     FootballPlayerCard(face: PlayerCardFace(athlete, career: career.id, affiliation: affiliation,
                         edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
@@ -993,7 +993,7 @@ struct LeagueRoom: View {
                 HStack(spacing: 7) {
                     club.frame(maxWidth: .infinity, alignment: .leading)
                     columns(record: row.label, forPoints: row.pointsFor.formatted(),
-                            against: row.pointsAgainst.formatted(), streak: streak?.label ?? "—")
+                            against: row.pointsAgainst.formatted(), streak: streak?.label ?? "None")
                         .font(.caption)
                 }
             } else {
