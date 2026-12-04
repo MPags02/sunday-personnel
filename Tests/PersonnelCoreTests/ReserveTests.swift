@@ -338,6 +338,30 @@ final class ReserveTests: XCTestCase {
         XCTAssertThrowsError(try game.activateReserve(injured))
     }
 
+    func testPlayoffByeCountsAndAddsTwoReturnDesignations() throws {
+        var game = Career(seed: 448)
+        let club = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(club)
+        let injured = game.clubs[club].players[0].id
+        game.clubs[club].players[0].weeksOut = 3
+        game.week = 16
+        try game.placeOnIR(injured)
+        game.market?.reserves?.injured[club]?[0].weeksOut = 0
+        game.market?.reserves?.injuredReserveSeason?.clubDesignations[club] = 8
+        let opponent = (club + 1) % game.clubs.count
+        game.schedule = (16...18).map {
+            Fixture(id: $0, week: $0, home: club, away: opponent, homeScore: 10, awayScore: 7)
+        }
+        game.week = 18
+        XCTAssertEqual(game.injuredReserveReturnsRemaining(for: club), 0)
+        game.schedule.append(Fixture(id: 20, week: 20, home: club, away: opponent))
+        game.week = 20
+        XCTAssertEqual(game.injuredReserveEligibility(for: injured, club: club), .eligible)
+        XCTAssertEqual(game.injuredReserveReturnsRemaining(for: club), 2)
+        try game.activateReserve(injured)
+        XCTAssertEqual(game.injuredReserveReturnsRemaining(for: club), 1)
+    }
+
     func testCutdownDesignationsUseTwoOfTheEightReturns() throws {
         var game = Career(seed: 448)
         let club = try XCTUnwrap(game.openings.first)

@@ -184,7 +184,9 @@ public extension Career {
     }
 
     func injuredReserveReturnsRemaining(for club: Int) -> Int {
-        let limit = week > 18 && market?.phase == .season && hasPostseasonGame(for: club) ? 10 : 8
+        let postseason = week > 18 && market?.phase == .season
+        if postseason && !hasPostseasonGame(for: club) { return 0 }
+        let limit = postseason ? 10 : 8
         return max(0, limit - (market?.reserves?.injuredReserveSeason?.clubDesignations[club] ?? 0))
     }
 

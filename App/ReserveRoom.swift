@@ -123,7 +123,8 @@ struct ReserveRoom: View {
         switch eligibility {
         case .eligible: return player.weeksOut > 0 ? "\(player.weeksOut) wk recovery" : "Cleared"
         case let .gamesRemaining(games):
-            return "\(games) game\(games == 1 ? "" : "s") before eligible"
+            let wait = "\(games) game\(games == 1 ? "" : "s") before eligible"
+            return player.weeksOut > 0 ? "\(player.weeksOut) wk recovery · \(wait)" : wait
         case .seasonEnding: return "Out for the season"
         case .clubLimit: return "Club return limit reached"
         case .playerLimit: return "Player return limit reached"
