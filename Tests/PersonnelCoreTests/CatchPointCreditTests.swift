@@ -15,7 +15,7 @@ final class CatchPointCreditTests: XCTestCase {
             (7, 19, 84100295), (6, 21, 84100390), (12, 6, 84110604),
             (16, 29, 84139760), (2, 7, 84100962), (30, 12, 84101278),
         ]
-        let more: [(home: Int, away: Int, seed: UInt64)] = (0..<1500).map { (n: Int) -> (home: Int, away: Int, seed: UInt64) in
+        let more: [(home: Int, away: Int, seed: UInt64)] = (0..<6000).map { (n: Int) -> (home: Int, away: Int, seed: UInt64) in
             (home: n % 32, away: (n * 7 + 5) % 32, seed: 84_300_000 + UInt64(n))
         }
         let drives = filed + more
