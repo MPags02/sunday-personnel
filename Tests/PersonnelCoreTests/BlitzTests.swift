@@ -89,4 +89,35 @@ final class BlitzTests: XCTestCase {
         XCTAssertLessThan(hotTime / Double(hot), missedTime / Double(missed))
         XCTAssertLessThan(Double(hotSacks) / Double(hot), Double(missedSacks) / Double(missed))
     }
+
+    /// A pressure built to outnumber one side leaves only a back kept in to reach the extra rusher (#311).
+    func testAnOverloadBeatsTheSlideButNotABackKeptIn() throws {
+        let league = Career(seed: 64513)
+        var free = 0, pickedUp = 0
+        for i in 0..<32 {
+            let offense = league.clubs[i]
+            var defense = league.clubs[(i + 9) % 32]
+            defense.plan.blitzRate = 0.70
+            var game = try FootballGame(home: offense, away: defense, seed: UInt64(61900 + i))
+            var calls = [Int: PassMatchup]()
+            game.observePass = { _, id, matchup, _ in calls[id] = matchup }
+            for snap in game.finish().events {
+                guard let call = snap.pass?.blitz, call.overload == true, let matchup = calls[snap.id] else { continue }
+                let kept = try XCTUnwrap(matchup.blitz)
+                XCTAssertTrue(kept.overload)
+                if matchup.holdsOutlet == true {
+                    XCTAssertTrue(call.helperPicksUp)
+                    XCTAssertEqual(call.blockerID, matchup.outlet.id)
+                    pickedUp += 1
+                } else {
+                    XCTAssertNil(call.blockerID)
+                    free += 1
+                }
+                let saved = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(snap))
+                XCTAssertEqual(saved.pass?.blitz?.overload, true)
+            }
+        }
+        XCTAssertGreaterThan(free, 20)
+        XCTAssertGreaterThan(pickedUp, 5)
+    }
 }
