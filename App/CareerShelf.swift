@@ -280,6 +280,7 @@ private struct SavedCareerRow: View {
                 }
             }
             .accessibilityLabel("Export \(summary?.title ?? "Open career")")
+            .accessibilityIdentifier("export-career-\(id.uuidString)")
         }
         .buttonStyle(.borderless)
         .task(id: id) {

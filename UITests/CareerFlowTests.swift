@@ -748,9 +748,9 @@ final class CareerFlowTests: XCTestCase {
             }
             let app = try launch(fixture: "week2-918-first", arguments: arguments)
             tap(app.buttons["Careers"], app: app)
-            let career = app.buttons.matching(NSPredicate(format:
-                "label BEGINSWITH 'Big Bend Rooks' AND label CONTAINS '2026 record. Wins 0, losses 1, ties 0'")).firstMatch
-            let export = app.buttons["Export Big Bend Rooks · 2026 · Week 2"]
+            let fixtureID = "5D0E0002-0000-4000-8000-000000918001"
+            let career = app.buttons["saved-career-\(fixtureID)"]
+            let export = app.buttons["export-career-\(fixtureID)"]
             for _ in 0..<12 {
                 let ceiling = app.navigationBars.firstMatch.frame.maxY
                 let floor = app.frame.maxY - 24
@@ -765,9 +765,18 @@ final class CareerFlowTests: XCTestCase {
                 start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: shift)),
                             withVelocity: .slow, thenHoldForDuration: 0.15)
             }
-            XCTAssertTrue(career.waitForExistence(timeout: 20))
-            XCTAssertTrue(career.label.contains("2026 · Week 2"))
-            XCTAssertTrue(export.waitForExistence(timeout: 10) && export.isHittable)
+            // The row is visible while the shelf reader decodes its saved record.
+            // Keep it on screen so scrolling cannot cancel that load.
+            let summary = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                career.exists && export.exists
+                    && career.label.hasPrefix("Big Bend Rooks")
+                    && career.label.contains("2026 · Week 2")
+                    && career.label.contains("2026 record. Wins 0, losses 1, ties 0")
+                    && export.label == "Export Big Bend Rooks · 2026 · Week 2"
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [summary], timeout: 40), .completed,
+                           "The \(appearance) shelf should load the record for the imported Week 2 career.")
+            XCTAssertTrue(career.isHittable && export.isHittable)
             capture("Saved career shelf \(appearance)", in: app)
             tap(career, app: app)
             XCTAssertTrue(app.navigationBars["Front office"].waitForExistence(timeout: 20))
