@@ -12,7 +12,7 @@ Twenty-four new leagues on the public game at `d520db8` averaged 19.49 points pe
 | Sacks taken | 2.33 | 2.32 | 2.42 |
 | Rush attempts | 26.90 | 26.90 | 27.00 |
 
-The strongest discrepancy is the frequency of touchdowns and punts. The public game's passing and rushing touchdown deficits together account for about 2.54 points of the 3.42-point gap before tries. In 408 featured games, 4,210 possessions ended in punts and 1,540 in offensive touchdowns. Among 2,330 possessions that ran at least one play from the opponent's 20 or closer, 1,270 finished with an offensive touchdown. The possession counts cover both sides of the job holder’s games. The team totals cover every club and every game.
+The strongest discrepancy is the frequency of touchdowns and punts. The public game's passing and rushing touchdown deficits together account for about 2.54 points of the 3.42-point gap before tries. In 408 featured games, 4,210 possessions ended in punts and 1,540 in offensive touchdowns. Among 2,330 possessions with a recorded play from the opponent's 20 or closer, including kicks and penalties, 1,270 finished with an offensive touchdown. The possession counts cover both sides of the job holder’s games. The team totals cover every club and every game.
 
 Each source plays 24 identical starting jobs without intervention. The first seed is 812471, the interval is 157, and the interview cycles from first through third. Team statistics follow the club credited with the play, including players who change teams. The drive observer closes a possession at a score, kick, lost turnover, failed fourth down, side change, halftime, or the start of overtime. The red-zone sample requires a snap from inside the 20 or exactly on it. A long scoring play can finish a possession before it qualifies. A punt that is muffed still ends the kicking offense’s drive.
 
@@ -122,3 +122,21 @@ The same cohorts replayed on public `84cdb812`, which gives a free underneath de
 | Drives inside the 20 per featured game for the lowest opening quartile | 2.26 / 2.15 | 2.31 / 2.08 |
 
 The two lowest club totals rose by 24 points each. Across both sets of leagues the count below 200 fell from 87 to 76, while the count below 236 rose from 166 to 172. The change increased punts and lowered league scoring in both cohorts. The weakest opening offenses reached the red zone less often.
+
+### What accounts for the touchdown gap between stronger and weaker offenses
+
+The number of drives with a red-zone snap was the largest component of the touchdown gap in both cohorts on all three engine revisions. After the short-pursuit release, the bottom opening quartile had 2.15 and 2.08 red-zone drives per featured game, and the top quartile had 3.64 and 3.48. The bottom quartile converted 53.8% and 50.9% of those drives into touchdowns, compared with 62.5% and 68.8% for the top quartile. The share of drives starting at the own 20 or deeper differed by about one percentage point or less in both cohorts. Third-and-7 or longer accounted for 54.9% and 51.5% of the bottom quartile's charted third-down snaps, compared with 46.2% and 47.0% for the top quartile.
+
+| Engine and comparison | Additional offensive TD per featured game | From red-zone drive frequency | From TD conversion on those drives | From drives without a red-zone snap |
+| --- | ---: | ---: | ---: | ---: |
+| Initial baseline, original seeds | 1.268 | 0.681 | 0.205 | 0.382 |
+| Initial baseline, independent seeds | 1.383 | 0.740 | 0.367 | 0.276 |
+| In-season development, original seeds | 1.213 | 0.707 | 0.151 | 0.355 |
+| In-season development, independent seeds | 1.333 | 0.582 | 0.326 | 0.426 |
+| Short pursuit, original seeds | 1.553 | 0.870 | 0.252 | 0.431 |
+| Short pursuit, independent seeds | 1.643 | 0.839 | 0.499 | 0.305 |
+| Matched whole-offense swap | 1.239 | 0.672 | 0.394 | 0.173 |
+
+The matched swap uses 544 games per arm on the four low-scoring schedules. With the opponents, game seeds and original staff held fixed, the donor offense raised red-zone drives from 1.12 to 2.61 per game and converted 55.6% of them, up from 34.5%. Reaching the red zone more often accounts for 54% of the replay's touchdown gain. The charts support comparing early-down gains and red-zone entry after each gameplay release. The published NFL totals benchmark league-wide scoring, touchdowns and punts.
+
+To reproduce the split, use each quartile's `featuredOffense` in the three cohort reports above. Sum the four cases' `flow` counts separately for the original and whole-offense arms in [the matched unit report](matched-unit-results.json). Divide `redZonePossessions` by `games` for drive frequency and `redZoneTouchdowns` by `redZonePossessions` for conversion. Multiply the change in frequency by the mean conversion rate of the two groups. Multiply the change in conversion by the mean drive frequency. The third component is the change in `(touchdowns - redZoneTouchdowns) / games`. These components add to the change in touchdowns per game before rounding. The quartile and unit counts require a scrimmage snap at or inside the opponent's 20. The legacy `possessionsWithASnapInsideOpponent20` field uses the broader recorded-spot rule.
