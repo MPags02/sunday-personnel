@@ -166,7 +166,7 @@ public extension Career {
         guard market?.phase == .season else { return .seasonEnding }
         if week > 18 && !hasPostseasonGame(for: club) { return .seasonEnding }
         if let placement {
-            var games = schedule.count { $0.played && $0.week >= placement.firstWeek && $0.includes(club) }
+            var games = schedule.lazy.filter { $0.played && $0.week >= placement.firstWeek && $0.includes(club) }.count
             // A top seed's Wild Card bye counts. A regular-season bye has no completed fixture.
             if placement.firstWeek <= 19, week > 19,
                schedule.contains(where: { $0.week == 20 && $0.includes(club) }),
@@ -530,14 +530,14 @@ public extension Career {
                 let rank = clubs[id].depth(at: returning.position).filter { staffGrade(of: $0, for: id) > returningRead }.count
                 clubs[id].move(returning.id, to: rank)
             }
-            if let ledger = market, ledger.phase == .season, clubs[id].players.count >= 53 {
+            if market?.phase == .season, clubs[id].players.count >= 53 {
                 let longInjuries = clubs[id].players.filter { $0.weeksOut >= 4 }.sorted {
                     $0.weeksOut != $1.weeksOut ? $0.weeksOut > $1.weeksOut : $0.id < $1.id
                 }
                 for player in longInjuries {
                     // IR keeps the salary on the books. Only open another discretionary spot when the club can fund it.
                     let open = max(0, 53 - clubs[id].players.count)
-                    let room = ledger.capRoom(for: clubs[id])
+                    let room = market?.capRoom(for: clubs[id]) ?? 0
                     guard room >= (open + 1) * 750 else { break }
                     try placeOnIR(player.id, for: id)
                     needsMarket = true
