@@ -24,9 +24,9 @@ struct CoordinatorOutlook {
     /// rarely bind, so price mostly settles near ties; affordability is a hard limit.
     static let marginPerThousand = 0.00001
 
-    /// Mean familiarity over a 17-game season from the opening level, which rises 0.07 a week.
-    static func seasonFamiliarity(opening: Double) -> Double {
-        (0..<17).reduce(0) { $0 + min(1, opening + 0.07 * Double($1)) } / 17
+    /// Forecast the mean familiarity at kickoff after each week of practice.
+    static func seasonFamiliarity(opening: Double, weeklyGain: Double = 0.07, preseasonWeeks: Int = 0) -> Double {
+        (0..<17).reduce(0) { $0 + min(1, opening + weeklyGain * Double(preseasonWeeks + $1)) } / 17
     }
 }
 
@@ -85,9 +85,18 @@ extension Career {
                                          defense: role == .defense ? coach.defense : plan.defense,
                                          lastPractice: office.lastPracticeBeforeInstall?[club])
         let opening = (role == .offense ? install.offense : install.defense).familiarity ?? 1
+        let familiarity: Double
+        if role == .defense {
+            // In spring the new coach gets all three exhibitions. In camp he gets the ones still to play.
+            let preseasonWeeks = market?.phase == .camp ? remainingPreseasonGames : MedicalCalendar.exhibitions
+            familiarity = CoordinatorOutlook.seasonFamiliarity(opening: opening, weeklyGain: coach.defensiveInstallStep,
+                                                               preseasonWeeks: preseasonWeeks)
+        } else {
+            familiarity = CoordinatorOutlook.seasonFamiliarity(opening: opening)
+        }
         let system = (role.filmPrefix ?? "") + (role == .offense ? coach.attack.rawValue : coach.defense.rawValue)
         return w.adaptation * Double(coach.adaptation) + w.teaching * Double(coach.teaching)
-            + w.familiarity * CoordinatorOutlook.seasonFamiliarity(opening: opening)
+            + w.familiarity * familiarity
             + w.rosterFit * (systemWork[system] ?? 0)
     }
 
