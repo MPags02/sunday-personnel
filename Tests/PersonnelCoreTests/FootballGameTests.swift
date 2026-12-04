@@ -51,7 +51,7 @@ final class FootballGameTests: XCTestCase {
         away.plan.extraProtection = 0.15
         var afterLongDrive = 0
         var responses: Set<String> = []
-        for seed in 1...48 {
+        for seed in 1...96 {
             var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
             var history = [Int: [PlayEvent]]()
             for event in match.finish().events {
@@ -94,9 +94,14 @@ final class FootballGameTests: XCTestCase {
         plan.extraProtection = nil
         XCTAssertEqual(plan.baseProtectionShare, 0.77)
         XCTAssertEqual(plan.protectionShare(for: .quick), 0.20)
+        plan.extraProtection = 0.72
+        XCTAssertEqual(plan.baseProtectionShare, 0.72)
+        // A borrowed concept keeps its own protection rate plus the staff's teaching lift on its system (#325).
+        XCTAssertEqual(plan.protectionShare(for: .quick), 0.22, accuracy: 1e-9)
+        plan.offense = .quick
         plan.extraProtection = 0.13
         XCTAssertEqual(plan.baseProtectionShare, 0.13)
-        XCTAssertEqual(plan.protectionShare(for: .quick), 0.13)
+        XCTAssertEqual(plan.protectionShare(for: .protected), 0.63, accuracy: 1e-9)
     }
 
     func testRecordedChipContactDoesNotTurnLegacyCallsIntoConfirmedHelp() throws {
