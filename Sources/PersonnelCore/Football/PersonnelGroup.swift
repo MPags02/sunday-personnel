@@ -585,6 +585,8 @@ struct Formation {
             if passingFront { personnel.insideEdge = defenders.passRushFront(&defense, wear: defensiveWear) }
         }
         personnel.recordEmergencyPlayers(offense: offense, defense: defense)
+        // The front plays each snap on the legs it has left (#297). Selection above already weighed wear.
+        defense = defense.map { FrontFatigue.worn($0, wear: defensiveWear[$0.id, default: 0]) }
         self.personnel = personnel
         self.offense = offense
         self.defense = defense
