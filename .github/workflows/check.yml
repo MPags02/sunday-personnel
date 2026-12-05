@@ -19,6 +19,10 @@ jobs:
             seeds: '386091 386107 386131'
     steps:
       - uses: actions/checkout@v4
+      - name: Install Python for the temporary source observer
+        run: |
+          apt-get -qq update
+          apt-get -qq install -y --no-install-recommends python3
       - name: Hold the throw and seed fixed and change only contest eligibility
         env:
           REVISION: 1f6dd9cf8d20e0cc015fa8bfa4d1c3076c2e54ae
