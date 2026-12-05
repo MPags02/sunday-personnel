@@ -95,7 +95,7 @@ final class PlayFilmTests: XCTestCase {
                 let film = play.film(name: name)
                 let rows = Dictionary(uniqueKeysWithValues: film.credits.map { ($0.label, $0.value) })
                 let chart = Dictionary(uniqueKeysWithValues: film.chart.map { ($0.label, $0.value) })
-                XCTAssertEqual(rows["Pressure"], pass.chartedPressure ? (pass.proximity?.rusherID ?? play.rusherID).map(name) : nil)
+                XCTAssertEqual(rows["Pressure"], play.chartedPressureRusherID.map(name))
                 let defender = pass.target == .outlet ? pass.outletCoverage?.defenderID : (pass.target == nil ? nil : (pass.secondRead?.targeted == true ? pass.secondRead?.defenderID : play.coverID))
                 XCTAssertEqual(rows["In coverage"] ?? chart["In coverage"], defender.map(name))
                 if let tip = pass.lineDeflection {
