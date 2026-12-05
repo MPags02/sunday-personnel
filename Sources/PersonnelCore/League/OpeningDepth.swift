@@ -166,10 +166,10 @@ extension Career {
         return team.depth(at: position).enumerated().map { rank, player in
             let last = previousSeason[player.id], camp = preseasonStatistics?[player.id]
             // The staff report already weighs his game, preseason and practice film, and knows last season's roster.
-            let baseline = staffGrade(of: player, for: team.id)
+            let read = personnelRead(of: player, by: team.id)
             let campFilm = position == .k ? camp?.campPlacekickAdjustment ?? 0 : CampDepth.positionFilm(camp)
             return OpeningCandidate(player: player, previousRank: rank,
-                                    fit: role.estimate(player, baseline: baseline, read: staffSkills(of: player, for: team.id)),
+                                    fit: role.estimate(player, baseline: read.grade, read: read.skills),
                                     seasonFilm: CampDepth.positionFilm(last) * 0.8, campFilm: campFilm * 0.55)
         }
     }

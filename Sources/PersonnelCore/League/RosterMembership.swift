@@ -129,14 +129,13 @@ extension Career {
         }
         if target == year, market?.phase == .review,
            market?.reserves?.practice[club]?.contains(where: { $0.id == player }) == true { return true }
+        let file = market?.lastRosterSeason.flatMap { $0.year == target ? $0 : nil }
+        if file?.playersByClub[club]?.contains(player) == true || file?.practiceByClub?[club]?.contains(player) == true { return true }
         let season = playerHistory?[player]?.last(where: { $0.year == target })
         // Zero-snap practice reviews are filed with the actual year-end club. The review's
         // teaching club can differ when a player moved during the season.
         if let season, season.line.snaps == 0, season.club == club, season.development?.practiceSquad == true { return true }
-        if let file = market?.lastRosterSeason, file.year == target {
-            if file.playersByClub[club]?.contains(player) == true || file.practiceByClub?[club]?.contains(player) == true { return true }
-            if file.complete { return false }
-        }
+        if file?.complete == true { return false }
         if target == year {
             if (teamStatistics?[club]?[player]?.snaps ?? 0) > 0 { return true }
             if market?.phase == .review {
