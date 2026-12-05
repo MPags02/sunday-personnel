@@ -23,7 +23,6 @@ jobs:
       REVISION: ${{ matrix.engine.sha }}
       COHORT: ${{ matrix.cohort }}
       SWIFT_DETERMINISTIC_HASHING: '1'
-      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
       - name: Measure the charted personnel on returned kickoffs
