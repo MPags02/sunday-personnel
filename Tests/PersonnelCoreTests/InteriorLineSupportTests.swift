@@ -67,6 +67,7 @@ final class InteriorLineSupportTests: XCTestCase {
                 var without = match
                 without.lineSupport = nil
                 without.edgeSupport = nil
+                without.secondLineSupport = nil
                 let old = Passing.resolve(without, seed: seed)
                 XCTAssertNil(old.interiorSupport)
                 XCTAssertGreaterThanOrEqual(pass.pressureTime, old.pressureTime)
@@ -78,15 +79,14 @@ final class InteriorLineSupportTests: XCTestCase {
                 XCTAssertEqual(snap.players[support.blockerID]?.film?.assignments?.lineHelpReceived, 1)
                 XCTAssertEqual(snap.players[support.helperID]?.film?.passBlocks ?? 0, 0)
                 XCTAssertEqual(snap.players[support.blockerID]?.film?.passBlocks, 1)
-                // Inside help leaves the opposite guard and rusher uncharted. When the free guard slides out to the near
-                // tackle instead (#20), the "opposite" pair is the charted center and inside rusher, who keep their duel.
-                if match.edgeSupport == nil {
-                    XCTAssertEqual(snap.players[support.oppositeGuardID]?.film?.passBlocks ?? 0, 0)
-                    XCTAssertEqual(snap.players[support.oppositeRusherID]?.film?.rushOpportunities ?? 0, 0)
-                } else {
-                    XCTAssertEqual(snap.players[support.oppositeGuardID]?.film?.passBlocks, 1)
-                    XCTAssertEqual(snap.players[support.oppositeRusherID]?.film?.rushOpportunities, 1)
-                }
+                // The opposite guard and rusher keep a charted duel only when that rusher has one on the play: the
+                // center and inside rusher when the free guard slides out (#20), or the second tackle's duel (#430).
+                // Otherwise inside help leaves them uncharted.
+                let duels = [event.rusherID, pass.otherRush?.rusherID, pass.oppositeEdge?.rusherID,
+                             pass.oppositeInterior?.rusherID, pass.blitz?.rusherID, pass.blitz?.displaced?.rusherID]
+                let charted = duels.contains(support.oppositeRusherID) ? 1 : 0
+                XCTAssertEqual(snap.players[support.oppositeGuardID]?.film?.passBlocks ?? 0, charted)
+                XCTAssertEqual(snap.players[support.oppositeRusherID]?.film?.rushOpportunities ?? 0, charted)
                 if legal == 1 {
                     let encoder = JSONEncoder()
                     let data = try encoder.encode(event)
