@@ -620,6 +620,9 @@ public struct FootballGame {
             matchup.farEdge = ProtectionDuel(lane: .edge, blocker: farSide.blocker, rusher: farSide.rusher,
                                              protection: farSide.protection - 9 * learning, rush: farSide.rush)
         }
+        // The center and passer set the protection against the look the defense shows.
+        matchup.protectionCallMiss = Passing.protectionCallMiss(center: group.offense[4], quarterback: group.passer,
+                                                                stunt: stunt != nil, disguise: shell == .disguise, blitz: blitzer != nil)
         let secondSide = group.secondInteriorMatchup
         if matchup.screen == nil, blitzer?.blocker?.id != secondSide.blocker.id {
             // The opposite guard blocks the other defensive tackle on every called dropback, unless he has a blitzer (#430).
