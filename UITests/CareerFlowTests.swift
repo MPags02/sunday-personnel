@@ -514,6 +514,9 @@ final class CareerFlowTests: XCTestCase {
             assertVisibleWithoutScrolling(candidate, in: app)
             if selections == 0 {
                 capture("On the clock", in: app)
+                let filters = app.buttons["draft-board-filters"]
+                tap(filters, app: app)
+                XCTAssertEqual(filters.value as? String, "Expanded")
                 app.buttons["trade-live-pick"].tap()
                 if app.buttons["Build a different trade"].waitForExistence(timeout: 2) {
                     XCTAssertTrue(app.buttons["Accept trade"].exists)
@@ -543,6 +546,8 @@ final class CareerFlowTests: XCTestCase {
                 app.navigationBars.buttons.element(boundBy: 0).tap()
                 app.navigationBars.buttons.element(boundBy: 0).tap()
                 app.buttons["Back to board"].tap()
+                XCTAssertEqual(filters.value as? String, "Expanded")
+                tap(filters, app: app)
                 XCTAssertTrue(candidate.isHittable)
             }
             let row = app.buttons[candidate.identifier]
@@ -617,6 +622,48 @@ final class CareerFlowTests: XCTestCase {
         // The finished draft leads to camp and its proposed roster.
         tap(camp, app: app)
         XCTAssertTrue(app.navigationBars["Opening roster"].waitForExistence(timeout: 30))
+    }
+
+    func testBoardFilterRowsOpenMenusAndScoutReportsInBothAppearances() throws {
+        for appearance in ["light", "dark"] {
+            let app = try launch(fixture: "week1-31", arguments: ["-appearance", appearance])
+            selectTab("Personnel", in: app)
+            tap(app.buttons["College scouting and draft"], app: app)
+            let filters = app.buttons["draft-board-filters"]
+            assertVisibleWithoutScrolling(filters, in: app)
+            XCTAssertEqual(filters.value as? String, "Collapsed")
+            XCTAssertGreaterThanOrEqual(filters.frame.height, 44)
+            tap(filters, app: app)
+            XCTAssertEqual(filters.value as? String, "Expanded")
+
+            let position = app.buttons["board-position"]
+            XCTAssertTrue(position.waitForExistence(timeout: 5))
+            XCTAssertGreaterThanOrEqual(position.frame.minY, filters.frame.maxY)
+            tap(position, app: app)
+            tap(app.buttons["QB"], app: app)
+            XCTAssertEqual(position.value as? String, "QB")
+            XCTAssertEqual(filters.value as? String, "Expanded")
+            waitForBrightness(app, dark: appearance == "dark", "The draft board did not use \(appearance) appearance.")
+            capture("Expanded draft board filters in \(appearance)", in: app)
+
+            tap(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch, app: app)
+            XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 10))
+            let depth = app.buttons["prospect-position-depth"]
+            tap(depth, app: app)
+            XCTAssertEqual(depth.value as? String, "Expanded")
+            let supply = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Draft supply ·'")).firstMatch
+            XCTAssertTrue(supply.waitForExistence(timeout: 5))
+            let evidence = app.buttons["Scout’s evidence"]
+            XCTAssertTrue(evidence.waitForExistence(timeout: 5))
+            XCTAssertEqual(evidence.value as? String, "Collapsed")
+            capture("Expanded prospect depth in \(appearance)", in: app)
+            tap(depth, app: app)
+            XCTAssertEqual(depth.value as? String, "Collapsed")
+            XCTAssertFalse(supply.exists)
+            tap(evidence, app: app)
+            XCTAssertEqual(evidence.value as? String, "Expanded")
+            app.terminate()
+        }
     }
 
     func testCutdownAndOpeningDayFromCamp() throws {
