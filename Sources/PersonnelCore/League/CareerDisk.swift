@@ -6,9 +6,9 @@ public struct CareerDisk {
 
     private struct HistoryCache {
         let records: PlayerHistory
-        let pages: [Data]
+        let pages: [CareerArchivePage]
         var vault: SeasonVault? = nil
-        var vaultPage: Data? = nil
+        var vaultPage: CareerArchivePage? = nil
         var retired: [Int: FiledPlayerSeasons] = [:]
         var retiredPage: RetiredHistoryPage? = nil
     }
@@ -18,15 +18,19 @@ public struct CareerDisk {
     private struct RetiredHistoryPage: Codable {
         let payload: Data
         let checksum: UInt64
+        var expandedSize: Int?
 
         init(_ records: [Int: FiledPlayerSeasons], encoder: PropertyListEncoder) throws {
-            payload = try encoder.encode(records)
+            let page = CareerArchivePage.storing(try encoder.encode(records))
+            payload = page.bytes
+            expandedSize = page.expandedSize
             checksum = Self.fingerprint(payload)
         }
 
         func read(with decoder: PropertyListDecoder) throws -> [Int: FiledPlayerSeasons] {
             guard Self.fingerprint(payload) == checksum else { throw CocoaError(.fileReadCorruptFile) }
-            return try decoder.decode([Int: FiledPlayerSeasons].self, from: payload)
+            let page = CareerArchivePage(payload, expandedSize: expandedSize)
+            return try decoder.decode([Int: FiledPlayerSeasons].self, from: page.read())
         }
 
         private static func fingerprint(_ bytes: Data) -> UInt64 {
@@ -370,7 +374,7 @@ public struct CareerDisk {
             let unsplit = live
             let cached = session.id == career.id ? session.history : nil
             var vault = SeasonVault.split(&live, like: cached?.vault)
-            var vaultPage: Data?
+            var vaultPage: CareerArchivePage?
             if let page = cached?.vaultPage, cached?.vault == vault {
                 vaultPage = page
             } else {
@@ -384,9 +388,10 @@ public struct CareerDisk {
                 } else {
                     var groups = Array(repeating: PlayerHistory(), count: 4)
                     for (id, seasons) in records { groups[id & 3][id] = seasons }
-                    archived = HistoryCache(records: records, pages: try groups.map(encoder.encode))
+                    let pages = try groups.map { CareerArchivePage.storing(try encoder.encode($0)) }
+                    archived = HistoryCache(records: records, pages: pages)
                 }
-                if vaultPage == nil, !vault.isEmpty { vaultPage = try encoder.encode(vault) }
+                if vaultPage == nil, !vault.isEmpty { vaultPage = CareerArchivePage.storing(try encoder.encode(vault)) }
                 let retired = playerArchive.filed
                 var retiredPage: RetiredHistoryPage?
                 if !retired.isEmpty {
@@ -396,9 +401,14 @@ public struct CareerDisk {
                         retiredPage = try RetiredHistoryPage(retired, encoder: encoder)
                     }
                 }
-                let dynasty = Dynasty(live: try encoder.encode(live), pages: archived.pages, players: playerArchive.count,
-                                      vault: vaultPage, retiredHistory: retiredPage)
-                let version = retiredPage == nil ? (vaultPage == nil ? 2 : 3) : 4
+                let expandedPages = Dictionary(uniqueKeysWithValues: archived.pages.enumerated().compactMap { index, page in
+                    page.expandedSize.map { (index, $0) }
+                })
+                let dynasty = Dynasty(live: try encoder.encode(live), pages: archived.pages.map(\.bytes), players: playerArchive.count,
+                                      vault: vaultPage?.bytes, retiredHistory: retiredPage,
+                                      expandedPages: expandedPages.isEmpty ? nil : expandedPages, expandedVault: vaultPage?.expandedSize)
+                let rawVersion = retiredPage == nil ? (vaultPage == nil ? 2 : 3) : 4
+                let version = dynasty.hasCompressedArchives ? 5 : rawVersion
                 envelope = Envelope(version: version, dynasty: dynasty)
                 history = HistoryCache(records: records, pages: archived.pages, vault: vaultPage == nil ? nil : vault,
                                        vaultPage: vaultPage, retired: retired, retiredPage: retiredPage)
@@ -462,7 +472,7 @@ public struct CareerDisk {
             let fields = try decoder.container(keyedBy: CodingKeys.self)
             version = try fields.decode(Int.self, forKey: .version)
             // Read the version before fields whose meaning may change in a later format.
-            guard version <= 4 else { throw FormatError.newerVersion }
+            guard version <= 5 else { throw FormatError.newerVersion }
             career = try fields.decodeIfPresent(Career.self, forKey: .career)
             dynasty = try fields.decodeIfPresent(Dynasty.self, forKey: .dynasty)
             savedAt = try fields.decodeIfPresent(Date.self, forKey: .savedAt)
@@ -475,8 +485,15 @@ public struct CareerDisk {
         let players: Int
         /// Version 3 and later: the encoded `SeasonVault`, when present.
         var vault: Data?
-        /// Version 4: the indexed player files for permanently retired players.
+        /// Version 4 and later: the indexed player files for permanently retired players.
         var retiredHistory: RetiredHistoryPage?
+        /// Version 5 specifies a decoded length for each LZ4 archive block.
+        var expandedPages: [Int: Int]?
+        var expandedVault: Int?
+
+        var hasCompressedArchives: Bool {
+            expandedPages?.isEmpty == false || expandedVault != nil || retiredHistory?.expandedSize != nil
+        }
     }
 
     private final class Restore: @unchecked Sendable {
@@ -501,13 +518,21 @@ public struct CareerDisk {
         case 1:
             guard let live = envelope.career, envelope.dynasty == nil else { throw CocoaError(.fileReadCorruptFile) }
             career = live
-        case 2, 3, 4:
-            guard let dynasty = envelope.dynasty, envelope.career == nil, dynasty.pages.count == 4,
-                  (envelope.version != 2 || dynasty.vault == nil),
-                  (envelope.version != 3 || dynasty.vault != nil),
-                  (dynasty.retiredHistory != nil) == (envelope.version == 4) else {
+        case 2, 3, 4, 5:
+            guard let dynasty = envelope.dynasty, envelope.career == nil, dynasty.pages.count == 4 else {
                 throw CocoaError(.fileReadCorruptFile)
             }
+            let sizes = dynasty.expandedPages ?? [:]
+            let uncompressed = envelope.version < 5
+            guard dynasty.hasCompressedArchives == !uncompressed, sizes.keys.allSatisfy(dynasty.pages.indices.contains),
+                  dynasty.expandedVault == nil || dynasty.vault != nil,
+                  envelope.version != 2 || dynasty.vault == nil,
+                  envelope.version != 3 || dynasty.vault != nil,
+                  !uncompressed || (dynasty.retiredHistory != nil) == (envelope.version == 4) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            let pages = dynasty.pages.enumerated().map { index, bytes in CareerArchivePage(bytes, expandedSize: sizes[index]) }
+            let vaultPage = dynasty.vault.map { CareerArchivePage($0, expandedSize: dynasty.expandedVault) }
             let restored = Restore()
             DispatchQueue.concurrentPerform(iterations: dynasty.pages.count + 3) { index in
                 do {
@@ -517,15 +542,15 @@ public struct CareerDisk {
                         let retired = try page.read(with: decoder)
                         restored.lock.withLock { restored.retired = retired }
                     } else if index == dynasty.pages.count + 1 {
-                        guard let page = dynasty.vault else { return }
-                        let vault = try decoder.decode(SeasonVault.self, from: page)
+                        guard let page = vaultPage else { return }
+                        let vault = try decoder.decode(SeasonVault.self, from: page.read())
                         restored.lock.withLock { restored.vault = vault }
                     } else if index == dynasty.pages.count {
                         let live = try decoder.decode(Career.self, from: dynasty.live)
                         guard live.playerHistory == nil else { throw CocoaError(.fileReadCorruptFile) }
                         restored.lock.withLock { restored.live = live }
                     } else {
-                        let page = try decoder.decode(PlayerHistory.self, from: dynasty.pages[index])
+                        let page = try decoder.decode(PlayerHistory.self, from: pages[index].read())
                         guard page.keys.allSatisfy({ ($0 & 3) == index }) else { throw CocoaError(.fileReadCorruptFile) }
                         restored.lock.withLock { restored.records.merge(page) { existing, _ in existing } }
                     }
@@ -538,8 +563,8 @@ public struct CareerDisk {
             career.historyArchive.active = restored.records
             career.historyArchive.filed = restored.retired
             try restored.vault?.restore(into: &career)
-            history = HistoryCache(records: restored.records, pages: dynasty.pages, vault: restored.vault,
-                                   vaultPage: dynasty.vault, retired: restored.retired, retiredPage: dynasty.retiredHistory)
+            history = HistoryCache(records: restored.records, pages: pages, vault: restored.vault,
+                                   vaultPage: vaultPage, retired: restored.retired, retiredPage: dynasty.retiredHistory)
         default: throw CocoaError(.fileReadCorruptFile)
         }
         let indices = career.clubs.indices
