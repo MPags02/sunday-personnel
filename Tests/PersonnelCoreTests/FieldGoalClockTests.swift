@@ -49,9 +49,12 @@ final class FieldGoalClockTests: XCTestCase {
         XCTAssertNil(call(30, -14, 4, 6, 80))
         XCTAssertNil(call(30, -7, 4, 6, 80))
         XCTAssertNil(call(45, -10, 4, 6, 80, quarter: 5))
-        XCTAssertEqual(call(18, -9, 2, 6, 61), true)
+        // A kick at the edge of his practiced range is still worth taking first; a shorter leg leaves it out of reach.
+        let edge = 117 - Placekicking(kicker).range
+        XCTAssertEqual(call(18, -9, 2, 6, edge), true)
         kicker.skills.power = 38
-        XCTAssertNil(call(18, -9, 2, 6, 61))
+        XCTAssertLessThan(Placekicking(kicker).range, 117 - edge)
+        XCTAssertNil(call(18, -9, 2, 6, edge))
         XCTAssertEqual(call(145, -10, 4, 7, 51), false)
         XCTAssertNil(call(145, -10, 4, 7, 18))
     }
