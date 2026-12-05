@@ -15,8 +15,9 @@ final class CompletionBoundaryTests: XCTestCase {
         let pushed = try XCTUnwrap(exit(width: 20, time: 2.3))
         XCTAssertEqual(pushed.forcedBy, 42)
         XCTAssertGreaterThan(pushed.catchDistanceTenths, 0)
-        XCTAssertNil(exit(width: 20, time: 0.25))
-        XCTAssertNil(exit(width: 4, time: 2.3))
+        XCTAssertNil(exit(width: 20, time: 0.05))
+        XCTAssertNotNil(exit(width: 26, time: 0.72))
+        XCTAssertNil(exit(width: 4, time: 0.72))
         XCTAssertEqual(exit(width: -20, time: 2.3), pushed)
     }
 
