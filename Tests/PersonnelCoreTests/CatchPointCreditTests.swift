@@ -60,8 +60,11 @@ final class CatchPointCreditTests: XCTestCase {
                 continue
             }
             if single.result != pass.result {
-                XCTAssertEqual(single.result, .caught)
-                XCTAssertTrue(single.catchable == true)
+                // Help turns a catch into a breakup or a pick, or picks off a deep ball the receiver's own marker
+                // would only have broken up.
+                XCTAssertTrue(single.result == .caught || (single.result == .incomplete && pass.result == .intercepted),
+                              "\(single.result) -> \(pass.result)")
+                if single.result == .caught { XCTAssertTrue(single.catchable == true) }
                 XCTAssertTrue(pass.result == .intercepted || (pass.result == .incomplete && pass.breakupContact == .ball))
                 let depth = try XCTUnwrap(pass.targetAirYards)
                 changed.insert(depth >= 20 ? "downfield" : "underneath")
