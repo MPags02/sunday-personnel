@@ -61,9 +61,11 @@ final class BackedUpCallTests: XCTestCase {
                 }
             }
         }
-        // Away from his goal line the coordinator throws his own concepts.
+        // Away from his goal line the coordinator mixes his concepts by situation (#325): the quick game is one of
+        // them, but far less often than backed up.
         XCTAssertGreaterThan(open, 3_000)
-        XCTAssertEqual(openQuick, 0)
+        XCTAssertGreaterThan(openQuick, 0)
+        XCTAssertGreaterThan(Double(backedQuick) / Double(backed), Double(openQuick) / Double(open) + 0.25)
         XCTAssertGreaterThan(backed, 40)
         XCTAssertGreaterThan(backedQuick * 3, backed)
     }

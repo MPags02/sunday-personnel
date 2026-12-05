@@ -252,11 +252,18 @@ public struct FootballGame {
                     let adjusts = pressures.count >= 2 && random.unit() < (strength.adaptation ?? 0.5)
                     let response = adjusts ? group.protectionResponse(to: pressures, scheme: strength.offense) : nil
                     event.pressureResponse = response
+                    // His concept for this down and distance, from its own stream (#325).
+                    var conceptDraw = RandomSource(seed: random.state ^ 0x1f83d9abfb41bd6b)
+                    let concept = PassConceptCall.call(
+                        system: strength.offense,
+                        in: PassConceptCall.situation(quarter: quarter, seconds: seconds, margin: margin, down: down, distance: distance),
+                        draw: conceptDraw.unit())
                     // Backed up, the coordinator may call the quick game so the ball is out before the rush gets home.
+                    // A quick concept he called there anyway is the same hurried call, with no shot downfield.
                     var backedUpDraw = RandomSource(seed: random.state ^ 0x5be0cd19137e2179)
-                    let backedUpQuick = response == nil && strength.offense != .quick
-                        && backedUpDraw.unit() < BackedUpCall.quickGameShare(spot: spot, down: down, distance: distance)
-                    let attack = response == .quickRelease || backedUpQuick ? Attack.quick : strength.offense
+                    let backedUpQuick = response == nil && BackedUpCall.safetyRisk(spot: spot) > 0
+                        && (backedUpDraw.unit() < BackedUpCall.quickGameShare(spot: spot, down: down, distance: distance) || concept == .quick)
+                    let attack = response == .quickRelease || backedUpQuick ? Attack.quick : concept
                     let pressureRate = defensivePlan.baseBlitzRate
                     let blitz = random.unit() < chance(pressureRate + (down >= 3 ? 0.10 : 0))
                     // The coverage is its own call behind the rush (#66), drawn from its own stream.

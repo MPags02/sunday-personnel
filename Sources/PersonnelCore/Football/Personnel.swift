@@ -114,7 +114,11 @@ public struct StaffPlan: Equatable, Codable {
     public var baseProtectionShare: Double { protectionShare(for: offense) }
 
     func protectionShare(for attack: Attack) -> Double {
-        extraProtection ?? (attack == .protected ? 0.77 : 0.20)
+        // The staff's teaching lift on its own system's protection rate carries over to a concept it borrows (#325).
+        guard let extraProtection else { return attack == .protected ? 0.77 : 0.20 }
+        guard attack != offense else { return extraProtection }
+        let lift = extraProtection - (offense == .protected ? 0.66 : 0.16)
+        return min(0.93, max(0, (attack == .protected ? 0.66 : 0.16) + lift))
     }
 
     public var offense: Attack

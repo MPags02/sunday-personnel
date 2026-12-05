@@ -136,6 +136,8 @@ final class DeepCatchHelpTests: XCTestCase {
                 guard played.result == .caught, played.target == .downfield, played.secondRead?.targeted != true,
                       matchup.backReadAlignment != .slot, matchup.bracket?.receiver.id != matchup.receiver.id,
                       let air = played.targetAirYards, played.yards < matchup.yardsToGoal, played.yards > air,
+                      // The throw's geometry is the target's depth; a receiver who came back to the ball changes it.
+                      played.cameBackYards == nil,
                       played.catchPursuit == nil, let credit, let help = matchup.catchHelp,
                       let support = matchup.routeSupport?.deep, support.defender.id != credit.playerID,
                       let primary = ((matchup.duties.map { [$0.short, $0.deep, $0.outlet] } ?? []) + matchup.highSafeties
