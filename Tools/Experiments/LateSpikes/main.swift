@@ -29,7 +29,7 @@ struct Spikes: Encodable {
     }
 }
 
-struct Calendar: Encodable {
+struct SpikeCalendar: Encodable {
     let seed: UInt64
     var games = 0
     var totalPoints = 0
@@ -57,7 +57,8 @@ struct Calendar: Encodable {
                     fourth.record(play, previous: previous, next: next, margin: margin, timeouts: timeouts[play.offenseID, default: 0])
                 }
             }
-            if let scorer = play.scoringTeam { points[scorer, default: 0] += play.points }
+            points[game.homeID, default: 0] += play.points(for: game.homeID)
+            points[game.awayID, default: 0] += play.points(for: game.awayID)
             if let caller = play.timeoutTeam { timeouts[caller, default: 0] -= 1 }
         }
         precondition(points[game.homeID] == game.homePoints && points[game.awayID] == game.awayPoints)
@@ -71,11 +72,11 @@ guard CommandLine.arguments.count == 2, let count = Int(CommandLine.arguments[1]
 }
 let encoder = JSONEncoder()
 encoder.outputFormatting = .sortedKeys
-var reports = [Calendar]()
+var reports = [SpikeCalendar]()
 for index in 0..<count {
     let seed = 40_701 + UInt64(index) * 157
     let career = Career(seed: seed)
-    var report = Calendar(seed: seed)
+    var report = SpikeCalendar(seed: seed)
     for fixture in career.schedule where fixture.week <= 18 {
         var game = try FootballGame(home: career.clubs[fixture.home], away: career.clubs[fixture.away],
                                     seed: seed * 10_000 + UInt64(fixture.id))

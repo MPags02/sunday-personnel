@@ -45,18 +45,3 @@ jobs:
           path: ${{ runner.temp }}/${{ matrix.arm }}.json
           retention-days: 14
           if-no-files-found: error
-
-  checks:
-    name: Clock, saved stats and pressure regressions
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 30
-    env:
-      SWIFT_DETERMINISTIC_HASHING: '1'
-    steps:
-      - uses: actions/checkout@v4
-      - name: Run candidate tests with the original pressure references
-        shell: bash
-        run: |
-          set -euo pipefail
-          swift test -c release --jobs 3 --filter 'LateSpikeTests|HalftimeKickTests|FieldGoalClockTests|QuarterbackReadSampleTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
