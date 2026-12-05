@@ -1,4 +1,4 @@
-name: Verify a version 3 career upgrades and reopens on iPhone
+name: Verify the exported version 5 archive after a Files upgrade
 on:
   workflow_dispatch:
 permissions:
@@ -50,22 +50,46 @@ jobs:
           xcrun simctl bootstatus "$device" -b
           args=(-project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release
                 -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$RUNNER_TEMP/Build")
-          xcodebuild build-for-testing "${args[@]}"
+          xcodebuild build-for-testing ONLY_ACTIVE_ARCH=YES "${args[@]}"
           xcrun simctl install "$device" "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app"
           app_data=$(xcrun simctl get_app_container "$device" com.mpags02.SundayPersonnel data)
           mkdir -p "$app_data/Documents"
           cp "$original" "$app_data/Documents/Archived GM.career"
+          exported="$RUNNER_TEMP/upgraded-career.career"
+          capture_export() {
+            local container
+            local copies
+            container=$(xcrun simctl get_app_container "$device" com.mpags02.SundayPersonnel data 2>/dev/null) || return 1
+            copies=("$container/Documents/"*"Week 2"*.career)
+            [[ "${#copies[@]}" -eq 1 && -s "${copies[0]}" ]] || return 1
+            cp "${copies[0]}" "$exported" || return 1
+            echo "Captured the Week 2 export from the live simulator container."
+          }
+
+          # Test installation can replace the container UUID. Capture the copy while the simulator still has it.
           xcodebuild test-without-building "${args[@]}" \
             -only-testing:SundayPersonnelUITests/TransferFlowTests/testMigrateAnArchivedCareerThroughFilesAndReopenAfterExport \
-            -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Transfer.xcresult"
-          python3 - "$original" "$app_data/Documents" <<'PY'
+            -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Transfer.xcresult" &
+          tests=$!
+          while kill -0 "$tests" 2>/dev/null && ! capture_export; do
+            sleep 2
+          done
+          wait "$tests"
+          if [[ ! -s "$exported" ]] && ! capture_export; then
+            current_data=$(xcrun simctl get_app_container "$device" com.mpags02.SundayPersonnel data 2>/dev/null || true)
+            if [[ -n "$current_data" && -d "$current_data/Documents" ]]; then
+              find "$current_data/Documents" -maxdepth 1 -name '*.career' -print >&2
+            fi
+            echo "The migration passed but the archive verifier could not read the exported copy." >&2
+            exit 1
+          fi
+
+          python3 - "$original" "$exported" <<'PY'
           from pathlib import Path
           import plistlib, sys
-          original_path, documents = map(Path, sys.argv[1:])
-          matches = list(documents.glob("*Week 2*.career"))
-          assert len(matches) == 1, [item.name for item in documents.glob("*.career")]
+          original_path, export_path = map(Path, sys.argv[1:])
           original = plistlib.loads(original_path.read_bytes())
-          exported = plistlib.loads(matches[0].read_bytes())
+          exported = plistlib.loads(export_path.read_bytes())
           assert exported["version"] == 5, exported["version"]
           archive = exported["dynasty"]
           assert archive["vault"] and archive["expandedVault"] > 0
