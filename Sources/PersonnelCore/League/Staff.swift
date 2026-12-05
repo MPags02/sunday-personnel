@@ -83,6 +83,8 @@ public struct StaffOffice: Codable, Equatable {
     public var retired = false
     public var appointments: [CoachAppointment]?
     var actingCoordinators: [ActingCoordinator]?
+    /// Rival head coaches dismissed during a season, with the interim who took over (#397). Older careers have none.
+    public var inSeasonDismissals: [InSeasonDismissal]?
     var lastPracticeBeforeInstall: [Int: PracticedSchemes]?
     var creditsGamesAsPlayed: Bool?
     var creditsPlayoffsAsPlayed: Bool?
@@ -368,6 +370,13 @@ public extension Career {
                 offices[id].reason = "The incumbent's contract ended after the season."
                 openings.append(id)
             }
+        }
+        // A club that dismissed its head coach during the season searches for a permanent one now.
+        for dismissal in front.inSeasonDismissals ?? [] where dismissal.year == finish.year
+            && dismissal.club != user && !vacancies.contains(dismissal.club) {
+            vacancies.append(dismissal.club)
+            front.pressure[dismissal.club] = 0
+            offices[dismissal.club].reason = "Ownership dismissed the head coach during the season."
         }
         var changed = Set(vacancies)
         let successful = Standings.ranked(finish.standings).prefix(12).map(\.id)
