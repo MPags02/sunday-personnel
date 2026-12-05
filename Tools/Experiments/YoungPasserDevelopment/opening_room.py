@@ -44,8 +44,8 @@ for arm in ARMS:
             starter_age.update(str(p["age"]) for p in starters)
             for passer in season["passers"]:
                 if passer["rookie"]:
-                    round = passer.get("draftRound")
-                    key = "undrafted" if round is None else ("rounds 3–7" if round >= 3 else f"round {round}")
+                    draft_round = passer.get("draftRound")
+                    key = "undrafted" if draft_round is None else ("rounds 3–7" if draft_round >= 3 else f"round {draft_round}")
                     by_round[key].append(passer)
     if set(seasons) != {(seed, offset) for seed in SEEDS for offset in range(9)}:
         raise ValueError(f"Incomplete replay on {arm}")

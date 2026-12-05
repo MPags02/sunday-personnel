@@ -1,9 +1,17 @@
 name: Follow drafted quarterbacks into the Week 1 depth chart
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      replay_run:
+        description: Use the archived room samples from this run
+        type: string
+        required: false
 permissions:
   contents: read
+  actions: read
 jobs:
   rooms:
+    if: ${{ inputs.replay_run ==  }}
     name: ${{ matrix.arm.name }} · ${{ matrix.shard.name }}
     runs-on: ubuntu-latest
     container: swift:6.2-noble
@@ -51,10 +59,13 @@ jobs:
           if-no-files-found: error
   summary:
     needs: rooms
+    if: ${{ !cancelled() && (needs.rooms.result == success || inputs.replay_run != ) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: ${{ runner.temp }}/rooms
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.replay_run || github.run_id }}
       - run: python3 Tools/Experiments/YoungPasserDevelopment/opening_room.py "$RUNNER_TEMP/rooms"
