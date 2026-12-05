@@ -6,6 +6,30 @@ from pathlib import Path
 from audit_simulation import read_career
 
 
+def page_checksum(data):
+    checksum = 14695981039346656037
+    for byte in data:
+        checksum = ((checksum ^ byte) * 1099511628211) % (1 << 64)
+    return checksum
+
+
+def compressed_plist(value):
+    """Build a fixed LZ4 test page with an overlapping one-byte back-reference."""
+    raw = plistlib.dumps(value, fmt=plistlib.FMT_BINARY)
+    run = raw.index(b"x" * 520)
+    prefix = raw[:run + 1]
+    match = 519
+    suffix = raw[run + 520:]
+
+    def extra(length):
+        groups, remainder = divmod(length - 15, 255)
+        return b"\xff" * groups + bytes([remainder])
+
+    first = bytes([0xff]) + extra(len(prefix)) + prefix + b"\x01\x00" + extra(match - 4)
+    final = bytes([min(len(suffix), 15) << 4]) + (extra(len(suffix)) if len(suffix) >= 15 else b"")
+    return first + final + suffix, len(raw)
+
+
 class SaveVaultTests(unittest.TestCase):
     def test_version_three_save_puts_completed_seasons_back_in_front(self):
         live = {"year": 2027, "filmArchive": [{"year": 2027}], "otherPlayoffBooks": [],
@@ -31,6 +55,41 @@ class SaveVaultTests(unittest.TestCase):
         self.assertEqual([r["id"] for r in career["retirees"]], [2, 3])
         self.assertEqual(career["draftArchive"], {"8": "old", "9": "live"})
         self.assertEqual(career["playerHistory"], {"5": []})
+
+
+    def test_filed_archives_keep_compressed_film_and_retired_records(self):
+        lines = [{"year": 2025, "line": {"passYards": 850}}]
+        retired = plistlib.dumps({"17": {"data": plistlib.dumps(lines), "firstYear": 2025, "lastYear": 2025}})
+        key_plays = plistlib.dumps([{"id": 91}, {"id": 121}])
+        film = {"header": {"year": 2026, "plays": []},
+                "keyPlays": {"bytes": key_plays, "checksum": page_checksum(key_plays)}}
+        vault, vault_size = compressed_plist({"cutoff": 2027, "filedFilm": [film], "padding": "x" * 520})
+        page, page_size = compressed_plist({"21": [{"year": 2027, "description": "x" * 520}]})
+        live = {"year": 2027, "filmArchive": [{"year": 2027}]}
+        dynasty = {"live": plistlib.dumps(live), "pages": [page], "players": 2,
+                   "expandedPages": {"0": page_size}, "vault": vault, "expandedVault": vault_size,
+                   "retiredHistory": {"payload": retired, "checksum": page_checksum(retired)}}
+        envelope = {"version": 6, "dynasty": dynasty}
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "save.career"
+            path.write_bytes(plistlib.dumps(envelope, fmt=plistlib.FMT_BINARY))
+            career = read_career(path)
+            without_history = read_career(path, include_history=False)
+            self.assertEqual(without_history["filmArchive"], career["filmArchive"])
+            self.assertNotIn("playerHistory", without_history)
+            dynasty["retiredHistory"]["checksum"] ^= 1
+            path.write_bytes(plistlib.dumps(envelope, fmt=plistlib.FMT_BINARY))
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                read_career(path)
+            dynasty["expandedVault"] += 1
+            path.write_bytes(plistlib.dumps(envelope, fmt=plistlib.FMT_BINARY))
+            with self.assertRaisesRegex(ValueError, "stored size"):
+                read_career(path, include_history=False)
+
+        self.assertEqual(career["filmArchive"], [{"year": 2026, "plays": [{"id": 91}, {"id": 121}]}, {"year": 2027}])
+        self.assertEqual(career["playerHistory"]["17"], lines)
+        self.assertEqual(career["playerHistory"]["21"][0]["year"], 2027)
 
 
 if __name__ == "__main__":
