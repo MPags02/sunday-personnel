@@ -64,6 +64,38 @@ final class RouteCatchRunTests: XCTestCase {
         XCTAssertLessThan(strong.beaten, weak.beaten)
     }
 
+    func testMarkerOutsideTheDeepCatchPointCanStillShapeTheRun() throws {
+        let clubs = Career(seed: 64511).clubs
+        var trailing = (catches: 0, yards: 0)
+        var inFront = (catches: 0, yards: 0)
+        for index in 0..<256 where trailing.catches < 12 || inFront.catches < 8 {
+            let home = index % clubs.count
+            let away = (index + 5) % clubs.count
+            var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 385_001 + UInt64(index))
+            for snap in game.finish().events {
+                guard snap.kind == .completion, let pass = snap.pass, pass.target == .downfield,
+                      pass.catchPointDefenderID == nil, let air = pass.targetAirYards,
+                      let leverage = pass.catchLeverage, 100 - snap.spot - air >= 10 else { continue }
+                XCTAssertGreaterThanOrEqual(air, 30)
+                XCTAssertNotNil(snap.targetDefender)
+                let yards = snap.yards - air
+                switch leverage {
+                case .trailing:
+                    trailing.catches += 1
+                    trailing.yards += yards
+                case .inFront:
+                    inFront.catches += 1
+                    inFront.yards += yards
+                case .alongside:
+                    break
+                }
+            }
+        }
+        XCTAssertGreaterThanOrEqual(trailing.catches, 12)
+        XCTAssertGreaterThanOrEqual(inFront.catches, 8)
+        XCTAssertGreaterThan(trailing.yards * inFront.catches, inFront.yards * trailing.catches)
+    }
+
     func testGoalLineSafetyCanStopTheRunnerOrLoseTheAngle() throws {
         let clubs = Career(seed: 64511).clubs
         let receiver = clubs[0].depth(at: .wr)[0], defender = clubs[1].depth(at: .cb)[0], safety = clubs[1].depth(at: .s)[0]

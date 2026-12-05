@@ -1385,14 +1385,16 @@ public enum Passing {
         } else if !outlet, !backRelease, air > 0, let assignedDefender = targetMarker {
             let firstTackler = catchDefender ?? assignedDefender
             let safety = support?.defender.id == firstTackler.id ? nil : support
-            let approach: RouteCatchRun.Contact?
-            if let arrival, arrival.defender.id == assignedDefender.id {
-                let pattern = (secondTarget == nil ? primary : secondary)?.pattern
-                approach = RouteCatchRun.Contact(receiver: catcher, marker: arrival, placement: ball / completion,
-                                                  vertical: longThrow, pattern: pattern, breaksAtMarker: secondTarget == nil && marker != nil,
-                                                  air: air, lead: lead)
-            } else {
-                approach = nil
+            var runMarker = arrival.flatMap { $0.defender.id == assignedDefender.id ? $0 : nil }
+            if arrival == nil, longThrow, air >= 30, catchWindow, !adjustedToShortThrow {
+                // A marker outside the contest can still pursue from where the route left him.
+                runMarker = FieldCatchPoint.marker(receiver: catcher, defender: assignedDefender, shell: matchup.shell,
+                                                  air: air, vertical: longThrow, lead: lead, seed: seed).arrival
+            }
+            let approach = runMarker.map { markerAtCatch in
+                RouteCatchRun.Contact(receiver: catcher, marker: markerAtCatch, placement: ball / completion,
+                    vertical: longThrow, pattern: (secondTarget == nil ? primary : secondary)?.pattern,
+                    breaksAtMarker: secondTarget == nil && marker != nil, air: air, lead: lead)
             }
             let rally = matchup.catchHelp.flatMap { help in
                 RouteCatchRun.rally(receiver: catcher, pursuers: help.pursuers, excluded: [firstTackler.id, assignedDefender.id],
