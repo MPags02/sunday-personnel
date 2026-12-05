@@ -47,12 +47,13 @@ struct PocketMovement {
     /// inside rusher from in front of it. His last step would reach the set point. A passer who has stepped
     /// up or given ground since is somewhere else, so the rusher closes on where the passer is while the
     /// passer keeps moving. A passer climbing into an inside rusher meets him sooner.
-    func contact(lane: RushLane, threat: Double, lastStep: Double) -> Double {
+    /// `covered` is how far he has run toward the passer a given time after his threat.
+    func contact(lane: RushLane, threat: Double, covered: (Double) -> Double) -> Double {
         let radius = 2.5
         func gap(_ time: Double) -> Double {
             let forward = setDepth - depth(at: time)
             let distance = lane == .edge ? hypot(radius, forward) : abs(radius - forward)
-            return lastStep * distance / radius - (time - threat)
+            return distance - covered(time - threat)
         }
         // The rusher covers ground faster than the passer, so the gap closes within a few seconds.
         var low = threat, high = threat
@@ -62,6 +63,11 @@ struct PocketMovement {
             if gap(middle) > 0 { low = middle } else { high = middle }
         }
         return high
+    }
+
+    /// A rusher who would cover the 2.5 yards to a passer standing still in `lastStep` seconds at an even pace.
+    func contact(lane: RushLane, threat: Double, lastStep: Double) -> Double {
+        contact(lane: lane, threat: threat) { 2.5 * $0 / lastStep }
     }
 
     func depth(at time: Double) -> Double {
@@ -99,11 +105,18 @@ struct EscapePursuit {
         let toLine = depth / forward
         let head = max(0, freeAt - start)
         guard head < toLine else { return nil }
-        // The pursuer turns off his block an arm's length from the lane the passer went through.
+        // The pursuer turns off his block an arm's length from the lane the passer went through, and runs him
+        // down from a standing start at his own rate of acceleration.
         let gap = 1.5 + forward * head
-        let closing = RushApproach.topSpeed(pursuer) * 0.90 - forward
-        guard closing > 0, head + gap / closing < toLine else { return nil }
-        let caught = head + gap / closing
+        func behind(_ running: Double) -> Double { gap + forward * running - RushApproach.covered(running, from: 0, pursuer) }
+        let latest = toLine - head
+        guard latest > 0, behind(latest) <= 0 else { return nil }
+        var low = 0.0, high = latest
+        for _ in 0..<40 {
+            let middle = (low + high) / 2
+            if behind(middle) > 0 { low = middle } else { high = middle }
+        }
+        let caught = head + high
         return Self(pursuer: pursuer, contact: start + caught, depth: max(0, depth - forward * caught),
                     freeAt: freeAt, forwardSpeed: forward)
     }
