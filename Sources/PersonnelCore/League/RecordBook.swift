@@ -109,59 +109,55 @@ public extension Career {
     }
 
     /// Season lines for one club: the club's own split when a player played for more than one.
-    internal func seasonLines(club: Int?) -> [(player: Int, year: Int, club: Int, line: PlayerLine)] {
-        var rows: [(Int, Int, Int, PlayerLine)] = []
+    private func forEachSeasonLine(club: Int?, _ visit: (Int, Int, Int, PlayerLine) -> Void) {
         for (id, seasons) in playerHistory ?? [:] {
             for season in seasons {
                 if let club {
-                    if let part = season.splits?[club] { rows.append((id, season.year, club, part)) }
-                    else if season.splits == nil, season.club == club { rows.append((id, season.year, club, season.line)) }
+                    if let part = season.splits?[club] { visit(id, season.year, club, part) }
+                    else if season.splits == nil, season.club == club { visit(id, season.year, club, season.line) }
                 } else {
-                    rows.append((id, season.year, season.club, season.line))
+                    visit(id, season.year, season.club, season.line)
                 }
             }
         }
         if history.last?.year != year {
             if let club {
-                for (id, line) in teamStatistics?[club] ?? [:] { rows.append((id, year, club, line)) }
+                for (id, line) in teamStatistics?[club] ?? [:] { visit(id, year, club, line) }
             } else {
                 let people = currentPersonnel()
                 for (id, line) in statistics {
                     let parts = teamStatistics?.compactMapValues { $0[id] } ?? [:]
                     let team = parts.max { $0.value.snaps == $1.value.snaps ? $0.key > $1.key : $0.value.snaps < $1.value.snaps }?.key
-                    rows.append((id, year, team ?? people[id]?.club ?? -1, line))
+                    visit(id, year, team ?? people[id]?.club ?? -1, line)
                 }
             }
         }
-        return rows
-    }
-
-    /// Every regular-season game's per-player counts on file, newest seasons included.
-    internal var recordedLeagueGames: [LeagueGameStats] {
-        var games = leagueGameStats ?? []
-        for (_, archive) in leagueGameSeasons ?? [:] { games += archive.read() ?? [] }
-        return games
     }
 
     /// League or club leaders in one category. Ties keep the earlier year, then the lower player id.
     func recordBook(_ category: RecordCategory, span: RecordSpan, club: Int? = nil, limit: Int = 10) -> [RecordEntry] {
+        guard limit > 0 else { return [] }
         let people = recordPeople()
         func entry(_ id: Int, club: Int, year: Int?, week: Int?, value: Double) -> RecordEntry {
             RecordEntry(player: id, name: people[id]?.name ?? "Player \(id)", position: people[id]?.position,
                         club: club, year: year, week: week, value: value)
         }
+        func ranksBefore(_ left: RecordEntry, _ right: RecordEntry) -> Bool {
+            if left.value != right.value { return left.value > right.value }
+            return (left.year ?? 0, left.week ?? 0, left.player) < (right.year ?? 0, right.week ?? 0, right.player)
+        }
         var entries: [RecordEntry] = []
         switch span {
         case .season:
-            entries = seasonLines(club: club).compactMap { row in
-                let value = category.value(row.line)
-                return value > 0 ? entry(row.player, club: row.club, year: row.year, week: nil, value: value) : nil
+            forEachSeasonLine(club: club) { player, year, team, line in
+                let value = category.value(line)
+                if value > 0 { entries.append(entry(player, club: team, year: year, week: nil, value: value)) }
             }
         case .career:
             var totals: [Int: Double] = [:], teams: [Int: Set<Int>] = [:]
-            for row in seasonLines(club: club) {
-                totals[row.player, default: 0] += category.value(row.line)
-                teams[row.player, default: []].insert(row.club)
+            forEachSeasonLine(club: club) { player, _, team, line in
+                totals[player, default: 0] += category.value(line)
+                teams[player, default: []].insert(team)
             }
             entries = totals.compactMap { id, value in
                 guard value > 0 else { return nil }
@@ -169,19 +165,21 @@ public extension Career {
                 return entry(id, club: club ?? only ?? -1, year: nil, week: nil, value: value)
             }
         case .game:
-            for game in recordedLeagueGames {
-                for (id, team, value) in game.values(for: category.gameKeys) where value > 0 {
-                    guard club == nil || club == team else { continue }
-                    entries.append(entry(id, club: team, year: game.year, week: game.week, value: value))
+            let keys = category.gameKeys
+            forEachGameLogPage { games in
+                var seasonEntries: [RecordEntry] = []
+                for game in games {
+                    for (id, team, value) in game.values(for: keys) where value > 0 {
+                        guard club == nil || club == team else { continue }
+                        seasonEntries.append(entry(id, club: team, year: game.year, week: game.week, value: value))
+                    }
                 }
+                entries += seasonEntries.sorted(by: ranksBefore).prefix(limit)
+                entries = Array(entries.sorted(by: ranksBefore).prefix(limit))
             }
+            return entries
         }
-        return Array(entries.sorted {
-            if $0.value != $1.value { return $0.value > $1.value }
-            if ($0.year ?? 0) != ($1.year ?? 0) { return ($0.year ?? 0) < ($1.year ?? 0) }
-            if ($0.week ?? 0) != ($1.week ?? 0) { return ($0.week ?? 0) < ($1.week ?? 0) }
-            return $0.player < $1.player
-        }.prefix(limit))
+        return Array(entries.sorted(by: ranksBefore).prefix(limit))
     }
 
     /// Club records from closed seasons: wins, points and single-game scoring.
@@ -200,16 +198,22 @@ public extension Career {
         best("Fewest wins in a season", { $0.wins }, lowest: true) { $0.label }
         best("Most points in a season", { $0.pointsFor }) { "\($0.pointsFor) points" }
         best("Fewest points allowed", { $0.pointsAgainst }, lowest: true) { "\($0.pointsAgainst) points allowed" }
-        var games: [(year: Int, week: Int, club: Int, opponent: Int, points: Int, allowed: Int)] = []
-        for game in recordedLeagueGames {
-            games.append((game.year, game.week, game.home, game.away, game.homePoints, game.awayPoints))
-            games.append((game.year, game.week, game.away, game.home, game.awayPoints, game.homePoints))
+        var highest: (year: Int, week: Int, club: Int, opponent: Int, points: Int, allowed: Int)?
+        func consider(_ game: LeagueGameStats, team: Int, opponent: Int, points: Int, allowed: Int) {
+            guard club == nil || club == team else { return }
+            if let highest {
+                let earlier = (game.year, game.week, team) < (highest.year, highest.week, highest.club)
+                guard points > highest.points || (points == highest.points && earlier) else { return }
+            }
+            highest = (game.year, game.week, team, opponent, points, allowed)
         }
-        let scoring = games.filter { club == nil || $0.club == club }.sorted {
-            if $0.points != $1.points { return $0.points > $1.points }
-            return ($0.year, $0.week, $0.club) < ($1.year, $1.week, $1.club)
+        forEachGameLogPage { games in
+            for game in games {
+                consider(game, team: game.home, opponent: game.away, points: game.homePoints, allowed: game.awayPoints)
+                consider(game, team: game.away, opponent: game.home, points: game.awayPoints, allowed: game.homePoints)
+            }
         }
-        if let top = scoring.first {
+        if let top = highest {
             rows.append(TeamRecordEntry(title: "Most points in a game", club: top.club, year: top.year,
                 detail: "\(top.points)–\(top.allowed) vs \(clubs[top.opponent].name) · \(Career.weekName(top.week))"))
         }
