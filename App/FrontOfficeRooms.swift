@@ -43,7 +43,7 @@ struct StaffRoom: View {
                     }
                 }
             }
-        }.navigationTitle("Staff")
+        }.roomTitle("Staff")
     }
 
     private func returnLink(_ person: StaffMember, role: StaffRole) -> some View {
@@ -124,7 +124,7 @@ private struct StaffSearch: View {
                                         }
                                     }
                                 }
-                            }.navigationTitle("Coach interviews")
+                            }.roomTitle("Coach interviews")
                         }
                     }
                 }
@@ -146,7 +146,7 @@ private struct StaffSearch: View {
                                         }
                                     }
                                 }
-                            }.navigationTitle("Available coordinators")
+                            }.roomTitle("Available coordinators")
                         }
                     }
                     ForEach(front.coordinatorCandidates(for: role, at: club)) { candidate in
@@ -163,7 +163,7 @@ private struct StaffSearch: View {
                     }
                 }
             }
-        }.navigationTitle(role.rawValue)
+        }.roomTitle(role.rawValue)
     }
 
 }
@@ -399,7 +399,7 @@ struct TradeDesk: View {
                     }
                 }
             }
-        }.navigationTitle(draftPartner.flatMap { store.career?.clubs[$0].name } ?? "Trade desk")
+        }.roomTitle(draftPartner.flatMap { store.career?.clubs[$0].name } ?? "Trade desk")
             .onChange(of: partner) { _, _ in sending = TradeAssets(); asking = TradeAssets() }
     }
 
@@ -477,7 +477,7 @@ private struct AssetPicker: View {
                     }
                 }
             }
-        }.navigationTitle("Trade assets")
+        }.roomTitle("Trade assets")
     }
 }
 
@@ -505,7 +505,7 @@ struct LeagueHistoryRoom: View {
                                 SeasonAwardRows(game: game, award: award)
                             }
                         }
-                        .navigationTitle("Award winners")
+                        .roomTitle("Award winners")
                     }
                 }
                 if game.staffOffice?.jobs.isEmpty == false {
@@ -515,7 +515,7 @@ struct LeagueHistoryRoom: View {
                             ForEach(history.tenures) { tenure in
                                 NavigationLink {
                                     List(tenure.events, id: \.self) { Text($0) }
-                                        .navigationTitle(game.clubs[tenure.club].name)
+                                        .roomTitle(game.clubs[tenure.club].name)
                                 } label: {
                                     VStack(alignment: .leading) {
                                         Text(game.clubs[tenure.club].name).font(.headline)
@@ -525,7 +525,7 @@ struct LeagueHistoryRoom: View {
                                 }
                             }
                             ForEach(Array(history.otherEvents.enumerated()), id: \.offset) { _, event in Text(event) }
-                        }.navigationTitle("GM career")
+                        }.roomTitle("GM career")
                     }
                 }
                 if let seasons = game.market?.transactionSeasons, !seasons.isEmpty {
@@ -537,9 +537,9 @@ struct LeagueHistoryRoom: View {
                                         Text(entry.phase == .season ? "Week \(entry.week)" : entry.phase.rawValue).font(.caption)
                                         Text(game.wireLine(entry))
                                     }
-                                }.navigationTitle("\(String(year)) transactions")
+                                }.roomTitle("\(String(year)) transactions")
                             }
-                        }.navigationTitle("Transactions")
+                        }.roomTitle("Transactions")
                     }
                 }
                 if let changes = game.staffOffice?.appointments, !changes.isEmpty {
@@ -553,7 +553,7 @@ struct LeagueHistoryRoom: View {
                                 }
                                 if let mentor = move.mentor { Text("Previously on \(mentor)’s staff").font(.caption) }
                             }
-                        }.navigationTitle("Coaching history")
+                        }.roomTitle("Coaching history")
                     }
                 }
                 if game.filmArchive?.isEmpty == false {
@@ -563,7 +563,7 @@ struct LeagueHistoryRoom: View {
                     NavigationLink("Retired players") { RetirementDirectoryRoom(game: game) }
                 }
             }
-        }.navigationTitle("League history")
+        }.roomTitle("League history")
     }
 }
 
@@ -594,7 +594,7 @@ private struct RetirementDirectoryRoom: View {
                 }
             }
         }
-        .navigationTitle("Retired players").searchable(text: $query, prompt: "Player, position, last club or year")
+        .roomTitle("Retired players").searchable(text: $query, prompt: "Player, position, last club or year")
     }
 }
 
@@ -612,7 +612,7 @@ private struct ChampionshipIndex: View {
             if seasons.isEmpty { ContentUnavailableView.search(text: query) }
             ForEach(seasons) { season in SeasonHistoryLink(game: game, season: season) }
         }
-        .navigationTitle("All seasons")
+        .roomTitle("All seasons")
         .searchable(text: $query, prompt: "Year or finalist")
     }
 }
@@ -649,7 +649,7 @@ private struct SeasonHistoryLink: View {
                         }
                     }
                 }
-            }.navigationTitle("\(String(season.year)) season")
+            }.roomTitle("\(String(season.year)) season")
         } label: {
             VStack(alignment: .leading) {
                 Text("\(String(season.year)) · \(game.clubs[season.champion].name)").font(.headline)
@@ -712,7 +712,7 @@ private struct HistoricalPlayoffsRoom: View {
                     } label: { label }
                 }
             }
-        }.navigationTitle("\(String(year)) playoff results")
+        }.roomTitle("\(String(year)) playoff results")
         .searchable(text: $query, prompt: "Club or playoff round")
     }
 }
@@ -746,6 +746,6 @@ private struct AwardSeasonFile: View {
             if let player {
                 NavigationLink("Career player card") { AthleteCard(athlete: player, line: nil) }
             }
-        }.navigationTitle(name)
+        }.roomTitle(name)
     }
 }
