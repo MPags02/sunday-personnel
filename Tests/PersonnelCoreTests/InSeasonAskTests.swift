@@ -70,20 +70,33 @@ final class InSeasonAskTests: XCTestCase {
     }
 
     func testAgentCounterToTheGMFallsAsTheSeasonGoesOn() throws {
-        let (start, club, players) = try carriedIntoSeason(seed: 6184) { [richestFreeAgent($0, $1)].compactMap { $0 } }
-        let veteran = players[0]
-        func counter(atWeek week: Int) throws -> Int {
-            var game = start
-            game.week = week
-            let exit = try XCTUnwrap(game.releaseOptions(for: veteran, club: club).first)
-            try game.makeOffer(to: veteran.id, deal: try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even), releasing: exit.id)
-            try game.resolveMarketRound()
-            XCTAssertNil(game.market?.signings?[veteran.id], "week \(week)")
-            return try XCTUnwrap(game.agentCounter(for: veteran.id, extending: false), "week \(week)").terms.annualOffer.originalAnnual
-        }
-        let early = try counter(atWeek: 2), middle = try counter(atWeek: 4), late = try counter(atWeek: 7)
-        XCTAssertLessThan(middle, early)
-        XCTAssertLessThan(late, middle)
+        // The example is a rich carried veteran no rival signs first. Rival rosters and cap room shift with every engine
+        // change (a spring trade can leave a rival with an open spot and room), so the check is about the counter, not a
+        // particular player or league.
+        for seed: UInt64 in 6184...6189 { for rank in 0..<3 {
+            let (start, club, players) = try carriedIntoSeason(seed: seed) { game, club in
+                let pool = (game.market?.freeAgents ?? []).sorted { a, b in
+                    let left = game.agentEvaluation(of: a, for: club).estimate, right = game.agentEvaluation(of: b, for: club).estimate
+                    return left == right ? a.id < b.id : left > right
+                }
+                return pool.count > rank ? [pool[rank]] : []
+            }
+            let veteran = players[0]
+            func counter(atWeek week: Int) throws -> Int? {
+                var game = start
+                game.week = week
+                let exit = try XCTUnwrap(game.releaseOptions(for: veteran, club: club).first)
+                try game.makeOffer(to: veteran.id, deal: try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even), releasing: exit.id)
+                try game.resolveMarketRound()
+                guard game.market?.signings?[veteran.id] == nil else { return nil }
+                return try XCTUnwrap(game.agentCounter(for: veteran.id, extending: false), "week \(week)").terms.annualOffer.originalAnnual
+            }
+            guard let early = try counter(atWeek: 2), let middle = try counter(atWeek: 4), let late = try counter(atWeek: 7) else { continue }
+            XCTAssertLessThan(middle, early)
+            XCTAssertLessThan(late, middle)
+            return
+        } }
+        XCTFail("No carried veteran stayed unsigned long enough to check the agent's counter.")
     }
 
     func testCheapVeteranKeepsAnAskAlreadyBelowTheMinimum() throws {
