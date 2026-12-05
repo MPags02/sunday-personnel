@@ -33,7 +33,13 @@ final class ReceivingTimeoutTests: XCTestCase {
                     let next = game.events[index + 1]
                     XCTAssertEqual(next.seconds, at); XCTAssertEqual(next.quarter, 2); XCTAssertEqual(next.down, 4)
                     XCTAssertEqual(next.kind, .punt); XCTAssertEqual(next.offenseID, play.offenseID)
-                    XCTAssertEqual(next.spot, play.spot + play.yards)
+                    // A fumble the offense recovered restarts where the loose ball ended, not where the carrier went down.
+                    if let loose = play.contactFumble, case let .offense(line)? = loose.restart(fumbledAt: play.spot + play.yards,
+                                                                                                 fourthDownOrLate: false) {
+                        XCTAssertEqual(next.spot, line)
+                    } else {
+                        XCTAssertEqual(next.spot, play.spot + play.yards)
+                    }
                     let saved = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(play))
                     let displayed = saved.film(name: String.init, clubName: { clubs[$0].name }).credits.filter { $0.label == "Timeout" }
                     XCTAssertEqual(displayed.map(\.value), [clubs[receiver].name + String(format: " · %d:%02d", at / 60, at % 60)])
