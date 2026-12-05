@@ -11,6 +11,7 @@ struct LeagueFeedRoom: View {
                     .accessibilityIdentifier("league-feed-\(headline.id)")
             } else if let club = headline.clubID, career.clubs.indices.contains(club) {
                 NavigationLink { ClubReportRoom(career: career, club: club) } label: { row(headline) }
+                    .accessibilityIdentifier("league-feed-\(headline.id)")
             } else if headline.kind == .honors {
                 NavigationLink { SeasonHonorsRoom(game: career, year: headline.year) } label: { row(headline) }
                     .accessibilityIdentifier("league-feed-\(headline.id)")
