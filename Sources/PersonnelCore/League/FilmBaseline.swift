@@ -78,13 +78,17 @@ extension Career {
 
     mutating func refreshFilmBaselines() { filmBaselines = computedFilmBaselines() }
 
-    /// The stored fit when it matches the film on file, otherwise a fresh one.
-    func filmBaseline(for position: Position) -> FilmBaseline? {
+    /// Resolve the fit once when several quotes use the same film.
+    func currentFilmBaselines() -> FilmBaselines {
         let print = filmFingerprint
-        guard print.lines > 0 else { return nil }
+        guard print.lines > 0 else { return FilmBaselines(lines: 0, snaps: 0, byPosition: [:]) }
         if let stored = filmBaselines, stored.lines == print.lines, stored.snaps == print.snaps {
-            return stored.byPosition[position.rawValue]
+            return stored
         }
-        return computedFilmBaselines().byPosition[position.rawValue]
+        return computedFilmBaselines()
+    }
+
+    func filmBaseline(for position: Position) -> FilmBaseline? {
+        currentFilmBaselines().byPosition[position.rawValue]
     }
 }
