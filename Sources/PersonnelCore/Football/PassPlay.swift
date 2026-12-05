@@ -564,12 +564,19 @@ public enum Passing {
         }
         let depth = ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: firstRelease, seed: seed,
                                          ownGoal: matchup.ownGoal, threeStep: threeStep).depthBehindLine
+        // A rusher whose trip from the line sets his clock beat his blocker cleanly and is still running when he
+        // threatens the passer. One who sheds a block later starts his last steps from the block's pace.
+        var edgeRan = false, insideRan = false
         if let front = matchup.rushPersonnel {
             // A clean win against the blocker still leaves the trip from the line to the QB.
             let width = 3.65 + 3.25 * matchup.edgeWidth
-            edge = max(edge, RushApproach.firstApproach(width: width, depth: depth, rusher: front.edge, seed: seed))
+            let edgeRun = RushApproach.firstApproach(width: width, depth: depth, rusher: front.edge, seed: seed)
+            edgeRan = edgeRun >= edge
+            edge = max(edge, edgeRun)
             let shade = matchup.interiorShade == true ? 1.75 : 1.1
-            inside = max(inside, RushApproach.firstApproach(width: shade, depth: depth, rusher: front.inside, seed: seed ^ 0x92e3))
+            let insideRun = RushApproach.firstApproach(width: shade, depth: depth, rusher: front.inside, seed: seed ^ 0x92e3)
+            insideRan = insideRun >= inside
+            inside = max(inside, insideRun)
         }
         // The other tackle and edge have their own contest and their own trip to the pocket.
         // Only the pocket's depth and an overload call are common to both sides.
@@ -613,9 +620,11 @@ public enum Passing {
                                         sawPressure: false, quarterback: qb, seed: seed)
             func lane(_ lane: RushLane, _ rusher: Athlete, width: Double, protection: Double, rush: Double,
                       free: Double, order: Int) -> RushProximity.Lane {
-                let pushed = RushProximity.pushed(lane: lane, width: width, setDepth: depth, rusher: rusher, protection: protection,
-                                                  rush: rush, free: free, passer: passer, draw: push.unit())
-                return .init(lane: lane, rusherID: rusher.id, free: free, near: min(max(0.65, free), pushed ?? .infinity), order: order)
+                let pace = RushProximity.pace(protection: protection, rush: rush, draw: push.unit())
+                let pushed = RushProximity.pushed(lane: lane, width: width, setDepth: depth, rusher: rusher, pace: pace,
+                                                  free: free, passer: passer)
+                return .init(lane: lane, rusherID: rusher.id, free: free, near: min(max(0.65, free), pushed ?? .infinity),
+                             order: order, pace: pace)
             }
             var lanes = [lane(.edge, front.edge, width: 3.65 + 3.25 * matchup.edgeWidth, protection: matchup.protection,
                               rush: matchup.rush, free: protectedEdge, order: 0)]
@@ -650,18 +659,33 @@ public enum Passing {
         var pressureAction: PressureAction?
         var arrival: FieldCatchPoint.Arrival?
         var catchDefender: Athlete? { arrival?.defender }
-        func travelToQB(lane: RushLane, unblocked: Bool = false) -> Double {
-            lastStep(lane: lane, unblocked: unblocked, quarterback: qb)
+        /// His speed toward the passer as he threatens from 2.5 yards: still running from a clean trip, or starting
+        /// from the pace of the block he just shed. A chip slows a clean winner to the block's pace too.
+        func entrySpeed(_ rusher: Athlete, clock: Double) -> Double {
+            let running = RushApproach.speed(after: max(0, clock - 0.14), rusher)
+            guard let front = matchup.rushPersonnel else { return running }
+            let shed = proximity?.pace(rusher.id) ?? RushProximity.pushPace
+            if let blitz = matchup.blitz, blitz.rusher.id == rusher.id {
+                return blitz.blocker == nil ? running : shed
+            }
+            if rusher.id == front.edge.id { return edgeRan && protectedEdge == edge ? running : shed }
+            return insideRan && protectedInside == inside ? running : shed
+        }
+        /// From his threat 2.5 yards off a passer who stands still, at his own speed and acceleration.
+        func travelToQB(_ rusher: Athlete?, lane: RushLane, clock: Double, unblocked: Bool = false) -> Double {
+            guard let rusher else { return lastStep(lane: lane, unblocked: unblocked, quarterback: qb) }
+            return RushApproach.time(toCover: 2.5, from: entrySpeed(rusher, clock: clock), rusher)
         }
 
         /// Each rusher's last step from his threat to the passer, and when it reaches him.
         func pocketRushes(_ pocket: PocketMovement?) -> [(SackFinish.Approach, Double)]? {
             guard let front = matchup.rushPersonnel else { return nil }
             func approach(_ rusher: Athlete, _ lane: RushLane, _ threat: Double, free: Bool = false) -> (SackFinish.Approach, Double) {
-                let start = max(0.65, threat), step = travelToQB(lane: lane, unblocked: free)
+                let start = max(0.65, threat), entry = entrySpeed(rusher, clock: threat)
+                let step = RushApproach.time(toCover: 2.5, from: entry, rusher)
                 // He threatened the set point, so the passer's movement since changes his last step.
                 guard let pocket else { return (.init(player: rusher, contact: start + step), step) }
-                let contact = pocket.contact(lane: lane, threat: start, lastStep: step)
+                let contact = pocket.contact(lane: lane, threat: start) { RushApproach.covered($0, from: entry, rusher) }
                 return (.init(player: rusher, contact: contact), contact - start)
             }
             var rushes = [approach(front.edge, .edge, protectedEdge)]
@@ -841,7 +865,9 @@ public enum Passing {
 
         // Pressure begins when a defender threatens the throw; reaching the QB takes another step.
         let freePath = extraFirst && matchup.blitz?.blocker == nil
-        let closingTime = travelToQB(lane: interiorFirst ? .interior : .edge, unblocked: freePath)
+        let leadRusher = extraFirst ? matchup.blitz?.rusher : (interiorFirst ? matchup.rushPersonnel?.inside : matchup.rushPersonnel?.edge)
+        let closingTime = travelToQB(leadRusher, lane: interiorFirst ? .interior : .edge,
+                                     clock: extraFirst ? extra : (interiorFirst ? protectedInside : protectedEdge), unblocked: freePath)
         // A throw to the open read he chose, first or second, is already on its way if it beats contact.
         let chosenRelease = open ? firstRelease : (next?.read.open == true ? next?.release : nil)
         let inMotion = chosenRelease.map { $0 <= pressure + closingTime } ?? false

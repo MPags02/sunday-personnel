@@ -10,11 +10,15 @@ final class EscapeSackTests: XCTestCase {
 
     func testTheEscapeLaneRusherCanRunHimDownBehindTheLine() throws {
         let qb = athlete(1, .qb, speed: 66), end = athlete(2, .edge, speed: 80)
-        let chase = try XCTUnwrap(EscapePursuit.chase(lane: .edge, quarterback: qb, start: 2.4, depth: 7.5, pursuer: end, freeAt: 2.5))
+        // The rusher turns off his block from a standing start (#399), so he catches a passer who escaped from deep.
+        let chase = try XCTUnwrap(EscapePursuit.chase(lane: .edge, quarterback: qb, start: 2.4, depth: 9.5, pursuer: end, freeAt: 2.4))
         XCTAssertEqual(chase.pursuer.id, end.id)
-        XCTAssertGreaterThan(chase.contact, 2.5)
+        XCTAssertGreaterThan(chase.contact, 2.4)
+        // Speeding up takes time: he arrives later than a rusher already running at 90% of his top speed would.
+        let forward = RushApproach.topSpeed(qb) * 0.60
+        XCTAssertGreaterThan(chase.contact, 2.4 + 1.5 / (RushApproach.topSpeed(end) * 0.90 - forward) + 0.1)
         // He gained ground before he was caught, and the tackle did not push the spot past the line.
-        XCTAssertLessThan(chase.depth, 7.5)
+        XCTAssertLessThan(chase.depth, 9.5)
         XCTAssertGreaterThanOrEqual(chase.spot(secured: chase.contact + 0.3), 0)
         XCTAssertLessThan(chase.spot(secured: chase.contact + 0.3), chase.depth)
     }
@@ -28,15 +32,15 @@ final class EscapeSackTests: XCTestCase {
     }
 
     func testAFasterPasserIsCaughtLessOftenAndCloserToTheLine() {
-        let end = athlete(2, .edge, speed: 78)
+        let end = athlete(2, .edge, speed: 90)
         func caught(_ speed: Double) -> (count: Int, depth: Double) {
             let qb = athlete(1, .qb, speed: speed)
             let chases = stride(from: 2.0, through: 3.6, by: 0.05).compactMap {
-                EscapePursuit.chase(lane: .edge, quarterback: qb, start: 2.0, depth: 7, pursuer: end, freeAt: $0)
+                EscapePursuit.chase(lane: .edge, quarterback: qb, start: 2.0, depth: 10, pursuer: end, freeAt: $0)
             }
             return (chases.count, chases.map(\.depth).reduce(0, +) / Double(max(1, chases.count)))
         }
-        let slow = caught(55), fast = caught(85)
+        let slow = caught(55), fast = caught(70)
         XCTAssertGreaterThan(slow.count, fast.count)
         XCTAssertGreaterThan(fast.count, 0)
         XCTAssertLessThan(fast.depth, slow.depth + 0.01)

@@ -50,7 +50,8 @@ final class TacklesForLossTests: XCTestCase {
                 if finish.sharedID != nil {
                     XCTAssertNil(play.tacklerForLoss)
                     foundShared = true
-                } else if !foundSafety {
+                } else if !foundSafety && play.contactFumble == nil {
+                    // A strip sack keeps its tackle credit into the end zone, so the goal-plane check needs a clean sole sack.
                     var safety = play
                     safety.spot = 3
                     safety.yards = -3
