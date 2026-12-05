@@ -215,14 +215,14 @@ public extension Career {
 
     /// Titles the player has won with any club.
     internal func titlesWon(by player: Int) -> Int {
-        guard let seasons = playerHistory?[player], !seasons.isEmpty else { return 0 }
+        guard let seasons = filedSeasons(for: player), !seasons.isEmpty else { return 0 }
         let champions = Dictionary(history.map { ($0.year, $0.champion) }, uniquingKeysWith: { first, _ in first })
         return seasons.filter { champions[$0.year] == $0.club }.count
     }
 
     /// Straight filed seasons, most recent first, that the player spent with this club.
     internal func straightSeasons(of player: Int, with club: Int) -> Int {
-        guard let seasons = playerHistory?[player] else { return 0 }
+        guard let seasons = filedSeasons(for: player) else { return 0 }
         var count = 0
         for season in seasons.reversed() {
             guard season.club == club else { break }

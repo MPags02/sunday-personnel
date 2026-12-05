@@ -295,9 +295,9 @@ public extension Career {
         var fallback = Dictionary((retirees ?? []).map { ($0.id, $0.athlete) }, uniquingKeysWith: { _, last in last })
         for (id, entry) in currentPersonnel() { fallback[id] = entry.player }
         var lines: [HonorBallotLine] = []
-        for (id, seasons) in playerHistory ?? [:] {
-            guard let row = seasons.last(where: { $0.year == season }) else { continue }
-            guard let position = row.position ?? fallback[id]?.position else { continue }
+        forEachPlayerHistory(in: season) { id, seasons in
+            guard let row = seasons.last(where: { $0.year == season }) else { return }
+            guard let position = row.position ?? fallback[id]?.position else { return }
             let name = row.name ?? fallback[id]?.name ?? "Player \(id)"
             lines.append(HonorBallotLine(player: id, name: name, position: position, club: row.club, line: row.line))
         }

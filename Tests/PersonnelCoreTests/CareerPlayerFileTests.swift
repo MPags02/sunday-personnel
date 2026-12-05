@@ -117,7 +117,8 @@ final class CareerPlayerFileTests: XCTestCase {
         game.playerHistory = [id: [lastYear]]
         game.statistics[id] = blocks(12, charged: 0)
         XCTAssertEqual(game.careerProtectionHeadline(for: tackle), "Career regular season · 3 sacks allowed · 47 charted pass blocks")
-        game.playerHistory?[id]?.append(PlayerSeason(year: game.year, club: 1, line: game.statistics[id]!))
+        let filed = PlayerSeason(year: game.year, club: 1, line: game.statistics[id]!)
+        game.playerHistory?[id]?.append(filed)
         XCTAssertEqual(game.careerProtectionHeadline(for: tackle), "Career regular season · 3 sacks allowed · 47 charted pass blocks")
         XCTAssertNil(game.careerProtectionHeadline(for: receiver))
     }
@@ -137,7 +138,8 @@ final class CareerPlayerFileTests: XCTestCase {
         var old = FilmCounts()
         old.passBlocks = 7
         line.film = old
-        game.playerHistory?[id]?.append(PlayerSeason(year: game.year - 1, club: 0, line: line))
+        let filed = PlayerSeason(year: game.year - 1, club: 0, line: line)
+        game.playerHistory?[id]?.append(filed)
         var sample = SackProtection()
         sample.record(sack: false)
         var current = FilmCounts()

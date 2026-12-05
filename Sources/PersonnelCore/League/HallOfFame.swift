@@ -159,21 +159,20 @@ public extension Career {
         let active = currentPersonnel()
         let inducted = Set(hallOfFamers.map(\.player))
         let retired = Dictionary((retirees ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
-        let waiting = (playerHistory ?? [:]).filter { id, seasons in
-            guard let last = seasons.map(\.year).max() else { return false }
-            return voteYear - last >= HallOfFameVote.waitingSeasons && active[id] == nil && !inducted.contains(id)
-        }
-        guard !waiting.isEmpty else { return [] }
-        let archive = honorArchive
+        var archive: HonorArchive?
         var candidates: [HallOfFameCandidate] = []
-        for (id, seasons) in waiting {
-            let (resume, snapsByClub) = archive.resume(for: id, seasons: seasons)
-            guard resume.score >= min(HallOfFameVote.finalistBar, HallOfFameVote.seniorBar) else { continue }
+        forEachPlayerHistory { id, seasons in
+            guard active[id] == nil, !inducted.contains(id),
+                  let last = seasons.map(\.year).max(), voteYear - last >= HallOfFameVote.waitingSeasons else { return }
+            let honors = archive ?? honorArchive
+            archive = honors
+            let (resume, snapsByClub) = honors.resume(for: id, seasons: seasons)
+            guard resume.score >= min(HallOfFameVote.finalistBar, HallOfFameVote.seniorBar) else { return }
             let club = snapsByClub.max { $0.value == $1.value ? $0.key > $1.key : $0.value < $1.value }?.key ?? -1
             let named = seasons.last { $0.name != nil }?.name ?? retired[id]?.athlete.name ?? "Player \(id)"
             let position = seasons.last { $0.position != nil }?.position ?? retired[id]?.athlete.position
             candidates.append(HallOfFameCandidate(player: id, name: named, position: position, club: club,
-                                                  lastSeason: seasons.map(\.year).max() ?? voteYear,
+                                                  lastSeason: last,
                                                   resume: resume, voteRank: 0, senior: false))
         }
         return candidates
