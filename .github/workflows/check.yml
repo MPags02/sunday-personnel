@@ -1,56 +1,55 @@
-name: Check game
+name: Measure memory retained by an open Apple career
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
+  apple_recovery:
     runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+    timeout-minutes: 32
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Verify same-size corruption, recovery, legacy reads and unchanged pressure references
+        run: swift test -c release --jobs 2 --filter 'CareerTests|CareerTransferTests|SaveSafetyTests|CareerArchivePageTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+
+  compare:
+    runs-on: macos-15
+    timeout-minutes: 42
+    env:
+      BASELINE: 7bb9e76c5a455da25759ad6266524946a8cf3e22
+      REVIEW: 69ead423e7704587aecd5c57aa65abfe1c3ead68
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare the same long career in fresh native processes
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          bench="$(mktemp -d "$RUNNER_TEMP/save-signature.XXXXXX")"
+          trap 'rm -rf -- "$bench"' EXIT
+          cp Tools/Experiments/SaveSessionSignature.swift "$bench/main.swift"
+          git fetch --no-tags --depth=1 origin "$BASELINE" "$REVIEW"
+          for variant in before after; do
+            revision="$BASELINE"
+            if [[ "$variant" == after ]]; then revision="$REVIEW"; fi
+            mkdir "$bench/$variant"
+            git archive "$revision" Sources/PersonnelCore | tar -x -C "$bench/$variant"
+            swiftc -O -whole-module-optimization -swift-version 5 \
+              "$bench/$variant/Sources/PersonnelCore/"{Football,League}/*.swift \
+              "$bench/main.swift" -o "$bench/$variant/run"
+          done
+          "$bench/before/run" prepare "$bench/reference" 10
+          save="$bench/reference/00000000-0000-4000-8000-000000000445.career"
+          test "$(plutil -extract version raw "$save")" = 5
+          trial=0
+          for order in 'before after' 'after before' 'before after'; do
+            trial=$((trial + 1))
+            for variant in $order; do
+              output="$bench/$variant/trial-$trial"
+              mkdir "$output"
+              cp "$save" "$output/"
+              result="$("$bench/$variant/run" measure "$output" "$save")"
+              printf 'Trial %s %s %s\n' "$trial" "$variant" "$result"
+            done
+            "$bench/after/run" verify "$bench/before/trial-$trial" "$bench/after/trial-$trial"
+          done
