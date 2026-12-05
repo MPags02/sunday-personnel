@@ -1,12 +1,12 @@
 import XCTest
 
 final class TransferFlowTests: XCTestCase {
-    func testBringWindowsCareerThroughFilesAndExportNextWeek() throws {
+    func testMigrateAnArchivedCareerThroughFilesAndReopenAfterExport() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
         app.buttons["Import career"].tap()
-        chooseFile("Windows GM", in: app)
+        chooseFile("Archived GM", in: app)
         let approve = app.buttons["Import and open"]
         if !approve.waitForExistence(timeout: 3), app.buttons["Open"].exists { app.buttons["Open"].tap() }
         XCTAssertTrue(approve.waitForExistence(timeout: 20), app.debugDescription)
