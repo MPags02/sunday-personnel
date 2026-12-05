@@ -994,7 +994,7 @@ struct ProspectRatings: View {
         let ratings = drafted ? prospect.originalSkillRatings(observer: observer) : prospect.boardSkillRatings(observer: observer)
         let hasGrowth = ratings.contains { $0.twoYearChange != nil }
         List {
-            Section("\(prospect.athlete.name) · \(prospect.athlete.position.rawValue)") {
+            Section(prospect.marketLine(observer: observer).text) {
                 if hasGrowth {
                     Picker("Rating view", selection: $showGrowth) {
                         Text(drafted ? "Draft day" : "Today").tag(false)
