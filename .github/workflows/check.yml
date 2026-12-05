@@ -18,10 +18,12 @@ jobs:
         run: |
           set -euo pipefail
           export PYTHONDONTWRITEBYTECODE=1
+          sudo xcode-select --switch "$DEVELOPER_DIR"
           git fetch --no-tags --depth=1 origin "$BASELINE"
           mkdir "$RUNNER_TEMP/older-engine"
           git archive "$BASELINE" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/older-engine"
           swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-memory-threshold=4000000000 \
             "$RUNNER_TEMP"/older-engine/Sources/PersonnelCore/{Football,League}/*.swift \
             Tools/Experiments/AppleArchiveTransfer/main.swift -o "$RUNNER_TEMP/create-fixture"
           "$RUNNER_TEMP/create-fixture" "$RUNNER_TEMP/older-career"
@@ -34,7 +36,6 @@ jobs:
           assert original["dynasty"]["vault"], "Expected a completed season in the older file"
           PY
 
-          sudo xcode-select --switch "$DEVELOPER_DIR"
           xcodebuild -runFirstLaunch
           sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
           runtime="com.apple.CoreSimulator.SimRuntime.iOS-${sdk//./-}"
