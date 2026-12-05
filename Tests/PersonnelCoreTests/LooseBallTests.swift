@@ -81,10 +81,12 @@ final class LooseBallTests: XCTestCase {
                                     sawPressure: false, quarterback: group.passer, seed: 9)
         let drive = try XCTUnwrap(RushProximity.blockDrive(lane: .interior, width: 1.1, setDepth: 7,
             rusher: tackle, protection: 72, rush: 70, draw: 0.5))
+        let edgeDrive = try XCTUnwrap(RushProximity.blockDrive(lane: .edge, width: 3.5, setDepth: 7,
+            rusher: edge, protection: 72, rush: 70, draw: 0.5))
         func pool(tackleAt: Double, blitzerAt: Double, screen: Bool = false) -> [Int: LooseBall.Contender] {
             var event = event
             if screen { event.pass?.screen = .perimeter }
-            let facts = PassContactFacts(rushes: [PocketRush(rusher: edge, lastStep: 0.33, contact: 2.3),
+            let facts = PassContactFacts(rushes: [PocketRush(rusher: edge, lastStep: 0.33, contact: 2.3, block: edgeDrive),
                                                   PocketRush(rusher: tackle, lastStep: 0.20, contact: tackleAt, block: drive),
                                                   PocketRush(rusher: blitzer, lastStep: 0.20, contact: blitzerAt)], sackPocket: pocket)
             let made = LooseBall.contenders(event, group: group, carrier: group.passer, tacklers: [edge], forcer: edge,
@@ -106,6 +108,12 @@ final class LooseBallTests: XCTestCase {
         // A held pair starts where the block drove to at the strip. The guard is goal-side of his man.
         let rusher = try XCTUnwrap(blocked[tackle.id]), blocker = try XCTUnwrap(blocked[engaged.id])
         let ball = FieldPoint(depth: -7, width: 0)
+        let separation = edgeDrive.position(at: 2.3 - 0.33, passer: pocket, rusher: edge, side: -1)
+        let beatenStart = FieldPoint(depth: separation.depth - LooseBall.reach, width: separation.width)
+        let chase = Swift.min(beatenStart.distance(to: ball) - LooseBall.reach, RushApproach.runDistance(0.33, beaten))
+        XCTAssertGreaterThan(chase, 0)
+        XCTAssertEqual(try XCTUnwrap(blocked[beaten.id]).arrival,
+                       RushApproach.runTime(beatenStart.distance(to: ball) - LooseBall.reach - chase, beaten), accuracy: 1e-9)
         let chest = drive.position(at: 2.3, passer: pocket, rusher: tackle, side: -1)
         let guardSpot = FieldPoint(depth: chest.depth - LooseBall.reach, width: chest.width)
         XCTAssertEqual(rusher.role, .engagedRusher)

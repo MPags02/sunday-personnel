@@ -223,7 +223,7 @@ enum LooseBall {
 
         switch event.kind {
         case .sack:
-            addPocket(event, group: group, facts: facts, forcer: forcer, tacklers: tacklers, draws: draws, assuming: a,
+            addPocket(event, group: group, facts: facts, forcer: forcer, tacklers: tacklers, draws: draws, assuming: a, contact: contact,
                       turn: { drawn(a.turn, .turn, $0) }, locate: { locate($0, defense: $1, $2, $3, at: contact) },
                       add: { add($0, defense: $1, $2, $3) })
         case .completion:
@@ -379,7 +379,7 @@ enum LooseBall {
     }
 
     private static func addPocket(_ event: PlayEvent, group: Formation, facts: PassContactFacts, forcer: Athlete,
-                                  tacklers: [Athlete], draws: Draws, assuming a: Assumptions, turn: (Int) -> Double,
+                                  tacklers: [Athlete], draws: Draws, assuming a: Assumptions, contact: FieldPoint, turn: (Int) -> Double,
                                   locate: (Athlete?, Bool, Role, Approach) -> Void,
                                   add: (Athlete?, Bool, Role, Double) -> Void) {
         guard let pass = event.pass, let strip = sackStrip(event, facts: facts, forcer: forcer, draws: draws, assuming: a)?.strip
@@ -429,15 +429,25 @@ enum LooseBall {
                 add(rusher, true, .chaser, remaining)
             }
 
-            // A beaten blocker starts at the spot where the pair separated. A blocker still engaged
-            // starts a step goal-side of his rusher. In either case he has to turn toward the loose ball.
+            // The blocker's side of contact is a step toward the passer. A beaten blocker can
+            // already be turning and chasing the sack from there while his rusher closes.
             for blocker in blockers {
-                let origin = drivePoint.map { FieldPoint(depth: $0.depth - reach, width: $0.width) }
+                let start = drivePoint.map { FieldPoint(depth: $0.depth - reach, width: $0.width) }
                     ?? offensiveSlot(blocker)
-                if let origin {
-                    locate(blocker, false, cleared ? .beatenBlocker : .engagedBlocker,
-                           .run(from: origin, delay: turn(blocker.id)))
+                guard let start else { continue }
+                var origin = start, delay = turn(blocker.id)
+                if cleared, drivePoint != nil {
+                    delay -= max(0, strip - leftBlockAt)
+                    let distance = start.distance(to: contact)
+                    if delay < 0, distance > reach {
+                        let travel = min(distance - reach, RushApproach.runDistance(-delay / a.pace, blocker))
+                        let fraction = travel / distance
+                        origin = FieldPoint(depth: start.depth + (contact.depth - start.depth) * fraction,
+                                            width: start.width + (contact.width - start.width) * fraction)
+                    }
+                    delay = max(0, delay)
                 }
+                locate(blocker, false, cleared ? .beatenBlocker : .engagedBlocker, .run(from: origin, delay: delay))
             }
         }
 
