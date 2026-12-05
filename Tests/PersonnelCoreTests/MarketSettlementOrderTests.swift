@@ -17,10 +17,24 @@ final class MarketSettlementOrderTests: XCTestCase {
     /// One rival club has cap room and a single open roster place, so only the first player to settle can join it.
     /// The two free agents are chosen by property: the true overalls and the public read rank them in opposite orders.
     private func market() throws -> Market {
-        var game = Career(seed: 18_904)
-        let user = game.openings[0]
-        try game.acceptJob(user)
-        let buyer = (user + 1) % game.clubs.count
+        var start = Career(seed: 18_904)
+        let user = start.openings[0]
+        try start.acceptJob(user)
+        // The first rival that would sign either player if he were the only one available.
+        for buyer in start.clubs.indices where buyer != user {
+            guard let setup = try market(start, user: user, buyer: buyer) else { continue }
+            let both = [setup.higherTrueGrade, setup.higherPublicRead].allSatisfy { player in
+                var alone = setup.game
+                alone.market?.freeAgents = [player]
+                return (try? alone.resolveMarketRound()) != nil && signedClub(player, in: alone) == buyer
+            }
+            if both { return setup }
+        }
+        return try XCTUnwrap(nil as Market?, "No rival would sign either player")
+    }
+
+    private func market(_ start: Career, user: Int, buyer: Int) throws -> Market? {
+        var game = start
         var ledger = try XCTUnwrap(game.market)
         ledger.phase = .freeAgency
         ledger.round = 6
@@ -47,7 +61,7 @@ final class MarketSettlementOrderTests: XCTestCase {
                 }
             }
         }
-        let (higherTrueGrade, higherPublicRead) = try XCTUnwrap(pair)
+        guard let (higherTrueGrade, higherPublicRead) = pair else { return nil }
         return Market(game: game, user: user, buyer: buyer, higherTrueGrade: higherTrueGrade, higherPublicRead: higherPublicRead)
     }
 

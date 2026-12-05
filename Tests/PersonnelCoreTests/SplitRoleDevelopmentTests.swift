@@ -8,6 +8,8 @@ final class SplitRoleDevelopmentTests: XCTestCase {
         let player = try XCTUnwrap(early.depth(at: .lb).first)
         var start = player
         start.age = 30
+        // Room below his ceiling, so each club's work shows rather than being lost to it (#251).
+        start.ceiling = Skills(power: 99, speed: 99, technique: 99, awareness: 99, hands: 99, stamina: 99)
         var work = PlayerLine()
         work.snaps = 600
         work.specialSnaps = 33
