@@ -211,7 +211,9 @@ public struct FootballGame {
                                   passingFront: passingFront, dimeDraw: dimeStream.unit(),
                                   frontLoad: FrontSnapPlan.recentLoad(defending: defenders.club.id,
                                                                       in: record.events.suffix(40)),
-                                  frontDraw: dimeStream.unit())
+                                  frontDraw: dimeStream.unit(),
+                                  coverLinebackers: passingFront && package != .base
+                                      && defenders.club.plan.bindingLinebackerDepth != true)
             event.personnel = group.personnel
             event.offensiveUnit = group.offense.map(\.id)
             event.defensiveUnit = group.defense.map(\.id)

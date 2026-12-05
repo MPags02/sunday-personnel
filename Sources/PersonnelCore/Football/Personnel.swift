@@ -136,6 +136,9 @@ public struct StaffPlan: Equatable, Codable {
     /// Set on the weekly roster: this staff's film read of how often the opponent throws from two tight ends against the
     /// league's calls in the same situation (OffensiveCallFilm.heavyPersonnelRead). Nil without film.
     var opponentHeavyRead: [Int: Double]?
+    /// Set for the GM's club for a game: his depth chart names who plays linebacker, so the coach does not bring
+    /// in a cover linebacker on passing downs (#422). Nil or false lets the coach make that change.
+    var bindingLinebackerDepth: Bool?
     public var directionalPunts: Bool?
     /// The special-teams coordinator's teaching and adaptation grades, 0 to 1. Unknown counts as average.
     public var specialTeamsTeaching: Double?

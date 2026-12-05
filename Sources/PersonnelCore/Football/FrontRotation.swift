@@ -65,4 +65,26 @@ extension AvailableRoster {
         }
         return assigned
     }
+
+    /// On a passing down the linebacker coach puts his best cover linebackers on the field (#422). A reserve
+    /// replaces a starter only when he covers clearly better and is fresh, judged by the club's own true ratings.
+    /// Returns the linebacker seats it changes. The GM's club plays its depth chart as set.
+    func passingDownLinebackers(seats: [Int], wear: [Int: Double]) -> [Int: Athlete] {
+        let group = byPosition[.lb] ?? []
+        guard !seats.isEmpty, group.count > seats.count else { return [:] }
+        func coverage(_ player: Athlete) -> Double {
+            let skills = player.skills
+            return skills.speed * 0.45 + skills.awareness * 0.30 + skills.technique * 0.25 - 7 * wear[player.id, default: 0]
+        }
+        let bar = 4.0 - 2 * (club.plan.defensiveAdaptation ?? 0.5)
+        var unit = Array(group.prefix(seats.count))
+        for relief in group.dropFirst(seats.count)
+        where wear[relief.id, default: 0] < rotationThresholds[relief.id, default: 0.85] {
+            guard let weakest = unit.indices.min(by: { (coverage(unit[$0]), unit[$0].id) < (coverage(unit[$1]), unit[$1].id) }),
+                  coverage(relief) - coverage(unit[weakest]) >= bar else { continue }
+            unit[weakest] = relief
+        }
+        guard unit != Array(group.prefix(seats.count)) else { return [:] }
+        return Dictionary(uniqueKeysWithValues: zip(seats, unit))
+    }
 }
