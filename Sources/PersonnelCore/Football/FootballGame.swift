@@ -394,10 +394,14 @@ public struct FootballGame {
                 let finalFieldGoal = quarter == 4 && margin == 0 && (down < 4 || lineToGain - spot >= 3)
                     && Self.downsBeforeKickCovered(down: down, timeouts: timeouts[1 - side], atWhistle: atWhistle)
                     && 117 - spot <= kickRange && event.injuredID == nil && timeouts[side] > 0
-                let stopBeforePunt = puntingBeforeHalf && timeouts[1 - side] > 0
-                    && defenders.club.plan.stopBeforePunt(secondsAtWhistle: atWhistle,
-                        expectedStart: strength.puntFlight(for: attackers.specialist(.p), toGoal: 100 - spot).expectedReceivingStart,
+                let forecastPuntStart = puntingBeforeHalf && timeouts[1 - side] > 0
+                    ? placekicking.likelyHalftimePuntStart(spot: spot, toGo: lineToGain - spot, seconds: atWhistle,
+                                                         offense: attackers, defense: defenders)
+                    : nil
+                let stopBeforePunt = forecastPuntStart.map {
+                    defenders.club.plan.stopBeforePunt(secondsAtWhistle: atWhistle, expectedStart: $0,
                         kicker: Placekicking(defenders.placekicker), margin: -margin, opponentTimeouts: timeouts[side])
+                } ?? false
                 if finalFieldGoal || stopBeforePunt {
                     timeouts[1 - side] -= 1
                     event.timeoutTeam = defenders.club.id
