@@ -8,11 +8,39 @@ final class EmergencyPlacekickTests: XCTestCase {
         for team in league.clubs {
             let player = try XCTUnwrap(team.depth(at: .k).first)
             let ability = Placekicking(player)
-            XCTAssertEqual(ability.range, 49 + Int(player.skills.power / 6.5))
+            // His practiced line is the longest kick he still makes at the rate his staff trusts (#402).
+            XCTAssertGreaterThanOrEqual(ability.accuracy(from: ability.range), Placekicking.trustedMake)
+            XCTAssertLessThan(ability.accuracy(from: ability.range + 1), Placekicking.trustedMake)
             XCTAssertEqual(ability.extraPoint, chance(0.94 + (player.skills.technique - 65) * 0.002))
             let attempts = [19, 33, 44, 58, 64].map(ability.accuracy(from:))
             XCTAssertTrue(zip(attempts, attempts.dropFirst()).allSatisfy(>))
         }
+    }
+
+    /// A kicker's practiced range follows his own accuracy: a cleaner strike or a longer leg trusts a longer kick, and
+    /// past 55 yards his aim falls off at the full rate again (#402).
+    func testPracticedRangeFollowsTheKickersOwnMakeChance() throws {
+        var player = try XCTUnwrap(league.clubs[0].depth(at: .k).first)
+        player.skills.technique = 70
+        player.skills.power = 70
+        let ordinary = Placekicking(player)
+        player.skills.technique = 90
+        let cleaner = Placekicking(player)
+        player.skills.technique = 70
+        player.skills.power = 95
+        let longer = Placekicking(player)
+        XCTAssertGreaterThan(cleaner.range, ordinary.range)
+        XCTAssertGreaterThanOrEqual(longer.range, ordinary.range)
+        // The slower falloff of the middle forties stops at 55: past it, each yard costs the aim the full rate it did
+        // before 46. Take the carry out to read the aim alone.
+        func aimLogit(_ yards: Int) -> Double {
+            let power = 99.0
+            let carry = 1 / (1 + exp(-((55 + power / 6.5) - Double(yards)) / 4.2))
+            let aim = Placekicking.specialistAccuracy(yards, technique: 80, power: power) / carry
+            return log(aim / (1 - aim))
+        }
+        XCTAssertEqual(aimLogit(56) - aimLogit(60), 4 * 0.125, accuracy: 1e-9)
+        XCTAssertEqual(aimLogit(48) - aimLogit(52), 4 * (0.125 - 0.059), accuracy: 1e-9)
     }
 
     func testKickCarryDependsOnTheLegNearItsLimitAndAimStillMatters() throws {
