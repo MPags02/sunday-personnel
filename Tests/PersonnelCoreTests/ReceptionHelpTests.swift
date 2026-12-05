@@ -120,6 +120,36 @@ final class ReceptionHelpTests: XCTestCase {
         XCTAssertGreaterThan(compared, 0)
     }
 
+    /// During the flight the helping safety drives at the catch point, as he does in the contest for the ball.
+    /// He is never nearer it than that contest measured, and once there he settles on it.
+    func testTheHelpingSafetyDrivesAtTheCatchPointDuringTheFlight() throws {
+        let players = Career(seed: 64513).clubs.flatMap(\.players)
+        let safeties = players.filter { $0.position == .s }.prefix(12)
+        var settled = 0, moving = 0
+        for (index, safety) in safeties.enumerated() {
+            for seed in UInt64(0)..<250 {
+                let support = RouteSupport(defender: safety, acrossField: seed % 3 == 0)
+                let air = 5 + Int(seed % 15)
+                let travel = 0.35 + Double(seed % 7) * 0.1
+                let landmark = FieldCatchPoint.highSupport(support, alignment: index % 2 == 0 ? .slot : .outside, shell: .quarters,
+                                                           release: 2.3, seed: seed &+ UInt64(index) * 1000)
+                let driven = landmark.drivenToward(width: 0, depth: Double(air), flight: travel)
+                let left = hypot(driven.width, driven.depth - Double(air))
+                let contest = landmark.distanceAtArrival(width: 0, depth: Double(air), flight: travel)
+                XCTAssertGreaterThanOrEqual(left + 0.25, contest, "seed \(seed)")
+                XCTAssertEqual(driven.since, travel)
+                if left < 0.5 {
+                    settled += 1
+                    XCTAssertEqual(hypot(driven.lateralSpeed, driven.depthSpeed), 0, "He settles at the spot.")
+                } else {
+                    moving += 1
+                }
+            }
+        }
+        XCTAssertGreaterThan(settled, 0)
+        XCTAssertGreaterThan(moving, settled)
+    }
+
     /// Near the goal line the helping safety starts no deeper than the end line, as he does at the catch point.
     func testTheHelpingSafetyStartsInsideTheEndLine() throws {
         let players = Career(seed: 64513).clubs.flatMap(\.players)
