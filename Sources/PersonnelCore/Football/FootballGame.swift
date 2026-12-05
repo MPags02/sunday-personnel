@@ -250,6 +250,7 @@ public struct FootballGame {
                 : situationRate
             var frontRunBlock: RushAssignment?
             carryFumbled = false
+            var exchange: ExchangeFumble?
             if kneel {
                 event.kind = .kneel
                 event.carrierID = group.passer.id
@@ -286,7 +287,12 @@ public struct FootballGame {
             } else {
                 event.attack = strength.offense
                 event.shortYardage = shortFront
+                let exchangeSeed = random.state
                 resolveRun(group, safetyDown: safetyDown, frontBlock: &frontRunBlock, event: &event)
+                if let fumble = ExchangeFumble.resolve(event, group: group, spot: spot, seed: exchangeSeed) {
+                    exchange = fumble
+                    fumble.apply(to: &event, group: group)
+                }
                 if var check = event.runCheck {
                     check.trace(event, in: group)
                     event.runCheck = check
@@ -294,17 +300,19 @@ public struct FootballGame {
                         : " \(group.passer.name) checked to the run against a light box."
                 }
             }
-            if !enforceLiveFoul(group, frontRunBlock: frontRunBlock, event: &event) {
+            if exchange != nil || !enforceLiveFoul(group, frontRunBlock: frontRunBlock, event: &event) {
                 if safetyDown {
                     event.runSupportID = group.defense[9].id
                     event.detail += " \(group.defense[9].name) stepped forward after repeated gains on the ground."
                 }
-                event.contactFumble = ContactFumble.resolve(event, group: group, facts: contactFacts,
-                                                            fumblerOnly: onlyFumblerAdvances(event), seed: random.state)
-                if carryFumbled, let carrier = group.offense.first(where: { $0.id == event.carrierID }) {
+                if exchange == nil {
+                    event.contactFumble = ContactFumble.resolve(event, group: group, facts: contactFacts,
+                                                                fumblerOnly: onlyFumblerAdvances(event), seed: random.state)
+                }
+                if exchange == nil, carryFumbled, let carrier = group.offense.first(where: { $0.id == event.carrierID }) {
                     event.contactFumble = ContactFumble.resolveCarry(event, group: group, carrier: carrier, seed: random.state)
                 }
-                if let loose = event.contactFumble {
+                if exchange == nil, let loose = event.contactFumble {
                     func named(_ id: Int?) -> String? { (group.offense + group.defense).first { $0.id == id }?.name }
                     if let forcer = named(loose.forcedBy), let carrier = named(loose.carrierID) {
                         event.detail += " \(forcer) forced \(carrier) to fumble."
