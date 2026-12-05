@@ -186,6 +186,7 @@ final class ReserveTests: XCTestCase {
         let held = try XCTUnwrap(reopened.market?.reserves?.injured[club]?.first { $0.id == player.id })
         XCTAssertEqual(reopened.injuryStatus(of: held)?.label, "Out 5-8 wk · Fracture")
         XCTAssertEqual(reopened.injuredReserveEligibility(for: player.id, club: club), .gamesRemaining(4))
+        XCTAssertTrue(reopened.market?.news.contains { $0.contains("Projected to miss 5 to 8 more weeks.") } == true)
         XCTAssertFalse(reopened.clubs[club].players.contains { $0.id == player.id })
     }
 
@@ -423,6 +424,30 @@ final class ReserveTests: XCTestCase {
         XCTAssertTrue(game.market?.reserves?.injured[rival.id]?.contains { $0.id == player.id } == true)
         XCTAssertFalse(game.clubs[rival.id].players.contains { $0.id == player.id })
         XCTAssertEqual(game.market?.capRoom(for: game.clubs[rival.id]), capRoom)
+    }
+
+    func testRivalPlacesAFourGameForecastEvenIfTheInjuryWillHealSooner() throws {
+        var game = Career(seed: 919)
+        let user = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(user)
+        let ledger = try XCTUnwrap(game.market)
+        let rival = try XCTUnwrap(game.clubs.filter { $0.id != user }.max { ledger.capRoom(for: $0) < ledger.capRoom(for: $1) })
+        let backup = try XCTUnwrap(rival.depth(at: .wr).last)
+        let index = try XCTUnwrap(game.clubs[rival.id].players.firstIndex { $0.id == backup.id })
+        game.clubs[rival.id].players[index].weeksOut = 3
+        var report = InjuryRecord(year: game.year, week: game.week, club: rival.id, expectedWeeks: 3, preseason: false)
+        report.kind = .fracture
+        report.estimate = MedicalEstimate(low: 3, high: 5)
+
+        var legacy = game
+        _ = try legacy.prepareRivalRosters()
+        XCTAssertTrue(legacy.clubs[rival.id].players.contains { $0.id == backup.id })
+
+        game.injuriesByPlayer = [backup.id: [report]]
+        XCTAssertTrue(try game.prepareRivalRosters())
+        XCTAssertTrue(game.market?.reserves?.injured[rival.id]?.contains { $0.id == backup.id } == true)
+        XCTAssertEqual(game.injuredReserveEligibility(for: backup.id, club: rival.id), .gamesRemaining(4))
+        XCTAssertEqual(game.clubs[user].players, legacy.clubs[user].players)
     }
 
     func testRivalSearchesForAnInjuryReplacementWithoutAHumanBid() throws {

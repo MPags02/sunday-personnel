@@ -51,11 +51,11 @@ struct ReserveRoom: View {
                     }
                     if [.season, .camp].contains(m.phase) {
                         let designations = career.cutdownInjuryDesignationsRemaining(for: club)
-                        ForEach(career.clubs[club].players.filter { $0.weeksOut >= 2 }) { p in
-                            let medical = career.injuryStatus(of: p)?.label ?? "Out \(p.weeksOut) wk"
+                        ForEach(career.clubs[club].players.filter { career.projectedIRAbsence(for: $0) >= 2 }) { p in
+                            let medical = career.injuryStatus(of: p)?.label ?? "Injured"
                             if m.phase == .camp {
                                 Menu("Place \(p.name) on IR · \(medical)") {
-                                    if p.weeksOut >= 4 && designations > 0 {
+                                    if career.projectedIRAbsence(for: p) >= 4 && designations > 0 {
                                         Button("Designate for return · \(designations) left at cutdown") {
                                             store.edit { try $0.placeOnIR(p.id, designatingReturn: true) }
                                         }

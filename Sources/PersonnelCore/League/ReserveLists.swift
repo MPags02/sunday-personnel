@@ -258,6 +258,12 @@ public extension Career {
         return projection.estimate <= Int(2_000 + (1 - patience) * 1_000)
     }
 
+    /// The center of the medical staff's stated range. Legacy injuries have a single-week estimate.
+    func projectedIRAbsence(for player: Athlete) -> Int {
+        guard let range = injuryStatus(of: player)?.remaining else { return 0 }
+        return range.lowerBound + (range.upperBound - range.lowerBound) / 2
+    }
+
     mutating func placeOnIR(_ id: Int, designatingReturn: Bool = false) throws {
         guard let club = userClub else { throw DealError.notEligible }
         try placeOnIR(id, for: club, designatingReturn: designatingReturn)
@@ -265,12 +271,14 @@ public extension Career {
 
     internal mutating func placeOnIR(_ id: Int, for club: Int, designatingReturn: Bool = false) throws {
         guard clubs.indices.contains(club), let phase = market?.phase, [.season, .camp].contains(phase),
-              let index = clubs[club].players.firstIndex(where: { $0.id == id && $0.weeksOut >= 2 }) else {
+              let index = clubs[club].players.firstIndex(where: { $0.id == id }) else {
             throw DealError.notEligible
         }
+        let projectedGames = projectedIRAbsence(for: clubs[club].players[index])
+        guard projectedGames >= 2 else { throw DealError.notEligible }
         if designatingReturn {
             guard cutdownInjuryDesignationsRemaining(for: club) > 0,
-                  clubs[club].players[index].weeksOut >= 4 else { throw DealError.notEligible }
+                  projectedGames >= 4 else { throw DealError.notEligible }
         }
         let entry: InjuredReserveSeason.Return
         if phase == .season { entry = .inSeason }
@@ -292,7 +300,9 @@ public extension Career {
         }
         lists.injuredReserveSeason = season
         market?.reserves = lists
-        market?.appendNews("\(clubs[club].name) moved \(player.name) to injured reserve with \(player.weeksOut) weeks projected recovery.", clubs: [club], players: [id])
+        let action = "\(clubs[club].name) moved \(player.name) to injured reserve."
+        let report = injuryStatus(of: player).map { action + " " + $0.sentence } ?? action
+        market?.appendNews(report, clubs: [club], players: [id])
     }
 
     mutating func activateReserve(_ id: Int, releasing exit: Int? = nil) throws {
@@ -491,13 +501,14 @@ public extension Career {
         guard (campGamesPlayed ?? 0) >= 3, market?.phase == .camp else { return }
         let team = clubs[club]
         let candidates = team.players.filter { player in
-            player.weeksOut >= 4 && team.depth(at: player.position).prefix(player.position.rosterSize).contains { $0.id == player.id }
+            projectedIRAbsence(for: player) >= 4
+                && team.depth(at: player.position).prefix(player.position.rosterSize).contains { $0.id == player.id }
         }.sorted { a, b in
             let first = staffGrade(of: a, for: club), second = staffGrade(of: b, for: club)
             return first != second ? first > second : a.id < b.id
         }
         for player in candidates {
-            let canReturn = player.weeksOut <= 14 && cutdownInjuryDesignationsRemaining(for: club) > 0
+            let canReturn = projectedIRAbsence(for: player) <= 14 && cutdownInjuryDesignationsRemaining(for: club) > 0
             try placeOnIR(player.id, for: club, designatingReturn: canReturn)
         }
     }
@@ -533,10 +544,10 @@ public extension Career {
                 clubs[id].move(returning.id, to: rank)
             }
             if market?.phase == .season, clubs[id].players.count >= 53 {
-                let longInjuries = clubs[id].players.filter { $0.weeksOut >= 4 }.sorted {
-                    $0.weeksOut != $1.weeksOut ? $0.weeksOut > $1.weeksOut : $0.id < $1.id
-                }
-                for player in longInjuries {
+                let longInjuries = clubs[id].players.map { (player: $0, absence: projectedIRAbsence(for: $0)) }
+                    .filter { $0.absence >= 4 }
+                    .sorted { $0.absence != $1.absence ? $0.absence > $1.absence : $0.player.id < $1.player.id }
+                for (player, _) in longInjuries {
                     // IR keeps the salary on the books. Only open another discretionary spot when the club can fund it.
                     let open = max(0, 53 - clubs[id].players.count)
                     let room = market?.capRoom(for: clubs[id]) ?? 0
@@ -551,8 +562,9 @@ public extension Career {
                 let jobs = position.startingJobs(in: clubs[id].plan)
                 guard group.filter({ $0.weeksOut == 0 }).count < jobs else { continue }
                 if clubs[id].players.count >= 53 {
-                    guard let injury = group.filter({ $0.weeksOut >= 2 }).max(by: { $0.weeksOut < $1.weeksOut }) else { continue }
-                    try placeOnIR(injury.id, for: id)
+                    let candidates = group.map { (player: $0, absence: projectedIRAbsence(for: $0)) }
+                    guard let injury = candidates.max(by: { $0.absence < $1.absence }), injury.absence >= 2 else { continue }
+                    try placeOnIR(injury.player.id, for: id)
                 }
                 if let ledger = market, let reserve = ledger.reserves?.practice[id]?.filter({
                     $0.position == position && $0.weeksOut == 0
