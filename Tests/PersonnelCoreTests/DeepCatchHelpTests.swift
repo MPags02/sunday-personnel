@@ -223,7 +223,7 @@ final class DeepCatchHelpTests: XCTestCase {
     /// as in the NFL. Only credit is measured; every play is the play the game ran.
     func testHelpOnLiveCatchesFallsWithDepth() throws {
         var short = (tackled: 0, helped: 0), deep = (tackled: 0, helped: 0)
-        for career in [64511, 64512, 64513, 64514, 64515, 64516] as [UInt64] {
+        for career in UInt64(64511)...64546 {
             let clubs = Career(seed: career).clubs
             for fixture in 0..<136 {
                 let home = fixture % 32, away = (home + 1 + fixture / 32 % 31) % 32
@@ -240,7 +240,7 @@ final class DeepCatchHelpTests: XCTestCase {
                 _ = game.finish()
             }
         }
-        XCTAssertGreaterThan(deep.tackled, 400)
+        XCTAssertGreaterThan(deep.tackled, 2400)
         XCTAssertGreaterThan(deep.helped, 0)
         let shortRate = Double(short.helped) / Double(short.tackled), deepRate = Double(deep.helped) / Double(deep.tackled)
         XCTAssertLessThan(deepRate, shortRate * 0.72, "deep \(deepRate), short \(shortRate)")
