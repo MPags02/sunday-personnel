@@ -143,9 +143,9 @@ extension Career {
         guard let line = filedSeasons(for: player)?.first(where: { $0.year == season }),
               line.splits == nil, line.club >= 0, let position = line.position else { return nil }
         var total = 0
-        for playerYears in history.values {
+        forEachPlayerHistory(in: season) { _, playerYears in
             guard let row = playerYears.first(where: { $0.year == season }), let pos = row.position,
-                  pos != .p, pos != .k, pos.countsDefensiveOptionSnaps == position.countsDefensiveOptionSnaps else { continue }
+                  pos != .p, pos != .k, pos.countsDefensiveOptionSnaps == position.countsDefensiveOptionSnaps else { return }
             let part = row.splits?[line.club] ?? (row.splits == nil && row.club == line.club ? row.line : nil)
             total += part?.positionSnaps(at: pos) ?? 0
         }
