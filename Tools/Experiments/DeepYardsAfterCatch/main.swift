@@ -99,8 +99,27 @@ struct DeepYardsReport: Encodable {
 }
 
 enum DeepYardsAfterCatchReplay {
-    static var enabled = false
+    private(set) static var enabled = false
+    private static var playID: Int?
+    private static var accepted: [Int: [(inout DeepYardsReport) -> Void]] = [:]
     static var report = DeepYardsReport()
+
+    static func beginScheduledGame() {
+        enabled = true
+        playID = nil
+        accepted.removeAll(keepingCapacity: true)
+    }
+
+    static func beginPass(_ id: Int) {
+        if enabled { playID = id }
+    }
+
+    static func endPass() { playID = nil }
+
+    private static func recordIfAccepted(_ record: @escaping (inout DeepYardsReport) -> Void) {
+        guard let playID else { return }
+        accepted[playID, default: []].append(record)
+    }
 
     static func depthBand(_ air: Int) -> String {
         switch air {
@@ -115,9 +134,14 @@ enum DeepYardsAfterCatchReplay {
     }
 
     static func recordGame(_ game: GameRecord) {
+        precondition(enabled)
+        enabled = false
         report.games += 1
         for play in game.events {
             guard play.kind == .completion, let pass = play.pass, let air = pass.targetAirYards else { continue }
+            if let observations = accepted.removeValue(forKey: play.id) {
+                for observation in observations { observation(&report) }
+            }
             let toGoal = 100 - play.spot
             let endZone = air >= toGoal
             let yards = endZone ? 0 : pass.yards - air
@@ -140,9 +164,12 @@ enum DeepYardsAfterCatchReplay {
                                                yardsAfterCatch: run.yards)
         let reached = safety.map { $0.distanceAtArrival(width: 0, depth: Double(air + run.yards), flight: travel + runSeconds) <= 1 } ?? false
         let away = approach?.passedMarker == true && receiver.skills.speed >= first.skills.speed
-        for label in [band, "\(band) | \(pursuit)"] {
-            report.routeRuns[label, default: .init()].record(run: run, first: first.id, room: room,
-                                                            safetyCouldReach: reached, runnerPastSlowerMarker: away)
+        let id = first.id
+        recordIfAccepted { report in
+            for label in [band, "\(band) | \(pursuit)"] {
+                report.routeRuns[label, default: .init()].record(run: run, first: id, room: room,
+                                                                safetyCouldReach: reached, runnerPastSlowerMarker: away)
+            }
         }
     }
     /// Compares two receiving runs on the same catch and draw. Reach measures a straight upfield
@@ -170,9 +197,13 @@ enum DeepYardsAfterCatchReplay {
             other: others.contains { canReach($0, atYards: atFinish) }
         )
         let band = depthBand(air)
-        for key in [band, "\(band) | \(contact.leverage.rawValue)"] {
-            report.matchedContact[key, default: .init()].record(old: original, located: located, room: room,
-                reachByOldFinish: reach, noDefenderInTen: gapThroughTen, markerTrackedBehind: contact.passedMarker)
+        let leverage = contact.leverage.rawValue
+        let markerTrackedBehind = contact.passedMarker
+        recordIfAccepted { report in
+            for key in [band, "\(band) | \(leverage)"] {
+                report.matchedContact[key, default: .init()].record(old: original, located: located, room: room,
+                    reachByOldFinish: reach, noDefenderInTen: gapThroughTen, markerTrackedBehind: markerTrackedBehind)
+            }
         }
     }
 
@@ -194,13 +225,16 @@ for seed in CommandLine.arguments.dropFirst().compactMap(UInt64.init) {
     career.staffOffice?.secureJob = true
     for season in 1...4 {
         DeepYardsAfterCatchReplay.report = DeepYardsReport()
-        while !career.seasonEnded {
-            DeepYardsAfterCatchReplay.enabled = career.week <= 18
-            try career.advanceWeek()
+        while !career.seasonEnded { try career.advanceWeek() }
+        let report = DeepYardsAfterCatchReplay.report
+        precondition(career.history.count == season && report.games == 272)
+        for band in ["10-14", "15-19", "20-29", "30+"] {
+            let credited = report.catches[band]?.catches ?? 0
+            let routes = report.routeRuns[band]?.catches ?? 0
+            let matched = report.matchedContact[band]?.plays ?? 0
+            precondition(matched <= routes && routes <= credited, "Each run must match a credited gamebook completion")
         }
-        DeepYardsAfterCatchReplay.enabled = false
-        precondition(career.history.count == season && DeepYardsAfterCatchReplay.report.games == 272)
-        let result = RecordedSeason(seed: seed, season: season, report: DeepYardsAfterCatchReplay.report)
+        let result = RecordedSeason(seed: seed, season: season, report: report)
         print(String(decoding: try encoder.encode(result), as: UTF8.self))
         if season == 4 { break }
         try career.openRetention()

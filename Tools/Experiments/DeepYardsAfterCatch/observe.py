@@ -49,3 +49,18 @@ append_after(pass_play, "            let metFirst = run.rallied ?? firstTackler\
                 }
             }
 """)
+
+def insert_before(path, anchor, observer):
+    text = path.read_text()
+    if text.count(anchor) != 1:
+        raise ValueError(f"{path}: expected one observation point")
+    path.write_text(text.replace(anchor, observer + anchor))
+
+insert_before(career, "            var game = match.finish()\n",
+              "            if week <= 18 { DeepYardsAfterCatchReplay.beginScheduledGame() }\n")
+
+game = engine / "Football" / "FootballGame.swift"
+insert_before(game, "        var pass = Passing.resolve(matchup, seed: draw, onContact: { contactFacts = $0 }, onTackle: { credit in\n",
+              "        DeepYardsAfterCatchReplay.beginPass(event.id)\n")
+insert_before(game, "        let firstDuel = pass.rushLane == .interior ? inside : outside\n",
+              "        DeepYardsAfterCatchReplay.endPass()\n")

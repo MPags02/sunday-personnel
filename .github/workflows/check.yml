@@ -14,11 +14,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: same-snap-contact
+          - arm: credited-open-deep-catches
             revision: e79593ed40e7742f3cbf193661e933bd556b5a18
     steps:
       - uses: actions/checkout@v4
-      - name: Compare two contact calculations on the identical completed throws
+      - name: Compare contact on the same gamebook completions
         shell: bash
         env:
           REVISION: ${{ matrix.revision }}
