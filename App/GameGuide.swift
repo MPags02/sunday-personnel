@@ -27,6 +27,6 @@ struct GameGuide: View {
                 Link("Privacy policy", destination: URL(string: "https://github.com/MPags02/sunday-personnel/blob/main/docs/privacy.md")!)
                 Link("Get support on GitHub", destination: URL(string: "https://github.com/MPags02/sunday-personnel/issues")!)
             }
-        }.navigationTitle("Game guide")
+        }.navigationTitle("Game guide").navigationBarTitleDisplayMode(.inline)
     }
 }

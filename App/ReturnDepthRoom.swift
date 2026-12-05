@@ -37,7 +37,7 @@ struct ReturnDepthRoom: View {
                         .accessibilityIdentifier("return-candidate-\(entry.id)")
                     }
                 }
-            }.navigationTitle("Return depth")
+            }.navigationTitle("Return depth").navigationBarTitleDisplayMode(.inline)
                 .searchable(text: $query, prompt: "Player or position")
         }
     }

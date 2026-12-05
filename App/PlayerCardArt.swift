@@ -99,7 +99,7 @@ struct ClubScoreLine: View {
     var body: some View {
         HStack {
             ClubUniformIcon(kit: away ? ClubIdentity.all[club.id].away : ClubIdentity.all[club.id].home).frame(width: 27,height: 30)
-            LabeledContent(club.name, value: String(points))
+            LabeledContent { Text(String(points)).monospacedDigit() } label: { Text(club.name).clubName(.headline) }
         }.accessibilityElement(children: .combine)
     }
 }
