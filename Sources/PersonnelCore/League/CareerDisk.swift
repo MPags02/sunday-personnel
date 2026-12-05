@@ -40,9 +40,14 @@ public struct CareerDisk {
         let size: Int
         let modified: Date
         var usesPersonnelYear: Bool?
+        var settings: CareerSettings?
     }
 
     public func label(for id: UUID) throws -> String {
+        try shelfEntry(for: id).title
+    }
+
+    public func shelfEntry(for id: UUID) throws -> (title: String, settings: CareerSettings) {
         let values = try? url(id, "career").resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
         if let data = try? Data(contentsOf: url(id, "summary")),
            let cached = try? PropertyListDecoder().decode(SaveSummary.self, from: data),
@@ -50,12 +55,13 @@ public struct CareerDisk {
             if cached.usesPersonnelYear != true {
                 let fields = cached.label.components(separatedBy: " · ")
                 if fields.count == 3, let year = Int(fields[1]), LeaguePhase(rawValue: fields[2])?.preparesNextSeason == true {
-                    return "\(fields[0]) · \(year + 1) · \(fields[2])"
+                    return ("\(fields[0]) · \(year + 1) · \(fields[2])", cached.settings ?? CareerSettings())
                 }
             }
-            return cached.label
+            return (cached.label, cached.settings ?? CareerSettings())
         }
-        return title(try load(id))
+        let career = try load(id)
+        return (title(career), career.effectiveSettings)
     }
 
     private func title(_ game: Career) -> String {
@@ -231,7 +237,8 @@ public struct CareerDisk {
         session.validBytes = data
         session.history = history
         if let values = try? current.resourceValues(forKeys: [.contentModificationDateKey]), let date = values.contentModificationDate {
-            let summary = SaveSummary(id: career.id, label: title(career), size: data.count, modified: date, usesPersonnelYear: true)
+            let summary = SaveSummary(id: career.id, label: title(career), size: data.count, modified: date,
+                                      usesPersonnelYear: true, settings: career.creationSettings)
             if let cached = try? PropertyListEncoder().encode(summary) { try? cached.write(to: url(career.id, "summary"), options: .atomic) }
         }
     }
