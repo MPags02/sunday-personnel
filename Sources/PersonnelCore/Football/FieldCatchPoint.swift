@@ -76,20 +76,20 @@ enum FieldCatchPoint {
         let depth = Double(air)
         let leverage = markerLeverage(receiver: receiver, defender: defender, shell: shell, air: air,
                                       vertical: vertical, lead: lead, seed: seed)
-        let initial = leverage.initial, sawFlight = leverage.sawFlight, flight = leverage.flight
+        let initial = leverage.initial, sawFlight = leverage.sawFlight
         var room = leverage.room
         var nearest = defender
         var position = markerPosition(receiver: receiver, defender: defender, distance: room, shell: shell, air: air,
                                       vertical: vertical, lead: lead, seed: seed)
         if let support {
-            var path = RandomSource(seed: seed ^ 0x63e5616b9ef67abb)
-            let inside = alignment == .slot || alignment == .attached
             let helper = support.defender
             let helpRoom: Double
             if bracketed, let bracket, bracket.safety.id == helper.id {
                 helpRoom = bracket.distanceToRoute(airYards: air, release: releaseTime, flight: travel, seed: seed)
             } else if vertical || air >= 20 {
-                helpRoom = deepHelp(support, inside: inside, flight: flight, path: &path).room
+                // A deep safety breaks on the throw from his own landmark, a beat before the ball leaves.
+                helpRoom = deepSupport(support, alignment: alignment, shell: shell, release: releaseTime, seed: seed, goal: goal)
+                    .distanceAtArrival(width: 0, depth: depth, flight: travel)
             } else {
                 // An available safety must see the break and actually drive from his landmark.
                 let landmark = highSupport(support, alignment: alignment, shell: shell, release: releaseTime, seed: seed, goal: goal)
@@ -196,57 +196,31 @@ enum FieldCatchPoint {
         return (max(1, Int(back.rounded())), touched, marker?.relativeToBall(short: back, across: across))
     }
 
-    /// A safety helping on a deep throw: how far he still is from the receiver as the ball arrives,
-    /// and how fast he is closing on that spot.
-    private static func deepHelp(_ support: RouteSupport, inside: Bool, flight: Double,
-                                 path: inout RandomSource) -> (room: Double, closing: Double) {
-        let angle = (support.acrossField ? 4.6 : inside ? 2.3 : 3.0) + 5.2 * path.unit()
-        let helper = support.defender
-        let drive = 1.15 + (helper.skills.awareness - 70) * 0.015 + (helper.skills.speed - 70) * 0.018
-        return (max(0.4, angle - flight * drive), max(0, drive))
+    /// How long before the ball leaves a deep safety breaks on it. He keys the quarterback at the top of his
+    /// drop and the route's stem, and the more aware he is the sooner he trusts the read.
+    static func deepBreak(_ safety: Athlete) -> Double {
+        min(0.9, max(0.1, 0.15 + (safety.skills.awareness - 50) * 0.01))
     }
 
-    /// A deep safety's own spot on the field. He starts at his alignment and drops at his own pace until the
-    /// ball is thrown, then breaks on it from there. Width is measured inside the receiver's catch landmark.
-    /// His landmark and drop come from their own draw, so the catch point's draw is unchanged.
-    static func deepLandmark(_ support: RouteSupport, alignment: ReceiverAlignment?, shell: Coverage, release: Double,
-                             seed: UInt64, goal: Int?) -> (pursuer: ReceptionPursuer, startingDepth: Double, dropSpeed: Double) {
+    /// A deep safety helping on a throw. He starts at his alignment and drops at his own pace until he
+    /// breaks on the throw, then drives toward the ball from that spot. Width is measured inside the
+    /// receiver's catch landmark. The catch point measures how far he still is as the ball arrives, and
+    /// after a catch he is still coming from the same spot.
+    static func deepSupport(_ support: RouteSupport, alignment: ReceiverAlignment?, shell: Coverage,
+                            release: Double, seed: UInt64, goal: Int? = nil) -> ReceptionPursuer {
         var spot = RandomSource(seed: seed ^ 0x5d3a91c7e2b4f608)
         let inside = alignment == .slot || alignment == .attached
         let startingDepth = (shell == .press ? 10.5 : 7.5) + spot.unit() * 8.5
         let dropSpeed = 0.35 + 4 * spot.unit()
         let width = support.acrossField ? 11.5 + spot.unit() * 12
             : (inside ? 0.6 + spot.unit() * 14 : 1.3 + spot.unit() * 21)
-        let drop = max(0, release - 0.35) * dropSpeed
-        let landmark = goal.map { helpLandmark(start: startingDepth, drop: drop, goal: $0) } ?? (depth: startingDepth + drop, settled: false)
-        let pursuer = ReceptionPursuer(defender: support.defender, width: -width, depth: landmark.depth,
-                                       depthSpeed: landmark.settled ? 0 : dropSpeed, fromHigh: true)
-        return (pursuer, startingDepth, dropSpeed)
-    }
-
-    /// The same deep safety on the field as the ball arrives, after a catch he did not contest. The catch
-    /// point's draw only settled that he was no nearer than the receiver's own marker, so he cannot be
-    /// nearer than he gets from his own landmark either. When that landmark is the farther, he is still
-    /// breaking on the ball from it. Otherwise he is as far from the receiver as the catch point's draw,
-    /// and his own drop says where: ahead of the receiver when it has carried him deeper than
-    /// the catch, trailing when the route has run past him, and inside the receiver by his width. Width is
-    /// measured from the receiver's catch landmark. He starts reacting to the catch from that spot.
-    static func deepSupport(_ support: RouteSupport, alignment: ReceiverAlignment?, shell: Coverage, air: Int,
-                            release: Double, travel: Double, seed: UInt64, goal: Int? = nil) -> ReceptionPursuer {
-        var path = RandomSource(seed: seed ^ 0x63e5616b9ef67abb)
-        let inside = alignment == .slot || alignment == .attached
-        let flight = min(2.6, 0.30 + Double(air) / 26)
-        let help = deepHelp(support, inside: inside, flight: flight, path: &path)
-        let own = deepLandmark(support, alignment: alignment, shell: shell, release: release, seed: seed, goal: goal)
-        if own.pursuer.distanceAtArrival(width: 0, depth: Double(air), flight: travel) > help.room { return own.pursuer }
-        let drop = max(0, release + travel - 0.35) * own.dropSpeed
-        let depth = goal.map { helpLandmark(start: own.startingDepth, drop: drop, goal: $0).depth } ?? own.startingDepth + drop
-        let ahead = depth - Double(air), across = own.pursuer.width
-        let bearing = max(0.01, hypot(across, ahead))
-        let (unitAcross, unitAhead) = (across / bearing, ahead / bearing)
-        return ReceptionPursuer(defender: support.defender, width: help.room * unitAcross, depth: Double(air) + help.room * unitAhead,
-                                lateralSpeed: -unitAcross * help.closing, depthSpeed: -unitAhead * help.closing,
-                                fromHigh: true, since: travel)
+        // He cannot break before the snap.
+        let lead = min(release, deepBreak(support.defender))
+        let drop = max(0, release - lead - 0.35) * dropSpeed
+        let landmark = goal.map { helpLandmark(start: startingDepth, drop: drop, goal: $0) }
+            ?? (depth: startingDepth + drop, settled: false)
+        return ReceptionPursuer(defender: support.defender, width: -width, depth: landmark.depth,
+                                depthSpeed: landmark.settled ? 0 : dropSpeed, fromHigh: true, since: -lead)
     }
 
     /// A helping safety's depth when the ball is thrown. He cannot settle deeper than the end line,

@@ -1039,7 +1039,11 @@ public enum Passing {
         func coverageAtThrow() -> (sign: Double, pursuers: [ReceptionPursuer]) {
             let sign = matchup.catchHelp?.sign(of: catcher, seed: seed) ?? 1
             var pursuers = matchup.catchHelp?.pursuers ?? []
-            if let support {
+            if let support, targetBracket == nil, longThrow || air >= 20 {
+                // A deep safety is where his own drop and break put him, the same spot that contested the catch.
+                pursuers.append(FieldCatchPoint.deepSupport(support, alignment: routeAlignment, shell: matchup.shell,
+                    release: actionTime, seed: seed, goal: matchup.yardsToGoal).atReceiver(width: geometry.lateralDistance, sign: sign))
+            } else if let support {
                 pursuers.append(ReceptionHelpAssignments.safetyLandmark(support, catchWidth: geometry.lateralDistance, sign: sign,
                     alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal))
             }
