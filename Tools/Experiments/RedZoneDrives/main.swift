@@ -1,160 +1,64 @@
 import Foundation
 
-struct Possession: Codable {
-    var club: Int
-    var firstSpot: Int
-    var reachedTwenty = false
-    var snappedInsideTwenty = false
-    var outcome = "end of period or possession"
-    var touchdownKind: String?
-}
+struct CatchPointTrial: Encodable {
+    var passes = 0, targets = 0, baselineCatches = 0, trialCatches = 0
+    var baselineArrivals = 0, trialArrivals = 0, baselinePicks = 0, trialPicks = 0
+    var baselineBreakups = 0, trialBreakups = 0
+    var wideouts = 0, tightEnds = 0, backs = 0, outlets = 0
 
-private extension PlayEvent {
-    var isOffensiveSnap: Bool {
-        switch kind {
-        case .run, .completion, .incompletion, .interception, .sack, .scramble, .fumble, .kneel:
-            return true
-        case .kickoff, .punt, .fieldGoal, .missedKick, .offensivePenalty, .defensivePenalty:
-            return false
-        }
-    }
-
-    var scoredOffensiveTouchdown: Bool { points >= 6 && scoringTeam == offenseID }
-}
-
-func possessions(_ game: GameRecord) -> [Possession] {
-    var result = [Possession]()
-    var drive: Possession?
-    var previousQuarter = 1
-    func end(_ outcome: String? = nil) {
-        guard var finished = drive else { return }
-        if let outcome { finished.outcome = outcome }
-        result.append(finished)
-        drive = nil
-    }
-    for play in game.events {
-        if (previousQuarter == 2 && play.quarter >= 3) || (previousQuarter <= 4 && play.quarter > 4) { end() }
-        previousQuarter = play.quarter
-        if play.kind == .kickoff { end(); continue }
-        if let d = drive, d.club != play.offenseID { end() }
-        if drive == nil { drive = Possession(club: play.offenseID, firstSpot: play.spot) }
-        if play.spot >= 80 {
-            drive?.reachedTwenty = true
-            if play.isOffensiveSnap { drive?.snappedInsideTwenty = true }
-        }
-        if play.kind == .fieldGoal { end("field goal") }
-        else if play.kind == .missedKick { end("missed field goal") }
-        else if play.kind == .punt { end("punt") }
-        else if play.scoredOffensiveTouchdown {
-            drive?.touchdownKind = play.kind.rawValue
-            end("offensive touchdown")
-        }
-        else if play.turnoverLostBy == play.offenseID { end("turnover") }
-        else if play.points > 0 { end("opponent score") }
-        else if play.down == 4 && !play.firstDown && ![.offensivePenalty,.defensivePenalty].contains(play.kind) {
-            end("fourth down stopped")
-        }
-    }
-    end()
-    return result
-}
-
-
-struct PassingInsideField: Encodable {
-    var dropbacks = 0, throwsAtTarget = 0, contestedTargets = 0, openTargets = 0
-    var pressured = 0, completions = 0, sacks = 0, turnovers = 0, throwaways = 0, scrambles = 0
-    var scores = 0, endZoneTargets = 0, endZoneCompletions = 0
-    var yardsOnCatch = 0, airYardsOnCatch = 0
-
-    mutating func add(_ play: PlayEvent, pass: PassEvidence) {
-        dropbacks += 1
-        if pass.chartedPressure { pressured += 1 }
-        if pass.result == .thrownAway { throwaways += 1 }
-        if pass.result == .sacked { sacks += 1 }
-        if pass.result == .intercepted { turnovers += 1 }
-        if pass.result == .scrambled { scrambles += 1 }
-        if play.scoredOffensiveTouchdown { scores += 1 }
-        if let air = pass.targetAirYards, play.targetID != nil {
-            throwsAtTarget += 1
-            let reachesEndZone = air >= 100 - play.spot
-            if reachesEndZone { endZoneTargets += 1 }
-            if pass.targetOpen == true { openTargets += 1 }
-            if pass.targetOpen == false { contestedTargets += 1 }
-            if play.kind == .completion {
-                completions += 1
-                yardsOnCatch += play.yards
-                airYardsOnCatch += min(air, 100 - play.spot)
-                if reachesEndZone { endZoneCompletions += 1 }
-            }
-        }
-    }
-}
-
-
-struct EndZoneWindow: Encodable {
-    var targets = 0, completions = 0, open = 0, covered = 0, ungraded = 0
-    var catchable = 0, defenderAtCatchPoint = 0, brokenUp = 0
-    var interceptions = 0, pressured = 0
-
-    mutating func add(_ play: PlayEvent, pass: PassEvidence) {
+    mutating func record(_ control: PassEvidence, trial: PassEvidence, matchup: PassMatchup, isGoalLineTarget: Bool) {
+        passes += 1
+        guard isGoalLineTarget else { return }
         targets += 1
-        if play.kind == .completion { completions += 1 }
-        if pass.targetOpen == true { open += 1 }
-        else if pass.targetOpen == false { covered += 1 }
-        else { ungraded += 1 }
-        if pass.catchable == true { catchable += 1 }
-        if pass.catchPointDefenderID != nil { defenderAtCatchPoint += 1 }
-        if pass.breakupByID != nil { brokenUp += 1 }
-        if pass.result == .intercepted { interceptions += 1 }
-        if pass.chartedPressure { pressured += 1 }
+        if control.result == .caught { baselineCatches += 1 }
+        if trial.result == .caught { trialCatches += 1 }
+        if control.catchPointDefenderID != nil { baselineArrivals += 1 }
+        if trial.catchPointDefenderID != nil { trialArrivals += 1 }
+        if control.result == .intercepted { baselinePicks += 1 }
+        if trial.result == .intercepted { trialPicks += 1 }
+        if control.breakupByID != nil { baselineBreakups += 1 }
+        if trial.breakupByID != nil { trialBreakups += 1 }
+        let player: Athlete
+        if control.target == .outlet {
+            outlets += 1
+            player = matchup.outlet
+        } else if control.secondRead?.targeted == true, let second = matchup.secondRoute {
+            player = second.receiver
+        } else { player = matchup.receiver }
+        if player.position == .wr { wideouts += 1 }
+        if player.position == .te { tightEnds += 1 }
+        if player.position == .rb { backs += 1 }
     }
 }
 
-struct SeasonRedZone: Encodable {
-    var games = 0, points = 0, possessions = 0, offensiveTouchdowns = 0
-    var reachedRedZone = 0, snappedInRedZone = 0, redZoneTouchdowns = 0
-    var touchdownsAfterRedZoneSnap = 0
-    var outcomes = [String: Int](), touchdownPlays = [String: Int]()
-    var pass = [String: PassingInsideField]()
-    var endZoneWindow = [String: EndZoneWindow]()
-}
+enum GoalLineCatchTrials {
+    static var report: [String: CatchPointTrial] = [:]
 
-enum RedZoneReplay {
-    static var report = SeasonRedZone()
-
-    static func record(_ game: GameRecord) {
-        report.games += 1
-        report.points += game.homePoints + game.awayPoints
-        for drive in possessions(game) {
-            report.possessions += 1
-            let score = drive.outcome == "offensive touchdown"
-            if score { report.offensiveTouchdowns += 1 }
-            if drive.snappedInsideTwenty { report.snappedInRedZone += 1 }
-            guard drive.reachedTwenty else { continue }
-            report.reachedRedZone += 1
-            report.outcomes[drive.outcome, default: 0] += 1
-            if score {
-                report.redZoneTouchdowns += 1
-                if drive.snappedInsideTwenty { report.touchdownsAfterRedZoneSnap += 1 }
-                if let kind = drive.touchdownKind { report.touchdownPlays[kind, default: 0] += 1 }
-            }
+    static func observe(_ matchup: PassMatchup, seed: UInt64) {
+        let yards = matchup.yardsToGoal
+        guard (1...35).contains(yards) else { return }
+        let control = Passing.resolve(matchup, seed: seed)
+        let trial = Passing.resolve(matchup, seed: seed, chartShortEndZoneContests: true, onTackle: { _ in })
+        let goalLineTarget = control.target != nil && (control.targetAirYards ?? 0) >= yards
+        if yards > 10 || !goalLineTarget {
+            precondition(control == trial, "Contest eligibility escaped the goal line")
+        } else {
+            precondition(control.target == trial.target && control.targetAirYards == trial.targetAirYards
+                         && control.pressureTime == trial.pressureTime && control.routeTime == trial.routeTime,
+                         "Contest eligibility changed the throw it was supposed to observe")
         }
-        for play in game.events {
-            guard play.spot >= 65, let pass = play.pass else { continue }
-            let band: String
-            switch 100 - play.spot {
-            case ...5: band = "1–5"
-            case 6...10: band = "6–10"
-            case 11...20: band = "11–20"
-            default: band = "21–35"
-            }
-            report.pass[band, default: .init()].add(play, pass: pass)
-            let toGoal = 100 - play.spot
-            if let air = pass.targetAirYards, play.targetID != nil, air >= toGoal {
-                let depth = air - toGoal < 5 ? "front five" : "back five"
-                let flight = air < 6 ? "under six air yards" : "six or more air yards"
-                report.endZoneWindow["\(band) · \(depth) · \(flight)", default: .init()].add(play, pass: pass)
-            }
+        let band: String
+        switch yards {
+        case 1...5: band = "1–5"
+        case 6...10: band = "6–10"
+        case 11...20: band = "11–20"
+        default: band = "21–35"
+        }
+        report[band, default: .init()].record(control, trial: trial, matchup: matchup, isGoalLineTarget: goalLineTarget)
+        if goalLineTarget, let air = control.targetAirYards {
+            let depth = air - yards < 5 ? "front five" : "back five"
+            let flight = air < 6 ? "under six air yards" : "six or more air yards"
+            report["\(band) · \(depth) · \(flight)", default: .init()].record(control, trial: trial, matchup: matchup, isGoalLineTarget: true)
         }
     }
 }
@@ -162,7 +66,7 @@ enum RedZoneReplay {
 struct RedZoneRecord: Encodable {
     let seed: UInt64
     let season: Int
-    let report: SeasonRedZone
+    let report: [String: CatchPointTrial]
 }
 
 let encoder = JSONEncoder()
@@ -173,10 +77,10 @@ for seed in CommandLine.arguments.dropFirst().compactMap(UInt64.init) {
     try career.acceptJob(user)
     career.staffOffice?.secureJob = true
     for season in 1...4 {
-        RedZoneReplay.report = SeasonRedZone()
+        GoalLineCatchTrials.report = [:]
         for _ in 1...22 { try career.advanceWeek() }
-        precondition(career.history.count == season && RedZoneReplay.report.games == 272)
-        let result = RedZoneRecord(seed: seed, season: season, report: RedZoneReplay.report)
+        precondition(career.history.count == season && !GoalLineCatchTrials.report.isEmpty)
+        let result = RedZoneRecord(seed: seed, season: season, report: GoalLineCatchTrials.report)
         print(String(decoding: try encoder.encode(result), as: UTF8.self))
         if season == 4 { break }
         try career.openRetention()
