@@ -91,32 +91,39 @@ final class ProximityPressureTests: XCTestCase {
         XCTAssertNil(reach(rush: 70, free: (even ?? 0) - 0.05))
     }
 
-    func testChartsCountEveryFreeRushAndSomeEngagedOnes() throws {
-        var free = 0, charted = 0, engagedFirst = 0, credited = 0, recorded = 0
+    func testChartsCountAFreeRusherWhoForcedThePlay() throws {
+        // #446: a free rusher who forced the sack, scramble, throwaway or a throw under pressure is the charted
+        // pressure. Who was first within reach is still filed, but no longer decides it.
+        var free = 0, charted = 0, credited = 0, recorded = 0, engagedNearest = 0
         let league = Career(seed: 64519)
         for fixture in league.schedule.prefix(24) {
             var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
                                         seed: 64519 &* 1000 &+ UInt64(fixture.id))
             let record = game.finish()
             for event in record.events {
-                guard let pass = event.pass, let proximity = pass.proximity else { continue }
+                guard let pass = event.pass, let forced = pass.forcedPressure, let proximity = pass.proximity else { continue }
                 XCTAssertLessThanOrEqual(proximity.time, max(0.65, pass.pressureTime) + 1e-9)
-                if pass.pressured {
-                    free += 1
-                    XCTAssertTrue(pass.chartedPressure)
-                }
-                if pass.chartedPressure {
+                XCTAssertEqual(pass.chartedPressure, forced)
+                if pass.pressured { free += 1 }
+                if forced {
                     charted += 1
-                    if proximity.rusherID != event.rusherID || proximity.time < pass.pressureTime - 1e-9 { engagedFirst += 1 }
+                    XCTAssertTrue(pass.pressured)
+                    XCTAssertTrue(pass.result == .sacked || pass.result == .scrambled || pass.result == .thrownAway
+                                  || pass.releasedUnderPressure == true || pass.pressureAction != nil)
+                    XCTAssertEqual(event.chartedPressureRusherID, event.rusherID)
+                    XCTAssertEqual(pass.chartedPressureTime, pass.pressureTime)
+                    if proximity.rusherID != event.rusherID { engagedNearest += 1 }
                     credited += 1 + event.additionalPressureParticipants.count
-                    XCTAssertFalse(event.additionalPressureParticipants.contains { $0.rusherID == proximity.rusherID })
+                    XCTAssertFalse(event.additionalPressureParticipants.contains { $0.rusherID == event.rusherID })
                 }
             }
             recorded += record.players.values.reduce(0) { $0 + $1.pressures }
         }
         XCTAssertGreaterThan(free, 200)
-        XCTAssertGreaterThan(charted, free)
-        XCTAssertGreaterThan(engagedFirst, 20)
+        XCTAssertGreaterThan(charted, 0)
+        XCTAssertLessThanOrEqual(charted, free)
+        // Someone else was nearest on some of them, and it is still the free rusher who is credited.
+        XCTAssertGreaterThan(engagedNearest, 0)
         XCTAssertEqual(recorded, credited)
     }
 }
