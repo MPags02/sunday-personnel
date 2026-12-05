@@ -17,6 +17,10 @@ enum PassExpectation {
         return table[min(4, max(1, down)) - 1][bucket]
     }
 
-    /// How far the defense leans toward the pass compared with first and ten.
-    static func lean(_ expectation: Double?) -> Double { (expectation ?? 0.5) - 0.5 }
+    /// The average dropback comes at 0.63 on this scale (engine careers, all downs), so the league's coverage and rush
+    /// strengths, measured over all dropbacks, stay where they were: the defense only plays the down differently.
+    static let averageDropback = 0.63
+
+    /// How far the defense leans toward the pass compared with an average dropback. Unknown plays as average.
+    static func lean(_ expectation: Double?) -> Double { (expectation ?? averageDropback) - averageDropback }
 }
