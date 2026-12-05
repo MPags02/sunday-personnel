@@ -6,8 +6,9 @@ final class BreakawayPursuitTests: XCTestCase {
     func testAnIndependentDefenderCanEndABreakawayAfterHeShedsTheOutsideBlock() throws {
         let clubs = Career(seed: 10862).clubs
         let attackers = try AvailableRoster(clubs[19]), defenders = try AvailableRoster(clubs[3])
-        func group(withBlock grade: Double) -> Formation {
+        func group(withBlock grade: Double, runnerSpeed: Double? = nil) -> Formation {
             var unit = attackers.offensiveUnit(twoEnds: false, wear: [:])
+            if let runnerSpeed { unit[1].skills.speed = runnerSpeed }
             for slot in 7...10 {
                 unit[slot].skills.power = grade
                 unit[slot].skills.technique = grade
@@ -16,16 +17,19 @@ final class BreakawayPursuitTests: XCTestCase {
                              targetDraw: 0.4, leftEdge: true, offensiveWear: [:], defensiveWear: [:], selectedOffense: unit)
         }
         let weak = group(withBlock: 42), strong = group(withBlock: 94)
-        let read = RunRead(space: 0.95, zone: true, back: weak.back, draw: 0.77)
-        var stoppedWeak = 0, stoppedStrong = 0, slots = Set<Int>(), exits = 0, redirected = 0
+        // The same pursuit can produce a cut, a clean stop or a catch from behind.
+        // Exercise all three against runners with different closing speeds.
+        let formations = [weak, strong, group(withBlock: 72, runnerSpeed: 52), group(withBlock: 72, runnerSpeed: 88)]
+        var stoppedWeak = 0, stoppedStrong = 0, slots = Set<Int>(), exits = 0, redirected = 0, recovered = 0
         for repetition in 0..<2_000 {
             let seed = UInt64(repetition) &* 0xf5444e364e7abf49
             let hash = [-37.0 / 12, 0, 37.0 / 12][repetition % 3]
             func race(_ formation: Formation) -> BreakawayPursuit.Finish? {
-                BreakawayPursuit.resolve(in: formation, zone: true, safetyDown: false, shell: .quarters, read: read,
+                let read = RunRead(space: 0.95, zone: true, back: formation.back, draw: 0.77)
+                return BreakawayPursuit.resolve(in: formation, zone: true, safetyDown: false, shell: .quarters, read: read,
                                          fatigue: 0, yardsToGoal: 69, seed: seed, projectedGain: 61, hashOffset: hash)
             }
-            for (i, formation) in [weak, strong].enumerated() {
+            for (i, formation) in formations.enumerated() {
                 guard let finish = race(formation), let stop = finish.stop else { continue }
                 let slot = try XCTUnwrap(formation.defense.firstIndex(where: { $0.id == stop.defenderID }))
                 XCTAssertTrue((6...10).contains(slot))
@@ -37,9 +41,15 @@ final class BreakawayPursuitTests: XCTestCase {
                     redirected += 1
                 }
                 if stop.forcedOut { exits += 1 }
+                if stop.recoveredToTackle == true {
+                    XCTAssertEqual(stop.forcedOut, false)
+                    XCTAssertEqual(finish.firstContact?.escaped, true)
+                    recovered += 1
+                }
                 slots.insert(slot)
                 if (6...8).contains(slot) {
-                    if i == 0 { stoppedWeak += 1 } else { stoppedStrong += 1 }
+                    if i == 0 { stoppedWeak += 1 }
+                    if i == 1 { stoppedStrong += 1 }
                 }
             }
         }
@@ -47,6 +57,7 @@ final class BreakawayPursuitTests: XCTestCase {
         XCTAssertTrue(slots.isSuperset(of: [6, 7, 8, 10]))
         XCTAssertGreaterThan(exits, 0)
         XCTAssertGreaterThan(redirected, 0)
+        XCTAssertGreaterThan(recovered, 0)
     }
 
     func testAFilingDistinguishesAForcedBoundaryFromAFreeExitAndAnEarlierMiss() throws {
