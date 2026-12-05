@@ -79,8 +79,8 @@ final class ProximityPressureTests: XCTestCase {
         let passer = PocketMovement(setDepth: 7, release: 4, pressure: 9, interiorFirst: false, sawPressure: false,
                                     quarterback: qb, seed: 41)
         func reach(rush: Double, draw: Double = 0.5, free: Double = 9) -> Double? {
-            RushProximity.pushed(lane: .interior, width: 1.1, setDepth: 7, rusher: rusher, protection: 70, rush: rush,
-                                 free: free, passer: passer, draw: draw)
+            RushProximity.pushed(lane: .interior, width: 1.1, setDepth: 7, rusher: rusher,
+                                 pace: RushProximity.pace(protection: 70, rush: rush, draw: draw), free: free, passer: passer)
         }
         let even = try? XCTUnwrap(reach(rush: 70))
         let strong = try? XCTUnwrap(reach(rush: 90))
