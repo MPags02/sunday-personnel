@@ -200,4 +200,19 @@ final class CollegeClassTests: XCTestCase {
         XCTAssertGreaterThan(thin.veteranBidFactor(at: .ot, earlyPicks: 2), deep.veteranBidFactor(at: .ot, earlyPicks: 2))
         XCTAssertEqual(thin.veteranBidFactor(at: .ot, earlyPicks: 0), deep.veteranBidFactor(at: .ot, earlyPicks: 0))
     }
+
+    /// #409: most prospects enter at 22 or 23; 20-year-olds are rare and none is older than 24.
+    func testProspectAgesFollowTheNFLClassShape() {
+        var counts: [Int: Int] = [:]
+        for step in 0..<1000 { counts[CollegeClass.prospectAge((Double(step) + 0.5) / 1000), default: 0] += 1 }
+        XCTAssertEqual(Set(counts.keys), Set(20...24))
+        XCTAssertLessThan(counts[20]!, 20)
+        XCTAssertGreaterThan(counts[22]! + counts[23]!, 650)
+        XCTAssertGreaterThan(counts[21]!, counts[24]!)
+        let board = Career(seed: 409).draft?.board ?? []
+        XCTAssertFalse(board.isEmpty)
+        let young = board.filter { $0.athlete.age <= 21 }.count
+        XCTAssertLessThan(Double(young) / Double(board.count), 0.3)
+        XCTAssertTrue(board.allSatisfy { (20...24).contains($0.athlete.age) })
+    }
 }
