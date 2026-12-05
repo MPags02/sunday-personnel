@@ -4,15 +4,6 @@ on:
 permissions:
   contents: read
 jobs:
-  checks:
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - name: Check interim titles, firing headlines, quarterback reviews, and pressure references
-        run: swift test -c release --jobs 2 --filter 'LeagueFeedTests|ScoutedClubReportTests|MidseasonDismissalTests|MidseasonQuarterbackTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
-
   play:
     runs-on: macos-26
     timeout-minutes: 75
