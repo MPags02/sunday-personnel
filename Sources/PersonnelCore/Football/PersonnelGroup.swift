@@ -520,6 +520,14 @@ struct Formation {
 
     func interiorMatchup(overCenter: Bool) -> ProtectionDuel { interiorMatchup(overCenter: overCenter, planned: false) }
 
+    /// The opposite guard against the other defensive tackle, beside the center (#430).
+    var secondInteriorMatchup: ProtectionDuel {
+        let left = tackle.id == offense[2].id
+        let blocker = offense[left ? 5 : 3], center = offense[4], rusher = defense[left ? 1 : 2]
+        return ProtectionDuel(lane: .interior, blocker: blocker, rusher: rusher,
+                              protection: blocker.skills.interiorProtection(alongside: center.skills), rush: rusher.skills.interiorRush)
+    }
+
     /// The interior matchup as the offensive staff sees it on film before the game.
     func plannedInteriorMatchup(overCenter: Bool) -> ProtectionDuel { interiorMatchup(overCenter: overCenter, planned: true) }
 
