@@ -132,6 +132,9 @@ enum CollegeClass {
     /// picks drawn from only 272 left day three to the bottom of the class.
     static let trackedProspects = 448
     static let coreProspects = 272
+    /// The median prospect level before position strength. The combine group spans the whole class; the pro-day
+    /// prospects beyond it come from below this line, so a deeper class adds depth, not more top talent.
+    static let proDayLevelCeiling = 61.0
 
     static func generate(year: Int, random: inout RandomSource) -> [Prospect] {
         // The deeper class and every prospect's college showing come from their own streams, seeded from the shared
@@ -152,14 +155,19 @@ enum CollegeClass {
         var totals = Array(repeating: 0, count: counts.count)
         var players: [Prospect] = []
         var usedNames = Set<String>()
-        func prospect(_ i: Int, group: Int, random: inout RandomSource) -> Prospect {
+        func prospect(_ i: Int, group: Int, proDay: Bool = false, random: inout RandomSource) -> Prospect {
             let position = positions[group]
             let choices = counts.indices.filter { totals[$0] < 10 && counts[$0][position, default: 0] < position.startingJobs }
             let candidates = choices.isEmpty ? counts.indices.filter { totals[$0] == totals.min() } : choices
             let index = candidates[random.integer(0...(candidates.count - 1))], school = CollegeProgram.all[index]
             counts[index][position, default: 0] += 1
             totals[index] += 1
-            let level = TalentScale.level(38 + random.unit() * 19 + random.unit() * 27 + strength[group], at: position)
+            var raw = 38 + random.unit() * 19 + random.unit() * 27 + strength[group]
+            // A pro-day prospect is one the combine passed over: he comes from the lower half of the class (#343).
+            while proDay && raw - strength[group] > Self.proDayLevelCeiling {
+                raw = 38 + random.unit() * 19 + random.unit() * 27 + strength[group]
+            }
+            let level = TalentScale.level(raw, at: position)
             let age = random.integer(20...24)
             // Prospects arrive below the prime that players of their age usually grow into.
             let entry = PlayerCeiling.entryLevel(prime: level, age: age, position: position)
@@ -176,7 +184,9 @@ enum CollegeClass {
             return prospect
         }
         for (i, group) in pool.enumerated() { players.append(prospect(i, group: group, random: &random)) }
-        for i in coreProspects..<trackedProspects { players.append(prospect(i, group: drawPosition(&depth), random: &depth)) }
+        for i in coreProspects..<trackedProspects {
+            players.append(prospect(i, group: drawPosition(&depth), proDay: true, random: &depth))
+        }
         return players
     }
 }
