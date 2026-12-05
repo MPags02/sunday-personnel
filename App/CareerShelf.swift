@@ -182,11 +182,18 @@ private struct SavedCareerSummary: Sendable {
     }
 }
 
+private enum SavedCareerState: Sendable {
+    case ready(SavedCareerSummary)
+    /// Neither the save nor its backup could be read. The reason is the message a player would see on opening it.
+    case unreadable(String)
+}
+
 /// Decode one visible save at a time using a session separate from the open career.
 private actor CareerShelfReader {
-    func summary(for id: UUID, in directory: URL) -> SavedCareerSummary? {
-        guard !Task.isCancelled, let career = try? CareerDisk(directory: directory).load(id) else { return nil }
-        return SavedCareerSummary(career)
+    func summary(for id: UUID, in directory: URL) -> SavedCareerState? {
+        guard !Task.isCancelled else { return nil }
+        do { return .ready(SavedCareerSummary(try CareerDisk(directory: directory).load(id))) }
+        catch { return Task.isCancelled ? nil : .unreadable(error.localizedDescription) }
     }
 }
 
@@ -196,7 +203,18 @@ private struct SavedCareerRow: View {
     let id: UUID
     let reader: CareerShelfReader
     let export: () -> Void
-    @State private var summary: SavedCareerSummary?
+    @State private var state: SavedCareerState?
+    @State private var confirmingSetAside = false
+
+    private var summary: SavedCareerSummary? {
+        if case .ready(let summary) = state { return summary }
+        return nil
+    }
+
+    private var problem: String? {
+        if case .unreadable(let reason) = state { return reason }
+        return nil
+    }
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize
@@ -213,7 +231,10 @@ private struct SavedCareerRow: View {
                             .foregroundStyle(Color.secondary)
                     }
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(summary?.name ?? "Open career").font(.headline)
+                        Text(summary?.name ?? (problem == nil ? "Open career" : "Career can't be opened")).font(.headline)
+                        if let problem {
+                            Text(problem).font(.footnote).foregroundStyle(Color.secondary)
+                        }
                         if let summary {
                             Text(summary.checkpoint)
                                 .font(.subheadline).foregroundStyle(Color.secondary)
@@ -227,22 +248,35 @@ private struct SavedCareerRow: View {
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .accessibilityLabel(Text(verbatim: summary?.spoken ?? "Open career"))
+            .accessibilityLabel(Text(verbatim: summary?.spoken ?? (problem.map { "Career can't be opened. \($0)" } ?? "Open career")))
             .accessibilityIdentifier("saved-career-\(id.uuidString)")
-            Button(action: export) {
-                if typeSize.isAccessibilitySize {
-                    Label("Export career", systemImage: "square.and.arrow.up").frame(minHeight: 44)
-                } else {
-                    Image(systemName: "square.and.arrow.up").frame(width: 44, height: 44)
+            if problem != nil {
+                Button { confirmingSetAside = true } label: {
+                    Label("Set aside", systemImage: "archivebox").frame(minHeight: 44)
                 }
+                .accessibilityIdentifier("set-aside-career-\(id.uuidString)")
+                .confirmationDialog("Set aside this career?", isPresented: $confirmingSetAside, titleVisibility: .visible) {
+                    Button("Set aside") { store.setAside(id) }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("It leaves your careers. Its files move to Files, On My iPhone, Sunday Personnel, Damaged careers. Nothing is deleted.")
+                }
+            } else {
+                Button(action: export) {
+                    if typeSize.isAccessibilitySize {
+                        Label("Export career", systemImage: "square.and.arrow.up").frame(minHeight: 44)
+                    } else {
+                        Image(systemName: "square.and.arrow.up").frame(width: 44, height: 44)
+                    }
+                }
+                .accessibilityLabel("Export \(summary?.title ?? "Open career")")
+                .accessibilityIdentifier("export-career-\(id.uuidString)")
             }
-            .accessibilityLabel("Export \(summary?.title ?? "Open career")")
-            .accessibilityIdentifier("export-career-\(id.uuidString)")
         }
         .buttonStyle(.borderless)
         .task(id: id) {
             let loaded = await reader.summary(for: id, in: store.disk.directory)
-            if !Task.isCancelled { summary = loaded }
+            if !Task.isCancelled { state = loaded }
         }
     }
 }

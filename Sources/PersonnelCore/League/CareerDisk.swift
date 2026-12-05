@@ -128,10 +128,14 @@ public struct CareerDisk {
         var modified: [UUID: Date] = [:]
         for file in saves {
             guard let id = UUID(uuidString: file.deletingPathExtension().lastPathComponent) else { continue }
-            let date = try file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate ?? .distantPast
+            // One unreadable file date must not hide every other career on the shelf.
+            let date = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
             modified[id] = max(modified[id] ?? .distantPast, date)
         }
-        return modified.keys.sorted { modified[$0] == modified[$1] ? $0.uuidString < $1.uuidString : modified[$0]! > modified[$1]! }
+        return modified.keys.sorted { left, right in
+            let a = modified[left] ?? .distantPast, b = modified[right] ?? .distantPast
+            return a == b ? left.uuidString < right.uuidString : a > b
+        }
     }
 
     private struct SaveSummary: Codable {
@@ -182,9 +186,70 @@ public struct CareerDisk {
             let result = try decode(data, expectedID: id)
             return Snapshot(career: result.career, history: result.history, data: data, fromBackup: suffix == "backup", savedAt: result.savedAt)
         }
+        let primaryError: Error
         do { return try read("career") }
         catch let error as FormatError { throw error }
-        catch { return try read("backup") }
+        catch { primaryError = error }
+        do { return try read("backup") }
+        catch let error as FormatError { throw error }
+        catch {
+            // A career with neither file was removed; any other pair of failures is damage to both copies.
+            let manager = FileManager.default
+            guard ["career", "backup"].contains(where: { manager.fileExists(atPath: url(id, $0).path) }) else { throw primaryError }
+            throw SaveError.damaged
+        }
+    }
+
+    /// Moves every file of a career that cannot be opened into `folder`, so the shelf no longer lists it
+    /// and nothing is deleted. Returns the folder that now holds the files.
+    @discardableResult
+    public func setAside(_ id: UUID, in folder: URL) throws -> URL {
+        try session.lock.withLock {
+            let manager = FileManager.default
+            var target = folder.appendingPathComponent(id.uuidString, isDirectory: true)
+            var copy = 1
+            while manager.fileExists(atPath: target.path) {
+                copy += 1
+                target = folder.appendingPathComponent("\(id.uuidString) (\(copy))", isDirectory: true)
+            }
+            try manager.createDirectory(at: target, withIntermediateDirectories: true)
+            for suffix in ["career", "backup", "summary"] where manager.fileExists(atPath: url(id, suffix).path) {
+                try manager.moveItem(at: url(id, suffix), to: target.appendingPathComponent(id.uuidString).appendingPathExtension(suffix))
+            }
+            if session.id == id {
+                session.id = nil
+                session.validBytes = nil
+                session.history = nil
+            }
+            return target
+        }
+    }
+
+    /// Errors a player can act on. Both leave every file on disk as it was.
+    public enum SaveError: LocalizedError, Equatable {
+        /// The save and its backup copy both failed to read.
+        case damaged
+        /// The device ran out of storage before the save finished.
+        case outOfSpace
+
+        public var errorDescription: String? {
+            switch self {
+            case .damaged:
+                return "This career can't be opened because its save and its backup copy are both damaged. You can set it aside to clear it from your careers. Its files are kept."
+            case .outOfSpace:
+                return "There isn't enough free storage to save. Your career is safe at its last save. Free up some space, then try again."
+            }
+        }
+
+        static func isOutOfSpace(_ error: Error) -> Bool {
+            var current: NSError? = error as NSError
+            while let error = current {
+                if error.domain == NSCocoaErrorDomain && error.code == NSFileWriteOutOfSpaceError { return true }
+                if error.domain == NSPOSIXErrorDomain && (error.code == Int(ENOSPC) || error.code == Int(EDQUOT)) { return true }
+                current = error.userInfo[NSUnderlyingErrorKey] as? NSError
+            }
+            return false
+        }
     }
 
     public func resume(_ id: UUID) throws -> (career: Career, notice: String?) {
@@ -225,7 +290,8 @@ public struct CareerDisk {
 
     private func localCopy(_ id: UUID) throws -> Snapshot? {
         guard ["career", "backup"].contains(where: { FileManager.default.fileExists(atPath: url(id, $0).path) }) else { return nil }
-        return try snapshot(id)
+        // An exported or shared copy may be the only way back into a career whose files are both damaged.
+        do { return try snapshot(id) } catch SaveError.damaged { return nil }
     }
 
     public func previewImport(_ data: Data) throws -> Import {
@@ -262,8 +328,10 @@ public struct CareerDisk {
             guard local?.data == incoming.previous else { throw TransferError.changed }
             if let local, local.data == incoming.data, !local.fromBackup { return incoming.career }
             guard local == nil || replacing else { throw TransferError.confirmReplacement }
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try write(incoming.data, career: incoming.career, history: nil)
+            do {
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                try write(incoming.data, career: incoming.career, history: nil)
+            } catch let error where SaveError.isOutOfSpace(error) { throw SaveError.outOfSpace }
             return incoming.career
         }
     }
@@ -280,6 +348,12 @@ public struct CareerDisk {
     }
 
     public func save(_ career: Career) throws {
+        do { try encodeAndWrite(career) }
+        catch let error as SaveError { throw error }
+        catch let error where SaveError.isOutOfSpace(error) { throw SaveError.outOfSpace }
+    }
+
+    private func encodeAndWrite(_ career: Career) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
