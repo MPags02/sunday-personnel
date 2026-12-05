@@ -70,7 +70,9 @@ extension Formation {
         let first = 0.25 + max(0, abs(nearWidth - primaryWidth) - 0.55) / 3.2 + draw.unit() * 0.18
         let recognition = max(0.14, 0.37 + (70 - spare.skills.awareness) * 0.005 + (draw.unit() - 0.5) * 0.28)
         let step = max(0.10, nearGap - 0.65) / max(1.5, 2.55 + (spare.skills.speed - 65) * 0.04)
-        let arrive = recognition + step + 0.22 + draw.unit() * 0.26
+        let settle = 0.22 + draw.unit() * 0.26
+        // A called slide sets at the snap: he needs only his step to the gap, no read of where to go (#430).
+        let arrive = called ? step : recognition + step + settle
         return InteriorLineSupport(primary: primary, helper: spare, oppositeGuard: oppositeGuard,
                                    oppositeRusher: oppositeRusher, primaryContact: first, helpArrival: arrive)
     }
