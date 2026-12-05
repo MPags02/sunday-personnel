@@ -38,10 +38,18 @@ final class MarketLineTests: XCTestCase {
         // A role selected on the board has its own range and leaves the overall range alone.
         prospect.boardRole = PlayerRole.options(at: prospect.athlete.position).last?.name
         XCTAssertEqual(prospect.marketLine(observer: club), original)
-        let estimate = prospect.scoutingEstimate(observer: club)
-        try game.scout(prospect.id, method: .interview)
-        let scouted = try XCTUnwrap(game.draft?.board.first { $0.id == prospect.id })
-        XCTAssertLessThan(scouted.scoutingEstimate(observer: club).uncertainty, estimate.uncertainty)
-        XCTAssertNotEqual(scouted.marketLine(observer: club).range, original.range)
+        // An interview narrows every read; the shown range follows once the narrower read moves a bound.
+        var moved = 0
+        for candidate in board.filter({ $0.visits.isEmpty }).prefix(6) {
+            var trial = game
+            let estimate = candidate.scoutingEstimate(observer: club), shown = candidate.marketLine(observer: club)
+            try trial.scout(candidate.id, method: .interview)
+            let scouted = try XCTUnwrap(trial.draft?.board.first { $0.id == candidate.id })
+            XCTAssertLessThan(scouted.scoutingEstimate(observer: club).uncertainty, estimate.uncertainty)
+            let line = scouted.marketLine(observer: club), now = scouted.scoutingEstimate(observer: club)
+            XCTAssertEqual(line.range, "\(now.low)–\(now.high)")
+            if line.range != shown.range { moved += 1 }
+        }
+        XCTAssertGreaterThan(moved, 0)
     }
 }
