@@ -128,7 +128,7 @@ enum CollegeClass {
             counts[index][position, default: 0] += 1
             totals[index] += 1
             let level = 43 + random.unit() * 19 + random.unit() * 27 + strength[group]
-            let age = random.integer(20...24)
+            let age = Self.prospectAge(random.unit())
             // Prospects arrive below the prime that players of their age usually grow into.
             let entry = level - PlayerCeiling.rookieHeadStart(age: age, position: position)
             let player = RosterFactory.athlete(id: 1_000_000 + year * 1000 + i, position: position, age: age, level: entry,
@@ -139,5 +139,13 @@ enum CollegeClass {
                                     collegeProduction: tape.production, collegeAssignments: tape.assignments))
         }
         return players
+    }
+
+    /// A prospect's age on his first September, from one uniform draw (#409). Most enter at 22 or 23 after four or five
+    /// college years; early entrants are 21 and a few fifth-year seniors 24. Twenty-year-olds are rare.
+    /// Shares from NFL draft classes 2014-24 (nflverse players): 20 under 1%, 21 17%, 22 36%, 23 35%, 24 10%.
+    static func prospectAge(_ draw: Double) -> Int {
+        let shares: [(age: Int, cumulative: Double)] = [(20, 0.01), (21, 0.18), (22, 0.545), (23, 0.895), (24, 1)]
+        return shares.first { draw < $0.cumulative }?.age ?? 24
     }
 }
