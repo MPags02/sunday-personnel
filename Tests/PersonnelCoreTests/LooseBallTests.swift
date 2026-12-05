@@ -96,8 +96,10 @@ final class LooseBallTests: XCTestCase {
         // Stripped as the edge arrived, the passer is still going down until the sack is secured.
         let feel = max(0.05, 0.12 + (68 - group.passer.skills.awareness) * 0.006)
         XCTAssertEqual(try XCTUnwrap(blocked[group.passer.id]).arrival, feel + 0.2, accuracy: 1e-9)
-        XCTAssertEqual(blocked[edge.id]?.arrival, 0)
-        XCTAssertEqual(blocked[edge.id]?.role, .tackler)
+        let wrappingTackler = try XCTUnwrap(blocked[edge.id])
+        XCTAssertEqual(wrappingTackler.arrival, 0.2, accuracy: 1e-9)
+        XCTAssertEqual(wrappingTackler.arrival(at: FieldPoint(depth: -7, width: 0)), 0.2, accuracy: 1e-9)
+        XCTAssertEqual(wrappingTackler.role, .tackler)
         XCTAssertEqual(blocked[blitzer.id]?.role, .cleared)
         XCTAssertEqual(try XCTUnwrap(blocked[blitzer.id]).arrival, 0.1, accuracy: 1e-9)
         XCTAssertEqual(blocked[beaten.id]?.role, .beatenBlocker)

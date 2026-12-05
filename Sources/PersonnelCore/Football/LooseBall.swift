@@ -191,7 +191,17 @@ enum LooseBall {
                            facts: PassContactFacts, draws: Draws, assuming a: Assumptions = Assumptions()) -> [Contender] {
         let contact = contact(event, facts: facts)
         var pool = [fumbler(event, carrier: carrier, forcer: forcer, contact: contact, facts: facts, draws: draws, assuming: a)]
-        pool += tacklers.map { Contender(player: $0, defense: true, role: .tackler, arrival: 0, approach: .run(from: contact, delay: 0)) }
+        // The players bringing down the passer are still wrapping him when an early strip comes out.
+        // Their race starts when that tackle ends. Other contact types don't record a wrap interval.
+        let wrap: Double
+        if event.kind == .sack, let finish = sackStrip(event, facts: facts, forcer: forcer, draws: draws, assuming: a) {
+            wrap = max(0, finish.secured - finish.strip)
+        } else {
+            wrap = 0
+        }
+        pool += tacklers.map {
+            Contender(player: $0, defense: true, role: .tackler, arrival: wrap, approach: .run(from: contact, delay: wrap))
+        }
         /// A player known only by his time is placed that far up the field (side 1, toward the line) or behind the contact (side -1).
         func add(_ player: Athlete?, defense: Bool, _ role: Role, _ arrival: Double, _ approach: Approach? = nil, side: Double = 1) {
             guard let player, arrival.isFinite, !pool.contains(where: { $0.player.id == player.id }) else { return }
@@ -282,8 +292,7 @@ enum LooseBall {
     /// him: the interception return's sight time for a player at the ball, and its awareness term. What
     /// else holds him back comes from the play. A passer stripped before the sack was secured is still
     /// being taken down until it is. A runner who lost the ball with nobody touching him was not going
-    /// down, so he brakes from full speed first, as the receiver has to stop his route. The tacklers'
-    /// times and every player's time to secure the ball, which uses his awareness and hands, are unchanged.
+    /// down, so he brakes from full speed first, as the receiver has to stop his route.
     static func fumbler(_ event: PlayEvent, carrier: Athlete, forcer: Athlete, contact: FieldPoint, facts: PassContactFacts,
                         draws: Draws, assuming a: Assumptions = Assumptions()) -> Contender {
         let feel = max(0.05, 0.12 + (68 - carrier.skills.awareness) * 0.006)
