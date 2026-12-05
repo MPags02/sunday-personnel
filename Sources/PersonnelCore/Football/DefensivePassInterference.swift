@@ -43,6 +43,10 @@ public struct DefensivePassInterference: Codable, Equatable {
                              flight: Double, reachable: Bool, ballPlayedBy: Int?, draw: Double,
                              flightContact: FlightContact? = nil) -> Self? {
         guard airYards > 1 && reachable else { return nil }
+        InterferenceTrace.count("in interference model", depth: airYards)
+        if !defendersFromBall.isEmpty { InterferenceTrace.count("charted arrivals", depth: airYards) }
+        if receiverContact != nil { InterferenceTrace.count("explicit receiver contact", depth: airYards) }
+        if ballPlayedBy != nil { InterferenceTrace.count("physical ball contact", depth: airYards) }
 
         func missedLeverage(_ defender: Athlete) -> Double {
             min(0.55, max(0.12, (100 - defender.skills.technique) * 0.010))
@@ -76,9 +80,22 @@ public struct DefensivePassInterference: Codable, Equatable {
         }
         let nearCatchChance = nearCatch?.chance ?? 0
         let inFlight = flightContact.map { missedLeverage($0.defender) * $0.restriction(over: flight) } ?? 0
+        if nearCatchChance > 0 { InterferenceTrace.count("reach or pull at catch", depth: airYards) }
+        if let flightContact {
+            InterferenceTrace.count("assigned marker along route", depth: airYards)
+            if inFlight > 0 { InterferenceTrace.count("restriction before ball tracking", depth: airYards) }
+            if flightContact.watchesBall {
+                let fullFlight = FlightContact(defender: flightContact.defender, start: flightContact.start,
+                                                finish: flightContact.finish, watchesBall: false)
+                if inFlight == 0, fullFlight.restriction(over: flight) > 0 {
+                    InterferenceTrace.count("physical overlap after ball tracking", depth: airYards)
+                }
+            }
+        }
         let restrictedEarly = inFlight > nearCatchChance
         let defender = restrictedEarly ? flightContact?.defender : nearCatch?.defender
         guard let defender, draw < max(nearCatchChance, inFlight) else { return nil }
+        InterferenceTrace.count(restrictedEarly ? "in-flight flag" : "catch-point flag", depth: airYards)
         return Self(defenderID: defender.id, receiverID: receiver.id, airYards: airYards,
                     restrictedDuringFlight: restrictedEarly ? true : nil)
     }

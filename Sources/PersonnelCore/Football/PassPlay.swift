@@ -1181,6 +1181,10 @@ public enum Passing {
         var ballPlayedBy: Int?
         var receiverAfterComeback: FieldPoint?
         defer {
+            if onInterference != nil, matchup.screen == nil {
+                InterferenceTrace.count("placed throw", depth: air)
+                if reachableWithoutContact { InterferenceTrace.count("reachable pass", depth: air) }
+            }
             if let onInterference, matchup.screen == nil, reachableWithoutContact {
                 let receiverFromBall: FieldPoint
                 var defendersFromBall: [FieldCatchPoint.Arrival] = []

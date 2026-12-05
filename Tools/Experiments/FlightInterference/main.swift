@@ -40,3 +40,23 @@ print("Award mean: \(Double(yards.reduce(0,+)) / Double(max(1,yards.count))); me
 print("Restricted during flight: \(flagsInFlight); charted throws >=20 yards: \(awardedDepths.filter { $0 >= 20 }.count)")
 for role in positions.keys.sorted() { print("Defender \(role): \(positions[role, default: 0])") }
 #endif
+
+enum InterferenceTrace {
+    private static var totals: [String: [String: Int]] = [:]
+
+    static func count(_ label: String, depth: Int) {
+        let band = depth < 10 ? "00-09" : (depth < 20 ? "10-19" : "20+")
+        totals[band, default: [:]][label, default: 0] += 1
+    }
+
+    static func report() {
+        for band in totals.keys.sorted() {
+            let counts = totals[band, default: [:]]
+            for category in counts.keys.sorted() {
+                print("Interference input \(band) \(category): \(counts[category, default: 0])")
+            }
+        }
+    }
+}
+
+InterferenceTrace.report()

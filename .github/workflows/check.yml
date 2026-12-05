@@ -1,37 +1,20 @@
-name: Measure both contesting defenders on matched refit games
+name: Diagnose the interference opportunity drop by catch depth
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  dpi:
-    name: "Refit replay (${{ matrix.arm }})"
+  trace:
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arm: control
-            revision: 3ff041fb2c4a6b31674154544932328536e42b7e
-          - arm: candidate
-            revision: a7a46621c26432c971e3d0ae45bf83b2d950754f
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Count flags, penalty yards and automatic first downs
+      - name: Count existing contact and ball tracking on the same fixture
         shell: bash
-        env:
-          ARM: ${{ matrix.arm }}
-          REVISION: ${{ matrix.revision }}
         run: |
           set -euo pipefail
-          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
-          mkdir "$RUNNER_TEMP/engine"
-          git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
-          flags=()
-          if [[ "$ARM" == candidate ]]; then flags=(-D DPI_FLIGHT_CANDIDATE); fi
-          swiftc -O -whole-module-optimization -swift-version 5 \
-            "${flags[@]}" "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
+          swiftc -O -whole-module-optimization -swift-version 5 -D DPI_FLIGHT_CANDIDATE \
+            Sources/PersonnelCore/{Football,League}/*.swift \
             Tools/Experiments/FlightInterference/main.swift -o "$RUNNER_TEMP/replay"
           "$RUNNER_TEMP/replay" | tee -a "$GITHUB_STEP_SUMMARY"
