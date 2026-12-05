@@ -74,7 +74,7 @@ namespace SundayPersonnel {
         public RoleRead Scheme { get { return roles.First(r => r.teamRole); } }
         public RoleRead BoardFit { get { return roles.FirstOrDefault(r => r.name == boardRole) ?? Scheme; } }
         public string OverallRange { get { return low + "–" + high; } }
-        public string DisplayRank { get { return (pinned ? "★ " : "") + (rank.HasValue ? rank.Value.ToString() : "—"); } }
+        public string DisplayRank { get { return (pinned ? "★ " : "") + (rank.HasValue ? rank.Value.ToString() : "NR"); } }
         public string Projection { get { return round.Replace("Rounds ", "Rds ").Replace("Round ", "Rd ").Replace("Priority free agent", "Priority FA").Replace("free agency","FA"); } }
     }
     internal sealed partial class Desktop {

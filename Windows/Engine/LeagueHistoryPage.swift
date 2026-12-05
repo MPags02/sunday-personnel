@@ -91,7 +91,7 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
                 let filed = seasons.reversed().compactMap(\.grade).first
                 return PlayerCardFace(player, career: career.id, affiliation: affiliation,
                                       edition: retired.map { "Retired \($0.year) · career file" } ?? "Current player file",
-                                      grade: filed.map(String.init) ?? "—", gradeLabel: "Last filed grade",
+                                      grade: filed.map(String.init) ?? "Not filed", gradeLabel: "Last filed grade",
                                       context: String(year), contextLabel: "Award season")
             }
             var notes = career.awardHistory(for: id) + seasons.reversed().map { row in
@@ -129,7 +129,7 @@ private func retiredPlayersPage(_ career: Career, room: String, path: [Substring
                         columns: ["Player", "Pos", "Last club", "Retired"])
         page.actions = [Choice("navigate", "Back to retired players", option: base)]
         let face = PlayerCardFace(player, career: career.id, affiliation: team, edition: "Retired after \(record.year)",
-                                  grade: filed.map(String.init) ?? "—", gradeLabel: "Last filed grade",
+                                  grade: filed.map(String.init) ?? "Not filed", gradeLabel: "Last filed grade",
                                   context: String(seasons.count), contextLabel: "Recorded seasons")
         page.rows = [Entry(key: String(id), cells: [player.name, player.position.rawValue, team, String(record.year)],
                            detail: page.subtitle, card: face,
