@@ -648,10 +648,17 @@ def test(engine, saves):
                 calls = [p["pass"] for p in played["events"] if "pass" in p and str(p.get("passerID")) == passer["key"]]
                 if calls:
                     groups = []
+                    def charted(p):
+                        # Charts count the first rusher within reach before the play ends; older tape the first one free (#242).
+                        near = p.get("proximity")
+                        if near is None:
+                            return p["pressured"]
+                        end = p["pressureTime"] if p["result"] == "scrambled" and p["pressured"] else p["actionTime"]
+                        return near["time"] <= end
                     for deep, label in ((True, "Downfield"), (False, "Short")):
                         reads = [p for p in calls if p["lookedDeep"] == deep]
                         if reads:
-                            groups.append(f"{label} {sum(p['pressured'] for p in reads)}/{len(reads)}")
+                            groups.append(f"{label} {sum(charted(p) for p in reads)}/{len(reads)}")
                     split = "Charted pressures by first read · " + " · ".join(groups)
                     assert split in passer["additionalStats"] and split not in passer["detail"]
                 if line["attempts"] or line["sacksTaken"]:
