@@ -80,7 +80,7 @@ struct CutdownRoom: View {
                     NavigationLink("Review cap and contracts") { PayrollRoom(club: club) }
                 }
             }
-        }.navigationTitle("Opening roster")
+        }.roomTitle("Opening roster")
             .confirmationDialog("Approve staff releases and signings?", isPresented: $confirm) {
                 Button("Confirm opening roster") {
                     approved = true

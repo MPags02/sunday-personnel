@@ -15,7 +15,7 @@ struct CareerOptions: View {
                 option("Scouting time for a pinned player", \.scoutingUpdates)
             }
             AppearanceSection()
-        }.navigationTitle("Career options")
+        }.roomTitle("Career options")
     }
 
     private func option(_ title: String, _ key: WritableKeyPath<AdvancePreferences, Bool>) -> some View {
