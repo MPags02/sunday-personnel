@@ -1693,7 +1693,9 @@ def recorded_tackle_credits(play):
         defender, steering = stop.get("defenderID"), stop.get("redirectedBy")
         if (kind != "run" or (play.get("points") and not play.get("contactFumble")) or play.get("carrierID") is None
                 or any(play.get(key) is not None for key in ("sneak", "shortYardage", "readOption"))
-                or chart is None or chart.get("playerID") != defender or chart.get("assistID") is not None
+                or chart is None or chart.get("playerID") != defender
+                # A runner stopped in the field can have a second defender in at the whistle (#355), never one forced out.
+                or (chart.get("assistID") is not None and (stop["forcedOut"] or chart.get("shared") is None))
                 or defender not in unit or (steering is not None and (steering not in unit or steering == defender))
                 or stop["forcedOut"] != bool(play.get("ranOutOfBounds"))):
             raise ValueError(f"Open-field finish disagrees with the recorded run at play {play['id']}")
