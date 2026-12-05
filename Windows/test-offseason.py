@@ -9,6 +9,23 @@ import sys
 import tempfile
 from zipfile import ZipFile
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Tools"))
+from audit_simulation import restore_vault
+
+
+def saved_career(data):
+    """The whole career in a save of any version: live state, completed seasons and player history."""
+    envelope = plistlib.loads(data)
+    if "dynasty" not in envelope:
+        return envelope["career"]
+    career = plistlib.loads(envelope["dynasty"]["live"])
+    if "vault" in envelope["dynasty"]:
+        restore_vault(career, plistlib.loads(envelope["dynasty"]["vault"]))
+    career["playerHistory"] = {}
+    for page in envelope["dynasty"]["pages"]:
+        career["playerHistory"].update(plistlib.loads(page))
+    return career
+
 
 def check_rival_receiving_history(rows, history, clubs):
     checked = 0
@@ -266,7 +283,7 @@ def test_injury_return(send, saves):
             injured = [p for p in roster if p["cells"][1].endswith("1") and any(a["code"] == "ir" for a in p["actions"])]
             if injured:
                 with (saves / (save + ".career")).open("rb") as file:
-                    state = plistlib.load(file)["career"]
+                    state = saved_career(file.read())
                 active = state["clubs"][state["userClub"]]["players"]
                 horizon = min(10, 18 - state["week"])
                 returning = {str(p["id"]) for p in active if 0 < p["weeksOut"] <= horizon}
@@ -287,7 +304,7 @@ def test_injury_return(send, saves):
         starter, fill = eligible
         key = starter["key"]
         save_path = saves / (save + ".career")
-        state = plistlib.loads(save_path.read_bytes())["career"]
+        state = saved_career(save_path.read_bytes())
         send("ir", key=key)
         send("practice", key=fill["key"])
         # The free agent showed the staff's range; once he joins the practice squad the club knows him exactly (#239).
@@ -302,7 +319,7 @@ def test_injury_return(send, saves):
         # Recovery estimates can slip. Check the Office on the actual clearance week.
         for _ in range(18 - state["week"]):
             office = send("week")
-            state = plistlib.loads(save_path.read_bytes())["career"]
+            state = saved_career(save_path.read_bytes())
             reserves = state["market"]["reserves"]["injured"][str(state["userClub"])]
             recovering = next(p for p in reserves if str(p["id"]) == key)
             if recovering["weeksOut"] == 0:
@@ -331,7 +348,7 @@ def test_injury_return(send, saves):
     assert f"Previously {slot}" in review["subtitle"] and "53/53" in review["subtitle"]
     temp = next(r for r in review["rows"] if r["key"] == fill["key"])
     # The promoted practice player earned his first active week's guarantee before the starter returned.
-    ledger = plistlib.loads(before)["career"]["market"]
+    ledger = saved_career(before)["market"]
     assert ledger["contracts"][fill["key"]]["guaranteed"] == 0
     # The returning starter is named with the club's overall (#260).
     assert temp["cells"][2] == "$0" and f"{starter['cells'][0]} (" in temp["detail"] and f"OVR) returns at {slot}" in temp["detail"]
@@ -477,7 +494,7 @@ def test(engine, saves):
         qbs = [r for r in send("view", screen="Roster")["rows"] if r["cells"][1].startswith("QB")]
         roster = send("view", screen="Roster")["rows"]
         eligible = next(r for r in roster if any(a["code"] == "extend" for a in r["actions"]))
-        signed = plistlib.loads((saves / (career + ".career")).read_bytes())["career"]["market"]["contracts"][eligible["key"]]
+        signed = saved_career((saves / (career + ".career")).read_bytes())["market"]["contracts"][eligible["key"]]
         first_year = 2026 + len(signed["salaries"])
         extension = send("previewTerms", screen="Roster", key=eligible["key"], annual=2000, years=2, guaranteed=3000, option="Front-loaded")
         assert [r["key"] for r in extension["rows"]] == [str(first_year), str(first_year + 1)]
@@ -567,7 +584,7 @@ def test(engine, saves):
         assert len(film["rows"]) > 30
         assert any(any(s.startswith("Runner's read: ") for s in r.get("snapChart", [])) for r in film["rows"])
         with (saves / (career + ".career")).open("rb") as file:
-            saved_game = plistlib.load(file)["career"]
+            saved_game = saved_career(file.read())
             played = saved_game["latestGame"]
         assert check_skill_production(roster_film, saved_game["statistics"], saved_game["year"]) > 0
         assert check_corner_profiles(roster_film, saved_game["statistics"], saved_game["year"]) > 0
@@ -802,7 +819,7 @@ def test(engine, saves):
         playoffs = send("advanceCalendar", screen="Calendar", option="23")
         assert playoffs["title"] == "Wild card" and send("view", screen="Schedule/19")["rows"]
         assert send("seasonEnd")["phase"] == "Season review"
-        completed = plistlib.loads(save_path.read_bytes())["career"]
+        completed = saved_career(save_path.read_bytes())
         featured = [game for game in completed["filmArchive"] if game["week"] > 18]
         rival_games = completed["otherPlayoffBooks"]
         assert len(featured) + len(rival_games) == 13
@@ -1063,7 +1080,7 @@ def test(engine, saves):
         page = send("next")
         year = page["year"]
         assert year == 2027 and page["title"] == "Week 1"
-        archive = plistlib.loads(save_path.read_bytes())["career"]["draftArchive"][unsigned["key"]]
+        archive = saved_career(save_path.read_bytes())["draftArchive"][unsigned["key"]]
         assert "draftSlot" not in archive and "teamID" not in archive and archive["collegeClassYear"] == year
         assert archive["school"] == unsigned["cells"][3]
         roster = send("view", screen="Roster")["rows"]
@@ -1074,7 +1091,7 @@ def test(engine, saves):
         page = send("load", key=career)
         assert page["year"] == year and page["title"] == "Week 1" and page["careerID"] == career
         assert page.get("notice") is None
-        reopened = plistlib.loads(save_path.read_bytes())["career"]
+        reopened = saved_career(save_path.read_bytes())
         rival_file = send("view", screen=f"Club/{rival}")
         assert check_rival_receiving_history(rival_file["rows"], reopened["playerHistory"], reopened["clubs"]) > 0
         prior = reopened["market"]["lastSeason"]
