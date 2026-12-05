@@ -25,6 +25,7 @@ public enum BackReadAlignment: String, Codable {
 public enum BreakupContact: String, Codable {
     case ball = "At the ball"
     case receiver = "At the catch point"
+    case line = "At the line"
 }
 
 public enum CatchLeverage: String, Codable {
@@ -182,6 +183,8 @@ public struct PassEvidence: Codable, Equatable {
     public var interceptionStart: InterceptionStart?
     public var breakupByID: Int?
     public var breakupContact: BreakupContact?
+    /// A rusher got a hand on the ball in the throwing lane. Earlier tape did not chart it.
+    public var lineDeflection: LineDeflection?
     /// Yards the receiver came back for an underthrown deep ball. Earlier tape did not chart it.
     public var cameBackYards: Int?
     var expectedFirstReadHundredths: Int?
@@ -260,6 +263,8 @@ public struct PassMatchup {
     var frontHelpLane: RushLane = .edge
     var interiorShade: Bool?
     var rushPersonnel: (edge: Athlete, inside: Athlete)?
+    /// The front rushers and their blockers, for a pass batted in the throwing lane. Nil in older fixtures.
+    var throwingLane: ThrowingLaneFront?
     var scrambleSupport: (edge: Athlete, middle: Athlete)?
     var scrambleSide: ScrambleCoverageSide?
     var scrambleSituation: ScrambleSituation?
@@ -854,6 +859,29 @@ public enum Passing {
             let coverage = coverageAtThrow()
             onContact(PassContactFacts(interception: CatchRun(catchPoint: FieldPoint(depth: Double(air), width: geometry.lateralDistance * coverage.sign),
                 flight: travel, afterCatch: 0, yardsAfterCatch: 0, pursuers: coverage.pursuers, pocketDepth: geometry.depthBehindLine)))
+        }
+        if matchup.screen == nil, let front = matchup.throwingLane,
+           let touch = ThrowingLane.deflection(front: front, edgeArrival: protectedEdge,
+               insideArrival: matchup.interiorRush == nil ? nil : protectedInside, quarterback: qb, geometry: geometry,
+               catchSign: front.sign(of: catcher, seed: seed), flight: travel, release: actionTime, seed: seed) {
+            // The ball never reaches the receiver or his marker.
+            arrival = nil
+            let other = touch.rush.lane == .edge ? (matchup.interiorRush == nil ? nil : front.inside.rusher) : front.edge.rusher
+            let nearby = [other, matchup.duties?.outlet].compactMap { $0 }.filter { $0.id != touch.rush.rusher.id }
+            let secured = ThrowingLane.secure(batter: touch.rush.rusher, nearby: nearby, spot: touch.spot, seed: seed)
+            var batted = outcome(secured == nil ? .incomplete : .intercepted, 0)
+            batted.catchable = false
+            batted.lineDeflection = LineDeflection(batterID: touch.rush.rusher.id, lane: touch.rush.lane,
+                                                   spot: touch.spot, width: touch.width, catcherID: secured?.id)
+            if secured == nil {
+                batted.breakupByID = touch.rush.rusher.id
+                batted.breakupContact = .line
+            } else {
+                let coverage = coverageAtThrow()
+                onContact(PassContactFacts(interception: CatchRun(catchPoint: FieldPoint(depth: touch.spot, width: touch.width),
+                    flight: 0.15, afterCatch: 0, yardsAfterCatch: 0, pursuers: coverage.pursuers, pocketDepth: geometry.depthBehindLine)))
+            }
+            return batted
         }
         if ball >= completion {
             let interception = chance(0.04 + (catchWindow || (outlet && matchup.duties == nil) ? 0 : 0.065) + (pressured ? 0.04 : 0)

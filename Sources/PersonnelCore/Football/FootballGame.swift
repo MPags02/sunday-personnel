@@ -343,7 +343,7 @@ public struct FootballGame {
         var liveSeconds = event.spike == true ? 1 : random.integer(4...9)
         if let run = event.interceptionRun, let pass = event.pass {
             // A long return keeps the clock running until the returner is down.
-            let flight = 0.25 + Double(abs(pass.targetAirYards ?? 0)) / 18.5
+            let flight = 0.25 + Double(abs(pass.lineDeflection.map { Int($0.spot.rounded()) } ?? pass.targetAirYards ?? 0)) / 18.5
             let untilDown = pass.actionTime + flight + Double(run.returnTenths) / 10
             liveSeconds = max(liveSeconds, Int(untilDown.rounded(.up)))
         }
@@ -549,6 +549,9 @@ public struct FootballGame {
                                   attack: attack, shell: shell, yardsToGoal: 100 - spot, holdsOutlet: help)
         matchup.interiorRush = (inside.protection - 9 * learning, inside.rush)
         matchup.rushPersonnel = (outside.rusher, inside.rusher)
+        matchup.throwingLane = ThrowingLaneFront(edge: (outside.rusher, outside.blocker), inside: (inside.rusher, inside.blocker),
+                                                 rushSide: group.tackle.id == group.offense[2].id ? -1 : 1, insideOverCenter: inside.blocker.id == group.offense[4].id,
+                                                 leftReceivers: [group.offense[7].id, group.offense[9].id], backID: group.back.id)
         matchup.scrambleSupport = (duties.short, duties.outlet)
         let leftRush = group.tackle.id == group.offense[2].id
         let safeties = leftRush ? [group.defense[9], group.defense[10]] : [group.defense[10], group.defense[9]]
@@ -659,6 +662,7 @@ public struct FootballGame {
         if pass.target != nil { event.targetID = receiver.id }
         if pass.pressured { event.defenderID = firstRusher.id }
         let description: String
+        var tipNote = ""
         switch pass.result {
         case .caught:
             event.kind = .completion
@@ -667,12 +671,20 @@ public struct FootballGame {
             event.kind = .incompletion
             if pass.result == .thrownAway { description = "\(group.passer.name) threw it away" }
             else if pass.drop == true { description = "\(receiver.name) dropped a catchable ball" }
+            else if let batted = pass.lineDeflection, let batter = group.defense.first(where: { $0.id == batted.batterID }) {
+                description = "\(batter.name) batted down the pass to \(receiver.name) at the line"
+            }
             else { description = "The pass to \(receiver.name) fell incomplete" }
         case .intercepted:
             event.kind = .interception
-            let interceptor = pass.catchPointDefenderID.flatMap { id in group.defense.first { $0.id == id } } ?? coveringTarget
+            let tipped = pass.lineDeflection?.catcherID.flatMap { id in group.defense.first { $0.id == id } }
+            let interceptor = tipped ?? pass.catchPointDefenderID.flatMap { id in group.defense.first { $0.id == id } } ?? coveringTarget
             event.defenderID = interceptor.id
             description = "\(interceptor.name) intercepted \(group.passer.name)"
+            if let batted = pass.lineDeflection, let batter = group.defense.first(where: { $0.id == batted.batterID }) {
+                tipNote = batter.id == interceptor.id ? " He tipped the throw at the line and caught it." :
+                    " \(batter.name) tipped the throw at the line."
+            }
         case .sacked:
             event.kind = .sack
             let finisher = pass.sackFinish.flatMap { finish in group.defense.first { $0.id == finish.firstID } } ?? firstRusher
@@ -687,7 +699,7 @@ public struct FootballGame {
             event.carrierID = group.passer.id
             description = pass.scrambleSlide == true ? "\(group.passer.name) scrambled and slid" : "\(group.passer.name) scrambled"
         }
-        event.detail = description + ". " + pass.observation
+        event.detail = description + ". " + pass.observation + tipNote
         if let read = pass.secondRead, read.open == false && !read.targeted {
             event.detail += " \(second.defender.name) stayed with \(second.receiver.name)."
         }
@@ -996,7 +1008,8 @@ public struct FootballGame {
 
     private mutating func handleBall(_ event: inout PlayEvent, group: Formation) {
         if event.kind == .interception {
-            let depth = event.pass?.targetAirYards ?? (event.pass?.target == .downfield ? random.integer(12...28) : random.integer(1...10))
+            let tipped = event.pass?.lineDeflection.map { Int($0.spot.rounded()) }
+            let depth = tipped ?? event.pass?.targetAirYards ?? (event.pass?.target == .downfield ? random.integer(12...28) : random.integer(1...10))
             let catchSpot = ReceivingPlay.interceptionSpot(from: spot, airYards: depth)
             if catchSpot > 0, resolveInterceptionReturn(at: max(-9, 100 - spot - depth), group: group, event: &event) { return }
             if catchSpot >= 100 { changePossession(at: 20) }
