@@ -1,0 +1,155 @@
+[
+  {
+    "profileSeason": 1,
+    "gmPicks": 7,
+    "freeAgents": 16,
+    "inclusiveCosts": {
+      "rankVeterans": {
+        "seconds": 0.004910047999487688,
+        "calls": 776
+      },
+      "recordPick": {
+        "seconds": 0.009957901000802849,
+        "calls": 223
+      },
+      "clockPriceInitialization": {
+        "seconds": 0.004904197999962889,
+        "calls": 7
+      },
+      "entireGmPick": {
+        "seconds": 0.3399808200002781,
+        "calls": 7
+      },
+      "rivalDraftReads": {
+        "seconds": 0.03338826400022299,
+        "calls": 192
+      },
+      "agentVeteranValuation": {
+        "seconds": 0.01184508400035611,
+        "calls": 776
+      },
+      "clubVeteranValuation": {
+        "seconds": 0.016086474999042366,
+        "calls": 776
+      },
+      "clockRooms": {
+        "seconds": 0.1390292549873493,
+        "calls": 13205
+      },
+      "candidateClockTradeAssessment": {
+        "seconds": 0.002370675999713967,
+        "calls": 41
+      },
+      "affordableVeterans": {
+        "seconds": 0.0368958580004346,
+        "calls": 432
+      },
+      "clockOffers": {
+        "seconds": 0.22736957299878213,
+        "calls": 222
+      }
+    }
+  },
+  {
+    "profileSeason": 5,
+    "gmPicks": 9,
+    "freeAgents": 646,
+    "inclusiveCosts": {
+      "rankVeterans": {
+        "seconds": 1.0783917000020438,
+        "calls": 6650
+      },
+      "recordPick": {
+        "seconds": 0.013059008999562138,
+        "calls": 251
+      },
+      "clockPriceInitialization": {
+        "seconds": 0.006405054999845561,
+        "calls": 9
+      },
+      "entireGmPick": {
+        "seconds": 7.421932271000173,
+        "calls": 9
+      },
+      "rivalDraftReads": {
+        "seconds": 0.03283837500066511,
+        "calls": 208
+      },
+      "agentVeteranValuation": {
+        "seconds": 0.24249763000727853,
+        "calls": 6653
+      },
+      "clubVeteranValuation": {
+        "seconds": 5.635142638995603,
+        "calls": 151768
+      },
+      "clockRooms": {
+        "seconds": 7.205736528005787,
+        "calls": 14575
+      },
+      "candidateClockTradeAssessment": {
+        "seconds": 0.003121625001085704,
+        "calls": 54
+      },
+      "affordableVeterans": {
+        "seconds": 7.090063586000269,
+        "calls": 520
+      },
+      "clockOffers": {
+        "seconds": 7.3005682940000725,
+        "calls": 250
+      }
+    }
+  },
+  {
+    "profileSeason": 10,
+    "gmPicks": 8,
+    "freeAgents": 923,
+    "inclusiveCosts": {
+      "rankVeterans": {
+        "seconds": 1.776403160002019,
+        "calls": 6286
+      },
+      "recordPick": {
+        "seconds": 0.012985543000127109,
+        "calls": 233
+      },
+      "clockPriceInitialization": {
+        "seconds": 0.005749225999920782,
+        "calls": 8
+      },
+      "entireGmPick": {
+        "seconds": 12.918708479000315,
+        "calls": 8
+      },
+      "rivalDraftReads": {
+        "seconds": 0.030718599000124414,
+        "calls": 203
+      },
+      "agentVeteranValuation": {
+        "seconds": 0.2521583589993952,
+        "calls": 6286
+      },
+      "clubVeteranValuation": {
+        "seconds": 10.386434311026733,
+        "calls": 268078
+      },
+      "clockRooms": {
+        "seconds": 12.716973778982606,
+        "calls": 13671
+      },
+      "candidateClockTradeAssessment": {
+        "seconds": 0.0015352829997254958,
+        "calls": 27
+      },
+      "affordableVeterans": {
+        "seconds": 12.613299873999722,
+        "calls": 472
+      },
+      "clockOffers": {
+        "seconds": 12.801563743999509,
+        "calls": 232
+      }
+    }
+  }
+]
