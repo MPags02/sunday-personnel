@@ -93,11 +93,13 @@ final class DimePersonnelTests: XCTestCase {
     func testGamesUseSomeDimeAgainstAModeratelyBetterCoveringLinebacker() throws {
         let league = Career(seed: 51_832)
         // Dime snaps that took the graded weak-side linebacker off the field. A tired teammate can still
-        // give way to a dime back beside him; that does not cost this linebacker his job.
+        // give way to a dime back beside him; that does not cost this linebacker his job. He also comes off
+        // for an occasional breather of his own, and a dime call on that snap leaves him off too, so an
+        // excellent cover linebacker is off for dime rarely, not never.
         func dimeSnaps(_ defense: GameClub) throws -> Int {
             let linebacker = defense.depth(at: .lb)[1].id
             var count = 0
-            for seed in 1...6 as ClosedRange<UInt64> {
+            for seed in 1...12 as ClosedRange<UInt64> {
                 var game = try FootballGame(home: defense, away: league.clubs[0], seed: seed)
                 count += game.finish().events.filter {
                     $0.offenseID == league.clubs[0].id && $0.personnel?.dimeBack != nil && !$0.defensiveUnit.contains(linebacker)
@@ -105,8 +107,10 @@ final class DimePersonnelTests: XCTestCase {
             }
             return count
         }
-        XCTAssertGreaterThan(try dimeSnaps(club(league, linebacker: 80, backups: 63.5)), 0)
-        XCTAssertEqual(try dimeSnaps(club(league, linebacker: 96, backups: 40)), 0)
+        let graded = try dimeSnaps(club(league, linebacker: 80, backups: 63.5))
+        let certain = try dimeSnaps(club(league, linebacker: 96, backups: 40))
+        XCTAssertGreaterThan(graded, 20)
+        XCTAssertLessThan(certain * 10, graded)
     }
 
     func testUnavailableReservesLeaveTheNaturalNickelLineupIntact() throws {
