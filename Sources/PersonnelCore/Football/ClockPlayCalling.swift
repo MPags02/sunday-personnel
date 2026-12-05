@@ -137,3 +137,61 @@ extension StaffPlan {
         return base * (1 - conversion * response * urgency)
     }
 }
+
+enum GameClockTiming {
+    /// Allow the down to finish. An explosive gain takes longer to pursue than a short tackle.
+    static func liveSeconds(on play: PlayEvent, draw: Int) -> Int {
+        let boundary = play.ranOutOfBounds == true ? 1 : 0
+        switch play.kind {
+        case .kneel: return 1
+        case .run: return [3, 3, 4, 4, 5, 6][draw] + max(0, play.yards - 6) / 7 + boundary
+        case .completion: return [3, 4, 5, 5, 6, 7][draw] + max(0, play.yards - 8) / 8 + boundary
+        case .incompletion: return [3, 3, 4, 5, 6, 7][draw]
+        case .sack: return [3, 4, 4, 5, 6, 7][draw]
+        case .scramble: return [5, 5, 6, 7, 8, 8][draw] + max(0, play.yards - 6) / 7 + boundary
+        default: return draw + 4
+        }
+    }
+
+    static func sidelineStopsClock(quarter: Int, atWhistle: Int) -> Bool {
+        (quarter == 2 && atWhistle <= 120) || (quarter >= 4 && atWhistle <= 300)
+    }
+
+    /// Time taken by an offense that stays on a running clock, from whistle to the next snap.
+    static func runoff(quarter: Int, atWhistle: Int, margin: Int, kneeling: Bool, draw: Double) -> Int {
+        if kneeling { return seconds(in: 38...40, draw: draw) }
+        if quarter >= 4 && margin > 0 && atWhistle <= 300 {
+            return seconds(in: atWhistle <= 120 ? 35...40 : 28...40, draw: draw)
+        }
+
+        var fastShare = 0.12
+        var fast = 17...30
+        var huddle = 30...40
+        let twoMinuteDrive = atWhistle <= 120 && (quarter == 2 || (quarter >= 4 && margin <= 0))
+        if twoMinuteDrive {
+            if atWhistle <= 60 {
+                fastShare = 0.90
+                fast = quarter == 2 ? 9...21 : 7...18
+            } else {
+                fastShare = quarter >= 4 && margin < 0 ? 0.80 : 0.65
+                fast = quarter == 2 ? 15...28 : 12...24
+            }
+        } else if quarter >= 4 && margin < 0 {
+            let drivesNeeded = min(3, (-margin + 7) / 8)
+            let secondsPerScore = atWhistle / drivesNeeded
+            fastShare = min(0.70, max(0.12, Double(560 - secondsPerScore) / 700))
+            if atWhistle <= 300 {
+                fast = 12...25
+                huddle = 27...38
+            }
+        }
+
+        return draw < fastShare
+            ? seconds(in: fast, draw: draw / fastShare)
+            : seconds(in: huddle, draw: (draw - fastShare) / (1 - fastShare))
+    }
+
+    private static func seconds(in range: ClosedRange<Int>, draw: Double) -> Int {
+        min(range.upperBound, range.lowerBound + Int(draw * Double(range.count)))
+    }
+}

@@ -2,6 +2,32 @@ import XCTest
 @testable import PersonnelCore
 
 final class ClockPlayCallingTests: XCTestCase {
+    func testRunningClockReflectsTimeAndScore() {
+        let samples = (0..<100).map { Double($0) / 100 }
+        func runoff(_ quarter: Int, _ seconds: Int, _ margin: Int, kneeling: Bool = false) -> [Int] {
+            samples.map { GameClockTiming.runoff(quarter: quarter, atWhistle: seconds, margin: margin,
+                                                 kneeling: kneeling, draw: $0) }
+        }
+        func total(_ samples: [Int]) -> Int { samples.reduce(0, +) }
+
+        let ordinary = runoff(1, 400, 0)
+        XCTAssertLessThan(total(runoff(2, 90, 7)), total(ordinary))
+        XCTAssertLessThan(total(runoff(4, 220, -13)), total(runoff(4, 220, -3)))
+        XCTAssertLessThan(total(runoff(4, 40, 0)), total(runoff(4, 90, 0)))
+        XCTAssertGreaterThan(total(runoff(4, 90, 7)), total(ordinary))
+        XCTAssertTrue(runoff(4, 30, 7, kneeling: true).allSatisfy { (38...40).contains($0) })
+    }
+
+    func testClockKeepsRunningThroughTheEndOfAnExplosiveGain() {
+        var play = PlayEvent(id: 0, quarter: 1, seconds: 600, offenseID: 0, down: 1,
+                             toGo: 10, spot: 20, kind: .run, yards: 4)
+        let short = GameClockTiming.liveSeconds(on: play, draw: 3)
+        play.yards = 39
+        XCTAssertGreaterThan(GameClockTiming.liveSeconds(on: play, draw: 3), short)
+        play.kind = .kneel
+        XCTAssertEqual(GameClockTiming.liveSeconds(on: play, draw: 3), 1)
+    }
+
     func testCoordinatorProtectsAThreeScoreLeadEarlierButCanStillThrowOnThirdAndLong() {
         let coach = StaffPlan(offense: .spread, defense: .quarters)
         func rate(lead: Int, down: Int = 1, timeouts: Int = 3) -> Double {
