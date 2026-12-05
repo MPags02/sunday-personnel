@@ -16,6 +16,28 @@ enum RushApproach {
         return topSpeed / acceleration + (distance - building) / topSpeed
     }
 
+    /// Yards covered in `seconds` from `entry` yards per second, speeding up at his rate to his top speed.
+    static func covered(_ seconds: Double, from entry: Double, _ player: Athlete) -> Double {
+        let time = max(0, seconds), top = topSpeed(player), start = min(max(0, entry), top)
+        let building = (top - start) / acceleration(player)
+        if time <= building { return start * time + 0.5 * acceleration(player) * time * time }
+        return start * building + 0.5 * acceleration(player) * building * building + (time - building) * top
+    }
+
+    /// Seconds to cover `yards` from `entry` yards per second. The inverse of `covered`.
+    static func time(toCover yards: Double, from entry: Double, _ player: Athlete) -> Double {
+        let distance = max(0, yards), top = topSpeed(player), start = min(max(0, entry), top), rate = acceleration(player)
+        let building = (top - start) / rate
+        let buildingDistance = start * building + 0.5 * rate * building * building
+        if distance <= buildingDistance { return (-start + sqrt(start * start + 2 * rate * distance)) / rate }
+        return building + (distance - buildingDistance) / top
+    }
+
+    /// His speed `seconds` into a run from a standing start.
+    static func speed(after seconds: Double, _ player: Athlete) -> Double {
+        min(topSpeed(player), acceleration(player) * max(0, seconds))
+    }
+
     /// How far `runTime` takes him in `seconds`. The inverse of `runTime`.
     static func runDistance(_ seconds: Double, _ player: Athlete) -> Double {
         let time = max(0, seconds), topSpeed = topSpeed(player)
