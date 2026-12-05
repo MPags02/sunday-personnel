@@ -160,7 +160,8 @@ final class ContactFumbleTests: XCTestCase {
                                    "sack kept by a teammate", "completion kept by a teammate", "travel",
                                    "run lost", "run kept", "run kept by a teammate", "run unforced",
                                    "completion advanced by the offense"]
-        for seed in UInt64(1)...600 where !wanted.isSubset(of: seen) {
+        // A retained scramble fumble is rare. Stop when every required outcome has appeared.
+        for seed in UInt64(1)...1800 where !wanted.isSubset(of: seen) {
             var match = try FootballGame(home: league.clubs[Int(seed) % 32], away: league.clubs[Int(seed + 1) % 32], seed: seed)
             let game = match.finish()
             for (index, play) in game.events.enumerated() {

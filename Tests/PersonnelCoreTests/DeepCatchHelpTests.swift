@@ -217,7 +217,8 @@ final class DeepCatchHelpTests: XCTestCase {
     /// as in the NFL. Only credit is measured; every play is the play the game ran.
     func testHelpOnLiveCatchesFallsWithDepth() throws {
         var short = (tackled: 0, helped: 0), deep = (tackled: 0, helped: 0)
-        for career in [64511, 64512, 64513, 64514] as [UInt64] {
+        // Pool several thousand deep-catch tackle observations across different rosters and schemes.
+        for career in UInt64(64511)...64522 {
             let clubs = Career(seed: career).clubs
             for fixture in 0..<136 {
                 let home = fixture % 32, away = (home + 1 + fixture / 32 % 31) % 32
