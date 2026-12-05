@@ -5,6 +5,11 @@ struct SigningOpening {
     let club: GameClub
     var releaseCharges: [Int] = []
     var released: Athlete?
+
+    func capExpense(in ledger: LeagueMarket, year: Int) -> Int {
+        let guarantee = releaseCharges.indices.contains(year) ? releaseCharges[year] : 0
+        return guarantee + (released.map { ledger.bonusDifferenceOnDeparture(for: $0.id, year: year) } ?? 0)
+    }
 }
 
 struct ContractSeason: Identifiable {
@@ -37,10 +42,11 @@ struct ContractOutlook {
 struct ReleaseTerms: Codable, Equatable {
     let current: Deal
     let extensionDeal: Deal?
+    let remainingBonus: Int?
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         // Weekly pay changes the balance of an agreed contract while a claim or offer is pending.
-        lhs.extensionDeal == rhs.extensionDeal && (lhs.current.matchesSigning(rhs.current)
+        lhs.extensionDeal == rhs.extensionDeal && lhs.remainingBonus == rhs.remainingBonus && (lhs.current.matchesSigning(rhs.current)
             || rhs.current.matchesSigning(lhs.current) || lhs.current.atSigning == rhs.current.atSigning)
     }
 
@@ -48,6 +54,7 @@ struct ReleaseTerms: Codable, Equatable {
         guard let player, let current = ledger.contracts[player] else { return nil }
         self.current = current
         extensionDeal = ledger.extensions[player]
+        remainingBonus = ledger.bonusProration?[player]?.remaining
     }
 }
 
@@ -118,7 +125,7 @@ extension Career {
     func offerRoom(in ledger: LeagueMarket, opening: SigningOpening, position: Position, years: Int) -> [Int] {
         (0..<years).map { year in
             signingRoom(ledger, club: opening.club, signing: position, offset: year)
-                - (opening.releaseCharges.indices.contains(year) ? opening.releaseCharges[year] : 0)
+                - opening.capExpense(in: ledger, year: year)
         }
     }
 
@@ -151,7 +158,7 @@ extension Career {
         // The club weighs each reserve by its staff's read, built on the film and practice it has of him.
         let retention = Dictionary(uniqueKeysWithValues: expendable.map { player -> (Int, Double) in
             let contract = ledger.contracts[player.id]!
-            let savings = contract.current - (contract.releaseCharges.first ?? 0)
+            let savings = ledger.releaseSavings(for: player.id)
             let yearsToDevelop = player.age <= 25 ? min(3, contract.years - 1) : 0
             return (player.id, Double(staffGrade(of: player, for: club.id) + yearsToDevelop)
                 - min(4, 4 * Double(savings) / Double(pos.starterSalary)))
@@ -253,7 +260,7 @@ extension Career {
                     .sorted { $0.read == $1.read ? $0.player.id < $1.player.id : $0.read > $1.read }.map(\.player)
                 guard let first = pool.first else { continue }
                 let same = expendableReserve(at: pos, healthy: healthy, seats: seats, club: club, ledger: ledger)
-                let positionalSavings = same.flatMap { ledger.contracts[$0.id] }.map { $0.current - ($0.releaseCharges.first ?? 0) } ?? 0
+                let positionalSavings = same.map { ledger.releaseSavings(for: $0.id) } ?? 0
                 // `nil` is the club's open roster spot, filled without a release.
                 var exits: [UpgradeReserve?] = club.players.count < 53 ? [nil] : []
                 exits += same.map { [UpgradeReserve(player: $0, savings: positionalSavings, cost: 0, samePositionCost: 0)] } ?? []
