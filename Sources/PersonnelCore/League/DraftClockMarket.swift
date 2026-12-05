@@ -23,11 +23,25 @@ struct DraftClockMarket {
     let prices: [Int: Double]
     let unit: Double
     var rooms: [Int: [Int: Double]] = [:]
+    private var veteransByClub: [Int: [Position: Int]] = [:]
 
     init(game: Career) {
         prices = Dictionary((game.pickRights ?? []).map { ($0.id, game.livePickPrice($0)) }, uniquingKeysWith: { first, _ in first })
         let capScale = Double(game.market?.cap ?? LeagueMarket.standardCap) / Double(LeagueMarket.standardCap)
         unit = 29_000 * capScale
+    }
+
+    /// The veteran pool and contract terms stay fixed on the clock. Revisit the club's fits after it adds a rookie.
+    mutating func veteranAlternatives(for club: GameClub, game: Career) -> [Position: Int] {
+        if let cached = veteransByClub[club.id] { return cached }
+        let alternatives = game.affordableDraftAlternatives(for: club)
+        veteransByClub[club.id] = alternatives
+        return alternatives
+    }
+
+    mutating func rosterChanged(for owner: Int) {
+        rooms[owner] = nil
+        veteransByClub[owner] = nil
     }
 
     /// The club's score for each available prospect. It changes only when the club itself selects.
@@ -37,7 +51,7 @@ struct DraftClockMarket {
         let scout = game.staffMember(.scouting, club: owner)
         let depth = Dictionary(grouping: club.includingInjuredReserve(game.market?.reserves) { game.staffGrade(of: $0, for: owner) }.players,
                                by: \.position)
-        let veteran = game.affordableDraftAlternatives(for: club)
+        let veteran = veteranAlternatives(for: club, game: game)
         let quarterbacks = game.draftQuarterbackRoom(on: depth[.qb] ?? [], for: club, selected: draft.selected, scout: scout)
         let floor = game.draftJobFloors(for: club, depth: depth, quarterbacks: quarterbacks)
         var scores: [Int: Double] = [:]

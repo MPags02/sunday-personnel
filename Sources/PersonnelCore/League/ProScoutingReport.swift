@@ -161,6 +161,13 @@ public extension Career {
     }
 
     internal func proScoutingReport(for player: Athlete, observer: Int?, quality: Int) -> ProScoutingReport {
+        let knowledge = observer.flatMap { rosterKnowledge(of: player.id, club: $0) }
+        return scoutingReport(for: player, observer: observer, quality: quality, knowledge: knowledge,
+                              exhibitionWork: exhibitionWorkIfOnlyGameFilm(for: player))
+    }
+
+    private func scoutingReport(for player: Athlete, observer: Int?, quality: Int, knowledge: RosterKnowledge?,
+                                exhibitionWork: String? = nil) -> ProScoutingReport {
         let recent = (statistics[player.id]?.positionSnaps(at: player.position) ?? 0) +
                      (market?.lastSeason[player.id]?.positionSnaps(at: player.position) ?? 0)
         let preseason = preseasonStatistics?[player.id]?.positionSnaps(at: player.position) ?? 0
@@ -201,7 +208,6 @@ public extension Career {
             baseline += share * change
             disagreement = abs(share * change)
         }
-        let knowledge = observer.flatMap { rosterKnowledge(of: player.id, club: $0) }
         let known = knowledge != nil
         let matching = known ? 0 : (observer.map { matchingSchemeSnaps(for: player, observer: $0) } ?? 0)
         // Film of the same assignments makes the estimate more precise without changing the player's talent.
@@ -216,22 +222,43 @@ public extension Career {
         return ProScoutingReport(assessment: estimate, low: low, high: known ? estimate : low + span,
                                  recentSnaps: recent, exhibitionSnaps: preseason, olderSnaps: olderSnaps, olderYear: older?.year,
                                  practiceWeeks: practice, priorPracticeWeeks: priorPractice,
-                                 exhibitionWork: exhibitionWorkIfOnlyGameFilm(for: player),
+                                 exhibitionWork: exhibitionWork,
                                  lastSeasonTeammate: knowledge == .lastSeason, matchingSnaps: matching, knowledge: knowledge,
                                  skillMargin: known ? 0 : margin * scale, skillEvidence: effective)
     }
 
+    func staffGrade(of player: Athlete, for club: Int) -> Int {
+        overallRead(of: player, by: club)
+    }
+
     /// One observer's overall read: a club's staff read, or the agent's public read when the observer is nil.
     func overallRead(of player: Athlete, by observer: Int?) -> Int {
-        guard let observer else { return proScoutingReport(for: player, observer: nil, quality: 65).assessment }
-        return staffGrade(of: player, for: observer)
+        if let observer, rosterKnowledge(of: player.id, club: observer) != nil { return player.grade }
+        return unfamiliarPlayerReport(for: player, observer: observer).assessment
     }
 
     /// The club's read of each individual skill, from the same evidence as its overall read.
     /// A player the club had on its roster last season is known. A nil observer is the agent's public read.
     func staffSkills(of player: Athlete, for observer: Int?) -> Skills {
+        if let observer, rosterKnowledge(of: player.id, club: observer) != nil { return player.skills }
+        let report = unfamiliarPlayerReport(for: player, observer: observer)
+        return readSkills(of: player, observer: observer, report: report)
+    }
+
+    /// Valuation and lineup comparisons use both readings from the same evidence.
+    internal func personnelRead(of player: Athlete, by observer: Int?) -> (grade: Int, skills: Skills) {
+        if let observer, rosterKnowledge(of: player.id, club: observer) != nil { return (player.grade, player.skills) }
+        let report = unfamiliarPlayerReport(for: player, observer: observer)
+        return (report.assessment, readSkills(of: player, observer: observer, report: report))
+    }
+
+    /// A numerical read needs the snap totals, but does not display the exhibition headline.
+    private func unfamiliarPlayerReport(for player: Athlete, observer: Int?) -> ProScoutingReport {
         let quality = observer.map { proScoutQuality(for: player.position, club: $0) } ?? 65
-        let report = proScoutingReport(for: player, observer: observer, quality: quality)
+        return scoutingReport(for: player, observer: observer, quality: quality, knowledge: nil)
+    }
+
+    private func readSkills(of player: Athlete, observer: Int?, report: ProScoutingReport) -> Skills {
         let narrowed = observer.map { closerLookMargins(for: player, observer: $0, report: report) } ?? [:]
         return Evaluation.skillRead(player, observer: observer ?? Evaluation.independentObserver, margin: report.skillMargin,
                                     narrowed: narrowed)
@@ -292,7 +319,7 @@ public extension Career {
         guard player.position == .qb else { return nil }
         let quality = observer.map { proScoutQuality(for: player.position, club: $0) } ?? 65
         let report = proScoutingReport(for: player, observer: observer, quality: quality)
-        let read = staffSkills(of: player, for: observer).speed
+        let read = readSkills(of: player, observer: observer, report: report).speed
         guard report.skillMargin > 0 else { return QuarterbackRushingRead(low: Int(read.rounded()), high: Int(read.rounded())) }
         let narrowed = observer.map { closerLookMargins(for: player, observer: $0, report: report) } ?? [:]
         let margin = min(report.skillMargin, narrowed[.speed] ?? report.skillMargin)
