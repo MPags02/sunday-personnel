@@ -105,7 +105,7 @@ final class UnderthrownDeepBallTests: XCTestCase {
                     XCTAssertEqual(pass.targetOpen, true)
                     XCTAssertTrue([.wr, .te].contains(position[target]))
                     XCTAssertNotEqual(pass.bracket?.receiverID, target)
-                    XCTAssertTrue([.caught, .incomplete].contains(pass.result))
+                    XCTAssertTrue([.caught, .incomplete, .intercepted].contains(pass.result))
                     if pass.result == .incomplete {
                         // Dropped, or knocked away by the defender who reached the catch point: his marker, or the safety.
                         XCTAssertTrue(pass.drop == true || (pass.breakupByID == (pass.catchPointDefenderID ?? play.targetDefender)
@@ -121,6 +121,14 @@ final class UnderthrownDeepBallTests: XCTestCase {
                         XCTAssertEqual((after.players[target]?.catches ?? 0) - (before.players[target]?.catches ?? 0), 1)
                         XCTAssertGreaterThanOrEqual(play.yards, air)
                         seen.insert("caught")
+                    } else if pass.result == .intercepted {
+                        let defender = try XCTUnwrap(pass.catchPointDefenderID)
+                        XCTAssertNotEqual(defender, play.targetDefender)
+                        XCTAssertEqual(play.kind, .interception)
+                        XCTAssertEqual(play.defenderID, defender)
+                        XCTAssertEqual((after.players[defender]?.interceptionsMade ?? 0)
+                                       - (before.players[defender]?.interceptionsMade ?? 0), 1)
+                        XCTAssertEqual(after.players[target]?.catches ?? 0, before.players[target]?.catches ?? 0)
                     } else { seen.insert(pass.drop == true ? "dropped" : "knocked away") }
                 }
                 if seen == outcomes { break search }

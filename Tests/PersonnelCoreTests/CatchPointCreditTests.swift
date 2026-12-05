@@ -63,9 +63,9 @@ final class CatchPointCreditTests: XCTestCase {
         let drives = filed + more
         // Engine changes move which snaps show each case, so keep reading drives until every case has appeared.
         let wantedExamples: Set<String> = ["arrival", "breakup", "interception", "original defender"]
-        let wantedChanges: Set<String> = ["underneath", "downfield", "first read", "second read", "incomplete", "intercepted"]
+        let wantedChanges: Set<String> = ["underneath", "downfield", "first read", "incomplete", "intercepted"]
         for drive in drives where drive.home != drive.away
-            && (examples != wantedExamples || changed != wantedChanges || !sawSupportChangeTheRun) {
+            && (examples != wantedExamples || !wantedChanges.isSubset(of: changed) || !sawSupportChangeTheRun) {
             var game = try FootballGame(home: clubs[drive.home], away: clubs[drive.away], seed: drive.seed,
                                         fourthQuarterSeconds: 78, homeDriveAt: 47, homeTimeouts: 1, homeDeficit: 6)
             var calls = [Int: (PassMatchup, UInt64)]()
@@ -136,8 +136,55 @@ final class CatchPointCreditTests: XCTestCase {
         }
         XCTAssertEqual(examples, ["arrival", "breakup", "interception", "original defender"])
         XCTAssertTrue(sawSupportChangeTheRun)
-        XCTAssertEqual(changed, ["underneath", "downfield", "first read", "second read", "incomplete", "intercepted"])
+        XCTAssertTrue(wantedChanges.isSubset(of: changed), "Found \(changed), expected \(wantedChanges)")
     }
+    func testSafetyCanContestTheSameTargetOnASecondRead() throws {
+        let clubs = Career(seed: 64_513).clubs
+        var qb = try XCTUnwrap(clubs[0].depth(at: .qb).first)
+        let receivers = clubs[0].depth(at: .wr)
+        var first = try XCTUnwrap(receivers.first)
+        var second = try XCTUnwrap(receivers.dropFirst().first)
+        var marker = try XCTUnwrap(clubs[1].depth(at: .cb).first)
+        var safety = try XCTUnwrap(clubs[1].depth(at: .s).first)
+        qb.skills.awareness = 94
+        qb.style.patience = 0.95
+        first.skills.technique = 42
+        first.skills.speed = 53
+        second.skills.technique = 84
+        second.skills.speed = 82
+        marker.skills.technique = 86
+        safety.skills.awareness = 95
+        safety.skills.speed = 94
+
+        var single = PassMatchup(quarterback: qb, receiver: first, outlet: second,
+                                 protection: 120, rush: 40, coverage: 87,
+                                 attack: .spread, shell: .quarters, yardsToGoal: 65)
+        single.duties = CoverageDuties(short: marker, deep: marker, outlet: marker)
+        single.secondRoute = SecondRoute(receiver: second, defender: marker, deep: false)
+        single.secondAlignment = .slot
+        var supported = single
+        let help = RouteSupport(defender: safety, acrossField: false)
+        supported.routeSupport = RouteSupportAssignments(short: nil, deep: nil,
+                                                        secondAfterShort: help, secondAfterDeep: help)
+
+        var changed = 0
+        for seed in UInt64(0)..<8_192 {
+            let alone = Passing.resolve(single, seed: seed)
+            guard alone.secondRead?.targeted == true, alone.result == .caught else { continue }
+            let paired = Passing.resolve(supported, seed: seed)
+            guard paired.catchPointDefenderID == safety.id, alone.result != paired.result else { continue }
+            changed += 1
+            XCTAssertEqual(paired.secondRead, alone.secondRead, "Seed \(seed)")
+            XCTAssertEqual(paired.target, alone.target)
+            XCTAssertEqual(paired.targetAirYards, alone.targetAirYards)
+            XCTAssertEqual(paired.actionTime, alone.actionTime)
+            XCTAssertEqual(paired.pressureTime, alone.pressureTime)
+            XCTAssertTrue(paired.result == .intercepted ||
+                          (paired.result == .incomplete && paired.breakupByID == safety.id && paired.breakupContact == .ball))
+        }
+        XCTAssertGreaterThan(changed, 0, "A safety must affect the contest on a targeted second read.")
+    }
+
     func testArrivingSafetyUsesHisOwnTechniqueAndHandsOnAnAlreadyIncompleteThrow() throws {
         let clubs = Career(seed: 64513).clubs
         var game = try FootballGame(home: clubs[8], away: clubs[14], seed: 84123400,
