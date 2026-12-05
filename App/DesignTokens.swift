@@ -74,6 +74,87 @@ struct RatingChip: View {
     }
 }
 
+/// The one chevron a row shows: the weight and color of the system's navigation chevron. A row that opens another
+/// screen shows it pointing right; a row that expands in place turns it down when open.
+private struct RowChevron: View {
+    let expanded: Bool
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Color(uiColor: .tertiaryLabel))
+            .rotationEffect(.degrees(expanded ? 90 : 0))
+            .accessibilityHidden(true)
+    }
+}
+
+private struct RowDisclosureButton<Label: View>: View {
+    @Binding var isExpanded: Bool
+    let minimumHeight: CGFloat?
+    @ViewBuilder var label: () -> Label
+
+    var body: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() }
+        } label: {
+            HStack(spacing: 8) {
+                label()
+                Spacer(minLength: 8)
+                RowChevron(expanded: isExpanded)
+            }
+            .frame(maxWidth: .infinity, minHeight: minimumHeight, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(Text(isExpanded ? "Expanded" : "Collapsed"))
+    }
+}
+
+/// A disclosure header followed by sibling list rows. Menus, fields and links keep their own hit targets.
+struct RowDisclosure<Label: View, Content: View>: View {
+    @State private var expandedLocally = false
+    private let expansion: Binding<Bool>?
+    private let headerIdentifier: String?
+    private let content: () -> Content
+    private let label: Label
+
+    init(isExpanded: Binding<Bool>? = nil, headerIdentifier: String? = nil,
+         @ViewBuilder content: @escaping () -> Content, @ViewBuilder label: () -> Label) {
+        expansion = isExpanded
+        self.headerIdentifier = headerIdentifier
+        self.content = content
+        self.label = label()
+    }
+
+    @ViewBuilder var body: some View {
+        let isExpanded = expansion ?? $expandedLocally
+        let header = RowDisclosureButton(isExpanded: isExpanded, minimumHeight: 44) { label }
+        if let headerIdentifier { header.accessibilityIdentifier(headerIdentifier) }
+        else { header }
+        if isExpanded.wrappedValue { content() }
+    }
+}
+
+extension RowDisclosure where Label == Text {
+    init(_ title: LocalizedStringKey, isExpanded: Binding<Bool>? = nil,
+         @ViewBuilder content: @escaping () -> Content) {
+        self.init(isExpanded: isExpanded, content: content) { Text(title) }
+    }
+}
+
+/// Read-only details can expand within their header row.
+struct RowDisclosureStyle: DisclosureGroupStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            RowDisclosureButton(isExpanded: configuration.$isExpanded, minimumHeight: nil) {
+                configuration.label
+            }
+            if configuration.isExpanded {
+                configuration.content
+            }
+        }
+    }
+}
+
 /// Applies `Palette.prominentLabel` to an enabled prominent button's label. A disabled button keeps the
 /// system's disabled color.
 private struct ProminentLabel: ViewModifier {
