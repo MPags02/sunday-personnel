@@ -36,12 +36,12 @@ struct Receiving: Encodable {
     mutating func file(_ snap: PlayEvent, player: Int) {
         if snap.offensiveUnit.contains(player) { playerSnaps += 1 }
         guard let pass = snap.pass, snap.spike != true,
-              snap.kind != .penalty else { return }
+              [.completion, .incompletion, .interception, .sack, .scramble].contains(snap.kind) else { return }
         calledPasses += 1
         if snap.firstReadID == player { playerFirstReads += 1 }
-        guard let target = snap.targetID else { return }
+        guard let target = snap.targetID, [.completion, .incompletion, .interception].contains(snap.kind) else { return }
         throwsWithTarget += 1
-        if pass.result == .caught { totalPassYards += snap.yards }
+        if snap.kind == .completion { totalPassYards += snap.yards }
         guard target == player else { return }
         playerTargets += 1
         if pass.target == .outlet { playerOutletTargets += 1 }
@@ -51,7 +51,7 @@ struct Receiving: Encodable {
             playerAirYards += airYards
             chartedPlayerTargets += 1
         }
-        if pass.result == .caught {
+        if snap.kind == .completion {
             playerCatches += 1
             playerYards += snap.yards
         }
