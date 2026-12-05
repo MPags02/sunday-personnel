@@ -7,7 +7,11 @@ final class CompletedTackleTests: XCTestCase {
     private func reconcile(_ book: GameRecord, seen: inout Set<String>) throws -> [Int: TackleLine] {
         var observed = [Int: TackleLine]()
         for play in book.events {
-            let unforcedExit = play.ranOutOfBounds == true && play.runRead?.openStop?.forcedOut != true
+            let pushOut = play.completionBoundary?.forcedBy
+            let unforcedExit = play.ranOutOfBounds == true && play.runRead?.openStop?.forcedOut != true && pushOut == nil
+            if let pushOut {
+                XCTAssertEqual(play.tackle, TackleCredit(playerID: pushOut))
+            }
             // A loose ball can be carried into an end zone after the tackle that knocked it out (#35).
             let excluded = (play.points > 0 && play.contactFumble == nil) || unforcedExit || play.readOption?.slid == true ||
                 [.fumble, .kneel, .incompletion, .offensivePenalty, .defensivePenalty].contains(play.kind)

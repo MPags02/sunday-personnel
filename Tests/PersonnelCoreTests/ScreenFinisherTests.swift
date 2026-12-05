@@ -50,8 +50,9 @@ final class ScreenFinisherTests: XCTestCase {
                     XCTAssertEqual(play.tackle, TackleCredit(playerID: stop))
                     XCTAssertTrue(play.defensiveUnit.contains(stop))
                     XCTAssertEqual(play.points, 0)
-                    XCTAssertNotEqual(play.ranOutOfBounds, true)
-                    XCTAssertTrue(chart.contains(FilmFact(label: "Pursuit tackle", value: String(stop))))
+                    let finish = play.ranOutOfBounds == true ? "Pushed out by" : "Pursuit tackle"
+                    if play.ranOutOfBounds == true { XCTAssertEqual(play.completionBoundary?.forcedBy, stop) }
+                    XCTAssertTrue(chart.contains(FilmFact(label: finish, value: String(stop))))
                 } else if play.points == 0 && play.ranOutOfBounds != true {
                     XCTAssertNil(play.tackle)
                 }
