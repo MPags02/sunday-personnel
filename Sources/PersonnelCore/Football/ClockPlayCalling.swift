@@ -191,6 +191,16 @@ enum GameClockTiming {
             : seconds(in: huddle, draw: (draw - fastShare) / (1 - fastShare))
     }
 
+    /// The runoff an offense expects from a whistle to its next snap on a running clock: the mean of `runoff`.
+    static func expectedRunoff(quarter: Int, atWhistle: Int, margin: Int) -> Double {
+        let draws = 40
+        let total = (0..<draws).reduce(0) {
+            $0 + runoff(quarter: quarter, atWhistle: atWhistle, margin: margin, kneeling: false,
+                        draw: (Double($1) + 0.5) / Double(draws))
+        }
+        return Double(total) / Double(draws)
+    }
+
     private static func seconds(in range: ClosedRange<Int>, draw: Double) -> Int {
         min(range.upperBound, range.lowerBound + Int(draw * Double(range.count)))
     }
