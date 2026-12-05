@@ -38,7 +38,7 @@ final class SidelineClockTests: XCTestCase {
         var draw = RandomSource(seed: 0x227)
         var hurried = (plays: 0, out: 0), ordinary = (plays: 0, out: 0)
         var hurriedCatches = (plays: 0, out: 0), ordinaryCatches = (plays: 0, out: 0)
-        for fixture in career.schedule.filter({ $0.week <= 6 }) {
+        for fixture in career.schedule.filter({ $0.week <= 18 }) {
             let home = career.weeklyPlan(for: fixture.home, against: fixture.away)
             let away = career.weeklyPlan(for: fixture.away, against: fixture.home)
             var match = try FootballGame(home: home.team, away: away.team, seed: draw.next())
