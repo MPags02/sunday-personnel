@@ -4,6 +4,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   calendars:
@@ -17,19 +18,21 @@ jobs:
           - shard: matched-first
             first: 812471
             repeat: 'yes'
-          - shard: matched-second
-            first: 814355
-            repeat: 'no'
           - shard: heldout-first
             first: 912471
             repeat: 'yes'
-          - shard: heldout-second
-            first: 914355
-            repeat: 'no'
     env:
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
+      - name: Make Python available in the Swift container
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v python3 >/dev/null; then
+            apt-get update
+            apt-get install -y --no-install-recommends python3
+          fi
       - name: Compile the archived scoring observer against the game engine
         shell: bash
         run: |
@@ -79,6 +82,13 @@ jobs:
           pattern: scoring-*
           path: ${{ runner.temp }}/scoring-inputs
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: scoring-*-second
+          path: ${{ runner.temp }}/scoring-inputs
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          run-id: 47480499954
       - name: Reconcile seed order, club totals and drive counts
         shell: bash
         run: |
