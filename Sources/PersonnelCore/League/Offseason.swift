@@ -382,6 +382,19 @@ public extension Career {
     mutating func completeCampRoster(for id: Int) throws {
         var next = self
         if id == userClub && next.market?.phase == .camp && next.market?.offers.isEmpty == false { try next.resolveMarketRound() }
+        if id != next.userClub, next.clubs.indices.contains(id) {
+            var withInjuryMoves = next
+            try withInjuryMoves.placeRivalCutdownInjuries(for: id)
+            if withInjuryMoves.clubs[id].players.count != next.clubs[id].players.count {
+                do {
+                    try withInjuryMoves.applyCampCuts(for: id)
+                    self = withInjuryMoves
+                    return
+                } catch CampError.cap {
+                    // Keeping the injured contracts and funding their replacements can fail the cap check.
+                }
+            }
+        }
         try next.applyCampCuts(for: id)
         self = next
     }
