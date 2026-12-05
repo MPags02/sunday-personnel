@@ -45,6 +45,6 @@ struct AppearanceSection: View {
 
 struct AppearanceSettings: View {
     var body: some View {
-        Form { AppearanceSection() }.navigationTitle("Appearance")
+        Form { AppearanceSection() }.navigationTitle("Appearance").navigationBarTitleDisplayMode(.inline)
     }
 }
