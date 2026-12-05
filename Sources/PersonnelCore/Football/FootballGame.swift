@@ -453,10 +453,30 @@ public struct FootballGame {
                     && defenders.club.plan.stopBeforePunt(secondsAtWhistle: atWhistle,
                         expectedStart: strength.puntFlight(for: attackers.specialist(.p), toGoal: 100 - spot).expectedReceivingStart,
                         kicker: Placekicking(defenders.placekicker, roof: roof), margin: -margin, opponentTimeouts: timeouts[side])
-                if finalFieldGoal || stopBeforePunt {
+                // Earlier in the series the defense can buy its own drive before the half (#405): when the offense must
+                // punt or settle for a kick within the downs its timeouts cover, and only a stopped clock leaves the reply
+                // enough time, it stops it now.
+                var buyBackBeforeHalf = false
+                if quarter == 2 && down < 4 && !puntingBeforeHalf && event.injuredID == nil
+                    && [.run, .scramble, .sack, .completion].contains(event.kind)
+                    && Self.downsBeforeKickCovered(down: down, timeouts: timeouts[1 - side], atWhistle: atWhistle) {
+                    let inRange = 117 - spot <= nextKicker.range
+                    if inRange || spot <= 50 {
+                        let start = inRange ? 25.0
+                            : strength.puntFlight(for: attackers.specialist(.p), toGoal: 100 - spot).expectedReceivingStart
+                        let runoff = GameClockTiming.expectedRunoff(quarter: quarter, atWhistle: atWhistle, margin: margin)
+                        func replyFits(_ left: Double) -> Bool {
+                            defenders.club.plan.stopBeforePunt(secondsAtWhistle: Int(max(0, left)), expectedStart: start,
+                                kicker: Placekicking(defenders.placekicker, roof: roof), margin: -margin, opponentTimeouts: timeouts[side])
+                        }
+                        buyBackBeforeHalf = replyFits(Self.secondsAtChange(atWhistle: atWhistle, down: down, runoff: 0))
+                            && !replyFits(Self.secondsAtChange(atWhistle: atWhistle, down: down, runoff: runoff))
+                    }
+                }
+                if finalFieldGoal || stopBeforePunt || buyBackBeforeHalf {
                     timeouts[1 - side] -= 1
                     event.timeoutTeam = defenders.club.id
-                    event.receivingTimeoutAt = atWhistle
+                    if !buyBackBeforeHalf { event.receivingTimeoutAt = atWhistle }
                 } else if puntingBeforeHalf {
                     elapsed += min(39, atWhistle)
                     clockRunning = true
@@ -567,6 +587,13 @@ public struct FootballGame {
         return (5...min(120, 60 + 40 * (4 - down))).contains(atWhistle)
     }
 
+    /// Clock left when the ball changes hands after the downs still to play before a fourth-down kick. Each snap takes
+    /// about 6.5 s; with `runoff` the clock also runs from this whistle and after the in-bounds snaps (about 55%) between.
+    static func secondsAtChange(atWhistle: Int, down: Int, runoff: Double) -> Double {
+        let plays = Double(max(0, 4 - down))
+        return Double(atWhistle) - runoff - plays * (6.5 + 0.55 * runoff)
+    }
+
     /// Before halftime an offense deep in its own end with the half nearly over takes a knee instead of
     /// risking a snap (#406). NFL 2021-24: about four in five kneel with 20 s or less inside their own 35.
     static func runsOutHalf(seconds: Int, spot: Int) -> Bool {
@@ -575,11 +602,14 @@ public struct FootballGame {
 
     /// A hurrying offense keeps its timeouts while the clock still covers the snaps the drive needs, and
     /// calls one only once it doesn't (#404). Each snap takes about 6.5 s of play; roughly half end in
-    /// bounds, and each of those costs another 10.5 s to the next hurried snap unless a timeout stops it.
+    /// bounds, and each of those runs the clock to the next hurried snap unless a timeout stops it.
     /// Trailing by more than a field goal late, the drive needs the end zone; otherwise kicking range, and before the half
     /// a drive already in range plays on for the end zone.
     static func offenseSpendsTimeout(quarter: Int, margin: Int, atWhistle: Int, spot: Int, kickRange: Int, timeouts: Int) -> Bool {
         guard timeouts > 0, atWhistle > 0 else { return false }
+        // Late in a game it trails, the offense also keeps two timeouts to get the ball back if the drive fails,
+        // while a failed drive would still leave time to use them on defense.
+        if quarter == 4 && margin < 0 && atWhistle > 60 && timeouts <= 2 { return false }
         let rangeLine = min(100, 117 - kickRange)
         // Before the half a drive already in range plays on for the end zone, keeping time for the kick.
         let needsTouchdown = (quarter != 2 && margin < -3) || (quarter == 2 && spot >= rangeLine)
@@ -589,8 +619,9 @@ public struct FootballGame {
         let inBounds = snaps * 0.45
         // A kick needs a few seconds to get set at the end.
         let kickTime = quarter == 2 || margin >= -3 ? 5.0 : 0
-        let need = snaps * 6.5 + max(0, inBounds - Double(timeouts)) * 10.5 + kickTime
-        return Double(atWhistle) - 10.5 < need
+        let runoff = GameClockTiming.expectedRunoff(quarter: quarter, atWhistle: atWhistle, margin: margin)
+        let need = snaps * 6.5 + max(0, inBounds - Double(timeouts)) * runoff + kickTime
+        return Double(atWhistle) - runoff < need
     }
 
     // On a running clock the staff can use the final play clock to set up its winning kick.
