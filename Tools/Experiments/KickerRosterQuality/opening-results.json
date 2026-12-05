@@ -1,0 +1,181 @@
+{
+  "run": 47485311486,
+  "sourceRevisions": {
+    "released": "fb89b85b8f30fab00b47c0d07175c78bc2b88bc9",
+    "talent-projection": "c415209656dc2c8b6f0c8479464671609f79fcd5"
+  },
+  "arms": {
+    "released": {
+      "sha256": "9ebcf6bdd2e9a7fdb143873ea22059c9c4c67c81ac265bc1e98a225cfc2560a8",
+      "all": {
+        "weakStarters": 68,
+        "eligibleToRelease": 68,
+        "betterByStaffRead": 62,
+        "betterByStaffAndTruth": 58,
+        "betterByStaffReadButNoKickerOnlyBid": 12,
+        "kickerOnlyBid": 51,
+        "fullMarketKickerBid": 8,
+        "kickerOnlyBidButNoFullMarketKickerBid": 43,
+        "fullMarketKickerBidButNoSigning": 3,
+        "signedKicker": 5,
+        "newKickerReplacedIncumbent": 5,
+        "poolSizes": {
+          "40801": 5,
+          "40819": 5,
+          "40823": 5,
+          "40841": 5,
+          "50801": 5,
+          "50821": 5,
+          "50839": 5,
+          "50849": 5
+        },
+        "differentKickerTargetsInKickerOnlySearch": {
+          "40801": 2,
+          "40819": 5,
+          "40823": 3,
+          "40841": 3,
+          "50801": 5,
+          "50821": 3,
+          "50839": 2,
+          "50849": 3
+        }
+      },
+      "matched": {
+        "weakStarters": 27,
+        "eligibleToRelease": 27,
+        "betterByStaffRead": 27,
+        "betterByStaffAndTruth": 26,
+        "betterByStaffReadButNoKickerOnlyBid": 7,
+        "kickerOnlyBid": 20,
+        "fullMarketKickerBid": 3,
+        "kickerOnlyBidButNoFullMarketKickerBid": 17,
+        "fullMarketKickerBidButNoSigning": 2,
+        "signedKicker": 1,
+        "newKickerReplacedIncumbent": 1,
+        "poolSizes": {
+          "40801": 5,
+          "40819": 5,
+          "40823": 5,
+          "40841": 5
+        },
+        "differentKickerTargetsInKickerOnlySearch": {
+          "40801": 2,
+          "40819": 5,
+          "40823": 3,
+          "40841": 3
+        }
+      },
+      "heldout": {
+        "weakStarters": 41,
+        "eligibleToRelease": 41,
+        "betterByStaffRead": 35,
+        "betterByStaffAndTruth": 32,
+        "betterByStaffReadButNoKickerOnlyBid": 5,
+        "kickerOnlyBid": 31,
+        "fullMarketKickerBid": 5,
+        "kickerOnlyBidButNoFullMarketKickerBid": 26,
+        "fullMarketKickerBidButNoSigning": 1,
+        "signedKicker": 4,
+        "newKickerReplacedIncumbent": 4,
+        "poolSizes": {
+          "50801": 5,
+          "50821": 5,
+          "50839": 5,
+          "50849": 5
+        },
+        "differentKickerTargetsInKickerOnlySearch": {
+          "50801": 5,
+          "50821": 3,
+          "50839": 2,
+          "50849": 3
+        }
+      }
+    },
+    "talent-projection": {
+      "sha256": "f69fd9f61a76f0dbc492a79c9351246a040309005dd70819234bed2d77d07f6e",
+      "all": {
+        "weakStarters": 91,
+        "eligibleToRelease": 91,
+        "betterByStaffRead": 79,
+        "betterByStaffAndTruth": 74,
+        "betterByStaffReadButNoKickerOnlyBid": 11,
+        "kickerOnlyBid": 73,
+        "fullMarketKickerBid": 11,
+        "kickerOnlyBidButNoFullMarketKickerBid": 62,
+        "fullMarketKickerBidButNoSigning": 6,
+        "signedKicker": 5,
+        "newKickerReplacedIncumbent": 5,
+        "poolSizes": {
+          "40801": 5,
+          "40819": 5,
+          "40823": 5,
+          "40841": 5,
+          "50801": 5,
+          "50821": 5,
+          "50839": 5,
+          "50849": 5
+        },
+        "differentKickerTargetsInKickerOnlySearch": {
+          "40801": 3,
+          "40819": 4,
+          "40823": 4,
+          "40841": 3,
+          "50801": 5,
+          "50821": 3,
+          "50839": 2,
+          "50849": 4
+        }
+      },
+      "matched": {
+        "weakStarters": 39,
+        "eligibleToRelease": 39,
+        "betterByStaffRead": 39,
+        "betterByStaffAndTruth": 37,
+        "betterByStaffReadButNoKickerOnlyBid": 7,
+        "kickerOnlyBid": 32,
+        "fullMarketKickerBid": 5,
+        "kickerOnlyBidButNoFullMarketKickerBid": 27,
+        "fullMarketKickerBidButNoSigning": 3,
+        "signedKicker": 2,
+        "newKickerReplacedIncumbent": 2,
+        "poolSizes": {
+          "40801": 5,
+          "40819": 5,
+          "40823": 5,
+          "40841": 5
+        },
+        "differentKickerTargetsInKickerOnlySearch": {
+          "40801": 3,
+          "40819": 4,
+          "40823": 4,
+          "40841": 3
+        }
+      },
+      "heldout": {
+        "weakStarters": 52,
+        "eligibleToRelease": 52,
+        "betterByStaffRead": 40,
+        "betterByStaffAndTruth": 37,
+        "betterByStaffReadButNoKickerOnlyBid": 4,
+        "kickerOnlyBid": 41,
+        "fullMarketKickerBid": 6,
+        "kickerOnlyBidButNoFullMarketKickerBid": 35,
+        "fullMarketKickerBidButNoSigning": 3,
+        "signedKicker": 3,
+        "newKickerReplacedIncumbent": 3,
+        "poolSizes": {
+          "50801": 5,
+          "50821": 5,
+          "50839": 5,
+          "50849": 5
+        },
+        "differentKickerTargetsInKickerOnlySearch": {
+          "50801": 5,
+          "50821": 3,
+          "50839": 2,
+          "50849": 4
+        }
+      }
+    }
+  }
+}
