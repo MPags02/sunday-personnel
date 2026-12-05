@@ -67,7 +67,18 @@ final class DraftPoolRoomTests: XCTestCase {
         let seller = try XCTUnwrap(board.onClock).owner
         let buyer = try XCTUnwrap(career.clubs.indices.first { $0 != user && $0 != seller && !career.remainingDraftSelections(of: $0).isEmpty })
         let held = career.remainingDraftSelections(of: buyer)
-        let room = career.draftPoolRoom(ledger, club: career.clubs[buyer], holding: held)
+        let club = career.clubs[buyer]
+        let room = career.draftPoolRoom(ledger, club: club, holding: held)
+        // Isolate an additional carry with the same payroll, rookie prices and roster floor.
+        var carried = ledger
+        let addedRoom = 1_000
+        let rollover = (ledger.capRollover?.amount(for: buyer) ?? 0) + addedRoom
+        let existingDead = ledger.dead[buyer]?.first ?? 0
+        carried.dead[buyer] = [existingDead + ledger.capRoom(for: club) - rollover]
+        carried.closeCapYear(board.year, clubs: [club])
+        carried.dead = ledger.dead
+        XCTAssertEqual(carried.capRollover?.amount(for: buyer), rollover)
+        XCTAssertEqual(career.draftPoolRoom(carried, club: club, holding: held), room + addedRoom)
         let moved = career.draftPoolRoom(ledger, club: career.clubs[buyer], holding: Array(held.dropFirst()) + [board.cursor])
         XCTAssertEqual(room - moved, board.quote(at: board.cursor).annual - board.quote(at: held[0]).annual,
                        "moving up costs the difference between the two slots")
