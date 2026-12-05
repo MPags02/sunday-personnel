@@ -590,14 +590,6 @@ struct AthleteCard: View {
                                                 String(career.mentoringRating(of: athlete, observer: observer))]
                                                + (rushing.map { [$0.text] } ?? [])).joined(separator: separator))
                             .accessibilityIdentifier("player-potential")
-                        if let outlook = career.developmentOutlook(of: athlete, observer: observer) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                LabeledContent("Development outlook", value: outlook.pace.rawValue)
-                                Text(outlook.reason).font(.caption).foregroundStyle(.secondary)
-                            }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityIdentifier("player-development-outlook")
-                        }
                     }
                     if !file.retired, let team = file.club, let cover = career.clubs[team].emergencyPlacekickDuty, cover.player.id == athlete.id {
                         LabeledContent("Emergency kicker", value: cover.report)
@@ -650,6 +642,14 @@ struct AthleteCard: View {
                                 }
                             }.navigationTitle("Development")
                         }
+                    }
+                    if !career.playerAffiliation(athlete.id).retired, let club = career.userClub ?? career.playerAffiliation(athlete.id).club, let outlook = career.developmentOutlook(of: athlete, observer: club) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            LabeledContent("Development outlook", value: outlook.pace.rawValue)
+                            Text(outlook.reason).font(.caption).foregroundStyle(.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("player-development-outlook")
                     }
                     if let prospect {
                         NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
