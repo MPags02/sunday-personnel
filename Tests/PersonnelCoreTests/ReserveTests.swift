@@ -433,6 +433,9 @@ final class ReserveTests: XCTestCase {
         let ledger = try XCTUnwrap(game.market)
         let rival = try XCTUnwrap(game.clubs.filter { $0.id != user }.max { ledger.capRoom(for: $0) < ledger.capRoom(for: $1) })
         let backup = try XCTUnwrap(rival.depth(at: .wr).last)
+        let extra = try XCTUnwrap(rival.depth(at: .og).last)
+        try game.release(extra.id, from: rival.id)
+        XCTAssertEqual(game.clubs[rival.id].players.count, 52)
         let index = try XCTUnwrap(game.clubs[rival.id].players.firstIndex { $0.id == backup.id })
         game.clubs[rival.id].players[index].weeksOut = 3
         var report = InjuryRecord(year: game.year, week: game.week, club: rival.id, expectedWeeks: 3, preseason: false)

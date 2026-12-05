@@ -543,7 +543,7 @@ public extension Career {
                 let rank = clubs[id].depth(at: returning.position).filter { staffGrade(of: $0, for: id) > returningRead }.count
                 clubs[id].move(returning.id, to: rank)
             }
-            if market?.phase == .season, clubs[id].players.count >= 53 {
+            if market?.phase == .season {
                 let longInjuries = clubs[id].players.map { (player: $0, absence: projectedIRAbsence(for: $0)) }
                     .filter { $0.absence >= 4 }
                     .sorted { $0.absence != $1.absence ? $0.absence > $1.absence : $0.player.id < $1.player.id }
@@ -551,7 +551,7 @@ public extension Career {
                     // IR keeps the salary on the books. Only open another discretionary spot when the club can fund it.
                     let open = max(0, 53 - clubs[id].players.count)
                     let room = market?.capRoom(for: clubs[id]) ?? 0
-                    guard room >= (open + 1) * 750 else { break }
+                    guard room >= (open + 1) * LeagueMarket.minimumSalary else { break }
                     try placeOnIR(player.id, for: id)
                     needsMarket = true
                 }
