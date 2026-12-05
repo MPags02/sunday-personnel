@@ -1,0 +1,968 @@
+{
+  "LB": {
+    "awareness": {
+      "baseline": {
+        "first_read_share_pct": 0,
+        "first_target_share_pct": 0,
+        "opponent_yards_after_first_contact": 2.7104247104247103,
+        "opponent_yards_before_first_contact": 1.0649016363302077,
+        "opponent_yards_per_carry": 4.375640031031808,
+        "outlet_target_share_pct": 0,
+        "player_air_yards_per_target": null,
+        "player_carries_per_game": 0,
+        "player_catch_pct": null,
+        "player_climbs_sealed_pct": 72.09302325581395,
+        "player_first_contact_escape_pct": 16.456228956228955,
+        "player_first_contacts_per_100_carries": 36.86578743211792,
+        "player_receiving_yards_per_target": null,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": -0.7757352941176471,
+        "second_target_share_pct": 0,
+        "target_share_pct": 0,
+        "team_yards_per_carry": 4.28826948874646,
+        "team_yards_per_throw": 7.133018067175943,
+        "wins_per_17_games": 7.90625
+      },
+      "calendar_bootstrap_95_pct": {
+        "opponent_yards_per_carry": [
+          -0.6023427866831073,
+          -0.2908053600663152
+        ],
+        "point_margin_per_game": [
+          -0.7279411764705883,
+          2.452205882352941
+        ],
+        "wins_per_17_games": [
+          -0.90625,
+          1.125
+        ]
+      },
+      "calendars": 16,
+      "delta": {
+        "first_read_share_pct": 0,
+        "first_target_share_pct": 0,
+        "opponent_yards_after_first_contact": -0.06239901611146648,
+        "opponent_yards_before_first_contact": -0.24797361819304542,
+        "opponent_yards_per_carry": -0.4496722890963243,
+        "outlet_target_share_pct": 0,
+        "player_air_yards_per_target": null,
+        "player_carries_per_game": 0,
+        "player_catch_pct": null,
+        "player_climbs_sealed_pct": -9.347925216598263,
+        "player_first_contact_escape_pct": 0.24295169144954798,
+        "player_first_contacts_per_100_carries": 4.472922245301433,
+        "player_receiving_yards_per_target": null,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": 0.8014705882352942,
+        "second_target_share_pct": 0,
+        "target_share_pct": 0,
+        "team_yards_per_carry": -0.00493369973806157,
+        "team_yards_per_throw": -0.019138206817209458,
+        "wins_per_17_games": 0.0625
+      },
+      "paired_games": 272
+    },
+    "elite": {
+      "baseline": {
+        "first_read_share_pct": 0,
+        "first_target_share_pct": 0,
+        "opponent_yards_after_first_contact": 2.7104247104247103,
+        "opponent_yards_before_first_contact": 1.0649016363302077,
+        "opponent_yards_per_carry": 4.375640031031808,
+        "outlet_target_share_pct": 0,
+        "player_air_yards_per_target": null,
+        "player_carries_per_game": 0,
+        "player_catch_pct": null,
+        "player_climbs_sealed_pct": 72.09302325581395,
+        "player_first_contact_escape_pct": 16.456228956228955,
+        "player_first_contacts_per_100_carries": 36.86578743211792,
+        "player_receiving_yards_per_target": null,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": -0.7757352941176471,
+        "second_target_share_pct": 0,
+        "target_share_pct": 0,
+        "team_yards_per_carry": 4.28826948874646,
+        "team_yards_per_throw": 7.133018067175943,
+        "wins_per_17_games": 7.90625
+      },
+      "calendar_bootstrap_95_pct": {
+        "opponent_yards_per_carry": [
+          -0.8769730378196732,
+          -0.5001828930019241
+        ],
+        "point_margin_per_game": [
+          0.8786764705882354,
+          4.205882352941177
+        ],
+        "wins_per_17_games": [
+          0.59375,
+          2.15625
+        ]
+      },
+      "calendars": 16,
+      "delta": {
+        "first_read_share_pct": 0,
+        "first_target_share_pct": 0,
+        "opponent_yards_after_first_contact": -0.34834234834234845,
+        "opponent_yards_before_first_contact": -0.23059705202562342,
+        "opponent_yards_per_carry": -0.6905691386214659,
+        "outlet_target_share_pct": 0,
+        "player_air_yards_per_target": null,
+        "player_carries_per_game": 0,
+        "player_catch_pct": null,
+        "player_climbs_sealed_pct": -11.836612999403691,
+        "player_first_contact_escape_pct": -3.564109598922146,
+        "player_first_contacts_per_100_carries": 6.737215069967149,
+        "player_receiving_yards_per_target": null,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": 2.4448529411764706,
+        "second_target_share_pct": 0,
+        "target_share_pct": 0,
+        "team_yards_per_carry": 0.0400691786960774,
+        "team_yards_per_throw": 0.011961063685829387,
+        "wins_per_17_games": 1.34375
+      },
+      "paired_games": 272
+    },
+    "hands": {
+      "baseline": {
+        "first_read_share_pct": 0,
+        "first_target_share_pct": 0,
+        "opponent_yards_after_first_contact": 2.7104247104247103,
+        "opponent_yards_before_first_contact": 1.0649016363302077,
+        "opponent_yards_per_carry": 4.375640031031808,
+        "outlet_target_share_pct": 0,
+        "player_air_yards_per_target": null,
+        "player_carries_per_game": 0,
+        "player_catch_pct": null,
+        "player_climbs_sealed_pct": 72.09302325581395,
+        "player_first_contact_escape_pct": 16.456228956228955,
+        "player_first_contacts_per_100_carries": 36.86578743211792,
+        "player_receiving_yards_per_target": null,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": -0.7757352941176471,
+        "second_target_share_pct": 0,
+        "target_share_pct": 0,
+        "team_yards_per_carry": 4.28826948874646,
+        "team_yards_per_throw": 7.133018067175943,
+        "wins_per_17_games": 7.90625
+      },
+      "calendar_bootstrap_95_pct": {
+        "opponent_yards_per_carry": [
+          -0.0009032063826586167,
+          0.01996750005803616
+        ],
+        "point_margin_per_game": [
+          0,
+          0.14338235294117663
+        ],
+        "wins_per_17_games": [
+          0,
+          0
+        ]
+      },
+      "calendars": 16,
+      "delta": {
+        "first_read_share_pct": 0,
+        "first_target_share_pct": 0,
+        "opponent_yards_after_first_contact": 0.003099729119574679,
+        "opponent_yards_before_first_contact": 0.0027205613912182347,
+        "opponent_yards_per_carry": 0.006110434517540675,
+        "outlet_target_share_pct": 0,
+        "player_air_yards_per_target": null,
+        "player_carries_per_game": 0,
+        "player_catch_pct": null,
+        "player_climbs_sealed_pct": 0,
+        "player_first_contact_escape_pct": 0.03514672740588054,
+        "player_first_contacts_per_100_carries": 0.02123925937804927,
+        "player_receiving_yards_per_target": null,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": 0.047794117647058876,
+        "second_target_share_pct": 0,
+        "target_share_pct": 0,
+        "team_yards_per_carry": -0.0029595960170203384,
+        "team_yards_per_throw": -0.002367236973543463,
+        "wins_per_17_games": 0
+      },
+      "paired_games": 272
+    },
+    "powerAndTechnique": {
+      "baseline": {
+        "first_read_share_pct": 0,
+        "first_target_share_pct": 0,
+        "opponent_yards_after_first_contact": 2.7104247104247103,
+        "opponent_yards_before_first_contact": 1.0649016363302077,
+        "opponent_yards_per_carry": 4.375640031031808,
+        "outlet_target_share_pct": 0,
+        "player_air_yards_per_target": null,
+        "player_carries_per_game": 0,
+        "player_catch_pct": null,
+        "player_climbs_sealed_pct": 72.09302325581395,
+        "player_first_contact_escape_pct": 16.456228956228955,
+        "player_first_contacts_per_100_carries": 36.86578743211792,
+        "player_receiving_yards_per_target": null,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": -0.7757352941176471,
+        "second_target_share_pct": 0,
+        "target_share_pct": 0,
+        "team_yards_per_carry": 4.28826948874646,
+        "team_yards_per_throw": 7.133018067175943,
+        "wins_per_17_games": 7.90625
+      },
+      "calendar_bootstrap_95_pct": {
+        "opponent_yards_per_carry": [
+          -0.317199837199837,
+          -0.018789066284950806
+        ],
+        "point_margin_per_game": [
+          -0.1617647058823528,
+          2.2352941176470593
+        ],
+        "wins_per_17_games": [
+          -0.375,
+          1.21875
+        ]
+      },
+      "calendars": 16,
+      "delta": {
+        "first_read_share_pct": 0,
+        "first_target_share_pct": 0,
+        "opponent_yards_after_first_contact": -0.24473292189827633,
+        "opponent_yards_before_first_contact": 0.05039645140882487,
+        "opponent_yards_per_carry": -0.1679888975305488,
+        "outlet_target_share_pct": 0,
+        "player_air_yards_per_target": null,
+        "player_carries_per_game": 0,
+        "player_catch_pct": null,
+        "player_climbs_sealed_pct": 3.8563438327936552,
+        "player_first_contact_escape_pct": -3.471479500891265,
+        "player_first_contacts_per_100_carries": -0.7354347872816476,
+        "player_receiving_yards_per_target": null,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": 1.0441176470588236,
+        "second_target_share_pct": 0,
+        "target_share_pct": 0,
+        "team_yards_per_carry": -0.013747957645981579,
+        "team_yards_per_throw": -0.10338216539778866,
+        "wins_per_17_games": 0.375
+      },
+      "paired_games": 272
+    },
+    "speed": {
+      "baseline": {
+        "first_read_share_pct": 0,
+        "first_target_share_pct": 0,
+        "opponent_yards_after_first_contact": 2.7104247104247103,
+        "opponent_yards_before_first_contact": 1.0649016363302077,
+        "opponent_yards_per_carry": 4.375640031031808,
+        "outlet_target_share_pct": 0,
+        "player_air_yards_per_target": null,
+        "player_carries_per_game": 0,
+        "player_catch_pct": null,
+        "player_climbs_sealed_pct": 72.09302325581395,
+        "player_first_contact_escape_pct": 16.456228956228955,
+        "player_first_contacts_per_100_carries": 36.86578743211792,
+        "player_receiving_yards_per_target": null,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": -0.7757352941176471,
+        "second_target_share_pct": 0,
+        "target_share_pct": 0,
+        "team_yards_per_carry": 4.28826948874646,
+        "team_yards_per_throw": 7.133018067175943,
+        "wins_per_17_games": 7.90625
+      },
+      "calendar_bootstrap_95_pct": {
+        "opponent_yards_per_carry": [
+          -0.11053844403611635,
+          0.1040837084787043
+        ],
+        "point_margin_per_game": [
+          -1.5955882352941178,
+          1.1286764705882346
+        ],
+        "wins_per_17_games": [
+          -0.875,
+          -0.03125
+        ]
+      },
+      "calendars": 16,
+      "delta": {
+        "first_read_share_pct": 0,
+        "first_target_share_pct": 0,
+        "opponent_yards_after_first_contact": -0.006173661346075221,
+        "opponent_yards_before_first_contact": 0.02139648445067177,
+        "opponent_yards_per_carry": 0.0003402857450645058,
+        "outlet_target_share_pct": 0,
+        "player_air_yards_per_target": null,
+        "player_carries_per_game": 0,
+        "player_catch_pct": null,
+        "player_climbs_sealed_pct": -4.288145207033452,
+        "player_first_contact_escape_pct": 0.3437710437710457,
+        "player_first_contacts_per_100_carries": 1.578007739341409,
+        "player_receiving_yards_per_target": null,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": -0.2757352941176471,
+        "second_target_share_pct": 0,
+        "target_share_pct": 0,
+        "team_yards_per_carry": -0.057720203569635586,
+        "team_yards_per_throw": -0.10120700560225959,
+        "wins_per_17_games": -0.4375
+      },
+      "paired_games": 272
+    }
+  },
+  "RB": {
+    "awareness": {
+      "baseline": {
+        "first_read_share_pct": 8.005899083535237,
+        "first_target_share_pct": 6.762295081967213,
+        "opponent_yards_after_first_contact": 2.770679338261176,
+        "opponent_yards_before_first_contact": 1.1437873988032383,
+        "opponent_yards_per_carry": 4.49816957094743,
+        "outlet_target_share_pct": 5.568948891031822,
+        "player_air_yards_per_target": 0.9139784946236559,
+        "player_carries_per_game": 14.0625,
+        "player_catch_pct": 79.66764418377322,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": 6.202346041055718,
+        "player_yards_after_contact_per_marked_carry": 2.752466627974463,
+        "player_yards_per_carry": 4.225882352941176,
+        "point_margin_per_game": -3.8566176470588234,
+        "second_target_share_pct": 0,
+        "target_share_pct": 12.331243972999035,
+        "team_yards_per_carry": 4.320520866018199,
+        "team_yards_per_throw": 7.082328833172613,
+        "wins_per_17_games": 7.125
+      },
+      "calendar_bootstrap_95_pct": {
+        "point_margin_per_game": [
+          -0.3786764705882353,
+          1.507352941176471
+        ],
+        "target_share_pct": [
+          -0.04131951922546584,
+          1.5293889678126131
+        ],
+        "wins_per_17_games": [
+          -1.125,
+          0.78125
+        ]
+      },
+      "calendars": 16,
+      "delta": {
+        "first_read_share_pct": -0.036279913659327256,
+        "first_target_share_pct": 0.0287314969159862,
+        "opponent_yards_after_first_contact": 0.0558584473275765,
+        "opponent_yards_before_first_contact": -0.0016081369403209145,
+        "opponent_yards_per_carry": 0.052199705271181784,
+        "outlet_target_share_pct": 0.7343917575904646,
+        "player_air_yards_per_target": 0.1083678740914279,
+        "player_carries_per_game": 0.8713235294117645,
+        "player_catch_pct": -2.293342507795572,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": -0.2107259293238748,
+        "player_yards_after_contact_per_marked_carry": 0.029514863587866813,
+        "player_yards_per_carry": 0.14068584006719398,
+        "point_margin_per_game": 0.5625,
+        "second_target_share_pct": 0,
+        "target_share_pct": 0.7631232545064517,
+        "team_yards_per_carry": 0.0804586258703841,
+        "team_yards_per_throw": 0.1034795062567948,
+        "wins_per_17_games": -0.15625
+      },
+      "paired_games": 272
+    },
+    "elite": {
+      "baseline": {
+        "first_read_share_pct": 8.005899083535237,
+        "first_target_share_pct": 6.762295081967213,
+        "opponent_yards_after_first_contact": 2.770679338261176,
+        "opponent_yards_before_first_contact": 1.1437873988032383,
+        "opponent_yards_per_carry": 4.49816957094743,
+        "outlet_target_share_pct": 5.568948891031822,
+        "player_air_yards_per_target": 0.9139784946236559,
+        "player_carries_per_game": 14.0625,
+        "player_catch_pct": 79.66764418377322,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": 6.202346041055718,
+        "player_yards_after_contact_per_marked_carry": 2.752466627974463,
+        "player_yards_per_carry": 4.225882352941176,
+        "point_margin_per_game": -3.8566176470588234,
+        "second_target_share_pct": 0,
+        "target_share_pct": 12.331243972999035,
+        "team_yards_per_carry": 4.320520866018199,
+        "team_yards_per_throw": 7.082328833172613,
+        "wins_per_17_games": 7.125
+      },
+      "calendar_bootstrap_95_pct": {
+        "point_margin_per_game": [
+          2.5808823529411766,
+          6.224264705882352
+        ],
+        "target_share_pct": [
+          5.618696314741964,
+          8.064847579267656
+        ],
+        "wins_per_17_games": [
+          0.625,
+          3.15625
+        ]
+      },
+      "calendars": 16,
+      "delta": {
+        "first_read_share_pct": 5.494426225508354,
+        "first_target_share_pct": 6.093097074895532,
+        "opponent_yards_after_first_contact": 0.05078261724452604,
+        "opponent_yards_before_first_contact": -0.02002594806478264,
+        "opponent_yards_per_carry": 0.047270778833956584,
+        "outlet_target_share_pct": 0.7300707168113147,
+        "player_air_yards_per_target": 0.6048954657090376,
+        "player_carries_per_game": 3.055147058823529,
+        "player_catch_pct": 0.4347230587091815,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": 1.882106933992266,
+        "player_yards_after_contact_per_marked_carry": 0.4431907906021353,
+        "player_yards_per_carry": 0.6950798463715389,
+        "point_margin_per_game": 4.408088235294118,
+        "second_target_share_pct": 0,
+        "target_share_pct": 6.823167791706849,
+        "team_yards_per_carry": 0.37267239919981865,
+        "team_yards_per_throw": 0.437156460945034,
+        "wins_per_17_games": 1.96875
+      },
+      "paired_games": 272
+    },
+    "hands": {
+      "baseline": {
+        "first_read_share_pct": 8.005899083535237,
+        "first_target_share_pct": 6.762295081967213,
+        "opponent_yards_after_first_contact": 2.770679338261176,
+        "opponent_yards_before_first_contact": 1.1437873988032383,
+        "opponent_yards_per_carry": 4.49816957094743,
+        "outlet_target_share_pct": 5.568948891031822,
+        "player_air_yards_per_target": 0.9139784946236559,
+        "player_carries_per_game": 14.0625,
+        "player_catch_pct": 79.66764418377322,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": 6.202346041055718,
+        "player_yards_after_contact_per_marked_carry": 2.752466627974463,
+        "player_yards_per_carry": 4.225882352941176,
+        "point_margin_per_game": -3.8566176470588234,
+        "second_target_share_pct": 0,
+        "target_share_pct": 12.331243972999035,
+        "team_yards_per_carry": 4.320520866018199,
+        "team_yards_per_throw": 7.082328833172613,
+        "wins_per_17_games": 7.125
+      },
+      "calendar_bootstrap_95_pct": {
+        "point_margin_per_game": [
+          -0.6544117647058822,
+          2.702205882352941
+        ],
+        "target_share_pct": [
+          1.8805881342264783,
+          3.6439923074468226
+        ],
+        "wins_per_17_games": [
+          -0.5625,
+          0.90625
+        ]
+      },
+      "calendars": 16,
+      "delta": {
+        "first_read_share_pct": 2.6475995506316057,
+        "first_target_share_pct": 2.3286140089418783,
+        "opponent_yards_after_first_contact": 0.041590600389131094,
+        "opponent_yards_before_first_contact": -0.05807311308895269,
+        "opponent_yards_per_carry": -0.07423895210280218,
+        "outlet_target_share_pct": 0.4197922755749568,
+        "player_air_yards_per_target": 0.33780863802130046,
+        "player_carries_per_game": 0.9595588235294112,
+        "player_catch_pct": -0.08067039505201024,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": -0.17534048108748923,
+        "player_yards_after_contact_per_marked_carry": -0.03126279760510631,
+        "player_yards_per_carry": -0.013694394057181647,
+        "point_margin_per_game": 1.0919117647058822,
+        "second_target_share_pct": 0,
+        "target_share_pct": 2.748406284516836,
+        "team_yards_per_carry": -0.03389368397331083,
+        "team_yards_per_throw": 0.04367428097279369,
+        "wins_per_17_games": 0.1875
+      },
+      "paired_games": 272
+    },
+    "powerAndTechnique": {
+      "baseline": {
+        "first_read_share_pct": 8.005899083535237,
+        "first_target_share_pct": 6.762295081967213,
+        "opponent_yards_after_first_contact": 2.770679338261176,
+        "opponent_yards_before_first_contact": 1.1437873988032383,
+        "opponent_yards_per_carry": 4.49816957094743,
+        "outlet_target_share_pct": 5.568948891031822,
+        "player_air_yards_per_target": 0.9139784946236559,
+        "player_carries_per_game": 14.0625,
+        "player_catch_pct": 79.66764418377322,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": 6.202346041055718,
+        "player_yards_after_contact_per_marked_carry": 2.752466627974463,
+        "player_yards_per_carry": 4.225882352941176,
+        "point_margin_per_game": -3.8566176470588234,
+        "second_target_share_pct": 0,
+        "target_share_pct": 12.331243972999035,
+        "team_yards_per_carry": 4.320520866018199,
+        "team_yards_per_throw": 7.082328833172613,
+        "wins_per_17_games": 7.125
+      },
+      "calendar_bootstrap_95_pct": {
+        "point_margin_per_game": [
+          2.3933823529411766,
+          5.029411764705882
+        ],
+        "target_share_pct": [
+          1.5815461687170664,
+          3.8578066666354687
+        ],
+        "wins_per_17_games": [
+          0.1875,
+          2.28125
+        ]
+      },
+      "calendars": 16,
+      "delta": {
+        "first_read_share_pct": 1.544057850142627,
+        "first_target_share_pct": 2.2852657445396947,
+        "opponent_yards_after_first_contact": 0.03308311101953221,
+        "opponent_yards_before_first_contact": -0.025380906733891262,
+        "opponent_yards_per_carry": -0.10098342376128233,
+        "outlet_target_share_pct": 0.40977711459233745,
+        "player_air_yards_per_target": 0.5392355004943262,
+        "player_carries_per_game": 1.735294117647058,
+        "player_catch_pct": -1.8808256321052,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": 0.4046515179353314,
+        "player_yards_after_contact_per_marked_carry": 0.5190906435828082,
+        "player_yards_per_carry": 0.5234776656764639,
+        "point_margin_per_game": 3.8088235294117645,
+        "second_target_share_pct": 0,
+        "target_share_pct": 2.695042859132032,
+        "team_yards_per_carry": 0.330520042410976,
+        "team_yards_per_throw": 0.13982546441877908,
+        "wins_per_17_games": 1.25
+      },
+      "paired_games": 272
+    },
+    "speed": {
+      "baseline": {
+        "first_read_share_pct": 8.005899083535237,
+        "first_target_share_pct": 6.762295081967213,
+        "opponent_yards_after_first_contact": 2.770679338261176,
+        "opponent_yards_before_first_contact": 1.1437873988032383,
+        "opponent_yards_per_carry": 4.49816957094743,
+        "outlet_target_share_pct": 5.568948891031822,
+        "player_air_yards_per_target": 0.9139784946236559,
+        "player_carries_per_game": 14.0625,
+        "player_catch_pct": 79.66764418377322,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": 6.202346041055718,
+        "player_yards_after_contact_per_marked_carry": 2.752466627974463,
+        "player_yards_per_carry": 4.225882352941176,
+        "point_margin_per_game": -3.8566176470588234,
+        "second_target_share_pct": 0,
+        "target_share_pct": 12.331243972999035,
+        "team_yards_per_carry": 4.320520866018199,
+        "team_yards_per_throw": 7.082328833172613,
+        "wins_per_17_games": 7.125
+      },
+      "calendar_bootstrap_95_pct": {
+        "point_margin_per_game": [
+          0.8345588235294117,
+          3.959558823529412
+        ],
+        "target_share_pct": [
+          1.718076024888921,
+          3.5933585286819962
+        ],
+        "wins_per_17_games": [
+          -0.125,
+          2.15625
+        ]
+      },
+      "calendars": 16,
+      "delta": {
+        "first_read_share_pct": 2.0049469034495786,
+        "first_target_share_pct": 2.1353816357787085,
+        "opponent_yards_after_first_contact": 0.05100654070136024,
+        "opponent_yards_before_first_contact": -0.023110165373843472,
+        "opponent_yards_per_carry": -0.07994386183457536,
+        "outlet_target_share_pct": 0.5358459680882959,
+        "player_air_yards_per_target": 0.2812439106481729,
+        "player_carries_per_game": 1.5036764705882355,
+        "player_catch_pct": -2.484777626936321,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": 0.829779164875089,
+        "player_yards_after_contact_per_marked_carry": 0.02162499919773264,
+        "player_yards_per_carry": 0.1879107505070996,
+        "point_margin_per_game": 2.4007352941176467,
+        "second_target_share_pct": 0,
+        "target_share_pct": 2.671227603867006,
+        "team_yards_per_carry": 0.10033264487768534,
+        "team_yards_per_throw": 0.25516498788522224,
+        "wins_per_17_games": 1.03125
+      },
+      "paired_games": 272
+    }
+  },
+  "TE": {
+    "awareness": {
+      "baseline": {
+        "first_read_share_pct": 17.470513900589722,
+        "first_target_share_pct": 14.464049933981515,
+        "opponent_yards_after_first_contact": 2.7721106890938687,
+        "opponent_yards_before_first_contact": 1.0839211430638451,
+        "opponent_yards_per_carry": 4.4309927360774815,
+        "outlet_target_share_pct": 3.39695114632097,
+        "player_air_yards_per_target": 7.347055098163395,
+        "player_carries_per_game": 0,
+        "player_catch_pct": 69.5376820772641,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": 7.562381253958201,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": -3.1066176470588234,
+        "second_target_share_pct": 1.0923058456367782,
+        "target_share_pct": 18.953306925939263,
+        "team_yards_per_carry": 4.395061728395062,
+        "team_yards_per_throw": 7.163485776017285,
+        "wins_per_17_games": 7.1875
+      },
+      "calendar_bootstrap_95_pct": {
+        "point_margin_per_game": [
+          -0.03308823529411775,
+          0.9191176470588235
+        ],
+        "target_share_pct": [
+          0.23126288769539016,
+          1.0231045126359213
+        ],
+        "wins_per_17_games": [
+          -0.3125,
+          0.5
+        ]
+      },
+      "calendars": 16,
+      "delta": {
+        "first_read_share_pct": 0.4397763368772978,
+        "first_target_share_pct": 0.1774322604361931,
+        "opponent_yards_after_first_contact": 0.006538945942627716,
+        "opponent_yards_before_first_contact": -0.005089026275523878,
+        "opponent_yards_per_carry": 0.008065223855229675,
+        "outlet_target_share_pct": 0.48899688062801916,
+        "player_air_yards_per_target": -0.23027574966923403,
+        "player_carries_per_game": 0,
+        "player_catch_pct": 0.16115012925097005,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": 0.03626656411186602,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": 0.43014705882352944,
+        "second_target_share_pct": -0.0456263461180102,
+        "target_share_pct": 0.6208027949462043,
+        "team_yards_per_carry": -0.022944169992650032,
+        "team_yards_per_throw": 0.04572981589801817,
+        "wins_per_17_games": 0.125
+      },
+      "paired_games": 272
+    },
+    "elite": {
+      "baseline": {
+        "first_read_share_pct": 17.470513900589722,
+        "first_target_share_pct": 14.464049933981515,
+        "opponent_yards_after_first_contact": 2.7721106890938687,
+        "opponent_yards_before_first_contact": 1.0839211430638451,
+        "opponent_yards_per_carry": 4.4309927360774815,
+        "outlet_target_share_pct": 3.39695114632097,
+        "player_air_yards_per_target": 7.347055098163395,
+        "player_carries_per_game": 0,
+        "player_catch_pct": 69.5376820772641,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": 7.562381253958201,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": -3.1066176470588234,
+        "second_target_share_pct": 1.0923058456367782,
+        "target_share_pct": 18.953306925939263,
+        "team_yards_per_carry": 4.395061728395062,
+        "team_yards_per_throw": 7.163485776017285,
+        "wins_per_17_games": 7.1875
+      },
+      "calendar_bootstrap_95_pct": {
+        "point_margin_per_game": [
+          1.8198529411764706,
+          4.511029411764706
+        ],
+        "target_share_pct": [
+          4.284694203537505,
+          7.047291544243297
+        ],
+        "wins_per_17_games": [
+          -0.1875,
+          2.4375
+        ]
+      },
+      "calendars": 16,
+      "delta": {
+        "first_read_share_pct": 2.612166691229252,
+        "first_target_share_pct": 4.547962814241087,
+        "opponent_yards_after_first_contact": 0.061070214509570064,
+        "opponent_yards_before_first_contact": -0.02575395813609682,
+        "opponent_yards_per_carry": -0.010727467724612971,
+        "outlet_target_share_pct": 0.9178318887366421,
+        "player_air_yards_per_target": -0.007065083185860743,
+        "player_carries_per_game": 0,
+        "player_catch_pct": 2.5541801294258732,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": 1.432626234808649,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": 3.1470588235294117,
+        "second_target_share_pct": 0.13348478932277064,
+        "target_share_pct": 5.599279492300504,
+        "team_yards_per_carry": -0.08071667573225216,
+        "team_yards_per_throw": 0.48091236078095,
+        "wins_per_17_games": 1.125
+      },
+      "paired_games": 272
+    },
+    "hands": {
+      "baseline": {
+        "first_read_share_pct": 17.470513900589722,
+        "first_target_share_pct": 14.464049933981515,
+        "opponent_yards_after_first_contact": 2.7721106890938687,
+        "opponent_yards_before_first_contact": 1.0839211430638451,
+        "opponent_yards_per_carry": 4.4309927360774815,
+        "outlet_target_share_pct": 3.39695114632097,
+        "player_air_yards_per_target": 7.347055098163395,
+        "player_carries_per_game": 0,
+        "player_catch_pct": 69.5376820772641,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": 7.562381253958201,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": -3.1066176470588234,
+        "second_target_share_pct": 1.0923058456367782,
+        "target_share_pct": 18.953306925939263,
+        "team_yards_per_carry": 4.395061728395062,
+        "team_yards_per_throw": 7.163485776017285,
+        "wins_per_17_games": 7.1875
+      },
+      "calendar_bootstrap_95_pct": {
+        "point_margin_per_game": [
+          0.02573529411764719,
+          1.3602941176470589
+        ],
+        "target_share_pct": [
+          0.8627045285883277,
+          1.9478678774210607
+        ],
+        "wins_per_17_games": [
+          0.03125,
+          1
+        ]
+      },
+      "calendars": 16,
+      "delta": {
+        "first_read_share_pct": 1.5058972198820548,
+        "first_target_share_pct": 1.2768018956525573,
+        "opponent_yards_after_first_contact": 0.026389950876875456,
+        "opponent_yards_before_first_contact": -0.02120401013277906,
+        "opponent_yards_per_carry": -0.026681727609428663,
+        "outlet_target_share_pct": 0.08235299285119568,
+        "player_air_yards_per_target": -0.04888185125708944,
+        "player_carries_per_game": 0,
+        "player_catch_pct": -0.0032094785604925846,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": -0.17522745313321586,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": 0.6985294117647056,
+        "second_target_share_pct": 0.047466199954103505,
+        "target_share_pct": 1.4066210884578574,
+        "team_yards_per_carry": -0.026885363668006867,
+        "team_yards_per_throw": 0.03135525577635612,
+        "wins_per_17_games": 0.5
+      },
+      "paired_games": 272
+    },
+    "powerAndTechnique": {
+      "baseline": {
+        "first_read_share_pct": 17.470513900589722,
+        "first_target_share_pct": 14.464049933981515,
+        "opponent_yards_after_first_contact": 2.7721106890938687,
+        "opponent_yards_before_first_contact": 1.0839211430638451,
+        "opponent_yards_per_carry": 4.4309927360774815,
+        "outlet_target_share_pct": 3.39695114632097,
+        "player_air_yards_per_target": 7.347055098163395,
+        "player_carries_per_game": 0,
+        "player_catch_pct": 69.5376820772641,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": 7.562381253958201,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": -3.1066176470588234,
+        "second_target_share_pct": 1.0923058456367782,
+        "target_share_pct": 18.953306925939263,
+        "team_yards_per_carry": 4.395061728395062,
+        "team_yards_per_throw": 7.163485776017285,
+        "wins_per_17_games": 7.1875
+      },
+      "calendar_bootstrap_95_pct": {
+        "point_margin_per_game": [
+          0.8897058823529411,
+          2.738970588235294
+        ],
+        "target_share_pct": [
+          2.330250301878028,
+          3.783949815150123
+        ],
+        "wins_per_17_games": [
+          -0.96875,
+          1.5
+        ]
+      },
+      "calendars": 16,
+      "delta": {
+        "first_read_share_pct": 1.1685393538481463,
+        "first_target_share_pct": 2.751411769669163,
+        "opponent_yards_after_first_contact": 0.03849128754584363,
+        "opponent_yards_before_first_contact": 0.029466098625283266,
+        "opponent_yards_per_carry": 0.0759938981874031,
+        "outlet_target_share_pct": 0.1463559402932031,
+        "player_air_yards_per_target": -0.07944946436057787,
+        "player_carries_per_game": 0,
+        "player_catch_pct": 0.8306819530717604,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": 0.3314432314155802,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": 1.8051470588235292,
+        "second_target_share_pct": 0.17230880480464394,
+        "target_share_pct": 3.0700765147670133,
+        "team_yards_per_carry": -0.098546666374979,
+        "team_yards_per_throw": 0.0875283017684465,
+        "wins_per_17_games": 0.3125
+      },
+      "paired_games": 272
+    },
+    "speed": {
+      "baseline": {
+        "first_read_share_pct": 17.470513900589722,
+        "first_target_share_pct": 14.464049933981515,
+        "opponent_yards_after_first_contact": 2.7721106890938687,
+        "opponent_yards_before_first_contact": 1.0839211430638451,
+        "opponent_yards_per_carry": 4.4309927360774815,
+        "outlet_target_share_pct": 3.39695114632097,
+        "player_air_yards_per_target": 7.347055098163395,
+        "player_carries_per_game": 0,
+        "player_catch_pct": 69.5376820772641,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": 7.562381253958201,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": -3.1066176470588234,
+        "second_target_share_pct": 1.0923058456367782,
+        "target_share_pct": 18.953306925939263,
+        "team_yards_per_carry": 4.395061728395062,
+        "team_yards_per_throw": 7.163485776017285,
+        "wins_per_17_games": 7.1875
+      },
+      "calendar_bootstrap_95_pct": {
+        "point_margin_per_game": [
+          0.8308823529411766,
+          3.0698529411764706
+        ],
+        "target_share_pct": [
+          0.9132690537352808,
+          2.6492564619372914
+        ],
+        "wins_per_17_games": [
+          -0.09375,
+          1.75
+        ]
+      },
+      "calendars": 16,
+      "delta": {
+        "first_read_share_pct": 1.1744496339203714,
+        "first_target_share_pct": 1.6510060294316506,
+        "opponent_yards_after_first_contact": 0.020003342746190533,
+        "opponent_yards_before_first_contact": 0.011043684777695129,
+        "opponent_yards_per_carry": 0.021395601391501096,
+        "outlet_target_share_pct": 0.09324021244663117,
+        "player_air_yards_per_target": 0.1637069728081002,
+        "player_carries_per_game": 0,
+        "player_catch_pct": -2.3474552011733465,
+        "player_climbs_sealed_pct": null,
+        "player_first_contact_escape_pct": null,
+        "player_first_contacts_per_100_carries": 0,
+        "player_receiving_yards_per_target": 0.4079503341744335,
+        "player_yards_after_contact_per_marked_carry": null,
+        "player_yards_per_carry": null,
+        "point_margin_per_game": 1.9338235294117645,
+        "second_target_share_pct": -0.009143010157177889,
+        "target_share_pct": 1.735103231721105,
+        "team_yards_per_carry": 0.01682596575069706,
+        "team_yards_per_throw": 0.06000682237000632,
+        "wins_per_17_games": 0.84375
+      },
+      "paired_games": 272
+    }
+  }
+}
