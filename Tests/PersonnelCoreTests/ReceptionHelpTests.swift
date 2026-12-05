@@ -38,6 +38,17 @@ final class ReceptionHelpTests: XCTestCase {
                     XCTAssertFalse(busy.contains(helper))
                     XCTAssertNotEqual(matchup.shell, .press)
                     helpers.insert(played.target == .outlet ? "underneath on an outlet" : "underneath on a route")
+                } else if [matchup.duties?.short.id, matchup.duties?.deep.id, matchup.secondRoute?.defender.id].contains(helper),
+                          ![matchup.routeSupport?.short, matchup.routeSupport?.deep, matchup.routeSupport?.secondAfterShort,
+                            matchup.routeSupport?.secondAfterDeep].contains(where: { $0?.defender.id == helper }) {
+                    // The route's marker helps only when the supporting safety (#394) or a free underneath
+                    // defender rallying to the catch reached the receiver first.
+                    let support = [matchup.routeSupport?.short, matchup.routeSupport?.deep,
+                                   matchup.routeSupport?.secondAfterShort, matchup.routeSupport?.secondAfterDeep]
+                    let rallied = matchup.catchHelp?.pursuers.contains { $0.defender.id == together?.playerID } == true
+                    XCTAssertTrue(rallied || support.contains { $0?.defender.id == together?.playerID })
+                    XCTAssertNotEqual(played.target, .outlet)
+                    helpers.insert("marker behind the safety")
                 } else {
                     // The only other helper is the safety supporting an unbracketed route, intermediate or deep.
                     let support = [matchup.routeSupport?.short, matchup.routeSupport?.deep,
@@ -65,7 +76,7 @@ final class ReceptionHelpTests: XCTestCase {
             }
         }
         // Deep catches are checked on their own in DeepCatchHelpTests.
-        XCTAssertEqual(helpers.subtracting(["deep safety"]), ["underneath on a route", "underneath on an outlet", "safety"])
+        XCTAssertEqual(helpers.subtracting(["deep safety", "marker behind the safety"]), ["underneath on a route", "underneath on an outlet", "safety"])
         XCTAssertGreaterThan(assistedPlays, 0)
         XCTAssertGreaterThan(rallies, 0, "Some open short catches are met first by a free underneath defender.")
     }
