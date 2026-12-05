@@ -187,12 +187,27 @@ final class PassingTests: XCTestCase {
         let caughtEarly = released.filter { ($0.actionTime - ($0.pickup?.releasedAt ?? 0)) < 0.3 }
         XCTAssertFalse(caughtEarly.isEmpty)
         XCTAssertTrue(caughtEarly.allSatisfy { ($0.targetAirYards ?? 0) <= 4 })
-        // Inside help keeps his man for the whole play.
-        var inside = edge
-        inside.frontHelpLane = .interior
-        let slides = series(inside)
-        XCTAssertTrue(slides.contains { $0.pickup?.madeContact == true })
-        XCTAssertFalse(slides.contains { $0.target == .outlet || $0.pickup?.releasedAt != nil })
+    }
+
+    func testABackHelpingInsideCheckReleasesOnlyWhenTheLinemanHasHisMan() {
+        var call = matchup()
+        call.holdsOutlet = true
+        call.frontHelpLane = .interior
+        // A guard who handles the tackle lets the back leave after his chip; one being beaten keeps him in (#300).
+        call.interiorRush = (90, 62)
+        let handled = series(call)
+        call.interiorRush = (44, 92)
+        let beaten = series(call)
+        let handledReleases = handled.filter { $0.pickup?.releasedAt != nil }
+        XCTAssertFalse(handledReleases.isEmpty)
+        XCTAssertGreaterThan(handledReleases.count, beaten.filter { $0.pickup?.releasedAt != nil }.count)
+        for play in handled.filter({ $0.target == .outlet }) {
+            XCTAssertEqual(play.pickup?.madeContact, true)
+            XCTAssertGreaterThanOrEqual(play.actionTime, play.pickup?.releasedAt ?? .infinity)
+        }
+        XCTAssertLessThan(handled.filter { $0.result == .thrownAway }.count, beaten.filter { $0.result == .thrownAway }.count)
+        // A helper who never touched anyone still stays in.
+        XCTAssertFalse(handled.contains { $0.pickup?.madeContact == false && $0.pickup?.releasedAt != nil })
     }
 
     func testAThreatCanArriveWhileTheQuarterbackIsFinishingHisThrow() {
