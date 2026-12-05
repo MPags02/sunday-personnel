@@ -17,7 +17,7 @@ public struct RunningBackTape: Codable, Equatable {
         let blocking = (line.unit() - line.unit()) * 0.22
         var film = RandomSource(seed: UInt64(prospect.id) &* 31_337 &+ UInt64(assignment.reps) &* 103 &+ (zone ? 1 : 2))
         for _ in 0..<assignment.reps {
-            let read = RunRead(space: film.unit() + blocking, zone: zone, back: prospect.athlete, draw: film.unit())
+            let read = RunRead(space: film.unit() + blocking, zone: zone, back: prospect.scoutedAthlete, draw: film.unit())
             switch read.lane {
             case .penetration: penetration.add(read)
             case .developing: developing.add(read)
@@ -237,7 +237,7 @@ extension Prospect {
     /// Only the skills actually measured in a visit can shift this prior.
     func initialRoleReading(_ role: PlayerRole, observer: Int, professionalReps: Int = 0,
                             measurements: [ScoutedRating] = []) -> CollegeAssignment.Reading {
-        let base = Double(Evaluation.grade(athlete, observer: observer, evidence: professionalReps))
+        let base = Double(Evaluation.grade(scoutedAthlete, observer: observer, evidence: professionalReps))
         let read = roleRead(role, base: base, measurements: measurements)
         let deviation = 7.5 - 2.8 * read.measured
         return .init(center: read.center, variance: deviation * deviation)
