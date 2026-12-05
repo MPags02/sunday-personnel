@@ -102,3 +102,16 @@ for seed in 27601 27602 27603; do
 done
 python3 "$study/summarize.py" "$scratch/27601.json" "$scratch/27602.json" "$scratch/27603.json"
 ```
+
+
+## Released b113 comparison
+
+The control used public `aa60c872`. The candidate used the same engine with the one-year buyer pricing change at `a69903f1`. Both arms used market seeds 27611 through 27613 and up to 12 quotes per seed and condition.
+
+| Spring round and share of staff valuation | GM signings, each arm | Pick gains at zero added cap, control | Pick gains at zero added cap, candidate |
+| --- | ---: | ---: | ---: |
+| Round 1, 108% | 24 | 20 | 0 |
+| Round 6, 108% | 36 | 34 | 1 |
+| Round 6, 85% | 36 | 36 | 4 |
+
+The preceding seasons produced 34 rival trades in each condition and arm. The same number of incumbent players drew pick offers in each condition. All five remaining candidate trades filled a projected full-time job, and each buyer's staff found zero affordable same-position alternatives. The exact replay passed all seven tests of one-year buyer pricing, contract terms, Extensions, and trade offers. The release equivalent is queued at `ca8df6b1`. [Hosted replay](https://github.com/MPags02/sunday-personnel/actions/runs/47464423851) · [Counts and completed trades](released-b113-market-results.json)

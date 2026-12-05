@@ -1,0 +1,1813 @@
+{
+  "candidate": {
+    "round-1-quote-108": {
+      "completed_trades": [],
+      "totals": {
+        "incumbent_controls": 7,
+        "incumbents_receiving_a_pick_offer": 5,
+        "observed_markets": 3,
+        "quotes": 36,
+        "regular_season_rival_trades": 34,
+        "shop_returned_a_pick": 0,
+        "signed_by_user": 24,
+        "signed_elsewhere": 8
+      }
+    },
+    "round-6-quote-108": {
+      "buyer_context_totals": {
+        "affordable_alternative": 0,
+        "alternative_within_three_grade_points": 0,
+        "below_60_percent_expected_role": 0,
+        "buyer_signed_player_without_gm_bid": 0,
+        "observed_buyers": 1,
+        "player_signed_without_gm_bid": 0
+      },
+      "completed_trades": [
+        {
+          "additional_cap_charge": 0,
+          "annual": 3500,
+          "buyer_context": {
+            "estimate": 9200,
+            "expectedRole": 1,
+            "name": "Magnolia Forge",
+            "projectedGrade": 84.67641464849424
+          },
+          "guarantee": 700,
+          "net_picks": 1,
+          "pick": 2029291,
+          "pick_value": 1975,
+          "player": "Tariq Reid",
+          "position": "RB",
+          "seed": 27611
+        }
+      ],
+      "totals": {
+        "completed_trades": 1,
+        "incumbent_controls": 10,
+        "incumbents_receiving_a_pick_offer": 7,
+        "net_picks": 1,
+        "observed_markets": 3,
+        "pick_gain_without_higher_cap_charge": 1,
+        "quotes": 36,
+        "regular_season_rival_trades": 34,
+        "shop_returned_a_pick": 1,
+        "signed_by_user": 36
+      }
+    },
+    "round-6-quote-85": {
+      "buyer_context_totals": {
+        "affordable_alternative": 0,
+        "alternative_within_three_grade_points": 0,
+        "below_60_percent_expected_role": 0,
+        "buyer_signed_player_without_gm_bid": 0,
+        "observed_buyers": 4,
+        "player_signed_without_gm_bid": 0
+      },
+      "completed_trades": [
+        {
+          "additional_cap_charge": 0,
+          "annual": 2750,
+          "buyer_context": {
+            "estimate": 9200,
+            "expectedRole": 1,
+            "name": "Magnolia Forge",
+            "projectedGrade": 84.67641464849424
+          },
+          "guarantee": 550,
+          "net_picks": 1,
+          "pick": 2027291,
+          "pick_value": 2226,
+          "player": "Tariq Reid",
+          "position": "RB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2900,
+          "buyer_context": {
+            "estimate": 8850,
+            "expectedRole": 1,
+            "name": "Atlantic Reach Sailors",
+            "projectedGrade": 81.97504423442143
+          },
+          "guarantee": 580,
+          "net_picks": 1,
+          "pick": 2028302,
+          "pick_value": 2106,
+          "player": "Cody Hawkins",
+          "position": "C",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3400,
+          "buyer_context": {
+            "estimate": 10750,
+            "expectedRole": 1,
+            "name": "Atlantic Reach Sailors",
+            "projectedGrade": 83.41150432065531
+          },
+          "guarantee": 680,
+          "net_picks": 1,
+          "pick": 2028244,
+          "pick_value": 2522,
+          "player": "Tomas Shah",
+          "position": "OG",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3650,
+          "buyer_context": {
+            "estimate": 10550,
+            "expectedRole": 1,
+            "name": "Pacific Point Terns",
+            "projectedGrade": 84.36867255084587
+          },
+          "guarantee": 730,
+          "net_picks": 1,
+          "pick": 2029269,
+          "pick_value": 2450,
+          "player": "Kwame Hall",
+          "position": "OG",
+          "seed": 27613
+        }
+      ],
+      "totals": {
+        "completed_trades": 4,
+        "incumbent_controls": 10,
+        "incumbents_receiving_a_pick_offer": 7,
+        "net_picks": 4,
+        "observed_markets": 3,
+        "pick_gain_without_higher_cap_charge": 4,
+        "quotes": 36,
+        "regular_season_rival_trades": 34,
+        "shop_returned_a_pick": 4,
+        "signed_by_user": 36
+      }
+    }
+  },
+  "candidateEngine": "a69903f1bd58410095ff2344d4f304fd9b247847",
+  "candidateLimit": 12,
+  "control": {
+    "round-1-quote-108": {
+      "buyer_context_totals": {
+        "affordable_alternative": 13,
+        "alternative_within_three_grade_points": 3,
+        "below_60_percent_expected_role": 1,
+        "buyer_signed_player_without_gm_bid": 0,
+        "observed_buyers": 20,
+        "player_signed_without_gm_bid": 7
+      },
+      "completed_trades": [
+        {
+          "additional_cap_charge": 0,
+          "annual": 3950,
+          "buyer_context": {
+            "alternativeEstimate": 1600,
+            "alternativeGrade": 66.80972834013711,
+            "estimate": 6450,
+            "expectedRole": 0.958,
+            "name": "Lake City Herons",
+            "projectedGrade": 78.49313218118166
+          },
+          "guarantee": 790,
+          "net_picks": 1,
+          "pick": 2028160,
+          "pick_value": 4859,
+          "player": "Jason Cobb",
+          "position": "C",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3950,
+          "buyer_context": {
+            "alternativeEstimate": 7350,
+            "alternativeGrade": 78.1784507017475,
+            "estimate": 8700,
+            "expectedRole": 0.9609999999999999,
+            "name": "North Sound Orcas",
+            "projectedGrade": 80.00845557408991
+          },
+          "guarantee": 790,
+          "net_picks": 1,
+          "pick": 2027136,
+          "pick_value": 7204,
+          "player": "Everett Lawson",
+          "position": "OG",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3500,
+          "buyer_context": {
+            "alternativeEstimate": 8050,
+            "alternativeGrade": 82.51216149834305,
+            "estimate": 5700,
+            "expectedRole": 0.9929999999999999,
+            "name": "Piedmont Copperwings",
+            "projectedGrade": 76.22756017116836
+          },
+          "guarantee": 700,
+          "net_picks": 1,
+          "pick": 2027185,
+          "pick_value": 4910,
+          "player": "Drew Hern\u00e1ndez",
+          "position": "TE",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2350,
+          "buyer_context": {
+            "directSigningAnnual": 1651,
+            "directSigningClub": 26,
+            "estimate": 4300,
+            "expectedRole": 1,
+            "name": "Iron Harbor Riveters",
+            "projectedGrade": 75.0499304679423
+          },
+          "guarantee": 470,
+          "net_picks": 1,
+          "pick": 2027201,
+          "pick_value": 3455,
+          "player": "David Jefferson",
+          "position": "TE",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2950,
+          "buyer_context": {
+            "alternativeEstimate": 800,
+            "alternativeGrade": 63.062700918469446,
+            "directSigningAnnual": 6911,
+            "directSigningClub": 19,
+            "estimate": 7600,
+            "expectedRole": 1,
+            "name": "Granite Coast Breakers",
+            "projectedGrade": 80.50549378233949
+          },
+          "guarantee": 590,
+          "net_picks": 1,
+          "pick": 2027127,
+          "pick_value": 6303,
+          "player": "Damian Ahmed",
+          "position": "C",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3250,
+          "buyer_context": {
+            "estimate": 4200,
+            "expectedRole": 0.484,
+            "name": "Cedar Falls Elk",
+            "projectedGrade": 79.05831770532804
+          },
+          "guarantee": 650,
+          "net_picks": 1,
+          "pick": 2029202,
+          "pick_value": 2868,
+          "player": "Andr\u00e9s Richardson",
+          "position": "RB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2900,
+          "buyer_context": {
+            "alternativeEstimate": 3450,
+            "alternativeGrade": 69.38219223453783,
+            "directSigningAnnual": 3503,
+            "directSigningClub": 20,
+            "estimate": 5150,
+            "expectedRole": 0.929,
+            "name": "Lake City Herons",
+            "projectedGrade": 73.35938808560878
+          },
+          "guarantee": 580,
+          "net_picks": 1,
+          "pick": 2028160,
+          "pick_value": 4859,
+          "player": "Asher Douglas",
+          "position": "OG",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2600,
+          "buyer_context": {
+            "alternativeEstimate": 4150,
+            "alternativeGrade": 73.30299817723082,
+            "estimate": 5450,
+            "expectedRole": 1,
+            "name": "Flint Hills Copperheads",
+            "projectedGrade": 75.6332637218396
+          },
+          "guarantee": 520,
+          "net_picks": 1,
+          "pick": 2029181,
+          "pick_value": 4097,
+          "player": "Noel Jefferson",
+          "position": "TE",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3250,
+          "buyer_context": {
+            "directSigningAnnual": 3000,
+            "directSigningClub": 23,
+            "estimate": 3000,
+            "expectedRole": 1,
+            "name": "Port Union Beacons",
+            "projectedGrade": 103.59930624754719
+          },
+          "guarantee": 650,
+          "net_picks": 1,
+          "pick": 2029285,
+          "pick_value": 1837,
+          "player": "Leandro Dalton",
+          "position": "P",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2700,
+          "buyer_context": {
+            "directSigningAnnual": 2499,
+            "directSigningClub": 13,
+            "estimate": 2750,
+            "expectedRole": 1,
+            "name": "Big Bend Rooks",
+            "projectedGrade": 86.29234660360326
+          },
+          "guarantee": 540,
+          "net_picks": 1,
+          "pick": 2027302,
+          "pick_value": 2215,
+          "player": "Damian Lam",
+          "position": "P",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3700,
+          "buyer_context": {
+            "estimate": 8850,
+            "expectedRole": 1,
+            "name": "Atlantic Reach Sailors",
+            "projectedGrade": 81.97504423442143
+          },
+          "guarantee": 740,
+          "net_picks": 1,
+          "pick": 2027140,
+          "pick_value": 7799,
+          "player": "Cody Hawkins",
+          "position": "C",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3650,
+          "buyer_context": {
+            "alternativeEstimate": 2100,
+            "alternativeGrade": 68.62176975515568,
+            "estimate": 5550,
+            "expectedRole": 0.8939999999999999,
+            "name": "Prairie City Bison",
+            "projectedGrade": 77.056997481415
+          },
+          "guarantee": 730,
+          "net_picks": 1,
+          "pick": 2029180,
+          "pick_value": 4067,
+          "player": "Kofi Jordan",
+          "position": "TE",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2550,
+          "buyer_context": {
+            "estimate": 5000,
+            "expectedRole": 0.83,
+            "name": "Channel Bay Otters",
+            "projectedGrade": 77.30579099566597
+          },
+          "guarantee": 510,
+          "net_picks": 1,
+          "pick": 2028191,
+          "pick_value": 4445,
+          "player": "Henry Jackson",
+          "position": "RB",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2500,
+          "buyer_context": {
+            "alternativeEstimate": 3600,
+            "alternativeGrade": 73.04081944972982,
+            "estimate": 6550,
+            "expectedRole": 1,
+            "name": "Gulf Landing Skippers",
+            "projectedGrade": 79.44469670278093
+          },
+          "guarantee": 500,
+          "net_picks": 1,
+          "pick": 2027170,
+          "pick_value": 5586,
+          "player": "Devin Henderson",
+          "position": "RB",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3350,
+          "buyer_context": {
+            "alternativeEstimate": 3600,
+            "alternativeGrade": 70.476512406083,
+            "estimate": 4450,
+            "expectedRole": 0.929,
+            "name": "Gulf Landing Skippers",
+            "projectedGrade": 74.26245528265636
+          },
+          "guarantee": 670,
+          "net_picks": 1,
+          "pick": 2028250,
+          "pick_value": 3083,
+          "player": "Dante Burke",
+          "position": "OG",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3000,
+          "buyer_context": {
+            "alternativeEstimate": 750,
+            "alternativeGrade": 58.64164318538164,
+            "directSigningAnnual": 2530,
+            "directSigningClub": 31,
+            "estimate": 3200,
+            "expectedRole": 1,
+            "name": "North Sound Orcas",
+            "projectedGrade": 85.77624360876145
+          },
+          "guarantee": 600,
+          "net_picks": 1,
+          "pick": 2029296,
+          "pick_value": 2081,
+          "player": "Chase Richardson",
+          "position": "K",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3800,
+          "buyer_context": {
+            "directSigningAnnual": 5168,
+            "directSigningClub": 16,
+            "estimate": 5600,
+            "expectedRole": 1,
+            "name": "Lake City Herons",
+            "projectedGrade": 76.08037731403957
+          },
+          "guarantee": 760,
+          "net_picks": 1,
+          "pick": 2029120,
+          "pick_value": 5430,
+          "player": "Maxwell Maxwell",
+          "position": "C",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3300,
+          "buyer_context": {
+            "alternativeEstimate": 2550,
+            "alternativeGrade": 72.0553534977453,
+            "estimate": 4850,
+            "expectedRole": 0.8939999999999999,
+            "name": "Cypress City Kings",
+            "projectedGrade": 75.2681424529676
+          },
+          "guarantee": 660,
+          "net_picks": 1,
+          "pick": 2029169,
+          "pick_value": 3913,
+          "player": "Cecil Cook",
+          "position": "TE",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3050,
+          "buyer_context": {
+            "alternativeEstimate": 750,
+            "alternativeGrade": 61.53441342167876,
+            "estimate": 4050,
+            "expectedRole": 0.737,
+            "name": "Pacific Point Terns",
+            "projectedGrade": 74.23974982962365
+          },
+          "guarantee": 610,
+          "net_picks": 1,
+          "pick": 2027269,
+          "pick_value": 2854,
+          "player": "Jordan King",
+          "position": "TE",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2800,
+          "buyer_context": {
+            "alternativeEstimate": 750,
+            "alternativeGrade": 61.53441342167876,
+            "estimate": 3600,
+            "expectedRole": 0.705,
+            "name": "Pacific Point Terns",
+            "projectedGrade": 73.46544636448128
+          },
+          "guarantee": 560,
+          "net_picks": 1,
+          "pick": 2029269,
+          "pick_value": 2450,
+          "player": "Jabari Lindsey",
+          "position": "TE",
+          "seed": 27613
+        }
+      ],
+      "totals": {
+        "completed_trades": 20,
+        "incumbent_controls": 7,
+        "incumbents_receiving_a_pick_offer": 5,
+        "net_picks": 20,
+        "observed_markets": 3,
+        "pick_gain_without_higher_cap_charge": 20,
+        "quotes": 36,
+        "regular_season_rival_trades": 34,
+        "shop_returned_a_pick": 20,
+        "signed_by_user": 24,
+        "signed_elsewhere": 8
+      }
+    },
+    "round-6-quote-108": {
+      "buyer_context_totals": {
+        "affordable_alternative": 1,
+        "alternative_within_three_grade_points": 0,
+        "below_60_percent_expected_role": 3,
+        "buyer_signed_player_without_gm_bid": 0,
+        "observed_buyers": 34,
+        "player_signed_without_gm_bid": 1
+      },
+      "completed_trades": [
+        {
+          "additional_cap_charge": 0,
+          "annual": 3500,
+          "buyer_context": {
+            "estimate": 5200,
+            "expectedRole": 1,
+            "name": "Atlantic Reach Sailors",
+            "projectedGrade": 74.96044086767664
+          },
+          "guarantee": 700,
+          "net_picks": 1,
+          "pick": 2028164,
+          "pick_value": 4290,
+          "player": "Drew Hern\u00e1ndez",
+          "position": "TE",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3500,
+          "buyer_context": {
+            "estimate": 9200,
+            "expectedRole": 1,
+            "name": "Magnolia Forge",
+            "projectedGrade": 84.67641464849424
+          },
+          "guarantee": 700,
+          "net_picks": 1,
+          "pick": 2027131,
+          "pick_value": 7113,
+          "player": "Tariq Reid",
+          "position": "RB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2600,
+          "buyer_context": {
+            "estimate": 4950,
+            "expectedRole": 0.9929999999999999,
+            "name": "Pacific Point Terns",
+            "projectedGrade": 74.46087283397654
+          },
+          "guarantee": 520,
+          "net_picks": 1,
+          "pick": 2028189,
+          "pick_value": 3928,
+          "player": "Noel Jefferson",
+          "position": "TE",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2550,
+          "buyer_context": {
+            "estimate": 6050,
+            "expectedRole": 1,
+            "name": "Gulf Landing Skippers",
+            "projectedGrade": 78.74835701856347
+          },
+          "guarantee": 510,
+          "net_picks": 1,
+          "pick": 2029130,
+          "pick_value": 5518,
+          "player": "Christian Burgess",
+          "position": "RB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 1750,
+          "buyer_context": {
+            "estimate": 2650,
+            "expectedRole": 0.45199999999999996,
+            "name": "Golden Gate Seals",
+            "projectedGrade": 72.24330108207432
+          },
+          "guarantee": 350,
+          "net_picks": 1,
+          "pick": 2029268,
+          "pick_value": 2320,
+          "player": "Pablo Freeman",
+          "position": "RB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 1750,
+          "buyer_context": {
+            "estimate": 2500,
+            "expectedRole": 0.5479999999999999,
+            "name": "Cascade Ridge Stags",
+            "projectedGrade": 69.7830919272062
+          },
+          "guarantee": 350,
+          "net_picks": 1,
+          "pick": 2029298,
+          "pick_value": 1837,
+          "player": "Emerson Khan",
+          "position": "TE",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 1500,
+          "buyer_context": {
+            "estimate": 2050,
+            "expectedRole": 0.3879999999999999,
+            "name": "Golden Gate Seals",
+            "projectedGrade": 69.83075809218587
+          },
+          "guarantee": 300,
+          "net_picks": 1,
+          "pick": 2029308,
+          "pick_value": 1914,
+          "player": "Beau Davenport",
+          "position": "RB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3300,
+          "buyer_context": {
+            "estimate": 4200,
+            "expectedRole": 0.929,
+            "name": "Atlantic Reach Sailors",
+            "projectedGrade": 70.96981852754413
+          },
+          "guarantee": 660,
+          "net_picks": 1,
+          "pick": 2029204,
+          "pick_value": 2937,
+          "player": "Patrick Harlan",
+          "position": "LB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 1450,
+          "buyer_context": {
+            "estimate": 2500,
+            "expectedRole": 0.958,
+            "name": "Gulf Landing Skippers",
+            "projectedGrade": 68.02614933327185
+          },
+          "guarantee": 290,
+          "net_picks": 1,
+          "pick": 2029290,
+          "pick_value": 1914,
+          "player": "Kai Barker",
+          "position": "RB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 1250,
+          "buyer_context": {
+            "estimate": 3050,
+            "expectedRole": 1,
+            "name": "Iron Harbor Riveters",
+            "projectedGrade": 69.2302629065377
+          },
+          "guarantee": 250,
+          "net_picks": 1,
+          "pick": 2027647,
+          "pick_value": 2471,
+          "player": "Malik Norris",
+          "position": "TE",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 1100,
+          "buyer_context": {
+            "estimate": 1900,
+            "expectedRole": 0.862,
+            "name": "Gulf Landing Skippers",
+            "projectedGrade": 66.00250539104269
+          },
+          "guarantee": 220,
+          "net_picks": 1,
+          "pick": 2028256,
+          "pick_value": 2678,
+          "player": "Darnell Navarro",
+          "position": "RB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 1100,
+          "buyer_context": {
+            "estimate": 3550,
+            "expectedRole": 0.9259999999999999,
+            "name": "Rain City Cedars",
+            "projectedGrade": 71.90601759228743
+          },
+          "guarantee": 220,
+          "net_picks": 1,
+          "pick": 2027257,
+          "pick_value": 3078,
+          "player": "Blake Carr",
+          "position": "RB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3700,
+          "buyer_context": {
+            "estimate": 8850,
+            "expectedRole": 1,
+            "name": "Atlantic Reach Sailors",
+            "projectedGrade": 81.97504423442143
+          },
+          "guarantee": 740,
+          "net_picks": 1,
+          "pick": 2027140,
+          "pick_value": 7799,
+          "player": "Cody Hawkins",
+          "position": "C",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2550,
+          "buyer_context": {
+            "estimate": 5000,
+            "expectedRole": 0.83,
+            "name": "Channel Bay Otters",
+            "projectedGrade": 77.30579099566597
+          },
+          "guarantee": 510,
+          "net_picks": 1,
+          "pick": 2028191,
+          "pick_value": 4445,
+          "player": "Henry Jackson",
+          "position": "RB",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2500,
+          "buyer_context": {
+            "estimate": 6550,
+            "expectedRole": 1,
+            "name": "Gulf Landing Skippers",
+            "projectedGrade": 79.44469670278093
+          },
+          "guarantee": 500,
+          "net_picks": 1,
+          "pick": 2027170,
+          "pick_value": 5586,
+          "player": "Devin Henderson",
+          "position": "RB",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3350,
+          "buyer_context": {
+            "directSigningAnnual": 750,
+            "directSigningClub": 28,
+            "estimate": 4450,
+            "expectedRole": 0.929,
+            "name": "Gulf Landing Skippers",
+            "projectedGrade": 74.26245528265636
+          },
+          "guarantee": 670,
+          "net_picks": 1,
+          "pick": 2028250,
+          "pick_value": 3083,
+          "player": "Dante Burke",
+          "position": "OG",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3700,
+          "buyer_context": {
+            "estimate": 5900,
+            "expectedRole": 1,
+            "name": "Atlantic Reach Sailors",
+            "projectedGrade": 75.35469090242285
+          },
+          "guarantee": 740,
+          "net_picks": 1,
+          "pick": 2027164,
+          "pick_value": 4604,
+          "player": "Harold Grant",
+          "position": "OG",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3950,
+          "buyer_context": {
+            "alternativeEstimate": 750,
+            "alternativeGrade": 59.24053320146476,
+            "estimate": 5150,
+            "expectedRole": 1,
+            "name": "Pacific Point Terns",
+            "projectedGrade": 72.74467990301056
+          },
+          "guarantee": 790,
+          "net_picks": 1,
+          "pick": 2028229,
+          "pick_value": 3441,
+          "player": "Felix Delgado",
+          "position": "LB",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2400,
+          "buyer_context": {
+            "estimate": 5150,
+            "expectedRole": 0.862,
+            "name": "Iron Harbor Riveters",
+            "projectedGrade": 77.31592593508267
+          },
+          "guarantee": 480,
+          "net_picks": 1,
+          "pick": 2028121,
+          "pick_value": 5554,
+          "player": "Carson Hayward",
+          "position": "RB",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3150,
+          "buyer_context": {
+            "estimate": 6300,
+            "expectedRole": 0.9929999999999999,
+            "name": "Gulf Landing Skippers",
+            "projectedGrade": 75.68821893286739
+          },
+          "guarantee": 630,
+          "net_picks": 1,
+          "pick": 2028170,
+          "pick_value": 5118,
+          "player": "Jonathan Fitzgerald",
+          "position": "OG",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3250,
+          "buyer_context": {
+            "estimate": 5200,
+            "expectedRole": 1,
+            "name": "Piedmont Copperwings",
+            "projectedGrade": 72.84808330525858
+          },
+          "guarantee": 650,
+          "net_picks": 1,
+          "pick": 2029145,
+          "pick_value": 5254,
+          "player": "Diego Marshall",
+          "position": "OG",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2200,
+          "buyer_context": {
+            "estimate": 3450,
+            "expectedRole": 1,
+            "name": "Atlantic Reach Sailors",
+            "projectedGrade": 71.07077653600848
+          },
+          "guarantee": 440,
+          "net_picks": 1,
+          "pick": 2028244,
+          "pick_value": 2522,
+          "player": "Drew Buchanan",
+          "position": "TE",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2000,
+          "buyer_context": {
+            "estimate": 4900,
+            "expectedRole": 1,
+            "name": "Atlantic Reach Sailors",
+            "projectedGrade": 74.54103749988134
+          },
+          "guarantee": 400,
+          "net_picks": 1,
+          "pick": 2028164,
+          "pick_value": 4187,
+          "player": "Joel Conley",
+          "position": "C",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3100,
+          "buyer_context": {
+            "estimate": 5450,
+            "expectedRole": 0.83,
+            "name": "Granite Coast Breakers",
+            "projectedGrade": 78.40914379377521
+          },
+          "guarantee": 620,
+          "net_picks": 1,
+          "pick": 2027562,
+          "pick_value": 4187,
+          "player": "Kurt Hines",
+          "position": "RB",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3300,
+          "buyer_context": {
+            "estimate": 4850,
+            "expectedRole": 0.8939999999999999,
+            "name": "Cypress City Kings",
+            "projectedGrade": 75.2681424529676
+          },
+          "guarantee": 660,
+          "net_picks": 1,
+          "pick": 2029169,
+          "pick_value": 3913,
+          "player": "Cecil Cook",
+          "position": "TE",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2900,
+          "buyer_context": {
+            "estimate": 6850,
+            "expectedRole": 1,
+            "name": "Flint Hills Copperheads",
+            "projectedGrade": 80.06373108582777
+          },
+          "guarantee": 580,
+          "net_picks": 1,
+          "pick": 2027524,
+          "pick_value": 5829,
+          "player": "Kai Park",
+          "position": "RB",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3050,
+          "buyer_context": {
+            "estimate": 4050,
+            "expectedRole": 0.737,
+            "name": "Pacific Point Terns",
+            "projectedGrade": 74.23974982962365
+          },
+          "guarantee": 610,
+          "net_picks": 1,
+          "pick": 2027269,
+          "pick_value": 2854,
+          "player": "Jordan King",
+          "position": "TE",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2800,
+          "buyer_context": {
+            "estimate": 3600,
+            "expectedRole": 0.705,
+            "name": "Pacific Point Terns",
+            "projectedGrade": 73.46544636448128
+          },
+          "guarantee": 560,
+          "net_picks": 1,
+          "pick": 2029269,
+          "pick_value": 2450,
+          "player": "Jabari Lindsey",
+          "position": "TE",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3500,
+          "buyer_context": {
+            "estimate": 6100,
+            "expectedRole": 1,
+            "name": "Atlantic Reach Sailors",
+            "projectedGrade": 72.3063244408095
+          },
+          "guarantee": 700,
+          "net_picks": 1,
+          "pick": 2027164,
+          "pick_value": 4483,
+          "player": "Abel Gaines",
+          "position": "DT",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3300,
+          "buyer_context": {
+            "estimate": 5100,
+            "expectedRole": 0.929,
+            "name": "Atlantic Reach Sailors",
+            "projectedGrade": 69.25520855806381
+          },
+          "guarantee": 660,
+          "net_picks": 1,
+          "pick": 2029164,
+          "pick_value": 3913,
+          "player": "Barrett Rollins",
+          "position": "DT",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2950,
+          "buyer_context": {
+            "estimate": 4550,
+            "expectedRole": 0.897,
+            "name": "Pacific Point Terns",
+            "projectedGrade": 72.0901492055396
+          },
+          "guarantee": 590,
+          "net_picks": 1,
+          "pick": 2028229,
+          "pick_value": 3481,
+          "player": "Taylor Baker",
+          "position": "OG",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2250,
+          "buyer_context": {
+            "estimate": 3500,
+            "expectedRole": 0.958,
+            "name": "Flint Hills Copperheads",
+            "projectedGrade": 71.82231689588552
+          },
+          "guarantee": 450,
+          "net_picks": 1,
+          "pick": 2027261,
+          "pick_value": 2705,
+          "player": "Trevor Ford",
+          "position": "RB",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2650,
+          "buyer_context": {
+            "estimate": 5300,
+            "expectedRole": 0.8009999999999999,
+            "name": "Fox River Pilots",
+            "projectedGrade": 72.15529344203118
+          },
+          "guarantee": 530,
+          "net_picks": 1,
+          "pick": 2028163,
+          "pick_value": 4342,
+          "player": "Brandon Torres",
+          "position": "DT",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2700,
+          "buyer_context": {
+            "estimate": 3100,
+            "expectedRole": 0.83,
+            "name": "Rain City Cedars",
+            "projectedGrade": 68.79538871569555
+          },
+          "guarantee": 540,
+          "net_picks": 1,
+          "pick": 2029297,
+          "pick_value": 2066,
+          "player": "Malachi Hughes",
+          "position": "RB",
+          "seed": 27613
+        }
+      ],
+      "totals": {
+        "completed_trades": 34,
+        "incumbent_controls": 10,
+        "incumbents_receiving_a_pick_offer": 7,
+        "net_picks": 34,
+        "observed_markets": 3,
+        "pick_gain_without_higher_cap_charge": 34,
+        "quotes": 36,
+        "regular_season_rival_trades": 34,
+        "shop_returned_a_pick": 34,
+        "signed_by_user": 36
+      }
+    },
+    "round-6-quote-85": {
+      "buyer_context_totals": {
+        "affordable_alternative": 1,
+        "alternative_within_three_grade_points": 0,
+        "below_60_percent_expected_role": 3,
+        "buyer_signed_player_without_gm_bid": 0,
+        "observed_buyers": 36,
+        "player_signed_without_gm_bid": 1
+      },
+      "completed_trades": [
+        {
+          "additional_cap_charge": 0,
+          "annual": 2750,
+          "buyer_context": {
+            "estimate": 5250,
+            "expectedRole": 1,
+            "name": "Iron Harbor Riveters",
+            "projectedGrade": 75.22494641745573
+          },
+          "guarantee": 550,
+          "net_picks": 1,
+          "pick": 2027161,
+          "pick_value": 4523,
+          "player": "Drew Hern\u00e1ndez",
+          "position": "TE",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2750,
+          "buyer_context": {
+            "estimate": 9200,
+            "expectedRole": 1,
+            "name": "Magnolia Forge",
+            "projectedGrade": 84.67641464849424
+          },
+          "guarantee": 550,
+          "net_picks": 1,
+          "pick": 2029082,
+          "pick_value": 9015,
+          "player": "Tariq Reid",
+          "position": "RB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2050,
+          "buyer_context": {
+            "estimate": 4950,
+            "expectedRole": 0.9929999999999999,
+            "name": "Pacific Point Terns",
+            "projectedGrade": 74.46087283397654
+          },
+          "guarantee": 410,
+          "net_picks": 1,
+          "pick": 2027189,
+          "pick_value": 4222,
+          "player": "Noel Jefferson",
+          "position": "TE",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2000,
+          "buyer_context": {
+            "estimate": 6050,
+            "expectedRole": 1,
+            "name": "Gulf Landing Skippers",
+            "projectedGrade": 78.74835701856347
+          },
+          "guarantee": 400,
+          "net_picks": 1,
+          "pick": 2028130,
+          "pick_value": 6073,
+          "player": "Christian Burgess",
+          "position": "RB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3800,
+          "buyer_context": {
+            "estimate": 5650,
+            "expectedRole": 0.9609999999999999,
+            "name": "Atlantic Reach Sailors",
+            "projectedGrade": 74.61261897522893
+          },
+          "guarantee": 760,
+          "net_picks": 1,
+          "pick": 2029124,
+          "pick_value": 5562,
+          "player": "Kenneth Okoro",
+          "position": "LB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 1400,
+          "buyer_context": {
+            "estimate": 2650,
+            "expectedRole": 0.45199999999999996,
+            "name": "Golden Gate Seals",
+            "projectedGrade": 72.24330108207432
+          },
+          "guarantee": 280,
+          "net_picks": 1,
+          "pick": 2028268,
+          "pick_value": 2553,
+          "player": "Pablo Freeman",
+          "position": "RB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 1400,
+          "buyer_context": {
+            "estimate": 2500,
+            "expectedRole": 0.5479999999999999,
+            "name": "Cascade Ridge Stags",
+            "projectedGrade": 69.7830919272062
+          },
+          "guarantee": 280,
+          "net_picks": 1,
+          "pick": 2027688,
+          "pick_value": 2012,
+          "player": "Emerson Khan",
+          "position": "TE",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 1150,
+          "buyer_context": {
+            "estimate": 2100,
+            "expectedRole": 0.2919999999999999,
+            "name": "Big Bend Rooks",
+            "projectedGrade": 71.13747946784792
+          },
+          "guarantee": 230,
+          "net_picks": 1,
+          "pick": 2028302,
+          "pick_value": 2054,
+          "player": "Beau Davenport",
+          "position": "RB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2600,
+          "buyer_context": {
+            "estimate": 4200,
+            "expectedRole": 0.929,
+            "name": "Atlantic Reach Sailors",
+            "projectedGrade": 70.96981852754413
+          },
+          "guarantee": 520,
+          "net_picks": 1,
+          "pick": 2028204,
+          "pick_value": 3246,
+          "player": "Patrick Harlan",
+          "position": "LB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 1150,
+          "buyer_context": {
+            "estimate": 2500,
+            "expectedRole": 0.958,
+            "name": "Gulf Landing Skippers",
+            "projectedGrade": 68.02614933327185
+          },
+          "guarantee": 230,
+          "net_picks": 1,
+          "pick": 2028290,
+          "pick_value": 2106,
+          "player": "Kai Barker",
+          "position": "RB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 1000,
+          "buyer_context": {
+            "estimate": 3050,
+            "expectedRole": 1,
+            "name": "Iron Harbor Riveters",
+            "projectedGrade": 69.2302629065377
+          },
+          "guarantee": 200,
+          "net_picks": 1,
+          "pick": 2027241,
+          "pick_value": 2705,
+          "player": "Malik Norris",
+          "position": "TE",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 850,
+          "buyer_context": {
+            "estimate": 1900,
+            "expectedRole": 0.862,
+            "name": "Gulf Landing Skippers",
+            "projectedGrade": 66.00250539104269
+          },
+          "guarantee": 170,
+          "net_picks": 1,
+          "pick": 2028256,
+          "pick_value": 2678,
+          "player": "Darnell Navarro",
+          "position": "RB",
+          "seed": 27611
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2900,
+          "buyer_context": {
+            "estimate": 8850,
+            "expectedRole": 1,
+            "name": "Atlantic Reach Sailors",
+            "projectedGrade": 81.97504423442143
+          },
+          "guarantee": 580,
+          "net_picks": 1,
+          "pick": 2027140,
+          "pick_value": 7799,
+          "player": "Cody Hawkins",
+          "position": "C",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3450,
+          "buyer_context": {
+            "estimate": 7650,
+            "expectedRole": 1,
+            "name": "Piedmont Copperwings",
+            "projectedGrade": 78.79671109458538
+          },
+          "guarantee": 690,
+          "net_picks": 1,
+          "pick": 2027145,
+          "pick_value": 6303,
+          "player": "Sterling Delgado",
+          "position": "OG",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2000,
+          "buyer_context": {
+            "estimate": 5450,
+            "expectedRole": 0.958,
+            "name": "North Sound Orcas",
+            "projectedGrade": 77.17747144460743
+          },
+          "guarantee": 400,
+          "net_picks": 1,
+          "pick": 2028176,
+          "pick_value": 5066,
+          "player": "Henry Jackson",
+          "position": "RB",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3400,
+          "buyer_context": {
+            "estimate": 10750,
+            "expectedRole": 1,
+            "name": "Atlantic Reach Sailors",
+            "projectedGrade": 83.41150432065531
+          },
+          "guarantee": 680,
+          "net_picks": 1,
+          "pick": 2029084,
+          "pick_value": 9088,
+          "player": "Tomas Shah",
+          "position": "OG",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2000,
+          "buyer_context": {
+            "estimate": 6550,
+            "expectedRole": 1,
+            "name": "Gulf Landing Skippers",
+            "projectedGrade": 79.44469670278093
+          },
+          "guarantee": 400,
+          "net_picks": 1,
+          "pick": 2027170,
+          "pick_value": 5586,
+          "player": "Devin Henderson",
+          "position": "RB",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2650,
+          "buyer_context": {
+            "directSigningAnnual": 750,
+            "directSigningClub": 28,
+            "estimate": 4300,
+            "expectedRole": 1,
+            "name": "Piedmont Copperwings",
+            "projectedGrade": 73.32649519003249
+          },
+          "guarantee": 530,
+          "net_picks": 1,
+          "pick": 2027225,
+          "pick_value": 3268,
+          "player": "Dante Burke",
+          "position": "OG",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3750,
+          "buyer_context": {
+            "estimate": 5100,
+            "expectedRole": 0.8473888888888889,
+            "name": "Piedmont Copperwings",
+            "projectedGrade": 74.35470312041171
+          },
+          "guarantee": 750,
+          "net_picks": 1,
+          "pick": 2029185,
+          "pick_value": 3667,
+          "player": "Gideon James",
+          "position": "S",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2900,
+          "buyer_context": {
+            "estimate": 5900,
+            "expectedRole": 1,
+            "name": "Atlantic Reach Sailors",
+            "projectedGrade": 75.35469090242285
+          },
+          "guarantee": 580,
+          "net_picks": 1,
+          "pick": 2027164,
+          "pick_value": 4604,
+          "player": "Harold Grant",
+          "position": "OG",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3150,
+          "buyer_context": {
+            "alternativeEstimate": 750,
+            "alternativeGrade": 59.24053320146476,
+            "estimate": 5150,
+            "expectedRole": 1,
+            "name": "Pacific Point Terns",
+            "projectedGrade": 72.74467990301056
+          },
+          "guarantee": 630,
+          "net_picks": 1,
+          "pick": 2028229,
+          "pick_value": 3441,
+          "player": "Felix Delgado",
+          "position": "LB",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3450,
+          "buyer_context": {
+            "estimate": 5250,
+            "expectedRole": 0.9929999999999999,
+            "name": "Port Union Beacons",
+            "projectedGrade": 74.21203537735862
+          },
+          "guarantee": 690,
+          "net_picks": 1,
+          "pick": 2028165,
+          "pick_value": 3980,
+          "player": "Edgar Felton",
+          "position": "S",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 1900,
+          "buyer_context": {
+            "estimate": 5150,
+            "expectedRole": 0.862,
+            "name": "Iron Harbor Riveters",
+            "projectedGrade": 77.31592593508267
+          },
+          "guarantee": 380,
+          "net_picks": 1,
+          "pick": 2028121,
+          "pick_value": 5554,
+          "player": "Carson Hayward",
+          "position": "RB",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2500,
+          "buyer_context": {
+            "estimate": 6300,
+            "expectedRole": 0.9929999999999999,
+            "name": "Gulf Landing Skippers",
+            "projectedGrade": 75.68821893286739
+          },
+          "guarantee": 500,
+          "net_picks": 1,
+          "pick": 2028170,
+          "pick_value": 5118,
+          "player": "Jonathan Fitzgerald",
+          "position": "OG",
+          "seed": 27612
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3800,
+          "buyer_context": {
+            "estimate": 5800,
+            "expectedRole": 0.9609999999999999,
+            "name": "Pacific Point Terns",
+            "projectedGrade": 75.31168221426768
+          },
+          "guarantee": 760,
+          "net_picks": 1,
+          "pick": 2027565,
+          "pick_value": 4085,
+          "player": "Lance Briggs",
+          "position": "OG",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3650,
+          "buyer_context": {
+            "estimate": 10550,
+            "expectedRole": 1,
+            "name": "Pacific Point Terns",
+            "projectedGrade": 84.36867255084587
+          },
+          "guarantee": 730,
+          "net_picks": 1,
+          "pick": 2027149,
+          "pick_value": 7694,
+          "player": "Kwame Hall",
+          "position": "OG",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3900,
+          "buyer_context": {
+            "estimate": 6450,
+            "expectedRole": 0.833,
+            "name": "Atlantic Reach Sailors",
+            "projectedGrade": 76.99920182868019
+          },
+          "guarantee": 780,
+          "net_picks": 1,
+          "pick": 2027522,
+          "pick_value": 5958,
+          "player": "Ahmad Alvarez",
+          "position": "OG",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3450,
+          "buyer_context": {
+            "estimate": 4900,
+            "expectedRole": 1,
+            "name": "Flint Hills Copperheads",
+            "projectedGrade": 75.46206570453207
+          },
+          "guarantee": 690,
+          "net_picks": 1,
+          "pick": 2029181,
+          "pick_value": 3913,
+          "player": "Kofi Russell",
+          "position": "RB",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3600,
+          "buyer_context": {
+            "estimate": 6150,
+            "expectedRole": 0.833,
+            "name": "Iron Harbor Riveters",
+            "projectedGrade": 76.77938295265768
+          },
+          "guarantee": 720,
+          "net_picks": 1,
+          "pick": 2027161,
+          "pick_value": 4688,
+          "player": "Dallas Tanner",
+          "position": "OG",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3700,
+          "buyer_context": {
+            "estimate": 5850,
+            "expectedRole": 0.897,
+            "name": "Pacific Point Terns",
+            "projectedGrade": 77.57152997643684
+          },
+          "guarantee": 740,
+          "net_picks": 1,
+          "pick": 2027565,
+          "pick_value": 4085,
+          "player": "Jacob Cobb",
+          "position": "TE",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2450,
+          "buyer_context": {
+            "estimate": 5500,
+            "expectedRole": 0.99,
+            "name": "Prairie City Bison",
+            "projectedGrade": 76.98805463780626
+          },
+          "guarantee": 490,
+          "net_picks": 1,
+          "pick": 2028180,
+          "pick_value": 4445,
+          "player": "Kurt Hines",
+          "position": "RB",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2600,
+          "buyer_context": {
+            "estimate": 4850,
+            "expectedRole": 0.8939999999999999,
+            "name": "Cypress City Kings",
+            "projectedGrade": 75.2681424529676
+          },
+          "guarantee": 520,
+          "net_picks": 1,
+          "pick": 2028169,
+          "pick_value": 4342,
+          "player": "Cecil Cook",
+          "position": "TE",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2300,
+          "buyer_context": {
+            "estimate": 6850,
+            "expectedRole": 1,
+            "name": "Flint Hills Copperheads",
+            "projectedGrade": 80.06373108582777
+          },
+          "guarantee": 460,
+          "net_picks": 1,
+          "pick": 2027524,
+          "pick_value": 5829,
+          "player": "Kai Park",
+          "position": "RB",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2400,
+          "buyer_context": {
+            "estimate": 4050,
+            "expectedRole": 0.737,
+            "name": "Pacific Point Terns",
+            "projectedGrade": 74.23974982962365
+          },
+          "guarantee": 480,
+          "net_picks": 1,
+          "pick": 2029229,
+          "pick_value": 3077,
+          "player": "Jordan King",
+          "position": "TE",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 3450,
+          "buyer_context": {
+            "estimate": 4250,
+            "expectedRole": 0.865,
+            "name": "Tidewater Ospreys",
+            "projectedGrade": 71.44417024154615
+          },
+          "guarantee": 690,
+          "net_picks": 1,
+          "pick": 2029226,
+          "pick_value": 3007,
+          "player": "Blake Reese",
+          "position": "S",
+          "seed": 27613
+        },
+        {
+          "additional_cap_charge": 0,
+          "annual": 2200,
+          "buyer_context": {
+            "estimate": 3600,
+            "expectedRole": 0.705,
+            "name": "Pacific Point Terns",
+            "projectedGrade": 73.46544636448128
+          },
+          "guarantee": 440,
+          "net_picks": 1,
+          "pick": 2028269,
+          "pick_value": 2771,
+          "player": "Jabari Lindsey",
+          "position": "TE",
+          "seed": 27613
+        }
+      ],
+      "totals": {
+        "completed_trades": 36,
+        "incumbent_controls": 10,
+        "incumbents_receiving_a_pick_offer": 7,
+        "net_picks": 36,
+        "observed_markets": 3,
+        "pick_gain_without_higher_cap_charge": 36,
+        "quotes": 36,
+        "regular_season_rival_trades": 34,
+        "shop_returned_a_pick": 36,
+        "signed_by_user": 36
+      }
+    }
+  },
+  "controlEngine": "aa60c8720f1240b38e0c8fe17ec327a1fbdbd115",
+  "queuedCoreEquivalent": "ca8df6b1a11726c97ee9f890db1c9688ba63f88a",
+  "seeds": [
+    27611,
+    27612,
+    27613
+  ],
+  "studyRun": "https://github.com/MPags02/sunday-personnel/actions/runs/47464423851"
+}
