@@ -374,6 +374,16 @@ public enum Passing {
     /// The opening league's average starting defender's awareness over the old read anchor of 65: 74.54 - 65.
     static let openingCoverDisguiseEdge = 9.54
 
+    /// The opening league's average starting defender's hit over the drop anchor of 65: 74.39 - 65, measured on
+    /// main's opening leagues for seeds 320001-320004 and 320101-320104, so the average contested catch in an
+    /// opening league is dropped as it was against the anchor (#320).
+    static let openingContestHitEdge = 9.39
+
+    /// How hard a defender arriving at the catch hits the receiver, weighted as he makes a tackle.
+    static func contestHit(_ defender: Athlete) -> Double {
+        defender.skills.technique * 0.50 + defender.skills.awareness * 0.25 + defender.skills.power * 0.25
+    }
+
     /// How well a covering defender plays the thrown ball, weighted as he contests a ball at the catch point.
     static func ballSkill(_ defender: Athlete) -> Double { defender.skills.technique * 0.73 + defender.skills.awareness * 0.27 }
 
@@ -1025,7 +1035,11 @@ public enum Passing {
             }
             adjustedToShortThrow = true
         }
-        let dropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022 + (!catchWindow && !outlet ? 0.025 : 0))
+        // An open receiver catches or drops it on his own. In a tight window the defender arriving with the ball
+        // contests the catch, so the receiver's hands count against that defender's hit (#320).
+        let contested = !catchWindow && !outlet
+        let handsAnchor = (contested ? catchDefender ?? targetMarker : nil).map { contestHit($0) - openingContestHitEdge } ?? 65
+        let dropRate = max(0.008, 0.046 - (catcher.skills.hands - handsAnchor) * 0.0022 + (contested ? 0.025 : 0))
         if catchDraw < dropRate {
             var dropped = outcome(.incomplete, 0)
             dropped.catchable = true
