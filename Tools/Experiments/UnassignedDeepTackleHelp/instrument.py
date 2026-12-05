@@ -3,21 +3,22 @@ import sys
 
 source = pathlib.Path(sys.argv[1])
 text = source.read_text()
-before = """            let metFirst = run.rallied ?? firstTackler
+before = """                    marker: chasingMarker, contact: heldContact) : nil
+                onTackle(TackleCredit(playerID: tackler, assistID: assist?.id, shared: assist?.shared))
 """
-after = before + """            if let tackler = run.tackler, tackler == metFirst.id, run.pursuit == nil, air >= 20 {
-                let carriedRouteID = secondTarget == nil ? nil : assigned?.id
-                DeepSafetyAudit.record(air: air, receiver: catcher, primary: metFirst, targetMarker: assignedDefender.id,
-                    assignedSafety: support?.defender.id, otherBracket: matchup.bracket?.safety.id, carrying: carriedRouteID,
-                    rotating: matchup.duties?.rotatingID, chase: matchup.openFieldChase, help: matchup.catchHelp,
-                    singleHigh: matchup.safetyInRunSupport, geometry: geometry, flight: travel, gain: run.yards,
-                    alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed, goal: matchup.yardsToGoal,
-                    pace: approach?.upfieldPace)
-            }
+additional = """                if held, air >= 20, run.yards > 0 {
+                    let carriedRouteID = secondTarget == nil ? nil : assigned?.id
+                    DeepSafetyAudit.record(air: air, receiver: catcher, primary: metFirst, targetMarker: assignedDefender.id,
+                        assignedSafety: landmark?.defender.id, bracketSafety: matchup.bracket?.safety.id,
+                        bracketOnTarget: targetBracket != nil, carrying: carriedRouteID, rotating: matchup.duties?.rotatingID,
+                        chase: matchup.openFieldChase, help: matchup.catchHelp, singleHigh: matchup.safetyInRunSupport,
+                        geometry: geometry, flight: travel, gain: run.yards, alignment: routeAlignment,
+                        shell: matchup.shell, release: actionTime, seed: seed, goal: matchup.yardsToGoal,
+                        pace: approach?.upfieldPace, contact: heldContact, assisted: assist != nil)
+                }
 """
-if text.count(before) != 1:
-    raise RuntimeError("Expected one route-catch wrap")
-source.write_text(text.replace(before, after))
+assert text.count(before) == 1, "Expected the resolved route wrap and its tackle credit"
+source.write_text(text.replace(before, before + additional))
 
 game = source.with_name("FootballGame.swift")
 text = game.read_text()
@@ -26,6 +27,5 @@ before = """        var pass = Passing.resolve(matchup, seed: draw, onContact: {
         })
 """
 after = "        DeepSafetyAudit.activeEvent = event.id\n" + before + "        DeepSafetyAudit.activeEvent = nil\n"
-if text.count(before) != 1:
-    raise RuntimeError("Expected one scheduled pass resolver")
+assert text.count(before) == 1, "Expected one scheduled pass resolver"
 game.write_text(text.replace(before, after))

@@ -2,6 +2,7 @@ import Foundation
 
 struct HeldCatchCounts: Encodable {
     var catches = 0
+    var actualAssists = 0
     var withChaseSafety = 0
     var withFreeSafety = 0
     var wouldHelpFromFreeLandmark = 0
@@ -21,22 +22,24 @@ enum DeepSafetyAudit {
     static var observations: [Int: () -> Void] = [:]
 
     static func record(air: Int, receiver: Athlete, primary: Athlete, targetMarker: Int, assignedSafety: Int?,
-                       otherBracket: Int?, carrying: Int?, rotating: Int?, chase: OpenFieldChase?,
+                       bracketSafety: Int?, bracketOnTarget: Bool, carrying: Int?, rotating: Int?, chase: OpenFieldChase?,
                        help: ReceptionHelpAssignments?, singleHigh: Bool, geometry: ThrowGeometry,
                        flight: Double, gain: Int, alignment: ReceiverAlignment?, shell: Coverage,
-                       release: Double, seed: UInt64, goal: Int, pace: Double?) {
+                       release: Double, seed: UInt64, goal: Int, pace: Double?,
+                       contact: ReceptionHelpAssignments.HeldContact?, assisted: Bool) {
         guard let event = activeEvent else { return }
         precondition(observations[event] == nil)
         observations[event] = {
             let depth = air < 30 ? "20–29" : "30+"
-            let key = [depth, singleHigh ? "box safety down" : "box safety back",
+            let key = [depth, shell.rawValue, singleHigh ? "box safety down" : "box safety back",
                        assignedSafety == nil ? "no route safety" : "route safety"].joined(separator: " | ")
             held[key, default: HeldCatchCounts()].catches += 1
+            if assisted { held[key, default: HeldCatchCounts()].actualAssists += 1 }
             guard assignedSafety == nil, let chase, let help else { return }
             func role(of id: Int) -> String {
                 if id == primary.id { return "primary tackler" }
                 if id == targetMarker { return "target marker" }
-                if id == otherBracket { return "another receiver's bracket" }
+                if id == bracketSafety { return bracketOnTarget ? "target bracket" : "another receiver's bracket" }
                 if id == carrying { return "first route's marker" }
                 if id == rotating { return "rotating underneath" }
                 return "free deep safety"
@@ -52,7 +55,7 @@ enum DeepSafetyAudit {
                 ReceptionHelpAssignments(pursuers: spots, leftReceivers: help.leftReceivers, backID: help.backID)
                     .helper(receiver: receiver, primary: primary, geometry: geometry, flight: flight,
                             yardsAfterCatch: gain, safety: nil, alignment: alignment, shell: shell, release: release,
-                            seed: seed, yardsToGoal: goal, deep: true, catchPace: pace)?.id
+                            seed: seed, yardsToGoal: goal, deep: true, catchPace: pace, contact: contact)?.id
             }
             if possible(free) != nil { held[key, default: HeldCatchCounts()].wouldHelpFromFreeLandmark += 1 }
             if let any = possible(landmarks) {
@@ -82,7 +85,8 @@ for seed in CommandLine.arguments.dropFirst().compactMap(UInt64.init) {
         var game = try FootballGame(home: clubs[home], away: clubs[away], seed: seed &* 1000 &+ UInt64(fixture))
         DeepSafetyAudit.observations.removeAll(keepingCapacity: true)
         for play in game.finish().events {
-            guard play.kind == .completion, let air = play.pass?.targetAirYards, air >= 20, let tackle = play.tackle else { continue }
+            guard play.kind == .completion, play.scoringTeam == nil, play.contactFumble == nil,
+                  let air = play.pass?.targetAirYards, air >= 20, let tackle = play.tackle else { continue }
             DeepSafetyAudit.observations[play.id]?()
             let band = air < 30 ? "20–29" : "30+"
             gamebook[band, default: GamebookCounts()].tackled += 1

@@ -1,4 +1,4 @@
-name: Audit unassigned deep tackle help
+name: Locate missing deep tackle support after the shell adjustment
 on:
   workflow_dispatch:
 permissions:
@@ -13,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         engine:
-          - arm: released
-            revision: a207d8e5680814a22c1d3c4c99da2ed5fab446c8
-          - arm: projected-392-394
-            revision: ab79d9487a1905534c62ce3d6f3f78f6c2a47ab8
+          - arm: refit-contact
+            revision: e3a63cdfeea476818fbd8b60656aff2a65621c14
+          - arm: refit-contact-shell
+            revision: 5ce6282e90df23917549911c152c8a39a9f4a233
         cohort: [matched]
     env:
       ARM: ${{ matrix.engine.arm }}
@@ -39,12 +39,12 @@ jobs:
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$RUNNER_TEMP/engine/Sources/PersonnelCore/"{Football,League}/*.swift \
             Tools/Experiments/UnassignedDeepTackleHelp/main.swift -o "$RUNNER_TEMP/deep-tackle-study"
-          if [[ "$COHORT" == matched ]]; then seeds=(41801 41819 41827 41831); else exit 2; fi
+          if [[ "$COHORT" == matched ]]; then seeds=(44011 44013 44017 44019); else exit 2; fi
           "$RUNNER_TEMP/deep-tackle-study" "${seeds[@]}" > "$RUNNER_TEMP/$ARM-$COHORT.jsonl"
           test "$(wc -l < "$RUNNER_TEMP/$ARM-$COHORT.jsonl")" -eq 4
       - uses: actions/upload-artifact@v4
         with:
           name: deep-tackle-help-${{ matrix.engine.arm }}-${{ matrix.cohort }}
           path: ${{ runner.temp }}/${{ matrix.engine.arm }}-${{ matrix.cohort }}.jsonl
-          retention-days: 14
+          retention-days: 3
           if-no-files-found: error
