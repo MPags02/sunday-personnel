@@ -200,13 +200,20 @@ public struct FootballGame {
             // Without two tight ends the caller may send in a second back (#420), on a stream of its own.
             var groupingDraw = RandomSource(seed: random.state ^ 0x9e3779b97f4a7c15)
             let seriesBack = (attackers.byPosition[.rb] ?? []).first { $0.id == seriesBackID }
+            // With two tight ends the same draw may bring a third end on the wing (13) or a second back (22).
+            let leadFit = attackers.secondBackFit(besides: seriesBack)
             let backShare = heavy ? 0 : strength.secondBackRate(quarter: quarter, seconds: seconds,
-                margin: margin, down: down, distance: distance, spot: spot,
-                leadFit: attackers.secondBackFit(besides: seriesBack))
-            let twoBacks = !heavy && groupingDraw.unit() < backShare
+                margin: margin, down: down, distance: distance, spot: spot, leadFit: leadFit)
+            let heavyShares = heavy ? strength.heavyGroupRates(quarter: quarter, seconds: seconds, margin: margin,
+                down: down, distance: distance, spot: spot, thirdEndFit: attackers.thirdEndFit(), leadFit: leadFit)
+                : (threeEnds: 0, twoBacks: 0)
+            let groupDraw = groupingDraw.unit()
+            let twoBacks = !heavy && groupDraw < backShare
+            let wing = heavy && groupDraw < heavyShares.threeEnds + heavyShares.twoBacks
+            let secondBack = twoBacks || (wing && groupDraw >= heavyShares.threeEnds)
             let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear, quarterback: relief,
                                                     continuingBack: seriesBackID, sustainedWork: seriesLoad,
-                                                    secondBack: twoBacks)
+                                                    secondBack: secondBack, wing: wing)
             let offense = heavy || twoBacks ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
             let package = defensivePlan.package(against: offense, quarter: quarter, seconds: seconds, margin: margin,
                                                 down: down, distance: distance, spot: spot, draw: nickelDraw)
@@ -219,7 +226,7 @@ public struct FootballGame {
                                   passingFront: passingFront, dimeDraw: dimeStream.unit(),
                                   frontLoad: FrontSnapPlan.recentLoad(defending: defenders.club.id,
                                                                       in: record.events.suffix(40)),
-                                  frontDraw: dimeStream.unit(), secondBack: twoBacks)
+                                  frontDraw: dimeStream.unit(), secondBack: secondBack, wing: wing)
             event.personnel = group.personnel
             event.offensiveUnit = group.offense.map(\.id)
             event.defensiveUnit = group.defense.map(\.id)
@@ -249,10 +256,22 @@ public struct FootballGame {
                 ? strength.personnelPassRate(situationRate, heavy: heavy, heavyShare: heavyShare, ends: attackers.byPosition[.te] ?? [])
                 : situationRate
             let leadBack = group.personnel.leadBackSlot.map { group.offense[$0] }
-            let passRate = shortCall == nil && !heavy
-                ? strength.secondBackPassRate(personnelRate, twoBacks: leadBack != nil, share: backShare,
-                                              end: group.offense[9], lead: leadBack ?? attackers.secondBack(besides: group.back))
-                : personnelRate
+            let passRate: Double
+            if shortCall != nil {
+                passRate = personnelRate
+            } else if !heavy {
+                passRate = strength.secondBackPassRate(personnelRate, twoBacks: leadBack != nil, share: backShare,
+                                                       end: group.offense[9], lead: leadBack ?? attackers.secondBack(besides: group.back))
+            } else {
+                let slots = group.personnel.offenseSlots
+                let onEnds = [9, 10, 8].filter { slots[$0] == .te }.map { group.offense[$0] }
+                let kind: HeavyGroup = group.personnel.wingEnd != true ? .twoEnds
+                    : group.personnel.secondBack == true ? .twoBacks : .threeEnds
+                passRate = strength.heavyGroupPassRate(personnelRate, group: kind, threeEnds: heavyShares.threeEnds,
+                    twoBacks: heavyShares.twoBacks, ends: onEnds,
+                    third: kind == .threeEnds ? onEnds.last : (attackers.byPosition[.te] ?? []).dropFirst(2).first,
+                    lead: leadBack ?? attackers.secondBack(besides: group.back))
+            }
             var frontRunBlock: RushAssignment?
             carryFumbled = false
             if kneel {
@@ -1751,7 +1770,7 @@ public struct FootballGame {
             case .wr where player.id == group.offense[7].id || player.id == group.offense[8].id
                 || (!group.personnel.twoTightEnds && player.id == group.offense[10].id):
                 exertion = play.receiverExertion(player.id)
-            case .te where player.id == group.offense[9].id || (group.personnel.twoTightEnds && player.id == group.offense[10].id):
+            case .te where [8, 9, 10].contains { group.offense[$0].id == player.id && group.personnel.offenseSlots[$0] == .te }:
                 exertion = play.tightEndExertion(player.id)
             case .edge, .dt: exertion = 0.29
             default: exertion = 0.21
@@ -1779,9 +1798,9 @@ extension PlayEvent {
         case .scramble: return pass?.scrambleLane == .edge
         case .completion:
             if pass?.screen == .perimeter { return true }
-            // Slots 7 and 8 are the two outside receivers in every personnel group.
+            // Slots 7 and 8 are the two outside receivers, unless a wing end has taken slot 8 (#420).
             guard let target = targetID, let slot = offensiveUnit.firstIndex(of: target) else { return false }
-            return slot == 7 || slot == 8
+            return slot == 7 || (slot == 8 && personnel?.wingEnd != true)
         default: return false
         }
     }

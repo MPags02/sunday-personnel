@@ -110,9 +110,8 @@ struct AvailableRoster {
     }
 
     func offensiveUnit(twoEnds: Bool, wear: [Int: Double], quarterback: Athlete? = nil, continuingBack: Int? = nil,
-                       sustainedWork: Double = 0, secondBack: Bool = false) -> [Athlete] {
-        var personnel = ScrimmagePersonnel(twoTightEnds: twoEnds, nickel: false)
-        if secondBack && !twoEnds { personnel.secondBack = true }
+                       sustainedWork: Double = 0, secondBack: Bool = false, wing: Bool = false) -> [Athlete] {
+        let personnel = ScrimmagePersonnel.offense(heavy: twoEnds, secondBack: secondBack, wing: wing, nickel: false)
         let slots = personnel.offenseSlots
         var assigned = quarterback.map { [0: $0] } ?? [:]
         if let continuingBack, let backs = byPosition[.rb],
@@ -127,14 +126,16 @@ struct AvailableRoster {
                 assigned[1] = runner
             }
         }
-        for (slot, end) in zip(twoEnds ? [9, 10] : [9], tightEnds(for: twoEnds ? 2 : 1, wear: wear)) { assigned[slot] = end }
+        // The depth chart's order fills the attached end, then the second end, then the wing.
+        let endSlots = [9, 10, 8].filter { slots[$0] == .te }
+        for (slot, end) in zip(endSlots, tightEnds(for: endSlots.count, wear: wear)) { assigned[slot] = end }
         if personnel.secondBack == true {
             // The ball carrier is chosen first, from the series and the depth chart; the lead back is another back.
             let carrier = assigned[1] ?? firstAvailable(.rb, excluding: Set(assigned.values.map(\.id)), wear: wear)
             if let carrier { assigned[1] = carrier }
             if let lead = self.secondBack(besides: carrier) { assigned[10] = lead }
         }
-        return unit(slots, wear: wear, wideouts: receivers(for: twoEnds ? 2 : (secondBack ? 2 : 3), wear: wear),
+        return unit(slots, wear: wear, wideouts: receivers(for: slots.filter { $0 == .wr }.count, wear: wear),
                     assigned: assigned)
     }
 
@@ -442,6 +443,9 @@ struct ScrimmagePersonnel: Codable, Equatable {
     var underCenter: Bool?
     /// 21 personnel (#420): a second back in the third receiver's place. Absent from older gamebooks.
     var secondBack: Bool?
+    /// 13 or 22 personnel (#420): with two tight ends, a third tight end in the right outside receiver's place, on the
+    /// wing. With a second back as well (22) the back takes the second tight end's place. Absent from older gamebooks.
+    var wingEnd: Bool?
 
     private static let offenseBase: [Position] = [.qb,.rb,.ot,.og,.c,.og,.ot,.wr,.wr,.te]
     private static let twoEndOffense = offenseBase + [.te]
@@ -451,12 +455,25 @@ struct ScrimmagePersonnel: Codable, Equatable {
     private static let nickelDefense: [Position] = [.edge,.dt,.dt,.edge,.lb,.lb,.cb,.cb,.cb,.s,.s]
 
     var offenseSlots: [Position] {
-        twoTightEnds ? Self.twoEndOffense : secondBack == true ? Self.twoBackOffense : Self.threeWideOffense
+        guard twoTightEnds else { return secondBack == true ? Self.twoBackOffense : Self.threeWideOffense }
+        guard wingEnd == true else { return Self.twoEndOffense }
+        var slots = Self.twoEndOffense
+        slots[8] = .te
+        if secondBack == true { slots[10] = .rb }
+        return slots
     }
-    /// Two receivers: 12 or 21 personnel, the heavier groups a defense answers with its base unit.
+    /// Two receivers or fewer: 12, 21, 13 or 22 personnel, the heavier groups a defense answers with its base unit.
     var twoReceivers: Bool { twoTightEnds || secondBack == true }
-    /// The offense slot of a back leading the ball carrier, in 21 personnel.
-    var leadBackSlot: Int? { secondBack == true && !twoTightEnds ? 10 : nil }
+    /// The offense slot of a back leading the ball carrier, in 21 or 22 personnel.
+    var leadBackSlot: Int? { secondBack == true && (!twoTightEnds || wingEnd == true) ? 10 : nil }
+    /// Builds the offense's group: a second back without two tight ends is 21, a wing end with two tight ends is 13,
+    /// and both together are 22.
+    static func offense(heavy: Bool, secondBack: Bool, wing: Bool, nickel: Bool) -> ScrimmagePersonnel {
+        var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
+        if heavy && wing { personnel.wingEnd = true }
+        if secondBack && (!heavy || personnel.wingEnd == true) { personnel.secondBack = true }
+        return personnel
+    }
     var defenseSlots: [Position] {
         var slots = nickel ? Self.nickelDefense : Self.baseDefense
         if nickel, let dimeBack { slots[5] = dimeBack }
@@ -648,11 +665,12 @@ struct Formation {
     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
          targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double],
          selectedOffense: [Athlete]? = nil, requestDime: Bool = false, passingFront: Bool = false,
-         dimeDraw: Double = 0, frontLoad: [Int: Double] = [:], frontDraw: Double? = nil, secondBack: Bool = false) {
-        var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
-        if secondBack && !heavy { personnel.secondBack = true }
+         dimeDraw: Double = 0, frontLoad: [Int: Double] = [:], frontDraw: Double? = nil, secondBack: Bool = false,
+         wing: Bool = false) {
+        var personnel = ScrimmagePersonnel.offense(heavy: heavy, secondBack: secondBack, wing: wing, nickel: nickel)
         let offense = selectedOffense ?? attackers.offensiveUnit(twoEnds: heavy, wear: offensiveWear,
-                                                                 secondBack: personnel.secondBack == true)
+                                                                 secondBack: personnel.secondBack == true,
+                                                                 wing: personnel.wingEnd == true)
         var defense = defenders.defensiveUnit(personnel: personnel, against: offense, wear: defensiveWear,
                                                frontLoad: frontLoad)
         if requestDime && nickel, let sixth = defenders.dimeBack(behind: defense, against: offense, wear: defensiveWear,

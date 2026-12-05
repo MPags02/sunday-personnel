@@ -63,7 +63,11 @@ enum RunBlocking {
         func nextLevel() -> Athlete? { second.first { !taken.contains($0.player.id) }?.player }
         let personnel = group.personnel.offenseSlots
         func attachedEnd(_ slot: Int) -> Athlete? { personnel.indices.contains(slot) && personnel[slot] == .te ? offense[slot] : nil }
-        let playsideEnd = attachedEnd(left ? 9 : 10), backsideEnd = attachedEnd(left ? 10 : 9)
+        // The right end is the second tight end, or in 22 personnel the wing, who sets up there (#420). In 13 personnel
+        // the wing is a third blocker on the right.
+        let rightEnd = attachedEnd(10) ?? attachedEnd(8)
+        let wing = rightEnd?.id == offense[8].id ? nil : attachedEnd(8)
+        let playsideEnd = left ? attachedEnd(9) : rightEnd, backsideEnd = left ? rightEnd : attachedEnd(9)
 
         // The interior double team: the anchor stays on the shaded tackle and the climber leaves for the linebacker
         // nearest the double team.
@@ -88,6 +92,10 @@ enum RunBlocking {
             }
         } else {
             block(group.tackle, group.edge, .edge)
+        }
+        // A wing end on the play side climbs to the next second-level defender (#420).
+        if !optionGive, !left, let wing, let target = nextLevel() {
+            block(wing, target, .climb)
         }
         // A lead back in 21 personnel takes the playside second-level defender the front side left, ahead of any
         // backside puller (#420).
@@ -124,6 +132,11 @@ enum RunBlocking {
             // A lead back sets up behind the quarterback, in front of the ball carrier.
             if slot == group.personnel.leadBackSlot { return FieldPoint(depth: -4.2, width: 0) }
             let widths: [Int: Double] = [2: -4.4, 3: -2.2, 4: 0, 5: 2.2, 6: 4.4, 9: -6.6, 10: 6.6]
+            // A wing end sets up off the right end's outside hip, or on the line where he is the right end (#420).
+            let slots = group.personnel.offenseSlots
+            if slot == 8 && slots[8] == .te {
+                return slots[10] == .te ? FieldPoint(depth: -1.0, width: 8.6) : FieldPoint(depth: -0.6, width: 6.6)
+            }
             return widths[slot].map { FieldPoint(depth: -0.6, width: $0) }
         }
         guard let slot = group.defense.firstIndex(where: { $0.id == player.id }) else { return nil }
