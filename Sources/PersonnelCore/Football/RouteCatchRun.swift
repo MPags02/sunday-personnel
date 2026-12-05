@@ -35,6 +35,14 @@ enum RouteCatchRun {
         let forward: Double
         /// The receiver's speed upfield at the catch point. A receiver who has settled has none.
         let upfieldPace: Double
+        /// The marker's distance from the receiver as the ball arrives.
+        let distance: Double
+
+        /// How this marker meets the receiver when he is the one who holds him: square as he is placed,
+        /// at the speed he builds over the gap he has to close.
+        func held(by marker: Athlete) -> ReceptionHelpAssignments.HeldContact {
+            .init(pace: upfieldPace, square: square, closing: ReceptionPursuer.speed(marker, after: distance))
+        }
 
         init(receiver: Athlete, marker: FieldCatchPoint.Arrival, placement: Double, vertical: Bool,
              pattern: VerticalPattern?, breaksAtMarker: Bool, air: Int, lead: Double) {
@@ -42,6 +50,7 @@ enum RouteCatchRun {
             let distance = marker.distance
             let forward = marker.position.forward
             self.forward = forward
+            self.distance = distance
             if forward < -0.30 { leverage = .trailing }
             else if forward > 0.30 { leverage = .inFront }
             else { leverage = .alongside }
@@ -97,6 +106,8 @@ enum RouteCatchRun {
         var missedGap: Int? = nil
         /// The free underneath defender who rallied to the catch and met the receiver first, in place of his marker.
         var rallied: Athlete? = nil
+        /// How the defender who met the receiver in place of his marker hit him.
+        var met: ReceptionHelpAssignments.HeldContact? = nil
     }
 
     /// A free underneath defender who can reach an open short catch, and the yards after the catch
@@ -104,6 +115,8 @@ enum RouteCatchRun {
     struct Rally {
         let defender: Athlete
         let yards: Int
+        /// How he hits the receiver: from his own spot, at the speed he built running there.
+        var contact: ReceptionHelpAssignments.HeldContact? = nil
     }
 
     /// Short catches only: past ten yards the hook defenders have no angle a marker would not have first.
@@ -133,12 +146,39 @@ enum RouteCatchRun {
                 if let earliest, yards >= earliest.yards { break }
                 let spot = Double(air + yards)
                 if pursuer.distanceAtArrival(width: width, depth: spot, flight: flight + Double(yards) / pace) <= 1 {
-                    earliest = Rally(defender: pursuer.defender, yards: yards)
+                    let run = hypot(width - pursuer.width, spot - pursuer.depth)
+                    let contact = ReceptionHelpAssignments.HeldContact(
+                        pace: pace, square: ReceptionHelpAssignments.leverage(pursuer, width: width, depth: spot),
+                        closing: ReceptionPursuer.speed(pursuer.defender, after: run, fromHigh: pursuer.fromHigh))
+                    earliest = Rally(defender: pursuer.defender, yards: yards, contact: contact)
                     break
                 }
             }
         }
         return earliest
+    }
+
+    /// A receiver's quality at breaking a tackle after the catch.
+    static func breakingTackles(_ receiver: Athlete) -> Double {
+        receiver.skills.speed * 0.35 + receiver.skills.power * 0.35 + receiver.skills.technique * 0.30
+    }
+
+    /// A defender's quality at making a tackle in the open field.
+    static func tackling(_ defender: Athlete) -> Double {
+        defender.skills.technique * 0.50 + defender.skills.awareness * 0.25 + defender.skills.power * 0.25
+    }
+
+    /// The change in a tackle's odds for each point of tackling quality against the runner's.
+    static let tackleQualityWeight = 0.0035
+
+    /// Between a tackler and a runner of equal quality, a wrap is as likely to take the runner's legs as to
+    /// leave him fighting on his feet. This even split is an assumption, not fit to any league number.
+    static let cleanWrapEven = 0.5
+
+    /// The chance a first tackler who holds the receiver wraps him cleanly enough to take him over (#394),
+    /// moved by the same tackler-against-runner terms and weight that decide whether he makes the tackle.
+    static func cleanWrap(receiver: Athlete, tackler: Athlete) -> Double {
+        cleanWrapEven + (tackling(tackler) - breakingTackles(receiver)) * tackleQualityWeight
     }
 
     static func resolve(receiver: Athlete, defender: Athlete, support: RouteSupport?, air: Int, vertical: Bool,
@@ -154,7 +194,7 @@ enum RouteCatchRun {
         let closingSpeed = receiver.skills.speed - defender.skills.speed
         let minimum = approach?.minimum ?? 0
         var firstContact = max(0, Int(minimum + run.unit() * max(1, cushion + closingSpeed * 0.05 - minimum)))
-        let runner = receiver.skills.speed * 0.35 + receiver.skills.power * 0.35 + receiver.skills.technique * 0.30
+        let runner = breakingTackles(receiver)
         let marker = defender
 
         // A defender in phase can meet the receiver as he secures an intermediate pass.
@@ -168,9 +208,11 @@ enum RouteCatchRun {
         // On an open short catch a free underneath defender rallying to the ball can get there before the marker.
         var first = marker
         var rallied: Athlete?
+        var met: ReceptionHelpAssignments.HeldContact?
         if open, !runningPast, air < rallyDepth, let rally, rally.yards < firstContact {
             first = rally.defender
             rallied = rally.defender
+            met = rally.contact
             firstContact = rally.yards
         }
         // The supporting safety who reaches the receiver's path before anyone else meets him himself.
@@ -179,10 +221,11 @@ enum RouteCatchRun {
         if let supportMeets, supportMeets.yards < firstContact {
             first = supportMeets.defender
             rallied = supportMeets.defender
+            met = supportMeets.contact
             firstContact = supportMeets.yards
             contact = nil
         }
-        let tackler = first.skills.technique * 0.50 + first.skills.awareness * 0.25 + first.skills.power * 0.25
+        let tackler = tackling(first)
         let safety = rallied?.id == support?.defender.id ? nil : support?.defender
         let across = safety != nil && support?.acrossField == true
         var goalLineStop: Int?
@@ -206,10 +249,10 @@ enum RouteCatchRun {
             let firstHeld = !beatFirst && stop == firstContact && stop < remaining
             let tackler = helper ?? (firstHeld ? first.id : nil)
             return Result(yards: min(stop, remaining), pursuit: evidence, tackler: tackler,
-                          missedGap: beaten == nil ? nil : min(stop, remaining) - firstContact, rallied: rallied)
+                          missedGap: beaten == nil ? nil : min(stop, remaining) - firstContact, rallied: rallied, met: met)
         }
         let baseMiss = contact.map { 0.145 - 0.087 * $0.square } ?? (open ? 0.115 : 0.058)
-        let miss = baseMiss + (runningPast ? 0.091 : 0) + lead * 0.092 + (runner - tackler) * 0.0035
+        let miss = baseMiss + (runningPast ? 0.091 : 0) + lead * 0.092 + (runner - tackler) * tackleQualityWeight
         guard run.unit() < max(0.015, min(0.55, miss)) else { return finish(at: firstContact, beatFirst: false) }
 
         let readsAngle = safety.map { ($0.skills.awareness + $0.skills.speed - 140) * 0.055 } ?? 0
