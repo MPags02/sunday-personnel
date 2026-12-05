@@ -36,10 +36,10 @@ final class EndgameTests: XCTestCase {
     }
 
     func testRecoveredBallStartsTheRightDriveAndWalkoffTouchdownsEndAtSix() throws {
-        var won = 0, lost = 0, short = 0, walkoffs = 0, triesThatMattered = 0
-        // A conversion that can still change the final result is rare. Keep sampling until both endings occur.
+        var won = 0, lost = 0, short = 0, walkoffs = 0
+        // Check both recoveries and the walk-off in full games. Final-play tries have their own goal-line fixture.
         for seed in 0..<32 {
-            if seed >= 8 && min(won, lost, short, walkoffs, triesThatMattered) > 0 { break }
+            if seed >= 8 && min(won, lost, short, walkoffs) > 0 { break }
             let league = Career(seed: UInt64(93_017 + seed * 223))
             for i in 0..<128 {
                 let home = league.clubs[i % 32], away = league.clubs[(i % 32 + 5 + 2 * (i / 32)) % 32]
@@ -78,7 +78,6 @@ final class EndgameTests: XCTestCase {
                                 XCTAssertEqual(play.points, 6)
                                 XCTAssertTrue(play.detail.contains("without a try"))
                             } else {
-                                triesThatMattered += 1
                                 XCTAssertFalse(play.detail.contains("without a try"))
                             }
                         }
@@ -101,6 +100,33 @@ final class EndgameTests: XCTestCase {
         XCTAssertGreaterThan(lost, 0)
         XCTAssertGreaterThan(short, 0)
         XCTAssertGreaterThan(walkoffs, 0)
-        XCTAssertGreaterThan(triesThatMattered, 0)
+    }
+
+    func testATouchdownOnTheFinalSnapGetsATryWhenAScoreCanChangeTheResult() throws {
+        let clubs = Career(seed: 93_017).clubs
+        let home = clubs[0], away = clubs[5]
+        for deficit in [5, 7, 8] {
+            var touchdown: PlayEvent?
+            for seed in 0..<128 {
+                var game = try FootballGame(home: home, away: away, seed: UInt64(70_111 + seed * 241),
+                                            fourthQuarterSeconds: 1, homeDriveAt: 99, homeTimeouts: 0,
+                                            homeDeficit: deficit, awayTimeouts: 0)
+                if let play = game.advance(), play.scoringTeam == home.id, play.points >= 6 {
+                    touchdown = play
+                    break
+                }
+            }
+            let play = try XCTUnwrap(touchdown, "Expected a final-play touchdown when trailing by \(deficit)")
+            if deficit == 5 {
+                XCTAssertEqual(play.points, 6)
+                XCTAssertNil(play.tryCall)
+                XCTAssertTrue(play.detail.contains("without a try"))
+            } else {
+                let attempt = try XCTUnwrap(play.tryCall)
+                XCTAssertEqual(attempt.afterSix, 6 - deficit)
+                if deficit == 8 { XCTAssertTrue(attempt.goForTwo) }
+                XCTAssertFalse(play.detail.contains("without a try"))
+            }
+        }
     }
 }
