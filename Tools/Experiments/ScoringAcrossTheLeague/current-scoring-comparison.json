@@ -1,0 +1,291 @@
+{
+  "engine": "952af5516def777a6707d387c6f5fbfea2364d6b",
+  "previous": "84cdb812fdf8",
+  "nfl_chart_2022_2025": {
+    "games": 2174,
+    "backed_up_pct": 24.90413293566255,
+    "yards_per_early_down": 5.397557263599207,
+    "third_long_pct": 46.56980281286906,
+    "third_conversion_pct": 38.8075725584225,
+    "red_zone_drives_per_game": 3.201471941122355,
+    "red_zone_td_pct": 56.810344827586206,
+    "other_drive_td_per_game": 0.5326586936522539,
+    "td_per_game": 2.3514259429622815
+  },
+  "matched": {
+    "current": {
+      "points_per_game": 21.0417,
+      "punts_per_game": 3.8606,
+      "season_points": {
+        "below200": 21,
+        "below236": 56,
+        "maximum": 647,
+        "median": 352.5,
+        "minimum": 102,
+        "ninetiethPercentile": 473,
+        "tenthPercentile": 245
+      },
+      "lowest_clubs": [
+        {
+          "club": "Tidewater Ospreys",
+          "clubID": 26,
+          "openingOffenseQuartile": 1,
+          "points": 102,
+          "seed": 813884
+        },
+        {
+          "club": "Eastgate Foxes",
+          "clubID": 6,
+          "openingOffenseQuartile": 1,
+          "points": 123,
+          "seed": 815297
+        }
+      ],
+      "featured": {
+        "games": 816,
+        "backed_up_pct": 27.696050040542104,
+        "yards_per_early_down": 5.150811036353205,
+        "third_long_pct": 47.090464547677264,
+        "third_conversion_pct": 41.701711491442545,
+        "red_zone_drives_per_game": 2.917892156862745,
+        "red_zone_td_pct": 61.696766064678705,
+        "other_drive_td_per_game": 0.4019607843137255,
+        "td_per_game": 2.202205882352941
+      },
+      "opening_offense_extremes": {
+        "bottom": {
+          "points_per_game": 16.7335,
+          "seasons_below_200": 20,
+          "games": 273,
+          "backed_up_pct": 29.085406859448554,
+          "yards_per_early_down": 4.564732142857143,
+          "third_long_pct": 50.369108461101646,
+          "third_conversion_pct": 36.172629187961384,
+          "red_zone_drives_per_game": 2.3443223443223444,
+          "red_zone_td_pct": 54.375,
+          "other_drive_td_per_game": 0.29304029304029305,
+          "td_per_game": 1.5677655677655677
+        },
+        "top": {
+          "points_per_game": 25.4522,
+          "seasons_below_200": 0,
+          "games": 98,
+          "backed_up_pct": 27.984344422700588,
+          "yards_per_early_down": 5.766964648516863,
+          "third_long_pct": 42.0746887966805,
+          "third_conversion_pct": 48.38174273858921,
+          "red_zone_drives_per_game": 3.6530612244897958,
+          "red_zone_td_pct": 67.59776536312849,
+          "other_drive_td_per_game": 0.4897959183673469,
+          "td_per_game": 2.9591836734693877
+        }
+      }
+    },
+    "prior": {
+      "points_per_game": 20.3629,
+      "punts_per_game": 4.3434,
+      "season_points": {
+        "below200": 32,
+        "below236": 82,
+        "maximum": 604,
+        "median": 342.5,
+        "minimum": 112,
+        "ninetiethPercentile": 468,
+        "tenthPercentile": 234
+      },
+      "lowest_clubs": [
+        {
+          "club": "Tidewater Ospreys",
+          "clubID": 26,
+          "openingOffenseQuartile": 1,
+          "points": 112,
+          "seed": 813884
+        },
+        {
+          "club": "Fox River Pilots",
+          "clubID": 3,
+          "openingOffenseQuartile": 1,
+          "points": 117,
+          "seed": 814826
+        }
+      ],
+      "featured": {
+        "games": 816,
+        "backed_up_pct": 28.478684267474573,
+        "yards_per_early_down": 5.059823319729297,
+        "third_long_pct": 50.71072201826226,
+        "third_conversion_pct": 37.69180080956416,
+        "red_zone_drives_per_game": 2.821078431372549,
+        "red_zone_td_pct": 59.20938314509122,
+        "other_drive_td_per_game": 0.40441176470588236,
+        "td_per_game": 2.0747549019607843
+      },
+      "opening_offense_extremes": {
+        "bottom": {
+          "points_per_game": 15.9761,
+          "seasons_below_200": 28,
+          "games": 273,
+          "backed_up_pct": 29.558359621451103,
+          "yards_per_early_down": 4.5634901291737755,
+          "third_long_pct": 54.92054641761918,
+          "third_conversion_pct": 31.920825202118763,
+          "red_zone_drives_per_game": 2.1465201465201464,
+          "red_zone_td_pct": 53.7542662116041,
+          "other_drive_td_per_game": 0.29304029304029305,
+          "td_per_game": 1.4468864468864469
+        },
+        "top": {
+          "points_per_game": 25.159,
+          "seasons_below_200": 0,
+          "games": 98,
+          "backed_up_pct": 28.5451197053407,
+          "yards_per_early_down": 5.886995333739095,
+          "third_long_pct": 46.20967741935484,
+          "third_conversion_pct": 43.38709677419355,
+          "red_zone_drives_per_game": 3.642857142857143,
+          "red_zone_td_pct": 62.46498599439776,
+          "other_drive_td_per_game": 0.7244897959183674,
+          "td_per_game": 3
+        }
+      }
+    }
+  },
+  "heldOut": {
+    "current": {
+      "points_per_game": 21.4175,
+      "punts_per_game": 3.8533,
+      "season_points": {
+        "below200": 32,
+        "below236": 70,
+        "maximum": 694,
+        "median": 364,
+        "minimum": 84,
+        "ninetiethPercentile": 483,
+        "tenthPercentile": 239
+      },
+      "lowest_clubs": [
+        {
+          "club": "Redwood City Lynx",
+          "clubID": 30,
+          "openingOffenseQuartile": 1,
+          "points": 84,
+          "seed": 912942
+        },
+        {
+          "club": "Fox River Pilots",
+          "clubID": 3,
+          "openingOffenseQuartile": 1,
+          "points": 121,
+          "seed": 914512
+        }
+      ],
+      "featured": {
+        "games": 816,
+        "backed_up_pct": 28.12463531333878,
+        "yards_per_early_down": 5.27151171936448,
+        "third_long_pct": 46.10942546735832,
+        "third_conversion_pct": 42.28247039248312,
+        "red_zone_drives_per_game": 2.9301470588235294,
+        "red_zone_td_pct": 62.02425763278963,
+        "other_drive_td_per_game": 0.45098039215686275,
+        "td_per_game": 2.2683823529411766
+      },
+      "opening_offense_extremes": {
+        "bottom": {
+          "points_per_game": 17.098,
+          "seasons_below_200": 26,
+          "games": 218,
+          "backed_up_pct": 28.46153846153846,
+          "yards_per_early_down": 4.747459193101324,
+          "third_long_pct": 49.37298459333572,
+          "third_conversion_pct": 37.33428878538158,
+          "red_zone_drives_per_game": 2.3623853211009176,
+          "red_zone_td_pct": 54.56310679611651,
+          "other_drive_td_per_game": 0.3119266055045872,
+          "td_per_game": 1.6009174311926606
+        },
+        "top": {
+          "points_per_game": 26.2062,
+          "seasons_below_200": 0,
+          "games": 186,
+          "backed_up_pct": 27.699530516431924,
+          "yards_per_early_down": 5.861147469458988,
+          "third_long_pct": 43.435251798561154,
+          "third_conversion_pct": 47.75179856115108,
+          "red_zone_drives_per_game": 3.629032258064516,
+          "red_zone_td_pct": 72.44444444444444,
+          "other_drive_td_per_game": 0.6397849462365591,
+          "td_per_game": 3.2688172043010755
+        }
+      }
+    },
+    "prior": {
+      "points_per_game": 20.2845,
+      "punts_per_game": 4.3135,
+      "season_points": {
+        "below200": 44,
+        "below236": 90,
+        "maximum": 657,
+        "median": 343,
+        "minimum": 100,
+        "ninetiethPercentile": 466,
+        "tenthPercentile": 225
+      },
+      "lowest_clubs": [
+        {
+          "club": "Redwood City Lynx",
+          "clubID": 30,
+          "openingOffenseQuartile": 1,
+          "points": 100,
+          "seed": 912942
+        },
+        {
+          "club": "Fox River Pilots",
+          "clubID": 3,
+          "openingOffenseQuartile": 1,
+          "points": 117,
+          "seed": 914512
+        }
+      ],
+      "featured": {
+        "games": 816,
+        "backed_up_pct": 29.102893531449,
+        "yards_per_early_down": 5.189466251732524,
+        "third_long_pct": 49.109045128801085,
+        "third_conversion_pct": 38.01084640712764,
+        "red_zone_drives_per_game": 2.7487745098039214,
+        "red_zone_td_pct": 58.53767275969683,
+        "other_drive_td_per_game": 0.3897058823529412,
+        "td_per_game": 1.9987745098039216
+      },
+      "opening_offense_extremes": {
+        "bottom": {
+          "points_per_game": 15.7776,
+          "seasons_below_200": 34,
+          "games": 218,
+          "backed_up_pct": 28.76992235390274,
+          "yards_per_early_down": 4.585038231039471,
+          "third_long_pct": 51.49226896799712,
+          "third_conversion_pct": 32.43437612369651,
+          "red_zone_drives_per_game": 2.0825688073394497,
+          "red_zone_td_pct": 50.881057268722465,
+          "other_drive_td_per_game": 0.23853211009174313,
+          "td_per_game": 1.298165137614679
+        },
+        "top": {
+          "points_per_game": 24.9847,
+          "seasons_below_200": 0,
+          "games": 186,
+          "backed_up_pct": 29.364682341170585,
+          "yards_per_early_down": 5.790790899241603,
+          "third_long_pct": 46.94505494505494,
+          "third_conversion_pct": 45.0989010989011,
+          "red_zone_drives_per_game": 3.4838709677419355,
+          "red_zone_td_pct": 68.82716049382717,
+          "other_drive_td_per_game": 0.543010752688172,
+          "td_per_game": 2.9408602150537635
+        }
+      }
+    }
+  }
+}
