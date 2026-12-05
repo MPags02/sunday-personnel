@@ -96,13 +96,15 @@ struct QuarterbackFitRoom: View {
         .task {
             guard environment == nil else { return }
             let room = career.passingEnvironment(for: club)
-            first = room.projection(for: prospect)
+            first = room.projection(for: prospect, scoutedOverall: career.prospectEstimate(for: prospect, observer: club))
             second = room.startingProjection()
             environment = room
         }
         .onChange(of: comparison) { _, id in
             guard let room = environment else { return }
-            second = candidates.first { $0.id == id }.flatMap { room.projection(for: $0) } ?? room.startingProjection()
+            second = candidates.first { $0.id == id }.flatMap { file in
+                room.projection(for: file, scoutedOverall: career.prospectEstimate(for: file, observer: club))
+            } ?? room.startingProjection()
         }
     }
 }

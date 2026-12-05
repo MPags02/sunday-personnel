@@ -73,12 +73,14 @@ final class CareerSettingsTests: XCTestCase {
         }
 
         let prospect = Prospect(athlete: scouted, school: "State", collegeSnaps: 400, collegeNote: "")
-        let estimate = prospect.scoutingEstimate(observer: user)
+        let director = standard.proScoutQuality(for: prospect.athlete.position, club: user)
+        let estimate = prospect.scoutingEstimate(observer: user, role: nil, scoutQuality: director)
         XCTAssertEqual(standard.prospectEstimate(for: prospect, observer: user), estimate)
         XCTAssertEqual(relaxed.prospectEstimate(for: prospect, observer: user).midpoint, estimate.midpoint)
         XCTAssertLessThan(relaxed.prospectEstimate(for: prospect, observer: user).uncertainty, estimate.uncertainty)
         XCTAssertGreaterThan(challenging.prospectEstimate(for: prospect, observer: user).uncertainty, estimate.uncertainty)
-        XCTAssertEqual(challenging.prospectEstimate(for: prospect, observer: rival), prospect.scoutingEstimate(observer: rival))
+        XCTAssertEqual(challenging.prospectEstimate(for: prospect, observer: rival),
+                       standard.prospectEstimate(for: prospect, observer: rival))
     }
 
     func testOwnerReviewUsesTheHumanHorizonAndSandboxProtectsOnlyTheHuman() throws {
