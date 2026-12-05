@@ -1,0 +1,109 @@
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -273,7 +273,20 @@
+             } else {
+                 event.attack = strength.offense
+                 event.shortYardage = shortFront
+-                resolveRun(group, safetyDown: safetyDown, frontBlock: &frontRunBlock, event: &event)
++                if HandoffMechanismAudit.enabled && shortFront == nil && (11...89).contains(spot) {
++                    let replays = HandoffMechanismAudit.Trial.allCases.map { trial in
++                        var alternate = self
++                        var other = event
++                        var block: RushAssignment?
++                        alternate.resolveRun(group, safetyDown: safetyDown, frontBlock: &block,
++                                             event: &other, auditTrial: trial)
++                        return (trial, other)
++                    }
++                    resolveRun(group, safetyDown: safetyDown, frontBlock: &frontRunBlock, event: &event)
++                    if event.runRead != nil { HandoffMechanismAudit.record(event, replays: replays, at: spot) }
++                } else {
++                    resolveRun(group, safetyDown: safetyDown, frontBlock: &frontRunBlock, event: &event)
++                }
+                 if var check = event.runCheck {
+                     check.trace(event, in: group)
+                     event.runCheck = check
+@@ -744,7 +757,7 @@
+     }
+
+     private mutating func resolveRun(_ group: Formation, safetyDown: Bool, frontBlock: inout RushAssignment?,
+-                                     event: inout PlayEvent) {
++                                     event: inout PlayEvent, auditTrial: HandoffMechanismAudit.Trial? = nil) {
+         let zone = group.runConcept == .wideZone
+         let back = group.back
+         var jointFinish: (spot: Double, credit: TackleCredit)?
+@@ -799,7 +812,17 @@
+         let boxSafety = group.defense[9], safety = group.defense[safetyDown ? 10 : 9]
+         let support = safetyDown ? 0.08 + (boxSafety.skills.awareness + boxSafety.skills.power) / 1_600 : 0
+         let laneDraw = random.unit()
+-        let usualLane = laneDraw + (group.runBlock - group.pursuit) * 0.008
++        let chase = group.defense[4]
++        let pursuit = group.pursuit - (auditTrial?.changesLane == true && chase.position == .lb
++            ? HandoffMechanismAudit.awarenessToRestore(chase) / 3 : 0)
++        func contactSkills(_ player: Athlete) -> Skills {
++            var skills = player.skills
++            if auditTrial?.changesContact == true && player.position == .lb {
++                skills.awareness -= HandoffMechanismAudit.awarenessToRestore(player)
++            }
++            return skills
++        }
++        let usualLane = laneDraw + (group.runBlock - pursuit) * 0.008
+             + (zone ? -0.10 : 0.16) * (group.edge.style.vertical - 0.5)
+         let blockedLane = event.shortYardage.map { front in
+             usualLane + (laneDraw + front.lane(in: group) - usualLane) * front.alignmentWeight
+@@ -874,7 +897,7 @@
+             } else {
+                 let first = initialLane >= 0.20 ? boxSafety.id : event.shortYardage?.defenderID
+                 let front = group.defense.first { $0.id == first } ?? group.defense[4]
+-                let wall = LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power, defender: front.skills)
++                let wall = LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power, defender: contactSkills(front))
+                 let gain = 0.98 + wall.powerAdvantage * 0.009 - wrap * (zone ? 2.8 : 2.0) + timingGain + wall.readAdvantage * 0.4
+                 let penetration = min(1.25, (0.20 - lane) * 5)
+                 yards = gain + min(0, gain) * penetration
+@@ -909,10 +932,11 @@
+                                                   optionGive: event.readOption != nil, draw: fitDraw.unit(), backside: backside,
+                                                   chasedMotion: event.receiverMotion?.edgeFollowed == true)
+             let arrival = RunFitArrival(in: group, track: track, space: space, safetyDown: safetyDown,
+-                                        scraping: event.readOption?.scrapeID, draw: &fitDraw)
++                                        scraping: event.readOption?.scrapeID,
++                                        auditRestoresAwareness: auditTrial?.changesArrival == true, draw: &fitDraw)
+             func matchup(_ defender: Athlete) -> LinebackerRunFit {
+                 LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power,
+-                                 defender: defender.skills)
++                                 defender: contactSkills(defender))
+             }
+             var defender = arrival.defender, fit = matchup(defender)
+             let stride = random.unit(), escapeDraw = timing.unit(), angle = timing.unit()
+--- a/Sources/PersonnelCore/Football/RunFitArrival.swift
++++ b/Sources/PersonnelCore/Football/RunFitArrival.swift
+@@ -35,7 +35,7 @@
+     }
+
+     init(in group: Formation, track: Track, space: Double, safetyDown: Bool, scraping: Int?,
+-         landmarkWidth: Double? = nil, draw: inout RandomSource) {
++         landmarkWidth: Double? = nil, auditRestoresAwareness: Bool = false, draw: inout RandomSource) {
+         self.track = track
+         let side = Self.playSide(group)
+         let width = Self.landmark(track, unit: draw.unit())
+@@ -47,7 +47,9 @@
+         func fit(_ player: Athlete, width: Double, depth start: Double) {
+             guard player.id != scraping else { return }
+             let ground = hypot(width - landmark, start - depth)
+-            let reaction = 0.22 + (75 - player.skills.awareness) * 0.006 + draw.unit() * 0.22
++            let awareness = player.skills.awareness - (auditRestoresAwareness && player.position == .lb
++                ? HandoffMechanismAudit.awarenessToRestore(player) : 0)
++            let reaction = 0.22 + (75 - awareness) * 0.006 + draw.unit() * 0.22
+             let arrival = reaction + ground / (3.6 + player.skills.speed * 0.034)
+             if arrival < earliest {
+                 earliest = arrival
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -275,7 +275,9 @@
+             let away = weeklyPlan(for: fixture.away, against: fixture.home)
+             var match = try FootballGame(home: home.team, away: away.team,
+                                          seed: random.next(), playoff: week > 18)
++            HandoffMechanismAudit.enabled = HandoffMechanismAudit.followYear == year && week <= 18
+             var game = match.finish()
++            HandoffMechanismAudit.enabled = false
+             if week <= 18 { game.fileSchemeFilm(home: home.team.plan, away: away.team.plan) }
+             game.playedFixture = .scheduled(year: year, week: fixture.week, fixture: fixture.id)
+             observeMedicalAbsences(in: game)

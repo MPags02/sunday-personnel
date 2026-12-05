@@ -1,86 +1,51 @@
 import Foundation
 
 struct SkillShift: Decodable {
-    let power, speed, technique, awareness: Double
+    let awareness: Double
 }
 
-struct RunTotals: Encodable {
-    var games = 0, runs = 0, yards = 0, stuffed = 0, ten = 0, twenty = 0
-    var handoffs = 0, handoffYards = 0
+struct HandoffTotals: Encodable {
+    var runs = 0, yards = 0, stuffed = 0, explosives = 0, changedLane = 0, changedFirstDefender = 0
 
-    mutating func record(_ game: GameRecord) {
-        games += 1
-        for play in game.events {
-            guard let type = play.rushingType, type != .kneel, type != .scramble else { continue }
-            runs += 1
-            yards += play.yards
-            if play.yards <= 0 { stuffed += 1 }
-            if play.yards >= 10 { ten += 1 }
-            if play.yards >= 20 { twenty += 1 }
-            if type == .handoff || type == .optionGive {
-                handoffs += 1
-                handoffYards += play.yards
-            }
-        }
+    mutating func record(_ play: PlayEvent, comparedWith actual: PlayEvent, at spot: Int) {
+        let gain = min(100 - spot, max(-spot, play.yards))
+        runs += 1
+        yards += gain
+        if gain <= 0 { stuffed += 1 }
+        if gain >= 10 { explosives += 1 }
+        if play.runRead?.lane != actual.runRead?.lane { changedLane += 1 }
+        if play.runRead?.firstContact?.defenderID != actual.runRead?.firstContact?.defenderID { changedFirstDefender += 1 }
     }
 }
 
-enum RushingSensitivity {
-    enum Change: String, CaseIterable {
-        case linebackerAwareness, linebackerTechnique, frontLineSkills, backSpeed, combined
+enum HandoffMechanismAudit {
+    enum Trial: String, CaseIterable {
+        case lane, arrival, contact, all
+        var changesLane: Bool { self == .lane || self == .all }
+        var changesArrival: Bool { self == .arrival || self == .all }
+        var changesContact: Bool { self == .contact || self == .all }
     }
 
-    static var sixthSeason: Int?
-    static var totals = [String: RunTotals]()
-    static var shifts = [String: SkillShift]()
+    static var enabled = false
+    static var followYear: Int?
+    static var shift = 0.0
+    static var totals: [String: HandoffTotals] = [:]
 
-    static func restore(_ club: GameClub, change: Change) -> GameClub {
-        var adjusted = club
-        for index in adjusted.players.indices {
-            var skills = adjusted.players[index].skills
-            let position = adjusted.players[index].position
-            switch position {
-            case .lb:
-                let growth = shifts["run defense LB"]!
-                if change == .linebackerAwareness || change == .combined {
-                    skills.awareness = min(100, max(0, skills.awareness - growth.awareness))
-                }
-                if change == .linebackerTechnique || change == .combined {
-                    skills.technique = min(100, max(0, skills.technique - growth.technique))
-                }
-            case .edge, .dt:
-                if change == .frontLineSkills || change == .combined {
-                    let growth = shifts["run defense \(position.rawValue)"]!
-                    skills.power = min(100, max(0, skills.power - growth.power))
-                    skills.technique = min(100, max(0, skills.technique - growth.technique))
-                    skills.awareness = min(100, max(0, skills.awareness - growth.awareness))
-                }
-            case .rb:
-                if change == .backSpeed || change == .combined {
-                    let growth = shifts["carrier RB"]!
-                    skills.speed = min(100, max(0, skills.speed - growth.speed))
-                }
-            default:
-                continue
-            }
-            adjusted.players[index].skills = skills
-        }
-        return adjusted
+    static func awarenessToRestore(_ player: Athlete) -> Double {
+        min(player.skills.awareness, max(0, shift))
     }
 
-    static func measure(_ control: GameRecord, home: GameClub, away: GameClub, seed: UInt64, year: Int, week: Int) throws {
-        guard sixthSeason == year, week <= 18 else { return }
-        totals["current", default: .init()].record(control)
-        for change in Change.allCases {
-            var match = try FootballGame(home: restore(home, change: change), away: restore(away, change: change), seed: seed)
-            totals[change.rawValue, default: .init()].record(match.finish())
+    static func record(_ actual: PlayEvent, replays: [(Trial, PlayEvent)], at spot: Int) {
+        totals["actual", default: .init()].record(actual, comparedWith: actual, at: spot)
+        for (trial, play) in replays {
+            totals[trial.rawValue, default: .init()].record(play, comparedWith: actual, at: spot)
         }
     }
 }
 
 struct RecordedCareer: Encodable {
     let seed: UInt64
-    let totals: [String: RunTotals]
+    let totals: [String: HandoffTotals]
 }
 
 let args = CommandLine.arguments
@@ -93,9 +58,9 @@ for seed in args.dropFirst(2).compactMap(UInt64.init) {
     let user = career.openings[1]
     try career.acceptJob(user)
     career.staffOffice?.secureJob = true
-    RushingSensitivity.shifts = growthBySeed[String(seed)]!
-    RushingSensitivity.sixthSeason = career.year + 5
-    RushingSensitivity.totals = [:]
+    HandoffMechanismAudit.shift = growthBySeed[String(seed)]!["run defense LB"]!.awareness
+    HandoffMechanismAudit.followYear = career.year + 5
+    HandoffMechanismAudit.totals = [:]
     for season in 1...6 {
         for _ in 1...22 { try career.advanceWeek() }
         precondition(career.history.count == season)
@@ -113,8 +78,9 @@ for seed in args.dropFirst(2).compactMap(UInt64.init) {
         try career.completeCampRoster(for: user)
         try career.startNextSeason()
     }
-    precondition(RushingSensitivity.totals.count == RushingSensitivity.Change.allCases.count + 1)
-    precondition(RushingSensitivity.totals.values.allSatisfy { $0.games == 272 })
-    let result = RecordedCareer(seed: seed, totals: RushingSensitivity.totals)
+    precondition(HandoffMechanismAudit.totals.count == HandoffMechanismAudit.Trial.allCases.count + 1)
+    let carries = HandoffMechanismAudit.totals["actual"]!.runs
+    precondition(carries > 9_000 && HandoffMechanismAudit.totals.values.allSatisfy { $0.runs == carries })
+    let result = RecordedCareer(seed: seed, totals: HandoffMechanismAudit.totals)
     print(String(decoding: try encoder.encode(result), as: UTF8.self))
 }
