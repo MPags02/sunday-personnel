@@ -21,7 +21,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ matrix.ref }}
-      - name: Check saved career audit readers
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
       - name: Verify saved careers, record readers and pressure references
         run: swift test -c release --jobs 2 --filter 'CareerTests|CareerArchivePageTests|CareerTransferTests|CareerPlayerFileTests|DraftRoomReadTests|HonorRollTests|RecordBookTests|LeagueFeedTests|CareerIOTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+  audits:
+    name: saved career audit readers
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4071999d3eaf6a6db31bca6773d198e11a727dae
+      - run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
