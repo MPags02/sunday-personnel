@@ -74,7 +74,8 @@ final class PlayerMoraleTests: XCTestCase {
         if game.playerHistory == nil { game.playerHistory = [:] }
         game.playerHistory?[p.id] = nil
         let young = game.moralePay(of: p, estimate: 10_000)
-        game.playerHistory?[p.id] = (0..<6).reversed().map { PlayerSeason(year: game.year - $0, club: club, line: PlayerLine()) }
+        let history = (0..<6).reversed().map { PlayerSeason(year: game.year - $0, club: club, line: PlayerLine()) }
+        game.playerHistory?[p.id] = history
         let veteran = game.moralePay(of: p, estimate: 10_000)
         XCTAssertLessThan(veteran, -0.9)
         XCTAssertLessThan(veteran, young)
