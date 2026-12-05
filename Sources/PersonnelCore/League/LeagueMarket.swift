@@ -236,6 +236,15 @@ public struct LeagueMarket: Codable, Equatable {
             freeAgents.append(RosterFactory.athlete(id: 4_000 + index, position: position, age: age, level: level,
                                                     random: &random, usedNames: &usedNames))
         }
+        // The opening league can call in more kickers than the general free-agent rotation supplies.
+        // Keep their draws independent so existing clubs, free agents and the draft keep their original seed.
+        var specialistPool = RandomSource(seed: random.state ^ 0x2e95_f1c4_5a08_7bd3)
+        for index in 0..<8 {
+            let age = specialistPool.integer(22...34)
+            let level = Double(specialistPool.integer(47...75))
+            freeAgents.append(RosterFactory.athlete(id: 4_070 + index, position: .k, age: age, level: level,
+                                                    random: &specialistPool, usedNames: &usedNames))
+        }
     }
 
     public func adjustedCap(for club: Int, year: Int = 0) -> Int {
