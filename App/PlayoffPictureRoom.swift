@@ -22,7 +22,7 @@ struct PlayoffPictureRoom: View {
                 let range = [0..<4, 4..<7, 7..<16][group]
                 Section(["Division leaders", "Wild cards", "Outside the field"][group]) {
                     ForEach(Array(field.order[range]), id: \.self) { club in
-                        DisclosureGroup {
+                        RowDisclosure {
                             if let tie = field.tieNote(for: club, name: { career.clubs[$0].name }) {
                                 Text(tie).font(.caption)
                             }
