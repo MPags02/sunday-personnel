@@ -57,31 +57,39 @@ extension RunFitArrival {
         return winner?.contact
     }
 
-    /// An unblocked corner has to reach this same runner a full yard before the actual first hit.
-    func receiverBlock(in group: Formation, before firstContact: Double, shell: Coverage,
-                       safetyDown: Bool, pressed: Bool, seed: UInt64) -> RunRead.ReceiverBlock? {
-        guard firstContact >= 1.5 else { return nil }
+    /// A successful block erases a contact a full yard ahead of the actual hit. A corner
+    /// who can still get there can supply a beaten engagement, including at the actual hit.
+    func receiverBlocks(in group: Formation, before firstContact: Double, through lastYard: Double,
+                        shell: Coverage, safetyDown: Bool, pressed: Bool, seed: UInt64)
+        -> (sealed: RunRead.ReceiverBlock?, shed: RunRead.ReceiverBlock?) {
+        guard lastYard >= 0.5 else { return (nil, nil) }
         let path = RunSupportTrack(fit: self, runner: group.back, pressed: pressed, seed: seed)
-        var earliest: (depth: Double, time: Double, block: RunRead.ReceiverBlock)?
-        for slot in 7...8 {
-            let receiver = group.offense[slot], corner = group.defense[slot]
+        typealias Arrival = (depth: Double, time: Double, block: RunRead.ReceiverBlock)
+        var sealed: Arrival?, shed: Arrival?
+        for slot in 6...8 {
+            let receiver = group.offense[slot == 6 ? 9 : slot], corner = group.defense[slot]
             guard receiver.position == .wr, corner.position == .cb else { continue }
             let support = RunSupportApproach(group: group, slot: slot, shell: shell,
                                             singleHigh: safetyDown, seed: seed)
             var depth = 0.5
-            while depth + 1 <= firstContact {
-                if let earliest, depth > earliest.depth { break }
+            let block = RunRead.ReceiverBlock(receiverID: receiver.id, cornerID: corner.id)
+            while depth <= lastYard {
                 let width = path.width(at: depth), runner = path.time(at: depth)
                 let free = support.reach(width: width, depth: depth, unblocked: true)
-                if free + 0.05 <= runner && support.reach(width: width, depth: depth) + 0.05 > runner {
-                    if let earliest, depth == earliest.depth, free >= earliest.time { break }
-                    earliest = (depth, free, RunRead.ReceiverBlock(receiverID: receiver.id, cornerID: corner.id))
-                    break
+                if free + 0.05 <= runner {
+                    let covered = support.reach(width: width, depth: depth)
+                    if covered + 0.05 <= runner {
+                        if shed.map({ (depth, covered) < ($0.depth, $0.time) }) ?? true {
+                            shed = (depth, covered, block)
+                        }
+                    } else if depth + 1 <= firstContact, sealed.map({ (depth, free) < ($0.depth, $0.time) }) ?? true {
+                        sealed = (depth, free, block)
+                    }
                 }
                 depth += 0.25
             }
         }
-        return earliest?.block
+        return (sealed?.block, shed?.block)
     }
 }
 

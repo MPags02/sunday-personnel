@@ -21,12 +21,18 @@ public struct ShortYardageFront: Codable, Equatable {
         shortDown ? 1 : min(1, max(0, Double(11 - yardsToGoal) / 7))
     }
 
-    init(yardsToGoal: Int, shortDown: Bool, group: Formation, plan: StaffPlan, recent: ArraySlice<PlayEvent>, offenseID: Int, draw: Double) {
+    init(yardsToGoal: Int, down: Int, distance: Int, group: Formation, plan: StaffPlan,
+         recent: ArraySlice<PlayEvent>, offenseID: Int, draw: Double) {
         self.yardsToGoal = yardsToGoal
-        self.shortDown = shortDown
+        shortDown = down >= 3 && (1...2).contains(distance)
         let compression = yardsToGoal <= 10 ? 1 / Double(max(1, yardsToGoal)) : 0
+        let oneYard = distance == 1 && shortDown ? (down == 4 ? 0.26 : 0.14) : 0
+        let goalToGo = distance == yardsToGoal ? 0.14 * Double(max(0, 6 - yardsToGoal)) / 5 : 0
+        // When one inside gap decides the down or the score, squeeze it more often.
+        // The same front still leaves a wider track available to the runner.
         let base = 0.44 + compression * 0.13 + (group.personnel.twoTightEnds ? 0.10 : 0)
             + (group.personnel.nickel ? -0.03 : 0.05) + (plan.defense == .press ? 0.05 : 0)
+            + max(oneYard, goalToGo)
         var gains = 0
         for play in recent where play.offenseID == offenseID && (play.firstDown || (play.scoringTeam == offenseID && play.points >= 6)) {
             if let track = play.shortYardage?.track { gains += track == .inside ? 1 : -1 }
@@ -45,7 +51,7 @@ public struct ShortYardageFront: Codable, Equatable {
         track = outside ? .outside : .inside
         guard option?.kept != true else { return }
         if outside {
-            blockerID = group.tackle.id
+            blockerID = group.runEdgeBlocker.id
             defenderID = end.id
         } else {
             let left = end.id == group.defense[3].id
@@ -63,7 +69,7 @@ public struct ShortYardageFront: Codable, Equatable {
     /// Replace the usual whole-line average with the block at the runner's track.
     func lane(in group: Formation) -> Double {
         if track == .outside {
-            let tackle = group.tackle.skills, end = group.edge.skills
+            let tackle = group.runEdgeBlocker.skills, end = group.edge.skills
             let reach = tackle.speed * 0.45 + tackle.technique * 0.55
             let contain = end.power * 0.55 + end.speed * 0.45
             return (reach - contain) * 0.008 + (group.back.skills.speed - end.speed) * 0.002

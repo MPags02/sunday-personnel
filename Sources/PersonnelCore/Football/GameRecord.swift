@@ -29,6 +29,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var returnerID, returnYards: Int?
     var interceptionRun: InterceptionRun?
     public var puntStopID: Int?
+    /// The coverage man who stopped a kickoff return, and one who shared it (#403). Older film has none.
+    public var kickoffTacklerID, kickoffAssistID: Int?
     public var tackle: TackleCredit?
     public var ranOutOfBounds: Bool?
     public var puntFairCatch: PuntFairCatch?
@@ -45,6 +47,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var quarterbackChange: QuarterbackChange?
     public var defensiveUnit: [Int] = []
     public var pass: PassEvidence?
+    public var offensivePassFoul: OffensivePassFoul?
     public var extraPointKickerID: Int?
     public var extraPointPersonnel: ExtraPointPersonnel?
     public var scrimmageTry: ScrimmageTry?
@@ -593,11 +596,12 @@ public struct GameRecord: Codable, Equatable {
                 // Equal partners each assist, on a sack or on a run or reception. A smaller contribution
                 // leaves the first defender with the primary tackle and the second with the assist.
                 let equal = event.pass?.sackFinish?.sharedID == assist || tackle.equal
-                let first: PlayerLine.TackleRole = equal ? .assist : .primaryWithHelp
+                let kickoff = event.kind == .kickoff
+                let first: PlayerLine.TackleRole = kickoff ? .kickoffCoverage : (equal ? .assist : .primaryWithHelp)
                 players[tackle.playerID, default: PlayerLine()].recordTackle(first)
-                players[assist, default: PlayerLine()].recordTackle(.assist)
+                players[assist, default: PlayerLine()].recordTackle(kickoff ? .kickoffAssist : .assist)
             } else {
-                let role: PlayerLine.TackleRole = event.kind != .punt ? .solo
+                let role: PlayerLine.TackleRole = event.kind == .kickoff ? .kickoffCoverage : event.kind != .punt ? .solo
                     : (event.puntStopID == nil ? .longerPuntCoverage : .puntCoverage)
                 players[tackle.playerID, default: PlayerLine()].recordTackle(role)
             }

@@ -221,8 +221,10 @@ extension Career {
             guard club.players.count + max(0, wanted.count - sent.count) < limit else { continue }
             let incoming = wanted.reduce(0) { $0 + (m.contracts[$1.id]?.current ?? 0) }
             let outgoing = sent.reduce(0) { $0 + (m.contracts[$1]?.current ?? 0) }
-            let room = annualOfferRoom(m.capRoom(for: club) - max(0, incoming - outgoing))
-            guard room >= 750 else { continue }
+            // The cap reserve (#348) comes out of the room planned for depth. A man who would start here may still be paid from it.
+            let fullRoom = annualOfferRoom(m.capRoom(for: club) - max(0, incoming - outgoing))
+            let room = annualOfferRoom(m.capRoom(for: club) - max(0, incoming - outgoing) - rivalCapCushion(for: club, in: m))
+            guard fullRoom >= 750 else { continue }
             let budget = max(750, room / (spring ? 3 : 2))
             let healthy = Dictionary(grouping: club.players.filter { $0.weeksOut == 0 }, by: \.position)
             let picks = spring ? availablePicks(id).filter { $0.year == draft?.year && $0.round <= 3 }.count : 0
@@ -231,8 +233,10 @@ extension Career {
             var openings: [Position: Int] = [:]
             var incumbents: [Position: [Double]] = [:]
             var vacantStarters = 0
+            var pairing: TightEndPairing?
             if spring {
                 let returning = m.reserves?.injured[id] ?? []
+                pairing = tightEndPairing(for: club, room: club.depth(at: .te) + returning.filter { $0.position == .te })
                 for pos in Position.allCases {
                     funding[pos] = (0..<4).map { signingRoom(m, club: club, signing: pos, offset: $0) }
                     let depth = club.depth(at: pos) + returning.filter { $0.position == pos }
@@ -265,14 +269,20 @@ extension Career {
                     term = 1
                     guarantee = 0
                 }
+                // A second end who fills the job beside the lead end better than the current partner (#305).
+                var pairGain = 0.0
+                if p.position == .te, let pairing {
+                    let fit = pairing.partner.estimate(p, baseline: staffGrade(of: p, for: id), read: staffSkills(of: p, for: id))
+                    pairGain = Double(max(0, fit - pairing.current))
+                }
                 let incumbent = incumbents[p.position].map { $0.count < seats ? 58 : $0[seats - 1] }
                 if let depth = incumbents[p.position] {
                     // A club can add depth or displace an incumbent. Losing a bid alone creates no new roster spot.
                     let rosterGrade = value.projectedGrade + (value.returnJob?.depthMerit ?? 0)
-                    if depth.count >= p.position.rosterSize && rosterGrade <= depth[p.position.rosterSize - 1] { continue }
+                    if depth.count >= p.position.rosterSize && rosterGrade <= depth[p.position.rosterSize - 1] && pairGain < 5 { continue }
                     let starter = depth.count < seats || value.projectedGrade > depth[seats - 1]
                     if starter {
-                        spending = max(budget, room / max(2, vacantStarters))
+                        spending = max(budget, fullRoom / max(2, vacantStarters))
                     } else if ask <= 1_200 || depth.count >= p.position.minimumRosterDepth {
                         term = min(term, 2)
                         guarantee /= 2
@@ -310,7 +320,8 @@ extension Career {
                     let contribution = Self.springContribution(value.projectedGrade, position: p.position,
                                                                depth: incumbents[p.position], seats: seats)
                     let returnWork = value.returnJob?.bidPriority ?? 0
-                    score = ((contribution * value.expectedRole + returnWork) * fraction + priorityGain) * (0.85 + preference * 0.20)
+                    let pairWork = (pairing?.weight ?? 0) * min(1, pairGain / 10) * 0.30
+                    score = ((contribution * value.expectedRole + returnWork + pairWork) * fraction + priorityGain) * (0.85 + preference * 0.20)
                 } else {
                     score = value.expectedRole * (0.6 + preference * 0.45) * fraction
                 }

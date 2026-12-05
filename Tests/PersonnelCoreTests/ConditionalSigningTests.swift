@@ -178,7 +178,8 @@ final class ConditionalSigningTests: XCTestCase {
         let ledger = try XCTUnwrap(game.market)
         let before = (0..<3).map { ledger.committed(game.clubs[club], year: $0) }
         let option = try XCTUnwrap(game.releaseOptions(for: pool[0], club: club).first { $0.id == exit.id })
-        XCTAssertEqual(option.charges, [8_000, 2_000, 2_000])
+        // The departing player's unpaid bonus lands now; his extension starts in the third year (#349).
+        XCTAssertEqual(option.charges, [10_000, 0, 2_000])
         XCTAssertEqual(option.healthyAfter, game.clubs[club].depth(at: .og).count)
         try game.makeOffer(to: pool[0].id, deal: deal, releasing: exit.id)
         try game.makeOffer(to: pool[1].id, deal: deal, releasing: exit.id)
@@ -198,7 +199,7 @@ final class ConditionalSigningTests: XCTestCase {
         XCTAssertEqual(after.reserves?.waivers.map(\.id), [exit.id])
         XCTAssertEqual(after.dead[club], option.charges)
         XCTAssertEqual((0..<3).map { after.committed(game.clubs[club], year: $0) },
-                       [before[0] + 45_334, before[1] - 6_000 + deal.salaries[1], before[2] - 1_000])
+                       [before[0] + 47_334, before[1] - 8_000 + deal.salaries[1], before[2] - 1_000])
         XCTAssertTrue(after.news.contains { $0.contains(pool[0].name) && $0.contains("lapsed") })
     }
 
@@ -311,9 +312,11 @@ final class ConditionalSigningTests: XCTestCase {
         let acceptable = try XCTUnwrap(Evaluation.leastExpensiveTerms(upTo: value.estimate * 112 / 100, terms: terms) {
             Evaluation.appeal(of: $0, to: player, club: game.clubs[club], value: value) >= target
         })
+        // How willing the player is to stay sets the chance that talks open (#272).
+        let talks = game.rivalRetentionChance(for: player, club: club, market: ledger)
         let draw = try XCTUnwrap((1...200).first { seed in
             var random = RandomSource(seed: UInt64(seed))
-            return random.unit() < 0.57 && value.estimate * random.integer(97...112) / 100 >= acceptable.originalAnnual + 500
+            return random.unit() < talks && value.estimate * random.integer(97...112) / 100 >= acceptable.originalAnnual + 500
         })
         game.random = RandomSource(seed: UInt64(draw))
         var funded = game
@@ -352,13 +355,18 @@ final class ConditionalSigningTests: XCTestCase {
         game.market?.tagged = []
         game.market?.phase = .retention
         game.market?.frozenTagPrices = ["WR": 8_000]
-        for seed in 1...100 {
-            var draw = RandomSource(seed: UInt64(seed))
-            if draw.unit() >= 0.57 { game.random = RandomSource(seed: UInt64(seed)); break }
-        }
-        var fair = game
         var cheap = try Deal(annual: 1_000, years: 1, guaranteed: 500, shape: .even)
         cheap.payYear()
+        var fairLedger = try XCTUnwrap(game.market)
+        fairLedger.contracts[star.id] = cheap
+        // Skip retention talks so the tag decision is what remains. The chance follows the player's lean (#272).
+        let talks = max(game.rivalRetentionChance(for: star, club: club, market: game.market!),
+                        game.rivalRetentionChance(for: star, club: club, market: fairLedger))
+        for seed in 1...100 {
+            var draw = RandomSource(seed: UInt64(seed))
+            if draw.unit() >= talks { game.random = RandomSource(seed: UInt64(seed)); break }
+        }
+        var fair = game
         fair.market?.contracts[star.id] = cheap
         XCTAssertEqual(game.market!.tagPrice(star, clubs: game.clubs), 180_000)
         try game.openFreeAgency()

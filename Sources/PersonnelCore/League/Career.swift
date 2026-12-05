@@ -66,6 +66,8 @@ public struct Career: Codable, Equatable, Identifiable {
     public var history: [SeasonFinish]
     public var latestGame: GameRecord?
     public var statistics: [Int: PlayerLine]
+    /// What film a player of each read produces at each position, refit when film changes (#369). Not set in older saves.
+    public var filmBaselines: FilmBaselines?
     public var market: LeagueMarket?
     public var draft: DraftOffice?
     public var pickRights: [PickRight]?
@@ -260,7 +262,7 @@ public struct Career: Codable, Equatable, Identifiable {
         if week.isMultiple(of: 2) && week <= 9 { runTradeDesk() }
         if rivalVacancy || dueForUpgradeReview || market?.offers.isEmpty == false { try resolveMarketRound(settlingWaivers: false) }
         try finishPracticeInvitations(practice)
-        if week == 9 { reviewRivalQuarterbackRooms() }
+        reviewRivalQuarterbackRooms()
         var changedTeachers: [Int: Int] = [:]
         if week <= 18 {
             market?.recordTrainingWeek(year: year, clubs: clubs)
@@ -314,6 +316,7 @@ public struct Career: Codable, Equatable, Identifiable {
                 staffOffice?.creditPlayoffGame(schedule[index])
             }
         }
+        refreshFilmBaselines()
         if week <= 18 {
             market?.payDevelopmentalWeek(week, clubs: clubs)
             market?.recordActiveWeek(week, clubs: clubs)

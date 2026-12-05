@@ -27,6 +27,11 @@ public extension PlayEvent {
         return firstRunContact?.defenderID == id || tackle?.assistID == id
     }
 
+    private func tackleHelp(_ name: (Int) -> String) -> String {
+        guard let tackle, let helper = tackle.assistID else { return "" }
+        return (tackle.equal ? " · shared with " : " · assisted by ") + name(helper)
+    }
+
     var pickupOpponentID: Int? {
         guard let pass, pass.pickup != nil else { return nil }
         if let id = pass.pickup?.opponentID { return id }
@@ -167,7 +172,7 @@ public extension PlayEvent {
             if let pickup = pass.pickup {
                 let result = pickup.boughtRelease ? "bought time" : (pickup.madeContact ? "contact" : "missed")
                 let opponent = pickupOpponentID.map { " vs. \(name($0))" } ?? ""
-                let fact = FilmFact(label: "Pickup", value: "\(name(pickup.playerID))\(opponent) · \(result)")
+                let fact = FilmFact(label: pickup.releasedAt == nil ? "Pickup" : "Chip and release", value: "\(name(pickup.playerID))\(opponent) · \(result)")
                 if focus == .pickups { film.credits.append(fact) } else { film.chart.append(fact) }
             }
             let firstRead = firstReadID.map { id in
@@ -232,7 +237,7 @@ public extension PlayEvent {
                                 value: "\(name(tackle)) vs \(name(motion.edgeID)) · " + (pinned ? "sealed inside" : "edge stayed free")))
                         }
                         if let stop = motion.finisherID, stop != motion.firstContact?.defenderID,
-                           tackle?.playerID == stop { film.credits.append(FilmFact(label: "Tackle", value: name(stop))) }
+                           tackle?.playerID == stop { film.credits.append(FilmFact(label: "Tackle", value: name(stop) + tackleHelp(name))) }
                     } else if !motion.handoff {
                         film.chart.append(FilmFact(label: "Jet fake", value: "\(name(motion.receiverID)) · "
                             + name(motion.edgeID) + (motion.edgeFollowed ? " widened" : " held the edge")))
@@ -299,13 +304,21 @@ public extension PlayEvent {
                     }
                 }
                 if let stop = runRead?.openStop {
+                    if stop.recoveredToTackle == true {
+                        film.chart.append(FilmFact(label: "Recovered to tackle", value: name(stop.defenderID)))
+                    }
                     if let id = stop.redirectedBy, id != firstRunContact?.defenderID {
                         let cut = FilmFact(label: "Forced cut", value: name(id))
                         if focus == .runSupport && runSupportID == id { film.credits.append(cut) } else { film.chart.append(cut) }
                     }
                     if firstRunContact?.defenderID != stop.defenderID || firstRunContact?.escaped == true {
-                        film.credits.append(FilmFact(label: stop.forcedOut ? "Forced out" : "Tackle", value: name(stop.defenderID)))
+                        film.credits.append(FilmFact(label: stop.forcedOut ? "Forced out" : "Tackle",
+                                                     value: name(stop.defenderID) + tackleHelp(name)))
                     }
+                } else if kind == .run, let tackle, tackle.playerID != firstRunContact?.defenderID || firstRunContact?.escaped == true,
+                          receiverMotion?.finisherID != tackle.playerID {
+                    // A runner who broke the first tackle, or got into the open, was finished by someone else.
+                    film.credits.append(FilmFact(label: "Tackle", value: name(tackle.playerID) + tackleHelp(name)))
                 }
                 if !runSupportJoinedContact, let support = runSupportID,
                    support != runRead?.openStop?.redirectedBy, support != runRead?.openStop?.defenderID,
@@ -328,8 +341,13 @@ public extension PlayEvent {
                 else if let bounce = puntChart?.bounce { film.result = bounce.downedBy == nil ? "Punt · rolled dead" : "Punt · downed" }
                 else if puntFairCatch != nil || detail.localizedCaseInsensitiveContains("fair catch") { film.result = "\(kick) · fair catch" }
                 else { film.result = kick }
-                film.credits = [player("Returner", returnerID), player("Punt coverage", puntStopID ?? puntChart?.returnTacklerID)].compactMap { $0 }
+                film.credits = [player("Returner", returnerID), player("Punt coverage", puntStopID ?? puntChart?.returnTacklerID),
+                                player("Kickoff coverage", kickoffTacklerID), player("Kickoff coverage assist", kickoffAssistID)].compactMap { $0 }
                 if let chase = puntChart?.pursuit, let fact = player("Beat first gunner", chase.beatenGunnerID) {
+                    film.chart.append(fact)
+                }
+                if let chase = puntChart?.pursuit, chase.recoveredToTackle == true,
+                   let fact = player("Recovered to tackle", chase.tacklerID) {
                     film.chart.append(fact)
                 }
                 if let chart = kickoffPlacement {
@@ -442,6 +460,11 @@ public extension PlayEvent {
             }
         } else if let blocker = declinedHoldingOn {
             film.chart.append(FilmFact(label: "Penalty declined", value: "Offensive holding · \(name(blocker))"))
+        }
+        if let foul = offensivePassFoul {
+            let offender = "\(foul.kind.call) · \(name(foul.offenderID))"
+            let opponent = foul.opponentID.map { " vs. \(name($0))" } ?? ""
+            film.chart.append(FilmFact(label: foul.declined ? "Penalty declined" : "Penalty", value: offender + opponent))
         }
         if let foul = defensiveFoul {
             film.chart.append(FilmFact(label: foul.declined ? "Penalty declined" : "Flag",
@@ -559,6 +582,9 @@ public extension PlayEvent {
             if pick.finish == .momentum { film.result += " · momentum to end zone" }
             func mark(_ own: Int) -> String { own < 0 ? "\(-own) yd deep" : own == 0 ? "Goal line" : yardLine(own) }
             film.chart.append(FilmFact(label: "Intercepted at", value: mark(pick.fieldedAt)))
+            if pick.recoveredToTackle == true, let fact = player("Recovered to tackle", pick.pursuerID) {
+                film.chart.append(fact)
+            }
             let start = pick.returnFrom ?? pick.fieldedAt
             if start != pick.fieldedAt { film.chart.append(FilmFact(label: "Momentum ended", value: mark(start))) }
             if pick.finish == .touchback || pick.finish == .momentum {

@@ -36,7 +36,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                      columns: ["Club", "Last year", "Mandate", "Review", "Cap room"])
         p.rows = g.openings.map { id in
             let job = g.offices[id], team = g.clubs[id]
-            let room = g.market.map { money($0.capRoom(for: team)) } ?? "—"
+            let room = g.market.map { money($0.capRoom(for: team)) } ?? "Unknown"
             return Entry(key: String(id), cells: [team.name, g.lastSeasonRecord(for: id), job.condition, "\(job.patience) yr", room],
                          detail: "Head coach: \(job.coach)\nOffense: \(team.plan.offense.rawValue)   ·   Defense: \(team.plan.defense.rawValue)",
                          actions: [Choice("navigate", "Inspect the job", option: "Interview/\(id)"), Choice("job", "Accept job")], clubID: id)
@@ -387,6 +387,11 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         }
         p.actions.append(Choice("navigate", "Undrafted rookies", option: "Undrafted rookies"))
         if let notice = g.draft?.tradedPinNotice(for: t.id) { p.actions.append(Choice("navigate", notice, option: "Trade-back selections")) }
+        for player in t.players where g.isHoldingOut(player.id) {
+            var holdout = Choice("focus", "\(player.name) is holding out", option: "Roster")
+            holdout.focusKey = String(player.id)
+            p.actions.append(holdout)
+        }
         if g.remainingPreseasonGames > 0 { p.actions.append(Choice("preseason", "Play preseason game")) }
         if !m.offers.isEmpty { p.actions.append(Choice("resolve", "Resolve camp offers")) }
         p.actions.append(Choice("navigate", "Review proposed 53", option: "Cutdown"))
@@ -510,6 +515,11 @@ private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
     return page
 }
 
+/// The re-sign read on one line block: the outlook, its reasons and what the agent says would change it.
+private func resignText(_ read: ResignRead) -> String {
+    (["Re-sign read · " + read.outlook.rawValue] + read.reasons + [read.agentNote]).joined(separator: "\n")
+}
+
 private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueMarket) -> Page {
     let review = market.retentionReview(for: team)
     var page = Page(screen: "Expiring contracts", title: "Expiring contracts",
@@ -520,6 +530,7 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
         let value = career.evaluation(of: player, for: team.id, extensionMarket: market)
         let workload = market.lastSeason[player.id].map { "\($0.snaps) snaps" } ?? "No recorded snaps"
         var details = [value.job, value.evidence]
+        if let read = career.resignRead(of: player, club: team.id) { details.insert(resignText(read), at: 0) }
         if let counter = career.agentCounter(for: player.id, extending: true) {
             details.insert("Agent counteroffer · \(offerText(counter.terms))", at: 0)
         }
@@ -589,6 +600,8 @@ struct PlayerReports: Encodable {
             if let rushing = g.quarterbackRushingRating(of: player, observer: viewer) {
                 outlook?.append("Rushing · \(rushing.text)")
             }
+            outlook?.append("Contract priorities · " + g.contractPriorities(of: player).summary)
+            if let holdout = g.holdoutStatus(of: player.id) { outlook?.append("Holdout · " + holdout.text) }
         }
         let alignment = g.receivingAlignmentFile(for: player.id)
         if !alignment.isEmpty { receivingAlignment = alignment.map { AlignmentSection(title: $0.title, rows: $0.rows) } }
@@ -746,6 +759,8 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
                 detail.insert(practice, at: 0)
             }
             detail = g.openingDepthFile(for: a, club: t.id, with: detail)
+            if let read = g.resignRead(of: a, club: t.id) { detail.append(resignText(read)) }
+            if let holdout = g.holdoutStatus(of: a.id) { detail.insert("Holdout · " + holdout.text, at: 0) }
         }
         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
         if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) \(a.weeksOut == 1 ? "week" : "weeks")") }
@@ -1162,7 +1177,7 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
                              brief: prospect.scoutingBrief(for: prospect.evaluationRole(in: t.plan), observer: t.id),
                              ratings: prospect.boardSkillRatings(observer: t.id), visits: visits)
         let boardGrade = prospect.scoutingEstimate(observer: t.id, role: prospect.evaluationRole(in: t.plan))
-        p.rows.append(Entry(key: String(a.id), cells: [prospect.publicRank.map(String.init) ?? "—", a.name, a.position.rawValue,
+        p.rows.append(Entry(key: String(a.id), cells: [prospect.publicRank.map(String.init) ?? "NR", a.name, a.position.rawValue,
                                                        "\(boardGrade.low)–\(boardGrade.high)", prospect.projectedRound],
                             detail: prospect.collegeNote, actions: actions, scouting: card,
                             card: PlayerCardFace(prospect: prospect, career: g, observer: t.id, draftYear: board.year)))
@@ -1207,7 +1222,7 @@ private func waiverClaimPage(_ game: Career, _ club: GameClub, _ ledger: LeagueM
         else { lines.append("Release takes effect only on award. Claims settle in wire order.") }
         let action = Choice("claim", filed ? "Update claim" : "File claim", option: move.map { String($0.id) } ?? "open")
         page.rows.append(Entry(key: move.map { String($0.id) } ?? "open",
-            cells: [label, money(move?.charges.reduce(0, +) ?? 0), move.map { "\($0.healthyAfter) \($0.player.position.rawValue)" } ?? "—"],
+            cells: [label, money(move?.charges.reduce(0, +) ?? 0), move.map { "\($0.healthyAfter) \($0.player.position.rawValue)" } ?? "None"],
             detail: lines.joined(separator: "\n"), actions: room?.allSatisfy { $0 >= 0 } == true ? [action] : []))
     }
     return page

@@ -108,7 +108,7 @@ enum Conversion {
             let group = Formation(attackers: scoring, defenders: defending, nickel: package != .base, heavy: heavy,
                                   targetDraw: draw.unit(), leftEdge: draw.unit() < 0.5, offensiveWear: wear,
                                   defensiveWear: wear, selectedOffense: offense, requestDime: package == .dime,
-                                  dimeDraw: dimeStream.unit(), frontDraw: dimeStream.unit())
+                                  dimeDraw: dimeStream.unit(), frontDraw: dimeStream.unit(), nickelDraw: dimeStream.unit())
             formation = group
             passShare = plan.offense == .spread ? 0.80 : plan.offense == .zone ? 0.67 : 0.74
             // Preview the available pass independently of the draw that will choose a run or a pass.

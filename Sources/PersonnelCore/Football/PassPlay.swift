@@ -83,6 +83,8 @@ public struct ProtectionPickup: Codable, Equatable {
     let expectedContact: Int
     var opponentID: Int?
     var lane: RushLane?
+    /// When a helper called to chip and release left the rusher for his route, if the play lasted that long (#3).
+    public var releasedAt: Double?
 
     static func contactChance(advantage: Double) -> Double { chance(0.76 + advantage * 0.009) }
 }
@@ -230,10 +232,14 @@ public struct PassEvidence: Codable, Equatable {
 struct CoverageDuties {
     var short, deep, outlet: Athlete
     var rotatingID: Int?
-    func grade(_ defender: Athlete, in shell: Coverage) -> Double {
+    static func grade(_ defender: Skills, in shell: Coverage) -> Double {
         let feet = shell == .press ? 0.38 : 0.23
+        return defender.technique * 0.42 + defender.speed * feet + defender.awareness * (0.58 - feet)
+    }
+
+    func grade(_ defender: Athlete, in shell: Coverage) -> Double {
         let travel = rotatingID == defender.id ? max(2, 9 - (defender.skills.awareness - 65) * 0.10) : 0
-        return defender.skills.technique * 0.42 + defender.skills.speed * feet + defender.skills.awareness * (0.58 - feet) - travel
+        return Self.grade(defender.skills, in: shell) - travel
     }
 
     func outletRead(receiver: Athlete, shell: Coverage, learning: Double, seed: UInt64) -> (chart: OutletCoverage, lead: Double) {
@@ -265,6 +271,7 @@ public struct PassMatchup {
     public var safetyInRunSupport = false
     var secondRoute: SecondRoute?
     var screen: ScreenPass?
+    var runLookLineman: OffensivePassFoul.ReleasingLineman?
     var interiorRush: (protection: Double, rush: Double)?
     var lineSupport: InteriorLineSupport?
     var frontHelpLane: RushLane = .edge
@@ -327,6 +334,10 @@ public enum Passing {
         case .zone: bias = -0.05
         }
         return chance(0.04 + qb.style.vertical * 0.40 + bias + adjustment)
+    }
+
+    static func ordinaryRouteSeparation(_ receiver: Skills, deep: Bool) -> Double {
+        0.65 + (receiver.technique - 70) * 0.009 + (receiver.speed - 65) * (deep ? 0.009 : 0.003)
     }
 
     static func routeWindow(_ receiver: Athlete, deep: Bool, timing: Double) -> Double {
@@ -407,6 +418,7 @@ public enum Passing {
     }
 
     static func resolve(_ matchup: PassMatchup, seed: UInt64, onContact: (PassContactFacts) -> Void = { _ in },
+                        onOffensiveFoul: (OffensivePassFoul) -> Void = { _ in },
                         onTackle: (TackleCredit) -> Void) -> PassEvidence {
         var random = RandomSource(seed: seed)
         let preference = random.unit()
@@ -463,8 +475,7 @@ public enum Passing {
             } else if let primary { routeTiming = primary.window }
             else { routeTiming = threeStep ? ThrowGeometry.threeStepWindow(ordinary, quarterback: qb) : ordinary }
         }
-        let neutralSeparation = 0.65 + (receiver.skills.technique - 70) * 0.009
-            + (receiver.skills.speed - 65) * (deep ? 0.009 : 0.003)
+        let neutralSeparation = ordinaryRouteSeparation(receiver.skills, deep: deep)
             + (deep && matchup.shell == .quarters ? -0.17 : 0) - congestion * 0.21
             + receiverVertical * (deep ? 0.16 : -0.11)
         let baseSeparation = neutralSeparation + (70 - cover) * 0.009
@@ -490,9 +501,6 @@ public enum Passing {
         let matchupEdge = matchup.outlet.passProtectionHelp - opponentRush - (blitz ? 4 : 0)
         let contacted = maxProtect && pickup.unit() < ProtectionPickup.contactChance(advantage: matchupEdge)
         let helpTime = contacted ? min(0.95, max(0.12, 0.56 + matchupEdge * 0.013)) : 0
-        /// A helper who chipped his rusher releases into the flat once the chip is done (#246). A held-in back who
-        /// never touched anyone stays in, so a max-protection call keeps no outlet until then.
-        func outletAvailable(at time: Double) -> Bool { !maxProtect || (contacted && time >= 1.35 + helpTime) }
         let overload = blitz && matchup.blitz == nil ? 0.33 : 0
         let edgeTime = rushArrival(protection: matchup.protection, rush: matchup.rush, draw: protectionDraw)
             - overload - (matchup.edgeWidth - 0.5) * 0.40
@@ -536,6 +544,15 @@ public enum Passing {
             return blitz.overload && blitz.blocker == nil ? travel + clock : max(travel, clock)
         } ?? .infinity
         let protectedInside = inside + (helpsInside ? helpTime : 0)
+        /// A helper who chipped his rusher releases into the flat once the chip is done (#246). A held-in back who
+        /// never touched anyone stays in, so a max-protection call keeps no outlet until then. An edge chip is
+        /// called as chip and release (#3), and a blitz pickup keeps the blitzer all play. A back helping inside
+        /// check-releases (#300): when his chip ends he leaves only if the lineman still has the rusher well enough
+        /// that he can get back to the line before that rusher is free; otherwise he stays on him.
+        let chipEnd = 1.35 + helpTime
+        let insideHandled = helpsInside && inside > chipEnd + ReceivingPlay.timeToLine(afterChip: matchup.outlet)
+        let chipRelease: Double? = maxProtect && contacted && !picksUpBlitz && (!helpsInside || insideHandled) ? chipEnd : nil
+        func outletAvailable(at time: Double) -> Bool { !maxProtect || chipRelease.map { time >= $0 } == true }
         let protectedEdge = edge + (picksUpBlitz || helpsInside ? 0 : helpTime)
         let extra = third + (picksUpBlitz ? helpTime : 0)
         let extraFirst = extra < min(protectedInside, protectedEdge)
@@ -667,6 +684,7 @@ public enum Passing {
                                                boughtRelease: contacted && !pressured && max(0.65, min(inside, edge, third)) <= plannedRelease,
                                                expectedContact: Int((neutral * 100).rounded()),
                                                lane: picksUpBlitz ? matchup.blitz?.lane : matchup.frontHelpLane)
+                if let chipRelease, actionTime >= chipRelease { play.pickup?.releasedAt = chipRelease }
             }
             let defender: String
             switch assigned?.position {
@@ -777,9 +795,20 @@ public enum Passing {
                 + (deep ? 0.08 : 0) + (qb.style.patience - 0.5) * 0.12)
             let runsOnSight = path.isOpen && matchup.screen == nil && movement.unit() < tuck
             if sawPressure && !runsOnSight {
-                if outletAvailable(at: pressure) && matchup.screen == nil && pressure >= 1.35 {
+                let hasOutlet = outletAvailable(at: pressure)
+                if hasOutlet && matchup.screen == nil && pressure >= 1.35 {
                     target = .outlet
                 } else {
+                    // The hurried throw leaves from the passer's actual depth before any escape.
+                    if let firstRusher, matchup.screen == nil {
+                        let pocket = PocketMovement(setDepth: depth, release: firstRelease, pressure: pressure,
+                                                    interiorFirst: interiorFirst, sawPressure: true, quarterback: qb, seed: seed)
+                        if let flag = OffensivePassFoul.rushedDiscard(qb: qb, rusher: firstRusher,
+                                                                      depth: pocket.depth(at: actionTime),
+                                                                      hasOutlet: hasOutlet, seed: seed) {
+                            onOffensiveFoul(flag)
+                        }
+                    }
                     target = nil
                     return outcome(.thrownAway, 0)
                 }
@@ -829,7 +858,8 @@ public enum Passing {
         let backRelease = matchup.backReadAlignment == .backfield && !outlet && !longThrow && secondTarget == nil
         let routeYards: Int
         if let screenDepth { routeYards = screenDepth }
-        else if outlet { routeYards = ReceivingPlay.outletDepth(receiver: matchup.outlet, release: actionTime, draw: gain) }
+        else if outlet { routeYards = ReceivingPlay.outletDepth(receiver: matchup.outlet, release: actionTime, draw: gain,
+                                                                afterChip: chipRelease) }
         else if let called = secondTarget == nil ? primary : secondary { routeYards = called.depth }
         else if secondTarget == nil, let marker { routeYards = marker.depth }
         else if secondTarget == nil, hot, !outlet, !longThrow { routeYards = HotAnswer.depth(draw: gain) }
@@ -866,6 +896,18 @@ public enum Passing {
             arrival = FieldCatchPoint.arrival(receiver: catcher, defender: defender, support: support,
                 shell: matchup.shell, alignment: routeAlignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow,
                 lead: lead, releaseTime: actionTime, travel: travel, seed: seed, bracket: targetBracket)
+        }
+        if air > 0, let flag = matchup.runLookLineman?.downfield(at: actionTime) {
+            onOffensiveFoul(flag)
+        } else if let targetMarker, !outlet, matchup.screen == nil, air > 1 {
+            let contest = FieldCatchPoint.markerLeverage(receiver: catcher, defender: targetMarker, shell: matchup.shell,
+                                                        air: air, vertical: longThrow, lead: lead, seed: seed)
+            let closeAtBall = arrival?.defender.id == targetMarker.id ? arrival?.distance : nil
+            let room = min(contest.initial, closeAtBall ?? .infinity)
+            if let flag = OffensivePassFoul.pushOff(receiver: catcher, marker: targetMarker,
+                                                     distanceAtBreak: room, air: air, seed: seed) {
+                onOffensiveFoul(flag)
+            }
         }
         var catchWindow = secondTarget == nil ? open : (next?.read.open == true)
         var windowEffect = outlet ? 0 : (catchWindow ? 0.14 : -0.21)
@@ -971,6 +1013,12 @@ public enum Passing {
                 if contest.unit() < reach {
                     miss.breakupByID = defender.id
                     miss.breakupContact = contest.unit() < chance(0.58 + (defender.skills.hands - 65) * 0.006) ? .ball : .receiver
+                } else if let arrival,
+                          FieldCatchPoint.recoversToBall(arrival, receiver: catcher, placement: ball / openWindow, seed: seed) {
+                    // The ball was inside an open receiver's catch window. Credit the marker
+                    // only when he tracked the ball and physically reached it first.
+                    miss.breakupByID = arrival.defender.id
+                    miss.breakupContact = .ball
                 }
             }
             // An open receiver on a deep route can come back for a ball thrown short of him in the field.
@@ -1081,14 +1129,16 @@ public enum Passing {
         } else if !outlet, !backRelease, air > 0, let assignedDefender = targetMarker {
             let firstTackler = catchDefender ?? assignedDefender
             let safety = support?.defender.id == firstTackler.id ? nil : support
-            let approach: RouteCatchRun.Contact?
-            if let arrival, arrival.defender.id == assignedDefender.id {
-                let pattern = (secondTarget == nil ? primary : secondary)?.pattern
-                approach = RouteCatchRun.Contact(receiver: catcher, marker: arrival, placement: ball / completion,
-                                                  vertical: longThrow, pattern: pattern, breaksAtMarker: secondTarget == nil && marker != nil,
-                                                  air: air, lead: lead)
-            } else {
-                approach = nil
+            var runMarker = arrival.flatMap { $0.defender.id == assignedDefender.id ? $0 : nil }
+            if arrival == nil, longThrow, air >= 30, catchWindow, !adjustedToShortThrow {
+                // A marker outside the contest can still pursue from where the route left him.
+                runMarker = FieldCatchPoint.marker(receiver: catcher, defender: assignedDefender, shell: matchup.shell,
+                                                  air: air, vertical: longThrow, lead: lead, seed: seed).arrival
+            }
+            let approach = runMarker.map { markerAtCatch in
+                RouteCatchRun.Contact(receiver: catcher, marker: markerAtCatch, placement: ball / completion,
+                    vertical: longThrow, pattern: (secondTarget == nil ? primary : secondary)?.pattern,
+                    breaksAtMarker: secondTarget == nil && marker != nil, air: air, lead: lead)
             }
             let rally = matchup.catchHelp.flatMap { help in
                 RouteCatchRun.rally(receiver: catcher, pursuers: help.pursuers, excluded: [firstTackler.id, assignedDefender.id],

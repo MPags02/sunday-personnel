@@ -27,6 +27,38 @@ final class BackReceivingTests: XCTestCase {
         XCTAssertGreaterThan(specialist, try calls(receiving: 90, attack: .protected))
     }
 
+    func testBackfieldCallUsesScoutedCoverageAndLeavesCatchSkillToTheThrow() throws {
+        let career = Career(seed: 64516)
+        let defense = try AvailableRoster(career.clubs[7])
+        let initial = try AvailableRoster(career.clubs[0])
+        let formation = Formation(attackers: initial, defenders: defense, nickel: true, heavy: false,
+                                  targetDraw: 0.12, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
+        let backfieldMarker = formation.defense[4].id
+        let slotMarker = formation.defense[6].id
+
+        func count(hands: Double, opposingCoverage: Double) throws -> Int {
+            var offense = career.clubs[0]
+            for index in offense.players.indices where offense.players[index].position == .rb {
+                offense.players[index].skills.hands = hands
+            }
+            let scoutRead = Skills(power: 70, speed: opposingCoverage, technique: opposingCoverage,
+                                  awareness: opposingCoverage, hands: 70, stamina: 70)
+            offense.plan.opponentRead = [backfieldMarker: scoutRead, slotMarker: scoutRead]
+            let base = Formation(attackers: try AvailableRoster(offense), defenders: defense, nickel: true, heavy: false,
+                                 targetDraw: 0.12, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
+            return (1...1024).reduce(0) { total, seed in
+                var group = base
+                var draw = RandomSource(seed: UInt64(seed))
+                group.callBackfieldRoute(for: .quick, draw: &draw)
+                return total + (group.backReadAlignment == nil ? 0 : 1)
+            }
+        }
+
+        let favorable = try count(hands: 55, opposingCoverage: 55)
+        XCTAssertEqual(favorable, try count(hands: 90, opposingCoverage: 55))
+        XCTAssertGreaterThan(favorable, try count(hands: 55, opposingCoverage: 90))
+    }
+
     func testAlignmentChangesTheBacksMatchupAndHisAvailableHelp() throws {
         let career = Career(seed: 64516)
         let offense = try AvailableRoster(career.clubs[0]), defense = try AvailableRoster(career.clubs[7])

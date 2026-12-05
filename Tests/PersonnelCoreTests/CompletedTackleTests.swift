@@ -10,8 +10,9 @@ final class CompletedTackleTests: XCTestCase {
             let unforcedExit = play.ranOutOfBounds == true && play.runRead?.openStop?.forcedOut != true
             // A loose ball can be carried into an end zone after the tackle that knocked it out (#35).
             let excluded = (play.points > 0 && play.contactFumble == nil) || unforcedExit || play.readOption?.slid == true ||
-                [.fumble, .kneel, .incompletion, .kickoff, .offensivePenalty, .defensivePenalty].contains(play.kind)
-            if excluded {
+                [.fumble, .kneel, .incompletion, .offensivePenalty, .defensivePenalty].contains(play.kind)
+            // An onside kick or touchback has no return to stop (#403).
+            if excluded || (play.kind == .kickoff && play.returnerID == nil) {
                 XCTAssertNil(play.tackle)
                 if play.ranOutOfBounds == true {
                     XCTAssertNil(play.pass?.scrambleTacklerID)
@@ -23,6 +24,7 @@ final class CompletedTackleTests: XCTestCase {
             if play.kind == .interception {
                 XCTAssertEqual(play.tackle?.playerID, play.interceptionRun?.pursuerID)
             }
+            if play.kind == .kickoff { XCTAssertNotNil(play.tackle, "Every kickoff return short of a score is stopped by a coverage man.") }
             guard let credit = play.tackle else {
                 if play.firstRunContact?.escaped == true { seen.insert("escaped first contact") }
                 continue
@@ -33,7 +35,10 @@ final class CompletedTackleTests: XCTestCase {
             if credit.assistID == nil { XCTAssertNil(credit.shared, "Only two defenders can share a tackle.") }
             func record(_ id: Int, assisted: Bool) {
                 var line = observed[id] ?? TackleLine()
-                if special && play.puntStopID != nil { line.puntReturnStops += 1 }
+                if play.kind == .kickoff {
+                    if assisted { line.kickoffAssists = (line.kickoffAssists ?? 0) + 1 }
+                    else { line.kickoffTackles = (line.kickoffTackles ?? 0) + 1 }
+                } else if special && play.puntStopID != nil { line.puntReturnStops += 1 }
                 else if special { line.puntTacklesAtTenOrMore = (line.puntTacklesAtTenOrMore ?? 0) + 1 }
                 else if assisted { line.assists += 1 }
                 else if credit.assistID != nil { line.withAssist += 1 }
@@ -44,8 +49,8 @@ final class CompletedTackleTests: XCTestCase {
                 XCTAssertNotEqual(assist, credit.playerID)
                 XCTAssertTrue(unit.contains(assist))
                 if play.kind == .run {
-                    XCTAssertEqual(play.firstRunContact?.defenderID, credit.playerID)
-                    XCTAssertEqual(play.firstRunContact?.escaped, false)
+                    // A held runner's helper, or a defender who reached the stop at the whistle (#355).
+                    XCTAssertNotEqual(play.ranOutOfBounds, true, "A runner forced out has no pile.")
                     XCTAssertNotNil(credit.shared)
                 } else if play.kind == .completion {
                     // The receiver was held by his first tackler. Nobody beat him or ran him down.
@@ -54,6 +59,9 @@ final class CompletedTackleTests: XCTestCase {
                     XCTAssertNil(play.pass?.screenRecovery, "A front defender who beat the original tackler stops the back alone.")
                     XCTAssertNotNil(credit.shared)
                     seen.insert(play.pass?.screen == nil ? "reception with help" : "screen with help")
+                } else if play.kind == .kickoff {
+                    XCTAssertNil(credit.shared)
+                    seen.insert("kickoff with help")
                 } else {
                     XCTAssertNil(credit.shared)
                     XCTAssertEqual(play.kind, .sack)
@@ -80,14 +88,16 @@ final class CompletedTackleTests: XCTestCase {
                     XCTAssertEqual(credit.playerID, motion.finisherID)
                     let first = try XCTUnwrap(motion.firstContact)
                     XCTAssertEqual(first.defenderID == credit.playerID, !first.escaped)
-                    XCTAssertNil(credit.assistID)
                 } else if let stop = play.runRead?.openStop {
                     XCTAssertEqual(credit.playerID, stop.defenderID)
                     XCTAssertEqual(play.ranOutOfBounds == true, stop.forcedOut)
-                    XCTAssertNil(credit.assistID)
+                    if stop.forcedOut { XCTAssertNil(credit.assistID) }
+                } else if let first = play.firstRunContact, !first.escaped {
+                    XCTAssertEqual(first.defenderID, credit.playerID)
                 } else {
-                    XCTAssertEqual(play.firstRunContact?.defenderID, credit.playerID)
-                    XCTAssertEqual(play.firstRunContact?.escaped, false)
+                    // A runner who broke the first tackle, or got into the open, was finished by someone else (#373).
+                    XCTAssertNotEqual(play.firstRunContact?.defenderID, credit.playerID)
+                    if play.firstRunContact?.escaped == true { seen.insert("escaped first contact") }
                 }
                 seen.insert("run")
             case .scramble: seen.insert("scramble")
@@ -106,6 +116,10 @@ final class CompletedTackleTests: XCTestCase {
                 XCTAssertNil(credit.assistID)
                 seen.insert("interception return")
             case .sack: XCTAssertEqual(play.pass?.sackFinish?.firstID, credit.playerID)
+            case .kickoff:
+                XCTAssertEqual(credit.playerID, play.kickoffTacklerID)
+                XCTAssertEqual(credit.assistID, play.kickoffAssistID)
+                seen.insert("kickoff")
             default: XCTFail("A player was credited on an ineligible outcome")
             }
         }
@@ -145,7 +159,8 @@ final class CompletedTackleTests: XCTestCase {
         // line and give it the same checks. The search cannot stand in for any other finish.
         let rare = "interception return"
         XCTAssertEqual(seen.subtracting([rare]), ["sideline", "escaped first contact", "full sack with help", "shared sack",
-                                                   "reception with help", "screen with help", "second defender", "screen", "outlet", "receiving", "run", "scramble", "punt"])
+                                                   "reception with help", "screen with help", "second defender", "screen", "outlet", "receiving", "run", "scramble", "punt",
+                                                   "kickoff", "kickoff with help"])
         var found = Set<String>()
         for seed in 1...10_000 where !found.contains(rare) {
             let home = clubs[seed % 32]

@@ -200,6 +200,8 @@ public struct LeagueMarket: Codable, Equatable {
     public var signings: [Int: SigningReport]?
     public var lastBiddingRound: SpringBiddingRound?
     public var counters: [Int: AgentCounter]?
+    /// This summer's camp holdouts (#272). Older saves have none.
+    var holdouts: CampHoldouts?
     var lastUpgradeReviewYear, lastUpgradeReviewWeek: Int?
 
     mutating func recordTrainingWeek(year: Int, clubs: [GameClub]) {
@@ -235,6 +237,15 @@ public struct LeagueMarket: Codable, Equatable {
             let level = Double(random.integer(47...75))
             freeAgents.append(RosterFactory.athlete(id: 4_000 + index, position: position, age: age, level: level,
                                                     random: &random, usedNames: &usedNames))
+        }
+        // The opening league can call in more kickers than the general free-agent rotation supplies.
+        // Keep their draws independent so existing clubs, free agents and the draft keep their original seed.
+        var specialistPool = RandomSource(seed: random.state ^ 0x2e95_f1c4_5a08_7bd3)
+        for index in 0..<8 {
+            let age = specialistPool.integer(22...34)
+            let level = Double(specialistPool.integer(47...75))
+            freeAgents.append(RosterFactory.athlete(id: 4_070 + index, position: .k, age: age, level: level,
+                                                    random: &specialistPool, usedNames: &usedNames))
         }
     }
 
@@ -296,6 +307,8 @@ public struct LeagueMarket: Codable, Equatable {
     }
 
     public func canExtend(_ playerID: Int) -> Bool {
+        // A holdout's club can tear up his deal for a new one during camp (#272).
+        if isHoldingOut(playerID) { return contracts[playerID] != nil }
         guard [.season,.retention].contains(phase), let current = contracts[playerID],
               current.years <= 1, extensions[playerID] == nil else { return false }
         return phase != .retention || renewedDuringRetention?.contains(playerID) != true
@@ -361,7 +374,12 @@ public struct LeagueMarket: Codable, Equatable {
 
     mutating func chargeRelease(_ deal: Deal, club: Int, offset: Int = 0) {
         var amounts = dead[club] ?? []
-        let charges = Array(repeating: 0, count: offset) + deal.releaseCharges
+        var charges = Array(repeating: 0, count: offset) + deal.releaseCharges
+        if offset > 0 && deal.remainingProration > 0 {
+            // An agreed extension's bonus was paid when it was signed, so it speeds up onto this year's cap too.
+            charges[offset] -= deal.remainingProration
+            charges[0] += deal.remainingProration
+        }
         while amounts.count < charges.count { amounts.append(0) }
         for year in charges.indices { amounts[year] += charges[year] }
         dead[club] = amounts
@@ -448,13 +466,17 @@ public extension Career {
             for pick in pickRights ?? [] where pick.owner == club.id && classes.contains(pick.year) && pick.year != pricedClass {
                 rookieCount += 1
                 let slot = draft?.settledSlot(for: pick) ?? ((pick.round - 1) * 32 + 1)
-                pool += RookieScale.annual(slot: slot)
+                pool += RookieScale.annual(slot: slot, cap: ledger.cap)
             }
         }
         let openSeats = 53 - ranks.count - 1 - rookieCount
         let minimum = ledger.phase == .season && offset == 0 && (2...18).contains(week) ? 750 - 750 * (week - 1) / 18 : 750
         let replacements = max(openSeats, positionVacancies) * minimum
-        return ledger.capRoom(for: club, year: offset) - replacements - pool
+        let room = ledger.capRoom(for: club, year: offset) - replacements - pool
+        // A rival's cap reserve (#348) shapes its spring plans and its camp roster, never a spring deal: a veteran it wants
+        // still signs. In season the reserve stays out of reach except for a lost starter, and a minimum deal always fits.
+        guard !ledger.phase.preparesNextSeason else { return room }
+        return room - min(rivalCapCushion(for: club, signing: position, in: ledger), max(0, room - minimum))
     }
 
     /// Cap room a club keeps through the rest of the current draft: its committed pay, the rookies it signs with the
@@ -555,7 +577,7 @@ public extension Career {
         var weeks = market?.phase == .season ? max(1, (week > 18 ? 23 : 19) - week) : 18
         var contractOffset = 0
         if let ledger = extensionMarket {
-            let replacesTag = ledger.phase == .retention && ledger.taggedPlayers?[club] == p.id
+            let replacesTag = (ledger.phase == .retention && ledger.taggedPlayers?[club] == p.id) || ledger.isHoldingOut(p.id)
             let offset = replacesTag ? 0 : (ledger.contracts[p.id]?.years ?? 0)
             team.players.removeAll { player in
                 let signed = (ledger.contracts[player.id]?.years ?? 0) + (ledger.extensions[player.id]?.years ?? 0)
@@ -588,7 +610,8 @@ public extension Career {
                                      depthObserver: scout ?? Evaluation.independentObserver, workload: workload,
                                      skillRead: staffSkills(of: p, for: scout),
                                      outlookClub: [.wr, .te].contains(p.position) ? passingView(of: team, for: scout) : nil,
-                                     depthRead: { overallRead(of: $0, by: scout) })
+                                     depthRead: { overallRead(of: $0, by: scout) },
+                                     filmBaseline: filmBaseline(for: p.position))
         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
            let offer = RookieScale.undraftedOffer(for: value) {
             return Valuation(estimate: offer.originalAnnual, projectedGrade: value.projectedGrade,
@@ -630,12 +653,14 @@ public extension Career {
         }
         let extra = job?.annual(cap: market?.cap ?? LeagueMarket.standardCap, durability: durability) ?? 0
         if extra > 0, let job { notes += " Projected return job · " + job.label + "." }
-        return Valuation(estimate: (reference?.pay ?? asking) + extra, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
+        let estimate = (reference?.pay ?? asking) + extra
+        return Valuation(estimate: estimate, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
                          fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
                          unsignedSpringRound: springRound, seasonAsk: seasonAsk,
                          returnJob: extra > 0 ? job : nil,
                          provingYear: unsigned ? seasonAsk != nil : extensionMarket == nil && market?.contracts[p.id] == nil
-                            && market?.phase.preparesNextSeason == true && (market?.askStage ?? 0) >= 2)
+                            && market?.phase.preparesNextSeason == true && (market?.askStage ?? 0) >= 2,
+                         situation: contractSituation(of: p, club: club, estimate: estimate))
     }
 
     mutating func release(_ playerID: Int) throws {
@@ -666,14 +691,19 @@ public extension Career {
     mutating func offerExtension(_ playerID: Int, deal: Deal) throws {
         guard let id = userClub, var m = market, let p = clubs[id].players.first(where: { $0.id == playerID }),
               let old = m.contracts[p.id] else { throw DealError.notEligible }
-        guard [.season,.retention].contains(m.phase) else { throw DealError.wrongPhase }
+        let holdout = m.isHoldingOut(p.id)
+        guard [.season,.retention].contains(m.phase) || holdout else { throw DealError.wrongPhase }
         let replacesTag = m.phase == .retention && m.taggedPlayers?[id] == p.id
         guard try contractOutlook(for: p, club: id, deal: deal, extending: true).fitsCap else { throw DealError.overCap }
         let value = agentEvaluation(of: p, for: id, extensionMarket: market)
         let appeal = Evaluation.appeal(of: deal, to: p, club: clubs[id], value: value)
         let reservation = extensionReservation(for: p, club: clubs[id], value: value, market: m)
         guard appeal >= reservation.target else { throw NegotiationError.moreSecurity }
-        if old.years == 0 || replacesTag {
+        if holdout {
+            // The new deal replaces the one he held out over, from this season on.
+            m.contracts[p.id] = deal
+            m.holdouts?.players[p.id]?.ended = .extended
+        } else if old.years == 0 || replacesTag {
             m.contracts[p.id] = deal
             m.rights[p.id] = nil
             if replacesTag { m.taggedPlayers?[id] = nil }

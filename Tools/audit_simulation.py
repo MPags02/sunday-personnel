@@ -1617,7 +1617,8 @@ def record_catch_point(groups, play):
             line["came_back_for_underthrown_ball"] += 1
 
 
-TACKLE_STATS = ("solo", "withAssist", "assists", "puntReturnStops", "puntTacklesAtTenOrMore")
+TACKLE_STATS = ("solo", "withAssist", "assists", "puntReturnStops", "puntTacklesAtTenOrMore", "kickoffTackles",
+                "kickoffAssists")
 
 
 def record_bracket(totals, play):
@@ -1693,7 +1694,9 @@ def recorded_tackle_credits(play):
         defender, steering = stop.get("defenderID"), stop.get("redirectedBy")
         if (kind != "run" or (play.get("points") and not play.get("contactFumble")) or play.get("carrierID") is None
                 or any(play.get(key) is not None for key in ("sneak", "shortYardage", "readOption"))
-                or chart is None or chart.get("playerID") != defender or chart.get("assistID") is not None
+                or chart is None or chart.get("playerID") != defender
+                # A runner stopped in the field can have a second defender in at the whistle (#355), never one forced out.
+                or (chart.get("assistID") is not None and (stop["forcedOut"] or chart.get("shared") is None))
                 or defender not in unit or (steering is not None and (steering not in unit or steering == defender))
                 or stop["forcedOut"] != bool(play.get("ranOutOfBounds"))):
             raise ValueError(f"Open-field finish disagrees with the recorded run at play {play['id']}")
@@ -1706,7 +1709,7 @@ def recorded_tackle_credits(play):
     if chart is None:
         return ()
     # A loose ball can still be carried into an end zone after the forcer's tackle.
-    if (kind not in {"run", "scramble", "completion", "sack", "punt", "interception"}
+    if (kind not in {"run", "scramble", "completion", "sack", "punt", "interception", "kickoff"}
             or (play.get("points") and not play.get("contactFumble"))
             or (kind == "interception" and pick is None)
             or (play.get("ranOutOfBounds") and stop is None) or (play.get("readOption") or {}).get("slid")):
@@ -1722,6 +1725,12 @@ def recorded_tackle_credits(play):
                 or helper is not None or play.get("returnerID") is None or play.get("puntFairCatch")):
             raise ValueError(f"Invalid punt return stop at play {play['id']}")
         return ((first, "puntReturnStops" if short is not None else "puntTacklesAtTenOrMore"),)
+    if kind == "kickoff":
+        # The coverage unit stops a kickoff return. Its tackler and any helper are named on the play (#403).
+        if (play.get("returnerID") is None or first != play.get("kickoffTacklerID") or helper != play.get("kickoffAssistID")
+                or chart.get("shared") is not None):
+            raise ValueError(f"Invalid kickoff return stop at play {play['id']}")
+        return ((first, "kickoffTackles"),) if helper is None else ((first, "kickoffTackles"), (helper, "kickoffAssists"))
     finish = (play.get("pass") or {}).get("sackFinish") or {}
     if kind == "sack" and finish:
         expected = finish.get("tackleAssistID")

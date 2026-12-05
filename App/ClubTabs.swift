@@ -239,9 +239,13 @@ struct ClubTabs: View {
                     .buttonStyle(.borderedProminent).tint(Ink.green)
                     .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
                     if fixture != nil {
-                        Button("Watch this game", systemImage: "play.rectangle") {
+                        Button {
                             watchWeek = career.week
                             store.edit { try $0.advanceWeek() }
+                        } label: {
+                            Label("Watch this game", systemImage: "play.rectangle")
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
                     }
                     NavigationLink("Advance several weeks") {
@@ -302,6 +306,10 @@ struct ClubTabs: View {
                             }
                             NavigationLink("Undrafted rookies") { DraftRoom(club: club) }
                             NavigationLink("Camp position battles") { CampRoom(club: club) }
+                            ForEach(team.players.filter { career.isHoldingOut($0.id) }) { player in
+                                NavigationLink("\(player.name) is holding out") { PlayerContract(club: club, playerID: player.id) }
+                                    .accessibilityIdentifier("holdout-\(player.id)")
+                            }
                             if !market.offers.isEmpty {
                                 Button("Resolve camp offers") { store.edit(feedback: .signing) { try $0.resolveMarketRound() } }
                             }
@@ -484,7 +492,13 @@ struct DepthChart: View {
                     }
                 }
                 if players.count > 1 {
-                    NavigationLink("Compare players") { DepthComparison(career: career, club: club, position: position) }
+                    NavigationLink {
+                        DepthComparison(career: career, club: club, position: position)
+                    } label: {
+                        Text("Compare players")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
                 }
             }
             let jobs = position.startingJobs(in: team.plan)
@@ -547,7 +561,7 @@ struct AthleteCard: View {
                     }
                     let affiliation = file.club.map { career.clubs[$0].name } ?? (file.retired ? "League archive" : "Free agent")
                     let assessment = career.displayedProGrade(athlete, observer: career.userClub ?? file.club ?? 0, onMarket: file.club == nil)
-                    let grade = file.retired ? career.priorSeasons(athlete.id).reversed().compactMap(\.grade).first.map(String.init) ?? "—"
+                    let grade = file.retired ? career.priorSeasons(athlete.id).reversed().compactMap(\.grade).first.map(String.init) ?? "Not filed"
                         : assessment.grade
                     FootballPlayerCard(face: PlayerCardFace(athlete, career: career.id, affiliation: affiliation,
                         edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
@@ -597,6 +611,16 @@ struct AthleteCard: View {
                                                 String(career.mentoringRating(of: athlete, observer: observer))]
                                                + (rushing.map { [$0.text] } ?? [])).joined(separator: separator))
                             .accessibilityIdentifier("player-potential")
+                    }
+                    if !file.retired {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Contract priorities").font(.caption).foregroundStyle(.secondary)
+                            Text(career.contractPriorities(of: athlete).summary).font(.subheadline)
+                        }.accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("player-priorities")
+                        if let holdout = career.holdoutStatus(of: athlete.id) {
+                            Text(holdout.text).font(.subheadline).accessibilityIdentifier("player-holdout")
+                        }
                     }
                     if !file.retired, let team = file.club, let cover = career.clubs[team].emergencyPlacekickDuty, cover.player.id == athlete.id {
                         LabeledContent("Emergency kicker", value: cover.report)
@@ -1011,7 +1035,7 @@ struct LeagueRoom: View {
                 HStack(spacing: 7) {
                     club.frame(maxWidth: .infinity, alignment: .leading)
                     columns(record: row.label, forPoints: row.pointsFor.formatted(),
-                            against: row.pointsAgainst.formatted(), streak: streak?.label ?? "—")
+                            against: row.pointsAgainst.formatted(), streak: streak?.label ?? "None")
                         .font(.caption)
                 }
             } else {

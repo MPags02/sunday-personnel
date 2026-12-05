@@ -79,7 +79,7 @@ extension Career {
             let player = board.board[i]
             guard player.teamID == nil, player.athlete.position == .lb, player.collegeAssignments != nil,
                   player.assignment(for: .runFit) == nil, let school = CollegeProgram.all.first(where: { $0.name == player.school }) else { continue }
-            board.board[i].collegeAssignments?.append(LinebackerRunTape.assignment(for: player.athlete, school: school, snaps: player.collegeSnaps))
+            board.board[i].collegeAssignments?.append(LinebackerRunTape.assignment(for: player.scoutedAthlete, school: school, snaps: player.collegeSnaps))
             changed = true
         }
         if changed { draft = board }

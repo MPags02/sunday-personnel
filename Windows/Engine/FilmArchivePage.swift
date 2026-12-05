@@ -72,7 +72,7 @@ private func archivedBookPage(_ game: Career, entry: any GameBookFixture, book: 
             let headline = p.line.headline(at: p.position)
             let hasSack = book.sackPlays?.contains { $0.sackAllowedBy == p.id } == true
             let actions = hasSack ? [Choice("navigate", "Watch sacks allowed", option: room + "/allowed/\(p.id)")] : []
-            return Entry(key: String(p.id), cells: [p.name, p.position?.rawValue ?? "—", headline],
+            return Entry(key: String(p.id), cells: [p.name, p.position?.rawValue ?? "n/a", headline],
                          detail: headline, actions: actions, card: card, additionalStats: p.line.supportingFacts(at: p.position))
         }
         return page
