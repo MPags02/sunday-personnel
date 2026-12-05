@@ -38,3 +38,19 @@ SWIFT_DETERMINISTIC_HASHING=1 "$scratch/sacks-across-seasons" 4 32301 32302 3230
     > "$scratch/seasons.jsonl"
 python3 "$study/summarize.py" "$(git -C "$engine" rev-parse HEAD)" "$scratch/seasons.jsonl" results.json
 ```
+
+## Current quarterback-record follow-up
+
+The [older age study](https://github.com/MPags02/sunday-personnel/actions/runs/47515156175) and [current quarterback-review study](https://github.com/MPags02/sunday-personnel/actions/runs/47521024895) supply six matched nine-season careers per revision. These rates use all recorded quarterback attempts and sacks, including backups. The exposure denominator is pass attempts plus sacks. The gamebook-reconciled observer above also records blocker and rusher exposure. This reused data measures the quarterback-record rate and the same-quarterback subset.
+
+| Source | Year 1 | Year 2 | Year 3 | Year 4 | Year 9 | Year 4 less Year 1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Current public main | 6.23% | 5.08% | 4.59% | 4.24% | 4.01% | -1.99 pp |
+| Current plus #356 | 6.24% | 5.16% | 4.58% | 4.25% | 4.09% | -1.98 pp |
+| Earlier public base | 6.20% | 5.24% | 4.62% | 4.44% | 4.36% | -1.76 pp |
+| Earlier base plus #251 | 6.56% | 5.91% | 5.62% | 5.22% | 5.20% | -1.34 pp |
+| Earlier base plus #251 and #331 | 6.53% | 6.04% | 5.51% | 5.25% | 5.14% | -1.27 pp |
+
+On public `0204941e`, the year-four decline was 1.99 points, with a career-resampled interval of −2.21 to −1.71 points. Among the 136 passers with at least 100 attempts-plus-sacks in both years, the exposure-weighted rate fell from 5.61% to 3.92%. Both seasons use the same player's harmonic-mean opportunity weight. The decline persists within that retained group.
+
+The #251 preview reduced the earlier base's year-four decline from 1.76 to 1.34 points. The later rate remained around 5.2%. Claude's #356 quarterback review left the current long-run pattern close to the released engine. The next matched exposure replay follows the current engine and its #251 projection with gamebook reconciliation, weekly blocker and rusher ratings, and starter shares.

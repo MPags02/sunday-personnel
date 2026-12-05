@@ -1,5 +1,4 @@
 import Foundation
-@testable import PersonnelCore
 
 struct Talent: Encodable {
     var age = 0, power = 0.0, speed = 0.0, technique = 0.0, awareness = 0.0
@@ -140,31 +139,36 @@ func measure(_ career: inout Career, seed: UInt64, index: Int, gm: Int) throws -
     return Season(seed: seed, index: index, year: career.year, games: games.count, gm: gm, clubs: clubs)
 }
 
-let args = CommandLine.arguments
-guard args.count >= 3, let seasons = Int(args[1]), (1...12).contains(seasons),
-      args.dropFirst(2).allSatisfy({ UInt64($0) != nil }) else {
-    fputs("Usage: sacks-across-seasons SEASONS SEED [SEED ...] > seasons.jsonl\n", stderr)
+let args = CommandLine.arguments.dropFirst()
+guard !args.isEmpty, args.allSatisfy({ UInt64($0) != nil }) else {
+    fputs("Usage: sacks-across-seasons SEED [SEED ...] > seasons.jsonl\n", stderr)
     exit(2)
 }
+
 let encoder = JSONEncoder()
-encoder.outputFormatting = [.sortedKeys]
-let output = FileHandle.standardOutput
-for seed in args.dropFirst(2).compactMap(UInt64.init) {
-    var career = Career(seed: seed)
-    guard let gm = career.openings.first else { throw CareerError.noVacancy }
+encoder.outputFormatting = .sortedKeys
+let identifier = UUID(uuidString: "00000000-0000-4000-8000-000000000390")!
+for seed in args.compactMap(UInt64.init) {
+    var career = Career(seed: seed, id: identifier)
+    let gm = career.openings[1]
     try career.acceptJob(gm)
-    for index in 1...seasons {
-        let result = try measure(&career, seed: seed, index: index, gm: gm)
-        output.write(try encoder.encode(result))
-        output.write(Data([10]))
-        if index == seasons { break }
+    career.staffOffice?.secureJob = true
+    for index in 1...4 {
+        let row = try measure(&career, seed: seed, index: index, gm: gm)
+        print(String(decoding: try encoder.encode(row), as: UTF8.self))
+        if index == 4 { break }
         while !career.seasonEnded { try career.advanceWeek() }
-        career.userClub = nil
         try career.openRetention()
         try career.openFreeAgency()
-        for _ in 1...6 { try career.resolveMarketRound(settlingWaivers: true) }
+        try career.resolveMarketRound()
         try career.beginDraft()
-        try career.rollCalendar()
-        career.userClub = gm
+        while career.market?.phase == .draft {
+            guard let prospect = career.draft?.board.filter({ $0.teamID == nil }).min(by: {
+                ($0.publicRank ?? $0.id, $0.id) < ($1.publicRank ?? $1.id, $1.id)
+            }) else { preconditionFailure("No prospect on the clock") }
+            try career.chooseProspect(prospect.id)
+        }
+        try career.completeCampRoster(for: gm)
+        try career.startNextSeason()
     }
 }

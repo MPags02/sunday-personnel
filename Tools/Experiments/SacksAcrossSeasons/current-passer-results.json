@@ -1,0 +1,342 @@
+{
+  "historical_projected-251-331": {
+    "years": {
+      "1": {
+        "sacks": 7900,
+        "dropbacks": 121070,
+        "rate": 6.5252,
+        "weighted_opening_grade": 72.846
+      },
+      "2": {
+        "sacks": 7246,
+        "dropbacks": 119998,
+        "rate": 6.0384,
+        "weighted_opening_grade": 75.019
+      },
+      "3": {
+        "sacks": 6673,
+        "dropbacks": 121016,
+        "rate": 5.5141,
+        "weighted_opening_grade": 76.535
+      },
+      "4": {
+        "sacks": 6311,
+        "dropbacks": 120124,
+        "rate": 5.2537,
+        "weighted_opening_grade": 77.802
+      },
+      "5": {
+        "sacks": 6276,
+        "dropbacks": 120423,
+        "rate": 5.2116,
+        "weighted_opening_grade": 78.02
+      },
+      "6": {
+        "sacks": 5949,
+        "dropbacks": 120907,
+        "rate": 4.9203,
+        "weighted_opening_grade": 78.507
+      },
+      "7": {
+        "sacks": 6268,
+        "dropbacks": 120960,
+        "rate": 5.1819,
+        "weighted_opening_grade": 78.422
+      },
+      "8": {
+        "sacks": 6197,
+        "dropbacks": 121343,
+        "rate": 5.107,
+        "weighted_opening_grade": 79.093
+      },
+      "9": {
+        "sacks": 6239,
+        "dropbacks": 121346,
+        "rate": 5.1415,
+        "weighted_opening_grade": 79.465
+      }
+    },
+    "year4_change": -1.2714,
+    "year4_interval": [
+      -1.4347,
+      -1.0896
+    ],
+    "retained_passers": 130,
+    "retained_y1_y4_pct": [
+      5.9279,
+      5.0209
+    ]
+  },
+  "historical_projected-251": {
+    "years": {
+      "1": {
+        "sacks": 7963,
+        "dropbacks": 121394,
+        "rate": 6.5596,
+        "weighted_opening_grade": 72.728
+      },
+      "2": {
+        "sacks": 7161,
+        "dropbacks": 121114,
+        "rate": 5.9126,
+        "weighted_opening_grade": 75.731
+      },
+      "3": {
+        "sacks": 6812,
+        "dropbacks": 121182,
+        "rate": 5.6213,
+        "weighted_opening_grade": 76.509
+      },
+      "4": {
+        "sacks": 6294,
+        "dropbacks": 120543,
+        "rate": 5.2214,
+        "weighted_opening_grade": 78.062
+      },
+      "5": {
+        "sacks": 6133,
+        "dropbacks": 121034,
+        "rate": 5.0672,
+        "weighted_opening_grade": 78.441
+      },
+      "6": {
+        "sacks": 6171,
+        "dropbacks": 120722,
+        "rate": 5.1117,
+        "weighted_opening_grade": 78.852
+      },
+      "7": {
+        "sacks": 6284,
+        "dropbacks": 121592,
+        "rate": 5.1681,
+        "weighted_opening_grade": 79.053
+      },
+      "8": {
+        "sacks": 6304,
+        "dropbacks": 122605,
+        "rate": 5.1417,
+        "weighted_opening_grade": 79.028
+      },
+      "9": {
+        "sacks": 6340,
+        "dropbacks": 122025,
+        "rate": 5.1957,
+        "weighted_opening_grade": 79.208
+      }
+    },
+    "year4_change": -1.3383,
+    "year4_interval": [
+      -1.69,
+      -1.0363
+    ],
+    "retained_passers": 143,
+    "retained_y1_y4_pct": [
+      5.7383,
+      4.8181
+    ]
+  },
+  "historical_released": {
+    "years": {
+      "1": {
+        "sacks": 7430,
+        "dropbacks": 119836,
+        "rate": 6.2001,
+        "weighted_opening_grade": 75.179
+      },
+      "2": {
+        "sacks": 6287,
+        "dropbacks": 119906,
+        "rate": 5.2433,
+        "weighted_opening_grade": 79.531
+      },
+      "3": {
+        "sacks": 5510,
+        "dropbacks": 119189,
+        "rate": 4.6229,
+        "weighted_opening_grade": 82.286
+      },
+      "4": {
+        "sacks": 5254,
+        "dropbacks": 118360,
+        "rate": 4.439,
+        "weighted_opening_grade": 84.008
+      },
+      "5": {
+        "sacks": 5196,
+        "dropbacks": 119460,
+        "rate": 4.3496,
+        "weighted_opening_grade": 85.455
+      },
+      "6": {
+        "sacks": 5356,
+        "dropbacks": 120410,
+        "rate": 4.4481,
+        "weighted_opening_grade": 85.076
+      },
+      "7": {
+        "sacks": 5373,
+        "dropbacks": 120043,
+        "rate": 4.4759,
+        "weighted_opening_grade": 84.906
+      },
+      "8": {
+        "sacks": 5192,
+        "dropbacks": 119347,
+        "rate": 4.3503,
+        "weighted_opening_grade": 85.638
+      },
+      "9": {
+        "sacks": 5236,
+        "dropbacks": 120009,
+        "rate": 4.363,
+        "weighted_opening_grade": 84.64
+      }
+    },
+    "year4_change": -1.7611,
+    "year4_interval": [
+      -1.8837,
+      -1.6453
+    ],
+    "retained_passers": 134,
+    "retained_y1_y4_pct": [
+      5.5602,
+      3.902
+    ]
+  },
+  "current_released-356": {
+    "years": {
+      "1": {
+        "sacks": 7473,
+        "dropbacks": 119845,
+        "rate": 6.2356,
+        "weighted_opening_grade": 75.218
+      },
+      "2": {
+        "sacks": 6171,
+        "dropbacks": 119643,
+        "rate": 5.1578,
+        "weighted_opening_grade": 79.006
+      },
+      "3": {
+        "sacks": 5451,
+        "dropbacks": 119065,
+        "rate": 4.5782,
+        "weighted_opening_grade": 82.346
+      },
+      "4": {
+        "sacks": 5047,
+        "dropbacks": 118733,
+        "rate": 4.2507,
+        "weighted_opening_grade": 84.484
+      },
+      "5": {
+        "sacks": 5288,
+        "dropbacks": 119579,
+        "rate": 4.4222,
+        "weighted_opening_grade": 84.339
+      },
+      "6": {
+        "sacks": 5277,
+        "dropbacks": 119770,
+        "rate": 4.4059,
+        "weighted_opening_grade": 84.439
+      },
+      "7": {
+        "sacks": 4999,
+        "dropbacks": 119033,
+        "rate": 4.1997,
+        "weighted_opening_grade": 85.457
+      },
+      "8": {
+        "sacks": 4785,
+        "dropbacks": 120609,
+        "rate": 3.9674,
+        "weighted_opening_grade": 86.03
+      },
+      "9": {
+        "sacks": 4910,
+        "dropbacks": 120029,
+        "rate": 4.0907,
+        "weighted_opening_grade": 86.295
+      }
+    },
+    "year4_change": -1.9848,
+    "year4_interval": [
+      -2.2736,
+      -1.663
+    ],
+    "retained_passers": 135,
+    "retained_y1_y4_pct": [
+      5.4684,
+      3.7585
+    ]
+  },
+  "current_released": {
+    "years": {
+      "1": {
+        "sacks": 7474,
+        "dropbacks": 119896,
+        "rate": 6.2337,
+        "weighted_opening_grade": 75.184
+      },
+      "2": {
+        "sacks": 6060,
+        "dropbacks": 119315,
+        "rate": 5.079,
+        "weighted_opening_grade": 79.359
+      },
+      "3": {
+        "sacks": 5501,
+        "dropbacks": 119969,
+        "rate": 4.5854,
+        "weighted_opening_grade": 81.962
+      },
+      "4": {
+        "sacks": 5024,
+        "dropbacks": 118367,
+        "rate": 4.2444,
+        "weighted_opening_grade": 84.38
+      },
+      "5": {
+        "sacks": 5168,
+        "dropbacks": 118655,
+        "rate": 4.3555,
+        "weighted_opening_grade": 84.767
+      },
+      "6": {
+        "sacks": 5317,
+        "dropbacks": 119198,
+        "rate": 4.4606,
+        "weighted_opening_grade": 84.206
+      },
+      "7": {
+        "sacks": 4975,
+        "dropbacks": 119043,
+        "rate": 4.1792,
+        "weighted_opening_grade": 85.444
+      },
+      "8": {
+        "sacks": 4995,
+        "dropbacks": 119665,
+        "rate": 4.1742,
+        "weighted_opening_grade": 84.818
+      },
+      "9": {
+        "sacks": 4807,
+        "dropbacks": 119868,
+        "rate": 4.0102,
+        "weighted_opening_grade": 85.376
+      }
+    },
+    "year4_change": -1.9893,
+    "year4_interval": [
+      -2.2051,
+      -1.7136
+    ],
+    "retained_passers": 136,
+    "retained_y1_y4_pct": [
+      5.6066,
+      3.92
+    ]
+  }
+}
