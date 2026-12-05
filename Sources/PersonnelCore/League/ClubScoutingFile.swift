@@ -59,7 +59,8 @@ extension Prospect {
 
     func rivalDraftEstimate(for role: PlayerRole, club: Int, scout: StaffMember?) -> ScoutingEstimate {
         let own = visits.isEmpty && otherClubFiles?[club] == nil ? self : collegeCopy(for: club, previous: nil)
-        let quality = scout?.evaluation ?? 65
+        // As on a professional read, a director who specializes in the position reads it more sharply.
+        let quality = (scout?.evaluation ?? 65) + (scout?.specialty == athlete.position ? 8 : 0)
         guard let assignment = own.assignment(for: role) else {
             if !own.visits.isEmpty { return own.scoutingEstimate(observer: club, role: role) }
             // With no visit, only the prospect's observed tendencies move the club's overall read.
@@ -68,8 +69,10 @@ extension Prospect {
         }
         let testing = own.visits.filter { $0.method != .film }
         let measurements = testing.isEmpty ? [] : own.individualRatings(observer: club, using: testing)
-        let prior = own.initialRoleReading(role, observer: club, measurements: measurements)
-        let weight = quality * 2 + (scout?.specialty == athlete.position ? 90 : 0) + (scout?.scoutingRegion == region ? 45 : 0)
+        // Film a GM's office filed on this role keeps the read its board showed, built on the ordinary director's prior.
+        let filed = own.visits.contains { $0.method == .film && $0.roleName == role.name }
+        let prior = own.initialRoleReading(role, observer: club, measurements: measurements, scoutQuality: filed ? 65 : quality)
+        let weight = (scout?.evaluation ?? 65) * 2 + (scout?.specialty == athlete.position ? 90 : 0) + (scout?.scoutingRegion == region ? 45 : 0)
         // A filed film visit replaces the current staff's read of the same assignment. Its workout and interview refine the prior.
         let film = own.visits.first { $0.method == .film && $0.roleName == role.name }?.filmReading
             ?? (assignment.reps > 0 ? assignment.reading(role: role, staff: weight, observer: club, playerID: id) : nil)
