@@ -25,7 +25,14 @@ struct PersonnelRoom: View {
                     NavigationLink("Free agents") { FreeAgentsRoom(club: club) }
                     NavigationLink("Trade desk") { TradeDesk(club: club) }
                     NavigationLink("Reserve lists and waivers") { ReserveRoom(club: club) }
-                    NavigationLink(m.phase == .camp ? "Undrafted rookies" : "College scouting and draft") { DraftRoom(club: club) }
+                    NavigationLink {
+                        DraftRoom(club: club)
+                    } label: {
+                        Text(m.phase == .camp ? "Undrafted rookies" : "College scouting and draft")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("open-draft-board")
                 }
                 Section("Outstanding offers") {
                     if m.offers.isEmpty {

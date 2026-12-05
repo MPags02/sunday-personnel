@@ -232,9 +232,13 @@ struct ClubTabs: View {
                     .buttonStyle(.borderedProminent).tint(Ink.green)
                     .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
                     if fixture != nil {
-                        Button("Watch this game", systemImage: "play.rectangle") {
+                        Button {
                             watchWeek = career.week
                             store.edit { try $0.advanceWeek() }
+                        } label: {
+                            Label("Watch this game", systemImage: "play.rectangle")
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
                     }
                     NavigationLink("Advance several weeks") {
@@ -480,7 +484,13 @@ struct DepthChart: View {
                     }
                 }
                 if players.count > 1 {
-                    NavigationLink("Compare players") { DepthComparison(career: career, club: club, position: position) }
+                    NavigationLink {
+                        DepthComparison(career: career, club: club, position: position)
+                    } label: {
+                        Text("Compare players")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
                 }
             }
             let jobs = position.startingJobs(in: team.plan)
