@@ -45,6 +45,17 @@ if ProcessInfo.processInfo.environment["BREAKUP_TESTS"] == "1" {
         ]),
     ])
 }
+#elseif BREAKUP_CONTROL
+if ProcessInfo.processInfo.environment["BREAKUP_TESTS"] == "1" {
+    XCTMain([
+        testCase([
+            ("testTheNearSafetyCanPlayTheBallWhileTheOriginalReceiverAssignmentStaysVisible",
+             CatchPointCreditTests.testTheNearSafetyCanPlayTheBallWhileTheOriginalReceiverAssignmentStaysVisible),
+            ("testArrivingSafetyUsesHisOwnTechniqueAndHandsOnAnAlreadyIncompleteThrow",
+             CatchPointCreditTests.testArrivingSafetyUsesHisOwnTechniqueAndHandsOnAnAlreadyIncompleteThrow)
+        ])
+    ])
+}
 #endif
 
 func outcomeDigest(_ record: GameRecord) -> UInt64 {

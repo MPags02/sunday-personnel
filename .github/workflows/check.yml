@@ -30,23 +30,28 @@ jobs:
           git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
           mkdir "$RUNNER_TEMP/engine" "$RUNNER_TEMP/breakups"
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
-          flags=()
+          flags=(-D BREAKUP_CONTROL)
+          suites=(CatchPointCreditTests)
           files=()
           if [[ "$ARM" == candidate ]]; then
             flags=(-D BREAKUP_CANDIDATE)
-            for suite in DefensivePassInterferenceTests OffensivePassFoulTests MarkerBreakupTests CatchPointCreditTests InterceptionOpportunityTests UnderthrownDeepBallTests PlayFilmTests TacklePressureReferenceTests UnblockedRushReferenceTests; do
-              source="$RUNNER_TEMP/$suite.swift"
-              git -c safe.directory="$GITHUB_WORKSPACE" show "$REVISION:Tests/PersonnelCoreTests/$suite.swift" | sed '/@testable import PersonnelCore/d' > "$source"
-              files+=("$source")
-            done
+            suites=(DefensivePassInterferenceTests OffensivePassFoulTests MarkerBreakupTests CatchPointCreditTests InterceptionOpportunityTests UnderthrownDeepBallTests PlayFilmTests TacklePressureReferenceTests UnblockedRushReferenceTests)
           fi
+          for suite in "${suites[@]}"; do
+            source="$RUNNER_TEMP/$suite.swift"
+            git -c safe.directory="$GITHUB_WORKSPACE" show "$REVISION:Tests/PersonnelCoreTests/$suite.swift" | sed '/@testable import PersonnelCore/d' > "$source"
+            files+=("$source")
+          done
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
             "${files[@]}" "${flags[@]}" Tools/Experiments/PassBreakupCredit/main.swift -o "$RUNNER_TEMP/replay"
-          if [[ "$ARM" == candidate ]]; then BREAKUP_TESTS=1 "$RUNNER_TEMP/replay"; fi
+          status=0
+          BREAKUP_TESTS=1 "$RUNNER_TEMP/replay" || status=$?
           "$RUNNER_TEMP/replay" "$RUNNER_TEMP/breakups" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$status"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: breakups-${{ matrix.arm }}
           path: ${{ runner.temp }}/breakups
@@ -55,6 +60,7 @@ jobs:
     name: Verify game outcomes and find attribution changes
     runs-on: ubuntu-latest
     needs: replay
+    if: always()
     steps:
       - uses: actions/download-artifact@v4
         with:
