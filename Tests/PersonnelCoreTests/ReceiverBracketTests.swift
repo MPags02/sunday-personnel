@@ -2,6 +2,28 @@ import XCTest
 @testable import PersonnelCore
 
 final class ReceiverBracketTests: XCTestCase {
+    func testPursuitStartsAtTheBracketDefendersCatchPosition() {
+        let teams = Career(seed: 17073).clubs
+        let receiver = teams[0].depth(at: .wr)[0], safety = teams[1].depth(at: .s)[0]
+        let bracket = ReceiverBracket(receiver: receiver, safety: safety, cushion: 7.5, insideOffset: 2)
+        let width = 13.0, air = 24, flight = 1.0, release = 2.2
+        for seed in UInt64(0)..<24 {
+            let right = bracket.pursuitAtCatch(airYards: air, catchWidth: width, sign: 1,
+                                              release: release, flight: flight, seed: seed)
+            let left = bracket.pursuitAtCatch(airYards: air, catchWidth: width, sign: -1,
+                                             release: release, flight: flight, seed: seed)
+            XCTAssertEqual(right.defender.id, safety.id)
+            XCTAssertEqual(right.since, flight)
+            XCTAssertEqual(hypot(right.width - width, right.depth - Double(air)),
+                           bracket.distanceToRoute(airYards: air, release: release, flight: flight, seed: seed),
+                           accuracy: 0.000_001)
+            XCTAssertEqual(right.width, -left.width)
+            XCTAssertEqual(right.lateralSpeed, -left.lateralSpeed)
+            XCTAssertEqual(right.depth, left.depth)
+            XCTAssertEqual(right.depthSpeed, left.depthSpeed)
+        }
+    }
+
     func testCoveredOutletCanBeDiscardedWhenAnotherDownRemains() {
         let teams = Career(seed: 7281).clubs
         let back = teams[0].depth(at: .rb)[0], receiver = teams[0].depth(at: .wr)[0]
