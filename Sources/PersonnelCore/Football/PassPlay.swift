@@ -549,9 +549,11 @@ public enum Passing {
                                         sawPressure: false, quarterback: qb, seed: seed)
             func lane(_ lane: RushLane, _ rusher: Athlete, width: Double, protection: Double, rush: Double,
                       free: Double, order: Int) -> RushProximity.Lane {
-                let pushed = RushProximity.pushed(lane: lane, width: width, setDepth: depth, rusher: rusher, protection: protection,
-                                                  rush: rush, free: free, passer: passer, draw: push.unit())
-                return .init(lane: lane, rusherID: rusher.id, free: free, near: min(max(0.65, free), pushed ?? .infinity), order: order)
+                let block = RushProximity.blockDrive(lane: lane, width: width, setDepth: depth, rusher: rusher,
+                                                       protection: protection, rush: rush, draw: push.unit())
+                let pushed = block?.pressureTime(before: free, passer: passer)
+                return .init(lane: lane, rusherID: rusher.id, free: free, near: min(max(0.65, free), pushed ?? .infinity),
+                             order: order, block: block)
             }
             var lanes = [lane(.edge, front.edge, width: 3.65 + 3.25 * matchup.edgeWidth, protection: matchup.protection,
                               rush: matchup.rush, free: protectedEdge, order: 0)]
@@ -560,7 +562,15 @@ public enum Passing {
                                   protection: inside.protection, rush: inside.rush, free: protectedInside, order: 1))
             }
             if let blitz = matchup.blitz {
-                lanes.append(.init(lane: blitz.lane, rusherID: blitz.rusher.id, free: extra, near: max(0.65, extra), order: 2))
+                let blocker = picksUpBlitz ? (contacted ? matchup.outlet : nil) : blitz.blocker
+                let block = blocker.flatMap { player in
+                    let protection = player.skills.technique * 0.45 + player.skills.awareness * 0.35 + player.skills.power * 0.20
+                    return RushProximity.blockDrive(lane: blitz.lane, width: blitz.alignment.width, setDepth: depth,
+                        rusher: blitz.rusher, protection: protection, rush: blitz.rush, draw: push.unit(),
+                        alignmentDepth: blitz.alignment.depth)
+                }
+                lanes.append(.init(lane: blitz.lane, rusherID: blitz.rusher.id, free: extra, near: max(0.65, extra),
+                                   order: 2, block: block))
             }
             return RushProximity(lanes: lanes)
         }
@@ -605,8 +615,10 @@ public enum Passing {
                 if let blitz = matchup.blitz { rushes.append(approach(blitz.rusher, blitz.lane, extra, free: blitz.blocker == nil)) }
                 finish = SackFinish.resolve(quarterback: qb, rushers: rushes.map(\.0), seed: seed)
                 onContact(PassContactFacts(rushes: rushes.map {
-                    PocketRush(rusher: $0.0.player, lastStep: $0.1, contact: $0.0.contact)
-                }))
+                    let rusher = $0.0.player
+                    return PocketRush(rusher: rusher, lastStep: $0.1, contact: $0.0.contact,
+                                      block: proximity?.lanes.first { $0.rusherID == rusher.id }?.block)
+                }, sackPocket: pocket))
             }
             let contact = finish?.firstContact ?? actionTime
             let sackDepth = chase.map { $0.spot(secured: finish?.securedAt ?? $0.contact) }

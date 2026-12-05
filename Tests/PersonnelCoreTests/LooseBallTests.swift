@@ -77,12 +77,16 @@ final class LooseBallTests: XCTestCase {
         fixed.strip = 0
         fixed.place = 0.5
         fixed.turn = 0...0
+        let pocket = PocketMovement(setDepth: 7, release: 2.9, pressure: 2.1, interiorFirst: false,
+                                    sawPressure: false, quarterback: group.passer, seed: 9)
+        let drive = try XCTUnwrap(RushProximity.blockDrive(lane: .interior, width: 1.1, setDepth: 7,
+            rusher: tackle, protection: 72, rush: 70, draw: 0.5))
         func pool(tackleAt: Double, blitzerAt: Double, screen: Bool = false) -> [Int: LooseBall.Contender] {
             var event = event
             if screen { event.pass?.screen = .perimeter }
             let facts = PassContactFacts(rushes: [PocketRush(rusher: edge, lastStep: 0.33, contact: 2.3),
-                                                  PocketRush(rusher: tackle, lastStep: 0.20, contact: tackleAt),
-                                                  PocketRush(rusher: blitzer, lastStep: 0.20, contact: blitzerAt)])
+                                                  PocketRush(rusher: tackle, lastStep: 0.20, contact: tackleAt, block: drive),
+                                                  PocketRush(rusher: blitzer, lastStep: 0.20, contact: blitzerAt)], sackPocket: pocket)
             let made = LooseBall.contenders(event, group: group, carrier: group.passer, tacklers: [edge], forcer: edge,
                                             facts: facts, draws: .init(key: 9), assuming: fixed)
             XCTAssertEqual(made.count, Set(made.map(\.player.id)).count)
@@ -97,12 +101,22 @@ final class LooseBallTests: XCTestCase {
         XCTAssertEqual(blocked[blitzer.id]?.role, .cleared)
         XCTAssertEqual(try XCTUnwrap(blocked[blitzer.id]).arrival, 0.1, accuracy: 1e-9)
         XCTAssertEqual(blocked[beaten.id]?.role, .beatenBlocker)
-        // His block held, so he is between his last step and a run from the line. With no turn, his blocker is with him.
+        // A held pair starts where the block drove to at the strip. The guard is goal-side of his man.
         let rusher = try XCTUnwrap(blocked[tackle.id]), blocker = try XCTUnwrap(blocked[engaged.id])
+        let ball = FieldPoint(depth: -7, width: 0)
+        let chest = drive.position(at: 2.3, passer: pocket, rusher: tackle, side: -1)
+        let guardSpot = FieldPoint(depth: chest.depth - LooseBall.reach, width: chest.width)
         XCTAssertEqual(rusher.role, .engagedRusher)
-        XCTAssertEqual(rusher.arrival, 0.5 * (0.20 + RushApproach.runTime(7, tackle)), accuracy: 1e-9)
+        XCTAssertEqual(rusher.arrival, RushApproach.runTime(chest.distance(to: ball) - LooseBall.reach, tackle), accuracy: 1e-9)
         XCTAssertEqual(blocker.role, .engagedBlocker)
-        XCTAssertEqual(blocker.arrival, rusher.arrival * RushApproach.topSpeed(tackle) / RushApproach.topSpeed(engaged), accuracy: 1e-9)
+        XCTAssertEqual(blocker.arrival, RushApproach.runTime(guardSpot.distance(to: ball) - LooseBall.reach, engaged), accuracy: 1e-9)
+        let rightTackle = group.offense[6]
+        let uncharted = try XCTUnwrap(blocked[rightTackle.id])
+        XCTAssertEqual(uncharted.role, .otherBlocker)
+        let sidelineBall = FieldPoint(depth: -3, width: 3.4)
+        let oppositeBall = FieldPoint(depth: -3, width: -3.4)
+        XCTAssertEqual(uncharted.arrival(at: sidelineBall), 0, accuracy: 1e-9)
+        XCTAssertGreaterThan(uncharted.arrival(at: oppositeBall), 1)
         let arrived = pool(tackleAt: 2.2, blitzerAt: 2.4)
         XCTAssertEqual(arrived[tackle.id]?.role, .arrived)
         XCTAssertEqual(arrived[tackle.id]?.arrival, 0)

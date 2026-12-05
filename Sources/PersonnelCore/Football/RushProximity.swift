@@ -25,33 +25,78 @@ struct RushProximity {
         let free: Double
         let near: Double
         let order: Int
+        var block: BlockDrive? = nil
     }
 
     let lanes: [Lane]
 
-    /// The engaged pair meets where the rusher's path to the passer's set point crosses the blocker's set
-    /// depth: 1.5 yards inside, 2.5 at the tackle's vertical set. The pair then moves toward the passer at a
-    /// pace that the same rush-against-protection edge as the block duration speeds up or slows down.
-    static func pushed(lane: RushLane, width: Double, setDepth: Double, rusher: Athlete, protection: Double,
-                       rush: Double, free: Double, passer: PocketMovement, draw: Double) -> Double? {
-        let blockDepth = lane == .interior ? 1.5 : 2.5
-        let path = hypot(width, setDepth + stance)
-        guard setDepth > blockDepth, path > 0 else { return nil }
-        let share = (blockDepth + stance) / (setDepth + stance)
-        var x = width * (1 - share), y = blockDepth
-        let pace = pushPace * exp((rush - protection) * 0.013) * (2.0 / 3.0 + draw * 2.0 / 3.0)
-        let step = 0.02
-        var time = 0.14 + RushApproach.runTime(path * share, rusher)
-        while time < free {
-            let gapX = -x, gapY = passer.depth(at: time) - y
-            let gap = hypot(gapX, gapY)
-            if gap <= reach { return time }
-            let move = min(gap, pace * step)
+    static func blockDepth(_ lane: RushLane) -> Double { lane == .interior ? 1.5 : 2.5 }
+
+    /// The path a rusher shares with his blocker from their meeting point until the block ends.
+    /// Depths in this path are positive behind the line from the passer's point of view.
+    struct BlockDrive {
+        let initialWidth, initialDepth: Double
+        let meetWidth, meetDepth, meetTime, approachYards: Double
+        let pace: Double
+
+        private let step = 0.02
+        static let getOff = 0.14
+
+        private func advance(x: inout Double, y: inout Double, gapX: Double, gapY: Double,
+                             gap: Double, seconds: Double) {
+            guard gap > 0 else { return }
+            let move = min(gap, pace * seconds)
             x += gapX / gap * move
             y += gapY / gap * move
-            time += step
         }
-        return nil
+
+        func pressureTime(before free: Double, passer: PocketMovement) -> Double? {
+            var x = meetWidth, y = meetDepth, time = meetTime
+            while time < free {
+                let gapX = -x, gapY = passer.depth(at: time) - y
+                let gap = hypot(gapX, gapY)
+                if gap <= RushProximity.reach { return time }
+                advance(x: &x, y: &y, gapX: gapX, gapY: gapY, gap: gap, seconds: step)
+                time += step
+            }
+            return nil
+        }
+
+        func position(at moment: Double, passer: PocketMovement, rusher: Athlete, side: Double) -> FieldPoint {
+            var x = meetWidth, y = meetDepth, time = meetTime
+            if moment < meetTime {
+                let fraction = min(1, RushApproach.runDistance(moment - Self.getOff, rusher) / approachYards)
+                x = initialWidth + (meetWidth - initialWidth) * fraction
+                y = initialDepth + (meetDepth - initialDepth) * fraction
+            }
+            while time < moment {
+                let gapX = -x, gapY = passer.depth(at: time) - y
+                let seconds = min(step, moment - time)
+                advance(x: &x, y: &y, gapX: gapX, gapY: gapY, gap: hypot(gapX, gapY), seconds: seconds)
+                time += seconds
+            }
+            return FieldPoint(depth: -y, width: side * x)
+        }
+    }
+
+    /// Find the meeting point on the rusher's path to the set point, using the same block drive for
+    /// proximity pressure and for the pair's position if a loose ball interrupts the play.
+    static func blockDrive(lane: RushLane, width: Double, setDepth: Double, rusher: Athlete, protection: Double,
+                           rush: Double, draw: Double, alignmentDepth: Double = stance) -> BlockDrive? {
+        let depth = blockDepth(lane)
+        let path = hypot(width, setDepth + alignmentDepth)
+        guard setDepth > depth, path > 0 else { return nil }
+        let share = (depth + alignmentDepth) / (setDepth + alignmentDepth)
+        let yards = path * share
+        let pace = pushPace * exp((rush - protection) * 0.013) * (2.0 / 3.0 + draw * 2.0 / 3.0)
+        return BlockDrive(initialWidth: width, initialDepth: -alignmentDepth, meetWidth: width * (1 - share), meetDepth: depth,
+                          meetTime: BlockDrive.getOff + RushApproach.runTime(yards, rusher), approachYards: yards, pace: pace)
+    }
+
+    static func pushed(lane: RushLane, width: Double, setDepth: Double, rusher: Athlete, protection: Double,
+                       rush: Double, free: Double, passer: PocketMovement, draw: Double) -> Double? {
+        blockDrive(lane: lane, width: width, setDepth: setDepth, rusher: rusher, protection: protection, rush: rush, draw: draw)?
+            .pressureTime(before: free, passer: passer)
     }
 
     /// The first lane within reach. Ties go to the rusher who came free first, as the threat order does.
