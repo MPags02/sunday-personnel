@@ -4,33 +4,60 @@ struct ReserveRoom: View {
     @EnvironmentObject var store: FrontOffice
     let club: Int
     @State private var practiceRelease: Athlete?
+    @State private var seasonReserve: Athlete?
     var body: some View {
         List {
             if let career = store.career, let m = career.market {
                 let lists = m.reserves ?? ReserveLists()
                 Section("Injured reserve") {
                     let players = (lists.injured[club] ?? []).sorted { $0.weeksOut < $1.weeksOut }
+                    if m.phase == .season {
+                        LabeledContent("IR returns remaining", value: String(career.injuredReserveReturnsRemaining(for: club)))
+                    }
                     if players.isEmpty { Text("No players on injured reserve.").foregroundStyle(.secondary) }
                     ForEach(players) { p in
+                        let eligibility = career.injuredReserveEligibility(for: p.id, club: club)
+                        let title = career.marketLine(for: p, observer: club).text
+                        let status = reserveStatus(p, eligibility: eligibility)
                         NavigationLink {
                             AthleteCard(athlete: p, line: career.statistics[p.id])
                         } label: {
-                            LabeledContent(career.marketLine(for: p, observer: club).text, value: p.weeksOut > 0 ? "\(p.weeksOut) wk" : "Cleared")
+                            LabeledContent(title, value: status)
                         }
-                        if p.weeksOut == 0 {
+                        .accessibilityLabel(title)
+                        .accessibilityValue(status)
+                        .accessibilityIdentifier("injured-reserve-player-\(p.id)")
+                        if p.weeksOut == 0 && eligibility == .eligible {
                             if career.clubs[club].players.count >= (m.phase == .season ? 53 : 90) {
                                 NavigationLink("Choose a roster spot for \(p.name)") { InjuryReturnRoom(playerID: p.id, club: club) }
+                                    .accessibilityIdentifier("activate-injured-reserve-\(p.id)")
                             } else {
                                 let slot = career.injuryReturn(for: p.id, club: club)?.openSlot
                                 Button(slot.map { "Activate \(p.name) at \($0)" } ?? "Activate \(p.name)") {
                                     store.edit { try $0.activateReserve(p.id) }
                                 }
+                                .accessibilityIdentifier("activate-injured-reserve-\(p.id)")
                             }
                         }
                     }
-                    if m.phase == .season {
+                    if [.season, .camp].contains(m.phase) {
+                        let designations = career.cutdownInjuryDesignationsRemaining(for: club)
                         ForEach(career.clubs[club].players.filter { $0.weeksOut >= 2 }) { p in
-                            Button("Place \(career.nameWithOverall(p, observer: club)) on IR · \(p.weeksOut) wk") { store.edit { try $0.placeOnIR(p.id) } }
+                            if m.phase == .camp {
+                                Menu("Place \(p.name) on IR · \(p.weeksOut) wk") {
+                                    if p.weeksOut >= 4 && designations > 0 {
+                                        Button("Designate for return · \(designations) left at cutdown") {
+                                            store.edit { try $0.placeOnIR(p.id, designatingReturn: true) }
+                                        }
+                                    }
+                                    Button("Place on IR for the season", role: .destructive) { seasonReserve = p }
+                                }
+                            } else {
+                                Button("Place \(career.nameWithOverall(p, observer: club)) on IR · \(p.weeksOut) wk") {
+                                    store.edit { try $0.placeOnIR(p.id) }
+                                }
+                                .accessibilityIdentifier("place-on-injured-reserve-\(p.id)")
+                            }
                         }
                     }
                 }
@@ -91,6 +118,25 @@ struct ReserveRoom: View {
                 Button("Release \(player.name)", role: .destructive) { store.edit { try $0.releasePracticePlayer(player.id) } }
                 Button("Cancel", role: .cancel) {}
             }
+            .confirmationDialog("Place on IR for the season?", isPresented: Binding(
+                get: { seasonReserve != nil }, set: { if !$0 { seasonReserve = nil } }
+            ), presenting: seasonReserve) { player in
+                Button("Place \(player.name) on IR", role: .destructive) { store.edit { try $0.placeOnIR(player.id) } }
+            } message: { player in
+                Text("\(player.name) will miss the rest of the season.")
+            }
+    }
+
+    private func reserveStatus(_ player: Athlete, eligibility: InjuredReserveEligibility) -> String {
+        switch eligibility {
+        case .eligible: return player.weeksOut > 0 ? "\(player.weeksOut) wk recovery" : "Cleared"
+        case let .gamesRemaining(games):
+            let wait = "\(games) game\(games == 1 ? "" : "s") before eligible"
+            return player.weeksOut > 0 ? "\(player.weeksOut) wk recovery · \(wait)" : wait
+        case .seasonEnding: return "Out for the season"
+        case .clubLimit: return "Club return limit reached"
+        case .playerLimit: return "Player return limit reached"
+        }
     }
 }
 
