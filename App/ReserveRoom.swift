@@ -102,7 +102,7 @@ struct ReserveRoom: View {
                                         LabeledContent(career.marketLine(for: p, observer: club).text, value: "Age \(p.age)")
                                     }
                                 }
-                            }.navigationTitle("Practice signings")
+                            }.navigationTitle("Practice signings").navigationBarTitleDisplayMode(.inline)
                         }
                     }
                 }
@@ -113,7 +113,7 @@ struct ReserveRoom: View {
                     }
                 }
             }
-        }.navigationTitle("Reserve lists")
+        }.navigationTitle("Reserve lists").navigationBarTitleDisplayMode(.inline)
             .alert("Release from practice squad?", isPresented: Binding(get: { practiceRelease != nil }, set: { if !$0 { practiceRelease = nil } }), presenting: practiceRelease) { player in
                 Button("Release \(player.name)", role: .destructive) { store.edit { try $0.releasePracticePlayer(player.id) } }
                 Button("Cancel", role: .cancel) {}
@@ -245,7 +245,7 @@ struct WeeklyWaiverRoom: View {
                 case .cleared: results("Cleared waivers", report.cleared, career)
                 }
             }
-        }.navigationTitle("Waiver wire report")
+        }.navigationTitle("Waiver wire report").navigationBarTitleDisplayMode(.inline)
     }
 
     private func results(_ title: String, _ rows: [WeeklyWaiverReport.Result], _ career: Career) -> some View {

@@ -136,7 +136,7 @@ struct ClubTabs: View {
                 } label: {
                     LabeledContent(career.marketLine(for: player, observer: club).text, value: WeeklyStarterInjuries.absence(player))
                 }
-            }.navigationTitle("New starter injuries")
+            }.navigationTitle("New starter injuries").navigationBarTitleDisplayMode(.inline)
         }
     }
 
@@ -452,7 +452,7 @@ private struct CampRoom: View {
                 NavigationLink("Set the depth chart") { DepthChart(career: career, club: club, editable: true) }
                 NavigationLink("Review contracts and cuts") { PayrollRoom(club: club) }
             }
-        }.navigationTitle("Camp battles")
+        }.navigationTitle("Camp battles").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -471,7 +471,7 @@ private struct AdvanceCalendar: View {
                 Text("The calendar pauses at deadlines and for the decisions you selected in Career options.")
             }
         }
-        .navigationTitle("Advance calendar")
+        .navigationTitle("Advance calendar").navigationBarTitleDisplayMode(.inline)
     }
 
     private func advance(to week: Int) {
@@ -616,7 +616,7 @@ struct AthleteCard: View {
                 }
             } else { Text(athlete.name).font(.headline) }
         }
-        .navigationTitle("Player file")
+        .navigationTitle("Player file").navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $releasing) { ReleaseSheet(playerID: athlete.id) }
     }
 
@@ -767,7 +767,7 @@ struct AthleteCard: View {
                             if let sample = prospect?.professionalRoleSample(in: recent) { Text(sample) }
                             ForEach(review.evidence(for: recent, at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
                         }
-                    }.navigationTitle("Development")
+                    }.navigationTitle("Development").navigationBarTitleDisplayMode(.inline)
                 }
             }
             if observer != nil, let trend = RatingTrend(grades: grades) {
@@ -889,7 +889,7 @@ struct AthleteCard: View {
                 Section("By club") { ForEach(splits, id: \.self) { Text($0) } }
             }
             ForEach(Array(line.supportingFacts(at: athlete.position).enumerated()), id: \.offset) { _, fact in Text(fact) }
-        }.navigationTitle("Season statistics")
+        }.navigationTitle("Season statistics").navigationBarTitleDisplayMode(.inline)
     }
 
     private func gameLogLink(year: Int, career: Career) -> some View {
@@ -953,7 +953,7 @@ struct AthleteCard: View {
                     }
                 }
             }
-        }.navigationTitle("Career history")
+        }.navigationTitle("Career history").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -969,7 +969,7 @@ private struct ReceivingAlignmentRoom: View {
                 }.pickerStyle(.menu)
             } else { Text(periods[0].title).font(.headline) }
             ForEach(periods[selected].rows, id: \.self) { Text($0) }
-        }.navigationTitle("Receiving alignment")
+        }.navigationTitle("Receiving alignment").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -1001,7 +1001,7 @@ struct CollegeScoutingFile: View {
                 ForEach(Array(notes.filter { !headline.contains($0) }.enumerated()), id: \.offset) { _, note in Text(note) }
                 if let workload = career.rookieWorkload(for: prospect) { Text(workload) }
             }
-        }.navigationTitle("Original scouting file")
+        }.navigationTitle("Original scouting file").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -1172,7 +1172,7 @@ struct LeagueRoom: View {
         let form = streak?.spoken ?? "No games played"
         let club = HStack(spacing: 7) {
             ClubCrest(club: row.id).frame(width: 24, height: 24)
-            Text(name).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+            Text(name).clubName(.subheadline).fixedSize(horizontal: false, vertical: true)
         }
         return Group {
             if showsTable {
@@ -1276,7 +1276,7 @@ private struct SeasonScheduleRoom: View {
                 }
             }
         }
-        .navigationTitle("Season schedule")
+        .navigationTitle("Season schedule").navigationBarTitleDisplayMode(.inline)
         .onAppear { selected = min(22, career.week) }
     }
 

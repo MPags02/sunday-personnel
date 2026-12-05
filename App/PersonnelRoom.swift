@@ -139,7 +139,7 @@ struct ExpiringContractsRoom: View {
                     }
                 }
             } else { Text("Retention has ended.") }
-        }.navigationTitle("Expiring contracts")
+        }.navigationTitle("Expiring contracts").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -263,7 +263,7 @@ struct PayrollRoom: View {
                     Text("\(players.count) \(players.count == 1 ? "player" : "players") · \(money(total)) cap hit this season. Cut saves is this season's cap room gained by releasing him today.")
                 }
             }
-        }.navigationTitle("Payroll")
+        }.navigationTitle("Payroll").navigationBarTitleDisplayMode(.inline)
             .task(id: pricingKey) {
                 guard let career = store.career else { return }
                 let ids = career.clubs[club].players.map(\.id)
@@ -509,7 +509,7 @@ struct FreeAgentsRoom: View {
                 }
             }
         }
-        .navigationTitle("Free agents")
+        .navigationTitle("Free agents").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -1173,7 +1173,9 @@ struct DraftRoom: View {
                                 }
                             }
                             Spacer()
-                            Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary).accessibilityHidden(true)
+                            // Matches the system's link chevron. A named color, since a hierarchical style inside a button is a tint shade.
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                                .foregroundStyle(Color(uiColor: .tertiaryLabel)).accessibilityHidden(true)
                         }.contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("prospect-\(p.id)")

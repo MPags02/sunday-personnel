@@ -58,7 +58,7 @@ struct MatchupBrief: View {
                 Text(opposing.coverageNote)
                 LabeledContent("Opponent pressure calls", value: (opposing.team.plan.blitzRate ?? 0.25).formatted(.percent.precision(.fractionLength(0))))
             }
-        }.navigationTitle("Matchup brief")
+        }.navigationTitle("Matchup brief").navigationBarTitleDisplayMode(.inline)
     }
 
     private func available(_ club: GameClub, _ position: Position) -> Athlete? {
@@ -102,7 +102,7 @@ struct DepthComparison: View {
                     }
                 }
             }
-        }.navigationTitle("Compare \(position.rawValue)s")
+        }.navigationTitle("Compare \(position.rawValue)s").navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 firstID = group.first?.id ?? -1
                 secondID = group.dropFirst().first?.id ?? firstID

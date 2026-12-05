@@ -43,6 +43,6 @@ struct ClubReportRoom: View {
                     ForEach(Array(section.lines.enumerated()), id: \.offset) { _, line in Text(line) }
                 }
             }
-        }.navigationTitle(career.clubs[club].name)
+        }.navigationTitle(career.clubs[club].name).navigationBarTitleDisplayMode(.inline)
     }
 }
