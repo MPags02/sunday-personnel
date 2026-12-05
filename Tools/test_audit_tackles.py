@@ -110,6 +110,18 @@ class RecordedTackleAuditTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 recorded_tackle_credits({**play, **change})
 
+    def test_open_field_stop_in_bounds_can_share_the_tackle_with_a_defender_who_arrived(self):
+        play = {"id": 13, "kind": "run", "defensiveUnit": [7, 9, 11], "carrierID": 14,
+                "tackle": {"playerID": 9, "assistID": 11, "shared": False},
+                "runRead": {"openStop": {"defenderID": 9, "forcedOut": False}}}
+        self.assertEqual(recorded_tackle_credits(play), ((9, "withAssist"), (11, "assists")))
+        equal = {**play, "tackle": {"playerID": 9, "assistID": 11, "shared": True}}
+        self.assertEqual(recorded_tackle_credits(equal), ((9, "assists"), (11, "assists")))
+        for change in ({"tackle": {"playerID": 9, "assistID": 11}}, {"tackle": {"playerID": 9, "assistID": 9, "shared": False}},
+                       {"tackle": {"playerID": 9, "assistID": 30, "shared": False}}, {"tackle": {"playerID": 11, "assistID": 9, "shared": False}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                recorded_tackle_credits({**play, **change})
+
     def test_box_cannot_credit_a_tackle_missing_from_the_final_plays(self):
         game = {"playedFixture": {"scheduled": {"year": 2026, "fixture": 1}},
                 "homeID": 1, "awayID": 2, "homePoints": 0, "awayPoints": 0, "events": [],
