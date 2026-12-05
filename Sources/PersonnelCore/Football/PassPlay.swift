@@ -349,6 +349,21 @@ public enum Passing {
         return chance(0.04 + qb.style.vertical * 0.40 + bias + adjustment)
     }
 
+    /// At the top of his drop the quarterback looks at the safety over a deep route. When that safety's own
+    /// alignment and drop will put him within reach of the catch, an aware passer sees the window close;
+    /// a disguised shell hides it more often (#394). His own draw, so other reads keep their luck.
+    static func safetyClosesDeepRead(_ support: RouteSupport?, alignment: ReceiverAlignment?, matchup: PassMatchup,
+                                     depth: Int, release: Double, look: Double, seed: UInt64) -> Bool {
+        guard let support else { return false }
+        let flight = min(2.6, 0.30 + Double(depth) / 26)
+        let room = FieldCatchPoint.deepSupport(support, alignment: alignment, shell: matchup.shell, release: release,
+                                               seed: seed, goal: matchup.yardsToGoal)
+            .distanceAtArrival(width: 0, depth: Double(depth), flight: flight)
+        guard room < FieldCatchPoint.contestReach else { return false }
+        let qb = matchup.quarterback
+        return look < chance(0.50 + (qb.skills.awareness - 65) * 0.012 - (matchup.shell == .disguise ? 0.09 : 0))
+    }
+
     static func routeWindow(_ receiver: Athlete, deep: Bool, timing: Double) -> Double {
         (deep ? 2.52 : 1.37) + timing * 0.72 + (deep ? -0.14 : 0.12) * (receiver.style.vertical - 0.5)
             - (receiver.skills.technique - 65) * 0.006
@@ -408,7 +423,8 @@ public enum Passing {
     }
 
     private static func progression(_ matchup: PassMatchup, firstDeep: Bool, threeStep: Bool, firstRelease: Double,
-                                    pressure: Double, planned: VerticalLandmark?, depthDraw: Double, seed: UInt64) -> (read: SecondRead, release: Double, lead: Double)? {
+                                    pressure: Double, planned: VerticalLandmark?, depthDraw: Double, look: Double,
+                                    seed: UInt64) -> (read: SecondRead, release: Double, lead: Double)? {
         guard let route = matchup.secondRoute, pressure > firstRelease else { return nil }
         let qb = matchup.quarterback
         let deep = route.deep && matchup.yardsToGoal >= 12
@@ -439,7 +455,11 @@ public enum Passing {
         let lead = pressure >= ready ? separation - draw.unit() : 0
         let helperInLane = matchup.bracket?.inThrowingLane(for: route.receiver, airYards: targetDepth,
                                                            readTime: ready, seed: seed) == true
-        let open = pressure >= ready ? lead > 0 && !helperInLane : nil
+        let bracketed = matchup.bracket?.receiver.id == route.receiver.id
+        let support = firstDeep ? matchup.routeSupport?.secondAfterDeep : matchup.routeSupport?.secondAfterShort
+        let safetyOver = deep && !bracketed && lead > 0 && safetyClosesDeepRead(support, alignment: matchup.secondAlignment,
+            matchup: matchup, depth: targetDepth, release: release, look: look, seed: seed)
+        let open = pressure >= ready ? lead > 0 && !helperInLane && !safetyOver : nil
         return (SecondRead(receiverID: route.receiver.id, defenderID: route.defender.id, deep: deep,
                            readyTime: ready, open: open, expectedOpenHundredths: Int((chance(neutral) * 100).rounded())), release, lead)
     }
@@ -533,7 +553,13 @@ public enum Passing {
         let separation = chance(baseSeparation + safetyStep + (hot ? HotAnswer.laneBonus(matchup.duties) : 0))
         let bracketClosedFirst = matchup.screen == nil && matchup.bracket?.inThrowingLane(for: receiver,
             airYards: targetDepth, readTime: routeTiming, seed: seed) == true
-        let open = separationDraw < separation && !bracketClosedFirst
+        var eyes = RandomSource(seed: seed ^ 0x4e1f6a2d9b7c3085)
+        let firstLook = eyes.unit(), secondLook = eyes.unit()
+        let safetyClosedFirst = deep && !hot && matchup.screen == nil && matchup.bracket?.receiver.id != receiver.id
+            && separationDraw < separation
+            && safetyClosesDeepRead(matchup.routeSupport?.deep, alignment: matchup.primaryAlignment, matchup: matchup,
+                                    depth: targetDepth, release: releaseTime(qb, window: routeTiming), look: firstLook, seed: seed)
+        let open = separationDraw < separation && !bracketClosedFirst && !safetyClosedFirst
         // Against pressure man the quarterback knows the coverage at the snap. A vertical route that has beaten his
         // man is thrown on the win, leading the receiver, instead of when he reaches the landmark (#312).
         let window = open && deep && !hot ? ManCoverageShot.window(routeTiming, matchup: matchup, depth: targetDepth, seed: seed) : routeTiming
@@ -665,7 +691,7 @@ public enum Passing {
             return RushProximity(lanes: lanes)
         }
         let next = open || matchup.screen != nil ? nil : progression(matchup, firstDeep: deep, threeStep: threeStep, firstRelease: firstRelease,
-            pressure: pressure, planned: secondary, depthDraw: gain, seed: seed)
+            pressure: pressure, planned: secondary, depthDraw: gain, look: secondLook, seed: seed)
         let plannedRelease = next?.release ?? firstRelease
         var secondTarget: SecondRoute?
         let pressured = pressure <= plannedRelease
