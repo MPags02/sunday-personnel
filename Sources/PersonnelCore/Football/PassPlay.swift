@@ -71,6 +71,14 @@ extension Formation {
     }
 }
 
+/// What a passer did after he recognized the first rusher. Older tape did not chart it.
+public enum PressureAction: String, Codable {
+    /// Got rid of the ball to his outlet or away.
+    case discard
+    /// Was wrapped up while setting his feet to get rid of it.
+    case caughtDiscarding
+}
+
 public struct RushAssignment: Codable, Equatable {
     public let blockerID, rusherID: Int
 }
@@ -114,9 +122,10 @@ public struct PassEvidence: Codable, Equatable {
     public let routeTime: Double
     public let pressureTime: Double
     public let actionTime: Double
-    /// The QB stops reading at the threat. On a sack the action clock records the first contact.
+    /// The QB stops reading at the threat. On a sack the action clock records the first contact; on a discard
+    /// after he recognized the rusher, the release.
     var decisionTime: Double {
-        result == .sacked || result == .scrambled ? min(pressureTime, actionTime) : actionTime
+        result == .sacked || result == .scrambled || pressureAction != nil ? min(pressureTime, actionTime) : actionTime
     }
     public let separated: Bool
     public let pressured: Bool
@@ -143,6 +152,7 @@ public struct PassEvidence: Codable, Equatable {
     /// Yards behind the line where the sacked passer was stopped, after his movement in the pocket. Older tape did not chart it.
     public var sackDepth: Double?
     public var releasedUnderPressure: Bool?
+    public var pressureAction: PressureAction?
     public var scrambleLane: RushLane?
     public var scrambleTacklerID: Int?
     /// The high safety reaching the scrambling quarterback, apart from who finished the run. Older tape did not chart it.
@@ -348,8 +358,14 @@ public enum Passing {
     }
 
     static func releaseTime(_ qb: Athlete, window: Double) -> Double {
-        window + 0.19 - (qb.skills.awareness - 65) * 0.004
+        window + releaseMotion(qb)
     }
+
+    /// From a ready read to the ball leaving his hand.
+    static func releaseMotion(_ qb: Athlete) -> Double { 0.19 - (qb.skills.awareness - 65) * 0.004 }
+
+    /// A passer who recognizes pressure reacts as he does in the pocket (0.15 s), then throws.
+    static func delivery(_ qb: Athlete) -> Double { 0.15 + releaseMotion(qb) }
 
     static func rushArrival(protection: Double, rush: Double, draw: Double) -> Double {
         // Even a clean win has a path to the pocket. Technique changes how long contact lasts.
@@ -631,10 +647,28 @@ public enum Passing {
         var scrambleArrival: ScrambleArrival?
         var slid = false
         var cleanPocketRunDepth: Double?
+        var pressureAction: PressureAction?
         var arrival: FieldCatchPoint.Arrival?
         var catchDefender: Athlete? { arrival?.defender }
         func travelToQB(lane: RushLane, unblocked: Bool = false) -> Double {
             lastStep(lane: lane, unblocked: unblocked, quarterback: qb)
+        }
+
+        /// Each rusher's last step from his threat to the passer, and when it reaches him.
+        func pocketRushes(_ pocket: PocketMovement?) -> [(SackFinish.Approach, Double)]? {
+            guard let front = matchup.rushPersonnel else { return nil }
+            func approach(_ rusher: Athlete, _ lane: RushLane, _ threat: Double, free: Bool = false) -> (SackFinish.Approach, Double) {
+                let start = max(0.65, threat), step = travelToQB(lane: lane, unblocked: free)
+                // He threatened the set point, so the passer's movement since changes his last step.
+                guard let pocket else { return (.init(player: rusher, contact: start + step), step) }
+                let contact = pocket.contact(lane: lane, threat: start, lastStep: step)
+                return (.init(player: rusher, contact: contact), contact - start)
+            }
+            var rushes = [approach(front.edge, .edge, protectedEdge)]
+            if let farDuel = matchup.farEdge { rushes.append(approach(farDuel.rusher, .edge, far)) }
+            if matchup.interiorRush != nil { rushes.append(approach(front.inside, .interior, protectedInside)) }
+            if let blitz = matchup.blitz { rushes.append(approach(blitz.rusher, blitz.lane, extra, free: blitz.blocker == nil)) }
+            return rushes
         }
 
         func outcome(_ result: PassResult, _ yards: Int, pocket: PocketMovement? = nil, chase: EscapePursuit? = nil) -> PassEvidence {
@@ -643,19 +677,7 @@ public enum Passing {
                 // Only the rusher who ran him down reaches him before he is stopped.
                 finish = SackFinish.resolve(quarterback: qb, rushers: [.init(player: chase.pursuer, contact: chase.contact)], seed: seed)
                 onContact(PassContactFacts(rushes: [PocketRush(rusher: chase.pursuer, lastStep: chase.contact - chase.freeAt, contact: chase.contact)]))
-            } else if result == .sacked, let front = matchup.rushPersonnel {
-                // Each rusher's last step from his threat to the passer.
-                func approach(_ rusher: Athlete, _ lane: RushLane, _ threat: Double, free: Bool = false) -> (SackFinish.Approach, Double) {
-                    let start = max(0.65, threat), step = travelToQB(lane: lane, unblocked: free)
-                    // He threatened the set point, so the passer's movement since changes his last step.
-                    guard let pocket else { return (.init(player: rusher, contact: start + step), step) }
-                    let contact = pocket.contact(lane: lane, threat: start, lastStep: step)
-                    return (.init(player: rusher, contact: contact), contact - start)
-                }
-                var rushes = [approach(front.edge, .edge, protectedEdge)]
-                if let farDuel = matchup.farEdge { rushes.append(approach(farDuel.rusher, .edge, far)) }
-                if matchup.interiorRush != nil { rushes.append(approach(front.inside, .interior, protectedInside)) }
-                if let blitz = matchup.blitz { rushes.append(approach(blitz.rusher, blitz.lane, extra, free: blitz.blocker == nil)) }
+            } else if result == .sacked, let rushes = pocketRushes(pocket) {
                 finish = SackFinish.resolve(quarterback: qb, rushers: rushes.map(\.0), seed: seed)
                 onContact(PassContactFacts(rushes: rushes.map {
                     PocketRush(rusher: $0.0.player, lastStep: $0.1, contact: $0.0.contact)
@@ -667,6 +689,7 @@ public enum Passing {
             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
                          actionTime: contact, separated: open, pressured: pressured, result: result,
                          yards: sackDepth.map { SackFinish.yards(depth: $0, field: 100 - matchup.yardsToGoal) } ?? yards)
+            play.pressureAction = pressureAction
             if let lineContact, lineContact.arrival <= play.decisionTime { play.interiorSupport = lineContact }
             play.screen = matchup.screen?.kind
             if hot { play.hotAnswer = true }
@@ -836,6 +859,20 @@ public enum Passing {
                 + (deep ? 0.08 : 0) + (qb.style.patience - 0.5) * 0.12)
             let runsOnSight = path.isOpen && matchup.screen == nil && movement.unit() < tuck
             if sawPressure && !runsOnSight {
+                // Getting rid of the ball takes a moment to react and the throwing motion. He sets his feet to throw,
+                // and a rusher who has him wrapped up before the ball leaves sacks him.
+                let release = pressure + delivery(qb)
+                let planted = PocketMovement(setDepth: depth, release: firstRelease, pressure: pressure, interiorFirst: interiorFirst,
+                                             sawPressure: false, quarterback: qb, seed: seed)
+                if let rushes = pocketRushes(planted),
+                   let caught = SackFinish.resolve(quarterback: qb, rushers: rushes.map(\.0), seed: seed), caught.securedAt <= release {
+                    target = nil
+                    actionTime = caught.firstContact
+                    pressureAction = .caughtDiscarding
+                    return outcome(.sacked, 0, pocket: planted)
+                }
+                actionTime = release
+                pressureAction = .discard
                 if outletAvailable(at: pressure) && matchup.screen == nil && pressure >= 1.35 {
                     target = .outlet
                 } else {
