@@ -1,10 +1,16 @@
 name: Compare spring bidding from the same career checkpoints
 on:
   workflow_dispatch:
+    inputs:
+      run_core:
+        description: Run the focused Swift tests alongside the timing comparison
+        type: boolean
+        default: true
 permissions:
   contents: read
 jobs:
   core:
+    if: ${{ inputs.run_core }}
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 25
@@ -29,6 +35,7 @@ jobs:
           set -euo pipefail
           build="$(mktemp -d "$RUNNER_TEMP/spring-bidding.XXXXXX")"
           trap 'rm -rf -- "$build"' EXIT
+          cp Tools/Experiments/SpringBiddingTiming.swift "$build/main.swift"
           git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$BASELINE" "$CANDIDATE"
           for variant in before after; do
             revision="$BASELINE"
@@ -38,7 +45,7 @@ jobs:
             swiftc -O -whole-module-optimization -swift-version 5 \
               -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
               "$build/$variant/Sources/PersonnelCore/"{Football,League}/*.swift \
-              Tools/Experiments/SpringBiddingTiming.swift -o "$build/$variant/run"
+              "$build/main.swift" -o "$build/$variant/run"
           done
           "$build/before/run" prepare "$build" 10
           for season in 1 10; do
