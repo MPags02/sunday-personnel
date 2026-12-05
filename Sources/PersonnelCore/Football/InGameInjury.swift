@@ -78,7 +78,8 @@ enum InGameInjury {
         let tackler = play.puntStopID ?? play.puntChart?.returnTacklerID ?? play.tackle?.playerID
         let field = play.kind == .fieldGoal || play.kind == .missedKick
         func load(_ player: Athlete, kickingSide: Bool) -> Double {
-            if player.id == specialist { return 0 }
+            // Kickers and punters on the unit (the holder, a kickoff specialist) keep their own roll.
+            if player.id == specialist || [.k, .p].contains(player.position) { return 0 }
             if field { return [.ot, .og, .c, .edge, .dt, .te].contains(player.position) ? 0.8 : 0.3 }
             if !returned { return 0.35 }
             if player.id == play.returnerID { return 2.8 + min(1.0, Double(max(0, play.returnYards ?? 0)) / 30) }
@@ -167,7 +168,7 @@ enum InGameInjury {
                       practice: Bool = false) -> Int {
         let kind = Kind.draw(kindDraw, from: practice ? Kind.practice : Kind.game)
         let base = kind.baseWeeks(length)
-        guard base > 0 else { return 0 }
+        guard base > 0 else { return practice ? 1 : 0 }
         var factor = 1 + 0.4 * (0.65 - treatment)
         if kind != .contusion && kind != .mildStrain { factor += 0.03 * Double(max(0, age - 30)) }
         let scaled = Double(base) * factor
