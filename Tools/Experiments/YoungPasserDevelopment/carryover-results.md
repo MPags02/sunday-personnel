@@ -21,4 +21,17 @@ The three engines reused six schedules over nine played seasons from the [young-
 
 Each cell in the second table shows the Pearson correlation and pair count. Both seasons must qualify and be consecutive. The pooled count includes quarterback seasons with multiple clubs. Engine club splits come from team statistics. The NFL season aggregate supplies the listed club, so cross-club comparisons are approximate. Treat the smaller changed-club estimates as descriptive.
 
-The [current hosted replay](https://github.com/MPags02/sunday-personnel/actions/runs/47521024895) compares public `0204941e`, which includes the published injury work, with that exact base plus Claude's queued #356 review at `85baec45`. Claude's #325 situational pass mix conflicts with the active refit in the game call path and two fixtures. Its follow-up measurement depends on that integration.
+## Current public engine and the #356 quarterback review
+
+The [completed current replay](https://github.com/MPags02/sunday-personnel/actions/runs/47521024895) compared public `0204941e`, which includes the released injury work, against that exact source plus the queued quarterback review at `85baec45`. Each arm finished six matched nine-season careers, covering 14,688 regular-season games. The table applies the same 200-attempt rule and spread window as the historical comparison.
+
+| Source | Qualified passer seasons | Completion % SD | ANY/A SD | Rating SD | All adjacent ANY/A pairs | Same club pairs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Public `0204941e` | 1735 | 5.90 | 1.347 | 12.45 | 0.566 (1222) | 0.624 (985) |
+| Public + #356 | 1757 | 5.66 | 1.370 | 12.55 | 0.576 (1243) | 0.616 (1026) |
+
+#356 narrowed completion-rate standard deviation by 0.24 points. Resampling the same six career seeds together 2,000 times gave a 95% interval of -0.404 to -0.084 points. The observed change in year-to-year ANY/A correlation was +0.010, with an interval of -0.050 to +0.067. For stayers, the change was -0.008, with an interval of -0.065 to +0.053.
+
+The two arms had 1,008 of the same qualified passer-seasons in the spread window. In that set, completion-rate spread fell from 5.52 to 5.25. Among 746 identical qualifying pairs, carryover went from 0.572 to 0.546. The spread result survives matching players. The carryover conclusion depends on which passers qualified, and both estimates remain above the historical NFL comparison.
+
+Claude's #325 situational pass mix at `d40c42b6` conflicts with both current public source and the #356 projection in `FootballGame.swift` and `CatchPointCreditTests.swift`. Re-measure after its integration. The replay supports keeping #389 open without an additional gameplay change.
