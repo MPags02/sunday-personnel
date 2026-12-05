@@ -115,6 +115,17 @@ enum RouteCatchRun {
     static func rally(receiver: Athlete, pursuers: [ReceptionPursuer], excluded: Set<Int>, width: Double,
                       air: Int, flight: Double) -> Rally? {
         guard air < rallyDepth else { return nil }
+        return earliestMeeting(receiver: receiver, pursuers: pursuers, excluded: excluded, width: width, air: air, flight: flight)
+    }
+
+    /// The route's supporting safety running from his own spot to where the receiver will be, at any depth.
+    /// When he gets there before the marker he is the one who meets the receiver (#394).
+    static func supportMeeting(receiver: Athlete, safety: ReceptionPursuer, width: Double, air: Int, flight: Double) -> Rally? {
+        earliestMeeting(receiver: receiver, pursuers: [safety], excluded: [], width: width, air: air, flight: flight)
+    }
+
+    private static func earliestMeeting(receiver: Athlete, pursuers: [ReceptionPursuer], excluded: Set<Int>, width: Double,
+                                        air: Int, flight: Double) -> Rally? {
         let pace = max(3.0, OpenFieldChase.topSpeed(receiver) * 0.5)
         var earliest: Rally?
         for pursuer in pursuers where !excluded.contains(pursuer.defender.id) {
@@ -132,7 +143,7 @@ enum RouteCatchRun {
 
     static func resolve(receiver: Athlete, defender: Athlete, support: RouteSupport?, air: Int, vertical: Bool,
                         open: Bool, releaseLead: Double, yardsToGoal: Int, shell: Coverage, approach: Contact? = nil,
-                        rally: Rally? = nil, seed: UInt64) -> Result {
+                        rally: Rally? = nil, supportMeets: Rally? = nil, seed: UInt64) -> Result {
         let remaining = yardsToGoal - air
         var run = RandomSource(seed: seed ^ 0xaf29cac698d810c1)
         var angle = RandomSource(seed: seed ^ 0x7d30f5a10ede151f)
@@ -162,9 +173,18 @@ enum RouteCatchRun {
             rallied = rally.defender
             firstContact = rally.yards
         }
+        // The supporting safety who reaches the receiver's path before anyone else meets him himself.
+        // Then no high safety is left behind the play, and the marker only chases.
+        var contact = approach
+        if let supportMeets, supportMeets.yards < firstContact {
+            first = supportMeets.defender
+            rallied = supportMeets.defender
+            firstContact = supportMeets.yards
+            contact = nil
+        }
         let tackler = first.skills.technique * 0.50 + first.skills.awareness * 0.25 + first.skills.power * 0.25
-        let safety = support?.defender
-        let across = support?.acrossField == true
+        let safety = rallied?.id == support?.defender.id ? nil : support?.defender
+        let across = safety != nil && support?.acrossField == true
         var goalLineStop: Int?
         if let safety, yardsToGoal <= 16, remaining <= 7 {
             // The high safety can set his feet in front of the scoring line. Someone
@@ -188,7 +208,7 @@ enum RouteCatchRun {
             return Result(yards: min(stop, remaining), pursuit: evidence, tackler: tackler,
                           missedGap: beaten == nil ? nil : min(stop, remaining) - firstContact, rallied: rallied)
         }
-        let baseMiss = approach.map { 0.145 - 0.087 * $0.square } ?? (open ? 0.115 : 0.058)
+        let baseMiss = contact.map { 0.145 - 0.087 * $0.square } ?? (open ? 0.115 : 0.058)
         let miss = baseMiss + (runningPast ? 0.091 : 0) + lead * 0.092 + (runner - tackler) * 0.0035
         guard run.unit() < max(0.015, min(0.55, miss)) else { return finish(at: firstContact, beatFirst: false) }
 
