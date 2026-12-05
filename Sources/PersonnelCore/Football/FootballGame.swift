@@ -37,6 +37,8 @@ public struct FootballGame {
     public private(set) var record: GameRecord
     /// Capture the staff's calls for a scouting exercise without consuming another random draw.
     var observePass: ((Int, Int, PassMatchup, UInt64) -> Void)?
+    /// Tests turn this off to show that crediting the defender who arrives at the whistle changes no play.
+    var creditsRunArrivals = true
 
     public init(home: GameClub, away: GameClub, seed: UInt64, playoff: Bool = false) throws {
         rosters = try [AvailableRoster(home), AvailableRoster(away)]
@@ -442,6 +444,12 @@ public struct FootballGame {
         finishTouchdown(&event, at: max(0, seconds - elapsed))
         if event.points > 0 { event.scoringSeconds = max(0, seconds - elapsed) }
         event.finishTackleChart()
+        if event.kind == .run && creditsRunArrivals {
+            // Box-score credit only, from its own stream, after the play is settled.
+            let positions = Dictionary(defenders.byPosition.values.joined().map { ($0.id, $0.position) },
+                                       uniquingKeysWith: { first, _ in first })
+            event.creditRunArrival(positions: positions, seed: random.state ^ UInt64(truncatingIfNeeded: event.id) ^ 0x8f1bbcdc5a827999)
+        }
         if event.pass != nil {
             if recentDropbacks[originalSide].count == 5 { recentDropbacks[originalSide].removeFirst() }
             recentDropbacks[originalSide].append(event)
