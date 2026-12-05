@@ -1403,6 +1403,18 @@ public enum Passing {
             }
             return defended
         }
+        if !adjustedToShortThrow, let arrival, arrival.defender.id == targetMarker?.id, !outlet, matchup.screen == nil,
+           (1...10).contains(matchup.yardsToGoal), air >= matchup.yardsToGoal, arrival.position.forward > 0.30,
+           FieldCatchPoint.challenge(arrival, receiver: catcher, quarterback: qb,
+                                     placement: ball / completion, seed: seed) != nil {
+            // The marker already in front of the catch can knock the ball away before it is secured.
+            // A clean play on the ball remains part of the existing interception paths above.
+            var defended = outcome(.incomplete, 0)
+            defended.catchable = false
+            defended.breakupByID = arrival.defender.id
+            defended.breakupContact = .ball
+            return defended
+        }
         let block = matchup.screen?.block(receiver: catcher, seed: seed)
         let afterCatch: Int
         var catchPursuit: CatchPursuit?
