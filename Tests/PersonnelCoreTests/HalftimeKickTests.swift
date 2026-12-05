@@ -8,9 +8,10 @@ final class HalftimeKickTests: XCTestCase {
         // The hurried kick unit only applies to a kick within the kicker's range. A last-snap try from beyond it does not
         // wait for the kick team, so it is not part of this check.
         func range(_ club: Int) -> Int { (try? Placekicking(AvailableRoster(clubs[club]).placekicker).range) ?? 0 }
-        // Search fixtures until three of each rare two-minute ending have been checked.
-        for fixture in 0..<512 {
-            let home = fixture % clubs.count, away = (home + 1 + fixture / clubs.count) % clubs.count
+        // Search fixtures until three of each rare two-minute ending have been checked. A hurried kick unit needs an
+        // offense out of timeouts on fourth down in range, which is rarer now that offenses ration them (#404).
+        for fixture in 0..<4096 {
+            let home = fixture % clubs.count, away = (home + 1 + fixture / clubs.count % (clubs.count - 1)) % clubs.count
             var match = try FootballGame(home: clubs[home], away: clubs[away], seed: UInt64(69_500 + fixture))
             let game = match.finish()
             var remaining = [home: 3, away: 3]
