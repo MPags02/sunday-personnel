@@ -73,13 +73,30 @@ final class RivalExtensionTests: XCTestCase {
     func testAmbitiousYoungStarterCanPlayOutHisContractForAnEarlierMarket() throws {
         let (initial, player, club, current) = try extensionFixture(keepingMarketOpen: true)
         var career = initial
-        let personal = career.agentEvaluation(of: player, for: club.id, extensionMarket: career.market)
-        XCTAssertTrue(PlayerPreferences(player).seeksEarlyMarket(age: player.age + current.years, value: personal))
+        let ledger = try XCTUnwrap(career.market)
+        let personal = career.agentEvaluation(of: player, for: club.id, extensionMarket: ledger)
+        var atSigning = player
+        atSigning.age += current.years
+        XCTAssertTrue(PlayerPreferences(atSigning).seeksEarlyMarket(age: atSigning.age, value: personal))
+        let shortDeal = try Deal(annual: personal.estimate, years: 1, guaranteed: personal.estimate, shape: .even)
+        let marketAppeal = Evaluation.appeal(of: shortDeal, to: atSigning, club: club, value: personal)
 
         career.reviewRivalVeteranExtensions()
 
-        XCTAssertNil(career.market?.extensions[player.id])
-        XCTAssertEqual(career.market?.contracts[player.id], current)
+        let accepted = try XCTUnwrap(career.market?.extensions[player.id])
+        XCTAssertGreaterThanOrEqual(Evaluation.appeal(of: accepted, to: atSigning, club: club, value: personal), marketAppeal)
+
+        var tighterClub = initial
+        var charges = Array(repeating: 0, count: current.years + 5)
+        for offset in current.years..<charges.count {
+            let room = tighterClub.signingRoom(ledger, club: club, signing: player.position, offset: offset)
+            charges[offset] = max(0, room - personal.estimate)
+        }
+        tighterClub.market?.dead[club.id] = charges
+        tighterClub.reviewRivalVeteranExtensions()
+
+        XCTAssertNil(tighterClub.market?.extensions[player.id])
+        XCTAssertEqual(tighterClub.market?.contracts[player.id], current)
     }
 
     private func extensionFixture(keepingMarketOpen: Bool = false) throws -> (Career, Athlete, GameClub, Deal) {
