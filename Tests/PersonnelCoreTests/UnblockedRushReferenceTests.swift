@@ -40,9 +40,10 @@ final class UnblockedRushReferenceTests: XCTestCase {
     }
 
     func testUnblockedRushersMeetTheirOwnFirstPressureExpectation() throws {
-        // One season's ratio swings by about 0.065 from league to league, so pool four seasons.
+        // One season's ratio swings by about 0.08 from league to league, and four leagues can sit together on one
+        // side of the rate, so pool eight seasons.
         var sets = 0, first = 0, expected = 0.0
-        for seed in UInt64(63047)...63050 {
+        for seed in UInt64(63047)...63054 {
             let league = Career(seed: seed)
             for fixture in league.schedule where fixture.week <= 18 {
                 var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
