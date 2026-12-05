@@ -814,24 +814,31 @@ public struct FootballGame {
         let boxSafety = group.defense[9], safety = group.defense[safetyDown ? 10 : 9]
         let support = safetyDown ? 0.08 + (boxSafety.skills.awareness + boxSafety.skills.power) / 1_600 : 0
         let laneDraw = random.unit()
-        let usualLane = laneDraw + (group.runBlock - group.pursuit) * 0.008
+        var timing = RandomSource(seed: random.state ^ 0x41c64e6d)
+        let decisionDraw = timing.unit()
+        let tired = max(0, wear[back.id, default: 0] - 0.55)
+        var frontDraw = RandomSource(seed: timing.state ^ 0x55aec327f217a381)
+        let approach = event.shortYardage == nil ? HandoffApproach(in: group, zone: zone,
+            optionGive: event.readOption != nil, underCenter: event.personnel?.underCenter,
+            tired: tired, random: &frontDraw) : nil
+        let combination = approach.map { _ in RunFrontContact.Combination(in: group, random: &frontDraw) }
+
+        let blocking: Double
+        if event.readOption == nil, let approach, let combination {
+            blocking = RunFrontContact.creaseAdvantage(in: group, approach: approach, combination: combination, zone: zone)
+        } else {
+            blocking = group.runBlock - group.pursuit
+        }
+        let usualLane = laneDraw + blocking * 0.008
             + (zone ? -0.10 : 0.16) * (group.edge.style.vertical - 0.5)
         let blockedLane = event.shortYardage.map { front in
             usualLane + (laneDraw + front.lane(in: group) - usualLane) * front.alignmentWeight
         } ?? usualLane
         let initialLane = blockedLane + (event.readOption?.handoffLaneAdjustment ?? 0)
         let lane = initialLane - support
-        var timing = RandomSource(seed: random.state ^ 0x41c64e6d)
-        let decisionDraw = timing.unit()
         var read = RunRead(space: lane, zone: zone, back: back, draw: decisionDraw)
-        let tired = max(0, wear[back.id, default: 0] - 0.55)
         let unblockedTrack = read.lane == .open
         let earlyRead = RunRead(space: 0, zone: zone, back: back, draw: decisionDraw)
-        var frontDraw = RandomSource(seed: timing.state ^ 0x55aec327f217a381)
-        let approach = event.shortYardage == nil ? HandoffApproach(in: group, zone: zone,
-            optionGive: event.readOption != nil, underCenter: event.personnel?.underCenter,
-            tired: tired, random: &frontDraw) : nil
-        let combination = approach.map { _ in RunFrontContact.Combination(in: group, random: &frontDraw) }
         // The blocks are timed on their own streams from this seed once the run is over. Reading it draws nothing.
         let blockSeed = random.state ^ 0x6a09e667f3bcc909
         if let combination {

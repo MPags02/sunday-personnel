@@ -28,6 +28,25 @@ struct HandoffApproach {
 /// The front can disrupt a handoff only when a defender clears his blocker and
 /// reaches the runner's track before the runner gets beyond the line.
 struct RunFrontContact {
+    private static let edgeLandmark = 4.6
+
+    /// The space between the interior shade and the edge reflects the two blocks the back can run behind.
+    static func creaseAdvantage(in group: Formation, approach: HandoffApproach, combination: Combination, zone: Bool) -> Double {
+        let inside = blockAdvantage(on: combination.anchor, against: combination.tackle, edge: false, zone: zone)
+        let outside = blockAdvantage(on: group.tackle, against: group.edge, edge: true, zone: zone)
+        let edgeShare = min(1, max(0, (approach.width - combination.shade) / (edgeLandmark - combination.shade)))
+        return inside + (outside - inside) * edgeShare
+    }
+
+    private static func blockAdvantage(on blocker: Athlete, against defender: Athlete, edge: Bool, zone: Bool) -> Double {
+        let line = blocker.skills, front = defender.skills
+        let anchor = edge && zone ? line.speed * 0.36 + line.technique * 0.64
+            : line.power * 0.50 + line.technique * 0.50
+        let rush = edge ? front.speed * 0.39 + front.technique * 0.40 + front.power * 0.21
+            : front.power * 0.46 + front.technique * 0.42 + front.speed * 0.12
+        return anchor - rush
+    }
+
     /// The center and playside guard work the interior shade. One stays on the tackle and the other releases.
     struct Combination {
         let shade: Double
@@ -73,12 +92,9 @@ struct RunFrontContact {
 
         func duel(_ blocker: Athlete, _ defender: Athlete, landmark: Double, edge: Bool, reaction: Double) -> Block {
             let line = blocker.skills, front = defender.skills
-            let anchor = edge && zone ? line.speed * 0.36 + line.technique * 0.64
-                : line.power * 0.50 + line.technique * 0.50
-            let rush = edge ? front.speed * 0.39 + front.technique * 0.40 + front.power * 0.21
-                : front.power * 0.46 + front.technique * 0.42 + front.speed * 0.12
+            let advantage = Self.blockAdvantage(on: blocker, against: defender, edge: edge, zone: zone)
             let distance = abs(landmark - width)
-            let shed = 0.84 + (anchor - rush) * 0.008 + reaction * 1.83
+            let shed = 0.84 + advantage * 0.008 + reaction * 1.83
             let recovery = edge ? 0 : Self.falseStepTravel(trackOffset: width - landmark,
                 recognition: front.awareness, blockerTechnique: line.technique,
                 read: blockRead.unit(), step: blockRead.unit())
@@ -88,7 +104,7 @@ struct RunFrontContact {
 
         let inside = duel(interior.anchor, interior.tackle,
                           landmark: interior.shade, edge: false, reaction: random.unit())
-        let outside = duel(group.tackle, group.edge, landmark: 4.6, edge: true, reaction: random.unit())
+        let outside = duel(group.tackle, group.edge, landmark: Self.edgeLandmark, edge: true, reaction: random.unit())
         let first = !optionGive && outside.arrival < inside.arrival ? outside : inside
         onFirstThreat(first.blocker, first.defender)
         blocker = first.blocker
