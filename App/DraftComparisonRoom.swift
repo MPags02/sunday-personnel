@@ -61,7 +61,7 @@ struct DraftTrackerRoom: View {
                             ProspectCard(club: club, prospectID: prospect.id)
                         } label: {
                             VStack(alignment: .leading, spacing: 3) {
-                                MarketLineText(line: prospect.marketLine(observer: club), job: "#\(slot) · \(prospect.athlete.position.rawValue)")
+                                MarketLineText(line: career.marketLine(for: prospect, observer: club), job: "#\(slot) · \(prospect.athlete.position.rawValue)")
                                 Text([career.clubs[owner].name, prospect.draftInterest(for: club)].compactMap { $0 }.joined(separator: " · "))
                                     .font(.subheadline).foregroundStyle(.secondary)
                             }
@@ -108,16 +108,16 @@ struct DraftComparisonRoom: View {
                 Section {
                     Picker("Compare with", selection: choice) {
                         ForEach(peers) { p in
-                            Text(p.marketLine(observer: club).text).tag(Optional(p.id))
+                            Text(career.marketLine(for: p, observer: club).text).tag(Optional(p.id))
                         }
                     }.accessibilityIdentifier("draft-comparator")
                     ForEach([prospect, rival]) { p in
                         let role = p.evaluationRole(in: career.clubs[club].plan)
-                        let grade = p.scoutingEstimate(observer: club, role: role)
+                        let grade = career.prospectEstimate(for: p, observer: club, role: role)
                         HStack {
                             PlayerHeadshot(athlete: p.athlete, career: career, affiliation: p.school)
                             VStack(alignment: .leading) {
-                                MarketLineText(line: p.marketLine(observer: club))
+                                MarketLineText(line: career.marketLine(for: p, observer: club))
                                 Text(p.scoutingBrief(for: role, observer: club).takeaway)
                                     .font(.subheadline).fixedSize(horizontal: false, vertical: true)
                                 Text("\(role.name) · \(grade.confidence)").font(.caption).foregroundStyle(.secondary)
@@ -141,7 +141,7 @@ struct DraftComparisonRoom: View {
                             }
                         }
                         ForEach([prospect, rival]) { p in
-                            let estimate = p.scoutingEstimate(observer: club, role: role)
+                            let estimate = career.prospectEstimate(for: p, observer: club, role: role)
                             VStack(alignment: .leading) {
                                 LabeledContent(p.athlete.name, value: "\(estimate.low)–\(estimate.high)")
                                 if let tape = p.assignment(for: role) {
