@@ -272,8 +272,12 @@ struct AwardBallot {
             return leader?.pick
         }
         // Offensive scores are all yards of value over a routine play, so they compare directly. The most valuable
-        // player's production is weighed by what his club won with it.
-        mostValuable = best([.qb, .rb, .wr, .te]) { pick in pick.score > 0 ? pick.score * (record[pick.club] ?? 0.5) : nil }
+        // player's production is weighed by how far it stood above the rest of his position (against its last
+        // second-team All-Pro), so a historic season at any position can win, and by what his club won with it.
+        mostValuable = best([.qb, .rb, .wr, .te]) { pick in
+            guard pick.score > 0, let bar = scored[pick.slot]?.prefix(2 * pick.slot.allProSpots).last?.score, bar > 0 else { return nil }
+            return pick.score * (pick.score / bar) * (record[pick.club] ?? 0.5)
+        }
         defender = best([.edge, .dt, .lb, .cb, .s]) { Self.dominance($0, scored: scored) }
         // As with the NFL's rookie awards, linemen on offense are honored on the All-Pro ballot, not here.
         offensiveRookie = best([.qb, .rb, .wr, .te]) { pick in
