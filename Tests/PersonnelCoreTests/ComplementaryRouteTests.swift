@@ -79,6 +79,7 @@ final class ComplementaryRouteTests: XCTestCase {
     func testAnInteriorSecondThrowCreditsTheActualReceiverAndCoverDefender() throws {
         let career = Career(seed: 7517)
         var kinds = Set<Position>()
+        var leadBackTargets = 0
         for seed in 1...64 {
             let offense = career.clubs[seed % 32], defense = career.clubs[(seed + 1) % 32]
             let people = Dictionary(uniqueKeysWithValues: (offense.players + defense.players).map { ($0.id, $0) })
@@ -91,11 +92,18 @@ final class ComplementaryRouteTests: XCTestCase {
                 guard next.targeted else { continue }
                 XCTAssertEqual(next.receiverID, play.targetID)
                 XCTAssertEqual(next.defenderID, play.targetDefender)
-                if [9, 10].contains(play.offensiveUnit.firstIndex(of: next.receiverID) ?? -1) {
-                    kinds.insert(try XCTUnwrap(people[next.receiverID]).position)
+                guard let slot = play.offensiveUnit.firstIndex(of: next.receiverID), [9, 10].contains(slot) else { continue }
+                let position = try XCTUnwrap(people[next.receiverID]).position
+                kinds.insert(position)
+                if position == .rb {
+                    XCTAssertEqual(slot, 10)
+                    XCTAssertEqual(play.personnel?.offensivePackage?.usesLeadBack, true)
+                    leadBackTargets += 1
                 }
             }
         }
-        XCTAssertEqual(kinds, [.te, .wr])
+        XCTAssertTrue(kinds.isSuperset(of: [.te, .wr]))
+        XCTAssertTrue(kinds.isSubset(of: [.te, .wr, .rb]))
+        XCTAssertGreaterThan(leadBackTargets, 0)
     }
 }
