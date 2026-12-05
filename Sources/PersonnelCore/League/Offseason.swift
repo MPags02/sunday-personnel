@@ -512,5 +512,6 @@ public extension Career {
         market?.offseasonDepartures = nil
         finishRivalQuarterbackCompetitions()
         fileRetiredPlayerHistories()
+        fileCompletedFilm()
     }
 }
