@@ -113,8 +113,9 @@ final class LooseBallTests: XCTestCase {
         let rightTackle = group.offense[6]
         let uncharted = try XCTUnwrap(blocked[rightTackle.id])
         XCTAssertEqual(uncharted.role, .otherBlocker)
-        let sidelineBall = FieldPoint(depth: -3, width: 3.4)
-        let oppositeBall = FieldPoint(depth: -3, width: -3.4)
+        // The tackle is one yard deeper than the front of a seven-yard set.
+        let sidelineBall = FieldPoint(depth: -4.6, width: 3.4)
+        let oppositeBall = FieldPoint(depth: -4.6, width: -3.4)
         XCTAssertEqual(uncharted.arrival(at: sidelineBall), 0, accuracy: 1e-9)
         XCTAssertGreaterThan(uncharted.arrival(at: oppositeBall), 1)
         let arrived = pool(tackleAt: 2.2, blitzerAt: 2.4)

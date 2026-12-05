@@ -355,14 +355,16 @@ enum LooseBall {
     }
 
     // Uncharted linemen keep their pass-set slots. On defense the front is listed from the right
-    // tackle's side to the left tackle's side. Tackles set deeper than guards and the center.
+    // tackle's side to the left tackle's side. The guards and center form the front of the
+    // pocket. The tackles keep the same additional depth as their vertical sets.
     private static let blockerWidths = [-3.4, -1.65, 0, 1.65, 3.4]
     private static let rusherWidths = [3.65, 1.3, -1.3, -3.65]
 
-    private static func pocketSlot(_ slot: Int, defense: Bool) -> FieldPoint {
+    private static func pocketSlot(_ slot: Int, defense: Bool, frontDepth: Double) -> FieldPoint {
         let widths = defense ? rusherWidths : blockerWidths
         let edge = slot == widths.startIndex || slot == widths.index(before: widths.endIndex)
-        let behindLine = RushProximity.blockDepth(edge ? .edge : .interior)
+        let extraDepth = edge ? RushProximity.blockDepth(.edge) - RushProximity.blockDepth(.interior) : 0
+        let behindLine = frontDepth + extraDepth
         // The offensive lineman is between the defender in his lane and the passer.
         return FieldPoint(depth: -behindLine + (defense ? reach : 0), width: widths[slot])
     }
@@ -375,14 +377,16 @@ enum LooseBall {
         else { return }
         let missedPickup = pass.pickup.flatMap { $0.madeContact ? nil : $0.playerID }
         let duels = Self.duels(event)
+        let setDepth = facts.sackPocket?.setDepth ?? Double(abs(event.yards))
+        let front = PocketMovement.frontDepth(setDepth: setDepth)
 
         func offensiveSlot(_ player: Athlete) -> FieldPoint? {
             guard let slot = group.offense.firstIndex(where: { $0.id == player.id }), (2...6).contains(slot) else { return nil }
-            return pocketSlot(slot - 2, defense: false)
+            return pocketSlot(slot - 2, defense: false, frontDepth: front)
         }
         func defensiveSlot(_ player: Athlete) -> FieldPoint? {
             guard let slot = group.defense.firstIndex(where: { $0.id == player.id }), (0...3).contains(slot) else { return nil }
-            return pocketSlot(slot, defense: true)
+            return pocketSlot(slot, defense: true, frontDepth: front)
         }
 
         for rush in facts.rushes {
@@ -432,10 +436,10 @@ enum LooseBall {
         for slot in blockerWidths.indices where group.offense.indices.contains(slot + 2) {
             let player = group.offense[slot + 2]
             guard player.id != missedPickup else { continue }
-            locate(player, false, .otherBlocker, .run(from: pocketSlot(slot, defense: false), delay: turn(player.id)))
+            locate(player, false, .otherBlocker, .run(from: pocketSlot(slot, defense: false, frontDepth: front), delay: turn(player.id)))
         }
         for slot in rusherWidths.indices where group.defense.indices.contains(slot) {
-            locate(group.defense[slot], true, .otherRusher, .run(from: pocketSlot(slot, defense: true), delay: 0))
+            locate(group.defense[slot], true, .otherRusher, .run(from: pocketSlot(slot, defense: true, frontDepth: front), delay: 0))
         }
     }
 }
