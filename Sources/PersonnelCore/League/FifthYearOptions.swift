@@ -164,7 +164,7 @@ extension Career {
             guard marked == drafted else { return nil }
         } else {
             // Older eligible contracts must still match the original slot and have no later signing.
-            let original = RookieScale.annual(slot: slot)
+            let original = RookieScale.previousAnnual(slot: slot)
             guard current.originalAnnual == original, current.current == original,
                   (ledger.signings?[player.id]?.year ?? drafted) <= drafted else { return nil }
         }
