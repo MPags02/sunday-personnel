@@ -167,6 +167,8 @@ public struct Valuation: Equatable {
     /// Unsigned past the opening spring round: a short deal returns him to the market at any age, so he takes one
     /// rather than wait for money no club has (#9, #10). Never saved.
     var provingYear = false
+    /// What the agent weighs about this club beyond the money (#272). Never saved. Nil leaves only pay, security and role.
+    var situation: ContractSituation?
     public var roleIncludingReturns: String { returnJob.map { job + " + " + $0.label } ?? job }
     public var unsignedMarketNote: String? {
         unsignedSpringRound == nil ? nil : "Unsigned since spring · still considering late-market terms"
@@ -188,9 +190,11 @@ public struct Valuation: Equatable {
 struct OfferAppeal {
     let pay, security, role, futureOpportunity: Double
     var receiving: ReceivingOutlook?
+    /// The club's results weighed by his winning priority, and his loyalty to his own club (#272).
+    var winning = 0.0, loyalty = 0.0
     // An earlier return to free agency can earn a discount up to the pay on offer.
     var nextContract: Double { min(pay, futureOpportunity) }
-    var total: Double { pay + security + role + nextContract }
+    var total: Double { pay + security + role + nextContract + winning + loyalty }
 
     static func earlyMarketWeight(years: Int) -> Double { Double(max(0, 3 - years)) * 0.17 }
 
@@ -204,9 +208,16 @@ struct OfferAppeal {
             }
         }
         let advantages = [pay - alternative.pay, security - alternative.security,
-                          role - alternative.role, nextContract - alternative.nextContract]
+                          role - alternative.role, nextContract - alternative.nextContract,
+                          winning - alternative.winning, loyalty - alternative.loyalty]
         guard let largest = advantages.max(), largest >= 1 else {
             return "His agent rated the leading offers almost evenly."
+        }
+        if largest == advantages[4] && largest > advantages[0] {
+            return "His priority on winning drew him to this club's results."
+        }
+        if largest == advantages[5] && largest > advantages[0] {
+            return "His loyalty to the club kept him here."
         }
         if largest == advantages[1] {
             let guarantee = String(format: "$%.2fM", Double(deal.guaranteed) / 1_000)
@@ -705,8 +716,13 @@ public enum Evaluation {
         let situation = value.expectedRole * (receiving?.support ?? 1)
         let upside = player.age <= 29 || value.provingYear ? OfferAppeal.earlyMarketWeight(years: paidYears) : 0
         let opportunity = Double(value.estimate) * situation
-        return OfferAppeal(pay: annual, security: stability, role: opportunity * 0.12 * preferences.opportunity,
-                           futureOpportunity: opportunity * upside * preferences.ambition, receiving: receiving)
+        var appeal = OfferAppeal(pay: annual, security: stability, role: opportunity * 0.12 * preferences.opportunity,
+                                 futureOpportunity: opportunity * upside * preferences.ambition, receiving: receiving)
+        if let context = value.situation {
+            appeal.winning = context.winningValue(estimate: value.estimate)
+            appeal.loyalty = context.loyaltyValue(estimate: value.estimate)
+        }
+        return appeal
     }
 }
 
