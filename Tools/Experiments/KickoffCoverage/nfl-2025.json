@@ -1,0 +1,498 @@
+{
+  "coverageJobsByClub": {
+    "ARI": {
+      "lineups": 56,
+      "positions": {
+        "CB": 74,
+        "K": 56,
+        "LB": 237,
+        "RB": 8,
+        "S": 128,
+        "TE": 71,
+        "WR": 42
+      }
+    },
+    "ATL": {
+      "lineups": 55,
+      "positions": {
+        "CB": 107,
+        "EDGE": 6,
+        "K": 25,
+        "LB": 179,
+        "P": 30,
+        "RB": 21,
+        "S": 89,
+        "TE": 111,
+        "WR": 37
+      }
+    },
+    "BAL": {
+      "lineups": 75,
+      "positions": {
+        "CB": 132,
+        "K": 75,
+        "LB": 271,
+        "RB": 79,
+        "S": 115,
+        "TE": 60,
+        "WR": 93
+      }
+    },
+    "BUF": {
+      "lineups": 81,
+      "positions": {
+        "CB": 49,
+        "EDGE": 118,
+        "K": 78,
+        "LB": 200,
+        "P": 3,
+        "RB": 76,
+        "S": 274,
+        "TE": 18,
+        "WR": 75
+      }
+    },
+    "CAR": {
+      "lineups": 60,
+      "positions": {
+        "CB": 103,
+        "EDGE": 8,
+        "K": 60,
+        "LB": 312,
+        "RB": 17,
+        "S": 103,
+        "WR": 57
+      }
+    },
+    "CHI": {
+      "lineups": 69,
+      "positions": {
+        "CB": 143,
+        "EDGE": 90,
+        "K": 67,
+        "LB": 168,
+        "P": 2,
+        "RB": 70,
+        "S": 138,
+        "TE": 8,
+        "WR": 73
+      }
+    },
+    "CIN": {
+      "lineups": 76,
+      "positions": {
+        "CB": 152,
+        "EDGE": 73,
+        "K": 75,
+        "LB": 217,
+        "P": 1,
+        "RB": 105,
+        "S": 208,
+        "TE": 4,
+        "WR": 1
+      }
+    },
+    "CLE": {
+      "lineups": 52,
+      "positions": {
+        "CB": 79,
+        "DT": 36,
+        "EDGE": 69,
+        "K": 52,
+        "LB": 159,
+        "RB": 6,
+        "S": 169,
+        "WR": 2
+      }
+    },
+    "DAL": {
+      "lineups": 79,
+      "positions": {
+        "CB": 168,
+        "EDGE": 88,
+        "K": 79,
+        "LB": 165,
+        "RB": 114,
+        "S": 132,
+        "TE": 77,
+        "WR": 46
+      }
+    },
+    "DEN": {
+      "lineups": 65,
+      "positions": {
+        "CB": 98,
+        "K": 65,
+        "LB": 227,
+        "RB": 91,
+        "S": 189,
+        "WR": 45
+      }
+    },
+    "DET": {
+      "lineups": 77,
+      "positions": {
+        "CB": 108,
+        "DT": 40,
+        "EDGE": 101,
+        "K": 77,
+        "LB": 311,
+        "RB": 144,
+        "S": 65,
+        "WR": 1
+      }
+    },
+    "GB": {
+      "lineups": 64,
+      "positions": {
+        "CB": 53,
+        "EDGE": 48,
+        "K": 64,
+        "LB": 193,
+        "RB": 52,
+        "S": 291,
+        "WR": 3
+      }
+    },
+    "HOU": {
+      "lineups": 71,
+      "positions": {
+        "CB": 143,
+        "EDGE": 59,
+        "K": 71,
+        "LB": 247,
+        "RB": 137,
+        "S": 119,
+        "TE": 2,
+        "WR": 3
+      }
+    },
+    "IND": {
+      "lineups": 89,
+      "positions": {
+        "CB": 95,
+        "DT": 71,
+        "EDGE": 29,
+        "K": 86,
+        "LB": 287,
+        "P": 3,
+        "RB": 110,
+        "S": 108,
+        "TE": 77,
+        "WR": 113
+      }
+    },
+    "JAX": {
+      "lineups": 56,
+      "positions": {
+        "CB": 117,
+        "EDGE": 40,
+        "K": 56,
+        "LB": 237,
+        "RB": 29,
+        "S": 87,
+        "TE": 41,
+        "WR": 9
+      }
+    },
+    "KC": {
+      "lineups": 71,
+      "positions": {
+        "CB": 180,
+        "EDGE": 36,
+        "K": 71,
+        "LB": 249,
+        "S": 171,
+        "TE": 27,
+        "WR": 47
+      }
+    },
+    "LA": {
+      "lineups": 43,
+      "positions": {
+        "CB": 87,
+        "EDGE": 13,
+        "K": 28,
+        "LB": 198,
+        "P": 15,
+        "RB": 4,
+        "S": 82,
+        "WR": 46
+      }
+    },
+    "LAC": {
+      "lineups": 71,
+      "positions": {
+        "CB": 198,
+        "EDGE": 48,
+        "K": 71,
+        "LB": 276,
+        "RB": 57,
+        "S": 131
+      }
+    },
+    "LV": {
+      "lineups": 48,
+      "positions": {
+        "CB": 70,
+        "EDGE": 3,
+        "K": 47,
+        "LB": 137,
+        "P": 1,
+        "RB": 51,
+        "S": 92,
+        "TE": 43,
+        "WR": 84
+      }
+    },
+    "MIA": {
+      "lineups": 61,
+      "positions": {
+        "CB": 86,
+        "K": 61,
+        "LB": 234,
+        "RB": 19,
+        "S": 201,
+        "TE": 35,
+        "WR": 35
+      }
+    },
+    "MIN": {
+      "lineups": 65,
+      "positions": {
+        "CB": 24,
+        "DT": 11,
+        "EDGE": 29,
+        "K": 65,
+        "LB": 318,
+        "RB": 57,
+        "S": 145,
+        "WR": 66
+      }
+    },
+    "NE": {
+      "lineups": 68,
+      "positions": {
+        "CB": 88,
+        "K": 68,
+        "LB": 373,
+        "RB": 22,
+        "S": 189,
+        "WR": 8
+      }
+    },
+    "NO": {
+      "lineups": 46,
+      "positions": {
+        "CB": 70,
+        "EDGE": 11,
+        "K": 46,
+        "LB": 206,
+        "RB": 22,
+        "S": 139,
+        "TE": 7,
+        "WR": 5
+      }
+    },
+    "NYG": {
+      "lineups": 65,
+      "positions": {
+        "CB": 157,
+        "EDGE": 31,
+        "K": 36,
+        "LB": 196,
+        "P": 29,
+        "S": 205,
+        "TE": 1,
+        "WR": 60
+      }
+    },
+    "NYJ": {
+      "lineups": 56,
+      "positions": {
+        "CB": 103,
+        "EDGE": 10,
+        "K": 19,
+        "LB": 176,
+        "P": 37,
+        "RB": 126,
+        "S": 130,
+        "TE": 8,
+        "WR": 7
+      }
+    },
+    "PHI": {
+      "lineups": 67,
+      "positions": {
+        "CB": 137,
+        "DT": 2,
+        "K": 67,
+        "LB": 232,
+        "RB": 63,
+        "S": 80,
+        "TE": 132,
+        "WR": 24
+      }
+    },
+    "PIT": {
+      "lineups": 76,
+      "positions": {
+        "CB": 68,
+        "K": 76,
+        "LB": 293,
+        "RB": 58,
+        "S": 191,
+        "TE": 75,
+        "WR": 75
+      }
+    },
+    "SEA": {
+      "lineups": 81,
+      "positions": {
+        "CB": 88,
+        "DT": 5,
+        "EDGE": 81,
+        "K": 81,
+        "LB": 221,
+        "RB": 130,
+        "S": 119,
+        "TE": 70,
+        "WR": 96
+      }
+    },
+    "SF": {
+      "lineups": 70,
+      "positions": {
+        "CB": 122,
+        "EDGE": 51,
+        "K": 69,
+        "LB": 189,
+        "P": 1,
+        "RB": 56,
+        "S": 183,
+        "TE": 95,
+        "WR": 4
+      }
+    },
+    "TB": {
+      "lineups": 60,
+      "positions": {
+        "CB": 103,
+        "K": 60,
+        "LB": 299,
+        "S": 107,
+        "TE": 21,
+        "WR": 70
+      }
+    },
+    "TEN": {
+      "lineups": 48,
+      "positions": {
+        "CB": 69,
+        "EDGE": 1,
+        "K": 48,
+        "LB": 173,
+        "RB": 76,
+        "S": 74,
+        "TE": 48,
+        "WR": 39
+      }
+    },
+    "WAS": {
+      "lineups": 55,
+      "positions": {
+        "CB": 110,
+        "EDGE": 5,
+        "K": 55,
+        "LB": 149,
+        "RB": 10,
+        "S": 182,
+        "TE": 41,
+        "WR": 53
+      }
+    }
+  },
+  "coverageJobsPerPlay": {
+    "CB": {
+      "0": 197,
+      "1": 619,
+      "2": 1032,
+      "3": 214,
+      "4": 14
+    },
+    "EDGE": {
+      "0": 1186,
+      "1": 736,
+      "2": 150,
+      "3": 4
+    },
+    "LB": {
+      "1": 4,
+      "2": 328,
+      "3": 771,
+      "4": 581,
+      "5": 326,
+      "6": 60,
+      "7": 6
+    },
+    "RB": {
+      "0": 740,
+      "1": 889,
+      "2": 420,
+      "3": 27
+    },
+    "S": {
+      "0": 60,
+      "1": 433,
+      "2": 841,
+      "3": 499,
+      "4": 191,
+      "5": 52
+    },
+    "TE": {
+      "0": 1188,
+      "1": 724,
+      "2": 144,
+      "3": 20
+    },
+    "WR": {
+      "0": 953,
+      "1": 936,
+      "2": 178,
+      "3": 9
+    }
+  },
+  "coverageParticipantsByPosition": {
+    "CB": 3381,
+    "DT": 165,
+    "EDGE": 1048,
+    "K": 1954,
+    "LB": 7329,
+    "P": 122,
+    "RB": 1810,
+    "S": 4636,
+    "TE": 1072,
+    "WR": 1319
+  },
+  "firstTacklerByPosition": {
+    "CB": 295,
+    "DT": 15,
+    "EDGE": 98,
+    "K": 38,
+    "LB": 820,
+    "P": 3,
+    "RB": 157,
+    "S": 414,
+    "TE": 106,
+    "WR": 114
+  },
+  "plays": {
+    "couldNotResolveElevenPlayers": 2,
+    "elevenPlayerLineups": 2076,
+    "noFirstTackler": 18,
+    "regularKickoffs": 2785,
+    "returns": 2078,
+    "returnsWithParticipation": 2078,
+    "withParticipation": 2785
+  }
+}
