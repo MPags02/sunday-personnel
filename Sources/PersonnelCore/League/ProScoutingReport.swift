@@ -18,8 +18,11 @@ public struct MarketLine: Equatable {
 public extension Prospect {
     /// The staff's overall range, separate from any role selected on the board.
     func marketLine(observer: Int) -> MarketLine {
-        let estimate = scoutingEstimate(observer: observer)
-        return MarketLine(position: athlete.position, name: athlete.name, range: "\(estimate.low)–\(estimate.high)")
+        marketLine(estimate: scoutingEstimate(observer: observer))
+    }
+
+    internal func marketLine(estimate: ScoutingEstimate) -> MarketLine {
+        MarketLine(position: athlete.position, name: athlete.name, range: "\(estimate.low)–\(estimate.high)")
     }
 }
 
@@ -208,7 +211,8 @@ public extension Career {
         let scale = 1 - 0.40 * Double(matching) / (96 + Double(matching))
         let reading = Evaluation.scoutReading(baseline, player: player.id, observer: observer ?? Evaluation.independentObserver, margin: margin * scale)
         let estimate = known ? player.grade : Int(reading.rounded())
-        let radius = max(1, Int((0.85 * margin + disagreement).rounded()))
+        let baseRadius = max(1, Int((0.85 * margin + disagreement).rounded()))
+        let radius = max(1, Int((Double(baseRadius) * scoutingRangeScale(for: observer)).rounded()))
         let lower = max(30, estimate - radius), upper = min(99, estimate + radius)
         let span = max(1, Int((Double(upper - lower) * scale).rounded()))
         let below = span / 2 + (span % 2 == 1 && reading < Double(estimate) ? 1 : 0)
@@ -295,7 +299,7 @@ public extension Career {
         let read = staffSkills(of: player, for: observer).speed
         guard report.skillMargin > 0 else { return QuarterbackRushingRead(low: Int(read.rounded()), high: Int(read.rounded())) }
         let narrowed = observer.map { closerLookMargins(for: player, observer: $0, report: report) } ?? [:]
-        let margin = min(report.skillMargin, narrowed[.speed] ?? report.skillMargin)
+        let margin = min(report.skillMargin, narrowed[.speed] ?? report.skillMargin) * scoutingRangeScale(for: observer)
         let low = Int(max(25, read - margin).rounded()), high = Int(min(99, read + margin).rounded())
         return QuarterbackRushingRead(low: low, high: max(low, high))
     }
