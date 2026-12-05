@@ -245,7 +245,7 @@ public struct CareerDisk {
             var current: NSError? = error as NSError
             while let error = current {
                 if error.domain == NSCocoaErrorDomain && error.code == NSFileWriteOutOfSpaceError { return true }
-                if error.domain == NSPOSIXErrorDomain && (error.code == Int(ENOSPC) || error.code == Int(EDQUOT)) { return true }
+                if error.domain == NSPOSIXErrorDomain && error.code == Int(ENOSPC) { return true }
                 current = error.userInfo[NSUnderlyingErrorKey] as? NSError
             }
             return false
