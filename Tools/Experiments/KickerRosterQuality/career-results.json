@@ -1,0 +1,1349 @@
+{
+  "arms": {
+    "released": {
+      "heldout": {
+        "games": 3264,
+        "kicks": {
+          "30to39/emergency": {
+            "attempted": 29,
+            "forecastMakes": 16.734014700258577,
+            "made": 17,
+            "makeRate": 0.5862068965517241
+          },
+          "30to39/technique65AndUp": {
+            "attempted": 2261,
+            "forecastMakes": 2142.988424346049,
+            "made": 2165,
+            "makeRate": 0.9575409111012826
+          },
+          "30to39/techniqueBelow65": {
+            "attempted": 458,
+            "forecastMakes": 412.55749245750724,
+            "made": 419,
+            "makeRate": 0.9148471615720524
+          },
+          "40to49/emergency": {
+            "attempted": 1,
+            "forecastMakes": 0.3986461594917748,
+            "made": 1,
+            "makeRate": 1
+          },
+          "40to49/technique65AndUp": {
+            "attempted": 2678,
+            "forecastMakes": 2256.1200386141136,
+            "made": 2264,
+            "makeRate": 0.8454070201643017
+          },
+          "40to49/techniqueBelow65": {
+            "attempted": 537,
+            "forecastMakes": 394.82022728326695,
+            "made": 394,
+            "makeRate": 0.7337057728119181
+          },
+          "50to59/technique65AndUp": {
+            "attempted": 2381,
+            "forecastMakes": 1695.6384523955705,
+            "made": 1700,
+            "makeRate": 0.7139857202855943
+          },
+          "50to59/techniqueBelow65": {
+            "attempted": 241,
+            "forecastMakes": 135.63468606412863,
+            "made": 144,
+            "makeRate": 0.5975103734439834
+          },
+          "60AndUp/technique65AndUp": {
+            "attempted": 238,
+            "forecastMakes": 123.53766876021932,
+            "made": 128,
+            "makeRate": 0.5378151260504201
+          },
+          "60AndUp/techniqueBelow65": {
+            "attempted": 32,
+            "forecastMakes": 10.273467805295349,
+            "made": 8,
+            "makeRate": 0.25
+          },
+          "under30/emergency": {
+            "attempted": 36,
+            "forecastMakes": 26.72748915585077,
+            "made": 25,
+            "makeRate": 0.6944444444444444
+          },
+          "under30/technique65AndUp": {
+            "attempted": 2428,
+            "forecastMakes": 2403.6887505172153,
+            "made": 2408,
+            "makeRate": 0.9917627677100495
+          },
+          "under30/techniqueBelow65": {
+            "attempted": 456,
+            "forecastMakes": 446.7925436511946,
+            "made": 445,
+            "makeRate": 0.9758771929824561
+          }
+        },
+        "newArrival": 101,
+        "outgoingAndIncomingDifferentRosters": 46,
+        "stages": {
+          "1": {
+            "afterMarketReview": {
+              "availableFreeAgentKickers": 3.625,
+              "below65": 148,
+              "below65Known": 148,
+              "clubs": 496,
+              "highTechnique": 99,
+              "kickerCompetition": 3,
+              "lowTechnique": 44,
+              "meanTechnique": 73.81019679428985,
+              "starterCount": 491,
+              "weakWithStaffAndTrueUpgrade": 37,
+              "weakWithStaffUpgrade": 47,
+              "weakWithStaffUpgradeAnd750K": 47
+            },
+            "campAfterExhibitions": {
+              "availableFreeAgentKickers": 6.75,
+              "below65": 22,
+              "below65Known": 22,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 19,
+              "lowTechnique": 45.818994603575106,
+              "meanTechnique": 77.29432998026742,
+              "starterCount": 122,
+              "weakWithStaffAndTrueUpgrade": 15,
+              "weakWithStaffUpgrade": 21,
+              "weakWithStaffUpgradeAnd750K": 21
+            },
+            "campEntry": {
+              "availableFreeAgentKickers": 10.75,
+              "below65": 17,
+              "below65Known": 17,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 11,
+              "lowTechnique": 53.819208898791814,
+              "meanTechnique": 78.63157817134672,
+              "starterCount": 118,
+              "weakWithStaffAndTrueUpgrade": 14,
+              "weakWithStaffUpgrade": 16,
+              "weakWithStaffUpgradeAnd750K": 16
+            },
+            "freeAgency": {
+              "availableFreeAgentKickers": 5.5,
+              "below65": 17,
+              "below65Known": 17,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 7,
+              "lowTechnique": 53.253888305072074,
+              "meanTechnique": 78.6310154362999,
+              "starterCount": 113,
+              "weakWithStaffAndTrueUpgrade": 9,
+              "weakWithStaffUpgrade": 11,
+              "weakWithStaffUpgradeAnd750K": 11
+            },
+            "openingDay": {
+              "availableFreeAgentKickers": 5,
+              "below65": 41,
+              "below65Known": 41,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 0,
+              "lowTechnique": 40,
+              "meanTechnique": 72.98387096774194,
+              "starterCount": 124,
+              "weakWithStaffAndTrueUpgrade": 32,
+              "weakWithStaffUpgrade": 35,
+              "weakWithStaffUpgradeAnd750K": 35
+            },
+            "retention": {
+              "availableFreeAgentKickers": 3,
+              "below65": 21,
+              "below65Known": 21,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 7,
+              "lowTechnique": 53.253888305072074,
+              "meanTechnique": 77.45752424388068,
+              "starterCount": 124,
+              "weakWithStaffAndTrueUpgrade": 3,
+              "weakWithStaffUpgrade": 4,
+              "weakWithStaffUpgradeAnd750K": 4
+            },
+            "seasonClosed": {
+              "availableFreeAgentKickers": 3,
+              "below65": 36,
+              "below65Known": 36,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 3,
+              "lowTechnique": 52,
+              "meanTechnique": 74.2930391544037,
+              "starterCount": 124,
+              "weakWithStaffAndTrueUpgrade": 4,
+              "weakWithStaffUpgrade": 5,
+              "weakWithStaffUpgradeAnd750K": 5
+            }
+          },
+          "2": {
+            "afterMarketReview": {
+              "availableFreeAgentKickers": 8.75,
+              "below65": 56,
+              "below65Known": 56,
+              "clubs": 496,
+              "highTechnique": 99,
+              "kickerCompetition": 21,
+              "lowTechnique": 49.47499649287416,
+              "meanTechnique": 78.95230021536396,
+              "starterCount": 490,
+              "weakWithStaffAndTrueUpgrade": 16,
+              "weakWithStaffUpgrade": 29,
+              "weakWithStaffUpgradeAnd750K": 26
+            },
+            "campAfterExhibitions": {
+              "availableFreeAgentKickers": 9.5,
+              "below65": 7,
+              "below65Known": 7,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 15,
+              "lowTechnique": 58.7719708640133,
+              "meanTechnique": 82.34365055330079,
+              "starterCount": 121,
+              "weakWithStaffAndTrueUpgrade": 3,
+              "weakWithStaffUpgrade": 3,
+              "weakWithStaffUpgradeAnd750K": 3
+            },
+            "campEntry": {
+              "availableFreeAgentKickers": 10.75,
+              "below65": 7,
+              "below65Known": 7,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 12,
+              "lowTechnique": 58.7719708640133,
+              "meanTechnique": 82.51670603966512,
+              "starterCount": 123,
+              "weakWithStaffAndTrueUpgrade": 3,
+              "weakWithStaffUpgrade": 3,
+              "weakWithStaffUpgradeAnd750K": 3
+            },
+            "freeAgency": {
+              "availableFreeAgentKickers": 8.75,
+              "below65": 7,
+              "below65Known": 7,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 10,
+              "lowTechnique": 58.7719708640133,
+              "meanTechnique": 82.7917163134809,
+              "starterCount": 121,
+              "weakWithStaffAndTrueUpgrade": 2,
+              "weakWithStaffUpgrade": 2,
+              "weakWithStaffUpgradeAnd750K": 2
+            },
+            "openingDay": {
+              "availableFreeAgentKickers": 8.5,
+              "below65": 18,
+              "below65Known": 18,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 0,
+              "lowTechnique": 45.818994603575106,
+              "meanTechnique": 77.898728070915,
+              "starterCount": 121,
+              "weakWithStaffAndTrueUpgrade": 14,
+              "weakWithStaffUpgrade": 18,
+              "weakWithStaffUpgradeAnd750K": 18
+            },
+            "retention": {
+              "availableFreeAgentKickers": 7.25,
+              "below65": 9,
+              "below65Known": 9,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 10,
+              "lowTechnique": 58.7719708640133,
+              "meanTechnique": 82.36780917450231,
+              "starterCount": 124,
+              "weakWithStaffAndTrueUpgrade": 3,
+              "weakWithStaffUpgrade": 3,
+              "weakWithStaffUpgradeAnd750K": 3
+            },
+            "seasonClosed": {
+              "availableFreeAgentKickers": 8.75,
+              "below65": 12,
+              "below65Known": 12,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 6,
+              "lowTechnique": 56.0446905750435,
+              "meanTechnique": 79.67184881719827,
+              "starterCount": 124,
+              "weakWithStaffAndTrueUpgrade": 2,
+              "weakWithStaffUpgrade": 6,
+              "weakWithStaffUpgradeAnd750K": 5
+            }
+          },
+          "3": {
+            "afterMarketReview": {
+              "availableFreeAgentKickers": 12.375,
+              "below65": 38,
+              "below65Known": 38,
+              "clubs": 496,
+              "highTechnique": 99,
+              "kickerCompetition": 26,
+              "lowTechnique": 51.01397107776633,
+              "meanTechnique": 82.25679768521493,
+              "starterCount": 486,
+              "weakWithStaffAndTrueUpgrade": 13,
+              "weakWithStaffUpgrade": 22,
+              "weakWithStaffUpgradeAnd750K": 19
+            },
+            "openingDay": {
+              "availableFreeAgentKickers": 10.75,
+              "below65": 8,
+              "below65Known": 8,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 3,
+              "lowTechnique": 53.15762591564356,
+              "meanTechnique": 82.51909749759496,
+              "starterCount": 121,
+              "weakWithStaffAndTrueUpgrade": 4,
+              "weakWithStaffUpgrade": 4,
+              "weakWithStaffUpgradeAnd750K": 4
+            },
+            "seasonClosed": {
+              "availableFreeAgentKickers": 12.75,
+              "below65": 9,
+              "below65Known": 9,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 6,
+              "lowTechnique": 56.10616681752871,
+              "meanTechnique": 82.72776185235972,
+              "starterCount": 121,
+              "weakWithStaffAndTrueUpgrade": 3,
+              "weakWithStaffUpgrade": 4,
+              "weakWithStaffUpgradeAnd750K": 4
+            }
+          }
+        },
+        "starterChanges": 169
+      },
+      "matched": {
+        "games": 3264,
+        "kicks": {
+          "30to39/emergency": {
+            "attempted": 50,
+            "forecastMakes": 32.580607324260825,
+            "made": 34,
+            "makeRate": 0.68
+          },
+          "30to39/technique65AndUp": {
+            "attempted": 2370,
+            "forecastMakes": 2251.10629894309,
+            "made": 2264,
+            "makeRate": 0.9552742616033755
+          },
+          "30to39/techniqueBelow65": {
+            "attempted": 299,
+            "forecastMakes": 268.77376408846067,
+            "made": 269,
+            "makeRate": 0.8996655518394648
+          },
+          "40to49/emergency": {
+            "attempted": 21,
+            "forecastMakes": 11.51484255873617,
+            "made": 13,
+            "makeRate": 0.6190476190476191
+          },
+          "40to49/technique65AndUp": {
+            "attempted": 2767,
+            "forecastMakes": 2348.7482892733306,
+            "made": 2344,
+            "makeRate": 0.8471268521864835
+          },
+          "40to49/techniqueBelow65": {
+            "attempted": 372,
+            "forecastMakes": 269.72662738219424,
+            "made": 260,
+            "makeRate": 0.6989247311827957
+          },
+          "50to59/emergency": {
+            "attempted": 6,
+            "forecastMakes": 2.2452683340247415,
+            "made": 2,
+            "makeRate": 0.3333333333333333
+          },
+          "50to59/technique65AndUp": {
+            "attempted": 2513,
+            "forecastMakes": 1820.71552828152,
+            "made": 1782,
+            "makeRate": 0.7091126144050935
+          },
+          "50to59/techniqueBelow65": {
+            "attempted": 174,
+            "forecastMakes": 95.93926018380918,
+            "made": 88,
+            "makeRate": 0.5057471264367817
+          },
+          "60AndUp/technique65AndUp": {
+            "attempted": 332,
+            "forecastMakes": 179.97791686085756,
+            "made": 186,
+            "makeRate": 0.5602409638554217
+          },
+          "60AndUp/techniqueBelow65": {
+            "attempted": 18,
+            "forecastMakes": 5.397007486941613,
+            "made": 6,
+            "makeRate": 0.3333333333333333
+          },
+          "under30/emergency": {
+            "attempted": 58,
+            "forecastMakes": 46.8372805635489,
+            "made": 46,
+            "makeRate": 0.7931034482758621
+          },
+          "under30/technique65AndUp": {
+            "attempted": 2560,
+            "forecastMakes": 2535.5038641920937,
+            "made": 2535,
+            "makeRate": 0.990234375
+          },
+          "under30/techniqueBelow65": {
+            "attempted": 366,
+            "forecastMakes": 358.4368480075774,
+            "made": 360,
+            "makeRate": 0.9836065573770492
+          }
+        },
+        "newArrival": 130,
+        "outgoingAndIncomingDifferentRosters": 50,
+        "stages": {
+          "1": {
+            "afterMarketReview": {
+              "availableFreeAgentKickers": 3.875,
+              "below65": 88,
+              "below65Known": 88,
+              "clubs": 496,
+              "highTechnique": 99,
+              "kickerCompetition": 3,
+              "lowTechnique": 47,
+              "meanTechnique": 76.94893892601114,
+              "starterCount": 489,
+              "weakWithStaffAndTrueUpgrade": 42,
+              "weakWithStaffUpgrade": 47,
+              "weakWithStaffUpgradeAnd750K": 47
+            },
+            "campAfterExhibitions": {
+              "availableFreeAgentKickers": 6.5,
+              "below65": 21,
+              "below65Known": 21,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 17,
+              "lowTechnique": 38.103835438239024,
+              "meanTechnique": 79.739313732602,
+              "starterCount": 119,
+              "weakWithStaffAndTrueUpgrade": 18,
+              "weakWithStaffUpgrade": 20,
+              "weakWithStaffUpgradeAnd750K": 20
+            },
+            "campEntry": {
+              "availableFreeAgentKickers": 10.5,
+              "below65": 12,
+              "below65Known": 12,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 10,
+              "lowTechnique": 56.59044027831564,
+              "meanTechnique": 81.70247826090454,
+              "starterCount": 112,
+              "weakWithStaffAndTrueUpgrade": 10,
+              "weakWithStaffUpgrade": 12,
+              "weakWithStaffUpgradeAnd750K": 12
+            },
+            "freeAgency": {
+              "availableFreeAgentKickers": 6.25,
+              "below65": 10,
+              "below65Known": 10,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 7,
+              "lowTechnique": 57.085195905675235,
+              "meanTechnique": 81.83295400075733,
+              "starterCount": 109,
+              "weakWithStaffAndTrueUpgrade": 7,
+              "weakWithStaffUpgrade": 8,
+              "weakWithStaffUpgradeAnd750K": 8
+            },
+            "openingDay": {
+              "availableFreeAgentKickers": 5,
+              "below65": 27,
+              "below65Known": 27,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 0,
+              "lowTechnique": 47,
+              "meanTechnique": 75.93548387096774,
+              "starterCount": 124,
+              "weakWithStaffAndTrueUpgrade": 25,
+              "weakWithStaffUpgrade": 27,
+              "weakWithStaffUpgradeAnd750K": 27
+            },
+            "retention": {
+              "availableFreeAgentKickers": 2.25,
+              "below65": 15,
+              "below65Known": 15,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 10,
+              "lowTechnique": 38.088470085470085,
+              "meanTechnique": 79.8200826610487,
+              "starterCount": 123,
+              "weakWithStaffAndTrueUpgrade": 2,
+              "weakWithStaffUpgrade": 3,
+              "weakWithStaffUpgradeAnd750K": 3
+            },
+            "seasonClosed": {
+              "availableFreeAgentKickers": 2.5,
+              "below65": 21,
+              "below65Known": 21,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 2,
+              "lowTechnique": 38,
+              "meanTechnique": 76.76720076931421,
+              "starterCount": 122,
+              "weakWithStaffAndTrueUpgrade": 5,
+              "weakWithStaffUpgrade": 6,
+              "weakWithStaffUpgradeAnd750K": 6
+            }
+          },
+          "2": {
+            "afterMarketReview": {
+              "availableFreeAgentKickers": 5.1875,
+              "below65": 59,
+              "below65Known": 59,
+              "clubs": 496,
+              "highTechnique": 99,
+              "kickerCompetition": 27,
+              "lowTechnique": 37.920541078908016,
+              "meanTechnique": 80.86207070728608,
+              "starterCount": 492,
+              "weakWithStaffAndTrueUpgrade": 27,
+              "weakWithStaffUpgrade": 34,
+              "weakWithStaffUpgradeAnd750K": 32
+            },
+            "campAfterExhibitions": {
+              "availableFreeAgentKickers": 9,
+              "below65": 11,
+              "below65Known": 11,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 27,
+              "lowTechnique": 43.26978643376417,
+              "meanTechnique": 82.46967229993895,
+              "starterCount": 123,
+              "weakWithStaffAndTrueUpgrade": 9,
+              "weakWithStaffUpgrade": 10,
+              "weakWithStaffUpgradeAnd750K": 10
+            },
+            "campEntry": {
+              "availableFreeAgentKickers": 11.5,
+              "below65": 6,
+              "below65Known": 6,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 18,
+              "lowTechnique": 58.116374413817724,
+              "meanTechnique": 83.72090887167032,
+              "starterCount": 123,
+              "weakWithStaffAndTrueUpgrade": 4,
+              "weakWithStaffUpgrade": 6,
+              "weakWithStaffUpgradeAnd750K": 6
+            },
+            "freeAgency": {
+              "availableFreeAgentKickers": 7,
+              "below65": 6,
+              "below65Known": 6,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 11,
+              "lowTechnique": 57.91959699773579,
+              "meanTechnique": 83.86252746288572,
+              "starterCount": 121,
+              "weakWithStaffAndTrueUpgrade": 4,
+              "weakWithStaffUpgrade": 5,
+              "weakWithStaffUpgradeAnd750K": 5
+            },
+            "openingDay": {
+              "availableFreeAgentKickers": 7,
+              "below65": 18,
+              "below65Known": 18,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 3,
+              "lowTechnique": 53.63002684306818,
+              "meanTechnique": 80.67103381227918,
+              "starterCount": 121,
+              "weakWithStaffAndTrueUpgrade": 13,
+              "weakWithStaffUpgrade": 15,
+              "weakWithStaffUpgradeAnd750K": 14
+            },
+            "retention": {
+              "availableFreeAgentKickers": 4.75,
+              "below65": 5,
+              "below65Known": 5,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 13,
+              "lowTechnique": 50.35068999006627,
+              "meanTechnique": 83.93792969296464,
+              "starterCount": 124,
+              "weakWithStaffAndTrueUpgrade": 2,
+              "weakWithStaffUpgrade": 3,
+              "weakWithStaffUpgradeAnd750K": 3
+            },
+            "seasonClosed": {
+              "availableFreeAgentKickers": 5.5,
+              "below65": 10,
+              "below65Known": 10,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 7,
+              "lowTechnique": 50.06585580203209,
+              "meanTechnique": 81.48267427137075,
+              "starterCount": 123,
+              "weakWithStaffAndTrueUpgrade": 5,
+              "weakWithStaffUpgrade": 7,
+              "weakWithStaffUpgradeAnd750K": 6
+            }
+          },
+          "3": {
+            "afterMarketReview": {
+              "availableFreeAgentKickers": 10.9375,
+              "below65": 24,
+              "below65Known": 24,
+              "clubs": 496,
+              "highTechnique": 99,
+              "kickerCompetition": 53,
+              "lowTechnique": 36.089711497165865,
+              "meanTechnique": 83.6628097269599,
+              "starterCount": 480,
+              "weakWithStaffAndTrueUpgrade": 17,
+              "weakWithStaffUpgrade": 18,
+              "weakWithStaffUpgradeAnd750K": 12
+            },
+            "openingDay": {
+              "availableFreeAgentKickers": 9.75,
+              "below65": 4,
+              "below65Known": 4,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 8,
+              "lowTechnique": 58.596181717306365,
+              "meanTechnique": 84.24778814016422,
+              "starterCount": 118,
+              "weakWithStaffAndTrueUpgrade": 3,
+              "weakWithStaffUpgrade": 4,
+              "weakWithStaffUpgradeAnd750K": 3
+            },
+            "seasonClosed": {
+              "availableFreeAgentKickers": 10.25,
+              "below65": 4,
+              "below65Known": 4,
+              "clubs": 124,
+              "highTechnique": 99,
+              "kickerCompetition": 15,
+              "lowTechnique": 55.39867827983548,
+              "meanTechnique": 84.26394058169176,
+              "starterCount": 123,
+              "weakWithStaffAndTrueUpgrade": 2,
+              "weakWithStaffUpgrade": 2,
+              "weakWithStaffUpgradeAnd750K": 2
+            }
+          }
+        },
+        "starterChanges": 244
+      }
+    },
+    "talent-projection": {
+      "heldout": {
+        "games": 3264,
+        "kicks": {
+          "30to39/emergency": {
+            "attempted": 27,
+            "forecastMakes": 17.305076814413763,
+            "made": 17,
+            "makeRate": 0.6296296296296297
+          },
+          "30to39/technique65AndUp": {
+            "attempted": 1991,
+            "forecastMakes": 1877.0126744616057,
+            "made": 1874,
+            "makeRate": 0.9412355600200905
+          },
+          "30to39/techniqueBelow65": {
+            "attempted": 826,
+            "forecastMakes": 740.6304980928129,
+            "made": 753,
+            "makeRate": 0.9116222760290557
+          },
+          "40to49/emergency": {
+            "attempted": 7,
+            "forecastMakes": 4.072957919614725,
+            "made": 4,
+            "makeRate": 0.5714285714285714
+          },
+          "40to49/technique65AndUp": {
+            "attempted": 2361,
+            "forecastMakes": 1955.1251911391844,
+            "made": 1953,
+            "makeRate": 0.8271918678526048
+          },
+          "40to49/techniqueBelow65": {
+            "attempted": 966,
+            "forecastMakes": 703.2823931590306,
+            "made": 704,
+            "makeRate": 0.7287784679089027
+          },
+          "50to59/technique65AndUp": {
+            "attempted": 1898,
+            "forecastMakes": 1312.5222602561948,
+            "made": 1314,
+            "makeRate": 0.6923076923076923
+          },
+          "50to59/techniqueBelow65": {
+            "attempted": 412,
+            "forecastMakes": 229.38978338847411,
+            "made": 239,
+            "makeRate": 0.5800970873786407
+          },
+          "60AndUp/technique65AndUp": {
+            "attempted": 160,
+            "forecastMakes": 74.41307145431021,
+            "made": 77,
+            "makeRate": 0.48125
+          },
+          "60AndUp/techniqueBelow65": {
+            "attempted": 44,
+            "forecastMakes": 14.438361101019728,
+            "made": 13,
+            "makeRate": 0.29545454545454547
+          },
+          "under30/emergency": {
+            "attempted": 30,
+            "forecastMakes": 23.849147574217703,
+            "made": 25,
+            "makeRate": 0.8333333333333334
+          },
+          "under30/technique65AndUp": {
+            "attempted": 2075,
+            "forecastMakes": 2052.2488507143103,
+            "made": 2060,
+            "makeRate": 0.9927710843373494
+          },
+          "under30/techniqueBelow65": {
+            "attempted": 843,
+            "forecastMakes": 825.306119023781,
+            "made": 833,
+            "makeRate": 0.9881376037959668
+          }
+        },
+        "newArrival": 142,
+        "outgoingAndIncomingDifferentRosters": 64,
+        "stages": {
+          "1": {
+            "afterMarketReview": {
+              "availableFreeAgentKickers": 3,
+              "below65": 200,
+              "below65Known": 200,
+              "clubs": 496,
+              "highTechnique": 94,
+              "kickerCompetition": 4,
+              "lowTechnique": 44.3667584736886,
+              "meanTechnique": 69.43645944950416,
+              "starterCount": 489,
+              "weakWithStaffAndTrueUpgrade": 40,
+              "weakWithStaffUpgrade": 44,
+              "weakWithStaffUpgradeAnd750K": 44
+            },
+            "campAfterExhibitions": {
+              "availableFreeAgentKickers": 6.25,
+              "below65": 42,
+              "below65Known": 42,
+              "clubs": 124,
+              "highTechnique": 94.21904140848147,
+              "kickerCompetition": 18,
+              "lowTechnique": 36.322276995857685,
+              "meanTechnique": 72.18916779294025,
+              "starterCount": 121,
+              "weakWithStaffAndTrueUpgrade": 24,
+              "weakWithStaffUpgrade": 24,
+              "weakWithStaffUpgradeAnd750K": 24
+            },
+            "campEntry": {
+              "availableFreeAgentKickers": 9.5,
+              "below65": 34,
+              "below65Known": 34,
+              "clubs": 124,
+              "highTechnique": 94.21904140848147,
+              "kickerCompetition": 14,
+              "lowTechnique": 51.61430553284819,
+              "meanTechnique": 73.81769522412225,
+              "starterCount": 116,
+              "weakWithStaffAndTrueUpgrade": 17,
+              "weakWithStaffUpgrade": 18,
+              "weakWithStaffUpgradeAnd750K": 18
+            },
+            "freeAgency": {
+              "availableFreeAgentKickers": 5.5,
+              "below65": 32,
+              "below65Known": 32,
+              "clubs": 124,
+              "highTechnique": 94.21904140848147,
+              "kickerCompetition": 5,
+              "lowTechnique": 51.83584632091185,
+              "meanTechnique": 73.9110336036528,
+              "starterCount": 113,
+              "weakWithStaffAndTrueUpgrade": 15,
+              "weakWithStaffUpgrade": 16,
+              "weakWithStaffUpgradeAnd750K": 16
+            },
+            "openingDay": {
+              "availableFreeAgentKickers": 5,
+              "below65": 52,
+              "below65Known": 52,
+              "clubs": 124,
+              "highTechnique": 94,
+              "kickerCompetition": 0,
+              "lowTechnique": 36,
+              "meanTechnique": 68.86290322580645,
+              "starterCount": 124,
+              "weakWithStaffAndTrueUpgrade": 37,
+              "weakWithStaffUpgrade": 40,
+              "weakWithStaffUpgradeAnd750K": 40
+            },
+            "retention": {
+              "availableFreeAgentKickers": 2,
+              "below65": 43,
+              "below65Known": 43,
+              "clubs": 124,
+              "highTechnique": 94.21904140848147,
+              "kickerCompetition": 9,
+              "lowTechnique": 47.38105799751314,
+              "meanTechnique": 72.53723516784028,
+              "starterCount": 124,
+              "weakWithStaffAndTrueUpgrade": 2,
+              "weakWithStaffUpgrade": 2,
+              "weakWithStaffUpgradeAnd750K": 2
+            },
+            "seasonClosed": {
+              "availableFreeAgentKickers": 2.25,
+              "below65": 51,
+              "below65Known": 51,
+              "clubs": 124,
+              "highTechnique": 94,
+              "kickerCompetition": 4,
+              "lowTechnique": 33,
+              "meanTechnique": 69.48781388939022,
+              "starterCount": 124,
+              "weakWithStaffAndTrueUpgrade": 2,
+              "weakWithStaffUpgrade": 2,
+              "weakWithStaffUpgradeAnd750K": 2
+            }
+          },
+          "2": {
+            "afterMarketReview": {
+              "availableFreeAgentKickers": 6,
+              "below65": 140,
+              "below65Known": 140,
+              "clubs": 496,
+              "highTechnique": 94.21904140848147,
+              "kickerCompetition": 45,
+              "lowTechnique": 44.31701328855169,
+              "meanTechnique": 73.33531982693528,
+              "starterCount": 490,
+              "weakWithStaffAndTrueUpgrade": 11,
+              "weakWithStaffUpgrade": 15,
+              "weakWithStaffUpgradeAnd750K": 15
+            },
+            "campAfterExhibitions": {
+              "availableFreeAgentKickers": 8.75,
+              "below65": 28,
+              "below65Known": 28,
+              "clubs": 124,
+              "highTechnique": 94.77425233595207,
+              "kickerCompetition": 31,
+              "lowTechnique": 40.89389859018497,
+              "meanTechnique": 75.26523544658912,
+              "starterCount": 119,
+              "weakWithStaffAndTrueUpgrade": 9,
+              "weakWithStaffUpgrade": 10,
+              "weakWithStaffUpgradeAnd750K": 10
+            },
+            "campEntry": {
+              "availableFreeAgentKickers": 10,
+              "below65": 24,
+              "below65Known": 24,
+              "clubs": 124,
+              "highTechnique": 94.77425233595207,
+              "kickerCompetition": 30,
+              "lowTechnique": 56.86617188377494,
+              "meanTechnique": 76.27831524918841,
+              "starterCount": 117,
+              "weakWithStaffAndTrueUpgrade": 5,
+              "weakWithStaffUpgrade": 6,
+              "weakWithStaffUpgradeAnd750K": 6
+            },
+            "freeAgency": {
+              "availableFreeAgentKickers": 8.5,
+              "below65": 21,
+              "below65Known": 21,
+              "clubs": 124,
+              "highTechnique": 96.22213522803838,
+              "kickerCompetition": 18,
+              "lowTechnique": 56.83838573882035,
+              "meanTechnique": 76.60388035995759,
+              "starterCount": 114,
+              "weakWithStaffAndTrueUpgrade": 4,
+              "weakWithStaffUpgrade": 5,
+              "weakWithStaffUpgradeAnd750K": 5
+            },
+            "openingDay": {
+              "availableFreeAgentKickers": 7.5,
+              "below65": 38,
+              "below65Known": 38,
+              "clubs": 124,
+              "highTechnique": 94.21904140848147,
+              "kickerCompetition": 0,
+              "lowTechnique": 36.322276995857685,
+              "meanTechnique": 72.83815905673491,
+              "starterCount": 121,
+              "weakWithStaffAndTrueUpgrade": 21,
+              "weakWithStaffUpgrade": 21,
+              "weakWithStaffUpgradeAnd750K": 21
+            },
+            "retention": {
+              "availableFreeAgentKickers": 4.5,
+              "below65": 22,
+              "below65Known": 22,
+              "clubs": 124,
+              "highTechnique": 96.22213522803838,
+              "kickerCompetition": 21,
+              "lowTechnique": 46.38295767568682,
+              "meanTechnique": 75.71538593882707,
+              "starterCount": 124,
+              "weakWithStaffAndTrueUpgrade": 0,
+              "weakWithStaffUpgrade": 1,
+              "weakWithStaffUpgradeAnd750K": 1
+            },
+            "seasonClosed": {
+              "availableFreeAgentKickers": 5.5,
+              "below65": 32,
+              "below65Known": 32,
+              "clubs": 124,
+              "highTechnique": 94.21904140848147,
+              "kickerCompetition": 17,
+              "lowTechnique": 44.6836770874651,
+              "meanTechnique": 73.78036271383442,
+              "starterCount": 124,
+              "weakWithStaffAndTrueUpgrade": 1,
+              "weakWithStaffUpgrade": 3,
+              "weakWithStaffUpgradeAnd750K": 3
+            }
+          },
+          "3": {
+            "afterMarketReview": {
+              "availableFreeAgentKickers": 12.9375,
+              "below65": 75,
+              "below65Known": 75,
+              "clubs": 496,
+              "highTechnique": 95.18984332756536,
+              "kickerCompetition": 30,
+              "lowTechnique": 48.03619012668634,
+              "meanTechnique": 76.59006117554858,
+              "starterCount": 492,
+              "weakWithStaffAndTrueUpgrade": 10,
+              "weakWithStaffUpgrade": 11,
+              "weakWithStaffUpgradeAnd750K": 10
+            },
+            "openingDay": {
+              "availableFreeAgentKickers": 9.75,
+              "below65": 25,
+              "below65Known": 25,
+              "clubs": 124,
+              "highTechnique": 94.77425233595207,
+              "kickerCompetition": 2,
+              "lowTechnique": 40.89389859018497,
+              "meanTechnique": 75.52010942232252,
+              "starterCount": 122,
+              "weakWithStaffAndTrueUpgrade": 14,
+              "weakWithStaffUpgrade": 15,
+              "weakWithStaffUpgradeAnd750K": 13
+            },
+            "seasonClosed": {
+              "availableFreeAgentKickers": 11.25,
+              "below65": 23,
+              "below65Known": 23,
+              "clubs": 124,
+              "highTechnique": 95.31908384189434,
+              "kickerCompetition": 9,
+              "lowTechnique": 46.862135444715996,
+              "meanTechnique": 75.51579680599149,
+              "starterCount": 124,
+              "weakWithStaffAndTrueUpgrade": 2,
+              "weakWithStaffUpgrade": 4,
+              "weakWithStaffUpgradeAnd750K": 4
+            }
+          }
+        },
+        "starterChanges": 233
+      },
+      "matched": {
+        "games": 3264,
+        "kicks": {
+          "30to39/emergency": {
+            "attempted": 32,
+            "forecastMakes": 20.126834361611188,
+            "made": 20,
+            "makeRate": 0.625
+          },
+          "30to39/technique65AndUp": {
+            "attempted": 2224,
+            "forecastMakes": 2096.9211911497805,
+            "made": 2075,
+            "makeRate": 0.9330035971223022
+          },
+          "30to39/techniqueBelow65": {
+            "attempted": 577,
+            "forecastMakes": 517.0178225217661,
+            "made": 521,
+            "makeRate": 0.902946273830156
+          },
+          "40to49/emergency": {
+            "attempted": 7,
+            "forecastMakes": 3.41409638555707,
+            "made": 1,
+            "makeRate": 0.14285714285714285
+          },
+          "40to49/technique65AndUp": {
+            "attempted": 2675,
+            "forecastMakes": 2215.6174196390098,
+            "made": 2255,
+            "makeRate": 0.8429906542056075
+          },
+          "40to49/techniqueBelow65": {
+            "attempted": 607,
+            "forecastMakes": 439.87934465146594,
+            "made": 441,
+            "makeRate": 0.7265238879736409
+          },
+          "50to59/technique65AndUp": {
+            "attempted": 2157,
+            "forecastMakes": 1497.1990040665899,
+            "made": 1516,
+            "makeRate": 0.7028280018544274
+          },
+          "50to59/techniqueBelow65": {
+            "attempted": 293,
+            "forecastMakes": 159.48929214729347,
+            "made": 144,
+            "makeRate": 0.49146757679180886
+          },
+          "60AndUp/technique65AndUp": {
+            "attempted": 185,
+            "forecastMakes": 82.27102375831639,
+            "made": 79,
+            "makeRate": 0.42702702702702705
+          },
+          "60AndUp/techniqueBelow65": {
+            "attempted": 32,
+            "forecastMakes": 10.999952285723909,
+            "made": 10,
+            "makeRate": 0.3125
+          },
+          "under30/emergency": {
+            "attempted": 26,
+            "forecastMakes": 20.459369969359038,
+            "made": 23,
+            "makeRate": 0.8846153846153846
+          },
+          "under30/technique65AndUp": {
+            "attempted": 2346,
+            "forecastMakes": 2320.4408971448006,
+            "made": 2314,
+            "makeRate": 0.9863597612958227
+          },
+          "under30/techniqueBelow65": {
+            "attempted": 619,
+            "forecastMakes": 606.5616774602483,
+            "made": 611,
+            "makeRate": 0.9870759289176091
+          }
+        },
+        "newArrival": 153,
+        "outgoingAndIncomingDifferentRosters": 75,
+        "stages": {
+          "1": {
+            "afterMarketReview": {
+              "availableFreeAgentKickers": 2.9375,
+              "below65": 130,
+              "below65Known": 130,
+              "clubs": 496,
+              "highTechnique": 96.03594813497513,
+              "kickerCompetition": 0,
+              "lowTechnique": 40,
+              "meanTechnique": 71.42660555105914,
+              "starterCount": 487,
+              "weakWithStaffAndTrueUpgrade": 48,
+              "weakWithStaffUpgrade": 58,
+              "weakWithStaffUpgradeAnd750K": 57
+            },
+            "campAfterExhibitions": {
+              "availableFreeAgentKickers": 9,
+              "below65": 31,
+              "below65Known": 31,
+              "clubs": 124,
+              "highTechnique": 96.48943843178014,
+              "kickerCompetition": 7,
+              "lowTechnique": 35.23720905000599,
+              "meanTechnique": 73.74781616580024,
+              "starterCount": 118,
+              "weakWithStaffAndTrueUpgrade": 31,
+              "weakWithStaffUpgrade": 31,
+              "weakWithStaffUpgradeAnd750K": 31
+            },
+            "campEntry": {
+              "availableFreeAgentKickers": 12,
+              "below65": 20,
+              "below65Known": 20,
+              "clubs": 124,
+              "highTechnique": 96.48943843178014,
+              "kickerCompetition": 6,
+              "lowTechnique": 48.18893136694223,
+              "meanTechnique": 75.97576019702798,
+              "starterCount": 110,
+              "weakWithStaffAndTrueUpgrade": 20,
+              "weakWithStaffUpgrade": 20,
+              "weakWithStaffUpgradeAnd750K": 20
+            },
+            "freeAgency": {
+              "availableFreeAgentKickers": 8.5,
+              "below65": 18,
+              "below65Known": 18,
+              "clubs": 124,
+              "highTechnique": 96.48943843178014,
+              "kickerCompetition": 4,
+              "lowTechnique": 48.72772877676157,
+              "meanTechnique": 76.57372967370918,
+              "starterCount": 105,
+              "weakWithStaffAndTrueUpgrade": 18,
+              "weakWithStaffUpgrade": 18,
+              "weakWithStaffUpgradeAnd750K": 18
+            },
+            "openingDay": {
+              "availableFreeAgentKickers": 5,
+              "below65": 39,
+              "below65Known": 39,
+              "clubs": 124,
+              "highTechnique": 96,
+              "kickerCompetition": 0,
+              "lowTechnique": 40,
+              "meanTechnique": 70.49193548387096,
+              "starterCount": 124,
+              "weakWithStaffAndTrueUpgrade": 36,
+              "weakWithStaffUpgrade": 39,
+              "weakWithStaffUpgradeAnd750K": 39
+            },
+            "retention": {
+              "availableFreeAgentKickers": 2.25,
+              "below65": 25,
+              "below65Known": 25,
+              "clubs": 124,
+              "highTechnique": 96.48943843178014,
+              "kickerCompetition": 10,
+              "lowTechnique": 48.72772877676157,
+              "meanTechnique": 74.79548826146583,
+              "starterCount": 124,
+              "weakWithStaffAndTrueUpgrade": 5,
+              "weakWithStaffUpgrade": 7,
+              "weakWithStaffUpgradeAnd750K": 7
+            },
+            "seasonClosed": {
+              "availableFreeAgentKickers": 2.25,
+              "below65": 31,
+              "below65Known": 31,
+              "clubs": 124,
+              "highTechnique": 96.04733422981184,
+              "kickerCompetition": 0,
+              "lowTechnique": 42.44537330262359,
+              "meanTechnique": 72.10077761301312,
+              "starterCount": 124,
+              "weakWithStaffAndTrueUpgrade": 8,
+              "weakWithStaffUpgrade": 9,
+              "weakWithStaffUpgradeAnd750K": 9
+            }
+          },
+          "2": {
+            "afterMarketReview": {
+              "availableFreeAgentKickers": 5.1875,
+              "below65": 87,
+              "below65Known": 87,
+              "clubs": 496,
+              "highTechnique": 96.48943843178014,
+              "kickerCompetition": 39,
+              "lowTechnique": 35.23720905000599,
+              "meanTechnique": 75.46891332243716,
+              "starterCount": 490,
+              "weakWithStaffAndTrueUpgrade": 11,
+              "weakWithStaffUpgrade": 21,
+              "weakWithStaffUpgradeAnd750K": 20
+            },
+            "campAfterExhibitions": {
+              "availableFreeAgentKickers": 8,
+              "below65": 14,
+              "below65Known": 14,
+              "clubs": 124,
+              "highTechnique": 96.48943843178014,
+              "kickerCompetition": 27,
+              "lowTechnique": 40.1502271374773,
+              "meanTechnique": 77.32195153391382,
+              "starterCount": 117,
+              "weakWithStaffAndTrueUpgrade": 14,
+              "weakWithStaffUpgrade": 14,
+              "weakWithStaffUpgradeAnd750K": 14
+            },
+            "campEntry": {
+              "availableFreeAgentKickers": 10.5,
+              "below65": 10,
+              "below65Known": 10,
+              "clubs": 124,
+              "highTechnique": 96.48943843178014,
+              "kickerCompetition": 22,
+              "lowTechnique": 40.1502271374773,
+              "meanTechnique": 78.55515608618533,
+              "starterCount": 118,
+              "weakWithStaffAndTrueUpgrade": 10,
+              "weakWithStaffUpgrade": 10,
+              "weakWithStaffUpgradeAnd750K": 10
+            },
+            "freeAgency": {
+              "availableFreeAgentKickers": 7.25,
+              "below65": 10,
+              "below65Known": 10,
+              "clubs": 124,
+              "highTechnique": 96.48943843178014,
+              "kickerCompetition": 14,
+              "lowTechnique": 41.41994876646925,
+              "meanTechnique": 78.64957082794268,
+              "starterCount": 117,
+              "weakWithStaffAndTrueUpgrade": 10,
+              "weakWithStaffUpgrade": 10,
+              "weakWithStaffUpgradeAnd750K": 10
+            },
+            "openingDay": {
+              "availableFreeAgentKickers": 8.75,
+              "below65": 30,
+              "below65Known": 30,
+              "clubs": 124,
+              "highTechnique": 96.48943843178014,
+              "kickerCompetition": 0,
+              "lowTechnique": 35.23720905000599,
+              "meanTechnique": 74.03159845070553,
+              "starterCount": 121,
+              "weakWithStaffAndTrueUpgrade": 30,
+              "weakWithStaffUpgrade": 30,
+              "weakWithStaffUpgradeAnd750K": 29
+            },
+            "retention": {
+              "availableFreeAgentKickers": 4.25,
+              "below65": 15,
+              "below65Known": 15,
+              "clubs": 124,
+              "highTechnique": 96.48943843178014,
+              "kickerCompetition": 15,
+              "lowTechnique": 44.31168663357991,
+              "meanTechnique": 77.57373026659113,
+              "starterCount": 124,
+              "weakWithStaffAndTrueUpgrade": 3,
+              "weakWithStaffUpgrade": 3,
+              "weakWithStaffUpgradeAnd750K": 3
+            },
+            "seasonClosed": {
+              "availableFreeAgentKickers": 5.25,
+              "below65": 21,
+              "below65Known": 21,
+              "clubs": 124,
+              "highTechnique": 96.48943843178014,
+              "kickerCompetition": 11,
+              "lowTechnique": 44.01584089667798,
+              "meanTechnique": 75.63204955342798,
+              "starterCount": 122,
+              "weakWithStaffAndTrueUpgrade": 3,
+              "weakWithStaffUpgrade": 4,
+              "weakWithStaffUpgradeAnd750K": 4
+            }
+          },
+          "3": {
+            "afterMarketReview": {
+              "availableFreeAgentKickers": 11.0625,
+              "below65": 70,
+              "below65Known": 70,
+              "clubs": 496,
+              "highTechnique": 96.48943843178014,
+              "kickerCompetition": 41,
+              "lowTechnique": 40.78729599177692,
+              "meanTechnique": 77.13021168155606,
+              "starterCount": 495,
+              "weakWithStaffAndTrueUpgrade": 33,
+              "weakWithStaffUpgrade": 34,
+              "weakWithStaffUpgradeAnd750K": 33
+            },
+            "openingDay": {
+              "availableFreeAgentKickers": 8.5,
+              "below65": 17,
+              "below65Known": 17,
+              "clubs": 124,
+              "highTechnique": 96.48943843178014,
+              "kickerCompetition": 1,
+              "lowTechnique": 40.78729599177692,
+              "meanTechnique": 77.46221581541803,
+              "starterCount": 119,
+              "weakWithStaffAndTrueUpgrade": 17,
+              "weakWithStaffUpgrade": 17,
+              "weakWithStaffUpgradeAnd750K": 16
+            },
+            "seasonClosed": {
+              "availableFreeAgentKickers": 10.75,
+              "below65": 16,
+              "below65Known": 16,
+              "clubs": 124,
+              "highTechnique": 96.48943843178014,
+              "kickerCompetition": 12,
+              "lowTechnique": 48.78554190341382,
+              "meanTechnique": 77.317317922598,
+              "starterCount": 123,
+              "weakWithStaffAndTrueUpgrade": 6,
+              "weakWithStaffUpgrade": 6,
+              "weakWithStaffUpgradeAnd750K": 6
+            }
+          }
+        },
+        "starterChanges": 236
+      }
+    }
+  },
+  "rawSHA": {
+    "released-heldout": "55326df4956524f746c9a94293791fc3e7575b2f4481e96b22756a0248fc158e",
+    "released-matched": "9614463327bb867cbfe08a426b87fc0a3a954632d534281294a457d552d66558",
+    "talent-projection-heldout": "5cff67b151d60fc2fff3c2ce474e3be4f358a4b3a919f63d4202504d3d31e445",
+    "talent-projection-matched": "73352f5b252c77dc0086a349695e05f740b85765c1a23c470d25a7a3e0039abe"
+  },
+  "run": 47484464982
+}
