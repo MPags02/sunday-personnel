@@ -69,4 +69,25 @@ extension Formation {
         return InteriorLineSupport(primary: primary, helper: spare, oppositeGuard: oppositeGuard,
                                    oppositeRusher: oppositeRusher, primaryContact: first, helpArrival: arrive)
     }
+    /// With the inside rusher over the center, the near guard is the free man. When the protection does not keep
+    /// him inside (the staff's inside call, a back chipping the edge, a blitzer he must take or a free gap blitz),
+    /// the help goes one way: he slides out to the near tackle. He meets the edge rusher at the tackle's set, on
+    /// the same timing rules as the inside help, and only a block still holding when he arrives can be helped.
+    func edgeSupport(for edge: ProtectionDuel, inside primary: ProtectionDuel, blitz: Blitz?, staffInside: Bool,
+                     backOnEdge: Bool, draw: inout RandomSource) -> InteriorLineSupport? {
+        let nearLeft = tackle.id == offense[2].id
+        let nearGuard = offense[nearLeft ? 3 : 5], center = offense[4]
+        guard primary.blocker.id == center.id, !staffInside, !backOnEdge else { return nil }
+        guard blitz?.blocker?.id != nearGuard.id else { return nil }
+        if let blitz, blitz.blocker == nil, blitz.lane == .interior { return nil }
+        // Slots one guard-width apart: the guard at 1.52 yards from the ball, the tackle at twice that.
+        let guardWidth = 1.52, tackleWidth = 2 * guardWidth
+        let rusherWidth = 3.65 + 3.25 * edge.rusher.style.vertical
+        let first = 0.25 + max(0, abs(rusherWidth - tackleWidth) - 0.55) / 3.2 + draw.unit() * 0.18
+        let recognition = max(0.14, 0.37 + (70 - nearGuard.skills.awareness) * 0.005 + (draw.unit() - 0.5) * 0.28)
+        let step = max(0.10, tackleWidth - guardWidth - 0.65) / max(1.5, 2.55 + (nearGuard.skills.speed - 65) * 0.04)
+        let arrive = recognition + step + 0.22 + draw.unit() * 0.26
+        return InteriorLineSupport(primary: edge, helper: nearGuard, oppositeGuard: center, oppositeRusher: primary.rusher,
+                                   primaryContact: first, helpArrival: arrive)
+    }
 }
