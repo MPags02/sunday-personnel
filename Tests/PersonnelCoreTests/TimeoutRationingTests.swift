@@ -33,6 +33,8 @@ final class TimeoutRationingTests: XCTestCase {
         XCTAssertTrue(FootballGame.runsOutHalf(seconds: 28, spot: 12))
         XCTAssertFalse(FootballGame.runsOutHalf(seconds: 15, spot: 45))
         XCTAssertFalse(FootballGame.runsOutHalf(seconds: 45, spot: 10))
+        // A kneel this deep risks a safety, as the fourth-quarter kneel already knows.
+        XCTAssertFalse(FootballGame.runsOutHalf(seconds: 5, spot: 2))
     }
 
     func testPlayedGamesRationTimeoutsAndKneelOnlyDeepBeforeHalftime() throws {
