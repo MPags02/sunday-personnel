@@ -43,6 +43,20 @@ final class EmergencyPlacekickTests: XCTestCase {
         XCTAssertEqual(aimLogit(48) - aimLogit(52), 4 * (0.125 - 0.059), accuracy: 1e-9)
     }
 
+    /// The staff's extra trust in a long kick reads how far inside the kicker's leg it is. His accuracy is already in the
+    /// make chance, so a cleaner strike with the same leg earns no more trust (#402).
+    func testLongKickTrustReadsTheLegNotTheTrustedRange() throws {
+        var player = try XCTUnwrap(league.clubs[0].depth(at: .k).first)
+        player.skills.power = 90
+        player.skills.technique = 60
+        let rough = Placekicking(player)
+        player.skills.technique = 95
+        let clean = Placekicking(player)
+        XCTAssertGreaterThan(clean.range, rough.range)
+        for distance in 48...60 { XCTAssertEqual(clean.kickTrust(at: distance), rough.kickTrust(at: distance)) }
+        XCTAssertGreaterThan(clean.kickTrust(at: 52), clean.kickTrust(at: 58))
+    }
+
     func testKickCarryDependsOnTheLegNearItsLimitAndAimStillMatters() throws {
         var player = try XCTUnwrap(league.clubs[0].depth(at: .k).first)
         player.skills.technique = 80
@@ -83,12 +97,14 @@ final class EmergencyPlacekickTests: XCTestCase {
         let attackers = try AvailableRoster(team)
         let defenders = try AvailableRoster(league.clubs[1])
         let kicker = Placekicking(attackers.placekicker)
-        func tries(willingness: Double, spot: Int = 62, toGo: Int = 5,
+        // A long kick a couple of yards inside his practiced range, so kicking, going and punting are all open (#402).
+        let longKick = 117 - (kicker.range - 2)
+        func tries(willingness: Double, spot: Int? = nil, toGo: Int = 5,
                    seconds: Int = 710, margin: Int = 0, timeouts: Int = 3) -> Int {
             var staff = team.plan
             staff.fourthDownWillingness = willingness
             return (1..<100).count { draw in
-                kicker.longFourthDown(spot: spot, toGo: toGo, quarter: 4, seconds: seconds,
+                kicker.longFourthDown(spot: spot ?? longKick, toGo: toGo, quarter: 4, seconds: seconds,
                     scoreMargin: margin, timeouts: timeouts, offense: attackers, defense: defenders,
                     staff: staff, draw: Double(draw) / 100) == .offense
             }
