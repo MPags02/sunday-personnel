@@ -47,39 +47,44 @@ final class PlayedSchemeFilmTests: XCTestCase {
     }
 
     func testRegularSeasonFilmSurvivesSchemeChangeAndDiskReload() throws {
-        var career = Career(seed: 15401)
-        let club = career.openings[0]
-        try career.acceptJob(club)
-        let old = career.clubs[club].plan
-        try career.advanceWeek()
-        let book = try XCTUnwrap(career.latestGame)
-        let passer = try XCTUnwrap(career.clubs[club].depth(at: .qb).max {
-            (book.players[$0.id]?.attempts ?? 0) < (book.players[$1.id]?.attempts ?? 0)
-        })
-        let first = try XCTUnwrap(book.players[passer.id])
-        let oldCount = first.positionSnaps(at: .qb)
-        XCTAssertGreaterThan(oldCount, 10)
-        for line in book.players.values {
-            XCTAssertEqual(line.schemeSnaps?.values.reduce(0, +) ?? 0, line.snaps - (line.specialSnaps ?? 0))
+        // The check needs the week-one passer to play again in week two. An injury in week one can keep him out,
+        // so take the first career in which he plays both weeks.
+        for seed: UInt64 in 15401...15412 {
+            var career = Career(seed: seed)
+            let club = career.openings[0]
+            try career.acceptJob(club)
+            let old = career.clubs[club].plan
+            try career.advanceWeek()
+            let book = try XCTUnwrap(career.latestGame)
+            let passer = try XCTUnwrap(career.clubs[club].depth(at: .qb).max {
+                (book.players[$0.id]?.attempts ?? 0) < (book.players[$1.id]?.attempts ?? 0)
+            })
+            let first = try XCTUnwrap(book.players[passer.id])
+            let oldCount = first.positionSnaps(at: .qb)
+            XCTAssertGreaterThan(oldCount, 10)
+            for line in book.players.values {
+                XCTAssertEqual(line.schemeSnaps?.values.reduce(0, +) ?? 0, line.snaps - (line.specialSnaps ?? 0))
+            }
+            XCTAssertEqual(career.matchingSchemeSnaps(for: passer, observer: club), oldCount)
+            let observer = (club + 1) % career.clubs.count
+            career.clubs[observer].plan = old
+            career.clubs[club].plan.offense = old.offense == .quick ? .zone : .quick
+            XCTAssertEqual(career.matchingSchemeSnaps(for: passer, observer: club), 0)
+            try career.advanceWeek()
+            guard let second = career.latestGame?.players[passer.id], second.positionSnaps(at: .qb) > 10 else { continue }
+            XCTAssertEqual(career.matchingSchemeSnaps(for: passer, observer: club), second.positionSnaps(at: .qb))
+            XCTAssertEqual(career.matchingSchemeSnaps(for: passer, observer: observer), oldCount)
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let disk = CareerDisk(directory: directory)
+            try disk.save(career)
+            let reopened = try CareerDisk(directory: directory).load(career.id)
+            XCTAssertEqual(reopened.matchingSchemeSnaps(for: passer, observer: club), second.positionSnaps(at: .qb))
+            XCTAssertEqual(reopened.matchingSchemeSnaps(for: passer, observer: observer), oldCount)
+            XCTAssertEqual(reopened.matchingSchemeSnaps(for: passer, observer: -1), 0)
+            return
         }
-        XCTAssertEqual(career.matchingSchemeSnaps(for: passer, observer: club), oldCount)
-        let observer = (club + 1) % career.clubs.count
-        career.clubs[observer].plan = old
-        career.clubs[club].plan.offense = old.offense == .quick ? .zone : .quick
-        XCTAssertEqual(career.matchingSchemeSnaps(for: passer, observer: club), 0)
-        try career.advanceWeek()
-        let second = try XCTUnwrap(career.latestGame?.players[passer.id])
-        XCTAssertGreaterThan(second.positionSnaps(at: .qb), 10)
-        XCTAssertEqual(career.matchingSchemeSnaps(for: passer, observer: club), second.positionSnaps(at: .qb))
-        XCTAssertEqual(career.matchingSchemeSnaps(for: passer, observer: observer), oldCount)
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let disk = CareerDisk(directory: directory)
-        try disk.save(career)
-        let reopened = try CareerDisk(directory: directory).load(career.id)
-        XCTAssertEqual(reopened.matchingSchemeSnaps(for: passer, observer: club), second.positionSnaps(at: .qb))
-        XCTAssertEqual(reopened.matchingSchemeSnaps(for: passer, observer: observer), oldCount)
-        XCTAssertEqual(reopened.matchingSchemeSnaps(for: passer, observer: -1), 0)
+        XCTFail("No career's week-one passer played again in week two.")
     }
 
     func testOldLinesStayUnknownAndClosedSeasonIsCountedOnce() throws {
