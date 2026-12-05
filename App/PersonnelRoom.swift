@@ -367,6 +367,9 @@ struct PlayerContract: View {
                     if let holdout = career.holdoutStatus(of: p.id) {
                         Text(holdout.text).font(.subheadline).accessibilityIdentifier("contract-holdout")
                     }
+                    if let morale = career.morale(of: p) {
+                        Text("Morale · " + morale.summary).font(.subheadline).accessibilityIdentifier("contract-morale")
+                    }
                     if m.canExtend(p.id) {
                         NavigationLink(career.isHoldingOut(p.id) ? "Negotiate a new contract" : "Negotiate extension") {
                             DealEditor(player: p, club: club, extending: true)
