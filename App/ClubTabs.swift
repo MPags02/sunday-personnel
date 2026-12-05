@@ -649,6 +649,14 @@ struct AthleteCard: View {
                     if !career.careerYears(for: athlete.id).isEmpty || career.careerProtectionHeadline(for: athlete) != nil || !career.awardHistory(for: athlete.id).isEmpty || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty {
                         NavigationLink("Career history") { careerHistory }
                     }
+                    if !career.playerAffiliation(athlete.id).retired, let club = career.userClub ?? career.playerAffiliation(athlete.id).club, let outlook = career.developmentOutlook(of: athlete, observer: club) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            LabeledContent("Development outlook", value: outlook.pace.rawValue)
+                            Text(outlook.reason).font(.caption).foregroundStyle(.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("player-development-outlook")
+                    }
                 }
             }
             if let career = store.career, let game = career.latestGame,
