@@ -298,7 +298,7 @@ public extension Career {
                     let annual = available >= 750 ? min(salary, available) : salary
                     let opening = try Deal(annual: annual, years: years, guaranteed: annual * years / 2, shape: .even)
                     let personal = agentEvaluation(of: p, for: id, extensionMarket: m)
-                    let threshold = Double(personal.estimate) * 1.02
+                    let threshold = Evaluation.exclusiveReservation(for: p, club: clubs[id], value: personal)
                     let terms: Deal?
                     if Evaluation.appeal(of: opening, to: p, club: clubs[id], value: personal) >= threshold {
                         terms = opening
@@ -374,7 +374,7 @@ public extension Career {
         let annual = max(750, value.estimate)
         guard annual < tag, let offer = try? Deal(annual: annual, years: 1, guaranteed: annual, shape: .even) else { return nil }
         let personal = agentEvaluation(of: player, for: club, extensionMarket: market)
-        let threshold = Double(personal.estimate) * 1.02
+        let threshold = Evaluation.exclusiveReservation(for: player, club: clubs[club], value: personal)
         return Evaluation.appeal(of: offer, to: player, club: clubs[club], value: personal) >= threshold ? offer : nil
     }
 
