@@ -54,9 +54,25 @@ extension Career {
             case .capRelief:
                 return deal.current >= ledger.cap * 3 / 100 && evaluation(of: player, for: id).estimate < deal.current
             case .outOfContention, .rebuilding:
+                guard player.position != .k, player.position != .p else { return false }
                 let expiring = deal.years == 1 && ledger.extensions[player.id] == nil
                 return player.age >= 29 || (expiring && player.age >= 26)
             }
+        }
+    }
+
+    /// Quarterbacks a rival has graded as starters but plays behind its starter, such as a veteran a younger passer has
+    /// passed. Any rival listens on them, at its full price, if it keeps the quarterbacks it needs (#368).
+    func rivalSurplusQuarterbacks(for id: Int) -> [Athlete] {
+        guard id != userClub, clubs.indices.contains(id), let ledger = market else { return [] }
+        let healthy = clubs[id].depth(at: .qb).filter { $0.weeksOut == 0 }
+        guard healthy.count > Position.qb.minimumRosterDepth else { return [] }
+        return healthy.dropFirst().filter { player in
+            guard player.grade >= 66, let deal = ledger.contracts[player.id], deal.years > 0, deal.developmentalPay == nil else { return false }
+            if let signed = ledger.signings?[player.id], signed.club == id, signed.year >= year - 1, deal.matchesSigning(signed.terms) {
+                return false
+            }
+            return true
         }
     }
 
@@ -92,8 +108,9 @@ extension Career {
         let club = clubs[buyer]
         let seats = player.position.startingJobs(in: club.plan)
         let starters = club.depth(at: player.position).filter { $0.weeksOut == 0 }.prefix(seats)
+        // The buyer reads the target through its staff and knows its own starters exactly (#237).
         let read = staffGrade(of: player, for: buyer)
-        let weakest = starters.count < seats ? 45 : starters.map { staffGrade(of: $0, for: buyer) }.min() ?? 45
+        let weakest = starters.count < seats ? 45 : starters.map(\.grade).min() ?? 45
         let gain = read - weakest
         return gain >= threshold ? gain : nil
     }
@@ -129,10 +146,13 @@ extension Career {
     mutating func runSellerDesk() {
         guard tradeWindowOpen, let ledger = market, ledger.phase != .draft else { return }
         let limit = ledger.phase == .season ? 53 : 90
-        let sellers = clubs.indices.compactMap { id in rivalSaleReason(for: id).map { (id, $0) } }
         var committed = Set<Int>()
-        for (seller, reason) in sellers where !committed.contains(seller) {
-            let listed = rivalSaleCandidates(for: seller, reason: reason)
+        for seller in clubs.indices where seller != userClub && !committed.contains(seller) {
+            let reason = rivalSaleReason(for: seller)
+            var listed = reason.map { rivalSaleCandidates(for: seller, reason: $0) } ?? []
+            let ids = Set(listed.map(\.id))
+            listed += rivalSurplusQuarterbacks(for: seller).filter { !ids.contains($0.id) }
+            listed = listed
                 .sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
             sale: for player in listed {
                 var buyers: [(club: Int, gain: Int)] = []
@@ -153,6 +173,18 @@ extension Career {
         }
     }
 
+    /// The starter a buyer would replace with a listed veteran: its weakest healthy starter at the position, by its
+    /// own exact ratings (#237). Sending him back matches salary and gives the seller cover, as in most NFL star deals (#368).
+    func saleReturnPlayer(for buyer: Int, at position: Position) -> Athlete? {
+        guard let ledger = market else { return nil }
+        let club = clubs[buyer]
+        let starters = club.depth(at: position).filter { $0.weeksOut == 0 }.prefix(position.startingJobs(in: club.plan))
+        return starters.filter { player in
+            guard let deal = ledger.contracts[player.id], deal.years > 0, deal.developmentalPay == nil else { return false }
+            return true
+        }.min { a, b in a.grade == b.grade ? a.id < b.id : a.grade < b.grade }
+    }
+
     private func saleProposal(_ player: Athlete, from seller: Int, to buyer: Int, limit: Int)
         -> (proposal: TradeProposal, release: Athlete?)? {
         let wanted = TradeAssets(players: [player.id])
@@ -161,36 +193,50 @@ extension Career {
         let budget = worth * (contending ? 1.1 : 1.0) * rentalShare([player.id])
         var picks: [(right: PickRight, value: Double)] = availablePicks(buyer).map { ($0, expectedPickValue($0)) }
         picks.sort { a, b in a.value == b.value ? a.right.id < b.right.id : a.value < b.value }
-        var packages: [[PickRight]] = picks.map { [$0.right] }
+        var pickSets: [[PickRight]] = picks.map { [$0.right] }
         let cheap = picks.prefix(6)
-        for i in cheap.indices { for j in cheap.indices where j > i { packages.append([cheap[i].right, cheap[j].right]) } }
+        for i in cheap.indices { for j in cheap.indices where j > i { pickSets.append([cheap[i].right, cheap[j].right]) } }
         let costs = Dictionary(uniqueKeysWithValues: picks.map { ($0.right.id, $0.value) })
         func cost(_ package: [PickRight]) -> Double { package.reduce(0.0) { $0 + (costs[$1.id] ?? 0) } }
-        packages = packages.filter { cost($0) <= budget }
-        packages.sort { a, b in cost(a) == cost(b) ? a.count < b.count : cost(a) < cost(b) }
-        let spot = clubs[buyer].players.count >= limit ? saleRosterSpot(for: buyer, receiving: player.position) : nil
-        if clubs[buyer].players.count >= limit && spot == nil { return nil }
+        // Picks alone first. When those can't fit a cap, the buyer sends back the starter the veteran replaces, plus picks.
+        var packages: [(offered: TradeAssets, cost: Double)] = pickSets.map { (TradeAssets(picks: $0.map(\.id)), cost($0)) }
+            .filter { $0.cost <= budget }
+        packages.sort { a, b in a.cost == b.cost ? a.offered.picks.count < b.offered.picks.count : a.cost < b.cost }
+        if let back = saleReturnPlayer(for: buyer, at: player.position),
+           let own = try? tradeValue(TradeAssets(players: [back.id]), from: buyer, for: buyer) {
+            var swaps: [(offered: TradeAssets, cost: Double)] = [(TradeAssets(players: [back.id]), max(0, own))]
+            swaps += pickSets.map { (TradeAssets(players: [back.id], picks: $0.map(\.id)), max(0, own) + cost($0)) }
+            swaps = swaps.filter { $0.cost <= budget }
+            swaps.sort { a, b in a.cost == b.cost ? a.offered.picks.count < b.offered.picks.count : a.cost < b.cost }
+            packages += swaps
+        }
+        let full = clubs[buyer].players.count >= limit
+        let spot = full ? saleRosterSpot(for: buyer, receiving: player.position) : nil
         var trial = self
         if let spot { try? trial.release(spot.id, from: buyer) }
         let id = (UInt64(year) << 40) | (UInt64(max(0, week)) << 32) | UInt64(max(0, player.id))
         for package in packages {
-            var proposal = TradeProposal(id: id, buyer: buyer, seller: seller, offered: TradeAssets(picks: package.map(\.id)),
+            let swap = !package.offered.players.isEmpty
+            if full && !swap && spot == nil { continue }
+            let base = swap ? self : trial
+            var proposal = TradeProposal(id: id, buyer: buyer, seller: seller, offered: package.offered,
                                          wanted: wanted, year: year, week: week)
-            guard (try? trial.assess(proposal))?.acceptable == true else { continue }
-            if let before = trial.saleFloorRoom(buyer) {
+            guard (try? base.assess(proposal))?.acceptable == true else { continue }
+            if let before = base.saleFloorRoom(buyer) {
                 // An offseason buyer must still fund its rookies and a legal 53 without relying on camp cuts (#265).
-                var after = trial
+                var after = base
                 after.transferAssets(proposal)
                 guard let room = after.saleFloorRoom(buyer), room >= min(0, before) else { continue }
             }
             let reason: String
             switch rivalSaleReason(for: seller) {
+            case nil: reason = "The \(clubs[seller].name) front office traded a quarterback it no longer starts."
             case .capRelief?: reason = "The \(clubs[seller].name) front office moved salary to make room."
             case .outOfContention?: reason = "The \(clubs[seller].name) front office sold a veteran after a losing start."
-            default: reason = "The \(clubs[seller].name) front office is rebuilding and moved a veteran for picks."
+            case .rebuilding?: reason = "The \(clubs[seller].name) front office is rebuilding and moved a veteran" + (swap ? "." : " for picks.")
             }
             proposal.reason = reason
-            return (proposal, spot)
+            return (proposal, swap ? nil : spot)
         }
         return nil
     }
