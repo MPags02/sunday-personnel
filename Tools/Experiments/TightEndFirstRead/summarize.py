@@ -28,8 +28,8 @@ for row in rows:
     key = row["seed"], row["arm"], row["rating"]
     assert key not in keys, key
     keys.add(key)
-    fixture = (row["player"], row["fixtures"])
-    assert len(row["fixtures"]) == len(set(row["fixtures"])) == 17
+    fixture = tuple((game["id"], game["player"]) for game in row["fixtures"])
+    assert len(fixture) == len({game for game, _ in fixture}) == 17
     assert fixtures.setdefault(row["seed"], fixture) == fixture, row["seed"]
     for band, tally in row["passes"].items():
         counts[row["arm"], row["rating"], band].update(tally)

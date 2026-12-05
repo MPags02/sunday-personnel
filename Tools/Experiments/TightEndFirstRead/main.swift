@@ -52,7 +52,7 @@ struct TightEndPasses: Encodable {
     var targetedPasses = 0
     var playerFirstTargets = 0
 
-    mutating func file(_ snap: PlayEvent, pass: PassRecord, ends: [Int], player: Int) {
+    mutating func file(_ snap: PlayEvent, pass: PassEvidence, ends: [Int], player: Int) {
         called += 1
         if snap.offensiveUnit.contains(player) { onField += 1 }
         if ends.contains(player) { attached += 1 }
@@ -70,17 +70,20 @@ struct TightEndPasses: Encodable {
     }
 }
 
+struct TightEndFixture: Encodable {
+    let id, player: Int
+}
+
 struct TightEndCalendar: Encodable {
     let seed: UInt64
-    let player: Int
     let arm: TightEndStudyArm
     let rating: TightEndStudyRating
-    var fixtures: [Int] = []
+    var fixtures: [TightEndFixture] = []
     var passes: [String: TightEndPasses] = [:]
     var heldCalls = 0
     var heldWindows = 0
 
-    mutating func file(_ snap: PlayEvent) {
+    mutating func file(_ snap: PlayEvent, player: Int) {
         guard let pass = snap.pass, snap.spike != true, snap.scrimmageTry == nil,
               [.completion, .incompletion, .interception, .sack, .scramble].contains(snap.kind),
               let slots = snap.personnel?.offenseSlots, slots.count == snap.offensiveUnit.count else { return }
@@ -102,7 +105,7 @@ encoder.outputFormatting = [.sortedKeys]
 
 for arm in TightEndStudyArm.allCases {
     for rating in TightEndStudyRating.allCases {
-        var calendar: TightEndCalendar?
+        var calendar = TightEndCalendar(seed: seed, arm: arm, rating: rating)
         for fixture in fixtures {
             let home = fixture.home == clubID
             let opponentID = home ? fixture.away : fixture.home
@@ -112,9 +115,7 @@ for arm in TightEndStudyArm.allCases {
                   let index = club.players.firstIndex(where: { $0.id == starter.id }) else {
                 fatalError("No healthy tight end in the scheduled lineup")
             }
-            if calendar == nil { calendar = TightEndCalendar(seed: seed, player: starter.id, arm: arm, rating: rating) }
-            guard var row = calendar, row.player == starter.id else { fatalError("The starter changed across fixtures") }
-            row.fixtures.append(fixture.id)
+            calendar.fixtures.append(TightEndFixture(id: fixture.id, player: starter.id))
             club.players[index].skills = rating.skills
             TightEndStudy.player = starter.id
             TightEndStudy.arm = arm
@@ -124,12 +125,11 @@ for arm in TightEndStudyArm.allCases {
             var game = try FootballGame(home: home ? club : opponent, away: home ? opponent : club, seed: gameSeed)
             let record = game.finish()
             precondition(record.final)
-            for snap in record.events where snap.offenseID == clubID { row.file(snap) }
-            row.heldCalls += TightEndStudy.calls
-            row.heldWindows += TightEndStudy.windows
-            calendar = row
+            for snap in record.events where snap.offenseID == clubID { calendar.file(snap, player: starter.id) }
+            calendar.heldCalls += TightEndStudy.calls
+            calendar.heldWindows += TightEndStudy.windows
         }
-        guard let calendar else { fatalError("No scheduled game was replayed") }
+        precondition(!calendar.fixtures.isEmpty)
         print(String(decoding: try encoder.encode(calendar), as: UTF8.self))
     }
 }
