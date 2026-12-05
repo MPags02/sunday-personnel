@@ -384,7 +384,7 @@ struct ClubTabs: View {
                 }
             }, cancel: { pendingStep = nil })
         }
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Careers") { store.career = nil } } }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Careers") { store.closeCareer() } } }
     }
 }
 
