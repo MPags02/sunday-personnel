@@ -391,4 +391,22 @@ final class PassingTests: XCTestCase {
         XCTAssertGreaterThan(wideRush.filter(\.pressured).count, tightRush.filter(\.pressured).count)
         XCTAssertGreaterThan(wideRush.filter { $0.result == .scrambled }.count, tightRush.filter { $0.result == .scrambled }.count)
     }
+
+    /// A throw's accuracy counts against the ball skills of the defender covering the target (#320): a better
+    /// passer against the same defender places it better, and passer and coverage improving together cancel.
+    func testPlacementCountsAgainstTheCoveringDefendersBallSkills() throws {
+        let clubs = Career(seed: 32_001).clubs
+        var qb = try XCTUnwrap(clubs[0].depth(at: .qb).first), cover = try XCTUnwrap(clubs[1].depth(at: .cb).first)
+        func placed(_ deep: Bool = false) -> Double { Passing.placement(qb, deep: deep, outlet: false, airYards: 9, against: cover) }
+        let start = placed()
+        cover.skills.technique += 6
+        XCTAssertLessThan(placed(), start, "Better ball skills at the catch point make the same throw harder to place.")
+        qb.skills.technique += 6
+        cover.skills.awareness += 6
+        XCTAssertEqual(placed(), start, accuracy: 1e-9, "A passer and a defender improving alike leave the throw as it was.")
+        XCTAssertEqual(Passing.ballSkill(cover), cover.skills.technique * 0.73 + cover.skills.awareness * 0.27, accuracy: 1e-9)
+        // A throw nobody covers keeps the league anchor.
+        XCTAssertEqual(Passing.placement(qb, deep: false, outlet: true),
+                       0.842 + (qb.skills.technique - 67) * 0.0035, accuracy: 1e-9)
+    }
 }
