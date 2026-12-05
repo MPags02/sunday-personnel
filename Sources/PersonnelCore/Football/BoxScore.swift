@@ -158,7 +158,7 @@ public enum BoxStat: String, CaseIterable {
         guard play.offenseID == club else { return nil }
         switch self {
         case .passing: return play.kind == .completion ? play.yards : nil
-        case .rushing: return [.run,.scramble,.kneel,.fumble].contains(play.kind) && play.carrierID != nil ? play.yards : nil
+        case .rushing: return [.run,.scramble,.kneel,.fumble,.abortedSnap].contains(play.kind) && play.carrierID != nil ? play.yards : nil
         case .firstDowns: return play.firstDown || (play.scoringTeam == club && play.points >= 6 &&
             [.run,.scramble,.completion].contains(play.kind)) ? 1 : nil
         case .sacks: return play.kind == .sack ? 1 : nil

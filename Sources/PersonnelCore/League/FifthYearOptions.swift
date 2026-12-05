@@ -121,7 +121,7 @@ extension Career {
         let defensive = Set(rookies.filter { $0.1.position.countsDefensiveOptionSnaps }.map { $0.1.id })
         for snap in game.events where snap.offensiveUnit.count == 11 && snap.defensiveUnit.count == 11 {
             switch snap.kind {
-            case .run, .completion, .incompletion, .interception, .sack, .scramble, .fumble, .kneel:
+            case .run, .completion, .incompletion, .interception, .sack, .scramble, .fumble, .kneel, .abortedSnap:
                 offense[snap.offenseID, default: 0] += 1
                 for id in snap.offensiveUnit where tracking.contains(id) && !defensive.contains(id) { snaps[id, default: 0] += 1 }
                 for id in snap.defensiveUnit where defensive.contains(id) { snaps[id, default: 0] += 1 }
