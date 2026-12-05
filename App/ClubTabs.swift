@@ -174,7 +174,14 @@ struct ClubTabs: View {
             Section {
                 let tiles = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
                 tiles {
-                    if let market = career.market { OfficeTile(value: money(market.cap - market.committed(team)), label: "Cap room") }
+                    if let market = career.market {
+                        let room = money(market.capRoom(for: team))
+                        OfficeTile(value: room, label: "Cap room")
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("Cap room")
+                            .accessibilityValue(room)
+                            .accessibilityIdentifier("office-cap-room")
+                    }
                     OfficeTile(value: "\(team.players.count)", label: "Active roster")
                     OfficeTile(value: "\(team.players.filter { $0.weeksOut > 0 }.count)", label: "Injured")
                 }

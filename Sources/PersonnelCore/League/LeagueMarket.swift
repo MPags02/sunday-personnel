@@ -466,7 +466,7 @@ public extension Career {
         let positionVacancies = Position.allCases.reduce(0) { $0 + max(0, $1.minimumRosterDepth - counts[$1, default: 0]) }
         let pool = picks.reduce(0) { $0 + board.quote(at: $1).annual }
         let openSeats = 53 - ranks.count - picks.count
-        return ledger.cap - ledger.committed(club) - max(openSeats, positionVacancies) * 750 - pool
+        return ledger.capRoom(for: club) - max(openSeats, positionVacancies) * 750 - pool
     }
 
     /// What camp cuts could still save: each player's salary less his release charge and the minimum-salary player who
