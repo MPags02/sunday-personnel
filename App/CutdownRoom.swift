@@ -30,6 +30,9 @@ struct CutdownRoom: View {
                             }
                         }
                         NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
+                        if career.clubs[club].players.contains(where: { $0.weeksOut >= 2 }) {
+                            NavigationLink("Injured reserve") { ReserveRoom(club: club) }
+                        }
                     }
                     let groups: [CampPlayer.Decision] = [.release, .sign, .keep]
                     ForEach(groups, id: \.rawValue) { decision in
