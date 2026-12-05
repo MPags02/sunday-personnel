@@ -193,7 +193,7 @@ struct ClubTabs: View {
                         Text(first.subject == .deadline ? career.tradeDeadlineNotice ?? first.detail : first.detail)
                     }
                     if events.count > 1 {
-                        DisclosureGroup("More updates · \(events.count - 1)") {
+                        RowDisclosure("More updates · \(events.count - 1)") {
                             ForEach(Array(events.dropFirst().enumerated()), id: \.offset) { _, event in
                                 NavigationLink { calendarDestination(event) } label: { Text(event.detail) }
                             }
