@@ -402,7 +402,7 @@ public enum Passing {
     /// How well the coverage hides what it is playing on the passer's first read: the awareness of the defender
     /// holding that route, deep or short. Older fixtures without duties keep the old anchor.
     static func disguise(_ matchup: PassMatchup, deep: Bool) -> Double {
-        (deep ? matchup.duties?.deep : matchup.duties?.short)?.skills.awareness ?? 65
+        (deep ? matchup.duties?.deep : matchup.duties?.short).map(disguise(of:)) ?? 65
     }
 
     /// How strongly a broken protection call ties the blocks together (#430, Michael's decision for option A). On a
@@ -434,6 +434,10 @@ public enum Passing {
     /// A passer who recognizes pressure reacts as he does in the pocket (0.15 s), then throws.
     static func delivery(_ qb: Athlete) -> Double { 0.15 + releaseMotion(qb) }
 
+    /// A defender's disguise on a read: his awareness less the opening league's edge, so the average opening read
+    /// plays as it did against the old anchor.
+    static func disguise(of defender: Athlete) -> Double { defender.skills.awareness - openingCoverDisguiseEdge }
+
     static func rushArrival(protection: Double, rush: Double, draw: Double) -> Double {
         // Even a clean win has a path to the pocket. Technique changes how long contact lasts.
         let approach = 1.39 - (rush - 65) * 0.004
@@ -456,13 +460,20 @@ public enum Passing {
         return path + max(-0.06, min(0.10, (qb.skills.speed - 65) * 0.003))
     }
 
+    /// The opening league's average starting defender's ball skill over the old placement anchor of 67: 74.95 - 67,
+    /// measured on main's opening leagues for seeds 320001-320004 and 320101-320104. Counting a passer's accuracy
+    /// against a defender less this edge makes the average opening matchup throw as it did against the anchor (#320).
+    static let openingCoverBallSkillEdge = 7.95
+    /// The opening league's average starting defender's awareness over the old read anchor of 65: 74.54 - 65.
+    static let openingCoverDisguiseEdge = 9.54
+
     /// How well a covering defender plays the thrown ball, weighted as he contests a ball at the catch point.
     static func ballSkill(_ defender: Athlete) -> Double { defender.skills.technique * 0.73 + defender.skills.awareness * 0.27 }
 
     /// The throw's placement. Accuracy counts against the ball skills of the defender covering the target, so a league
     /// where passers and coverage are both better throws no more accurately. A throw nobody covers keeps the old anchor.
     static func placement(_ qb: Athlete, deep: Bool, outlet: Bool, airYards: Int? = nil, against cover: Athlete? = nil) -> Double {
-        let accuracy = (qb.skills.technique - (cover.map(ballSkill) ?? 67)) * 0.0035
+        let accuracy = (qb.skills.technique - (cover.map { ballSkill($0) - openingCoverBallSkillEdge } ?? 67)) * 0.0035
         let arm = deep ? (qb.skills.power - 67) * 0.0035 : 0
         let midpoint = outlet ? 3.5 : (deep ? 22.5 : 6.5)
         let distance = airYards.map { (midpoint - Double($0)) * 0.006 } ?? 0
@@ -479,11 +490,11 @@ public enum Passing {
         // He knows the called route and the time it usually takes, before learning whether it wins.
         let longWait = deep && !firstDeep ? 0.55 : 0
         // Whether he moves on, and how fast he resets, depends on how well the first read's defender hid it.
-        let disguise = disguise(matchup, deep: firstDeep)
-        let patience = chance(0.24 + qb.style.patience * 0.64 + (qb.skills.awareness - disguise) * 0.005
+        let firstDisguise = disguise(matchup, deep: firstDeep)
+        let patience = chance(0.24 + qb.style.patience * 0.64 + (qb.skills.awareness - firstDisguise) * 0.005
                               - longWait * 0.26 - (qb.style.risk - 0.5) * 0.24)
         guard draw.unit() < patience else { return nil }
-        let reset = firstRelease + max(0.15, 0.42 - (qb.skills.awareness - disguise) * 0.006)
+        let reset = firstRelease + max(0.15, 0.42 - (qb.skills.awareness - firstDisguise) * 0.006)
         var ordinary = routeWindow(route.receiver, deep: deep, timing: draw.unit())
         // After a three-step drop, an underneath second route is timed to it too.
         if threeStep && !deep { ordinary = ThrowGeometry.threeStepWindow(ordinary, quarterback: qb) }
@@ -494,7 +505,7 @@ public enum Passing {
         }
         let window = (planned?.window ?? ordinary) + 0.14
         let ready = max(reset, window)
-        let release = max(reset, releaseTime(qb, window: window, disguise: route.defender.skills.awareness))
+        let release = max(reset, releaseTime(qb, window: window, disguise: disguise(of: route.defender)))
         let routeSkills = route.receiver.skills, cover = route.defender.skills
         let speedWeight = deep ? 0.011 : 0.004
         let neutral = 0.59 + (routeSkills.technique - 70) * 0.013 + (routeSkills.speed - 70) * speedWeight
