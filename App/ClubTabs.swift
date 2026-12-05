@@ -534,6 +534,7 @@ struct DepthChart: View {
             }
         }.navigationTitle("Depth chart")
             .toolbar { if editable { EditButton() } }
+            .screenHelp(.depthChart, .overall, .ratingTiers, .staffRead)
     }
 
     private func move(_ id: Int, to rank: Int) {
@@ -692,6 +693,7 @@ struct AthleteCard: View {
                 staffObservations
             }
         }.navigationTitle("Player file")
+            .screenHelp(.overall, .staffRead, .potential, .mentoring, .developmentOutlook)
     }
 
     private var staffObservations: some View {

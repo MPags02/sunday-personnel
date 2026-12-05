@@ -1,8 +1,17 @@
 import SwiftUI
 
 struct GameGuide: View {
+    @State private var replaying = false
+
     var body: some View {
         List {
+            Section {
+                Button("Replay the welcome tour") { replaying = true }
+                    .accessibilityIdentifier("replay-welcome-tour")
+                NavigationLink("Glossary") { GlossaryRoom() }
+            } footer: {
+                Text("The question mark at the top of a screen explains the terms that screen uses.")
+            }
             Section("Your first week") {
                 Text("Read the owner’s target and inspect the roster before accepting a job. Open Team to compare players and rank your starters. On the Office tab, scout the matchup and advance the week.")
                 Text("The head coach and coordinators choose schemes and play calls. Check the box score after the game. Tap a total to see the plays behind it.")
@@ -28,5 +37,6 @@ struct GameGuide: View {
                 Link("Get support on GitHub", destination: URL(string: "https://github.com/MPags02/sunday-personnel/issues")!)
             }
         }.navigationTitle("Game guide")
+            .sheet(isPresented: $replaying) { WelcomeTour() }
     }
 }
