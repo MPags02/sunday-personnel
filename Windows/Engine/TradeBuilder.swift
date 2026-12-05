@@ -80,7 +80,7 @@ struct DesktopTradeBuilder {
                     names.append(label + (slot.map { " (enters at \($0))" } ?? "") + (value.map { " · \($0.formatted())" } ?? ""))
                 }
                 let opinion = value.map { "Value to \(partner) · \($0.formatted())\n\n" } ?? ""
-                return Entry(key: "\(owner)/\(kind)/\(id)", cells: [label,club.name,selected ? side : "—",value?.formatted() ?? "—"], detail: opinion + detail,
+                return Entry(key: "\(owner)/\(kind)/\(id)", cells: [label,club.name,selected ? side : "No",value?.formatted() ?? "n/a"], detail: opinion + detail,
                              actions: [Choice(selected ? "removeTradeAsset" : "addTradeAsset", selected ? "Remove from proposal" : "Add to proposal")], clubID: owner)
             }
             var pickRows: [Entry] = []
@@ -111,7 +111,7 @@ struct DesktopTradeBuilder {
                 let price = game.tradePrice(proposal)
                 let prices = price.map { ["Value to \(partner)\n" + $0.rows.map { "\($0.label) · \($0.value.formatted())" }.joined(separator: "\n")] } ?? []
                 page.rows.insert(Entry(key: "response", cells: ["Front office response",partner,review.acceptable ? "Agreed" : "Declined",
-                                                                  price?.rows.last.map { "\($0.label) \($0.value.formatted())" } ?? "—"],
+                                                                  price?.rows.last.map { "\($0.label) \($0.value.formatted())" } ?? "n/a"],
                                        detail: ([review.reason] + prices + summaries + impact).joined(separator: "\n\n"), clubID: proposal.seller), at: 0)
                 let wait = game.draftWaitAfterTrade(proposal, for: proposal.buyer)
                 page.subtitle = (review.acceptable ? wait ?? review.reason : review.reason) + "\n" + page.subtitle

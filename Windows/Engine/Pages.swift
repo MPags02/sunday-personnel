@@ -36,7 +36,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                      columns: ["Club", "Last year", "Mandate", "Review", "Cap room"])
         p.rows = g.openings.map { id in
             let job = g.offices[id], team = g.clubs[id]
-            let room = g.market.map { money($0.capRoom(for: team)) } ?? "—"
+            let room = g.market.map { money($0.capRoom(for: team)) } ?? "Unknown"
             return Entry(key: String(id), cells: [team.name, g.lastSeasonRecord(for: id), job.condition, "\(job.patience) yr", room],
                          detail: "Head coach: \(job.coach)\nOffense: \(team.plan.offense.rawValue)   ·   Defense: \(team.plan.defense.rawValue)",
                          actions: [Choice("navigate", "Inspect the job", option: "Interview/\(id)"), Choice("job", "Accept job")], clubID: id)
@@ -1162,7 +1162,7 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
                              brief: prospect.scoutingBrief(for: prospect.evaluationRole(in: t.plan), observer: t.id),
                              ratings: prospect.boardSkillRatings(observer: t.id), visits: visits)
         let boardGrade = prospect.scoutingEstimate(observer: t.id, role: prospect.evaluationRole(in: t.plan))
-        p.rows.append(Entry(key: String(a.id), cells: [prospect.publicRank.map(String.init) ?? "—", a.name, a.position.rawValue,
+        p.rows.append(Entry(key: String(a.id), cells: [prospect.publicRank.map(String.init) ?? "NR", a.name, a.position.rawValue,
                                                        "\(boardGrade.low)–\(boardGrade.high)", prospect.projectedRound],
                             detail: prospect.collegeNote, actions: actions, scouting: card,
                             card: PlayerCardFace(prospect: prospect, career: g, observer: t.id, draftYear: board.year)))
@@ -1207,7 +1207,7 @@ private func waiverClaimPage(_ game: Career, _ club: GameClub, _ ledger: LeagueM
         else { lines.append("Release takes effect only on award. Claims settle in wire order.") }
         let action = Choice("claim", filed ? "Update claim" : "File claim", option: move.map { String($0.id) } ?? "open")
         page.rows.append(Entry(key: move.map { String($0.id) } ?? "open",
-            cells: [label, money(move?.charges.reduce(0, +) ?? 0), move.map { "\($0.healthyAfter) \($0.player.position.rawValue)" } ?? "—"],
+            cells: [label, money(move?.charges.reduce(0, +) ?? 0), move.map { "\($0.healthyAfter) \($0.player.position.rawValue)" } ?? "None"],
             detail: lines.joined(separator: "\n"), actions: room?.allSatisfy { $0 >= 0 } == true ? [action] : []))
     }
     return page

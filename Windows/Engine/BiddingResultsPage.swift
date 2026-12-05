@@ -12,7 +12,7 @@ func biddingResultsPage(_ career: Career, _ club: GameClub, _ round: SpringBiddi
         let outcome = ours ? entry.bid?.outcome.rawValue : nil
         let result = [outcome, destination].compactMap { $0 }.joined(separator: " · ")
         let terms = entry.signing?.terms ?? entry.bid?.terms
-        let salary = terms.map { String(format: "$%.2fM", Double($0.originalAnnual) / 1_000) } ?? "—"
+        let salary = terms.map { String(format: "$%.2fM", Double($0.originalAnnual) / 1_000) } ?? "None"
         var actions = entry.signing.map { [Choice("navigate", "Open signing club", option: "Club/\($0.club)")] } ?? []
         let depth = current ? career.signingDepth(for: entry.id) : nil
         if let placement = depth?.placement {
@@ -25,7 +25,7 @@ func biddingResultsPage(_ career: Career, _ club: GameClub, _ round: SpringBiddi
             actions.append(Choice("focus", "Review free agent", option: "Free agents"))
         }
         return Entry(key: String(entry.id), cells: [career.nameWithOverall(entry.player, observer: club.id), entry.player.position.rawValue, result,
-            entry.signing.map { String($0.reportedBidderCount) } ?? "—", salary],
+            entry.signing.map { String($0.reportedBidderCount) } ?? "n/a", salary],
             detail: ([depth?.current].compactMap { $0 } + entry.report(clubs: career.clubs, showBid: ours)).joined(separator: "\n\n"), actions: actions,
             card: entry.card(in: career, year: round.year, observer: club.id, showBid: ours))
     }
