@@ -57,6 +57,8 @@ extension PlayEvent {
     /// Older tape credits the first to come free.
     var chartedPressureRusherID: Int? {
         guard let pass, pass.chartedPressure else { return nil }
+        // From #446 the first free rusher who forced the play is credited; #242's tape credits the first within reach.
+        if pass.forcedPressure != nil { return rusherID }
         return pass.proximity?.rusherID ?? rusherID
     }
 
