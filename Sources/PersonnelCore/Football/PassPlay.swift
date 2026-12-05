@@ -379,9 +379,36 @@ public enum Passing {
         let targetDepth = ReceivingPlay.inboundsTarget(routeDepth, goal: matchup.yardsToGoal, seed: seed)
         let helperInLane = matchup.bracket?.inThrowingLane(for: route.receiver, airYards: targetDepth,
                                                            readTime: ready, seed: seed) == true
-        let open = pressure >= ready ? lead > 0 && !helperInLane : nil
+        let safetyInLane = deep && safetyClosesDeepRead(matchup, receiver: route.receiver,
+            support: firstDeep ? matchup.routeSupport?.secondAfterDeep : matchup.routeSupport?.secondAfterShort,
+            alignment: matchup.secondAlignment, air: targetDepth, release: release, threeStep: false, seed: seed)
+        let open = pressure >= ready ? lead > 0 && !helperInLane && !safetyInLane : nil
         return (SecondRead(receiverID: route.receiver.id, defenderID: route.defender.id, deep: deep,
                            readyTime: ready, open: open, expectedOpenHundredths: Int((chance(neutral) * 100).rounded())), release, lead)
+    }
+
+    /// How long the ball takes to reach a catch point.
+    static func ballTravel(_ geometry: ThrowGeometry, quarterback qb: Athlete) -> Double {
+        geometry.length / max(17, 24.3 + (qb.skills.power - 65) * 0.035)
+    }
+
+    /// At the top of his drop the quarterback checks the safety behind a deep route (#394). If he reads him,
+    /// he knows whether the safety will reach the ball, from the same spot the catch point measures, and a
+    /// safety who will get there closes the read. The more aware he is, the more often he sees him.
+    static func safetyClosesDeepRead(_ matchup: PassMatchup, receiver: Athlete, support: RouteSupport?,
+                                     alignment: ReceiverAlignment?, air: Int, release: Double, threeStep: Bool,
+                                     seed: UInt64) -> Bool {
+        guard let support, matchup.screen == nil, matchup.bracket?.receiver.id != receiver.id else { return false }
+        let qb = matchup.quarterback
+        var look = RandomSource(seed: seed ^ (0x3f1d5c2b9e7a4861 &+ UInt64(truncatingIfNeeded: receiver.id)))
+        guard look.unit() < min(0.92, max(0.2, 0.55 + (qb.skills.awareness - 65) * 0.012)) else { return false }
+        let split = alignment ?? (receiver.position == .wr ? .outside : .attached)
+        let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: release, seed: seed,
+                                            ownGoal: matchup.ownGoal, threeStep: threeStep)
+        let room = FieldCatchPoint.deepSupport(support, alignment: alignment, shell: matchup.shell, release: release,
+                                               seed: seed, goal: matchup.yardsToGoal)
+            .distanceAtArrival(width: 0, depth: Double(air), flight: ballTravel(geometry, quarterback: qb))
+        return room < 2
     }
 
     /// Quick game throws underneath off a three-step drop. Shots, screens and routes to the marker take the full drop.
@@ -542,7 +569,9 @@ public enum Passing {
         let targetDepth = ReceivingPlay.inboundsTarget(firstDepth, goal: matchup.yardsToGoal, seed: seed)
         let bracketClosedFirst = matchup.screen == nil && matchup.bracket?.inThrowingLane(for: receiver,
             airYards: targetDepth, readTime: window, seed: seed) == true
-        let open = separationDraw < separation && !bracketClosedFirst
+        let safetyClosedFirst = deep && safetyClosesDeepRead(matchup, receiver: receiver, support: matchup.routeSupport?.deep,
+            alignment: matchup.primaryAlignment, air: targetDepth, release: firstRelease, threeStep: threeStep, seed: seed)
+        let open = separationDraw < separation && !bracketClosedFirst && !safetyClosedFirst
         let next = open || matchup.screen != nil ? nil : progression(matchup, firstDeep: deep, threeStep: threeStep, firstRelease: firstRelease,
             pressure: pressure, planned: secondary, depthDraw: gain, seed: seed)
         let plannedRelease = next?.release ?? firstRelease
@@ -805,7 +834,7 @@ public enum Passing {
         func catchPoint(_ depth: Int) -> (geometry: ThrowGeometry, travel: Double) {
             let point = ThrowGeometry.pocket(airYards: depth, alignment: split, releaseTime: actionTime, seed: seed,
                                              ownGoal: matchup.ownGoal, threeStep: threeStep)
-            return (point, point.length / max(17, 24.3 + (qb.skills.power - 65) * 0.035))
+            return (point, ballTravel(point, quarterback: qb))
         }
         var (geometry, travel) = catchPoint(air)
         let roles = matchup.routeSupport
