@@ -9,6 +9,8 @@ struct InterceptionRun: Codable, Equatable {
     let returnTenths: Int
     /// Chasers a teammate of the interceptor engaged and held during the return. Earlier tape did not chart blocks.
     var blocks: [Block]?
+    /// The final tackler missed an earlier attempt on this return.
+    var recoveredToTackle: Bool?
 
     enum Finish: String, Codable {
         case tackled, sideline, touchdown, touchback, momentum
@@ -22,7 +24,7 @@ struct InterceptionRun: Codable, Equatable {
 struct InterceptionPursuit {
     struct Outcome {
         let yards: Int
-        let chart: InterceptionRun
+        var chart: InterceptionRun
         /// The tackle knocked the ball loose. The carrier is the interceptor, so `lost` means the passing team recovered.
         var fumble: ContactFumble? = nil
     }
@@ -30,6 +32,18 @@ struct InterceptionPursuit {
     struct Chaser {
         let athlete: Athlete
         let forward, across, reaction, topSpeed, acceleration, wrap: Double
+        var misses = 0
+
+        func afterMiss(forward x: Double, across y: Double, at time: Double, seed: UInt64) -> Self {
+            let recovery = TackleRecovery(athlete, seed: seed, miss: misses + 1)
+            let dx = x - forward, dy = y - across
+            let gap = hypot(dx, dy)
+            // Restart where his reach touched the runner. He has to accelerate again.
+            let fraction = max(0, gap - 0.7) / max(0.01, gap)
+            return Self(athlete: athlete, forward: forward + fraction * dx, across: across + fraction * dy,
+                        reaction: time + recovery.delay, topSpeed: topSpeed, acceleration: acceleration,
+                        wrap: recovery.wrap, misses: misses + 1)
+        }
 
         func canReach(forward x: Double, across y: Double, at time: Double) -> Bool {
             let running = max(0, time - reaction)
@@ -121,12 +135,11 @@ struct InterceptionPursuit {
     /// The pass charts its widths from the snap, which is taken to be the middle of the field here.
     private static func strip(_ carrier: Athlete, by tackler: Chaser, at time: Double, forward: Double, across: Double,
                               gained: Int, spot: Int, momentum: (forward: Double, across: Double), air: Double,
-                              chasers: [Chaser], missed: Set<Int>, teammates: Teammates, seed: UInt64) -> ContactFumble? {
+                              chasers: [Chaser], teammates: Teammates, seed: UInt64) -> ContactFumble? {
         var draw = RandomSource(seed: seed ^ 0x3c79ac492ba7b653)
         let leverage = (tackler.athlete.skills.technique - carrier.skills.hands) * 0.012
         guard draw.unit() < 0.011 * min(1.65, max(0.55, 1 + leverage)) else { return nil }
         let draws = LooseBall.Draws(key: draw.next())
-        let getUp = LooseBall.Assumptions().getUp
         let base = Double(gained)
         let contact = FieldPoint(depth: forward - base, width: across)
         // `defense` marks the carrier's opponents, here the passing team, as it does on any loose ball.
@@ -140,11 +153,9 @@ struct InterceptionPursuit {
             pool.append(LooseBall.Contender(player: player, defense: defense, role: role, arrival: arrival, approach: .path(time)))
         }
         for chaser in chasers where chaser.athlete.id != tackler.athlete.id {
-            let beaten = missed.contains(chaser.athlete.id)
-            // He already reached the runner and missed, so he gets up before going after the ball.
-            let rise = beaten ? getUp.lowerBound + (getUp.upperBound - getUp.lowerBound) * draws.unit(.getUp, chaser.athlete.id) : 0
-            add(chaser.athlete, defense: true, beaten ? .missedTackler : .arrived) { point in
-                chaser.arrival(forward: base + point.depth, across: point.width, after: time).map { $0 + rise } ?? .infinity
+            // The updated chase path already includes any recovery time left after a miss.
+            add(chaser.athlete, defense: true, chaser.misses > 0 ? .missedTackler : .arrived) { point in
+                chaser.arrival(forward: base + point.depth, across: point.width, after: time) ?? .infinity
             }
         }
         if let coverage = teammates.coverage {
@@ -269,7 +280,7 @@ struct InterceptionPursuit {
                 }
             }
         }
-        var t = 0.0, beaten = Set<Int>()
+        var t = 0.0
         let escorts = teammates.escorts(excluding: interceptor.id, air: air)
         var contested = Set<Int>(), engaged = Set<Int>(), blocks = [InterceptionRun.Block]()
         func result(_ gain: Int, _ finish: InterceptionRun.Finish, _ who: Int?) -> Outcome {
@@ -295,7 +306,7 @@ struct InterceptionPursuit {
             if abs(across) >= 26.67 {
                 return result(min(99 - origin, yards), .sideline, nil)
             }
-            for index in chasers.indices where !beaten.contains(chasers[index].athlete.id) {
+            for index in chasers.indices {
                 var chaser = chasers[index]
                 guard chaser.canReach(forward: forward, across: across, at: t) else { continue }
                 if !escorts.isEmpty, contested.insert(chaser.athlete.id).inserted,
@@ -312,6 +323,7 @@ struct InterceptionPursuit {
                     var stopped = result(min(99 - origin, yards), .tackled, chaser.athlete.id)
                     // A ball knocked loose inside the end zone is not resolved here.
                     if stopped.chart.finish == .tackled {
+                        stopped.chart.recoveredToTackle = chaser.misses > 0 ? true : nil
                         // His speed and heading along the return when he was hit.
                         let speed = running > 0 ? initialSpeed + acceleration * building : 0
                         let heading = (forward: 1 / hypot(1, angle), across: travel < 26 ? angle : 0)
@@ -320,11 +332,11 @@ struct InterceptionPursuit {
                         stopped.fumble = strip(interceptor, by: chaser, at: t, forward: forward, across: across,
                                                gained: gained, spot: origin + gained,
                                                momentum: (speed * heading.forward / norm, speed * heading.across / norm), air: air,
-                                               chasers: chasers, missed: beaten, teammates: teammates, seed: chaseSeed)
+                                               chasers: chasers, teammates: teammates, seed: chaseSeed)
                     }
                     return stopped
                 }
-                beaten.insert(chaser.athlete.id)
+                chasers[index] = chaser.afterMiss(forward: forward, across: across, at: t, seed: chaseSeed)
             }
             t += 0.12
         }

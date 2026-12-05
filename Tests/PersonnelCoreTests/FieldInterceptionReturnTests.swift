@@ -54,6 +54,10 @@ final class FieldInterceptionReturnTests: XCTestCase {
         XCTAssertEqual(run.finish == .sideline, play.ranOutOfBounds == true)
         // Only a member of the passing team who reached the runner ends the return.
         XCTAssertEqual(play.tackle?.playerID, run.pursuerID)
+        if run.recoveredToTackle == true {
+            let tackler = try XCTUnwrap(run.pursuerID)
+            XCTAssertTrue(play.film(name: String.init).chart.contains(FilmFact(label: "Recovered to tackle", value: String(tackler))))
+        }
         XCTAssertEqual(run.pursuerID != nil, run.finish == .tackled)
         XCTAssertNil(play.tackle?.assistID)
         if let stop = run.pursuerID {
@@ -180,6 +184,50 @@ final class FieldInterceptionReturnTests: XCTestCase {
         let settled = replay { moved($0, forward: -3.5, across: 1, pace: 0, drove: true) }
         XCTAssertGreaterThan(settled.targetStops, past.targetStops)
         XCTAssertLessThan(settled.yards, past.yards)
+    }
+
+    func testAFastReceiverCanMissAndRecoverForTheOnlyStopOnAnInterception() throws {
+        let roster = Career(seed: 168817).clubs[0].players
+        var receiver = try XCTUnwrap(roster.first { $0.position == .wr })
+        var interceptor = try XCTUnwrap(roster.first { $0.position == .cb })
+        receiver.skills.speed = 98
+        interceptor.skills.speed = 42
+        var pass = PassEvidence(lookedDeep: false, target: .underneath, routeTime: 1.6, pressureTime: 2.4,
+                                actionTime: 1.7, separated: false, pressured: false, result: .intercepted, yards: 0)
+        pass.interceptionStart = InterceptionStart(defenderID: interceptor.id, receiverForward: 1.8, receiverAcross: 0,
+                                                    receiverPace: 0, drove: false)
+        var event = PlayEvent(id: 1, quarter: 1, seconds: 450, offenseID: 0, down: 1, toGo: 10, spot: 68,
+                              kind: .interception, yards: 0)
+        event.pass = pass
+        event.targetID = receiver.id
+        var secondEffort = 0
+        for seed in UInt64(1)...768 {
+            let outcome = InterceptionPursuit.run(interceptor, offense: [receiver], event: event, own: 30,
+                                                  catchSeed: seed &* 31, chaseSeed: seed &* 17)
+            if outcome.chart.recoveredToTackle == true {
+                XCTAssertEqual(outcome.chart.pursuerID, receiver.id)
+                XCTAssertEqual(outcome.chart.finish, .tackled)
+                secondEffort += 1
+            }
+        }
+        XCTAssertGreaterThan(secondEffort, 0)
+    }
+
+    func testAChaserHasToGatherAndReachAgainAfterMissing() throws {
+        let receiver = try XCTUnwrap(Career(seed: 168817).clubs[0].players.first { $0.position == .wr })
+        let first = InterceptionPursuit.Chaser(athlete: receiver, forward: 0, across: 0,
+            reaction: 0, topSpeed: 9, acceleration: 5, wrap: 0.99)
+        XCTAssertTrue(first.canReach(forward: 4, across: 0, at: 1.3))
+        let recovering = first.afterMiss(forward: 4, across: 0, at: 1.3, seed: 64)
+        XCTAssertEqual(recovering.misses, 1)
+        XCTAssertGreaterThan(recovering.reaction, 1.75)
+        XCTAssertFalse(recovering.canReach(forward: 4, across: 0, at: 1.5))
+        XCTAssertTrue(recovering.canReach(forward: 7, across: 0, at: recovering.reaction + 1.5))
+        XCTAssertNotEqual(recovering.wrap, first.wrap)
+        XCTAssertEqual(first.afterMiss(forward: 4, across: 0, at: 1.3, seed: 64).wrap, recovering.wrap)
+        let missedAgain = recovering.afterMiss(forward: 7, across: 0, at: 4, seed: 64)
+        XCTAssertEqual(missedAgain.misses, 2)
+        XCTAssertNotEqual(missedAgain.wrap, recovering.wrap)
     }
 
     func testTheStartComesFromTheMarkersLeverageAndTheReceiversStride() throws {
