@@ -277,7 +277,7 @@ final class CareerTests: XCTestCase {
         let first = try decoder.decode(File.self, from: Data(contentsOf: primary))
         XCTAssertEqual(first.version, first.dynasty.hasCompressedArchive ? 5 : 4)
         XCTAssertEqual(first.dynasty.players, 2)
-        var restored = try disk.load(game.id)
+        let restored = try disk.load(game.id)
         XCTAssertNil(restored.historyArchive.active?[retired.id])
         XCTAssertNotNil(restored.historyArchive.active?[player.id])
         XCTAssertEqual(restored.historyArchive.filed.count, 1)
@@ -290,17 +290,29 @@ final class CareerTests: XCTestCase {
         XCTAssertEqual(restored.leagueLeaders(in: year, for: .passing).map(\.total),
                        game.leagueLeaders(in: year, for: .passing).map(\.total))
 
-        try restored.advanceWeek()
-        try disk.save(restored)
+        // A caller can continue saving its original in-memory career after migration.
+        var legacyInput = game
+        try legacyInput.advanceWeek()
+        try disk.save(legacyInput)
+        let warm = try decoder.decode(File.self, from: Data(contentsOf: primary))
+        XCTAssertEqual(warm.dynasty.retiredHistory, first.dynasty.retiredHistory)
+
+        var revised = legacyInput
+        var revisedSeasons = oldSeasons
+        revisedSeasons[0].name = "Corrected film name"
+        revised.playerHistory?[retired.id] = revisedSeasons
+        try disk.save(revised)
+        XCTAssertEqual(try disk.load(game.id).priorSeasons(retired.id), revisedSeasons)
+
         var damaged = try decoder.decode(File.self, from: Data(contentsOf: primary))
-        XCTAssertEqual(damaged.dynasty.retiredHistory, first.dynasty.retiredHistory)
+        XCTAssertNotEqual(damaged.dynasty.retiredHistory, warm.dynasty.retiredHistory)
         let originalByte = try XCTUnwrap(damaged.dynasty.retiredHistory?.payload.first)
         damaged.dynasty.retiredHistory?.payload[0] = originalByte ^ 1
         try encoder.encode(damaged).write(to: primary)
         let recovered = try disk.resume(game.id)
         XCTAssertNotNil(recovered.notice)
         XCTAssertEqual(recovered.career.priorSeasons(retired.id), oldSeasons)
-        XCTAssertEqual(recovered.career.week, game.week)
+        XCTAssertEqual(recovered.career.week, legacyInput.week)
     }
 
     func testCompletedSeasonsSaveOnceAndReloadExactly() throws {

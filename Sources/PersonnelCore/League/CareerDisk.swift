@@ -11,6 +11,8 @@ public struct CareerDisk {
         var vaultPage: CareerArchivePage? = nil
         var retired: [Int: FiledPlayerSeasons] = [:]
         var retiredPage: RetiredHistoryPage? = nil
+        // Only rows still decoded in the caller's career, such as a career opened in an older format.
+        var legacyRetiredRows: PlayerHistory = [:]
     }
 
     /// Keep retirees' binary player files together for autosave. Check the stored bytes before
@@ -373,13 +375,16 @@ public struct CareerDisk {
         try session.lock.withLock {
             var history: HistoryCache?
             let envelope: Envelope
+            let cached = session.id == career.id ? session.history : nil
             var packed = career
-            packed.fileRetiredPlayerHistories()
+            let legacyRows = packed.fileRetiredPlayerHistories { player, rows in
+                guard let cached, cached.legacyRetiredRows[player] == rows else { return nil }
+                return cached.retired[player]
+            }
             let playerArchive = packed.historyArchive
             var live = packed
             live.playerHistory = nil
             let unsplit = live
-            let cached = session.id == career.id ? session.history : nil
             var vault = SeasonVault.split(&live, like: cached?.vault)
             var vaultPage: CareerArchivePage?
             if let page = cached?.vaultPage, cached?.vault == vault {
@@ -418,7 +423,8 @@ public struct CareerDisk {
                 let version = dynasty.hasCompressedArchives ? 5 : rawVersion
                 envelope = Envelope(version: version, dynasty: dynasty)
                 history = HistoryCache(records: records, pages: archived.pages, vault: vaultPage == nil ? nil : vault,
-                                       vaultPage: vaultPage, retired: retired, retiredPage: retiredPage)
+                                       vaultPage: vaultPage, retired: retired, retiredPage: retiredPage,
+                                       legacyRetiredRows: legacyRows)
             } else {
                 envelope = Envelope(version: 1, career: career)
             }
