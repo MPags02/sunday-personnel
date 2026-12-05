@@ -14,8 +14,8 @@ struct Placekicking {
         power = player.skills.power
         if player.position == .k {
             experience = .specialist
-            range = 49 + Int(player.skills.power / 6.5)
-            extraPoint = chance(0.94 + (technique - 65) * 0.002)
+            extraPoint = chance(0.94 + (player.skills.technique - 65) * 0.002)
+            range = Self.practicedRange(technique: player.skills.technique, power: player.skills.power)
             return
         }
 
@@ -46,15 +46,32 @@ struct Placekicking {
     var carry: Double { experience == .specialist ? 55 + power / 6.5 : Double(range + 6) }
 
     func accuracy(from distance: Int) -> Double {
-        if experience == .specialist {
-            // Aim and carry are separate. Near this kicker's practiced range, a straight ball can still fall short.
-            let yards = Double(distance)
-            let aim = 2.76 - 0.125 * (yards - 35) + 0.059 * max(0, yards - 46)
-                + 0.055 * max(0, 32 - yards) + (technique - 76) * 0.034
-            let carry = (55 + power / 6.5 - yards) / 4.2
-            return 1 / (1 + exp(-aim)) / (1 + exp(-carry))
-        }
+        if experience == .specialist { return Self.specialistAccuracy(distance, technique: technique, power: power) }
         return chance(extraPoint - Double(distance - 33) * 0.021 - Double(max(0, distance - 40)) * 0.012)
+    }
+
+    /// Past the middle forties a specialist's aim falls off more slowly, as the uprights stay wide enough for a clean
+    /// strike. Beyond this distance the ball is in the air long enough that distance wins again over consistency (#402).
+    static let aimFlatteningEnds = 55.0
+
+    /// A specialist's make chance. Aim and carry are separate: near the end of his carry a straight ball can still fall short.
+    static func specialistAccuracy(_ distance: Int, technique: Double, power: Double) -> Double {
+        let yards = Double(distance)
+        let aim = 2.76 - 0.125 * (yards - 35) + 0.059 * max(0, min(yards, aimFlatteningEnds) - 46)
+            + 0.055 * max(0, 32 - yards) + (technique - 76) * 0.034
+        let carry = (55 + power / 6.5 - yards) / 4.2
+        return 1 / (1 + exp(-aim)) / (1 + exp(-carry))
+    }
+
+    /// The make chance a staff wants before it sends its kicker out in an ordinary situation: a kick it expects to make
+    /// about three times in five. Coaches set the practiced line in warmups at the distance they trust (#402).
+    static let trustedMake = 0.60
+
+    /// A specialist's practiced range: the longest distance his own make chance stays at the trusted level.
+    static func practicedRange(technique: Double, power: Double) -> Int {
+        var distance = 25
+        while distance < 75 && specialistAccuracy(distance + 1, technique: technique, power: power) >= trustedMake { distance += 1 }
+        return distance
     }
 
     /// With no workable kick, compare an offensive first down against the field position a punt would buy.
