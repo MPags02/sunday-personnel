@@ -175,7 +175,12 @@ struct AvailableRoster {
         // Fill the outside jobs and high safeties before choosing a fifth defensive back.
         if personnel.nickel { slots[6] = .cb }
         personnel.nickelSafety = nil
-        let front = rotatedFront(wear: wear, load: frontLoad).filter { slots[$0.key] == $0.value.position }
+        var front = rotatedFront(wear: wear, load: frontLoad).filter { slots[$0.key] == $0.value.position }
+        var linebackers = passingFront && personnel.nickel ? passingDownLinebackers(for: slots, wear: wear) : [:]
+        if linebackers.isEmpty {
+            linebackers = linebackerRelief(for: slots, wear: wear, load: frontLoad)
+        }
+        front.merge(linebackers) { current, _ in current }
         var defense = unit(slots, wear: wear, assigned: front)
         guard personnel.nickel else { return defense }
         // The depth chart supplies the same two outside corners as the base defense.
