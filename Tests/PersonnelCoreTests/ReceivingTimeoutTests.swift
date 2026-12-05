@@ -21,7 +21,8 @@ final class ReceivingTimeoutTests: XCTestCase {
             let game = match.finish()
             var remaining = [home: 3, away: 3]
             for (index, play) in game.events.enumerated() where play.quarter <= 2 {
-                if let at = play.receivingTimeoutAt {
+                // The receiving club stops the clock for a punt; an offense that then goes for it on fourth down is not one.
+                if let at = play.receivingTimeoutAt, game.events[index + 1].kind == .punt {
                     let receiver = play.offenseID == home ? away : home
                     XCTAssertGreaterThan(remaining[receiver]!, 0)
                     XCTAssertEqual(play.quarter, 2); XCTAssertEqual(play.down, 3)
