@@ -320,6 +320,7 @@ public struct Career: Codable, Equatable, Identifiable {
         let rivalVacancy = try prepareRivalRosters()
         if week == 1 { reviewRivalVeteranExtensions() }
         if week.isMultiple(of: 2) && week <= 9 { runTradeDesk() }
+        if (6...9).contains(week) { runSellerDesk() }
         if rivalVacancy || dueForUpgradeReview || market?.offers.isEmpty == false { try resolveMarketRound(settlingWaivers: false) }
         try finishPracticeInvitations(practice)
         reviewRivalQuarterbackRooms()
