@@ -15,7 +15,8 @@ struct HandoffGapRead {
     let depth: Double
 
     init?(in group: Formation, combination: RunFrontContact.Combination, approach: HandoffApproach,
-          read: RunRead, zone: Bool, safetyDown: Bool, front: RunFrontContact?, random: inout RandomSource) {
+          read: RunRead, zone: Bool, safetyDown: Bool, front: RunFrontContact?, leadTarget: Int? = nil,
+          random: inout RandomSource) {
         guard front?.acrossAtExchange != true else { return nil }
         let track: RunFitArrival.Track = zone && approach.width > 3.5 ? .outside : .inside
         arrival = RunFitArrival(in: group, track: track, space: 0, safetyDown: safetyDown, scraping: nil,
@@ -64,12 +65,26 @@ struct HandoffGapRead {
         let accelerationDistance = 0.5 * speed * 0.65
         let linebackerTime = trigger + (toGate < accelerationDistance
             ? sqrt(2 * toGate * 0.65 / speed) : 0.325 + toGate / speed)
-        let blocker = combination.climber
+        let climber = combination.climber
         let hold = (combination.tackle.skills.power - combination.anchor.skills.power) * 0.008
-        let release = max(0.18, 0.34 + random.unit() * 0.91 + hold + (70 - blocker.skills.awareness) * 0.007)
-        let climbSpeed = 2.6 + blocker.skills.speed * 0.023
-        let reach = 0.47 + blocker.skills.technique * 0.0035
-        let blockerTime = release + max(0, hypot(gateDepth, gateWidth - combination.climbWidth) - reach) / climbSpeed
+        let reaction = random.unit()
+        var blocker = climber
+        var blockerTime = arrivalTime(for: climber, from: .init(depth: 0, width: combination.climbWidth),
+                                      release: max(0.18, 0.34 + reaction * 0.91 + hold + (70 - climber.skills.awareness) * 0.007))
+        if leadTarget == defender.id {
+            let lead = group.offense[10]
+            if let start = RunBlocking.alignment(of: lead, in: group, safetyDown: safetyDown) {
+                blocker = lead
+                blockerTime = arrivalTime(for: lead, from: start,
+                                          release: max(0.18, 0.25 + reaction * 0.46 + (70 - lead.skills.awareness) * 0.007))
+            }
+        }
+        func arrivalTime(for player: Athlete, from start: FieldPoint, release: Double) -> Double {
+            let climbSpeed = 2.6 + player.skills.speed * 0.023
+            let reach = 0.47 + player.skills.technique * 0.0035
+            let travel = hypot(gateDepth - start.depth, gateWidth - start.width)
+            return release + max(0, travel - reach) / climbSpeed
+        }
         let sealed = blockerTime <= linebackerTime
         chart = ClimbingRunBlock(blockerID: blocker.id, linebackerID: defender.id, blockerSealed: sealed,
             exchangeTenths: Int((approach.time * 10).rounded()), contactTenths: sealed ? nil : Int((high * 10).rounded()))
