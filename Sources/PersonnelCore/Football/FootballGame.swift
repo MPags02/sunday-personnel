@@ -5,6 +5,8 @@ public struct FootballGame {
     private var rosters: [AvailableRoster]
     private var random: RandomSource
     private let playoff: Bool
+    /// A home crowd fills the stadium. Neutral sites and staff projections leave it empty (#374).
+    var homeCrowd = false
     private let openingReceiver: Int
     private var side: Int
     private var quarter = 1
@@ -659,6 +661,9 @@ public struct FootballGame {
                                           blitz: blitzer, draw: &screenCall)
         }
         matchup.edgeWidth = outside.rusher.style.vertical
+        if homeCrowd && side == 1 {
+            matchup.snapDelay = CrowdNoise.snapDelay(quarter: quarter, homeLead: record.homePoints - record.awayPoints)
+        }
         if matchup.screen == nil {
             var slideDraw = RandomSource(seed: random.state ^ 0xc1e5792b8222591d)
             matchup.lineSupport = group.lineSupport(for: inside, blitz: blitzer,
