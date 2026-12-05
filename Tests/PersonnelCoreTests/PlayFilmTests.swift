@@ -86,7 +86,8 @@ final class PlayFilmTests: XCTestCase {
             var simulation = try FootballGame(home: home, away: away, seed: UInt64(seed))
             let game = simulation.finish()
             let teamBreakups = game.events.compactMap { $0.pass?.breakupByID }
-            XCTAssertEqual(game.players.values.reduce(0) { $0 + ($1.passBreakups ?? 0) }, teamBreakups.count)
+            let tippedToTeammate = game.events.filter { $0.kind == .interception && $0.pass?.lineDeflection.map { $0.batterID != $0.catcherID } == true }
+            XCTAssertEqual(game.players.values.reduce(0) { $0 + ($1.passBreakups ?? 0) }, teamBreakups.count + tippedToTeammate.count)
             XCTAssertEqual(game.players.values.reduce(0) { $0 + ($1.interceptionsMade ?? 0) }, game.events.filter { $0.kind == .interception }.count)
             for play in game.events {
                 guard let pass = play.pass else { continue }
@@ -97,6 +98,23 @@ final class PlayFilmTests: XCTestCase {
                 XCTAssertEqual(rows["Pressure"], pass.chartedPressure ? (pass.proximity?.rusherID ?? play.rusherID).map(name) : nil)
                 let defender = pass.target == .outlet ? pass.outletCoverage?.defenderID : (pass.target == nil ? nil : (pass.secondRead?.targeted == true ? pass.secondRead?.defenderID : play.coverID))
                 XCTAssertEqual(rows["In coverage"] ?? chart["In coverage"], defender.map(name))
+                if let tip = pass.lineDeflection {
+                    // Batted at the line (#126): the ball never reached the coverage.
+                    XCTAssertNil(pass.catchPointDefenderID)
+                    if play.kind == .interception {
+                        XCTAssertEqual(tip.catcherID, play.defenderID)
+                        XCTAssertNil(pass.breakupByID)
+                        if tip.batterID != tip.catcherID { XCTAssertEqual(chart["Tipped at the line"], name(tip.batterID)) }
+                    } else {
+                        XCTAssertEqual(play.kind, .incompletion)
+                        XCTAssertEqual(pass.breakupByID, tip.batterID)
+                        XCTAssertEqual(pass.breakupContact, .line)
+                        XCTAssertEqual(rows["Breakup"], name(tip.batterID))
+                        XCTAssertTrue(film.result.hasPrefix("Batted at the line"))
+                    }
+                    XCTAssertEqual(BoxStat.passesDefended.contribution(play, for: defense), 1)
+                    continue
+                }
                 if play.kind == .interception {
                     XCTAssertEqual(pass.catchPointDefenderID ?? defender, play.defenderID)
                     XCTAssertEqual(rows["Interception"], play.defenderID.map(name))
