@@ -1,0 +1,586 @@
+{
+  "careers": [
+    {
+      "seed": 381021,
+      "totals": {
+        "backSpeed": {
+          "games": 272,
+          "handoffYards": 51998,
+          "handoffs": 12312,
+          "runs": 13247,
+          "stuffed": 2418,
+          "ten": 1435,
+          "twenty": 285,
+          "yards": 56545
+        },
+        "combined": {
+          "games": 272,
+          "handoffYards": 60718,
+          "handoffs": 12464,
+          "runs": 13458,
+          "stuffed": 1873,
+          "ten": 1798,
+          "twenty": 337,
+          "yards": 65672
+        },
+        "current": {
+          "games": 272,
+          "handoffYards": 52183,
+          "handoffs": 12351,
+          "runs": 13325,
+          "stuffed": 2384,
+          "ten": 1401,
+          "twenty": 298,
+          "yards": 56954
+        },
+        "frontLineSkills": {
+          "games": 272,
+          "handoffYards": 54991,
+          "handoffs": 12326,
+          "runs": 13254,
+          "stuffed": 2128,
+          "ten": 1493,
+          "twenty": 319,
+          "yards": 59517
+        },
+        "linebackerAwareness": {
+          "games": 272,
+          "handoffYards": 56530,
+          "handoffs": 12293,
+          "runs": 13220,
+          "stuffed": 2136,
+          "ten": 1560,
+          "twenty": 345,
+          "yards": 61234
+        },
+        "linebackerTechnique": {
+          "games": 272,
+          "handoffYards": 54406,
+          "handoffs": 12467,
+          "runs": 13408,
+          "stuffed": 2416,
+          "ten": 1542,
+          "twenty": 306,
+          "yards": 59058
+        }
+      }
+    },
+    {
+      "seed": 381047,
+      "totals": {
+        "backSpeed": {
+          "games": 272,
+          "handoffYards": 49486,
+          "handoffs": 11745,
+          "runs": 12651,
+          "stuffed": 2160,
+          "ten": 1302,
+          "twenty": 272,
+          "yards": 53920
+        },
+        "combined": {
+          "games": 272,
+          "handoffYards": 57327,
+          "handoffs": 11890,
+          "runs": 12847,
+          "stuffed": 1681,
+          "ten": 1560,
+          "twenty": 310,
+          "yards": 61849
+        },
+        "current": {
+          "games": 272,
+          "handoffYards": 49095,
+          "handoffs": 11758,
+          "runs": 12642,
+          "stuffed": 2180,
+          "ten": 1296,
+          "twenty": 263,
+          "yards": 53210
+        },
+        "frontLineSkills": {
+          "games": 272,
+          "handoffYards": 51099,
+          "handoffs": 11792,
+          "runs": 12673,
+          "stuffed": 1922,
+          "ten": 1362,
+          "twenty": 274,
+          "yards": 55511
+        },
+        "linebackerAwareness": {
+          "games": 272,
+          "handoffYards": 52911,
+          "handoffs": 11826,
+          "runs": 12726,
+          "stuffed": 1846,
+          "ten": 1396,
+          "twenty": 266,
+          "yards": 57312
+        },
+        "linebackerTechnique": {
+          "games": 272,
+          "handoffYards": 49200,
+          "handoffs": 11744,
+          "runs": 12637,
+          "stuffed": 2126,
+          "ten": 1302,
+          "twenty": 241,
+          "yards": 53534
+        }
+      }
+    },
+    {
+      "seed": 381073,
+      "totals": {
+        "backSpeed": {
+          "games": 272,
+          "handoffYards": 46391,
+          "handoffs": 11929,
+          "runs": 12786,
+          "stuffed": 2566,
+          "ten": 1189,
+          "twenty": 244,
+          "yards": 50839
+        },
+        "combined": {
+          "games": 272,
+          "handoffYards": 56301,
+          "handoffs": 12305,
+          "runs": 13173,
+          "stuffed": 1974,
+          "ten": 1566,
+          "twenty": 288,
+          "yards": 61012
+        },
+        "current": {
+          "games": 272,
+          "handoffYards": 46482,
+          "handoffs": 11899,
+          "runs": 12724,
+          "stuffed": 2532,
+          "ten": 1191,
+          "twenty": 246,
+          "yards": 50846
+        },
+        "frontLineSkills": {
+          "games": 272,
+          "handoffYards": 48929,
+          "handoffs": 11967,
+          "runs": 12824,
+          "stuffed": 2300,
+          "ten": 1275,
+          "twenty": 280,
+          "yards": 53288
+        },
+        "linebackerAwareness": {
+          "games": 272,
+          "handoffYards": 51045,
+          "handoffs": 11879,
+          "runs": 12728,
+          "stuffed": 2218,
+          "ten": 1372,
+          "twenty": 273,
+          "yards": 55404
+        },
+        "linebackerTechnique": {
+          "games": 272,
+          "handoffYards": 49077,
+          "handoffs": 12021,
+          "runs": 12848,
+          "stuffed": 2523,
+          "ten": 1283,
+          "twenty": 258,
+          "yards": 53456
+        }
+      }
+    },
+    {
+      "seed": 381091,
+      "totals": {
+        "backSpeed": {
+          "games": 272,
+          "handoffYards": 48347,
+          "handoffs": 11902,
+          "runs": 12999,
+          "stuffed": 2459,
+          "ten": 1334,
+          "twenty": 268,
+          "yards": 54162
+        },
+        "combined": {
+          "games": 272,
+          "handoffYards": 56567,
+          "handoffs": 12109,
+          "runs": 13293,
+          "stuffed": 1960,
+          "ten": 1594,
+          "twenty": 322,
+          "yards": 62805
+        },
+        "current": {
+          "games": 272,
+          "handoffYards": 47748,
+          "handoffs": 11826,
+          "runs": 12976,
+          "stuffed": 2414,
+          "ten": 1319,
+          "twenty": 244,
+          "yards": 53695
+        },
+        "frontLineSkills": {
+          "games": 272,
+          "handoffYards": 51382,
+          "handoffs": 11980,
+          "runs": 13087,
+          "stuffed": 2146,
+          "ten": 1415,
+          "twenty": 270,
+          "yards": 57011
+        },
+        "linebackerAwareness": {
+          "games": 272,
+          "handoffYards": 51883,
+          "handoffs": 12064,
+          "runs": 13204,
+          "stuffed": 2280,
+          "ten": 1418,
+          "twenty": 262,
+          "yards": 58024
+        },
+        "linebackerTechnique": {
+          "games": 272,
+          "handoffYards": 48915,
+          "handoffs": 11870,
+          "runs": 12990,
+          "stuffed": 2483,
+          "ten": 1346,
+          "twenty": 252,
+          "yards": 54757
+        }
+      }
+    },
+    {
+      "seed": 381107,
+      "totals": {
+        "backSpeed": {
+          "games": 272,
+          "handoffYards": 49242,
+          "handoffs": 12107,
+          "runs": 13207,
+          "stuffed": 2404,
+          "ten": 1311,
+          "twenty": 264,
+          "yards": 54842
+        },
+        "combined": {
+          "games": 272,
+          "handoffYards": 57836,
+          "handoffs": 12327,
+          "runs": 13518,
+          "stuffed": 1912,
+          "ten": 1639,
+          "twenty": 340,
+          "yards": 64503
+        },
+        "current": {
+          "games": 272,
+          "handoffYards": 47911,
+          "handoffs": 12073,
+          "runs": 13128,
+          "stuffed": 2443,
+          "ten": 1260,
+          "twenty": 240,
+          "yards": 53446
+        },
+        "frontLineSkills": {
+          "games": 272,
+          "handoffYards": 50586,
+          "handoffs": 12057,
+          "runs": 13149,
+          "stuffed": 2167,
+          "ten": 1359,
+          "twenty": 276,
+          "yards": 56136
+        },
+        "linebackerAwareness": {
+          "games": 272,
+          "handoffYards": 52731,
+          "handoffs": 12143,
+          "runs": 13272,
+          "stuffed": 2186,
+          "ten": 1427,
+          "twenty": 281,
+          "yards": 58690
+        },
+        "linebackerTechnique": {
+          "games": 272,
+          "handoffYards": 49449,
+          "handoffs": 12199,
+          "runs": 13277,
+          "stuffed": 2486,
+          "ten": 1311,
+          "twenty": 243,
+          "yards": 55002
+        }
+      }
+    },
+    {
+      "seed": 381131,
+      "totals": {
+        "backSpeed": {
+          "games": 272,
+          "handoffYards": 46886,
+          "handoffs": 11741,
+          "runs": 12801,
+          "stuffed": 2373,
+          "ten": 1247,
+          "twenty": 243,
+          "yards": 52332
+        },
+        "combined": {
+          "games": 272,
+          "handoffYards": 54477,
+          "handoffs": 11914,
+          "runs": 12983,
+          "stuffed": 1873,
+          "ten": 1500,
+          "twenty": 284,
+          "yards": 59956
+        },
+        "current": {
+          "games": 272,
+          "handoffYards": 46666,
+          "handoffs": 11709,
+          "runs": 12747,
+          "stuffed": 2351,
+          "ten": 1245,
+          "twenty": 237,
+          "yards": 51823
+        },
+        "frontLineSkills": {
+          "games": 272,
+          "handoffYards": 50323,
+          "handoffs": 11767,
+          "runs": 12844,
+          "stuffed": 2020,
+          "ten": 1401,
+          "twenty": 278,
+          "yards": 55887
+        },
+        "linebackerAwareness": {
+          "games": 272,
+          "handoffYards": 50355,
+          "handoffs": 11956,
+          "runs": 12997,
+          "stuffed": 2235,
+          "ten": 1400,
+          "twenty": 269,
+          "yards": 55910
+        },
+        "linebackerTechnique": {
+          "games": 272,
+          "handoffYards": 48466,
+          "handoffs": 11892,
+          "runs": 12913,
+          "stuffed": 2348,
+          "ten": 1347,
+          "twenty": 215,
+          "yards": 53622
+        }
+      }
+    },
+    {
+      "seed": 381163,
+      "totals": {
+        "backSpeed": {
+          "games": 272,
+          "handoffYards": 51598,
+          "handoffs": 12042,
+          "runs": 12863,
+          "stuffed": 2357,
+          "ten": 1375,
+          "twenty": 308,
+          "yards": 55468
+        },
+        "combined": {
+          "games": 272,
+          "handoffYards": 57559,
+          "handoffs": 12075,
+          "runs": 12899,
+          "stuffed": 1921,
+          "ten": 1580,
+          "twenty": 359,
+          "yards": 61615
+        },
+        "current": {
+          "games": 272,
+          "handoffYards": 49334,
+          "handoffs": 11891,
+          "runs": 12677,
+          "stuffed": 2344,
+          "ten": 1299,
+          "twenty": 261,
+          "yards": 53305
+        },
+        "frontLineSkills": {
+          "games": 272,
+          "handoffYards": 51706,
+          "handoffs": 11931,
+          "runs": 12712,
+          "stuffed": 2138,
+          "ten": 1347,
+          "twenty": 285,
+          "yards": 55572
+        },
+        "linebackerAwareness": {
+          "games": 272,
+          "handoffYards": 53063,
+          "handoffs": 12044,
+          "runs": 12849,
+          "stuffed": 2254,
+          "ten": 1455,
+          "twenty": 319,
+          "yards": 57220
+        },
+        "linebackerTechnique": {
+          "games": 272,
+          "handoffYards": 50881,
+          "handoffs": 11957,
+          "runs": 12772,
+          "stuffed": 2370,
+          "ten": 1421,
+          "twenty": 273,
+          "yards": 55082
+        }
+      }
+    },
+    {
+      "seed": 381191,
+      "totals": {
+        "backSpeed": {
+          "games": 272,
+          "handoffYards": 47284,
+          "handoffs": 11897,
+          "runs": 12739,
+          "stuffed": 2452,
+          "ten": 1255,
+          "twenty": 229,
+          "yards": 51093
+        },
+        "combined": {
+          "games": 272,
+          "handoffYards": 52926,
+          "handoffs": 12054,
+          "runs": 12879,
+          "stuffed": 1968,
+          "ten": 1423,
+          "twenty": 243,
+          "yards": 56792
+        },
+        "current": {
+          "games": 272,
+          "handoffYards": 46640,
+          "handoffs": 12019,
+          "runs": 12849,
+          "stuffed": 2475,
+          "ten": 1233,
+          "twenty": 204,
+          "yards": 50417
+        },
+        "frontLineSkills": {
+          "games": 272,
+          "handoffYards": 48692,
+          "handoffs": 11938,
+          "runs": 12792,
+          "stuffed": 2121,
+          "ten": 1275,
+          "twenty": 203,
+          "yards": 52470
+        },
+        "linebackerAwareness": {
+          "games": 272,
+          "handoffYards": 49418,
+          "handoffs": 11854,
+          "runs": 12637,
+          "stuffed": 2173,
+          "ten": 1336,
+          "twenty": 231,
+          "yards": 53206
+        },
+        "linebackerTechnique": {
+          "games": 272,
+          "handoffYards": 47577,
+          "handoffs": 11782,
+          "runs": 12595,
+          "stuffed": 2329,
+          "ten": 1293,
+          "twenty": 202,
+          "yards": 51366
+        }
+      }
+    }
+  ],
+  "totals": {
+    "backSpeed": {
+      "games": 2176,
+      "handoffYards": 391232,
+      "handoffs": 95675,
+      "runs": 103293,
+      "stuffed": 19189,
+      "ten": 10448,
+      "twenty": 2113,
+      "yards": 429201
+    },
+    "combined": {
+      "games": 2176,
+      "handoffYards": 453711,
+      "handoffs": 97138,
+      "runs": 105050,
+      "stuffed": 15162,
+      "ten": 12660,
+      "twenty": 2483,
+      "yards": 494204
+    },
+    "current": {
+      "games": 2176,
+      "handoffYards": 386059,
+      "handoffs": 95526,
+      "runs": 103068,
+      "stuffed": 19123,
+      "ten": 10244,
+      "twenty": 1993,
+      "yards": 423696
+    },
+    "frontLineSkills": {
+      "games": 2176,
+      "handoffYards": 407708,
+      "handoffs": 95758,
+      "runs": 103335,
+      "stuffed": 16942,
+      "ten": 10927,
+      "twenty": 2185,
+      "yards": 445392
+    },
+    "linebackerAwareness": {
+      "games": 2176,
+      "handoffYards": 417936,
+      "handoffs": 96059,
+      "runs": 103633,
+      "stuffed": 17328,
+      "ten": 11364,
+      "twenty": 2246,
+      "yards": 457000
+    },
+    "linebackerTechnique": {
+      "games": 2176,
+      "handoffYards": 397971,
+      "handoffs": 95932,
+      "runs": 103440,
+      "stuffed": 19081,
+      "ten": 10845,
+      "twenty": 1990,
+      "yards": 435877
+    }
+  }
+}
