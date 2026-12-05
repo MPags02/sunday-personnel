@@ -174,6 +174,27 @@ extension Career {
         }
     }
 
+    /// The second end plays mostly in two-tight-end personnel, beside the lead end (#305). With a choice of healthy
+    /// ends behind the lead, the staff names the one who best fills the job the lead does not, by its own exact read.
+    private func pairingTightEnds(_ ranked: [OpeningCandidate], in team: GameClub) -> [OpeningCandidate] {
+        let available = ranked.filter { $0.player.weeksOut == 0 }
+        guard available.count >= 3, let lead = available.first else { return ranked }
+        let partner = TightEndPair.partnerRole(beside: lead.player, read: staffSkills(of: lead.player, for: team.id))
+        func score(_ candidate: OpeningCandidate) -> Double {
+            let fit = partner.estimate(candidate.player, baseline: staffGrade(of: candidate.player, for: team.id),
+                                       read: staffSkills(of: candidate.player, for: team.id))
+            return Double(fit) + candidate.seasonFilm + candidate.campFilm
+        }
+        let second = available.dropFirst().max { a, b in
+            let x = score(a), y = score(b)
+            return x == y ? a.score < b.score : x < y
+        }!
+        var order = ranked.filter { $0.player.id != second.player.id }
+        let after = order.firstIndex { $0.player.id == lead.player.id }! + 1
+        order.insert(second, at: after)
+        return order
+    }
+
     func setRivalOpeningDepth(_ team: inout GameClub, previousSeason: [Int: PlayerLine]) -> [OpeningDepthDecision] {
         var reports: [(margin: Double, decision: OpeningDepthDecision)] = []
         for pos in Position.allCases {
@@ -181,7 +202,8 @@ extension Career {
             let seats = pos.startingJobs(in: team.plan)
             guard slots.count >= 2 else { continue }
             let role = PlayerRole.preferred(at: pos, in: team.plan)
-            let ranked = rankedOpeningCandidates(in: team, at: pos, previousSeason: previousSeason)
+            var ranked = rankedOpeningCandidates(in: team, at: pos, previousSeason: previousSeason)
+            if pos == .te { ranked = pairingTightEnds(ranked, in: team) }
             for (index, candidate) in zip(slots, ranked) { team.players[index] = candidate.player }
             let available = ranked.filter { $0.player.weeksOut == 0 }
             let previous = Set(available.sorted { $0.previousRank < $1.previousRank }.prefix(seats).map(\.player.id))
