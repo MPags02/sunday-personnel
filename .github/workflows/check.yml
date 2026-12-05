@@ -36,21 +36,6 @@ jobs:
           git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
           mkdir "$RUNNER_TEMP/engine"
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
-          python3 - <<'PY'
-          from pathlib import Path
-          root = Path("Tools/Experiments/KickerRosterQuality")
-          source = (root / "main.swift").read_text()
-          opening = (root / "opening.swift").read_text().removeprefix("import Foundation\n\n")
-          types, body = opening.split("let encoder = JSONEncoder()", 1)
-          body = body.split("for seed in seeds {\n", 1)[1].rstrip().removesuffix("}")
-          detail = "let encoder = JSONEncoder()\nencoder.outputFormatting = .sortedKeys\n" + body
-          opening_function = "func traceOpening(seed: UInt64) throws {\n" + "\n".join("    " + line if line else "" for line in detail.splitlines()) + "\n}\n"
-          anchor = "    var career = Career(seed: seed)"
-          assert source.count(anchor) == 1
-          source = source.replace(anchor, "    if CommandLine.arguments.contains(\"--opening\") {\n        try traceOpening(seed: seed)\n        continue\n    }\n" + anchor)
-          source = source.replace("let arguments = CommandLine.arguments.dropFirst()", "let arguments = CommandLine.arguments.dropFirst().filter { $0 != \"--opening\" }")
-          Path("main.swift").write_text(source + "\n" + types + opening_function)
-          PY
           career="$RUNNER_TEMP/engine/Sources/PersonnelCore/League/Career.swift"
           awk '
             /game.playedFixture = .scheduled\(year: year, week: fixture.week, fixture: fixture.id\)/ {
@@ -66,7 +51,7 @@ jobs:
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
-            main.swift -o "$RUNNER_TEMP/audit"
+            Tools/Experiments/KickerRosterQuality/main.swift -o "$RUNNER_TEMP/audit"
           if [[ "$COHORT" == matched ]]; then seeds=(40801 40819 40823 40841); else seeds=(50801 50821 50839 50849); fi
           "$RUNNER_TEMP/audit" "${seeds[@]}" > "$RUNNER_TEMP/$ARM-$COHORT.jsonl"
           test "$(wc -l < "$RUNNER_TEMP/$ARM-$COHORT.jsonl")" -eq 12
@@ -80,3 +65,17 @@ jobs:
             ${{ runner.temp }}/${{ matrix.engine.arm }}-${{ matrix.cohort }}-opening.jsonl
           retention-days: 14
           if-no-files-found: error
+  core:
+    name: Candidate market and pressure regressions
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 89d1909c48b2741ad34ac5c599c5c9b661c9049c
+      - name: Test conditional signings, scouting, replacement reviews and released pressure references
+        shell: bash
+        run: |
+          set -euo pipefail
+          swift test -c release --filter 'ConditionalSigningTests|LostStarterReviewTests|OpenRosterSpotReviewTests|RivalIncumbentReadTests|ScoutedRivalDecisionTests|UpgradeChoiceTests|UnblockedRushReferenceTests'
