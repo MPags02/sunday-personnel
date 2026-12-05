@@ -7,6 +7,106 @@ public struct CareerDisk {
     private struct HistoryCache {
         let records: PlayerHistory
         let pages: [Data]
+        var vault: SeasonVault? = nil
+        var vaultPage: Data? = nil
+    }
+
+    /// Film, playoff books, league game logs and transactions from seasons before the current one.
+    /// They no longer change, so autosave encodes them once and reuses the bytes until they do.
+    struct SeasonVault: Codable, Equatable {
+        var cutoff = 0
+        var film: [FilmEntry] = []
+        var playoffBooks: [PlayoffGameBook] = []
+        var leagueGames: [Int: ArchivedLeagueGames] = [:]
+        var transactions: [Int: [LeagueTransaction]] = [:]
+        var injuries: [Int: [InjuryRecord]] = [:]
+        var retirees: [RetiredPlayer] = []
+        var draftClasses: [Int: Prospect] = [:]
+
+        var isEmpty: Bool {
+            film.isEmpty && playoffBooks.isEmpty && leagueGames.isEmpty && transactions.isEmpty
+                && injuries.isEmpty && retirees.isEmpty && draftClasses.isEmpty
+        }
+
+        /// Moves every completed season out of `career`, keeping the order of the archives.
+        /// With a `template` from the same season, the same records move again, so the vault only changes
+        /// when one of them does. A report that closes during the season waits for the next season's vault.
+        static func split(_ career: inout Career, like template: SeasonVault? = nil) -> SeasonVault {
+            let cutoff = career.year
+            let shape = template?.cutoff == cutoff ? template : nil
+            var vault = SeasonVault()
+            vault.cutoff = cutoff
+            func count<T>(_ items: [T], kept: Int?, past: (T) -> Bool) -> Int {
+                kept.map { min($0, items.count) } ?? items.prefix(while: past).count
+            }
+            if let film = career.filmArchive {
+                let moved = count(film, kept: shape?.film.count) { $0.year < cutoff }
+                vault.film = Array(film.prefix(moved))
+                career.filmArchive = Array(film.dropFirst(moved))
+            }
+            if let books = career.otherPlayoffBooks {
+                let moved = count(books, kept: shape?.playoffBooks.count) { $0.year < cutoff }
+                vault.playoffBooks = Array(books.prefix(moved))
+                career.otherPlayoffBooks = Array(books.dropFirst(moved))
+            }
+            if let games = career.leagueGameSeasons {
+                let past: (Int) -> Bool = shape.map { kept in { kept.leagueGames[$0] != nil } } ?? { $0 < cutoff }
+                vault.leagueGames = games.filter { past($0.key) }
+                career.leagueGameSeasons = games.filter { !past($0.key) }
+            }
+            if let log = career.market?.transactionSeasons {
+                let past: (Int) -> Bool = shape.map { kept in { kept.transactions[$0] != nil } } ?? { $0 < cutoff }
+                vault.transactions = log.filter { past($0.key) }
+                career.market?.transactionSeasons = log.filter { !past($0.key) }
+            }
+            if let reports = career.injuriesByPlayer {
+                var live: [Int: [InjuryRecord]] = [:]
+                for (id, records) in reports {
+                    // Medical follow-ups only change a report that is still open, so open reports stay live.
+                    let moved = count(records, kept: shape.map { $0.injuries[id]?.count ?? 0 }) {
+                        $0.year < cutoff && ($0.followUp == nil || $0.followUp?.clearance != nil)
+                    }
+                    if moved > 0 { vault.injuries[id] = Array(records.prefix(moved)) }
+                    if moved < records.count || records.isEmpty { live[id] = Array(records.dropFirst(moved)) }
+                }
+                career.injuriesByPlayer = live
+            }
+            if let retired = career.retirees {
+                let moved = count(retired, kept: shape?.retirees.count) { $0.year < cutoff }
+                vault.retirees = Array(retired.prefix(moved))
+                career.retirees = Array(retired.dropFirst(moved))
+            }
+            if let drafted = career.draftArchive {
+                let past: (Int, Prospect) -> Bool = shape.map { kept in { id, _ in kept.draftClasses[id] != nil } } ?? { _, prospect in
+                    (prospect.collegeClassYear ?? prospect.selectionProjection?.year).map { $0 < cutoff } ?? false
+                }
+                vault.draftClasses = drafted.filter { past($0.key, $0.value) }
+                career.draftArchive = drafted.filter { !past($0.key, $0.value) }
+            }
+            return vault
+        }
+
+        func restore(into career: inout Career) throws {
+            if !film.isEmpty { career.filmArchive = film + (career.filmArchive ?? []) }
+            if !playoffBooks.isEmpty { career.otherPlayoffBooks = playoffBooks + (career.otherPlayoffBooks ?? []) }
+            if !leagueGames.isEmpty {
+                career.leagueGameSeasons = (career.leagueGameSeasons ?? [:]).merging(leagueGames) { live, _ in live }
+            }
+            if !transactions.isEmpty {
+                guard career.market != nil else { throw CocoaError(.fileReadCorruptFile) }
+                let live = career.market?.transactionSeasons ?? [:]
+                career.market?.transactionSeasons = live.merging(transactions) { kept, _ in kept }
+            }
+            if !injuries.isEmpty {
+                var reports = career.injuriesByPlayer ?? [:]
+                for (id, records) in injuries { reports[id] = records + (reports[id] ?? []) }
+                career.injuriesByPlayer = reports
+            }
+            if !retirees.isEmpty { career.retirees = retirees + (career.retirees ?? []) }
+            if !draftClasses.isEmpty {
+                career.draftArchive = (career.draftArchive ?? [:]).merging(draftClasses) { kept, _ in kept }
+            }
+        }
     }
 
     private final class Session {
@@ -245,20 +345,31 @@ public struct CareerDisk {
         try session.lock.withLock {
             var history: HistoryCache?
             let envelope: Envelope
-            if let records = career.playerHistory, records.count >= 2_000 {
+            var live = career
+            live.playerHistory = nil
+            let unsplit = live
+            let cached = session.id == career.id ? session.history : nil
+            var vault = SeasonVault.split(&live, like: cached?.vault)
+            var vaultPage: Data?
+            if let page = cached?.vaultPage, cached?.vault == vault {
+                vaultPage = page
+            } else {
+                live = unsplit
+                vault = SeasonVault.split(&live)
+            }
+            if let records = career.playerHistory, records.count >= 2_000 || !vault.isEmpty {
                 let archived: HistoryCache
-                if session.id == career.id, let cached = session.history, cached.records == records {
+                if let cached, cached.records == records {
                     archived = cached
                 } else {
                     var groups = Array(repeating: PlayerHistory(), count: 4)
                     for (id, seasons) in records { groups[id & 3][id] = seasons }
                     archived = HistoryCache(records: records, pages: try groups.map(encoder.encode))
                 }
-                var live = career
-                live.playerHistory = nil
-                let dynasty = Dynasty(live: try encoder.encode(live), pages: archived.pages, players: records.count)
-                envelope = Envelope(version: 2, dynasty: dynasty)
-                history = archived
+                if vaultPage == nil, !vault.isEmpty { vaultPage = try encoder.encode(vault) }
+                let dynasty = Dynasty(live: try encoder.encode(live), pages: archived.pages, players: records.count, vault: vaultPage)
+                envelope = Envelope(version: vaultPage == nil ? 2 : 3, dynasty: dynasty)
+                history = HistoryCache(records: records, pages: archived.pages, vault: vaultPage == nil ? nil : vault, vaultPage: vaultPage)
             } else {
                 envelope = Envelope(version: 1, career: career)
             }
@@ -319,7 +430,7 @@ public struct CareerDisk {
             let fields = try decoder.container(keyedBy: CodingKeys.self)
             version = try fields.decode(Int.self, forKey: .version)
             // Read the version before fields whose meaning may change in a later format.
-            guard version <= 2 else { throw FormatError.newerVersion }
+            guard version <= 3 else { throw FormatError.newerVersion }
             career = try fields.decodeIfPresent(Career.self, forKey: .career)
             dynasty = try fields.decodeIfPresent(Dynasty.self, forKey: .dynasty)
             savedAt = try fields.decodeIfPresent(Date.self, forKey: .savedAt)
@@ -330,12 +441,15 @@ public struct CareerDisk {
         let live: Data
         let pages: [Data]
         let players: Int
+        /// Version 3: the encoded `SeasonVault`.
+        var vault: Data?
     }
 
     private final class Restore: @unchecked Sendable {
         let lock = NSLock()
         var live: Career?
         var records: PlayerHistory = [:]
+        var vault: SeasonVault?
         var failure: Error?
     }
 
@@ -352,15 +466,20 @@ public struct CareerDisk {
         case 1:
             guard let live = envelope.career, envelope.dynasty == nil else { throw CocoaError(.fileReadCorruptFile) }
             career = live
-        case 2:
-            guard let dynasty = envelope.dynasty, envelope.career == nil, dynasty.pages.count == 4 else {
+        case 2, 3:
+            guard let dynasty = envelope.dynasty, envelope.career == nil, dynasty.pages.count == 4,
+                  (dynasty.vault != nil) == (envelope.version == 3) else {
                 throw CocoaError(.fileReadCorruptFile)
             }
             let restored = Restore()
-            DispatchQueue.concurrentPerform(iterations: dynasty.pages.count + 1) { index in
+            DispatchQueue.concurrentPerform(iterations: dynasty.pages.count + 2) { index in
                 do {
                     let decoder = PropertyListDecoder()
-                    if index == dynasty.pages.count {
+                    if index == dynasty.pages.count + 1 {
+                        guard let page = dynasty.vault else { return }
+                        let vault = try decoder.decode(SeasonVault.self, from: page)
+                        restored.lock.withLock { restored.vault = vault }
+                    } else if index == dynasty.pages.count {
                         let live = try decoder.decode(Career.self, from: dynasty.live)
                         guard live.playerHistory == nil else { throw CocoaError(.fileReadCorruptFile) }
                         restored.lock.withLock { restored.live = live }
@@ -375,7 +494,8 @@ public struct CareerDisk {
             guard let live = restored.live, restored.records.count == dynasty.players else { throw CocoaError(.fileReadCorruptFile) }
             career = live
             career.playerHistory = restored.records
-            history = HistoryCache(records: restored.records, pages: dynasty.pages)
+            try restored.vault?.restore(into: &career)
+            history = HistoryCache(records: restored.records, pages: dynasty.pages, vault: restored.vault, vaultPage: dynasty.vault)
         default: throw CocoaError(.fileReadCorruptFile)
         }
         let indices = career.clubs.indices
