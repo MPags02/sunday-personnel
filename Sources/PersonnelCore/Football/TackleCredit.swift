@@ -126,3 +126,58 @@ extension PlayEvent {
         }
     }
 }
+
+extension PlayEvent {
+    /// The chance that a second defender is in on a tackled run, by the yards the run gained.
+    /// Short runs end in piles; long runs end with one pursuer catching the runner.
+    static func runArrivalChance(yards: Int) -> Double {
+        switch yards {
+        case ...0: return 0.39
+        case 1...3: return 0.47
+        case 4...9: return 0.40
+        case 10...19: return 0.28
+        default: return 0.14
+        }
+    }
+
+    /// How often each kind of defender is the one arriving at the whistle, by the yards the run gained.
+    static func runArrivalWeight(_ position: Position, yards: Int) -> Double {
+        let short = yards <= 3, medium = yards <= 9
+        switch position {
+        case .edge, .dt: return short ? 0.8 : medium ? 0.45 : 0.15
+        case .lb: return short ? 1.7 : medium ? 1.6 : 1.0
+        case .s: return short ? 0.5 : medium ? 0.8 : 1.1
+        case .cb: return short ? 0.25 : medium ? 0.45 : 0.9
+        default: return 0
+        }
+    }
+
+    /// Credit a defender who reached a tackled run at the whistle with a share of the tackle.
+    /// This is box-score crediting only: it runs after the play has been resolved, draws from its own stream and
+    /// never touches yards, the clock or possession. Out-of-bounds runs, scores and loose balls keep their chart.
+    mutating func creditRunArrival(positions: [Int: Position], seed: UInt64) {
+        guard kind == .run, tackleEligible, points == 0, contactFumble == nil, ranOutOfBounds != true,
+              offensiveHolding == nil, let credit = tackle, credit.assistID == nil, credit.shared != true,
+              defensiveUnit.contains(credit.playerID) else { return }
+        var draw = RandomSource(seed: seed)
+        guard draw.unit() < Self.runArrivalChance(yards: yards) else { return }
+        // A defender charted as sealed out of the run did not reach the pile.
+        let sealedID = runCheck?.sealed == true ? runCheck?.defenderID : nil
+        let candidates: [(id: Int, weight: Double)] = defensiveUnit.compactMap { id in
+            guard id != credit.playerID, id != sealedID, let position = positions[id] else { return nil }
+            var weight = Self.runArrivalWeight(position, yards: yards)
+            if id == runSupportID || id == firstRunContact?.defenderID { weight *= 2.5 }
+            return weight > 0 ? (id, weight) : nil
+        }
+        let total = candidates.reduce(0) { $0 + $1.weight }
+        guard total > 0 else { return }
+        var pick = draw.unit() * total
+        var helper = candidates[candidates.count - 1].id
+        for candidate in candidates {
+            pick -= candidate.weight
+            if pick < 0 { helper = candidate.id; break }
+        }
+        // About half of the NFL's helped run stops are charted as two equal assists.
+        tackle = TackleCredit(playerID: credit.playerID, assistID: helper, shared: draw.unit() < 0.55)
+    }
+}

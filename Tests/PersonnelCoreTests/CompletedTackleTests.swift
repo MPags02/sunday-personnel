@@ -44,8 +44,8 @@ final class CompletedTackleTests: XCTestCase {
                 XCTAssertNotEqual(assist, credit.playerID)
                 XCTAssertTrue(unit.contains(assist))
                 if play.kind == .run {
-                    XCTAssertEqual(play.firstRunContact?.defenderID, credit.playerID)
-                    XCTAssertEqual(play.firstRunContact?.escaped, false)
+                    // A held runner's helper, or a defender who reached the stop at the whistle (#355).
+                    XCTAssertNotEqual(play.ranOutOfBounds, true, "A runner forced out has no pile.")
                     XCTAssertNotNil(credit.shared)
                 } else if play.kind == .completion {
                     // The receiver was held by his first tackler. Nobody beat him or ran him down.
@@ -80,11 +80,10 @@ final class CompletedTackleTests: XCTestCase {
                     XCTAssertEqual(credit.playerID, motion.finisherID)
                     let first = try XCTUnwrap(motion.firstContact)
                     XCTAssertEqual(first.defenderID == credit.playerID, !first.escaped)
-                    XCTAssertNil(credit.assistID)
                 } else if let stop = play.runRead?.openStop {
                     XCTAssertEqual(credit.playerID, stop.defenderID)
                     XCTAssertEqual(play.ranOutOfBounds == true, stop.forcedOut)
-                    XCTAssertNil(credit.assistID)
+                    if stop.forcedOut { XCTAssertNil(credit.assistID) }
                 } else {
                     XCTAssertEqual(play.firstRunContact?.defenderID, credit.playerID)
                     XCTAssertEqual(play.firstRunContact?.escaped, false)
