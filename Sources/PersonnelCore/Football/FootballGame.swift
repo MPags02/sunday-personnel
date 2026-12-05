@@ -814,32 +814,41 @@ public struct FootballGame {
         let boxSafety = group.defense[9], safety = group.defense[safetyDown ? 10 : 9]
         let support = safetyDown ? 0.08 + (boxSafety.skills.awareness + boxSafety.skills.power) / 1_600 : 0
         let laneDraw = random.unit()
-        let usualLane = laneDraw + (group.runBlock - group.pursuit) * 0.008
+        // The front's blocks are charted and timed before the lane is read, from the same streams as before.
+        var timing = RandomSource(seed: random.state ^ 0x41c64e6d)
+        let decisionDraw = timing.unit()
+        let tired = max(0, wear[back.id, default: 0] - 0.55)
+        var frontDraw = RandomSource(seed: timing.state ^ 0x55aec327f217a381)
+        let approach = event.shortYardage == nil ? HandoffApproach(in: group, zone: zone,
+            optionGive: event.readOption != nil, underCenter: event.personnel?.underCenter,
+            tired: tired, random: &frontDraw) : nil
+        let combination = approach.map { _ in RunFrontContact.Combination(in: group, random: &frontDraw) }
+        // The blocks are timed on their own streams from this seed. Reading it draws nothing.
+        let blockSeed = random.state ^ 0x6a09e667f3bcc909
+        var duels: Double?
+        if let combination, let approach {
+            let scheme = RunBlocking.assign(in: group, zone: zone, optionGive: event.readOption != nil,
+                                            combination: combination, safetyDown: safetyDown)
+            event.runBlocks = scheme.blocks
+            event.runUnblocked = scheme.unblocked.isEmpty ? nil : scheme.unblocked
+            // The line's share of the room comes from the duels as the players' skills and the scheme's timing make them;
+            // the snap's luck stays in the lane draw.
+            let timed = RunBlocking.time(scheme.blocks, in: group, read: nil, safetyDown: safetyDown, zone: zone, seed: blockSeed,
+                                         expected: true)
+            duels = RunBlocking.laneTerm(timed, unblocked: scheme.unblocked, in: group, safetyDown: safetyDown, approach: approach)
+        }
+        // The box duels decide how much room the line makes; a front with no charted blocks keeps the line's overall rating.
+        let lineTerm = duels.map { RunBlocking.laneScale * ($0 - RunBlocking.laneAnchor) } ?? (group.runBlock - group.pursuit) * 0.008
+        let usualLane = laneDraw + lineTerm
             + (zone ? -0.10 : 0.16) * (group.edge.style.vertical - 0.5)
         let blockedLane = event.shortYardage.map { front in
             usualLane + (laneDraw + front.lane(in: group) - usualLane) * front.alignmentWeight
         } ?? usualLane
         let initialLane = blockedLane + (event.readOption?.handoffLaneAdjustment ?? 0)
         let lane = initialLane - support
-        var timing = RandomSource(seed: random.state ^ 0x41c64e6d)
-        let decisionDraw = timing.unit()
         var read = RunRead(space: lane, zone: zone, back: back, draw: decisionDraw)
-        let tired = max(0, wear[back.id, default: 0] - 0.55)
         let unblockedTrack = read.lane == .open
         let earlyRead = RunRead(space: 0, zone: zone, back: back, draw: decisionDraw)
-        var frontDraw = RandomSource(seed: timing.state ^ 0x55aec327f217a381)
-        let approach = event.shortYardage == nil ? HandoffApproach(in: group, zone: zone,
-            optionGive: event.readOption != nil, underCenter: event.personnel?.underCenter,
-            tired: tired, random: &frontDraw) : nil
-        let combination = approach.map { _ in RunFrontContact.Combination(in: group, random: &frontDraw) }
-        // The blocks are timed on their own streams from this seed once the run is over. Reading it draws nothing.
-        let blockSeed = random.state ^ 0x6a09e667f3bcc909
-        if let combination {
-            let scheme = RunBlocking.assign(in: group, zone: zone, optionGive: event.readOption != nil,
-                                            combination: combination, safetyDown: safetyDown)
-            event.runBlocks = scheme.blocks
-            event.runUnblocked = scheme.unblocked.isEmpty ? nil : scheme.unblocked
-        }
         let frontContact = approach.flatMap { RunFrontContact(in: group, zone: zone,
             optionGive: event.readOption != nil, approach: $0, read: read, earlyRead: earlyRead,
             combination: combination, onFirstThreat: { blocker, defender in
