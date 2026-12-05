@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 50
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
-      BASELINE: 3dc1bbb59ab8070989cb3a6c4f840c2257b3f94b
+      BASELINE: 55497b1282a68ec39c3b0e111144e4a2ca7e662c
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
