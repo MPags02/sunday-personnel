@@ -25,9 +25,9 @@ final class HandoffConceptTests: XCTestCase {
         XCTAssertLessThan(zone, 1000)
         XCTAssertGreaterThan(downhill, 0)
         plan.offense = .zone
-        let pinched = ShortYardageFront(yardsToGoal: 1, shortDown: true, group: opening, plan: defense.club.plan,
+        let pinched = ShortYardageFront(yardsToGoal: 1, down: 3, distance: 1, group: opening, plan: defense.club.plan,
                                        recent: [], offenseID: team.id, draw: 0)
-        let open = ShortYardageFront(yardsToGoal: 1, shortDown: true, group: opening, plan: defense.club.plan,
+        let open = ShortYardageFront(yardsToGoal: 1, down: 3, distance: 1, group: opening, plan: defense.club.plan,
                                      recent: [], offenseID: team.id, draw: 0.99)
         XCTAssertGreaterThan(wides(opening, plan, pinched), wides(opening, plan, open))
 
