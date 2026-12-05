@@ -25,8 +25,76 @@ STATS = {
 LEADERS = ("passing", "rushing", "receiving", "catches", "sacks")
 
 
+def load_archive_page(data, expanded_size=None):
+    """Read an original binary plist or its compressed raw LZ4 block."""
+    if expanded_size is None:
+        return plistlib.loads(data)
+    if not len(data) < expanded_size <= min(128 * 1024 * 1024, len(data) * 255):
+        raise ValueError("Invalid archive page size")
+
+    result = bytearray()
+    position = 0
+
+    def length(value):
+        nonlocal position
+        if value != 15:
+            return value
+        while position < len(data):
+            extra = data[position]
+            position += 1
+            value += extra
+            if extra < 255:
+                return value
+        raise ValueError("Truncated archive block length")
+
+    while position < len(data):
+        token = data[position]
+        position += 1
+        literals = length(token >> 4)
+        if position + literals > len(data) or len(result) + literals > expanded_size:
+            raise ValueError("Invalid archive block literals")
+        result.extend(data[position:position + literals])
+        position += literals
+        if position == len(data):
+            if len(result) != expanded_size:
+                raise ValueError("Archive block did not expand to its stored size")
+            return plistlib.loads(result)
+        if position + 2 > len(data):
+            raise ValueError("Truncated archive block offset")
+        distance = data[position] | (data[position + 1] << 8)
+        position += 2
+        match = length(token & 15) + 4
+        if not 0 < distance <= len(result) or len(result) + match > expanded_size:
+            raise ValueError("Invalid archive block match")
+        copies, remainder = divmod(match, distance)
+        previous = result[-distance:]
+        result.extend(previous * copies)
+        result.extend(previous[:remainder])
+    raise ValueError("Archive block has no final literal sequence")
+
+
+def checked_archive_bytes(page, field):
+    data = page[field]
+    checksum = 14695981039346656037
+    for byte in data:
+        checksum = ((checksum ^ byte) * 1099511628211) & 0xffffffffffffffff
+    if checksum != page["checksum"]:
+        raise ValueError("Archive page checksum does not match")
+    return data
+
+
 def restore_vault(career, vault):
-    """Put completed seasons that a version 3 save stores once back in front of the live career's lists."""
+    """Put completed seasons back in front of the live career's lists."""
+    if "filedFilm" in vault:
+        if vault.get("film") or not vault["filedFilm"]:
+            raise ValueError("Invalid filed film archive")
+        films = []
+        for entry in vault["filedFilm"]:
+            film = entry["header"].copy()
+            if "keyPlays" in entry:
+                film["plays"] = plistlib.loads(checked_archive_bytes(entry["keyPlays"], "bytes"))
+            films.append(film)
+        vault = {**vault, "film": films}
     for key, field in (("film", "filmArchive"), ("playoffBooks", "otherPlayoffBooks"), ("retirees", "retirees")):
         if vault.get(key):
             career[field] = vault[key] + career.get(field, [])
@@ -53,12 +121,19 @@ def read_career(path, *, include_history=True):
         dynasty = envelope["dynasty"]
         career = plistlib.loads(dynasty["live"])
         if "vault" in dynasty:
-            restore_vault(career, plistlib.loads(dynasty["vault"]))
+            restore_vault(career, load_archive_page(dynasty["vault"], dynasty.get("expandedVault")))
         if not include_history:
             return career
         history = {}
-        for page in dynasty["pages"]:
-            history.update(plistlib.loads(page))
+        sizes = dynasty.get("expandedPages", {})
+        for index, page in enumerate(dynasty["pages"]):
+            history.update(load_archive_page(page, sizes.get(str(index))))
+        if "retiredHistory" in dynasty:
+            archive = dynasty["retiredHistory"]
+            records = load_archive_page(checked_archive_bytes(archive, "payload"), archive.get("expandedSize"))
+            if history.keys() & records.keys():
+                raise ValueError("Player history appears in both the regular and retired archives")
+            history.update({player: plistlib.loads(file["data"]) for player, file in records.items()})
         career["playerHistory"] = history
         return career
     return envelope["career"]

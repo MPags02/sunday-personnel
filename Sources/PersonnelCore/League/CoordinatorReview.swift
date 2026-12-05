@@ -49,8 +49,8 @@ extension Career {
     func unitWork(_ role: StaffRole, season: Int, people: [Int: (player: Athlete, club: Int)]) -> [(player: Athlete, club: Int, snaps: Double)] {
         let positions = role.unitPositions
         var out: [(player: Athlete, club: Int, snaps: Double)] = []
-        for id in (playerHistory ?? [:]).keys.sorted() {
-            guard let athlete = people[id]?.player, let line = playerHistory?[id]?.last(where: { $0.year == season }),
+        for id in people.keys.sorted() {
+            guard let athlete = people[id]?.player, let line = filedSeasons(for: id)?.last(where: { $0.year == season }),
                   let work = line.workByClub(in: season, hasTeamLines: teamStatistics != nil) else { continue }
             let position = line.position ?? athlete.position
             guard positions.contains(position) else { continue }
