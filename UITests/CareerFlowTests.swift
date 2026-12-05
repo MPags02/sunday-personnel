@@ -1168,9 +1168,12 @@ final class CareerFlowTests: XCTestCase {
             shelf.launchArguments = arguments
             shelf.launch()
             let start = shelf.buttons["Start a career"]
-            XCTAssertTrue(start.waitForExistence(timeout: 20))
-            XCTAssertTrue(start.isHittable)
-            XCTAssertTrue(shelf.buttons["Import career"].isHittable)
+            let importCareer = shelf.buttons["Import career"]
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                start.isHittable && importCareer.isHittable
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 20), .completed,
+                           "The career shelf should show both starting actions without scrolling.")
             if arguments.isEmpty { try shelf.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType]) }
             shelf.terminate()
         }
