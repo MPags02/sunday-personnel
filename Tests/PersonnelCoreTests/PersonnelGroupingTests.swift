@@ -138,7 +138,16 @@ final class PersonnelGroupingTests: XCTestCase {
             let room = try XCTUnwrap(sample.tradeImpact(proposal, for: club).first { $0.hasPrefix("TE after trade") })
             let first = sample.nameWithOverall(starter, observer: club), next = sample.nameWithOverall(second, observer: club)
             XCTAssertTrue(room.contains(heavy ? "\(first), \(next)." : "Next up · \(next)"), room)
-            let available = try AvailableRoster(sample.clubs[club])
+            // The two tight ends are the strongest coverage prospects when they are reserves.
+            var coverageClub = sample.clubs[club]
+            for index in coverageClub.players.indices {
+                let player = coverageClub.players[index]
+                let ability = player.id == second.id ? 100.0 : (player.id == third.id ? 95.0 : 50.0)
+                coverageClub.players[index].skills.speed = ability
+                coverageClub.players[index].skills.technique = ability
+                coverageClub.players[index].skills.awareness = ability
+            }
+            let available = try AvailableRoster(coverageClub)
             let kicker = available.specialist(.k)
             XCTAssertEqual(available.specialTeams(.kickoffCoverage, specialist: kicker).first { $0.position == .te }?.id, heavy ? third.id : second.id)
             sample.recordInjury(injury, home: club, away: buyer, preseason: false)

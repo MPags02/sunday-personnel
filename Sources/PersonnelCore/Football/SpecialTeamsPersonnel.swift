@@ -19,7 +19,7 @@ enum SpecialTeamsUnit {
 
 extension AvailableRoster {
     func specialTeams(_ duty: SpecialTeamsUnit, specialist: Athlete? = nil, partner: Athlete? = nil,
-                      wear: [Int: Double] = [:]) -> [Athlete] {
+                      wear: [Int: Double] = [:], ordinaryKickoff: Bool = true) -> [Athlete] {
         var assigned: [Int: Athlete] = [:]
         if let specialist { assigned[0] = specialist }
         if duty == .kickProtection {
@@ -90,6 +90,9 @@ extension AvailableRoster {
             assigned[10] = blocker
         }
         var players = unit(duty.slots, wear: [:], assigned: assigned, reservesFirst: traveling)
+        if duty == .kickoffCoverage && ordinaryKickoff {
+            fillKickoffCoverageLanes(in: &players, wear: wear)
+        }
         // The coordinator teaches the unit's blocks, releases, lanes and leverage. The kicker,
         // punter and deep returners bring their own craft to the play.
         let lift = club.plan.specialTeamsTechnique
@@ -100,6 +103,33 @@ extension AvailableRoster {
             }
         }
         return players
+    }
+
+    private func fillKickoffCoverageLanes(in lineup: inout [Athlete], wear: [Int: Double]) {
+        // A reserve back can relieve the receiver or tight end in pursuit. The last defender still sets contain.
+        // An incumbent keeps his lane when no rested back fits the assignment better.
+        let assigned = Set(lineup.map(\.id))
+        var backs = (byPosition[.rb] ?? []).dropFirst(Position.rb.startingJobs(in: club.plan))
+            .filter { !assigned.contains($0.id) }
+        var addedBack = false
+        for lane in [8, 9] {
+            func fit(_ player: Athlete) -> Double {
+                let skills = player.skills
+                let pursuit = lane == 8
+                    ? 0.19 * skills.speed + 0.20 * skills.awareness + 0.32 * skills.technique + 0.29 * skills.power
+                    : 0.49 * skills.speed + 0.25 * skills.awareness + 0.16 * skills.technique + 0.10 * skills.power
+                let scrimmageLoad = club.plan.scrimmageLoad?[player.id] ?? 0
+                return pursuit - 6 * scrimmageLoad - 8 * wear[player.id, default: 0]
+            }
+            let scored = backs.enumerated().map { (index: $0.offset, id: $0.element.id, fit: fit($0.element)) }
+            // The inside job needs a clear gain to replace an experienced coverage player in traffic.
+            // A second back has to earn enough to offset losing another regular coverage assignment.
+            let improvement = (lane == 8 ? 5.0 : 2.0) + (addedBack ? 3.0 : 0)
+            guard let best = scored.max(by: { a, b in a.fit == b.fit ? a.id > b.id : a.fit < b.fit }),
+                  best.fit > fit(lineup[lane]) + improvement else { continue }
+            lineup[lane] = backs.remove(at: best.index)
+            addedBack = true
+        }
     }
 }
 
