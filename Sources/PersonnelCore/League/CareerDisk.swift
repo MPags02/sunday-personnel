@@ -14,6 +14,12 @@ public struct CareerDisk {
         var id: UUID?
         var validBytes: Data?
         var history: HistoryCache?
+
+        func clear() {
+            id = nil
+            validBytes = nil
+            history = nil
+        }
     }
 
     public let directory: URL
@@ -34,6 +40,34 @@ public struct CareerDisk {
         return modified.keys.sorted { modified[$0] == modified[$1] ? $0.uuidString < $1.uuidString : modified[$0]! > modified[$1]! }
     }
 
+    /// Display data for the iPhone's saved-career shelf. A regular save writes it with the checkpoint label.
+    public struct ShelfOverview: Codable, Equatable, Sendable {
+        public let club: Int?
+        public let name, checkpoint, settings: String
+        public let record, spokenRecord: String?
+
+        public var title: String { "\(name) · \(checkpoint)" }
+        public var spoken: String { [title, spokenRecord, settings].compactMap { $0 }.joined(separator: ", ") }
+
+        fileprivate init(_ career: Career) {
+            club = career.userClub
+            settings = career.effectiveSettings.label
+            let phase = career.staffOffice?.retired == true ? "Retired" : career.calendarPeriod
+            checkpoint = "\(career.personnelYear) · \(phase)"
+            if let club, career.clubs.indices.contains(club) {
+                name = career.clubs[club].name
+                let standings = Standings.table(career.schedule)[club]
+                let recordTitle = career.personnelYear == career.year ? "Record" : "\(career.year) record"
+                record = "\(recordTitle) · \(standings.label)"
+                spokenRecord = "\(career.year) record. Wins \(standings.wins), losses \(standings.losses), ties \(standings.ties)."
+            } else {
+                name = "Job interviews"
+                record = nil
+                spokenRecord = nil
+            }
+        }
+    }
+
     private struct SaveSummary: Codable {
         let id: UUID
         let label: String
@@ -41,6 +75,22 @@ public struct CareerDisk {
         let modified: Date
         var usesPersonnelYear: Bool?
         var settings: CareerSettings?
+        var overview: ShelfOverview?
+    }
+
+    private func matchingSummary(for id: UUID) -> SaveSummary? {
+        let values = try? url(id, "career").resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+        guard let data = try? Data(contentsOf: url(id, "summary")),
+              let cached = try? PropertyListDecoder().decode(SaveSummary.self, from: data),
+              cached.id == id, cached.size == values?.fileSize, cached.modified == values?.contentModificationDate else { return nil }
+        return cached
+    }
+
+    public func shelfOverview(for id: UUID) throws -> ShelfOverview {
+        try session.lock.withLock {
+            if let overview = matchingSummary(for: id)?.overview { return overview }
+            return ShelfOverview(try snapshot(id).career)
+        }
     }
 
     public func label(for id: UUID) throws -> String {
@@ -48,10 +98,7 @@ public struct CareerDisk {
     }
 
     public func shelfEntry(for id: UUID) throws -> (title: String, settings: CareerSettings) {
-        let values = try? url(id, "career").resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
-        if let data = try? Data(contentsOf: url(id, "summary")),
-           let cached = try? PropertyListDecoder().decode(SaveSummary.self, from: data),
-           cached.id == id, cached.size == values?.fileSize, cached.modified == values?.contentModificationDate {
+        if let cached = matchingSummary(for: id) {
             if cached.usesPersonnelYear != true {
                 let fields = cached.label.components(separatedBy: " · ")
                 if fields.count == 3, let year = Int(fields[1]), LeaguePhase(rawValue: fields[2])?.preparesNextSeason == true {
@@ -93,8 +140,14 @@ public struct CareerDisk {
         catch { return try read("backup") }
     }
 
+    /// Release the decoded history and validation bytes when the player leaves a career.
+    public func closeSession() {
+        session.lock.withLock { session.clear() }
+    }
+
     public func resume(_ id: UUID) throws -> (career: Career, notice: String?) {
         try session.lock.withLock {
+            if session.id != id { session.clear() }
             let saved = try snapshot(id)
             session.id = id
             session.validBytes = saved.fromBackup ? nil : saved.data
@@ -237,8 +290,9 @@ public struct CareerDisk {
         session.validBytes = data
         session.history = history
         if let values = try? current.resourceValues(forKeys: [.contentModificationDateKey]), let date = values.contentModificationDate {
-            let summary = SaveSummary(id: career.id, label: title(career), size: data.count, modified: date,
-                                      usesPersonnelYear: true, settings: career.creationSettings)
+            let overview = ShelfOverview(career)
+            let summary = SaveSummary(id: career.id, label: overview.title, size: data.count, modified: date,
+                                      usesPersonnelYear: true, settings: career.creationSettings, overview: overview)
             if let cached = try? PropertyListEncoder().encode(summary) { try? cached.write(to: url(career.id, "summary"), options: .atomic) }
         }
     }
