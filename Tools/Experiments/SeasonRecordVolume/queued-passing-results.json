@@ -1,0 +1,110 @@
+{
+  "released": {
+    "seasons": 16,
+    "games": 4352,
+    "crossings": {
+      "fieldGoals": 1,
+      "passingYards": 1,
+      "receivingYards": 2,
+      "receptions": 5
+    },
+    "seasonsWithAny": {
+      "fieldGoals": 1,
+      "passingYards": 1,
+      "receivingYards": 2,
+      "receptions": 5
+    },
+    "medians": {
+      "passingYards-passingYards": 5041.5,
+      "passingYards-attempts": 640,
+      "passingYards-passingYPA": 7.848816713310748,
+      "receptions-receptions": 130.5,
+      "receptions-targets": 191.5,
+      "receivingYards-receivingYards": 1751,
+      "receivingYards-targets": 180,
+      "receivingYards-receivingYPT": 9.309902740937224
+    },
+    "leagueAttemptsPerTeamGame": 34.746208639705884
+  },
+  "queued402": {
+    "seasons": 16,
+    "games": 4352,
+    "crossings": {
+      "fieldGoals": 1,
+      "passingYards": 2,
+      "receivingYards": 1,
+      "receptions": 1
+    },
+    "seasonsWithAny": {
+      "fieldGoals": 1,
+      "passingYards": 2,
+      "receivingYards": 1,
+      "receptions": 1
+    },
+    "medians": {
+      "passingYards-passingYards": 5105.5,
+      "passingYards-attempts": 626,
+      "passingYards-passingYPA": 8.30478739604681,
+      "receptions-receptions": 128,
+      "receptions-targets": 185,
+      "receivingYards-receivingYards": 1819,
+      "receivingYards-targets": 174,
+      "receivingYards-receivingYPT": 10.29721599622508
+    },
+    "leagueAttemptsPerTeamGame": 34.97506893382353
+  },
+  "queued402And356": {
+    "seasons": 16,
+    "games": 4352,
+    "crossings": {
+      "fieldGoals": 3,
+      "passingYards": 3,
+      "receivingYards": 4,
+      "receptions": 3
+    },
+    "seasonsWithAny": {
+      "fieldGoals": 3,
+      "passingYards": 3,
+      "receivingYards": 4,
+      "receptions": 3
+    },
+    "medians": {
+      "passingYards-passingYards": 5154.5,
+      "passingYards-attempts": 647,
+      "passingYards-passingYPA": 8.129665005537099,
+      "receptions-receptions": 133,
+      "receptions-targets": 193.5,
+      "receivingYards-receivingYards": 1700,
+      "receivingYards-targets": 193.5,
+      "receivingYards-receivingYPT": 9.35476605637896
+    },
+    "leagueAttemptsPerTeamGame": 35.069163602941174
+  },
+  "queued402And356And358": {
+    "seasons": 16,
+    "games": 4352,
+    "crossings": {
+      "fieldGoals": 2,
+      "passingYards": 2,
+      "receivingYards": 4,
+      "receptions": 3
+    },
+    "seasonsWithAny": {
+      "fieldGoals": 2,
+      "passingYards": 2,
+      "receivingYards": 4,
+      "receptions": 2
+    },
+    "medians": {
+      "passingYards-passingYards": 5004.5,
+      "passingYards-attempts": 615,
+      "passingYards-passingYPA": 8.249203112036925,
+      "receptions-receptions": 136,
+      "receptions-targets": 187.5,
+      "receivingYards-receivingYards": 1698.5,
+      "receivingYards-targets": 171.5,
+      "receivingYards-receivingYPT": 10.006211180124224
+    },
+    "leagueAttemptsPerTeamGame": 34.74954044117647
+  }
+}
