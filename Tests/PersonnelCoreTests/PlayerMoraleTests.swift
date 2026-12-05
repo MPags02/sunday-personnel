@@ -79,6 +79,11 @@ final class PlayerMoraleTests: XCTestCase {
         let veteran = game.moralePay(of: p, estimate: 10_000)
         XCTAssertLessThan(veteran, -0.9)
         XCTAssertLessThan(veteran, young)
+        var archive = game.historyArchive
+        archive.active?[p.id] = nil
+        archive.filed[p.id] = try XCTUnwrap(FiledPlayerSeasons(history))
+        game.historyArchive = archive
+        XCTAssertEqual(game.moralePay(of: p, estimate: 10_000), veteran)
         XCTAssertLessThan(young, 0)
         XCTAssertGreaterThan(game.moralePay(of: p, estimate: 2_000), 0, "Paid in line feels a little good")
         let feeling = PlayerMorale(role: 0, winning: 0, pay: veteran, priorities: priorities(money: 0.9))

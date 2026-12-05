@@ -131,7 +131,7 @@ extension Career {
         guard let deal = market?.contracts[p.id], estimate > 0 else { return 0 }
         let share = (Double(deal.originalAnnual) - Double(estimate)) / Double(estimate)
         var pay = share >= -0.1 ? min(0.2, 0.1 + share * 0.5) : max(-1, (share + 0.1) * 2)
-        let seasons = playerHistory?[p.id]?.count ?? 0
+        let seasons = filedSeasons(for: p.id)?.count ?? 0
         if pay < 0, seasons < 4 {
             pay *= seasons < 3 ? 0.3 : 0.7
         }
