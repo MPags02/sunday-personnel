@@ -196,11 +196,11 @@ final class CampRosterTests: XCTestCase {
         XCTAssertEqual(historicalDraft.quote(at: historicalDraft.cursor).guaranteed, 750)
         try game.recordPick(prospect.id)
         let signed = try XCTUnwrap(game.market?.contracts[prospect.id])
-        XCTAssertEqual(signed.guaranteed, 60)
+        XCTAssertEqual(signed.guaranteed, 90)
         XCTAssertEqual(signed.guaranteed, quote.guaranteed)
-        XCTAssertEqual(signed.salaries, [750, 750, 750, 750])
-        XCTAssertEqual(signed.releaseCharges.reduce(0, +), 60)
-        XCTAssertTrue(quote.terms.contains("$0.06M guaranteed"))
+        XCTAssertEqual(signed.salaries, [1_120, 1_120, 1_120, 1_120])
+        XCTAssertEqual(signed.releaseCharges.reduce(0, +), 90)
+        XCTAssertTrue(quote.terms.contains("$0.09M guaranteed"))
         let bytes = try PropertyListEncoder().encode(signed)
         XCTAssertEqual(try PropertyListDecoder().decode(Deal.self, from: bytes), signed)
     }
@@ -216,8 +216,8 @@ final class CampRosterTests: XCTestCase {
         for index in [31, 32, 65] { board.order[index].owner = club }
         board.cursor = 31
         let quotes = board.order.indices.map { board.quote(at: $0) }
-        XCTAssertEqual(quotes.first?.annual, 6_200)
-        XCTAssertEqual(quotes.last?.annual, 750)
+        XCTAssertEqual(quotes.first?.annual, 10_970)
+        XCTAssertEqual(quotes.last?.annual, 1_120)
         for (earlier, later) in zip(quotes, quotes.dropFirst()) {
             XCTAssertGreaterThanOrEqual(earlier.annual, later.annual)
             XCTAssertGreaterThanOrEqual(earlier.guaranteed, later.guaranteed)
@@ -237,6 +237,13 @@ final class CampRosterTests: XCTestCase {
         XCTAssertEqual(game.draft?.selected.last?.draftInterest(for: club), "Our pick")
         XCTAssertEqual(game.draft?.selected.last?.draftInterest(for: other), "Pinned")
 
+        var priorSlotDraft = board
+        priorSlotDraft.rookieSalaryCap = nil
+        let priorBytes = try PropertyListEncoder().encode(priorSlotDraft)
+        let resumed = try PropertyListDecoder().decode(DraftOffice.self, from: priorBytes)
+        XCTAssertEqual(resumed.quote(at: 0).annual, 6_200)
+        XCTAssertEqual(resumed.quote(at: 223).annual, 750)
+
         board.usesSlotPricing = nil
         let bytes = try PropertyListEncoder().encode(board)
         let historical = try PropertyListDecoder().decode(DraftOffice.self, from: bytes)
@@ -245,6 +252,38 @@ final class CampRosterTests: XCTestCase {
         oldCareer.draft = historical
         try oldCareer.chooseProspect(prospect.id)
         XCTAssertEqual(oldCareer.market?.contracts[prospect.id]?.current, 930)
+    }
+
+    func testRookieWageScaleTracksTheAuditedBandsAsShareOfCap() {
+        let bands: [(ClosedRange<Int>, Double)] = [
+            (1...1, 4.30), (2...8, 3.55), (9...16, 2.05), (17...32, 1.55),
+            (33...48, 1.00), (49...64, 0.70), (65...96, 0.60), (97...224, 0.48)
+        ]
+        for cap in [200_000, LeagueMarket.standardCap, 320_000] {
+            for (picks, expected) in bands {
+                let total = picks.reduce(0) { $0 + RookieScale.annual(slot: $1, cap: cap) }
+                let share = 100 * Double(total) / (Double(cap) * Double(picks.count))
+                XCTAssertEqual(share, expected, accuracy: 0.04, "Picks \(picks), cap \(cap)")
+            }
+        }
+        XCTAssertGreaterThan(RookieScale.annual(slot: 256), RookieScale.undraftedAnnual)
+    }
+
+    func testRookiePayQuoteUsesTheCapSetForItsDraft() throws {
+        var game = Career(seed: 571)
+        var board = try XCTUnwrap(game.draft)
+        board.order = (0..<224).map { PickRight(year: board.year, round: 1 + $0 / 32, original: $0 % 32, owner: 0) }
+        board.rookieSalaryCap = 300_000
+        let newBoard = try PropertyListDecoder().decode(DraftOffice.self, from: PropertyListEncoder().encode(board))
+        XCTAssertEqual(newBoard.quote(at: 0).annual, 12_900)
+        XCTAssertEqual(newBoard.quote(at: 223).annual, 1_320)
+        XCTAssertEqual(RookieScale.annual(slot: 256, cap: 300_000), 1_290)
+
+        board.order = []
+        board.finalFirstRoundSlots = Array(1...32)
+        game.draft = board
+        let first = PickRight(year: board.year, round: 1, original: 0, owner: 0)
+        XCTAssertEqual(game.knownDraftSlot(first)?.annual, 10_970, "A draft that has not opened reserves the current league cap.")
     }
 
     func testDraftReserveFollowsTheSeatThroughTradeAndSelection() throws {

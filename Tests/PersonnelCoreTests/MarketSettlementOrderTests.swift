@@ -80,6 +80,12 @@ final class MarketSettlementOrderTests: XCTestCase {
     func testTheGMsAcceptableOfferStillSettlesFirstOnItsOwnTerms() throws {
         let setup = try market()
         var game = setup.game
+        // Fund the GM's offer independently of the starting roster's rookie reserve.
+        var budget = try XCTUnwrap(game.market)
+        for player in game.clubs[setup.user].players where budget.contracts[player.id] != nil {
+            budget.contracts[player.id] = try Deal(annual: 750, years: 1, guaranteed: 750, shape: .even)
+        }
+        game.market = budget
         let target = athlete(9_800_000, .s, level: 70)
         game.market?.freeAgents = [setup.higherTrueGrade, setup.higherPublicRead, target]
         let ask = game.agentEvaluation(of: target, for: setup.user).estimate
