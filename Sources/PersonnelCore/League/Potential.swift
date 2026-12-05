@@ -248,7 +248,7 @@ extension Career {
 
     /// A draft prospect's potential read, built on the club's current college estimate.
     public func potentialRead(of prospect: Prospect, observer: Int) -> PotentialRead {
-        let estimate = prospect.scoutingEstimate(observer: observer)
+        let estimate = prospectEstimate(for: prospect, observer: observer)
         let forecast = potentialCareerPath(for: prospect.athlete, at: nil, observer: observer, recent: nil)
         return potentialRead(of: prospect.athlete, current: (estimate.low + estimate.high) / 2, seasons: 0, observer: observer,
                              quality: proScoutQuality(for: prospect.athlete.position, club: observer), forecast: forecast)
