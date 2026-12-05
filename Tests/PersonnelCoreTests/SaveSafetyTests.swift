@@ -80,6 +80,52 @@ final class SaveSafetyTests: XCTestCase {
         XCTAssertNil(try disk.resume(game.id).notice)
     }
 
+    #if canImport(Compression)
+    func testCompressedArchiveShelfFollowsRecoveryAndReimport() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let disk = CareerDisk(directory: dir)
+        let shelf = CareerDisk(directory: dir)
+        var game = try Career.firstAppointment(seed: 2205)
+        try game.acceptJob(game.openings[0])
+        try disk.save(game)
+        let first = game
+        let firstOverview = try shelf.shelfOverview(for: game.id)
+
+        try game.advanceWeek()
+        try disk.save(game)
+        let latestOverview = try shelf.shelfOverview(for: game.id)
+        XCTAssertNotEqual(latestOverview, firstOverview)
+        let exported = try disk.export(game.id).data
+        let file = try XCTUnwrap(PropertyListSerialization.propertyList(from: exported, format: nil) as? [String: Any])
+        let dynasty = try XCTUnwrap(file["dynasty"] as? [String: Any])
+        XCTAssertEqual(file["version"] as? Int, 5)
+        XCTAssertGreaterThan(try XCTUnwrap(dynasty["expandedVault"] as? Int), 0)
+
+        let primary = self.file(dir, game.id, "career")
+        let backup = self.file(dir, game.id, "backup")
+        let summary = self.file(dir, game.id, "summary")
+        let lastGood = try Data(contentsOf: backup)
+        let damaged = Data([0, 1, 2])
+        try damaged.write(to: primary)
+        let untouchedSummary = try Data(contentsOf: summary)
+        XCTAssertEqual(try shelf.shelfOverview(for: game.id), firstOverview)
+        XCTAssertEqual(try disk.resume(game.id).career, first)
+        XCTAssertEqual(try Data(contentsOf: backup), lastGood)
+        XCTAssertEqual(try Data(contentsOf: summary), untouchedSummary)
+
+        try damaged.write(to: backup)
+        XCTAssertThrowsError(try shelf.shelfOverview(for: game.id)) {
+            XCTAssertEqual($0 as? CareerDisk.SaveError, .damaged)
+        }
+        let incoming = try disk.previewImport(exported)
+        XCTAssertEqual(try disk.install(incoming, replacing: incoming.replacesLocal), game)
+        XCTAssertEqual(try disk.resume(game.id).career, game)
+        XCTAssertEqual(try shelf.shelfOverview(for: game.id), latestOverview)
+        XCTAssertEqual(try Data(contentsOf: primary), exported)
+    }
+    #endif
+
     func testARemovedCareerIsMissingRatherThanDamaged() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }
