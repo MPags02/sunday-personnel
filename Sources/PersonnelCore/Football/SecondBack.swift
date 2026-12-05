@@ -18,7 +18,8 @@ extension Attack {
 
 extension StaffPlan {
     /// The play caller's share of 21 personnel for this down, distance, field position, clock and score, among snaps
-    /// without two tight ends, scaled by how well his best second back leads a run. The situation leans are the NFL's
+    /// without two tight ends, scaled by his own lean toward a second back and by how well his best second back leads a
+    /// run. The situation leans are the NFL's
     /// own (FTN 2023): a conversion down or a hurry spreads the field; a lead late in the game adds the blocker.
     func secondBackRate(quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int, spot: Int,
                         leadFit: Double) -> Double {
@@ -30,23 +31,7 @@ extension StaffPlan {
         else if distance <= 2 { lean = 0.70 }
         else if quarter >= 4 && margin > 0 && seconds <= 300 { lean = 1.39 }
         else { lean = 1 }
-        return min(0.85, offense.secondBackRate * lean * leadFit)
-    }
-
-    /// The run/pass call once a second back is or is not on the field, as `personnelPassRate` weighs a second tight end:
-    /// the lead back replaces a receiver and is as much a receiver as his hands, awareness and speed make him beside
-    /// his blocking. The situation's pass rate holds across the caller's mix of the two groups.
-    func secondBackPassRate(_ rate: Double, twoBacks: Bool, share: Double, end: Athlete, lead: Athlete?) -> Double {
-        guard let lead, share > 0, share < 1, rate > 0, rate < 1 else { return rate }
-        func receiving(_ player: Athlete) -> Double {
-            let catching = player.skills.hands * 0.5 + player.skills.awareness * 0.3 + player.skills.speed * 0.2
-            return catching / max(1, catching + player.passProtectionHelp)
-        }
-        let light = 3 + receiving(end)
-        let backs = 2 + receiving(end) + receiving(lead)
-        let ratio = 1 - (1 - baseProtectionShare) * (1 - backs / light)
-        let mix = share * ratio + (1 - share)
-        return min(0.97, max(0.03, rate * (twoBacks ? ratio : 1) / mix))
+        return min(0.85, offense.secondBackRate * (backfieldLean ?? 1) * lean * leadFit)
     }
 }
 
@@ -74,10 +59,6 @@ extension AvailableRoster {
 /// 13 and 22 personnel (#420): within the caller's two-tight-end snaps, a third tight end on the wing or a second back
 /// in the last receiver's place. NFL 2023 (FTN charting): of 12, 13 and 22 snaps, 13 took 13% and 22 took 6%, both
 /// leaning heavily to short yardage, the goal line and a late lead, and a few clubs living in them.
-enum HeavyGroup {
-    case twoEnds, threeEnds, twoBacks
-}
-
 extension Attack {
     /// The system's usual share of 13 personnel among its two-tight-end snaps on an ordinary early down.
     var thirdEndRate: Double {
@@ -105,41 +86,10 @@ extension StaffPlan {
         else { (ends, backs) = (1, 1) }
         let threeEnds = offense.thirdEndRate * ends * thirdEndFit
         // Clubs that lead with a fullback use him in 22 as well.
-        let twoBacks = offense.secondBackRate * 0.25 * backs * leadFit
+        let twoBacks = offense.secondBackRate * (backfieldLean ?? 1) * 0.25 * backs * leadFit
         let total = threeEnds + twoBacks
         let scale = total > 0.85 ? 0.85 / total : 1
         return (threeEnds * scale, twoBacks * scale)
-    }
-
-    /// The run/pass call across 12, 13 and 22, as `personnelPassRate` weighs 12 against 11: the extra tight end or back
-    /// replaces a receiver and is as much a receiver as his hands, awareness and speed make him beside his blocking.
-    /// The two-tight-end call's pass rate holds across the caller's mix.
-    func heavyGroupPassRate(_ rate: Double, group: HeavyGroup, threeEnds: Double, twoBacks: Double,
-                            ends: [Athlete], third: Athlete?, lead: Athlete?) -> Double {
-        guard ends.count >= 2, rate > 0, rate < 1, threeEnds + twoBacks > 0 else { return rate }
-        let two = 2 + ends[0].receivingShare + ends[1].receivingShare
-        func ratio(_ extra: Athlete?) -> Double {
-            guard let extra else { return 1 }
-            let heavier = 1 + ends[0].receivingShare + ends[1].receivingShare + extra.receivingShare
-            return 1 - (1 - baseProtectionShare) * (1 - heavier / two)
-        }
-        let ends3 = ratio(third), backs2 = ratio(lead)
-        let mix = threeEnds * ends3 + twoBacks * backs2 + (1 - threeEnds - twoBacks)
-        let own: Double
-        switch group {
-        case .twoEnds: own = 1
-        case .threeEnds: own = ends3
-        case .twoBacks: own = backs2
-        }
-        return min(0.97, max(0.03, rate * own / mix))
-    }
-}
-
-extension Athlete {
-    /// How much of a receiver he is beside his blocking.
-    var receivingShare: Double {
-        let catching = skills.hands * 0.5 + skills.awareness * 0.3 + skills.speed * 0.2
-        return catching / max(1, catching + passProtectionHelp)
     }
 }
 

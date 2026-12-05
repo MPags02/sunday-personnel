@@ -60,16 +60,25 @@ final class HeavyPersonnelTests: XCTestCase {
         XCTAssertEqual(rates(lead: 0).twoBacks, 0)
 
         let roster = try AvailableRoster(try clubWithThreeEnds(career))
-        let unit = roster.offensiveUnit(twoEnds: true, wear: [:], wing: true)
-        let lead = try XCTUnwrap(roster.secondBack(besides: unit[1]))
-        let ends = [unit[9], unit[10]]
-        func pass(_ group: HeavyGroup) -> Double {
-            plan.heavyGroupPassRate(0.5, group: group, threeEnds: 0.15, twoBacks: 0.06, ends: ends, third: unit[8], lead: lead)
-        }
-        XCTAssertLessThan(pass(.threeEnds), pass(.twoEnds))
-        XCTAssertLessThan(pass(.twoBacks), pass(.twoEnds))
-        XCTAssertEqual(0.15 * pass(.threeEnds) + 0.06 * pass(.twoBacks) + 0.79 * pass(.twoEnds), 0.5, accuracy: 1e-9,
-                       "The two-tight-end call's pass rate holds across the mix.")
+        plan.offense = .spread
+        let tells = roster.personnelTells(plan: plan, carrier: roster.byPosition[.rb]?.first)
+        // A third end tells run unless he catches better than the third receiver.
+        XCTAssertLessThanOrEqual(try XCTUnwrap(tells[.thirteen]), try XCTUnwrap(tells[.twelve]))
+        XCTAssertLessThanOrEqual(try XCTUnwrap(tells[.twentyTwo]), try XCTUnwrap(tells[.twelve]))
+        let shares: [PersonnelGroupCall: Double] = [.eleven: 0.5, .twelve: 0.4, .thirteen: 0.07, .twentyTwo: 0.03]
+        func pass(_ group: PersonnelGroupCall) -> Double { plan.personnelPassRate(0.5, group: group, shares: shares, tells: tells) }
+        XCTAssertLessThanOrEqual(pass(.thirteen), pass(.twelve))
+        XCTAssertLessThanOrEqual(pass(.twentyTwo), pass(.twelve))
+        XCTAssertLessThanOrEqual(pass(.twelve), pass(.eleven))
+        // With the usual tells (each end -0.30, a lead back -0.43) the heavier group always throws less.
+        let usualTells: [PersonnelGroupCall: Double] = [.twelve: -0.30, .thirteen: -0.60, .twentyTwo: -0.73]
+        let usual12 = plan.personnelPassRate(0.5, group: .twelve, shares: shares, tells: usualTells)
+        XCTAssertLessThan(plan.personnelPassRate(0.5, group: .thirteen, shares: shares, tells: usualTells), usual12)
+        XCTAssertLessThan(plan.personnelPassRate(0.5, group: .twentyTwo, shares: shares, tells: usualTells),
+                          plan.personnelPassRate(0.5, group: .thirteen, shares: shares, tells: usualTells))
+        XCTAssertLessThan(usual12, plan.personnelPassRate(0.5, group: .eleven, shares: shares, tells: usualTells))
+        XCTAssertEqual(shares.reduce(0) { $0 + $1.value * pass($1.key) }, 0.5, accuracy: 1e-9,
+                       "The situation's pass rate holds across the mix.")
     }
 
     func testAHeavyClubPlaysThirteenAndTwentyTwoAndItsExtraMenBlock() throws {

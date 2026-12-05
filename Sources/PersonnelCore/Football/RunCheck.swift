@@ -1,7 +1,7 @@
 import Foundation
 
-/// A quarterback's check from a called pass to a handoff behind his two tight ends when he counts fewer defenders in
-/// the box than he has blockers (#31). The coordinator's call stays the pass; the check is a run the staff installs
+/// A quarterback's check from a called pass to a handoff behind his two tight ends (or, since #420, any heavier group)
+/// when he counts fewer defenders in the box than he has blockers (#31). The coordinator's call stays the pass; the check is a run the staff installs
 /// with it, and the quarterback decides at the line. The run is then resolved like any other handoff: the light box
 /// helps only through the fits the engine already gives the defense on the field. Older gamebooks have no checks.
 public struct RunCheck: Codable, Equatable {
@@ -17,6 +17,16 @@ public struct RunCheck: Codable, Equatable {
 
     /// Blockers on a handoff from two tight ends: five linemen and both ends.
     static let blockers = 7
+
+    /// Blockers on a handoff from a heavier group (#420): five linemen, each attached end and a lead back. Nil for a
+    /// group with three receivers, or when an emergency fill leaves a slot without its own position.
+    static func blockers(in group: Formation) -> Int? {
+        let slots = group.personnel.offenseSlots
+        guard group.personnel.twoReceivers, group.back.position == .rb else { return nil }
+        let extra = (8...10).filter { slots[$0] == .te || slots[$0] == .rb }
+        guard extra.allSatisfy({ group.offense[$0].position == slots[$0] }) else { return nil }
+        return 5 + extra.count
+    }
 
     /// Early downs in a game still played on its merits. A two-minute chase or a big late deficit keeps the pass.
     static func applies(quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int) -> Bool {
@@ -38,8 +48,7 @@ public struct RunCheck: Codable, Equatable {
     ///   pursuit (as the staff reads those defenders) and its own back.
     /// A quarterback who misjudges a full box can still check, more often when his awareness is low.
     static func call(group: Formation, safetyDown: Bool, staff: StaffPlan, draw: Double) -> RunCheck? {
-        guard group.personnel.twoTightEnds, group.back.position == .rb,
-              group.offense[9].position == .te, group.offense[10].position == .te else { return nil }
+        guard let blockers = blockers(in: group) else { return nil }
         let count = box(in: group, safetyDown: safetyDown)
         let light = count < blockers
         let recognition = min(0.95, max(0.15, 0.55 + (group.passer.skills.awareness - 75) * 0.02))
@@ -66,7 +75,10 @@ public struct RunCheck: Codable, Equatable {
     /// charted man. Otherwise his man is sealed when he neither made first contact nor the tackle.
     mutating func trace(_ play: PlayEvent, in group: Formation) {
         let left = group.tackle.id == group.offense[2].id
-        let end = group.offense[left ? 9 : 10]
+        // In 22 the wing is the right end; in 21 the lead back takes the right end's place (#420).
+        let slots = group.personnel.offenseSlots
+        let right = slots[10] == .rb && slots[8] == .te ? 8 : 10
+        let end = group.offense[left ? 9 : right]
         endID = end.id
         guard let block = play.runBlocks?.first(where: { $0.blockerID == end.id }) else { return }
         // A chipping end's man is the second-level defender he leaves for.

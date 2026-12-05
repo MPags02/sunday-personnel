@@ -254,6 +254,7 @@ public extension Career {
         clubs[id].plan.offense = caller.attack
         clubs[id].plan.sneakPreference = caller.sneakPreference
         clubs[id].plan.receiverMotionPreference = caller.receiverMotionPreference
+        clubs[id].plan.backfieldLean = caller.backfieldLean
         clubs[id].plan.fourthDownWillingness = head.fourthDownWillingness
         clubs[id].plan.defense = dc.defense
         clubs[id].plan.adaptation = Double(caller.adaptation) / 100

@@ -86,23 +86,6 @@ extension StaffPlan {
 
     /// The play caller sends in personnel before the call, knowing the down, distance,
     /// field position, clock and score. His adaptability sets how far he moves from his usual group.
-    /// The run/pass call for the personnel on the field. A second tight end replaces a receiver, and he is about as much
-    /// a receiver as his own hands, awareness and speed make him beside his blocking. Unless the system keeps its tight
-    /// ends in to protect anyway, the heavier group leans toward the run and the three-receiver group toward the pass,
-    /// keeping the situation's overall pass rate across the coach's usual personnel mix.
-    func personnelPassRate(_ rate: Double, heavy: Bool, heavyShare: Double, ends: [Athlete]) -> Double {
-        guard ends.count >= 2, heavyShare > 0, heavyShare < 1, rate > 0, rate < 1 else { return rate }
-        func receiving(_ end: Athlete) -> Double {
-            let catching = end.skills.hands * 0.5 + end.skills.awareness * 0.3 + end.skills.speed * 0.2
-            return catching / max(1, catching + end.passProtectionHelp)
-        }
-        let light = 3 + receiving(ends[0])
-        let twoEnds = 2 + receiving(ends[0]) + receiving(ends[1])
-        let ratio = 1 - (1 - baseProtectionShare) * (1 - twoEnds / light)
-        let mix = heavyShare * ratio + (1 - heavyShare)
-        return min(0.97, max(0.03, rate * (heavy ? ratio : 1) / mix))
-    }
-
     func twoTightEndRate(quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int, spot: Int) -> Double {
         let usual = twoTightEndRate
         let response = 0.70 + 0.60 * (adaptation ?? 0.5)

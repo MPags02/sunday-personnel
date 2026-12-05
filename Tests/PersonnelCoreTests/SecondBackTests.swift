@@ -58,12 +58,25 @@ final class SecondBackTests: XCTestCase {
         XCTAssertGreaterThan(rate(), spread)
 
         let roster = try AvailableRoster(Career(seed: 64511).clubs[0])
-        let unit = roster.offensiveUnit(twoEnds: false, wear: [:], secondBack: true)
-        let withBacks = plan.secondBackPassRate(0.6, twoBacks: true, share: 0.2, end: unit[9], lead: unit[10])
-        let without = plan.secondBackPassRate(0.6, twoBacks: false, share: 0.2, end: unit[9], lead: unit[10])
+        let tells = roster.personnelTells(plan: plan, carrier: roster.byPosition[.rb]?.first)
+        XCTAssertLessThan(try XCTUnwrap(tells[.twentyOne]), 0, "A lead back tells the defense run.")
+        let shares: [PersonnelGroupCall: Double] = [.eleven: 0.8, .twentyOne: 0.2]
+        let withBacks = plan.personnelPassRate(0.6, group: .twentyOne, shares: shares, tells: tells)
+        let without = plan.personnelPassRate(0.6, group: .eleven, shares: shares, tells: tells)
         XCTAssertLessThan(withBacks, 0.6)
         XCTAssertGreaterThan(without, 0.6)
         XCTAssertEqual(0.2 * withBacks + 0.8 * without, 0.6, accuracy: 1e-9, "The situation's pass rate holds across the mix.")
+
+        // A caller's own lean toward a second back stays with him and averages ordinary across callers.
+        let leans = (1...400).map { StaffMember(id: $0, name: "", role: .offense, attack: .zone, defense: .press, teaching: 60,
+                                                 adaptation: 60, evaluation: 60, specialty: .rb, callsOffense: true,
+                                                 directionalPunts: false).backfieldLean }
+        XCTAssertEqual(leans.reduce(0, +) / 400, 1, accuracy: 0.25)
+        XCTAssertGreaterThan(leans.filter { $0 > 2.5 }.count, 10, "A few callers build around a second back.")
+        plan.backfieldLean = 3
+        let fullback = rate()
+        plan.backfieldLean = 0.3
+        XCTAssertGreaterThan(fullback, rate())
     }
 
     func testAWideZoneClubUsesTwentyOneAndItsLeadBackBlocksOnRuns() throws {

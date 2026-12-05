@@ -10,25 +10,28 @@ final class PersonnelCallTests: XCTestCase {
 
     func testTheCallLeansWithTheSecondTightEndsRoleAndKeepsTheSituationsPassRate() {
         let spread = StaffPlan(offense: .spread, defense: .quarters)
-        let blocker = [end(1, catching: 70, blocking: 60), end(2, catching: 40, blocking: 85)]
-        let catcher = [end(1, catching: 70, blocking: 60), end(3, catching: 85, blocking: 40)]
+        let receiver = end(9, catching: 75, blocking: 45)
+        let blocker = end(2, catching: 40, blocking: 85), catcher = end(3, catching: 85, blocking: 40)
         for (rate, share) in [(0.58, 0.19), (0.70, 0.30), (0.42, 0.50)] {
-            let heavy = spread.personnelPassRate(rate, heavy: true, heavyShare: share, ends: blocker)
-            let light = spread.personnelPassRate(rate, heavy: false, heavyShare: share, ends: blocker)
+            func call(_ plan: StaffPlan, _ group: PersonnelGroupCall, second: Athlete) -> Double {
+                let tells: [PersonnelGroupCall: Double] = [.twelve: plan.runTell(of: second, role: -0.30, replacing: receiver)]
+                return plan.personnelPassRate(rate, group: group, shares: [.eleven: 1 - share, .twelve: share], tells: tells)
+            }
+            let heavy = call(spread, .twelve, second: blocker), light = call(spread, .eleven, second: blocker)
             // Two tight ends throw less and three receivers more, and the situation's pass rate is unchanged.
             XCTAssertLessThan(heavy, rate)
             XCTAssertGreaterThan(light, rate)
             XCTAssertEqual(share * heavy + (1 - share) * light, rate, accuracy: 1e-9)
             // A second end who catches like a receiver gives the defense less of a run tell.
-            let catching = spread.personnelPassRate(rate, heavy: true, heavyShare: share, ends: catcher)
-            XCTAssertGreaterThan(catching, heavy)
+            XCTAssertGreaterThan(call(spread, .twelve, second: catcher), heavy)
             // A max-protection system keeps its ends in to protect anyway, so its personnel tells less.
             let protected = StaffPlan(offense: .protected, defense: .quarters)
-            XCTAssertGreaterThan(protected.personnelPassRate(rate, heavy: true, heavyShare: share, ends: blocker), heavy)
+            XCTAssertGreaterThan(call(protected, .twelve, second: blocker), heavy)
         }
         // Without a second tight end, or when the coach never or always uses two, nothing changes.
-        XCTAssertEqual(spread.personnelPassRate(0.6, heavy: true, heavyShare: 0.3, ends: Array(blocker.prefix(1))), 0.6)
-        XCTAssertEqual(spread.personnelPassRate(0.6, heavy: false, heavyShare: 0, ends: blocker), 0.6)
+        XCTAssertEqual(spread.runTell(of: nil, role: -0.30, replacing: receiver), 0)
+        XCTAssertEqual(spread.personnelPassRate(0.6, group: .twelve, shares: [.twelve: 1], tells: [.twelve: -0.4]), 0.6, accuracy: 1e-9)
+        XCTAssertEqual(spread.personnelPassRate(0.6, group: .eleven, shares: [.eleven: 1], tells: [.twelve: -0.4]), 0.6, accuracy: 1e-9)
     }
 
     func testTwoTightEndsThrowLessThanThreeReceiversOverAnOpeningSeason() throws {

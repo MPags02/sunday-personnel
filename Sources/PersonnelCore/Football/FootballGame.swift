@@ -202,11 +202,10 @@ public struct FootballGame {
             let seriesBack = (attackers.byPosition[.rb] ?? []).first { $0.id == seriesBackID }
             // With two tight ends the same draw may bring a third end on the wing (13) or a second back (22).
             let leadFit = attackers.secondBackFit(besides: seriesBack)
-            let backShare = heavy ? 0 : strength.secondBackRate(quarter: quarter, seconds: seconds,
+            let backShare = strength.secondBackRate(quarter: quarter, seconds: seconds,
                 margin: margin, down: down, distance: distance, spot: spot, leadFit: leadFit)
-            let heavyShares = heavy ? strength.heavyGroupRates(quarter: quarter, seconds: seconds, margin: margin,
+            let heavyShares = strength.heavyGroupRates(quarter: quarter, seconds: seconds, margin: margin,
                 down: down, distance: distance, spot: spot, thirdEndFit: attackers.thirdEndFit(), leadFit: leadFit)
-                : (threeEnds: 0, twoBacks: 0)
             let groupDraw = groupingDraw.unit()
             let twoBacks = !heavy && groupDraw < backShare
             let wing = heavy && groupDraw < heavyShares.threeEnds + heavyShares.twoBacks
@@ -252,25 +251,20 @@ public struct FootballGame {
                                                  down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side],
                                                  shortCall: shortCall, withinKickRange: withinRange, spot: spot)
             // The coordinator calls the play and its personnel together. A short-yardage call already weighs the group.
-            let personnelRate = shortCall == nil
-                ? strength.personnelPassRate(situationRate, heavy: heavy, heavyShare: heavyShare, ends: attackers.byPosition[.te] ?? [])
-                : situationRate
-            let leadBack = group.personnel.leadBackSlot.map { group.offense[$0] }
             let passRate: Double
-            if shortCall != nil {
-                passRate = personnelRate
-            } else if !heavy {
-                passRate = strength.secondBackPassRate(personnelRate, twoBacks: leadBack != nil, share: backShare,
-                                                       end: group.offense[9], lead: leadBack ?? attackers.secondBack(besides: group.back))
+            if shortCall == nil {
+                let call: PersonnelGroupCall = group.personnel.wingEnd == true
+                    ? (group.personnel.secondBack == true ? .twentyTwo : .thirteen)
+                    : heavy ? .twelve : group.personnel.secondBack == true ? .twentyOne : .eleven
+                let heavyRest = max(0, 1 - heavyShares.threeEnds - heavyShares.twoBacks)
+                let shares: [PersonnelGroupCall: Double] = [
+                    .eleven: (1 - heavyShare) * (1 - backShare), .twentyOne: (1 - heavyShare) * backShare,
+                    .twelve: heavyShare * heavyRest, .thirteen: heavyShare * heavyShares.threeEnds,
+                    .twentyTwo: heavyShare * heavyShares.twoBacks]
+                passRate = strength.personnelPassRate(situationRate, group: call, shares: shares,
+                                                      tells: attackers.personnelTells(plan: strength, carrier: seriesBack))
             } else {
-                let slots = group.personnel.offenseSlots
-                let onEnds = [9, 10, 8].filter { slots[$0] == .te }.map { group.offense[$0] }
-                let kind: HeavyGroup = group.personnel.wingEnd != true ? .twoEnds
-                    : group.personnel.secondBack == true ? .twoBacks : .threeEnds
-                passRate = strength.heavyGroupPassRate(personnelRate, group: kind, threeEnds: heavyShares.threeEnds,
-                    twoBacks: heavyShares.twoBacks, ends: onEnds,
-                    third: kind == .threeEnds ? onEnds.last : (attackers.byPosition[.te] ?? []).dropFirst(2).first,
-                    lead: leadBack ?? attackers.secondBack(besides: group.back))
+                passRate = situationRate
             }
             var frontRunBlock: RushAssignment?
             carryFumbled = false

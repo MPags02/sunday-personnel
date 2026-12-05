@@ -61,9 +61,20 @@ final class RunCheckTests: XCTestCase {
                              try checks(tight, against: all[11], nickel: true).share)
     }
 
-    func testOnlyTwoTightEndsOnEarlyDownsCanCheck() throws {
+    func testOnlyHeavierGroupsOnEarlyDownsCanCheck() throws {
         let all = clubs()
         XCTAssertEqual(try checks(all[3], against: all[12], nickel: true, heavy: false).share, 0)
+        // A lead back is a seventh blocker too (#420), and 22 personnel has eight.
+        let attackers = try AvailableRoster(all[3]), defenders = try AvailableRoster(all[12])
+        func blockers(heavy: Bool, back: Bool, wing: Bool) -> Int? {
+            RunCheck.blockers(in: Formation(attackers: attackers, defenders: defenders, nickel: false, heavy: heavy,
+                                            targetDraw: 0.5, leftEdge: false, offensiveWear: [:], defensiveWear: [:],
+                                            secondBack: back, wing: wing))
+        }
+        XCTAssertNil(blockers(heavy: false, back: false, wing: false))
+        XCTAssertEqual(blockers(heavy: true, back: false, wing: false), 7)
+        XCTAssertEqual(blockers(heavy: false, back: true, wing: false), 7)
+        XCTAssertEqual(blockers(heavy: true, back: true, wing: true), 8)
         XCTAssertTrue(RunCheck.applies(quarter: 1, seconds: 600, margin: 0, down: 1, distance: 10))
         XCTAssertFalse(RunCheck.applies(quarter: 1, seconds: 600, margin: 0, down: 3, distance: 6))
         XCTAssertFalse(RunCheck.applies(quarter: 1, seconds: 600, margin: 0, down: 2, distance: 2))
@@ -84,7 +95,7 @@ final class RunCheckTests: XCTestCase {
                 guard let check = play.runCheck else { continue }
                 checked += 1
                 let personnel = try XCTUnwrap(play.personnel)
-                XCTAssertTrue(personnel.twoTightEnds)
+                XCTAssertTrue(personnel.twoReceivers)
                 XCTAssertLessThanOrEqual(play.down, 2)
                 XCTAssertNil(play.shortYardage)
                 XCTAssertNil(play.readOption)
@@ -92,10 +103,14 @@ final class RunCheckTests: XCTestCase {
                 XCTAssertNil(play.pass)
                 XCTAssertTrue([.run, .fumble].contains(play.kind), play.detail)
                 XCTAssertTrue(play.detail.contains("checked to the run"), play.detail)
-                if check.misread { misread += 1 } else { light += 1; XCTAssertTrue(personnel.nickel) }
+                if check.misread { misread += 1 } else {
+                    light += 1
+                    // Seven blockers see a light box only against nickel; 13 and 22 bring eight (#420).
+                    XCTAssertTrue(personnel.nickel || personnel.wingEnd == true)
+                }
                 // The playside end is on the field, and his man, when charted, is a defender on the field.
                 let end = try XCTUnwrap(check.endID)
-                XCTAssertTrue(play.offensiveUnit.suffix(2).contains(end))
+                XCTAssertTrue(play.offensiveUnit.suffix(3).contains(end))
                 if let defender = check.defenderID {
                     traced += 1
                     XCTAssertTrue(play.defensiveUnit.contains(defender))
