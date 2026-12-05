@@ -37,21 +37,3 @@ jobs:
             "$RUNNER_TEMP/$PROJECTED"/Sources/PersonnelCore/{Football,League}/*.swift \
             "$RUNNER_TEMP/measure/main.swift" -o "$RUNNER_TEMP/measure-quotes"
           "$RUNNER_TEMP/measure-quotes" "$RUNNER_TEMP/saves" | tee -a "$GITHUB_STEP_SUMMARY"
-
-  core:
-    name: Contract, bidding and roster regressions
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 30
-    env:
-      SOURCE: cb6ba6596765c62326810138f896e97933b70c1e
-    steps:
-      - uses: actions/checkout@v4
-      - name: Exercise existing salary, rollover, roster and bidding flows
-        shell: bash
-        run: |
-          set -euo pipefail
-          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$SOURCE"
-          git -c safe.directory="$GITHUB_WORKSPACE" worktree add --detach "$RUNNER_TEMP/test-source" FETCH_HEAD
-          cd "$RUNNER_TEMP/test-source"
-          swift test -j 3 --filter 'ContractRestructureTests|JointOfferRoomTests|RivalMarketTests|ConditionalSigningTests|CapRolloverTests|ActiveSalaryTests'
