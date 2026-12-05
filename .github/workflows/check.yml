@@ -25,6 +25,8 @@ jobs:
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
+      - name: Install the audit's Python runtime
+        run: apt-get update && apt-get install -y --no-install-recommends python3
       - name: Match held deep catches to the gamebook and locate the safeties
         shell: bash
         run: |
