@@ -101,6 +101,41 @@ final class LeagueLeaderTests: XCTestCase {
         XCTAssertEqual(historical.leaderGames(for: player, season: nil, stat: .rushing).map(\.value), [9, -2])
     }
 
+    func testGameRecordsRankLiveAndArchivedSeasonPagesTogether() throws {
+        var career = Career(seed: 39457)
+        let passer = career.clubs[1].depth(at: .qb)[0]
+        func line(year: Int, week: Int, yards: Int, points: Int) throws -> LeagueGameStats {
+            var game = GameRecord(homeID: 1, awayID: 2)
+            var player = PlayerLine()
+            player.snaps = 1
+            player.passYards = yards
+            game.players[passer.id] = player
+            game.homePoints = points
+            game.awayPoints = 10
+            let fixture = Fixture(id: week, week: week, home: 1, away: 2)
+            return try XCTUnwrap(LeagueGameStats(game, year: year, fixture: fixture, homeRoster: [passer.id]))
+        }
+
+        let earliest = try line(year: career.year - 2, week: 3, yards: 320, points: 31)
+        let earlier = try line(year: career.year - 1, week: 2, yards: 320, points: 31)
+        career.leagueGameStats = [earliest, earlier]
+        career.archiveLeagueGames()
+        career.leagueGameStats = [
+            try line(year: career.year, week: 1, yards: 320, points: 31),
+            try line(year: career.year, week: 2, yards: 340, points: 28)
+        ]
+
+        let leaders = career.recordBook(.passYards, span: .game, club: 1, limit: 2)
+        XCTAssertEqual(leaders.map(\.year), [career.year, earliest.year])
+        XCTAssertEqual(leaders.map(\.value), [340, 320])
+        XCTAssertTrue(career.recordBook(.passYards, span: .game, club: 2).isEmpty)
+        let scoring = career.teamRecords(club: 1).first { $0.title == "Most points in a game" }
+        XCTAssertEqual(scoring?.year, earliest.year)
+        XCTAssertEqual(scoring?.detail, "31–10 vs \(career.clubs[2].name) · Week 3")
+        let gameLog = career.leaderGames(for: passer.id, season: earliest.year, stat: .passing)
+        XCTAssertEqual(gameLog.map(\.value), [320])
+    }
+
     func testOldFeaturedGamesAndNewLeagueRecordsShareOneLog() throws {
         var game = Career(seed: 21563)
         let job = try XCTUnwrap(game.openings.first)
