@@ -295,6 +295,11 @@ namespace SundayPersonnel {
                 else if (page.screen == "History") widths = new[] {0.85, 2.45, 2.45};
                 else if (page.screen == "Draft tracker" || page.screen == "All draft picks") widths = new[] {2.35, 0.55, 2.0, 0.85};
                 else if (page.screen.StartsWith("History/Retired")) widths = new[] {2.45, 0.65, 2.45, 0.95};
+                else if (page.screen.StartsWith("History/Records/")) widths = new[] {0.6, 2.4, 1.8, 0.9};
+                else if (page.screen.StartsWith("History/Honors/") && page.columns.Length == 4) widths = new[] {0.9, 2.1, 1.7, 2.6};
+                else if (page.screen == "History/Hall of Fame") widths = new[] {0.7, 2.4, 0.6, 2.0};
+                else if (page.screen.StartsWith("History/Hall of Fame/")) widths = new[] {0.8, 2.4, 0.6, 2.0, 0.8};
+                else if (page.screen.StartsWith("History/Clubs/")) widths = new[] {0.8, 0.9, 2.2, 1.7};
                 else if (page.screen.StartsWith("History/")) widths = new[] {2.15, 2.1, 1.6};
                 else if (page.screen.StartsWith("Box/")) widths = new[] {2.6, 1.2, 0.9};
                 else if (page.screen == "Archive") widths = new[] {1.3, 3.1, 0.9};
@@ -309,6 +314,8 @@ namespace SundayPersonnel {
                 else if (page.screen == "Pending offers") widths = new[] {2.4, 0.85, 0.55, 1.0, 1.1};
                 else if (page.screen == "Expiring contracts") widths = new[] {2.43, 0.93, 1.54, 1.50};
                 else if (page.screen.StartsWith("Schedule/")) widths = new[] {2.0, 2.0, 1.0};
+                // A page whose columns outgrow its fixed widths still draws, on the default weights.
+                if (widths != null && widths.Length != page.columns.Length) widths = null;
                 for (int i = 0; i < page.columns.Length; i++) {
                     double weight = widths != null ? widths[i] : page.columns.Length == 2 ? (i == 0 ? 1 : 2.6) :
                         (i == 0 ? 2.5 : i == page.columns.Length - 1 ? 1.7 : 1);
