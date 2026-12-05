@@ -48,6 +48,28 @@ final class PuntPursuitTests: XCTestCase {
         XCTAssertGreaterThan(punterStops, 0)
     }
 
+    func testAQuickGunnerCanRecoverAndCatchTheRunnerBeforeTheNextStop() {
+        let gunner = player(2, .cb, 98), blocker = player(3, .s, 85)
+        let cover = player(4, .lb, 55), punter = player(5, .p, 52)
+        func outcome(_ speed: Double, room: Double, seed: UInt64) -> (yards: Int, chart: PuntPursuit) {
+            let runner = player(1, .wr, speed)
+            let finish = PuntPursuit.finish(runner: runner, gunner: gunner, cover: cover, blocker: blocker, punter: punter,
+                                            firstGain: 8, roomToSideline: room, outwardSlope: 0.1, goal: 99, space: 6, seed: seed)
+            return (finish.yards, finish.chart)
+        }
+        let secondStops = (UInt64(1)...384).filter {
+            outcome(42, room: 20, seed: $0).chart.tacklerID == gunner.id
+        }
+        XCTAssertFalse(secondStops.isEmpty)
+        for seed in secondStops {
+            let stop = outcome(42, room: 20, seed: seed)
+            XCTAssertEqual(stop.chart.recoveredToTackle, true)
+            XCTAssertGreaterThan(stop.yards, 8)
+            XCTAssertNotEqual(outcome(98, room: 20, seed: seed).chart.tacklerID, gunner.id)
+            XCTAssertNil(outcome(42, room: 0.2, seed: seed).chart.tacklerID)
+        }
+    }
+
     func testSidelineEndsTheRunOnlyWhenTheRunnerActuallyReachesIt() {
         XCTAssertEqual(PuntPursuit.yardsToBoundary(room: 6, outwardSlope: 0.5, distanceToGoal: 85), 12)
         XCTAssertEqual(PuntPursuit.yardsToBoundary(room: 23, outwardSlope: 0.5, distanceToGoal: 85), 46)
@@ -112,7 +134,8 @@ final class PuntPursuitTests: XCTestCase {
                 guard let runner = play.returnerID, play.puntChart?.muff == nil, let yards = play.returnYards else { continue }
                 XCTAssertTrue(play.defensiveUnit.contains(runner))
                 let chart = try XCTUnwrap(play.puntChart)
-                if play.points > 0 {
+                // A touchdown on the loose ball still credits the tackle that forced the fumble.
+                if play.points > 0, play.contactFumble == nil {
                     XCTAssertNil(play.tackle)
                     continue
                 }
@@ -130,7 +153,12 @@ final class PuntPursuitTests: XCTestCase {
                 if let chase = chart.pursuit {
                     pursuitStop = true
                     XCTAssertEqual(credit.playerID, chase.tacklerID)
-                    XCTAssertNotEqual(credit.playerID, chase.beatenGunnerID)
+                    if chase.recoveredToTackle == true {
+                        XCTAssertTrue(play.film(name: String.init).chart.contains(
+                            FilmFact(label: "Recovered to tackle", value: String(credit.playerID))))
+                    } else {
+                        XCTAssertNotEqual(credit.playerID, chase.beatenGunnerID)
+                    }
                     XCTAssertEqual(chase.beatenGunnerID, chart.release?.first.gunnerID)
                 } else {
                     // The first gunner was not beaten, so he made the stop.
