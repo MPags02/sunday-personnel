@@ -4,6 +4,8 @@ import XCTest
 
 final class FieldGoalClockTests: XCTestCase {
     func testOrdinaryTimeoutNeedsTimeLeftAtTheWhistle() throws {
+        // From his own 40 a drive four points down still needs every second, so it stops the clock when it can;
+        // deeper in his own end before the half he would take a knee instead (#406).
         let league = Career(seed: 72431)
         let home = league.clubs[12], away = league.clubs[23]
         for quarter in [2, 4] {
@@ -11,7 +13,7 @@ final class FieldGoalClockTests: XCTestCase {
                 var observed = 0
                 for seed in 0..<48 {
                     var game = try FootballGame(home: home, away: away, seed: UInt64(seed),
-                                                regulationQuarter: quarter, seconds: seconds, homeDriveAt: 20,
+                                                regulationQuarter: quarter, seconds: seconds, homeDriveAt: 40,
                                                 homeTimeouts: 1, homeDeficit: 4)
                     let play = try XCTUnwrap(game.advance())
                     guard [.run, .scramble, .completion, .sack].contains(play.kind),
