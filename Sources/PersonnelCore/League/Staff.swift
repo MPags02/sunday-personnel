@@ -349,7 +349,8 @@ public extension Career {
             let review = offices[id].evaluate(wins: row.wins, losses: row.losses, lastPlayoffWeek: round, champion: finish.champion == id)
             offices[id].lastReview = review.assessment
             offices[id].reviewedTargetWins = offices[id].targetWins
-            front.pressure[id] = offices[id].pressureAfterReview(front.pressure[id], met: review.met)
+            front.pressure[id] = id == user ? offices[id].pressureAfterReview(front.pressure[id], met: review.met)
+                : offices[id].rivalPressureAfterReview(front.pressure[id], met: review.met, wins: row.wins, losses: row.losses)
             if front.pressure[id] >= offices[id].patience && !(id == user && front.secureJob) {
                 vacancies.append(id)
                 front.pressure[id] = 0
