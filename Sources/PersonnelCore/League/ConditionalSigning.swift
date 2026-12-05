@@ -205,12 +205,22 @@ extension Career {
     /// Ranked choices a club keeps for its one in-season upgrade.
     static let upgradeChoices = 3
 
+    /// Estimate field-goal accuracy from the club's scouting read.
+    private func scoutedFieldGoalAccuracy(_ kicker: Athlete, for club: Int) -> Double {
+        var scouted = kicker
+        scouted.skills = staffSkills(of: kicker, for: club)
+        let kicks = Placekicking(scouted)
+        return (kicks.accuracy(from: 35) + kicks.accuracy(from: 45) + kicks.accuracy(from: 55)) / 3
+    }
+
     /// At four regular-season checkpoints, a club can pursue one clear upgrade. In other weeks a club that has lost a
     /// starter reviews only that position. Compare the actual starter, reserve, contract and cap before a bid goes to the agent.
     /// A club with an open roster spot can fill it without a release, or still release a reserve to fund the move (#317).
     func rivalReplacementSearches(in ledger: LeagueMarket, priority: [Athlete], user: Int?) throws -> [RivalMarketSearch] {
         let available = Dictionary(grouping: priority.filter { $0.weeksOut == 0 }, by: \.position)
-        let scope: [Int: Set<Position>]? = scheduledUpgradeReview ? nil : lostStarterReviews
+        let scheduled = scheduledUpgradeReview
+        let missingStarters = lostStarterReviews
+        let scope: [Int: Set<Position>]? = scheduled ? nil : missingStarters
         // A club does not call a player it cut since spring an upgrade over the roster it kept (#308).
         let releasedBy = ledger.activeReleasesSinceSpring(clubs: clubs)
         var searches: [RivalMarketSearch] = []
@@ -225,6 +235,11 @@ extension Career {
                 return value
             }
             let spares = surplusForStartingUpgrade(club: club, ledger: ledger, assessment: currentAssessment)
+            // Give an optional kicking improvement room to compete after the club has healthy starters.
+            let reviewKicker = scheduled && missingStarters[club.id]?.contains(where: { $0 != .k }) != true
+                && !Position.allCases.contains { position in
+                    position != .k && club.depth(at: position).filter { $0.weeksOut == 0 }.count < position.startingJobs(in: club.plan)
+                }
             var options: [(score: Double, order: Int, position: Position, offer: MarketOffer)] = []
             for pos in Position.allCases where scope?[club.id]?.contains(pos) ?? true {
                 let healthy = club.depth(at: pos).filter { $0.weeksOut == 0 }
@@ -244,6 +259,16 @@ extension Career {
                 exits += same.map { [UpgradeReserve(player: $0, savings: positionalSavings, cost: 0, samePositionCost: 0)] } ?? []
                 exits += spares.filter { $0.savings > positionalSavings }.map { Optional($0) }
                 guard !exits.isEmpty else { continue }
+                let incumbentKicker = reviewKicker && pos == .k ? healthy.first : nil
+                let kickingGain: [Int: Double]
+                if let incumbentKicker {
+                    let accuracy = scoutedFieldGoalAccuracy(incumbentKicker, for: club.id)
+                    kickingGain = Dictionary(uniqueKeysWithValues: pool.map {
+                        ($0.id, scoutedFieldGoalAccuracy($0, for: club.id) - accuracy)
+                    })
+                } else {
+                    kickingGain = [:]
+                }
                 // A move in another room also has to improve on an available teammate who could take this job.
                 let internalCandidates = healthy.map { currentAssessment($0).projectedGrade }.sorted(by: >)
                 let internalStarter = internalCandidates.count >= seats ? internalCandidates[seats - 1] : Double(incumbent)
@@ -280,7 +305,11 @@ extension Career {
                             funding: value.undraftedOffer == nil ? [funds[0]] : funds, market: ledger)
                         guard proposal.priority > 0 else { continue }
                         if standardExit { fundedAtPosition.insert(player.id) }
-                        options.append((proposal.priority, options.count, pos,
+                        // The salary-scaled score still prices the roster move. A clear projected gain from
+                        // roughly two three-point attempts per game makes an affordable kicker bid competitive.
+                        let gain = kickingGain[player.id] ?? 0
+                        let kickingPoints = outgoing?.id == incumbentKicker?.id && gain >= 0.04 ? 6 * gain : 0
+                        options.append((proposal.priority + kickingPoints, options.count, pos,
                                         MarketOffer(playerID: player.id, clubID: club.id, deal: proposal.deal,
                                                     releasing: outgoing?.id, releaseTerms: ReleaseTerms(outgoing?.id, ledger: ledger),
                                                     negotiationNote: proposal.note)))
