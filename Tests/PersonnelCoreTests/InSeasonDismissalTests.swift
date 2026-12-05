@@ -41,7 +41,12 @@ final class InSeasonDismissalTests: XCTestCase {
             let interim = try XCTUnwrap(before.first { $0.id == dismissal.interimID })
             XCTAssertTrue(interim.role == .offense || interim.role == .defense)
             XCTAssertEqual(front.staffs[club].first { $0.role == .head }?.id, interim.id)
-            XCTAssertTrue(front.staffs[club].contains { $0.role == interim.role && $0.id != interim.id })
+            // An assistant from his own staff, not a coach from the market, runs his old system.
+            let assistant = try XCTUnwrap(front.staffs[club].first { $0.role == interim.role })
+            XCTAssertNotEqual(assistant.id, interim.id)
+            XCTAssertFalse(snapshot.staffOffice?.candidates.contains { $0.id == assistant.id } ?? true)
+            XCTAssertEqual(assistant.attack, interim.attack)
+            XCTAssertEqual(assistant.defense, interim.defense)
             XCTAssertTrue(front.candidates.contains { $0.id == head.id })
             XCTAssertEqual(front.appointments?.last { $0.club == club && $0.role == .head }?.acting, true)
             XCTAssertEqual(front.pressure[club], 0)
