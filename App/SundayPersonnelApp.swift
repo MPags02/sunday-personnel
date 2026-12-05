@@ -86,10 +86,11 @@ enum CareerFeedback {
         return true
     }
 
-    func newCareer(settings: CareerSettings) {
+    func newCareer(rules: LeagueRules = .standard, settings: CareerSettings = CareerSettings()) {
         run { [disk] in
             let reproducible = ProcessInfo.processInfo.environment["SUNDAY_CAREER_SEED"].flatMap(UInt64.init)
-            let career = try Career.firstAppointment(seed: reproducible ?? UInt64.random(in: .min ... .max), settings: settings)
+            let seed = reproducible ?? UInt64.random(in: .min ... .max)
+            let career = try Career.firstAppointment(seed: seed, rules: rules, settings: settings)
             try disk.save(career)
             return (career, nil)
         }
