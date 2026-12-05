@@ -309,6 +309,7 @@ enum LooseBall {
         guard let pass = event.pass else { return [] }
         var duels: [(blocker: Int?, rusher: Int?)] = [(event.blockerID, event.rusherID)]
         if let other = pass.otherRush { duels.append((other.blockerID, other.rusherID)) }
+        if let trailing = pass.oppositeEdge { duels.append((trailing.blockerID, trailing.rusherID)) }
         if let blitz = pass.blitz {
             if let displaced = blitz.displaced { duels.append((displaced.blockerID, displaced.rusherID)) }
             duels.append((blitz.blockerID, blitz.rusherID))
