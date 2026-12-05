@@ -85,10 +85,10 @@ public extension Career {
 
     var campFastForward: (title: String, reviewRoster: Bool)? {
         guard let user = userClub, market?.phase == .camp else { return nil }
-        let active = clubs[user].players.count
-        guard remainingPreseasonGames > 0 else { return active == 53 ? ("Start next season", false) : nil }
-        if active == 53 { return ("Sim to opening day", false) }
-        return (active > 53 ? "Sim to cutdown" : "Sim to roster review", true)
+        let active = clubs[user].players.count, limit = activeRosterLimit
+        guard remainingPreseasonGames > 0 else { return active == limit ? ("Start next season", false) : nil }
+        if active == limit { return ("Sim to opening day", false) }
+        return (active > limit ? "Sim to cutdown" : "Sim to roster review", true)
     }
 
     mutating func playPreseason() throws {

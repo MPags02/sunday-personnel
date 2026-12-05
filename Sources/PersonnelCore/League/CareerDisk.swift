@@ -53,7 +53,8 @@ public struct CareerDisk {
             club = career.userClub
             settings = career.effectiveSettings.label
             let phase = career.staffOffice?.retired == true ? "Retired" : career.calendarPeriod
-            checkpoint = "\(career.personnelYear) · \(phase)"
+            let marks = [career.isCustomLeague ? "Custom league" : nil, career.isEdited ? "Edited" : nil]
+            checkpoint = ([String(career.personnelYear), phase] + marks.compactMap { $0 }).joined(separator: " · ")
             if let club, career.clubs.indices.contains(club) {
                 name = career.clubs[club].name
                 let standings = Standings.table(career.schedule)[club]
@@ -114,7 +115,8 @@ public struct CareerDisk {
     private func title(_ game: Career) -> String {
         let club = game.userClub.map { game.clubs[$0].name } ?? "Job interviews"
         let phase = game.staffOffice?.retired == true ? "Retired" : game.calendarPeriod
-        return "\(club) · \(game.personnelYear) · \(phase)"
+        let marks = [game.isCustomLeague ? "Custom league" : nil, game.isEdited ? "Edited" : nil].compactMap { $0 }
+        return (["\(club)", "\(game.personnelYear)", phase] + marks).joined(separator: " · ")
     }
 
     public func load(_ id: UUID) throws -> Career {
