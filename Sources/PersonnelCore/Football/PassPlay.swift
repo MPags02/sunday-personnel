@@ -294,6 +294,8 @@ public struct PassMatchup {
     var secondInterior: ProtectionDuel?
     /// The free interior lineman helping the opposite guard.
     var secondLineSupport: InteriorLineSupport?
+    /// How likely this play's protection call breaks down (#430).
+    var protectionCallMiss: Double?
     var lineSupport: InteriorLineSupport?
     /// The free guard sliding out to the near tackle when the help goes that way.
     var edgeSupport: InteriorLineSupport?
@@ -390,6 +392,20 @@ public enum Passing {
         let anticipation = min(0.88, max(0.08, 0.50 + (qb.skills.awareness - 70) * 0.009
             + (receiver.skills.technique - 70) * 0.005))
         return ready - flight * anticipation
+    }
+
+    /// How strongly a broken protection call ties the blocks together (#430, Michael's decision for option A). On a
+    /// play whose call breaks down, every pass-protection block runs on the play's one protection draw, so the line
+    /// fails together; otherwise each duel keeps its own draw. The chance is this strength times the call's miss
+    /// chance, capped at one.
+    static let protectionShare = 1.6
+
+    /// How likely the protection call breaks down against this look: the center's and passer's awareness against a
+    /// twist, a disguised shell and a blitz. A sound call is the norm (0.35 for an even look and average readers);
+    /// each part of a harder look adds to it, and every awareness point above 65 between them takes 1.2 points off.
+    static func protectionCallMiss(center: Athlete, quarterback: Athlete, stunt: Bool, disguise: Bool, blitz: Bool) -> Double {
+        let reading = ((center.skills.awareness + quarterback.skills.awareness) / 2 - 65) * 0.012
+        return chance(0.35 + (stunt ? 0.15 : 0) + (disguise ? 0.10 : 0) + (blitz ? 0.10 : 0) - reading)
     }
 
     static func releaseTime(_ qb: Athlete, window: Double) -> Double {
@@ -638,10 +654,13 @@ public enum Passing {
         // Only the pocket's depth and an overload call are common to both sides.
         // The far tackle never has the back's help, so a far edge whose trip sets his clock is still running.
         var farRan = false
+        var shareRoll = RandomSource(seed: seed ^ 0x510e527fade682d1)
+        let sharedPlay = shareRoll.unit() < min(1, protectionShare * (matchup.protectionCallMiss ?? 0))
         let far: Double = matchup.farEdge.map { duel in
             var farDraw = RandomSource(seed: seed ^ 0x2f0e20ed9c41b7a3)
             let width = duel.rusher.style.vertical
-            let clock = rushArrival(protection: duel.protection, rush: duel.rush, draw: farDraw.unit())
+            let own = farDraw.unit()
+            let clock = rushArrival(protection: duel.protection, rush: duel.rush, draw: sharedPlay ? protectionDraw : own)
                 - overload - (width - 0.5) * 0.40
             // His side splits the short and long paths with the defensive tackle beside him, as the near side
             // does in RushClocks. That tackle's own rush is not charted yet, so only the edge's share is applied.
@@ -658,7 +677,8 @@ public enum Passing {
             _ = leverage.unit()
             let side = leverage.unit()
             var duelDraw = RandomSource(seed: seed ^ 0x7d3c2b1a9e8f6051)
-            let clock = rushArrival(protection: duel.protection, rush: duel.rush, draw: duelDraw.unit()) - overload
+            let own = duelDraw.unit()
+            let clock = rushArrival(protection: duel.protection, rush: duel.rush, draw: sharedPlay ? protectionDraw : own) - overload
             let path = max(0, (0.62 - side) * 3.5)
             let run = RushApproach.firstApproach(width: 1.1, depth: depth, rusher: duel.rusher, seed: seed ^ 0x4b9e)
             secondRan = run >= clock + path
@@ -666,7 +686,8 @@ public enum Passing {
         } ?? .infinity
         if let help = matchup.secondLineSupport, lineContact == nil, let duel = matchup.secondInterior, secondInside.isFinite {
             var duelDraw = RandomSource(seed: seed ^ 0x7d3c2b1a9e8f6051)
-            let duration = rushEngagement(protection: duel.protection, rush: duel.rush, draw: duelDraw.unit())
+            let own = duelDraw.unit()
+            let duration = rushEngagement(protection: duel.protection, rush: duel.rush, draw: sharedPlay ? protectionDraw : own)
             if let contact = help.engage(duration: duration, seed: seed ^ 0x3c6ef372fe94f82b) {
                 lineContact = contact.fact
                 secondInside += contact.delay
