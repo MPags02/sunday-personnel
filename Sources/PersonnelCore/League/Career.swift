@@ -345,6 +345,7 @@ public struct Career: Codable, Equatable, Identifiable {
             voteHallOfFame()
             archiveLeagueGames()
         }
+        reviewRivalHeadCoachesInSeason()
         week += 1
         refreshTradeCalls()
         market?.newsWeek = week
