@@ -121,7 +121,11 @@ public extension Career {
         func add(_ title: String, _ lines: [String]) {
             if !lines.isEmpty { sections.append(ClubReportSection(title: title, lines: lines)) }
         }
-        let coach = staffMember(.head, club: id)?.name ?? office.coach
+        let head = staffMember(.head, club: id)
+        let appointment = staffOffice?.appointments?.last { $0.club == id && $0.role == .head }
+        let name = head?.name ?? office.coach
+        let isInterim = head?.id == appointment?.person && appointment?.acting == true
+        let coach = isInterim ? "\(name) · Interim head coach" : name
         add("Front office", ["\(office.mandate) · \(lastSeasonWins(for: id)) wins last season",
                              "\(coach) · \(club.plan.offense.rawValue) / \(club.plan.defense.rawValue)"])
         add("Opening depth chart", openingDepthHeadlines(for: id).map(openingDepthNote))

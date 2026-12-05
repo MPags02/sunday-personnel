@@ -8,9 +8,13 @@ struct CutdownRoom: View {
     @State private var approved = false
 
     var body: some View {
+        let career = store.career
+        let projection = career.map { career in
+            Result(catching: { try career.campProjection(for: club) })
+        }
         List {
-            if let career = store.career {
-                switch Result(catching: { try career.campProjection(for: club) }) {
+            if let career, let projection {
+                switch projection {
                 case .success(let plan):
                     Section {
                         LabeledContent("Projected cap room", value: money(plan.capRoom))
@@ -25,8 +29,10 @@ struct CutdownRoom: View {
                                 Text(summary)
                             }
                         }
-                        Button("Approve proposed 53") { confirm = true }
                         NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
+                        if career.clubs[club].players.contains(where: { $0.weeksOut >= 2 }) {
+                            NavigationLink("Injured reserve") { ReserveRoom(club: club) }
+                        }
                     }
                     let groups: [CampPlayer.Decision] = [.release, .sign, .keep]
                     ForEach(groups, id: \.rawValue) { decision in
@@ -37,7 +43,7 @@ struct CutdownRoom: View {
                                     let line = career.preseasonStatistics?[item.id]
                                     let kickSummary = item.athlete.position == .k && ((line?.fieldGoalAttempts ?? 0) > 0 || (line?.kickScoring?.extraPointAttempts ?? 0) > 0)
                                         ? line?.headline(at: .k) : nil
-                                    DisclosureGroup {
+                                    RowDisclosure(headerIdentifier: "cutdown-\(item.previousWork == nil ? "player" : "worked")-\(item.id)") {
                                         // Current exhibition kicking leads, then last season's work, then the decision.
                                         if item.athlete.position == .k { Text(item.evidence) }
                                         if let previousWork = item.previousWork {
@@ -67,7 +73,7 @@ struct CutdownRoom: View {
                                                 Text("\(item.positionLabel) · \(item.protected ? "Protected" : (kickSummary ?? item.role))").font(.caption)
                                             }
                                         }
-                                    }.accessibilityIdentifier("cutdown-\(item.previousWork == nil ? "player" : "worked")-\(item.id)")
+                                    }
                                 }
                             }
                         }
@@ -91,6 +97,15 @@ struct CutdownRoom: View {
                 if prior && !busy && approved {
                     approved = false
                     if store.error == nil { dismiss() }
+                }
+            }
+            .toolbar {
+                if case .success? = projection {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Approve") { confirm = true }
+                            .accessibilityLabel("Approve proposed 53")
+                            .accessibilityIdentifier("approve-cutdown")
+                    }
                 }
             }
     }

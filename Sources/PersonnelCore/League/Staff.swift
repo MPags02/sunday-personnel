@@ -349,8 +349,14 @@ public extension Career {
             let review = offices[id].evaluate(wins: row.wins, losses: row.losses, lastPlayoffWeek: round, champion: finish.champion == id)
             offices[id].lastReview = review.assessment
             offices[id].reviewedTargetWins = offices[id].targetWins
-            front.pressure[id] = offices[id].pressureAfterReview(front.pressure[id], met: review.met)
-            if front.pressure[id] >= offices[id].patience && !(id == user && front.secureJob) {
+            front.pressure[id] = id == user ? offices[id].pressureAfterReview(front.pressure[id], met: review.met)
+                : offices[id].rivalPressureAfterReview(front.pressure[id], met: review.met, wins: row.wins, losses: row.losses)
+            let firedInSeason = id != user && midseasonInterim(at: id, season: finish.year) != nil
+            if firedInSeason {
+                vacancies.append(id)
+                front.pressure[id] = 0
+                offices[id].reason = "Ownership fired the head coach during a \(row.label) season."
+            } else if front.pressure[id] >= offices[id].patience && !(id == user && front.secureJob) {
                 vacancies.append(id)
                 front.pressure[id] = 0
                 offices[id].reason = "Ownership opened the job after the club finished \(row.label)."
@@ -402,10 +408,18 @@ public extension Career {
             front.candidates.append(former)
             front.record(candidate, at: id, from: nil, year: year)
         }
+        // A club that found no affordable head coach keeps its in-season interim and names him to the job (#397).
+        for id in vacancies where id != user {
+            if let interim = midseasonInterim(at: id, season: finish.year),
+               let head = front.staffs[id].first(where: { $0.role == .head }), head.id == interim.person {
+                front.record(head, at: id, from: nil, year: year)
+            }
+        }
         let newHeads = Set(vacancies.filter { id in
             id != user && front.staffs[id].first(where: { $0.role == .head })?.id != staffBeforeSearches[id].first(where: { $0.role == .head })?.id
         })
         changed.formUnion(reviewCoordinators(&front, newHeads: newHeads, year: year))
+        changed.formUnion(reviewSupportStaff(&front, newHeads: newHeads, protecting: user, year: year))
         front.replenish(random: &random)
         staffOffice = front
         for id in changed { refreshScheme(id) }

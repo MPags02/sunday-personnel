@@ -108,6 +108,9 @@ struct ExpiringContractsRoom: View {
                                         let workload = market.lastSeason[player.id].map { "\($0.snaps) snaps" } ?? "No recorded snaps"
                                         Text("\(workload) · Club estimate \(money(value.estimate))/yr")
                                             .font(.subheadline).foregroundStyle(.secondary)
+                                        if let read = career.resignRead(of: player, club: club) {
+                                            Text(read.outlook.rawValue).font(.caption)
+                                        }
                                         if career.agentCounter(for: player.id, extending: true) != nil {
                                             Text("Agent counteroffer").font(.caption)
                                         }
@@ -187,8 +190,13 @@ struct PlayerContract: View {
                     FootballPlayerCard(face: PlayerCardFace(p, career: career.id, affiliation: career.clubs[club].name,
                         edition: "\(career.personnelYear) active roster", grade: grade.grade,
                         gradeLabel: grade.label, context: expiring ? "Expiring" : m.contractLabel(for: p.id, currentTerms: "\(deal.years) yr · \(money(deal.originalAnnual))/yr"), contextLabel: "Contract"))
+                    if let holdout = career.holdoutStatus(of: p.id) {
+                        Text(holdout.text).font(.subheadline).accessibilityIdentifier("contract-holdout")
+                    }
                     if m.canExtend(p.id) {
-                        NavigationLink("Negotiate extension") { DealEditor(player: p, club: club, extending: true) }
+                        NavigationLink(career.isHoldingOut(p.id) ? "Negotiate a new contract" : "Negotiate extension") {
+                            DealEditor(player: p, club: club, extending: true)
+                        }
                     }
                     if let tag = career.franchiseTagQuote(for: p) {
                         Button { confirmTag = true } label: {
@@ -221,6 +229,14 @@ struct PlayerContract: View {
                     if let next = m.extensions[p.id] {
                         Text("Extension agreed · \(next.years) yr · \(money(next.originalAnnual))/yr · \(money(next.guaranteed)) guaranteed")
                     }
+                }
+                if let read = career.resignRead(of: p, club: club) {
+                    Section("Re-sign read") {
+                        Text(read.outlook.rawValue).font(.headline)
+                        ForEach(read.reasons, id: \.self) { Text($0) }
+                        Text(read.agentNote).foregroundStyle(.secondary)
+                        Text("Priorities · " + career.contractPriorities(of: p).summary).font(.subheadline)
+                    }.accessibilityIdentifier("resign-read")
                 }
                 if let report = m.signings?[p.id] {
                     Section("Last free agency") {
@@ -404,7 +420,7 @@ struct DealEditor: View {
                             ForEach(career.closerLookLines(for: player, observer: club), id: \.self) { Text($0) }
                             if [.freeAgency, .camp].contains(market.phase) && market.freeAgents.contains(where: { $0.id == player.id }) {
                                 let remaining = career.closerLooksRemaining(for: club)
-                                DisclosureGroup {
+                                RowDisclosure(headerIdentifier: "free-agent-closer-look") {
                                     ForEach(career.closerLookOptions(for: player, observer: club)) { option in
                                         if option.answerable && remaining > 0 {
                                             Button(option.summary) {
@@ -417,7 +433,7 @@ struct DealEditor: View {
                                     }
                                 } label: {
                                     LabeledContent("Closer look", value: "\(remaining) left this offseason")
-                                }.accessibilityIdentifier("free-agent-closer-look")
+                                }
                             }
                         }
                         if let note = value.unsignedMarketNote { Text(note).font(.footnote).foregroundStyle(.secondary) }
@@ -809,7 +825,7 @@ struct DraftRoom: View {
                 NavigationLink("Draft tracker") { DraftTrackerRoom(club: club) }
             }
             if phase != .draft { listPicker }
-            DisclosureGroup(isExpanded: $filtersOpen) {
+            RowDisclosure(isExpanded: $filtersOpen, headerIdentifier: "draft-board-filters") {
                 if phase == .draft { listPicker }
                 filters
             } label: {
@@ -834,7 +850,7 @@ struct DraftRoom: View {
                     NavigationLink(notice) { DraftTrackerRoom(club: club, tradePinsOnly: true) }
                 }
                 NavigationLink("Draft tracker") { DraftTrackerRoom(club: club) }
-                DisclosureGroup("Filters", isExpanded: $filtersOpen) {
+                RowDisclosure("Filters", isExpanded: $filtersOpen) {
                     positionFilter
                     listPicker
                 }
@@ -1092,8 +1108,11 @@ struct ProspectCard: View {
                         let pos = p.athlete.position
                         let room = ProspectPositionDepth(position: pos, club: career.clubs[club], market: market,
                                                          supply: board.remainingSupply[pos] ?? DraftSupply())
-                        DisclosureGroup(room.title) { Text(room.details).font(.subheadline) }
-                            .accessibilityIdentifier("prospect-position-depth")
+                        RowDisclosure(headerIdentifier: "prospect-position-depth") {
+                            Text(room.details).font(.subheadline)
+                        } label: {
+                            Text(room.title)
+                        }
                     }
                     if let owner = p.teamID, let slot = p.draftSlot {
                         LabeledContent("Pick #\(slot)", value: career.clubs[owner].name)
@@ -1102,7 +1121,7 @@ struct ProspectCard: View {
                         else if let role = p.boardRole { LabeledContent("Our board role", value: role) }
                     } else if p.teamID == nil, career.market?.phase == .draft, board.cursor < board.order.count,
                               board.order[board.cursor].owner == club {
-                        DisclosureGroup("Draft notes") {
+                        RowDisclosure("Draft notes") {
                             TextField("Why make this pick? (optional)", text: $rationale, axis: .vertical)
                             TextField("What do you want to learn in camp?", text: $question, axis: .vertical)
                         }

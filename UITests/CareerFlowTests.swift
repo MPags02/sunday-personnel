@@ -142,6 +142,37 @@ final class CareerFlowTests: XCTestCase {
         capture("Depth chart after a new starter injury", in: app)
     }
 
+    func testInjuredReserveWaitingPeriodSurvivesReopeningCareer() throws {
+        let app = try launch(fixture: "injury-26901")
+        let reserve = app.buttons["Reserve lists and waivers"]
+        let placement = app.buttons["place-on-injured-reserve-3009"]
+        let player = app.buttons["injured-reserve-player-3009"]
+        let activate = app.buttons["activate-injured-reserve-3009"]
+        let waiting = NSPredicate(format: "value CONTAINS %@ AND value CONTAINS %@",
+                                  "2 wk recovery", "4 games before eligible")
+
+        selectTab("Personnel", in: app)
+        tap(reserve, app: app)
+        tap(placement, app: app)
+        awaitIdle(app)
+        XCTAssertTrue(player.waitForExistence(timeout: 10))
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: waiting, object: player)], timeout: 10), .completed)
+        XCTAssertFalse(placement.exists)
+        XCTAssertFalse(activate.exists)
+
+        app.terminate()
+        app.launchEnvironment.removeValue(forKey: "SUNDAY_CAREER_FIXTURE")
+        app.launch()
+        let save = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@",
+                                                  "Redwood City Lynx", "Week 8")).firstMatch
+        tap(save, app: app)
+        selectTab("Personnel", in: app)
+        tap(reserve, app: app)
+        XCTAssertTrue(player.waitForExistence(timeout: 10))
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: waiting, object: player)], timeout: 10), .completed)
+        XCTAssertFalse(activate.exists)
+    }
+
     func testSplitReturnDepthAndRestoreCoachAtCompactSize() throws {
         let app = try launch(fixture: "week1-111428")
         selectTab("Team", in: app)
@@ -514,6 +545,9 @@ final class CareerFlowTests: XCTestCase {
             assertVisibleWithoutScrolling(candidate, in: app)
             if selections == 0 {
                 capture("On the clock", in: app)
+                let filters = app.buttons["draft-board-filters"]
+                tap(filters, app: app)
+                XCTAssertEqual(filters.value as? String, "Expanded")
                 app.buttons["trade-live-pick"].tap()
                 if app.buttons["Build a different trade"].waitForExistence(timeout: 2) {
                     XCTAssertTrue(app.buttons["Accept trade"].exists)
@@ -543,6 +577,8 @@ final class CareerFlowTests: XCTestCase {
                 app.navigationBars.buttons.element(boundBy: 0).tap()
                 app.navigationBars.buttons.element(boundBy: 0).tap()
                 app.buttons["Back to board"].tap()
+                XCTAssertEqual(filters.value as? String, "Expanded")
+                tap(filters, app: app)
                 XCTAssertTrue(candidate.isHittable)
             }
             let row = app.buttons[candidate.identifier]
@@ -619,12 +655,57 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Opening roster"].waitForExistence(timeout: 30))
     }
 
+    func testBoardFilterRowsOpenMenusAndScoutReportsInBothAppearances() throws {
+        for appearance in ["light", "dark"] {
+            let app = try launch(fixture: "week1-31", arguments: ["-appearance", appearance])
+            selectTab("Personnel", in: app)
+            tap(app.buttons["College scouting and draft"], app: app)
+            let filters = app.buttons["draft-board-filters"]
+            assertVisibleWithoutScrolling(filters, in: app)
+            XCTAssertEqual(filters.value as? String, "Collapsed")
+            XCTAssertGreaterThanOrEqual(filters.frame.height, 44)
+            tap(filters, app: app)
+            XCTAssertEqual(filters.value as? String, "Expanded")
+
+            let position = app.buttons["board-position"]
+            XCTAssertTrue(position.waitForExistence(timeout: 5))
+            XCTAssertGreaterThanOrEqual(position.frame.minY, filters.frame.maxY)
+            tap(position, app: app)
+            tap(app.buttons["QB"], app: app)
+            XCTAssertEqual(position.value as? String, "QB")
+            XCTAssertEqual(filters.value as? String, "Expanded")
+            waitForBrightness(app, dark: appearance == "dark", "The draft board did not use \(appearance) appearance.")
+            capture("Expanded draft board filters in \(appearance)", in: app)
+
+            tap(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch, app: app)
+            XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 10))
+            let depth = app.buttons["prospect-position-depth"]
+            tap(depth, app: app)
+            XCTAssertEqual(depth.value as? String, "Expanded")
+            let supply = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Draft supply ·'")).firstMatch
+            XCTAssertTrue(supply.waitForExistence(timeout: 5))
+            let evidence = app.buttons["Scout’s evidence"]
+            XCTAssertTrue(evidence.waitForExistence(timeout: 5))
+            XCTAssertEqual(evidence.value as? String, "Collapsed")
+            capture("Expanded prospect depth in \(appearance)", in: app)
+            tap(depth, app: app)
+            XCTAssertEqual(depth.value as? String, "Collapsed")
+            XCTAssertFalse(supply.exists)
+            tap(evidence, app: app)
+            XCTAssertEqual(evidence.value as? String, "Expanded")
+            app.terminate()
+        }
+    }
+
     func testCutdownAndOpeningDayFromCamp() throws {
         // The draft is complete and camp has not played an exhibition.
         let app = try launch(fixture: "camp-731")
         let camp = app.buttons["Review proposed 53"]
         tap(camp, app: app)
         XCTAssertTrue(app.navigationBars["Opening roster"].waitForExistence(timeout: 30))
+        let approve = app.buttons["approve-cutdown"]
+        XCTAssertTrue(approve.waitForExistence(timeout: 10))
+        XCTAssertTrue(approve.isHittable)
         // An incumbent who played last regular season shows that dated workload beside his cutdown decision.
         let worked = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'cutdown-worked-'")).firstMatch
         tap(worked, app: app)
@@ -644,7 +725,8 @@ final class CareerFlowTests: XCTestCase {
         capture("Player file from the cutdown", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["Opening roster"].waitForExistence(timeout: 10))
-        tap(app.buttons["Approve proposed 53"], app: app)
+        XCTAssertTrue(approve.isHittable)
+        approve.tap()
         tap(app.buttons["Confirm opening roster"], app: app)
         awaitIdle(app)
         // Approving the roster immediately after the draft leaves three exhibitions to simulate.
@@ -1231,6 +1313,28 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertGreaterThan(large.cap, normal.cap * 1.2)
         XCTAssertGreaterThan(large.assignments, normal.assignments * 1.2)
         XCTAssertGreaterThan(large.order, normal.order * 1.2)
+    }
+
+    func testOpenRivalCoachFiringFromTheLeagueFeed() throws {
+        let largeTextArguments = ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue]
+        let app = try launch(fixture: "coaching-firing-918", arguments: largeTextArguments)
+        let feed = app.buttons["League feed"]
+        for _ in 0..<6 where !feed.isHittable { app.swipeUp(velocity: .slow) }
+        tap(feed, app: app)
+        XCTAssertTrue(app.navigationBars["League feed"].waitForExistence(timeout: 15))
+
+        let change = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@ AND label MATCHES %@",
+                                                       "league-feed-wire-", "fired head coach",
+                                                       "(?s).*after a 0-[0-9]+-1 start\\..*")).firstMatch
+        XCTAssertTrue(change.waitForExistence(timeout: 20))
+        XCTAssertTrue(change.label.contains("Week 7"))
+        XCTAssertTrue(change.label.contains("interim head coach"))
+        tap(change, app: app)
+
+        let title = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "· Interim head coach ·")).firstMatch
+        for _ in 0..<6 where !title.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(title.waitForExistence(timeout: 20))
+        XCTAssertTrue(title.isHittable)
     }
 
     func testOpenLeagueFeedAndFollowSeasonHonors() throws {

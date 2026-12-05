@@ -387,6 +387,11 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         }
         p.actions.append(Choice("navigate", "Undrafted rookies", option: "Undrafted rookies"))
         if let notice = g.draft?.tradedPinNotice(for: t.id) { p.actions.append(Choice("navigate", notice, option: "Trade-back selections")) }
+        for player in t.players where g.isHoldingOut(player.id) {
+            var holdout = Choice("focus", "\(player.name) is holding out", option: "Roster")
+            holdout.focusKey = String(player.id)
+            p.actions.append(holdout)
+        }
         if g.remainingPreseasonGames > 0 { p.actions.append(Choice("preseason", "Play preseason game")) }
         if !m.offers.isEmpty { p.actions.append(Choice("resolve", "Resolve camp offers")) }
         p.actions.append(Choice("navigate", "Review proposed 53", option: "Cutdown"))
@@ -510,6 +515,11 @@ private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
     return page
 }
 
+/// The re-sign read on one line block: the outlook, its reasons and what the agent says would change it.
+private func resignText(_ read: ResignRead) -> String {
+    (["Re-sign read · " + read.outlook.rawValue] + read.reasons + [read.agentNote]).joined(separator: "\n")
+}
+
 private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueMarket) -> Page {
     let review = market.retentionReview(for: team)
     var page = Page(screen: "Expiring contracts", title: "Expiring contracts",
@@ -520,6 +530,7 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
         let value = career.evaluation(of: player, for: team.id, extensionMarket: market)
         let workload = market.lastSeason[player.id].map { "\($0.snaps) snaps" } ?? "No recorded snaps"
         var details = [value.job, value.evidence]
+        if let read = career.resignRead(of: player, club: team.id) { details.insert(resignText(read), at: 0) }
         if let counter = career.agentCounter(for: player.id, extending: true) {
             details.insert("Agent counteroffer · \(offerText(counter.terms))", at: 0)
         }
@@ -589,6 +600,8 @@ struct PlayerReports: Encodable {
             if let rushing = g.quarterbackRushingRating(of: player, observer: viewer) {
                 outlook?.append("Rushing · \(rushing.text)")
             }
+            outlook?.append("Contract priorities · " + g.contractPriorities(of: player).summary)
+            if let holdout = g.holdoutStatus(of: player.id) { outlook?.append("Holdout · " + holdout.text) }
         }
         let alignment = g.receivingAlignmentFile(for: player.id)
         if !alignment.isEmpty { receivingAlignment = alignment.map { AlignmentSection(title: $0.title, rows: $0.rows) } }
@@ -746,6 +759,8 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
                 detail.insert(practice, at: 0)
             }
             detail = g.openingDepthFile(for: a, club: t.id, with: detail)
+            if let read = g.resignRead(of: a, club: t.id) { detail.append(resignText(read)) }
+            if let holdout = g.holdoutStatus(of: a.id) { detail.insert("Holdout · " + holdout.text, at: 0) }
         }
         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
         if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) \(a.weeksOut == 1 ? "week" : "weeks")") }

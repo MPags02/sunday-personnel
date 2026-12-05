@@ -10,7 +10,7 @@ final class ShortYardageCallTests: XCTestCase {
                       leftEdge: true, offensiveWear: [:], defensiveWear: [:])
         }
         let heavy = group(heavy: true), wide = group(heavy: false)
-        let front = ShortYardageFront(yardsToGoal: 35, shortDown: true, group: heavy,
+        let front = ShortYardageFront(yardsToGoal: 35, down: 3, distance: 2, group: heavy,
                                       plan: defense.club.plan, recent: [], offenseID: attack.club.id, draw: 0.5)
         var staff = attack.club.plan
         staff.sneakPreference = 0.5

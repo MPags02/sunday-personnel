@@ -257,10 +257,14 @@ public struct PassEvidence: Codable, Equatable {
 struct CoverageDuties {
     var short, deep, outlet: Athlete
     var rotatingID: Int?
-    func grade(_ defender: Athlete, in shell: Coverage) -> Double {
+    static func grade(_ defender: Skills, in shell: Coverage) -> Double {
         let feet = shell == .press ? 0.38 : 0.23
+        return defender.technique * 0.42 + defender.speed * feet + defender.awareness * (0.58 - feet)
+    }
+
+    func grade(_ defender: Athlete, in shell: Coverage) -> Double {
         let travel = rotatingID == defender.id ? max(2, 9 - (defender.skills.awareness - 65) * 0.10) : 0
-        return defender.skills.technique * 0.42 + defender.skills.speed * feet + defender.skills.awareness * (0.58 - feet) - travel
+        return Self.grade(defender.skills, in: shell) - travel
     }
 
     func outletRead(receiver: Athlete, shell: Coverage, learning: Double, seed: UInt64) -> (chart: OutletCoverage, lead: Double) {
@@ -379,6 +383,10 @@ public enum Passing {
         guard room < FieldCatchPoint.contestReach else { return false }
         let qb = matchup.quarterback
         return look < chance(0.50 + (qb.skills.awareness - 65) * 0.012 - (matchup.shell == .disguise ? 0.09 : 0))
+    }
+
+    static func ordinaryRouteSeparation(_ receiver: Skills, deep: Bool) -> Double {
+        0.65 + (receiver.technique - 70) * 0.009 + (receiver.speed - 65) * (deep ? 0.009 : 0.003)
     }
 
     static func routeWindow(_ receiver: Athlete, deep: Bool, timing: Double) -> Double {
@@ -613,8 +621,7 @@ public enum Passing {
                     : max(timed, underneathBreak(receiver: receiver, quarterback: qb, depth: targetDepth, seed: seed))
             }
         }
-        let neutralSeparation = 0.65 + (receiver.skills.technique - 70) * 0.009
-            + (receiver.skills.speed - 65) * (deep ? 0.009 : 0.003)
+        let neutralSeparation = ordinaryRouteSeparation(receiver.skills, deep: deep)
             + (deep && matchup.shell == .quarters ? -0.17 : 0) - congestion * 0.21
             + receiverVertical * (deep ? 0.16 : -0.11)
         let baseSeparation = neutralSeparation + (70 - cover) * 0.009
@@ -1385,14 +1392,16 @@ public enum Passing {
         } else if !outlet, !backRelease, air > 0, let assignedDefender = targetMarker {
             let firstTackler = catchDefender ?? assignedDefender
             let safety = support?.defender.id == firstTackler.id ? nil : support
-            let approach: RouteCatchRun.Contact?
-            if let arrival, arrival.defender.id == assignedDefender.id {
-                let pattern = (secondTarget == nil ? primary : secondary)?.pattern
-                approach = RouteCatchRun.Contact(receiver: catcher, marker: arrival, placement: ball / completion,
-                                                  vertical: longThrow, pattern: pattern, breaksAtMarker: secondTarget == nil && marker != nil,
-                                                  air: air, lead: lead)
-            } else {
-                approach = nil
+            var runMarker = arrival.flatMap { $0.defender.id == assignedDefender.id ? $0 : nil }
+            if arrival == nil, longThrow, air >= 30, catchWindow, !adjustedToShortThrow {
+                // A marker outside the contest can still pursue from where the route left him.
+                runMarker = FieldCatchPoint.marker(receiver: catcher, defender: assignedDefender, shell: matchup.shell,
+                                                  air: air, vertical: longThrow, lead: lead, seed: seed).arrival
+            }
+            let approach = runMarker.map { markerAtCatch in
+                RouteCatchRun.Contact(receiver: catcher, marker: markerAtCatch, placement: ball / completion,
+                    vertical: longThrow, pattern: (secondTarget == nil ? primary : secondary)?.pattern,
+                    breaksAtMarker: secondTarget == nil && marker != nil, air: air, lead: lead)
             }
             let rally = matchup.catchHelp.flatMap { help in
                 RouteCatchRun.rally(receiver: catcher, pursuers: help.pursuers, excluded: [firstTackler.id, assignedDefender.id],

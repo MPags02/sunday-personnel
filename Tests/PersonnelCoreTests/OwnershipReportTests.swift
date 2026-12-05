@@ -61,4 +61,37 @@ final class OwnershipReportTests: XCTestCase {
         XCTAssertTrue(game.ownershipReport(for: club).target.contains("Win 5 games"))
         XCTAssertEqual(game.ownershipReport(for: club).pressure, "Job security guaranteed")
     }
+
+    func testRivalOwnersWeighHowFarTheSeasonMissedWhileTheGMKeepsOnePointASeason() throws {
+        var game = Career(seed: 11)
+        let user = game.openings[0]
+        try game.acceptJob(user)
+        let office = game.offices[(user + 1) % game.clubs.count]
+        // A met target always relieves a point.
+        XCTAssertEqual(office.rivalPressureAfterReview(2, met: true, wins: 3, losses: 14), 1)
+        XCTAssertEqual(office.rivalPressureAfterReview(0, met: true, wins: 12, losses: 5), 0)
+        // A missed target counts by how far the season fell short.
+        XCTAssertEqual(office.rivalPressureAfterReview(1, met: false, wins: 4, losses: 13), 3, "under .250 counts twice")
+        XCTAssertEqual(office.rivalPressureAfterReview(1, met: false, wins: 5, losses: 12), 2)
+        XCTAssertEqual(office.rivalPressureAfterReview(1, met: false, wins: 10, losses: 7), 2)
+        XCTAssertEqual(office.rivalPressureAfterReview(1, met: false, wins: 11, losses: 6), 1, "an 11-win miss holds the pressure")
+        // The GM's own review keeps one point a season either way.
+        XCTAssertEqual(office.pressureAfterReview(1, met: false), 2)
+
+        // After a season, each rival's pressure follows the margin rule and the GM's follows the flat rule.
+        let before = try XCTUnwrap(game.staffOffice?.pressure)
+        while !game.seasonEnded { try game.advanceWeek() }
+        let finish = try XCTUnwrap(game.history.last)
+        game.staffOffice?.secureJob = true
+        game.reviewOffices()
+        let after = try XCTUnwrap(game.staffOffice?.pressure)
+        for row in finish.standings {
+            let round = game.schedule.filter { $0.includes(row.id) && $0.week > 18 }.map(\.week).max() ?? 0
+            let met = game.offices[row.id].evaluate(wins: row.wins, losses: row.losses, lastPlayoffWeek: round, champion: finish.champion == row.id).met
+            let expected = row.id == user ? game.offices[row.id].pressureAfterReview(before[row.id], met: met)
+                : game.offices[row.id].rivalPressureAfterReview(before[row.id], met: met, wins: row.wins, losses: row.losses)
+            let opened = expected >= game.offices[row.id].patience && row.id != user
+            XCTAssertEqual(after[row.id], opened ? 0 : expected, "club \(row.id)")
+        }
+    }
 }

@@ -7,6 +7,33 @@ final class ScoutedClubReportTests: XCTestCase {
         Skills(power: value, speed: value, technique: value, awareness: value, hands: value, stamina: value)
     }
 
+    func testRivalReportNamesTheServingInterimAndDropsTheTitleAfterConfirmation() throws {
+        var game = Career(seed: 401)
+        let user = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(user)
+        let rival = try XCTUnwrap(game.clubs.first { $0.id != user }?.id)
+        var staff = try XCTUnwrap(game.staffOffice)
+        let head = try XCTUnwrap(game.staffMember(.head, club: rival))
+
+        func heading(_ career: Career) throws -> String {
+            let frontOffice = try XCTUnwrap(career.clubReport(rival).first { $0.title == "Front office" })
+            return try XCTUnwrap(frontOffice.lines.last)
+        }
+        XCTAssertFalse(try heading(game).contains("Interim head coach"))
+
+        staff.record(head, at: rival, from: nil, year: game.year)
+        let appointment = try XCTUnwrap(staff.appointments?.indices.last)
+        staff.appointments?[appointment].acting = true
+        game.staffOffice = staff
+        let saved = try PropertyListEncoder().encode(game)
+        let reopened = try PropertyListDecoder().decode(Career.self, from: saved)
+        XCTAssertTrue(try heading(reopened).hasPrefix("\(head.name) · Interim head coach · "))
+
+        staff.record(head, at: rival, from: nil, year: game.year)
+        game.staffOffice = staff
+        XCTAssertFalse(try heading(game).contains("Interim head coach"))
+    }
+
     func testInterviewNamesTheYoungStarterTheClubsStaffRatesHighest() throws {
         let game = Career(seed: 918)
         // Two young starters at one position. The club knows its own players (#239), so it names the truly better one,

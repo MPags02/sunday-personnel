@@ -289,7 +289,8 @@ public extension Career {
                 let value = evaluation(of: p, for: id, extensionMarket: m)
                 let room = signingRoom(m, club: clubs[id], signing: p.position)
                 var retained = false
-                if id != userClub && value.expectedRole > 0.54 && random.unit() < 0.57 {
+                // How willing the player is to stay sets how often talks get going (#272). One draw either way.
+                if id != userClub && value.expectedRole > 0.54 && random.unit() < rivalRetentionChance(for: p, club: id, market: m) {
                     let years = p.age >= 30 ? 2 : 3
                     let salary = max(750, value.estimate * random.integer(97...112) / 100)
                     let funding = (0..<years).map { signingRoom(m, club: clubs[id], signing: p.position, offset: $0) }
@@ -382,6 +383,19 @@ public extension Career {
     mutating func completeCampRoster(for id: Int) throws {
         var next = self
         if id == userClub && next.market?.phase == .camp && next.market?.offers.isEmpty == false { try next.resolveMarketRound() }
+        if id != next.userClub, next.clubs.indices.contains(id) {
+            var withInjuryMoves = next
+            try withInjuryMoves.placeRivalCutdownInjuries(for: id)
+            if withInjuryMoves.clubs[id].players.count != next.clubs[id].players.count {
+                do {
+                    try withInjuryMoves.applyCampCuts(for: id)
+                    self = withInjuryMoves
+                    return
+                } catch CampError.cap {
+                    // Keeping the injured contracts and funding their replacements can fail the cap check.
+                }
+            }
+        }
         try next.applyCampCuts(for: id)
         self = next
     }
@@ -396,7 +410,7 @@ public extension Career {
         let reads = Dictionary(uniqueKeysWithValues: club.players.map { ($0.id, staffSkills(of: $0, for: id)) })
         let assessments = Dictionary(uniqueKeysWithValues: club.players.map { ($0.id, staffGrade(of: $0, for: id)) })
         var choices = try CampDepth(club: club, film: preseasonStatistics ?? [:], protected: protected, returnMerit: returns,
-                                    reads: reads, assessments: assessments)
+                                    reads: reads, assessments: assessments, pairsTightEnds: id != userClub)
         let kept = try choices.affordableRoster(for: club, ledger: m, protected: protected)
         var released = Set<Int>()
         for position in Position.allCases {
@@ -470,6 +484,7 @@ public extension Career {
         // A career imported after retention can still reach its first option review before opening day.
         decideRivalFifthYearOptions()
         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
+        reportHoldoutsForOpener()
         if let board = draft {
             var archive = draftArchive ?? [:]
             for var file in board.selected + board.board.filter({ $0.teamID == nil }) {
