@@ -235,7 +235,9 @@ public enum HonorBallot {
             return Double(returns.yards) - 8 * Double(returns.attempts) + 40 * Double(returns.touchdowns) - 30 * muffs
         case .specialTeams:
             let coverage = Double(tackles?.puntReturnStops ?? 0)
-            return 5 * coverage + 3 * Double(line.puntsDowned ?? 0) + 2 * Double(line.puntStops ?? 0)
+            // A kickoff stop comes after a longer return than a short punt stop (#403).
+            let kickoff = 3 * Double(tackles?.kickoffTackles ?? 0) + 1.5 * Double(tackles?.kickoffAssists ?? 0)
+            return 5 * coverage + kickoff + 3 * Double(line.puntsDowned ?? 0) + 2 * Double(line.puntStops ?? 0)
                 + 8 * Double(line.onsideRecoveries ?? 0) + 0.02 * Double(line.specialSnaps ?? 0)
         }
     }
