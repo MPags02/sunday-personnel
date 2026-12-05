@@ -1,0 +1,270 @@
+{
+  "run": 47511329349,
+  "public": "61a51fde29f35fe335004b5001af257e19d35708",
+  "arms": {
+    "released": {
+      "seasons": 16,
+      "played": 8704,
+      "stats": {
+        "passingYards": {
+          "total": 5021,
+          "volume": 647,
+          "perLook": 7.889,
+          "club": 658,
+          "clubShare": 0.993,
+          "records": 5,
+          "recordSeasons": 3,
+          "peak": 5659
+        },
+        "receptions": {
+          "total": 139,
+          "volume": 183,
+          "perLook": 0.723,
+          "club": 626,
+          "clubShare": 0.295,
+          "records": 2,
+          "recordSeasons": 2,
+          "peak": 168
+        },
+        "receivingYards": {
+          "total": 1731,
+          "volume": 121.5,
+          "perLook": 14.251,
+          "club": 416,
+          "clubShare": 0.282,
+          "records": 2,
+          "recordSeasons": 2,
+          "peak": 1991
+        },
+        "fieldGoals": {
+          "total": 43.5,
+          "volume": 47,
+          "perLook": 0.906,
+          "club": 47,
+          "clubShare": 1,
+          "records": 7,
+          "recordSeasons": 7,
+          "peak": 51
+        }
+      },
+      "league": {
+        "attempts": 34.984,
+        "completions": 22.844,
+        "fieldGoalAttempts": 1.931,
+        "fieldGoals": 1.653,
+        "passingYards": 244.258,
+        "receivingYards": 244.258,
+        "receptions": 22.844,
+        "targets": 33.797
+      },
+      "byField": {
+        "30–39": {
+          "attempts": 4027,
+          "opportunities": 4674,
+          "makes": 3730
+        },
+        "40–49": {
+          "attempts": 4510,
+          "opportunities": 5475,
+          "makes": 3708
+        },
+        "50–59": {
+          "attempts": 3715,
+          "opportunities": 6630,
+          "makes": 2654
+        },
+        "60–69": {
+          "attempts": 443,
+          "opportunities": 7953,
+          "makes": 231
+        },
+        "70+": {
+          "attempts": 1,
+          "opportunities": 30501,
+          "makes": 1
+        },
+        "under 30": {
+          "attempts": 4114,
+          "opportunities": 5569,
+          "makes": 4067
+        }
+      }
+    },
+    "receiver rotation": {
+      "seasons": 16,
+      "played": 8704,
+      "stats": {
+        "passingYards": {
+          "total": 5003.5,
+          "volume": 628.5,
+          "perLook": 7.765,
+          "club": 641,
+          "clubShare": 0.993,
+          "records": 1,
+          "recordSeasons": 1,
+          "peak": 5729
+        },
+        "receptions": {
+          "total": 130,
+          "volume": 193.5,
+          "perLook": 0.743,
+          "club": 635,
+          "clubShare": 0.318,
+          "records": 4,
+          "recordSeasons": 2,
+          "peak": 174
+        },
+        "receivingYards": {
+          "total": 1725,
+          "volume": 122,
+          "perLook": 14.832,
+          "club": 385.5,
+          "clubShare": 0.3,
+          "records": 4,
+          "recordSeasons": 3,
+          "peak": 2399
+        },
+        "fieldGoals": {
+          "total": 41,
+          "volume": 44,
+          "perLook": 0.921,
+          "club": 44,
+          "clubShare": 1,
+          "records": 4,
+          "recordSeasons": 4,
+          "peak": 51
+        }
+      },
+      "league": {
+        "attempts": 34.816,
+        "completions": 22.654,
+        "fieldGoalAttempts": 1.939,
+        "fieldGoals": 1.674,
+        "passingYards": 240.216,
+        "receivingYards": 240.216,
+        "receptions": 22.654,
+        "targets": 33.591
+      },
+      "byField": {
+        "30–39": {
+          "attempts": 3961,
+          "opportunities": 4677,
+          "makes": 3712
+        },
+        "40–49": {
+          "attempts": 4724,
+          "opportunities": 5738,
+          "makes": 3972
+        },
+        "50–59": {
+          "attempts": 3681,
+          "opportunities": 6821,
+          "makes": 2622
+        },
+        "60–69": {
+          "attempts": 421,
+          "opportunities": 7926,
+          "makes": 218
+        },
+        "70+": {
+          "attempts": 1,
+          "opportunities": 30439,
+          "makes": 0
+        },
+        "under 30": {
+          "attempts": 4093,
+          "opportunities": 5503,
+          "makes": 4043
+        }
+      }
+    },
+    "kicker market": {
+      "seasons": 16,
+      "played": 8704,
+      "stats": {
+        "passingYards": {
+          "total": 5117.5,
+          "volume": 635,
+          "perLook": 8.226,
+          "club": 642.5,
+          "clubShare": 0.993,
+          "records": 2,
+          "recordSeasons": 2,
+          "peak": 5663
+        },
+        "receptions": {
+          "total": 129.5,
+          "volume": 181.5,
+          "perLook": 0.742,
+          "club": 632.5,
+          "clubShare": 0.285,
+          "records": 1,
+          "recordSeasons": 1,
+          "peak": 154
+        },
+        "receivingYards": {
+          "total": 1766.5,
+          "volume": 116,
+          "perLook": 15.502,
+          "club": 408.5,
+          "clubShare": 0.29,
+          "records": 3,
+          "recordSeasons": 2,
+          "peak": 2122
+        },
+        "fieldGoals": {
+          "total": 41,
+          "volume": 44.5,
+          "perLook": 0.905,
+          "club": 44.5,
+          "clubShare": 1,
+          "records": 3,
+          "recordSeasons": 3,
+          "peak": 50
+        }
+      },
+      "league": {
+        "attempts": 34.944,
+        "completions": 22.813,
+        "fieldGoalAttempts": 1.947,
+        "fieldGoals": 1.665,
+        "passingYards": 244.082,
+        "receivingYards": 244.082,
+        "receptions": 22.813,
+        "targets": 33.733
+      },
+      "byField": {
+        "30–39": {
+          "attempts": 4018,
+          "opportunities": 4657,
+          "makes": 3767
+        },
+        "40–49": {
+          "attempts": 4645,
+          "opportunities": 5688,
+          "makes": 3849
+        },
+        "50–59": {
+          "attempts": 3762,
+          "opportunities": 6508,
+          "makes": 2652
+        },
+        "60–69": {
+          "attempts": 494,
+          "opportunities": 7984,
+          "makes": 259
+        },
+        "70+": {
+          "attempts": 2,
+          "opportunities": 30163,
+          "makes": 1
+        },
+        "under 30": {
+          "attempts": 4026,
+          "opportunities": 5554,
+          "makes": 3960
+        }
+      }
+    }
+  }
+}
