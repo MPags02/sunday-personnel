@@ -258,11 +258,13 @@ public struct FootballGame {
                     let backedUpQuick = response == nil && strength.offense != .quick
                         && backedUpDraw.unit() < BackedUpCall.quickGameShare(spot: spot, down: down, distance: distance)
                     let attack = response == .quickRelease || backedUpQuick ? Attack.quick : strength.offense
-                    let pressureRate = defensivePlan.baseBlitzRate
-                    let blitz = random.unit() < chance(pressureRate + (down >= 3 ? 0.10 : 0))
+                    let lean = CoverageCall.situationLean(down: down, distance: distance)
+                    let pressureRate = CoverageCall.leaned(defensivePlan.baseBlitzRate, by: lean.blitz)
+                    let blitz = random.unit() < chance(pressureRate)
                     // The coverage is its own call behind the rush (#66), drawn from its own stream.
                     var coverageDraw = RandomSource(seed: random.state ^ 0x5f3a9c2e7d41b866)
-                    let shell = CoverageCall.shell(scheme: defensivePlan.defense, fiveRushers: blitz, draw: coverageDraw.unit())
+                    let shell = CoverageCall.shell(scheme: defensivePlan.defense, fiveRushers: blitz, draw: coverageDraw.unit(),
+                                                   lean: lean.man)
                     let usualHelp = random.unit() < strength.protectionShare(for: attack)
                     let help = response.map { $0 != .quickRelease } ?? usualHelp
                     let learning = 1 - (strength.offensiveFamiliarity ?? 1)

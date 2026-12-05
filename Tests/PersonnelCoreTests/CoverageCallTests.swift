@@ -54,4 +54,46 @@ final class CoverageCallTests: XCTestCase {
         XCTAssertGreaterThan(manReads, 0)
         XCTAssertGreaterThan(zoneReads, 0)
     }
+
+    /// #388: the down and distance tilt each staff's own calls without replacing them.
+    func testMoneyDownsTiltEachStaffsOwnCalls() {
+        let first = CoverageCall.situationLean(down: 1, distance: 10)
+        XCTAssertEqual(first.man, 1); XCTAssertEqual(first.blitz, 1)
+        for distance in 1...9 {
+            let third = CoverageCall.situationLean(down: 3, distance: distance)
+            XCTAssertGreaterThan(third.man, 1.5, "man on 3rd and \(distance)")
+            XCTAssertEqual(CoverageCall.situationLean(down: 4, distance: distance).man, third.man)
+        }
+        // Short of the sticks the throw comes out quickly, so fewer come than when the route must develop.
+        XCTAssertLessThan(CoverageCall.situationLean(down: 3, distance: 4).blitz, CoverageCall.situationLean(down: 3, distance: 7).blitz)
+        XCTAssertLessThan(CoverageCall.situationLean(down: 2, distance: 12).blitz, 1)
+        XCTAssertLessThan(CoverageCall.situationLean(down: 3, distance: 12).man, 1)
+        for scheme in Coverage.allCases {
+            let lean = CoverageCall.situationLean(down: 3, distance: 4).man
+            let plain = CoverageCall.manShare(scheme: scheme, fiveRushers: false)
+            let leaned = CoverageCall.manShare(scheme: scheme, fiveRushers: false, lean: lean)
+            XCTAssertGreaterThan(leaned, plain); XCTAssertLessThan(leaned, 1)
+        }
+        // A man staff still plays more man on a money down than a split-safety staff does.
+        let lean = CoverageCall.situationLean(down: 3, distance: 4).man
+        XCTAssertGreaterThan(CoverageCall.manShare(scheme: .press, fiveRushers: false, lean: lean),
+                             CoverageCall.manShare(scheme: .quarters, fiveRushers: false, lean: lean))
+        XCTAssertEqual(CoverageCall.leaned(0.3, by: 1), 0.3)
+    }
+
+    func testGamesPlayMoreManOnThirdAndMediumThanOnFirstAndTen() throws {
+        let clubs = Career(seed: 388_001).clubs
+        var first = (man: 0, n: 0), third = (man: 0, n: 0)
+        for seed in UInt64(1)...30 {
+            var game = try FootballGame(home: clubs[Int(seed) % 32], away: clubs[(Int(seed) + 7) % 32], seed: seed)
+            for play in game.finish().events {
+                guard let shell = play.coverage else { continue }
+                let man = shell == .press ? 1 : 0
+                if play.down == 1 && play.toGo == 10 { first.man += man; first.n += 1 }
+                if play.down == 3 && (3...5).contains(play.toGo) { third.man += man; third.n += 1 }
+            }
+        }
+        XCTAssertGreaterThan(third.n, 100)
+        XCTAssertGreaterThan(Double(third.man) / Double(third.n), Double(first.man) / Double(first.n) + 0.05)
+    }
 }
