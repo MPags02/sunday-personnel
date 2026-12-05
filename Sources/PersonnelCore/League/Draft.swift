@@ -588,6 +588,7 @@ public extension Career {
             market?.unsignedSpringMarket = UnsignedSpringMarket(year: year + 1, round: ledger.round,
                                                                 players: Set(ledger.freeAgents.map(\.id)))
         }
+        runOffseasonTradeDesk(window: 2)
         market?.phase = .draft
         recoverMedicalTime(weeks: MedicalCalendar.toDraft, ending: "Spring \(year + 1) · before the draft")
         try advanceDraft()
@@ -736,6 +737,7 @@ public extension Career {
         market?.phase = .camp
         runTrainingCamp()
         runSellerDesk()
+        runOffseasonTradeDesk(window: 3)
         recoverMedicalTime(weeks: MedicalCalendar.toCamp, ending: "Summer \(year + 1) · before camp")
     }
 }
