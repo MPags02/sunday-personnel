@@ -154,7 +154,10 @@ final class RunFrontContactTests: XCTestCase {
             XCTAssertNil(play.shortYardage)
             if play.tackleEligible && !contact.escaped {
                 XCTAssertEqual(play.tackle?.playerID, contact.defenderID)
-            } else {
+            } else if play.tackleEligible && play.points == 0 && play.ranOutOfBounds != true && play.contactFumble == nil {
+                // A runner who broke the first contact was finished by another defender (#373).
+                XCTAssertNotEqual(play.tackle?.playerID, contact.defenderID)
+            } else if !play.tackleEligible {
                 XCTAssertNil(play.tackle)
             }
             XCTAssertGreaterThan(block.contactTenths, block.exchangeTenths)
