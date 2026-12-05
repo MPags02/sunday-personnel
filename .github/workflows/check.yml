@@ -42,7 +42,7 @@ jobs:
           test ! -s removed.tsv
           test ! -s added-drops.tsv
           diff -u dislodged.tsv <(cut -f1-6 added.tsv)
-          awk -F '\t' '$10 != "receiver" { exit 1 }' added.tsv
+          awk -F '\t' '$10 != "At the catch point" { print "Unexpected contact in " $0; bad = 1 } END { exit bad }' added.tsv
           {
             echo "Same scores, yards, possession, clock and outcomes in $(wc -l < control/tape.tsv) games."
             echo "All earlier credits stayed. Exactly $(wc -l < added.tsv) prior receiver drops became credited breakups."
