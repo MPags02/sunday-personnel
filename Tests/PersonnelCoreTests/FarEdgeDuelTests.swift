@@ -85,4 +85,19 @@ final class FarEdgeDuelTests: XCTestCase {
         XCTAssertEqual(game.players[16]?.film?.assignments?.aidedSets ?? 0, 0)
         XCTAssertEqual(game.players[12]?.film?.assignments?.aidedSets, 1)
     }
+
+    func testTheFarTackleKeepsTheFarEdgeWhenABlitzComesOffThatEdge() throws {
+        let clubs = Career(seed: 64513).clubs
+        var offEdge = 0
+        for index in 0..<48 {
+            var game = try FootballGame(home: clubs[index % 32], away: clubs[(index + 11) % 32], seed: UInt64(52_000 + index))
+            for event in game.finish().events {
+                guard let pass = event.pass, let far = pass.farEdge, let blitz = pass.blitz else { continue }
+                // The far tackle has the far edge on every dropback, so a slide to a blitzer is never his.
+                XCTAssertNotEqual(blitz.blockerID, far.blockerID, "play \(event.id)")
+                if blitz.lane == .edge, blitz.blockerID != nil { offEdge += 1 }
+            }
+        }
+        XCTAssertGreaterThan(offEdge, 20)
+    }
 }
