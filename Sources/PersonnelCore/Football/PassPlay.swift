@@ -494,8 +494,11 @@ public enum Passing {
         let threeStep = hot || threeStepDrop(matchup, deep: deep, toMarker: marker != nil)
         let screenDepth = matchup.screen?.kind.targetDepth(draw: gain)
         let backRead = matchup.backReadAlignment == .backfield && !deep
-        let firstDepth = hot ? HotAnswer.depth(draw: gain) : primary?.depth ?? marker?.depth ?? ReceivingPlay.targetDepth(qb: qb, deep: deep,
-            backRelease: backRead, draw: gain)
+        // A quick-game first read off a three-step drop is a hitch, slant or quick out, timed to the drop.
+        let quickRoute = threeStep && !hot && !backRead && primary == nil && marker == nil
+        let firstDepth = hot ? HotAnswer.depth(draw: gain) : primary?.depth ?? marker?.depth
+            ?? (quickRoute ? ReceivingPlay.quickRouteDepth(draw: gain)
+                : ReceivingPlay.targetDepth(qb: qb, deep: deep, backRelease: backRead, draw: gain))
         let targetDepth = ReceivingPlay.inboundsTarget(firstDepth, goal: matchup.yardsToGoal, seed: seed)
         let routeTiming: Double
         if let screen = matchup.screen, let screenDepth {
@@ -968,6 +971,7 @@ public enum Passing {
         else if let called = secondTarget == nil ? primary : secondary { routeYards = called.depth }
         else if secondTarget == nil, let marker { routeYards = marker.depth }
         else if secondTarget == nil, hot, !outlet, !longThrow { routeYards = HotAnswer.depth(draw: gain) }
+        else if secondTarget == nil, quickRoute, !outlet, !longThrow { routeYards = ReceivingPlay.quickRouteDepth(draw: gain) }
         else { routeYards = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, backRelease: backRelease, draw: gain) }
         var air = ReceivingPlay.inboundsTarget(routeYards, goal: matchup.yardsToGoal, seed: seed)
         if outlet, let bracket = matchup.bracket, !matchup.finalPassingChance,
