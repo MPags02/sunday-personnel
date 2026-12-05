@@ -102,7 +102,7 @@ final class ReceiverMotionTests: XCTestCase {
         // through more than one league if needed.
         let lost: (GameRecord) -> Int? = { $0.events.firstIndex { $0.receiverMotion?.handoff == true && $0.contactFumble?.lost == true } }
         var found: GameRecord?
-        for seed: UInt64 in [962003, 168817, 507301, 640239, 42607] where found == nil {
+        for seed: UInt64 in [962003, 168817, 507301, 640239, 42607, 771553, 309427, 884129, 215681, 590347] where found == nil {
             var career = Career(seed: seed)
             try career.acceptJob(career.openings[0])
             for date in career.schedule where date.week <= 18 && found == nil {
