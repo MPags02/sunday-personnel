@@ -508,6 +508,16 @@ struct Formation {
                        rush: rush.edgeRush)
     }
 
+    /// The other tackle against the other edge, on the far side of the formation.
+    var farEdgeMatchup: ProtectionDuel {
+        let left = tackle.id == offense[2].id
+        let blocker = offense[left ? 6 : 2], rusher = defense[left ? 0 : 3]
+        return ProtectionDuel(lane: .edge, blocker: blocker, rusher: rusher,
+                              protection: blocker.skills.edgeProtection(width: rusher.style.vertical,
+                                                                        speedAdvantage: rusher.skills.speed - rusher.skills.power),
+                              rush: rusher.skills.edgeRush)
+    }
+
     func interiorMatchup(overCenter: Bool) -> ProtectionDuel { interiorMatchup(overCenter: overCenter, planned: false) }
 
     /// The interior matchup as the offensive staff sees it on film before the game.

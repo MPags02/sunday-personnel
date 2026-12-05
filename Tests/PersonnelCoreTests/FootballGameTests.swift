@@ -72,7 +72,11 @@ final class FootballGameTests: XCTestCase {
                         // A twist after the snap carries the repeated rusher into the other lane (#310).
                         let lane: RushLane = pass.stunt == nil ? protected : (protected == .interior ? .edge : .interior)
                         let firstFrontRusher = pass.blitz?.arrivedFirst == true ? pass.blitz?.displaced?.rusherID : event.rusherID
-                        let repeatedRusher = try XCTUnwrap(pass.rushLane == lane ? firstFrontRusher : pass.otherRush?.rusherID)
+                        let leadingEdge = pass.rushLane == .interior ? pass.otherRush?.rusherID : firstFrontRusher
+                        let insideRusher = pass.rushLane == .interior ? firstFrontRusher : pass.otherRush?.rusherID
+                        // The call answers the near edge, who stays near even when the far edge got home first.
+                        let nearEdge = pass.farEdgeLed == true ? pass.oppositeEdge?.rusherID : leadingEdge
+                        let repeatedRusher = try XCTUnwrap(lane == .interior ? insideRusher : nearEdge)
                         XCTAssertTrue(event.defensiveUnit.contains(repeatedRusher))
                         let previousLosses = pressures.filter {
                             $0.rusherID == repeatedRusher && $0.pickupOpponentID != repeatedRusher && $0.pass?.blitz?.arrivedFirst != true
@@ -137,16 +141,23 @@ final class FootballGameTests: XCTestCase {
                 let front: RushAssignment
                 if let displaced = pass.blitz?.displaced { front = displaced }
                 else { front = RushAssignment(blockerID: try XCTUnwrap(play.blockerID), rusherID: rusher) }
-                let edge = insideFirst ? other : front
+                let leading = insideFirst ? other : front
                 let inside = insideFirst ? front : other
-                // Blockers keep their lanes. A twist sends the end inside and the tackle outside after the snap (#310).
+                // Blockers keep their lanes. A twist sends the near end inside and the tackle outside after the snap (#310).
                 let ends = [play.defensiveUnit[0], play.defensiveUnit[3]], tackles = Array(play.defensiveUnit[1...2])
-                XCTAssertTrue([play.offensiveUnit[2],play.offensiveUnit[6]].contains(edge.blockerID))
-                XCTAssertTrue((pass.stunt == nil ? ends : tackles).contains(edge.rusherID))
+                // Both tackle-edge duels are charted. The back's help goes to the near edge.
+                let edges = [leading] + (pass.oppositeEdge.map { [$0] } ?? [])
+                let edge = pass.farEdgeLed == true ? try XCTUnwrap(pass.oppositeEdge) : leading
+                if pass.screen == nil { XCTAssertEqual(edges.count, 2) }
+                for duel in edges {
+                    XCTAssertTrue([play.offensiveUnit[2],play.offensiveUnit[6]].contains(duel.blockerID))
+                    let twisted = pass.stunt != nil && duel.rusherID == edge.rusherID
+                    XCTAssertTrue((twisted ? tackles : ends).contains(duel.rusherID))
+                    sets[duel.blockerID, default: 0] += 1
+                }
                 XCTAssertTrue(play.offensiveUnit[3...5].contains(inside.blockerID))
                 XCTAssertTrue((pass.stunt == nil ? tackles : ends).contains(inside.rusherID))
                 XCTAssertNotEqual(inside.rusherID, away.players[inactive].id)
-                sets[edge.blockerID, default: 0] += 1
                 sets[inside.blockerID, default: 0] += 1
                 if let blocker = pass.blitz?.blockerID { sets[blocker, default: 0] += 1 }
                 if let first = play.chartedPressureRusherID { pressures[first, default: 0] += 1 }
@@ -195,6 +206,7 @@ final class FootballGameTests: XCTestCase {
         var evidence = try XCTUnwrap(archive["pass"] as? [String: Any])
         evidence.removeValue(forKey: "rushLane")
         evidence.removeValue(forKey: "otherRush")
+        for key in ["farEdge", "farEdgeLed", "oppositeEdge"] { evidence.removeValue(forKey: key) }
         var pickup = try XCTUnwrap(evidence["pickup"] as? [String: Any])
         pickup.removeValue(forKey: "lane")
         pickup.removeValue(forKey: "opponentID")
@@ -350,15 +362,16 @@ final class FootballGameTests: XCTestCase {
             XCTAssertEqual(work.reduce(0) { $0 + $1.wideZone }, wideZoneHandoffs.count * 17)
             let blockedBlitzes = passes.filter { $0.pass?.blitz?.blockerID != nil }.count
             let aided = passes.filter { $0.extraBlocker == true && $0.pass?.blitz?.helperPicksUp != true }.count
-            XCTAssertEqual(work.reduce(0) { $0 + $1.soloSets }, 2 * passes.count + blockedBlitzes - aided)
+            let farDuels = passes.filter { $0.pass?.oppositeEdge != nil }.count
+            XCTAssertEqual(work.reduce(0) { $0 + $1.soloSets }, 2 * passes.count + farDuels + blockedBlitzes - aided)
             XCTAssertEqual(work.reduce(0) { $0 + $1.aidedSets }, aided)
             XCTAssertEqual(work.reduce(0) { $0 + $1.manReads }, passes.filter { $0.coverage == .press }.count)
             XCTAssertEqual(work.reduce(0) { $0 + $1.zoneReads }, passes.filter { $0.coverage != .press }.count)
             let blocking = game.players.values.compactMap { $0.film?.blockingReference }
             let rushing = game.players.values.compactMap { $0.film?.rushingReference }
             let blitzes = passes.compactMap { $0.pass?.blitz }
-            XCTAssertEqual(blocking.reduce(0) { $0 + $1.sets }, 2 * passes.count + blockedBlitzes)
-            XCTAssertEqual(rushing.reduce(0) { $0 + $1.sets }, 2 * passes.count + blitzes.count)
+            XCTAssertEqual(blocking.reduce(0) { $0 + $1.sets }, 2 * passes.count + farDuels + blockedBlitzes)
+            XCTAssertEqual(rushing.reduce(0) { $0 + $1.sets }, 2 * passes.count + farDuels + blitzes.count)
             let pressuredDropbacks = passes.filter { $0.pass?.chartedPressure == true }.count
             XCTAssertEqual(rushing.reduce(0) { $0 + $1.pressures }, pressuredDropbacks)
             let additionalPressures = passes.reduce(0) { $0 + $1.additionalPressureParticipants.count }

@@ -45,7 +45,8 @@ struct QuarterbackEscape {
     /// the QB can still clear the neighboring shoulder without a defender reaching him.
     /// An impatient passer who stayed on his covered first read decides soon after it closes.
     static func afterCoveredReads(_ matchup: PassMatchup, ready: Double, depth: Double, edge: Double,
-                                  inside: Double, extra: Double, interiorFirst: Bool, seed: UInt64, impatient: Bool = false)
+                                  inside: Double, extra: Double, interiorFirst: Bool, outside: Double? = nil,
+                                  edgeRusher: Athlete? = nil, seed: UInt64, impatient: Bool = false)
         -> (path: Self, decision: Double, depth: Double)? {
         guard let front = matchup.rushPersonnel, let situation = matchup.scrambleSituation,
               !situation.mustKeepGoing, (!matchup.finalPassingChance || situation.down == 4), let support = matchup.scrambleSupport,
@@ -56,8 +57,9 @@ struct QuarterbackEscape {
         let decision = impatient ? ready + 0.25 + sqrt(draw.unit()) * 1.10 : max(ready + 0.16, scan)
         let threat = min(edge, inside, extra)
         guard decision < threat else { return nil }
-        let first = extra < min(edge, inside) ? matchup.blitz?.rusher : (interiorFirst ? front.inside : front.edge)
-        let lane = Self(interiorFirst: interiorFirst, edge: edge, inside: inside, extra: extra,
+        let first = extra < min(edge, inside) ? matchup.blitz?.rusher : (interiorFirst ? front.inside : edgeRusher ?? front.edge)
+        // `edge` is the first edge threat. Running outside goes to the side away from the inside rush.
+        let lane = Self(interiorFirst: interiorFirst, edge: outside ?? edge, inside: inside, extra: extra,
                         pressure: decision, matchup: matchup, firstRusher: first)
         // A wide end stretches the crease inside. A tight end leaves room for a QB
         // to circle him, but getting around a wide defender takes additional steps.
