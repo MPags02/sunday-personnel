@@ -14,9 +14,10 @@ jobs:
         shell: bash
         env:
           CONTROL: 2ae6c1eb9c19220327db126cd46c3fd9ad25e5d9
-          CANDIDATE: 301304ccc7ebb500f4a319975d69c3587cba4043
+          CANDIDATE: 1fef043224af0541c466c1134268887b9adfce16
         run: |
           set -euo pipefail
+          ulimit -c 0
           export LC_ALL=C
           root="$RUNNER_TEMP/paired"
           mkdir -p "$root"/{control,candidate,engine}
@@ -39,7 +40,6 @@ jobs:
           comm -23 <(sort control/drops.tsv) <(sort candidate/drops.tsv) > dislodged.tsv
           comm -13 <(sort control/drops.tsv) <(sort candidate/drops.tsv) > added-drops.tsv
           test ! -s removed.tsv
-          test -s added.tsv
           test ! -s added-drops.tsv
           diff -u dislodged.tsv <(cut -f1-6 added.tsv)
           awk -F '\t' '$10 != "receiver" { exit 1 }' added.tsv

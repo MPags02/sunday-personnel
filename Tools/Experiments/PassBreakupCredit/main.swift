@@ -22,8 +22,10 @@ var tape = [String]()
 var credits = [String]()
 var droppedCatches = [String]()
 var incompletions = 0, throwaways = 0, drops = 0, interceptions = 0
+var tippedInterceptions = 0
 var positions = [Position: Int]()
 var depthBands = [String: Int]()
+print("Counting incomplete passes and tipped interceptions from the gamebook.")
 for careerSeed in [39_067, 64_513] as [UInt64] {
     let league = Career(seed: careerSeed)
     let roster = Dictionary(uniqueKeysWithValues: league.clubs.flatMap(\.players).map { ($0.id, $0.position) })
@@ -36,7 +38,13 @@ for careerSeed in [39_067, 64_513] as [UInt64] {
         tape.append("\(fixtureKey)\t\(record.events.count)\t\(record.homePoints)\t\(record.awayPoints)\t\(digest)")
         var eventCredits = [Int: Int]()
         for play in record.events {
-            if play.kind == .interception, play.defenderID != nil { interceptions += 1 }
+            if play.kind == .interception, let interceptor = play.defenderID {
+                interceptions += 1
+                if let tip = play.pass?.lineDeflection, tip.batterID != interceptor {
+                    tippedInterceptions += 1
+                    eventCredits[tip.batterID, default: 0] += 1
+                }
+            }
             if play.kind == .incompletion {
                 incompletions += 1
                 if play.pass?.result == .thrownAway { throwaways += 1 }
@@ -45,14 +53,15 @@ for careerSeed in [39_067, 64_513] as [UInt64] {
                     droppedCatches.append("\(fixtureKey)\t\(play.id)")
                 }
             }
-            guard let pass = play.pass, let player = pass.breakupByID else { continue }
-            precondition(play.kind == .incompletion && pass.result == .incomplete && pass.drop != true)
-            precondition(play.defensiveUnit.contains(player) && pass.breakupContact != nil)
+            guard play.kind == .incompletion, let pass = play.pass, let player = pass.breakupByID else { continue }
+            let key = "career \(careerSeed), fixture \(fixture.id), snap \(play.id)"
+            precondition(pass.result == .incomplete && pass.drop != true, "Bad breakup outcome at \(key)")
+            precondition(play.defensiveUnit.contains(player) && pass.breakupContact != nil, "Bad breakup defender at \(key)")
             let film = play.film(name: { String($0) })
-            precondition(film.credits.contains { $0.label == "Breakup" && $0.value == String(player) })
+            precondition(film.credits.contains { $0.label == "Breakup" && $0.value == String(player) }, "No film credit at \(key)")
             let defense = play.offenseID == record.homeID ? record.awayID : record.homeID
-            precondition(BoxStat.passesDefended.contribution(play, for: defense) == 1)
-            let position = roster[player]!
+            precondition(BoxStat.passesDefended.contribution(play, for: defense) == 1, "No pass defended at \(key)")
+            guard let position = roster[player] else { fatalError("Unknown defender \(player) at \(key)") }
             let air = pass.targetAirYards ?? 0
             let band = air < 10 ? "short" : (air < 20 ? "intermediate" : "deep")
             positions[position, default: 0] += 1
@@ -61,7 +70,7 @@ for careerSeed in [39_067, 64_513] as [UInt64] {
             credits.append("\(fixtureKey)\t\(play.id)\t\(player)\t\(position.rawValue)\t\(air)\t\(pass.breakupContact!.rawValue)")
         }
         let recordedCredits = record.players.compactMapValues(\.passBreakups)
-        precondition(recordedCredits == eventCredits)
+        precondition(recordedCredits == eventCredits, "Gamebook tally differs in career \(careerSeed), fixture \(fixture.id)")
     }
 }
 try (tape.joined(separator: "\n") + "\n").write(to: destination.appendingPathComponent("tape.tsv"), atomically: true, encoding: .utf8)
@@ -72,6 +81,7 @@ let teamGames = Double(tape.count * 2)
 print("Games \(tape.count), team-games \(tape.count * 2), incompletions \(incompletions), throwaways \(throwaways), drops \(drops), interceptions \(interceptions)")
 print(String(format: "Breakups %d, %.3f per team-game, %.2f%% of incompletions; defended passes %.3f per team-game",
              credits.count, Double(credits.count) / teamGames, 100 * Double(credits.count) / Double(incompletions),
-             Double(credits.count + interceptions) / teamGames))
+             Double(credits.count + interceptions + tippedInterceptions) / teamGames))
 print("Positions " + Position.allCases.compactMap { position in positions[position].map { "\(position.rawValue) \($0)" } }.joined(separator: ", "))
 print("Depth " + ["short", "intermediate", "deep"].map { "\($0) \(depthBands[$0, default: 0])" }.joined(separator: ", "))
+print("Tipped interceptions with a separate breakup credit: \(tippedInterceptions)")
