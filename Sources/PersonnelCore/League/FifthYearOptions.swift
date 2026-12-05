@@ -140,7 +140,7 @@ extension Career {
     private func archivedRookieOptionSnaps(for player: Int, year season: Int) -> RookieOptionSnaps? {
         // A legacy single-club season can recover its team snaps from the eleven on-field players.
         // Leave missing and split legacy seasons uncharted.
-        guard let history = playerHistory, let line = history[player]?.first(where: { $0.year == season }),
+        guard let line = filedSeasons(for: player)?.first(where: { $0.year == season }),
               line.splits == nil, line.club >= 0, let position = line.position else { return nil }
         var total = 0
         for playerYears in history.values {
