@@ -1272,11 +1272,29 @@ public enum Passing {
                 RouteCatchRun.rally(receiver: catcher, pursuers: help.pursuers, excluded: [firstTackler.id, assignedDefender.id],
                                     width: geometry.lateralDistance * help.sign(of: catcher, seed: seed), air: air, flight: travel)
             }
+            // The supporting safety runs from his own spot, the same one that contests the catch and helps after it.
+            let side = matchup.catchHelp?.sign(of: catcher, seed: seed) ?? 1
+            let deepThrow = longThrow || air >= 20
+            let safetyChase = targetBracket == nil ? safety.map {
+                ReceptionHelpAssignments.supportPursuer($0, geometry: geometry, sign: side, alignment: routeAlignment, shell: matchup.shell,
+                    release: actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal, deep: deepThrow, flight: travel)
+            } : nil
+            let supportMeets = safetyChase.flatMap {
+                RouteCatchRun.supportMeeting(receiver: catcher, safety: $0, width: geometry.lateralDistance * side, air: air, flight: travel)
+            }
             let run = RouteCatchRun.resolve(receiver: catcher, defender: firstTackler, support: safety, air: air,
                                             vertical: longThrow, open: catchWindow && catchDefender == nil,
                                             releaseLead: lead, yardsToGoal: matchup.yardsToGoal, shell: matchup.shell, approach: approach,
-                                            rally: rally, seed: seed)
+                                            rally: rally, supportMeets: supportMeets, seed: seed)
             let metFirst = run.rallied ?? firstTackler
+            // When someone else met him first, his marker chases from where the catch left him.
+            let markerPosition = arrival?.defender.id == firstTackler.id ? arrival?.position
+                : FieldCatchPoint.marker(receiver: catcher, defender: firstTackler, shell: matchup.shell, air: air,
+                                         vertical: longThrow, lead: lead, seed: seed).arrival.position
+            let chasingMarker = metFirst.id == firstTackler.id ? nil : markerPosition.map {
+                ReceptionPursuer(defender: firstTackler, width: geometry.lateralDistance * side + $0.lateral * side,
+                                 depth: Double(air) + $0.forward, depthSpeed: approach?.upfieldPace ?? 0, since: travel)
+            }
             if let tackler = run.tackler {
                 // The high safety is placed for an unbracketed route: at his landmark on an intermediate
                 // one, and where the catch point left him on a deep one.
@@ -1285,7 +1303,8 @@ public enum Passing {
                 let assist = held ? matchup.catchHelp?.helper(receiver: catcher, primary: metFirst, geometry: geometry,
                     flight: travel, yardsAfterCatch: run.yards,
                     safety: landmark, alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed,
-                    yardsToGoal: matchup.yardsToGoal, deep: longThrow || air >= 20, catchPace: approach?.upfieldPace) : nil
+                    yardsToGoal: matchup.yardsToGoal, deep: deepThrow, catchPace: approach?.upfieldPace,
+                    marker: chasingMarker) : nil
                 onTackle(TackleCredit(playerID: tackler, assistID: assist?.id, shared: assist?.shared))
             } else if let beaten = run.pursuit?.beatenDefenderID, let gap = run.missedGap, air + run.yards < matchup.yardsToGoal,
                       let finisher = matchup.openFieldChase?.finisher(receiver: catcher,
