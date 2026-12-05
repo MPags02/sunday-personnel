@@ -56,7 +56,8 @@ final class InterceptionReturnFumbleTests: XCTestCase {
         XCTAssertNotNil(film.credits.first { $0.label == "Target" }, "A fumbled return is no pick six.")
 
         // The loose-ball rules decide who snaps next and where, from the yard line of the tackle.
-        let own = 100 - play.spot - (try XCTUnwrap(play.pass?.targetAirYards))
+        // A pass deflected at the line is intercepted where it came down, not at the target's depth.
+        let own = 100 - play.spot - (try XCTUnwrap(play.pass?.interceptionDepth))
         let end = (run.returnFrom ?? own) + gain
         let late = FootballGame.afterTwoMinuteWarning(quarter: play.quarter, playoff: false, seconds: play.seconds)
         let restart = try XCTUnwrap(loose.restart(fumbledAt: end, fourthDownOrLate: late))
