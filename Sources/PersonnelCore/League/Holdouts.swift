@@ -103,7 +103,8 @@ public extension Career {
                 var draw = RandomSource(seed: seasonSeed ^ (UInt64(bitPattern: Int64(p.id)) &* 0xd6e8_feb8_6659_fd93))
                 guard draw.unit() < CampHoldout.resolve * money * money * money * urgency else { continue }
                 record.players[p.id] = CampHoldout(club: club.id, salary: deal.current, ask: value.estimate, exhibitionsMissed: 0)
-                m.appendNews("\(p.name) is holding out of \(club.name)'s camp for a new contract.", clubs: [club.id], players: [p.id])
+                m.appendNews("\(p.name) is holding out of \(club.name)'s camp for a new contract.",
+                             clubs: [club.id], players: [p.id], headline: .holdout)
             }
         }
         m.holdouts = record.players.isEmpty ? nil : record
@@ -133,7 +134,8 @@ public extension Career {
                                                                maximumAnnual: own.estimate * 110 / 100, room: room) else { continue }
             m.contracts[p.id] = funded
             m.holdouts?.players[player]?.ended = .extended
-            m.appendNews("\(p.name) ended his holdout with \(clubs[club].name) · \(funded.marketSummary).", clubs: [club], players: [p.id])
+            m.appendNews("\(p.name) ended his holdout with \(clubs[club].name) · \(funded.marketSummary).",
+                         clubs: [club], players: [p.id], headline: .holdout)
             market = m
         }
     }
@@ -143,7 +145,8 @@ public extension Career {
         for (player, club) in activeHoldouts {
             guard let p = clubs[club].players.first(where: { $0.id == player }) else { continue }
             market?.holdouts?.players[player]?.ended = .reported
-            market?.appendNews("\(p.name) ended his holdout and reported to \(clubs[club].name) for the opener.", clubs: [club], players: [player])
+            market?.appendNews("\(p.name) ended his holdout and reported to \(clubs[club].name) for the opener.",
+                               clubs: [club], players: [player], headline: .holdout)
         }
     }
 
