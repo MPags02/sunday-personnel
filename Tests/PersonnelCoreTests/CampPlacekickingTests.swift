@@ -39,21 +39,27 @@ final class CampPlacekickingTests: XCTestCase {
     }
 
     func testCampsAccumulateNamedKicksAndRecoverOnlyTheAvailableLegacyTape() throws {
-        var career = Career(seed: 64)
-        try career.acceptJob(career.openings[0])
-        career.market?.phase = .camp
-        var tracked: [Int: CampFieldGoals] = [:]
-        for _ in 1...3 {
-            try career.playPreseason()
-            let tape = try XCTUnwrap(career.latestGame)
-            for (kicker, kicks) in tape.fieldGoalsByKicker {
-                tracked[kicker, default: CampFieldGoals()].add(kicks)
-                let line = try XCTUnwrap(career.preseasonStatistics?[kicker])
-                XCTAssertEqual(line.campFieldGoals?.attempts, line.fieldGoalAttempts)
-                XCTAssertEqual(line.campFieldGoals?.made.count, line.fieldGoals)
-                XCTAssertGreaterThanOrEqual(line.campFieldGoals?.attempts ?? 0, tracked[kicker]!.attempts)
+        // Recovery restores the latest exhibition's kicks, so use a camp whose last exhibition had a field goal try.
+        var chosen: (career: Career, tracked: [Int: CampFieldGoals])?
+        for seed in UInt64(64)..<96 where chosen == nil {
+            var career = Career(seed: seed)
+            try career.acceptJob(career.openings[0])
+            career.market?.phase = .camp
+            var tracked: [Int: CampFieldGoals] = [:]
+            for _ in 1...3 {
+                try career.playPreseason()
+                let tape = try XCTUnwrap(career.latestGame)
+                for (kicker, kicks) in tape.fieldGoalsByKicker {
+                    tracked[kicker, default: CampFieldGoals()].add(kicks)
+                    let line = try XCTUnwrap(career.preseasonStatistics?[kicker])
+                    XCTAssertEqual(line.campFieldGoals?.attempts, line.fieldGoalAttempts)
+                    XCTAssertEqual(line.campFieldGoals?.made.count, line.fieldGoals)
+                    XCTAssertGreaterThanOrEqual(line.campFieldGoals?.attempts ?? 0, tracked[kicker]!.attempts)
+                }
             }
+            if career.latestGame?.fieldGoalsByKicker.isEmpty == false { chosen = (career, tracked) }
         }
+        var (career, tracked) = try XCTUnwrap(chosen)
         let tape = try XCTUnwrap(career.latestGame)
         let last = tape.fieldGoalsByKicker
         let id = try XCTUnwrap(last.keys.first)
