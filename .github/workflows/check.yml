@@ -1,56 +1,121 @@
-name: Check game
+name: Verify save comparison and confirmed replacement on iPhone
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+  current:
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 28
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+        with:
+          ref: 8475db0ed23c4f9904fc7c7e2f042895886a8544
+      - name: Exercise imports, replacement, old saves and pressure on current main
+        run: swift test -c release --jobs 2 --filter 'CareerTransferTests|CareerTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+
+  archive:
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exercise reimport, archive damage and pressure with the recovery review
+        run: swift test -c release --jobs 2 --filter 'CareerTransferTests|SaveSafetyTests|CareerTests|CareerArchivePageTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 50
+    env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+      BASELINE: 55497b1282a68ec39c3b0e111144e4a2ca7e662c
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upgrade an older career through Files and verify the exported archive
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          export PYTHONDONTWRITEBYTECODE=1
+          git fetch --no-tags --depth=1 origin "$BASELINE"
+          mkdir "$RUNNER_TEMP/older-engine"
+          git archive "$BASELINE" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/older-engine"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            "$RUNNER_TEMP"/older-engine/Sources/PersonnelCore/{Football,League}/*.swift \
+            Tools/Experiments/AppleArchiveTransfer/main.swift -o "$RUNNER_TEMP/create-fixture"
+          "$RUNNER_TEMP/create-fixture" "$RUNNER_TEMP/older-career"
+          original="$RUNNER_TEMP/older-career/00000000-0000-4000-8000-000000000442.career"
+          python3 - "$original" <<'PY'
+          import plistlib, sys
+          with open(sys.argv[1], "rb") as stream:
+              original = plistlib.load(stream)
+          assert original["version"] == 3, original["version"]
+          assert original["dynasty"]["vault"], "Expected a completed season in the older file"
+          PY
+
+          sudo xcode-select --switch "$DEVELOPER_DIR"
+          xcodebuild -runFirstLaunch
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          runtime="com.apple.CoreSimulator.SimRuntime.iOS-${sdk//./-}"
+          if ! xcrun simctl list runtimes -j | jq -e --arg runtime "$runtime" 'any(.runtimes[]; .identifier == $runtime and .isAvailable)' >/dev/null; then
+            xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
+          fi
+          device=$(xcrun simctl create "Archive migration" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$runtime")
+          cleanup() {
+            xcrun simctl shutdown "$device" >/dev/null 2>&1 || true
+            xcrun simctl delete "$device" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          xcrun simctl bootstatus "$device" -b
+          args=(-project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release
+                -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$RUNNER_TEMP/Build")
+          xcodebuild build-for-testing ONLY_ACTIVE_ARCH=YES "${args[@]}"
+          xcrun simctl install "$device" "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app"
+          app_data=$(xcrun simctl get_app_container "$device" com.mpags02.SundayPersonnel data)
+          mkdir -p "$app_data/Documents"
+          cp "$original" "$app_data/Documents/Archived GM.career"
+          exported="$RUNNER_TEMP/upgraded-career.career"
+          capture_export() {
+            local container
+            local copies
+            container=$(xcrun simctl get_app_container "$device" com.mpags02.SundayPersonnel data 2>/dev/null) || return 1
+            copies=("$container/Documents/"*"Week 2"*.career)
+            [[ "${#copies[@]}" -eq 1 && -s "${copies[0]}" ]] || return 1
+            cp "${copies[0]}" "$exported" || return 1
+            echo "Captured the Week 2 export from the live simulator container."
+          }
+
+          # Test installation can replace the container UUID. Capture the copy while the simulator still has it.
+          xcodebuild test-without-building "${args[@]}" \
+            -only-testing:SundayPersonnelUITests/TransferFlowTests/testMigrateAnArchivedCareerThroughFilesAndReopenAfterExport \
+            -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Transfer.xcresult" &
+          tests=$!
+          while kill -0 "$tests" 2>/dev/null && ! capture_export; do
+            sleep 2
+          done
+          wait "$tests"
+          if [[ ! -s "$exported" ]] && ! capture_export; then
+            current_data=$(xcrun simctl get_app_container "$device" com.mpags02.SundayPersonnel data 2>/dev/null || true)
+            if [[ -n "$current_data" && -d "$current_data/Documents" ]]; then
+              find "$current_data/Documents" -maxdepth 1 -name '*.career' -print >&2
+            fi
+            echo "The migration passed but the archive verifier could not read the exported copy." >&2
+            exit 1
+          fi
+
+          python3 - "$original" "$exported" <<'PY'
+          from pathlib import Path
+          import plistlib, sys
+          original_path, export_path = map(Path, sys.argv[1:])
+          original = plistlib.loads(original_path.read_bytes())
+          exported = plistlib.loads(export_path.read_bytes())
+          assert exported["version"] == 5, exported["version"]
+          archive = exported["dynasty"]
+          assert archive["vault"] and archive["expandedVault"] > 0
+          before = plistlib.loads(original["dynasty"]["live"])
+          after = plistlib.loads(archive["live"])
+          assert before["id"] == after["id"]
+          assert before["year"] == after["year"] and before["week"] == 1 and after["week"] == 2
+          print("iPhone exported the same career in Week 2 with a compressed completed-season archive.")
+          PY

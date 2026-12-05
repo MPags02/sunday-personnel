@@ -1,12 +1,12 @@
 import XCTest
 
 final class TransferFlowTests: XCTestCase {
-    func testBringWindowsCareerThroughFilesAndExportNextWeek() throws {
+    func testMigrateAnArchivedCareerThroughFilesAndReopenAfterExport() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
         app.buttons["Import career"].tap()
-        chooseFile("Windows GM", in: app)
+        chooseFile("Archived GM", in: app)
         let approve = app.buttons["Import and open"]
         if !approve.waitForExistence(timeout: 3), app.buttons["Open"].exists { app.buttons["Open"].tap() }
         XCTAssertTrue(approve.waitForExistence(timeout: 20), app.debugDescription)
@@ -30,6 +30,15 @@ final class TransferFlowTests: XCTestCase {
         XCTAssertTrue(open.waitForExistence(timeout: 20), app.debugDescription)
         open.tap()
         XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 30))
+
+        app.buttons["Careers"].tap()
+        app.buttons["Import career"].tap()
+        chooseFile("Archived GM", in: app)
+        let replace = app.buttons["Replace and open"]
+        if !replace.waitForExistence(timeout: 3), app.buttons["Open"].exists { app.buttons["Open"].tap() }
+        XCTAssertTrue(replace.waitForExistence(timeout: 20), app.debugDescription)
+        replace.tap()
+        XCTAssertTrue(app.buttons["Advance week 1"].waitForExistence(timeout: 30))
     }
 
     private func chooseFile(_ namePart: String, in app: XCUIApplication) {
