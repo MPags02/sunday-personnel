@@ -24,8 +24,10 @@ final class CareerSettingsTests: XCTestCase {
         try disk.save(explicit)
         XCTAssertEqual(try disk.shelfEntry(for: legacy.id).settings, CareerSettings())
         XCTAssertEqual(try disk.shelfEntry(for: explicit.id).settings, explicit.effectiveSettings)
+        XCTAssertEqual(try disk.shelfOverview(for: explicit.id).settings, explicit.effectiveSettings.label)
         try FileManager.default.removeItem(at: directory.appendingPathComponent(explicit.id.uuidString + ".summary"))
         XCTAssertEqual(try disk.shelfEntry(for: explicit.id).settings, explicit.effectiveSettings)
+        XCTAssertEqual(try disk.shelfOverview(for: explicit.id).settings, explicit.effectiveSettings.label)
     }
 
     func testFirstAppointmentUsesSameLeagueAndRandomStateForEveryPreset() throws {
