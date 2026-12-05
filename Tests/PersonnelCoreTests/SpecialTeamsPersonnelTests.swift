@@ -41,6 +41,46 @@ final class SpecialTeamsPersonnelTests: XCTestCase {
         XCTAssertEqual(roster.club.players, team.players)
     }
 
+    func testKickoffCoverageAssignsHealthyReserveBacksOnTheirCoverageMerit() throws {
+        var club = Career(seed: 33_801).clubs[0]
+        let backs = club.depth(at: .rb)
+        let receiver = try XCTUnwrap(club.depth(at: .wr).dropFirst(Position.wr.startingJobs(in: club.plan)).first)
+        for index in club.players.indices {
+            let id = club.players[index].id
+            let ability: Double
+            switch id {
+            case backs[0].id: ability = 100
+            case backs[1].id: ability = 96
+            case backs[2].id: ability = 93
+            case receiver.id: ability = 90
+            default: ability = 55
+            }
+            club.players[index].skills.speed = ability
+            club.players[index].skills.technique = ability
+            club.players[index].skills.awareness = ability
+            club.players[index].skills.power = ability
+        }
+        var roster = try AvailableRoster(club)
+        let kicker = roster.specialist(.k)
+        let first = roster.specialTeams(.kickoffCoverage, specialist: kicker)
+        XCTAssertEqual(first.first?.id, kicker.id)
+        XCTAssertEqual(first[8...9].map(\.id), [backs[1].id, backs[2].id])
+        XCTAssertEqual(first[10].position, .edge)
+        XCTAssertEqual(Set(first.map(\.id)).count, 11)
+        XCTAssertFalse(first.contains { $0.id == backs[0].id })
+
+        let nonstandard = roster.specialTeams(.kickoffCoverage, specialist: kicker, ordinaryKickoff: false)
+        XCTAssertEqual(nonstandard.suffix(3).map(\.position), [.wr, .te, .edge])
+        let tired = roster.specialTeams(.kickoffCoverage, specialist: kicker, wear: [backs[1].id: 1, backs[2].id: 1])
+        XCTAssertEqual(tired[8].id, receiver.id)
+        XCTAssertEqual(tired[9].id, backs[1].id)
+        XCTAssertEqual(tired[10].id, first[10].id)
+        XCTAssertTrue(roster.withdraw(backs[2]))
+        let after = roster.specialTeams(.kickoffCoverage, specialist: kicker)
+        XCTAssertFalse(after.contains { $0.id == backs[0].id || $0.id == backs[2].id })
+        XCTAssertEqual(Set(after.map(\.id)).count, 11)
+    }
+
     func testBoxSnapsReconcileWithTheScoringTeamAndALegacyUnchartedTry() throws {
         let career = Career(seed: 338)
         let home = career.clubs[0], away = career.clubs[1]
