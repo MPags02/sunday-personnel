@@ -625,6 +625,9 @@ final class CareerFlowTests: XCTestCase {
         let camp = app.buttons["Review proposed 53"]
         tap(camp, app: app)
         XCTAssertTrue(app.navigationBars["Opening roster"].waitForExistence(timeout: 30))
+        let approve = app.buttons["approve-cutdown"]
+        XCTAssertTrue(approve.waitForExistence(timeout: 10))
+        XCTAssertTrue(approve.isHittable)
         // An incumbent who played last regular season shows that dated workload beside his cutdown decision.
         let worked = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'cutdown-worked-'")).firstMatch
         tap(worked, app: app)
@@ -644,7 +647,8 @@ final class CareerFlowTests: XCTestCase {
         capture("Player file from the cutdown", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["Opening roster"].waitForExistence(timeout: 10))
-        tap(app.buttons["Approve proposed 53"], app: app)
+        XCTAssertTrue(approve.isHittable)
+        approve.tap()
         tap(app.buttons["Confirm opening roster"], app: app)
         awaitIdle(app)
         // Approving the roster immediately after the draft leaves three exhibitions to simulate.
