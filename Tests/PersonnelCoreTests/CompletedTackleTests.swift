@@ -7,7 +7,14 @@ final class CompletedTackleTests: XCTestCase {
     private func reconcile(_ book: GameRecord, seen: inout Set<String>) throws -> [Int: TackleLine] {
         var observed = [Int: TackleLine]()
         for play in book.events {
-            let unforcedExit = play.ranOutOfBounds == true && play.runRead?.openStop?.forcedOut != true
+            // A held receiver driven out is his tackler's solo stop; one who outran his chase to the sideline is not.
+            let pushedOut = play.kind == .completion && play.ranOutOfBounds == true && play.pass?.catchPursuit == nil
+            if pushedOut {
+                XCTAssertNil(play.tackle?.assistID)
+                XCTAssertNil(play.tackle?.shared)
+                if play.tackle != nil { seen.insert("pushed out") }
+            }
+            let unforcedExit = play.ranOutOfBounds == true && play.runRead?.openStop?.forcedOut != true && !pushedOut
             // A loose ball can be carried into an end zone after the tackle that knocked it out (#35).
             let excluded = (play.points > 0 && play.contactFumble == nil) || unforcedExit || play.readOption?.slid == true ||
                 [.fumble, .kneel, .incompletion, .kickoff, .offensivePenalty, .defensivePenalty].contains(play.kind)
@@ -146,7 +153,7 @@ final class CompletedTackleTests: XCTestCase {
         // A tackle on an end-zone interception is too rare to rely on in these games. Find one near the goal
         // line and give it the same checks. The search cannot stand in for any other finish.
         let rare = "interception return"
-        XCTAssertEqual(seen.subtracting([rare]), ["sideline", "escaped first contact", "full sack with help", "shared sack",
+        XCTAssertEqual(seen.subtracting([rare]), ["sideline", "pushed out", "escaped first contact", "full sack with help", "shared sack",
                                                    "reception with help", "screen with help", "second defender", "screen", "outlet", "receiving", "run", "scramble", "punt"])
         var found = Set<String>()
         for seed in 1...10_000 where !found.contains(rare) {

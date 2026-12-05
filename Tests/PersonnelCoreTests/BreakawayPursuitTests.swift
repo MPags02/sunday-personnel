@@ -93,12 +93,18 @@ final class BreakawayPursuitTests: XCTestCase {
         let supportFacts = (shared.credits + shared.chart).filter { $0.value.hasPrefix("17") }
         XCTAssertEqual(supportFacts, [FilmFact(label: "Run support", value: "17 · forced the cut · tackle broken · 23 yd after")])
 
-        for kind: PlayKind in [.fumble, .offensivePenalty, .kneel, .completion] {
+        for kind: PlayKind in [.fumble, .offensivePenalty, .kneel] {
             var invalid = run
             invalid.kind = kind
             invalid.finishTackleChart()
             XCTAssertNil(invalid.tackle)
         }
+        // A held receiver driven out is his tackler's solo stop, as NFL stat crews score it.
+        var pushedOut = run
+        pushedOut.kind = .completion
+        pushedOut.tackle = TackleCredit(playerID: 22, assistID: 17)
+        pushedOut.finishTackleChart()
+        XCTAssertEqual(pushedOut.tackle, TackleCredit(playerID: 22))
         var score = run
         score.points = 6
         score.finishTackleChart()
