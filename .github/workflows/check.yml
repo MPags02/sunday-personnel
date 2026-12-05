@@ -1,4 +1,4 @@
-name: Compare recovery from the established pocket front
+name: Compare sack-fumble recovery after the recorded wrap
 on:
   workflow_dispatch:
 permissions:
@@ -13,8 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         engine:
-          - arm: pocket-front
-            revision: be720cbec9913dde5f503b891848de46f4f34531
+          - arm: sack-wrap
+            revision: cef5e25d90d34a748bf5b616fe856dcfd97c8a47
         cohort: [matched, heldout]
     env:
       ARM: ${{ matrix.engine.arm }}
@@ -53,5 +53,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: be720cbec9913dde5f503b891848de46f4f34531
+          ref: cef5e25d90d34a748bf5b616fe856dcfd97c8a47
       - run: swift test -c release --filter 'LooseBallTests|ContactFumbleTests|ProximityPressureTests|UnblockedRushReferenceTests|TacklePressureReferenceTests|InterceptionReturnFumbleTests|BroadcastBoxScoreTests'
