@@ -4,6 +4,7 @@ public struct LeagueHeadline: Identifiable, Equatable {
     public enum Kind: String, Codable {
         case holdout = "Holdout", retirement = "Retirement", milestone = "Milestone"
         case record = "League record", contract = "Contract", honors = "Honors"
+        case coachingChange = "Coaching change"
     }
 
     public let id: String
@@ -48,6 +49,16 @@ public extension Career {
                                                 year: season, phase: entry.phase, week: entry.week,
                                                 playerID: entry.playerIDs?.first, clubID: entry.clubIDs?.first))
             }
+        }
+
+        for dismissal in staffOffice?.inSeasonDismissals ?? []
+            where (fromYear...year).contains(dismissal.year) && clubs.indices.contains(dismissal.club) {
+            let club = clubs[dismissal.club].name
+            let summary = "The \(club) dismissed head coach \(dismissal.formerName) after a \(dismissal.record) start. "
+                + "\(dismissal.interimName) took over as interim head coach."
+            headlines.append(LeagueHeadline(id: "coaching-change-\(dismissal.year)-\(dismissal.club)",
+                kind: .coachingChange, summary: summary, year: dismissal.year, phase: .season, week: dismissal.week,
+                playerID: nil, clubID: dismissal.club))
         }
 
         let archive = playerHistory ?? [:]
