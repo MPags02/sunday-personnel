@@ -41,6 +41,37 @@ final class HonorRollTests: XCTestCase {
         for (player, resume) in resumeBefore { XCTAssertEqual(game.hallOfFameResume(for: player), resume) }
     }
 
+    func testSeasonAwardsComeFromTheProductionBallotAndTheClubsRecord() throws {
+        let game = try league()
+        let closed = try XCTUnwrap(game.history.last)
+        let awards = try XCTUnwrap(game.honors?.first { $0.year == closed.year })
+        let scored = HonorBallot.scores(game.honorBallot(year: closed.year))
+        let record = Dictionary(uniqueKeysWithValues: closed.standings.map {
+            ($0.id, Double($0.wins) + 0.5 * Double($0.ties))
+        })
+        func picks(_ slots: [HonorSlot]) -> [HonorSelection] { slots.flatMap { scored[$0] ?? [] } }
+        // No offensive player both out-produced the most valuable player and won at least as much with it.
+        let offense = picks([.qb, .rb, .wr, .te])
+        let mvp = try XCTUnwrap(offense.first { $0.player == awards.mvp })
+        XCTAssertFalse(offense.contains { $0.player != mvp.player && $0.score > mvp.score && record[$0.club]! >= record[mvp.club]! })
+        // The defender of the year led his position by the widest margin over its first-team bar.
+        let defense = picks([.edge, .dt, .lb, .cb, .s])
+        let defender = try XCTUnwrap(defense.first { $0.player == awards.defender })
+        let margin = try XCTUnwrap(AwardBallot.dominance(defender, scored: scored))
+        XCTAssertFalse(defense.contains { (AwardBallot.dominance($0, scored: scored) ?? 0) > margin })
+        // The rookie awards go to first-year skill players and defenders, never to a lineman on offense or a specialist.
+        if awards.rookie >= 0 {
+            let rookie = try XCTUnwrap(picks([.qb, .rb, .wr, .te]).first { $0.player == awards.rookie })
+            XCTAssertEqual(game.priorSeasons(rookie.player).count, 1)
+        }
+        let defensiveRookie = try XCTUnwrap(awards.defensiveRookie)
+        if defensiveRookie >= 0 {
+            let rookie = try XCTUnwrap(defense.first { $0.player == defensiveRookie })
+            XCTAssertEqual(game.priorSeasons(rookie.player).count, 1)
+        }
+        XCTAssertEqual(awards.recipients.map(\.award).last, "Defensive rookie of the year")
+    }
+
     func testAllProTeamsFillEverySpotWithQualifiedStarters() throws {
         let game = try league()
         let season = try XCTUnwrap(game.history.last?.year)
