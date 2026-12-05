@@ -258,7 +258,7 @@ extension Career {
                 let same = expendableReserve(at: pos, healthy: healthy, seats: seats, club: club, ledger: ledger)
                 let positionalSavings = same.flatMap { ledger.contracts[$0.id] }.map { $0.current - ($0.releaseCharges.first ?? 0) } ?? 0
                 // `nil` is the club's open roster spot, filled without a release.
-                var exits: [UpgradeReserve?] = club.players.count < 53 ? [nil] : []
+                var exits: [UpgradeReserve?] = club.players.count < ledger.activeLimit ? [nil] : []
                 exits += same.map { [UpgradeReserve(player: $0, savings: positionalSavings, cost: 0, samePositionCost: 0)] } ?? []
                 exits += spares.filter { $0.savings > positionalSavings }.map { Optional($0) }
                 guard !exits.isEmpty else { continue }

@@ -53,7 +53,9 @@ public struct CareerDisk {
             club = career.userClub
             settings = career.effectiveSettings.label
             let phase = career.staffOffice?.retired == true ? "Retired" : career.calendarPeriod
-            checkpoint = "\(career.personnelYear) · \(phase)"
+            // A custom or edited league says so on the shelf (#279).
+            let marks = [career.isCustomLeague ? "Custom league" : nil, career.isEdited ? "Edited" : nil].compactMap { $0 }
+            checkpoint = (["\(career.personnelYear)", phase] + marks).joined(separator: " · ")
             if let club, career.clubs.indices.contains(club) {
                 name = career.clubs[club].name
                 let standings = Standings.table(career.schedule)[club]
