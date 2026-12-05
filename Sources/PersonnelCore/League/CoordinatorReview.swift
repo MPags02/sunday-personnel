@@ -7,8 +7,7 @@ import Foundation
 /// his full evaluation (the #160 outlook less price, his installed system counting for him) with the
 /// best affordable candidate's, after charging him for the shortfall, and hires the candidate only if
 /// he comes out ahead. A coordinator whose unit performs is never shopped by his own head coach, however
-/// long he holds the job. Special-teams coordinators are not reviewed: their grades have no effect on
-/// play yet (#230), so a review would be churn or a preference for one punt style.
+/// long he holds the job. The other specialists have a separate spring review (#398).
 enum CoordinatorReview {
     static let seasonsBeforeReview = 2
     /// Margin per game a shopped coordinator is charged for each unit of standing (a share of the league,
