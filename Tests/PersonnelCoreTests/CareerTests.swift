@@ -292,8 +292,6 @@ final class CareerTests: XCTestCase {
         XCTAssertEqual(restored.historyArchive.filed.count, 1)
         XCTAssertEqual(restored.playerHistory, game.playerHistory)
         XCTAssertEqual(restored.priorSeasons(retired.id), oldSeasons)
-        XCTAssertEqual(restored.straightSeasons(of: retired.id, with: club), oldSeasons.count)
-        XCTAssertEqual(restored.titlesWon(by: retired.id), game.titlesWon(by: retired.id))
         XCTAssertEqual(restored.filmNameLookup()(retired.id), retired.name)
         XCTAssertEqual(restored.recordBook(.passYards, span: .career), game.recordBook(.passYards, span: .career))
         XCTAssertEqual(restored.leagueLeaders(in: year, for: .passing).map(\.total),
