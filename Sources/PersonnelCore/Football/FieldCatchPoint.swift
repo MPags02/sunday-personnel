@@ -72,10 +72,11 @@ enum FieldCatchPoint {
     static func arrival(receiver: Athlete, defender: Athlete, support: RouteSupport?, shell: Coverage,
                                 alignment: ReceiverAlignment?, air: Int, goal: Int, vertical: Bool,
                                 lead: Double, releaseTime: Double, travel: Double, seed: UInt64,
-                                bracket: ReceiverBracket? = nil) -> Arrival? {
+                                bracket: ReceiverBracket? = nil, includeShortEndZoneMarker: Bool = false) -> Arrival? {
         let bracketed = bracket?.receiver.id == receiver.id
-        // A target in the end zone is still covered. The same leverage and flight decide who reaches it.
-        guard bracketed || (air >= 6 && (receiver.position == .wr || receiver.position == .te)) else { return nil }
+        // Near the goal line a marker can hold the catch landmark even on a short route.
+        let shortEndZone = includeShortEndZoneMarker && (1...10).contains(goal) && air >= goal
+        guard bracketed || ((air >= 6 || shortEndZone) && (receiver.position == .wr || receiver.position == .te)) else { return nil }
         let depth = Double(air)
         let leverage = markerLeverage(receiver: receiver, defender: defender, shell: shell, air: air,
                                       vertical: vertical, lead: lead, seed: seed)
@@ -105,7 +106,7 @@ enum FieldCatchPoint {
                                           vertical: vertical, lead: lead, seed: seed)
             }
         }
-        guard room < contestReach, bracketed || air >= 10 || nearest.id == support?.defender.id else { return nil }
+        guard room < contestReach, bracketed || shortEndZone || air >= 10 || nearest.id == support?.defender.id else { return nil }
         return Arrival(defender: nearest, distance: room,
                        markerTrackedBall: !bracketed && nearest.id == defender.id && sawFlight && room < initial,
                        position: position)
