@@ -580,6 +580,8 @@ public enum Passing {
         }
         // The other tackle and edge have their own contest and their own trip to the pocket.
         // Only the pocket's depth and an overload call are common to both sides.
+        // The far tackle never has the back's help, so a far edge whose trip sets his clock is still running.
+        var farRan = false
         let far: Double = matchup.farEdge.map { duel in
             var farDraw = RandomSource(seed: seed ^ 0x2f0e20ed9c41b7a3)
             let width = duel.rusher.style.vertical
@@ -588,8 +590,9 @@ public enum Passing {
             // His side splits the short and long paths with the defensive tackle beside him, as the near side
             // does in RushClocks. That tackle's own rush is not charted yet, so only the edge's share is applied.
             let path = max(0, (farDraw.unit() - 0.62) * 3.5)
-            return max(clock + path, RushApproach.firstApproach(width: 3.65 + 3.25 * width, depth: depth,
-                                                                rusher: duel.rusher, seed: seed ^ 0x6c1f20ed))
+            let run = RushApproach.firstApproach(width: 3.65 + 3.25 * width, depth: depth, rusher: duel.rusher, seed: seed ^ 0x6c1f20ed)
+            farRan = run >= clock + path
+            return max(clock + path, run)
         } ?? .infinity
         var rushDraw = RandomSource(seed: seed ^ 0x59ba041f7623c8d1)
         let third = matchup.blitz.map { blitz in
@@ -669,6 +672,7 @@ public enum Passing {
                 return blitz.blocker == nil ? running : shed
             }
             if rusher.id == front.edge.id { return edgeRan && protectedEdge == edge ? running : shed }
+            if rusher.id == matchup.farEdge?.rusher.id { return farRan ? running : shed }
             return insideRan && protectedInside == inside ? running : shed
         }
         /// From his threat 2.5 yards off a passer who stands still, at his own speed and acceleration.
@@ -865,9 +869,10 @@ public enum Passing {
 
         // Pressure begins when a defender threatens the throw; reaching the QB takes another step.
         let freePath = extraFirst && matchup.blitz?.blocker == nil
-        let leadRusher = extraFirst ? matchup.blitz?.rusher : (interiorFirst ? matchup.rushPersonnel?.inside : matchup.rushPersonnel?.edge)
+        // The leading edge is the far one when he got home first (#20).
+        let leadRusher = extraFirst ? matchup.blitz?.rusher : (interiorFirst ? matchup.rushPersonnel?.inside : edgeRusher)
         let closingTime = travelToQB(leadRusher, lane: interiorFirst ? .interior : .edge,
-                                     clock: extraFirst ? extra : (interiorFirst ? protectedInside : protectedEdge), unblocked: freePath)
+                                     clock: extraFirst ? extra : (interiorFirst ? protectedInside : leadingEdge), unblocked: freePath)
         // A throw to the open read he chose, first or second, is already on its way if it beats contact.
         let chosenRelease = open ? firstRelease : (next?.read.open == true ? next?.release : nil)
         let inMotion = chosenRelease.map { $0 <= pressure + closingTime } ?? false
