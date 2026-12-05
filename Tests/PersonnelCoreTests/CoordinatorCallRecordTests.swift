@@ -17,7 +17,7 @@ final class CoordinatorCallRecordTests: XCTestCase {
             let record = try XCTUnwrap(coach.defensiveCallRecords?.first)
             let live = book.events.filter { play in
                 play.offenseID != team && play.personnel != nil && play.spike != true
-                    && [.run, .completion, .incompletion, .interception, .sack, .scramble, .fumble].contains(play.kind)
+                    && [.run, .completion, .incompletion, .interception, .sack, .scramble, .fumble, .abortedSnap].contains(play.kind)
             }
             XCTAssertEqual(record.calls.snaps, live.count)
             XCTAssertEqual(record.calls.nickel, live.filter { $0.personnel?.nickel == true && $0.personnel?.dimeBack == nil }.count)
