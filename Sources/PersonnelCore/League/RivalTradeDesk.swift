@@ -15,14 +15,8 @@ extension Career {
         let club = clubs[id]
         let roster = Dictionary(grouping: club.players, by: \.position)
         let injuredReserve = market.reserves?.injured[id] ?? []
-        // The front office judges its own room by its staff's read, never by hidden overalls.
-        var reads: [Int: Int] = [:]
-        func read(_ player: Athlete) -> Int {
-            if let known = reads[player.id] { return known }
-            let grade = staffGrade(of: player, for: id)
-            reads[player.id] = grade
-            return grade
-        }
+        // A club knows its own roster exactly (#237), including players on its practice squad and injured reserve.
+        func read(_ player: Athlete) -> Int { player.grade }
         var needs: [RivalTradeNeed] = []
         for position in Position.allCases {
             let depth = roster[position] ?? []
@@ -104,9 +98,9 @@ extension Career {
             let healthy = buyer.depth(at: other).filter { $0.weeksOut == 0 }
             expendable += healthy.dropFirst(other.startingJobs(in: buyer.plan)).filter { (market.contracts[$0.id]?.years ?? 0) > 0 }
         }
-        let spareReads = Dictionary(uniqueKeysWithValues: expendable.map { ($0.id, staffGrade(of: $0, for: buyer.id)) })
+        let spareReads = Dictionary(uniqueKeysWithValues: expendable.map { ($0.id, $0.grade) })
         expendable.sort { spareReads[$0.id]! == spareReads[$1.id]! ? $0.id < $1.id : spareReads[$0.id]! < spareReads[$1.id]! }
-        var packages: [TradeAssets] = buyer.players.count < 53 ? [TradeAssets()] : []
+        var packages: [TradeAssets] = buyer.players.count < (market.phase == .season ? 53 : 90) ? [TradeAssets()] : []
         packages += expendable.prefix(3).map { TradeAssets(players: [$0.id]) }
         let fixtures = schedule.filter { $0.played && $0.week <= 18 && $0.includes(buyer.id) }
         let wins = fixtures.filter { $0.winner == buyer.id }.count
@@ -132,10 +126,43 @@ extension Career {
                 guard cost <= budget else { continue }
                 var proposal = TradeProposal(id: 0, buyer: buyer.id, seller: target.club, offered: offered, wanted: wanted, year: year, week: week)
                 guard (try? assess(proposal))?.acceptable == true else { continue }
+                if let before = saleFloorRoom(buyer.id) {
+                    // In the offseason the buyer must still fund its rookies and a legal 53 without camp cuts (#366).
+                    var after = self
+                    after.transferAssets(proposal)
+                    guard let room = after.saleFloorRoom(buyer.id), room >= min(0, before) else { continue }
+                }
                 proposal.reason = need.reason
                 return proposal
             }
         }
         return nil
+    }
+
+    /// The buyer-need desk in the offseason windows (#366): at the open of free agency, after its rounds and before the
+    /// draft, and at the start of camp. Rivals trade only with each other here. Draws nothing from the league's random
+    /// stream: proposal ids come from the date, the window and the player.
+    mutating func runOffseasonTradeDesk(window: UInt64) {
+        guard tradeWindowOpen, let ledger = market, ledger.phase.preparesNextSeason, ledger.phase != .draft else { return }
+        let user = userClub
+        let first = (year * 7 + Int(window) * 11) % clubs.count
+        let needs = clubs.indices.filter { $0 != user }.compactMap { rivalTradeNeed(for: $0) }
+            .sorted { a, b in
+                if a.priority != b.priority { return a.priority > b.priority }
+                return (a.club + clubs.count - first) % clubs.count < (b.club + clubs.count - first) % clubs.count
+            }
+        var committed = Set<Int>()
+        if let user { committed.insert(user) }
+        var deals = 0
+        for need in needs where !committed.contains(need.club) {
+            guard var proposal = rivalOffer(for: need, excluding: committed) else { continue }
+            let player = UInt64(max(0, proposal.wanted.players.first ?? 0))
+            proposal.id = (UInt64(1) << 62) | (UInt64(year) << 40) | (window << 32) | player
+            committed.insert(proposal.buyer)
+            committed.insert(proposal.seller)
+            transferAssets(proposal)
+            deals += 1
+            if deals >= 8 { break }
+        }
     }
 }
