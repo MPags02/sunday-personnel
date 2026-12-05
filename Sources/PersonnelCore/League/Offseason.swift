@@ -428,7 +428,10 @@ public extension Career {
                 let remaining = 53 - club.players.count
                 let room = m.capRoom(for: club) - (remaining - 1) * 750
                 guard room >= 750 else { throw CampError.cap }
-                let limit = min(room, max(750, room / max(1, remaining) / 2))
+                // A rival fills depth without touching its cap reserve (#348); an empty starting job may use it.
+                let starting = (chart[position]?.count ?? 0) < position.startingJobs(in: club.plan)
+                let reserve = starting ? 0 : rivalCapCushion(for: club, signing: position, in: m)
+                let limit = min(room, max(750, (room - reserve) / max(1, remaining) / 2))
                 let signing = try campSigning(at: position, for: club, ledger: m, pool: available,
                                           excluding: released, budget: limit)
                 let player: Athlete
