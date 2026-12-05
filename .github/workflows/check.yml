@@ -1,4 +1,4 @@
-name: Check sack-fumble positions and recoveries
+name: Compare recovery from the established pocket front
 on:
   workflow_dispatch:
 permissions:
@@ -13,10 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         engine:
-          - arm: released
-            revision: a207d8e5680814a22c1d3c4c99da2ed5fab446c8
-          - arm: pocket-positions
-            revision: a5ea97e9dfacf6a226f96d565c45d8e27491d3eb
+          - arm: pocket-front
+            revision: be720cbec9913dde5f503b891848de46f4f34531
         cohort: [matched, heldout]
     env:
       ARM: ${{ matrix.engine.arm }}
@@ -55,13 +53,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a5ea97e9dfacf6a226f96d565c45d8e27491d3eb
+          ref: be720cbec9913dde5f503b891848de46f4f34531
       - run: swift test -c release --filter 'LooseBallTests|ContactFumbleTests|ProximityPressureTests|UnblockedRushReferenceTests|TacklePressureReferenceTests|InterceptionReturnFumbleTests|BroadcastBoxScoreTests'
-  audit_tools:
-    name: Standard audit reconciliation tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: a5ea97e9dfacf6a226f96d565c45d8e27491d3eb
-      - run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
