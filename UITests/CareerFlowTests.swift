@@ -142,6 +142,37 @@ final class CareerFlowTests: XCTestCase {
         capture("Depth chart after a new starter injury", in: app)
     }
 
+    func testInjuredReserveWaitingPeriodSurvivesReopeningCareer() throws {
+        let app = try launch(fixture: "injury-26901")
+        let reserve = app.buttons["Reserve lists and waivers"]
+        let placement = app.buttons["place-on-injured-reserve-3009"]
+        let player = app.buttons["injured-reserve-player-3009"]
+        let activate = app.buttons["activate-injured-reserve-3009"]
+        let waiting = NSPredicate(format: "value CONTAINS %@ AND value CONTAINS %@",
+                                  "2 wk recovery", "4 games before eligible")
+
+        selectTab("Personnel", in: app)
+        tap(reserve, app: app)
+        tap(placement, app: app)
+        awaitIdle(app)
+        XCTAssertTrue(player.waitForExistence(timeout: 10))
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: waiting, object: player)], timeout: 10), .completed)
+        XCTAssertFalse(placement.exists)
+        XCTAssertFalse(activate.exists)
+
+        app.terminate()
+        app.launchEnvironment.removeValue(forKey: "SUNDAY_CAREER_FIXTURE")
+        app.launch()
+        let save = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@",
+                                                  "Redwood City Lynx", "Week 8")).firstMatch
+        tap(save, app: app)
+        selectTab("Personnel", in: app)
+        tap(reserve, app: app)
+        XCTAssertTrue(player.waitForExistence(timeout: 10))
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: waiting, object: player)], timeout: 10), .completed)
+        XCTAssertFalse(activate.exists)
+    }
+
     func testSplitReturnDepthAndRestoreCoachAtCompactSize() throws {
         let app = try launch(fixture: "week1-111428")
         selectTab("Team", in: app)
