@@ -57,4 +57,23 @@ final class QuarterbackReliefTests: XCTestCase {
         XCTAssertGreaterThan(appearances, 0)
         XCTAssertLessThan(appearances, 24)
     }
+
+    func testADecidedFourthQuarterCanRestTheLeadBack() throws {
+        // The staff sits its lead back on the same margin-and-clock pattern as its quarterback (#359):
+        // once he sits, the reserves carry the rest of the game.
+        let clubs = Career(seed: 64511).clubs
+        let backs = clubs[0].depth(at: .rb)
+        XCTAssertGreaterThanOrEqual(backs.count, 2)
+        var rested = 0
+        for i in 0..<24 {
+            var game = try FootballGame(home: clubs[0], away: clubs[1], seed: UInt64(7951+i),
+                fourthQuarterSeconds: 270, homeDriveAt: 26, homeTimeouts: 2, homeDeficit: 32)
+            let snaps = game.finish().events.filter { $0.offenseID == clubs[0].id && !$0.offensiveUnit.isEmpty }
+            let last = snaps.lastIndex { $0.offensiveUnit.contains(backs[0].id) } ?? -1
+            let after = snaps.dropFirst(last + 1)
+            if after.count >= 8 && after.contains(where: { $0.kind == .run }) { rested += 1 }
+        }
+        XCTAssertGreaterThan(rested, 0)
+        XCTAssertLessThan(rested, 24)
+    }
 }
