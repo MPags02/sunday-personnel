@@ -228,6 +228,7 @@ extension Career {
         let scheduled = scheduledUpgradeReview
         let missingStarters = lostStarterReviews
         let scope: [Int: Set<Position>]? = scheduled ? nil : missingStarters
+        typealias RankedOffer = (score: Double, order: Int, position: Position, offer: MarketOffer)
         // A club does not call a player it cut since spring an upgrade over the roster it kept (#308).
         let releasedBy = ledger.activeReleasesSinceSpring(clubs: clubs)
         var searches: [RivalMarketSearch] = []
@@ -247,7 +248,7 @@ extension Career {
                 && !Position.allCases.contains { position in
                     position != .k && club.depth(at: position).filter { $0.weeksOut == 0 }.count < position.startingJobs(in: club.plan)
                 }
-            var options: [(score: Double, order: Int, position: Position, offer: MarketOffer)] = []
+            var options: [RankedOffer] = []
             for pos in Position.allCases where scope?[club.id]?.contains(pos) ?? true {
                 let healthy = club.depth(at: pos).filter { $0.weeksOut == 0 }
                 let seats = pos.startingJobs(in: club.plan)
@@ -280,11 +281,15 @@ extension Career {
                 let internalCandidates = healthy.map { currentAssessment($0).projectedGrade }.sorted(by: >)
                 let internalStarter = internalCandidates.count >= seats ? internalCandidates[seats - 1] : Double(incumbent)
                 var fundedAtPosition = Set<Int>()
+                var needsConversion: [RankedOffer] = []
+                let firstOption = options.count
                 for exit in exits {
                     let outgoing = exit?.player
                     guard let opening = try? signingOpening(in: ledger, club: club, for: first, releasing: outgoing?.id) else { continue }
-                    let funds = annualOfferRoom(offerRoom(in: ledger, opening: opening, position: pos, years: RookieScale.undraftedYears))
-                    guard funds[0] >= 750 else { continue }
+                    let payableRoom = offerRoom(in: ledger, opening: opening, position: pos, years: RookieScale.undraftedYears)
+                    let funds = annualOfferRoom(payableRoom)
+                    let canConsiderConversion = outgoing == nil && week <= 18 && missingStarters[club.id]?.contains(pos) == true
+                    guard funds[0] >= LeagueMarket.minimumSalary || canConsiderConversion else { continue }
                     let standardExit = outgoing == nil || outgoing?.id == same?.id
                     let inHouse = standardExit ? Double(incumbent) : max(Double(incumbent), internalStarter)
                     let cost = exit.map { $0.player.position == pos ? $0.samePositionCost : $0.cost } ?? 0
@@ -301,27 +306,48 @@ extension Career {
                         guard value.projectedGrade >= adjustedIncumbent + 6, value.expectedRole >= requiredRole else { continue }
                         let salary = min(funds[0], value.estimate)
                         let personal = agentEvaluation(of: player, for: club.id, releasing: outgoing?.id)
-                        if value.undraftedOffer == nil {
-                            // Only a one-year veteran offer is funded here. Test its greatest possible guarantee first.
-                            let maximum = try Deal(annual: salary, years: 1, guaranteed: salary, shape: .even)
-                            guard Evaluation.appeal(of: maximum, to: player, club: opening.club, value: personal) >= ledger.acceptanceTarget(for: personal) else { continue }
-                        }
-                        let initial = try value.undraftedOffer ?? Deal(annual: salary, years: 1, guaranteed: salary / 2, shape: .even)
+                        let initial: Deal
+                        let funding: [Int]
+                        var convertsSalary = false
+                        if let rookie = value.undraftedOffer {
+                            initial = rookie
+                            funding = funds
+                        } else if salary >= LeagueMarket.minimumSalary,
+                                  let maximum = try? Deal(annual: salary, years: 1, guaranteed: salary, shape: .even),
+                                  Evaluation.appeal(of: maximum, to: player, club: opening.club, value: personal)
+                                    >= ledger.acceptanceTarget(for: personal) {
+                            initial = try Deal(annual: salary, years: 1, guaranteed: salary / 2, shape: .even)
+                            funding = [funds[0]]
+                        } else if canConsiderConversion,
+                                  let terms = RivalMarketSearch.restructureTerms(maximum: value.estimate, room: funds[0],
+                                      guaranteePercent: 100, player: player, club: opening.club, value: personal, market: ledger),
+                                  let payable = try? terms.starting(in: regularSigningWeek, guaranteeIsCash: false),
+                                  rivalSalaryConversion(for: club, signing: pos, shortfall: payable.current - payableRoom[0],
+                                                        ledger: ledger) != nil {
+                            initial = terms
+                            funding = [terms.originalAnnual]
+                            convertsSalary = true
+                        } else { continue }
                         let proposal = RivalMarketSearch.startingOffer(initial, player: player, club: opening.club,
-                            gradeOfIncumbent: adjustedIncumbent, value: value, agent: personal,
-                            funding: value.undraftedOffer == nil ? [funds[0]] : funds, market: ledger)
+                            gradeOfIncumbent: adjustedIncumbent, value: value, agent: personal, funding: funding, market: ledger)
                         guard proposal.priority > 0 else { continue }
-                        if standardExit { fundedAtPosition.insert(player.id) }
-                        // The salary-scaled score still prices the roster move. A clear projected gain from
-                        // roughly two three-point attempts per game makes an affordable kicker bid competitive.
+                        // An ordinary funded kicker bid keeps its projected scoring gain.
                         let gain = kickingGain[player.id] ?? 0
                         let kickingPoints = outgoing?.id == incumbentKicker?.id && gain >= 0.04 ? 6 * gain : 0
-                        options.append((proposal.priority + kickingPoints, options.count, pos,
-                                        MarketOffer(playerID: player.id, clubID: club.id, deal: proposal.deal,
-                                                    releasing: outgoing?.id, releaseTerms: ReleaseTerms(outgoing?.id, ledger: ledger),
-                                                    negotiationNote: proposal.note)))
+                        let score = proposal.priority + kickingPoints
+                        let offer = MarketOffer(playerID: player.id, clubID: club.id, deal: proposal.deal, releasing: outgoing?.id,
+                                                releaseTerms: ReleaseTerms(outgoing?.id, ledger: ledger), negotiationNote: proposal.note,
+                                                mayRestructure: convertsSalary ? true : nil)
+                        if convertsSalary {
+                            needsConversion.append((score, firstOption + needsConversion.count, pos, offer))
+                        } else {
+                            if standardExit { fundedAtPosition.insert(player.id) }
+                            options.append((score, options.count, pos, offer))
+                        }
                     }
                 }
+                // Use a retained starter's salary only if this vacancy has no funded replacement.
+                if options.count == firstOption { options += needsConversion }
             }
             // The club still makes one upgrade. It ranks every acceptable proposal, keeps each player's best one,
             // and turns to the next of its top choices when an earlier one is unaffordable or signs elsewhere.

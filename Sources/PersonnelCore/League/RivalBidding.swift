@@ -30,10 +30,12 @@ struct RivalMarketSearch {
     /// room covers alone but not beside them waits for the next pass and keeps its place. If the club's own signing
     /// then used the room, it may move to another schedule with the same terms (`reschedule`, #51).
     mutating func nextOffers(signed: Set<Int>, room: [Int], committed: [Int]? = nil, signingWeek: Int = 1,
+                             onlyCurrent: Bool = false,
                              reschedule: (MarketOffer, [Int]) -> MarketOffer? = { _, _ in nil }) -> [(offer: MarketOffer, after: LostMarketBid?)] {
         var offers: [(offer: MarketOffer, after: LostMarketBid?)] = []
         var used = committed.map { $0 + Array(repeating: 0, count: max(0, room.count - $0.count)) }
-        while active && offers.count < openings {
+        let first = cursor
+        while active && offers.count < openings && (!onlyCurrent || cursor == first) {
             var offer = candidates[cursor]
             guard !signed.contains(offer.playerID),
                   let payable = try? offer.deal.starting(in: signingWeek, guaranteeIsCash: false) else {
