@@ -32,8 +32,8 @@ struct RushProximity {
     let lanes: [Lane]
 
     /// The engaged pair meets where the rusher's path to the passer's set point crosses the blocker's set
-    /// depth: 1.5 yards inside, 2.5 at the tackle's vertical set. The pair then moves toward the passer at a
-    /// pace that the same rush-against-protection edge as the block duration speeds up or slows down, on the
+    /// depth: 1.5 yards inside, 2.5 at the tackle's vertical set. An inside pair then moves toward the passer and
+    /// an edge pair around him on the rusher's arc, at a pace that the same rush-against-protection edge as the block duration speeds up or slows down, on the
     /// same duel sensitivity (#321).
     static func pace(protection: Double, rush: Double, draw: Double) -> Double {
         pushPace * exp((rush - protection) * Passing.duelSensitivity) * (2.0 / 3.0 + draw * 2.0 / 3.0)
@@ -53,8 +53,22 @@ struct RushProximity {
             let gap = hypot(gapX, gapY)
             if gap <= reach { return time }
             let move = min(gap, pace * step)
-            x += gapX / gap * move
-            y += gapY / gap * move
+            if lane == .interior {
+                // An inside block is driven straight back into the pocket.
+                x += gapX / gap * move
+                y += gapY / gap * move
+            } else if y < setDepth {
+                // A tackle rides an engaged edge rusher around the passer's set point on his arc, at the block's
+                // pace. The arc only closes on the passer if he moves into it: drifting back, or stepping up short.
+                let arm = hypot(x, y - setDepth), turn = move / max(arm, 0.1)
+                let outX = x * cos(turn) - (y - setDepth) * sin(turn)
+                let outY = x * sin(turn) + (y - setDepth) * cos(turn)
+                x = outX
+                y = setDepth + outY
+            } else {
+                // Level with the set point, he has been run past and the block keeps going behind it.
+                y += move
+            }
             time += step
         }
         return nil
