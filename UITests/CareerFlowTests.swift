@@ -1226,6 +1226,7 @@ final class CareerFlowTests: XCTestCase {
     }
 
     func testOpenRivalCoachFiringFromTheLeagueFeed() throws {
+        let largeTextArguments = ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue]
         let app = try launch(fixture: "coaching-firing-918", arguments: largeTextArguments)
         let feed = app.buttons["League feed"]
         for _ in 0..<6 where !feed.isHittable { app.swipeUp(velocity: .slow) }
