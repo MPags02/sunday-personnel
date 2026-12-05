@@ -147,6 +147,24 @@ final class CollegeClassTests: XCTestCase {
         }
     }
 
+    func testProDayProspectsDeepenTheClassWithoutAddingTopTalent() throws {
+        var core: [Int] = [], proDay: [Int] = [], topProDay = 0, top = 0
+        for year in 2030..<2042 {
+            var random = RandomSource(seed: UInt64(year) * 7_919)
+            let prospects = CollegeClass.generate(year: year, random: &random)
+            XCTAssertEqual(prospects.count, CollegeClass.trackedProspects)
+            for (i, p) in prospects.enumerated() { (i < CollegeClass.coreProspects ? { core.append(p.athlete.grade) } : { proDay.append(p.athlete.grade) })() }
+            // The 32 best players in the class are a first round's worth of talent.
+            let best = prospects.indices.sorted { prospects[$0].athlete.grade > prospects[$1].athlete.grade }.prefix(32)
+            top += best.count
+            topProDay += best.filter { $0 >= CollegeClass.coreProspects }.count
+        }
+        let mean = { (grades: [Int]) in Double(grades.reduce(0, +)) / Double(grades.count) }
+        // The combine passed them over (#343): they come from the lower half of the class.
+        XCTAssertLessThan(mean(proDay), mean(core) - 3)
+        XCTAssertLessThan(Double(topProDay) / Double(top), 0.05)
+    }
+
     func testClassesVaryInSupplyAndSchoolContextAndReproduceFromSeed() throws {
         var counts = Set<Int>(), early = Set<Int>()
         for seed: UInt64 in [31, 418, 731, 901, 1157] {
