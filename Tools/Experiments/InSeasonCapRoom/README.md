@@ -60,3 +60,12 @@ The b113 release also includes #317, which lets a rival with an open roster spot
 The summary reports cap-only shortfalls for each roster path in thousands of dollars. The shortfall is the booked charge for the rest of the season minus the available signing room. The annual quote and club valuation still determine whether to include a shortfall.
 
 The market's own pre-week shortlists are split by whether their offers carry a release. This includes cross-position releases. Separately, the end-of-week signing totals show which veterans signed without a release. The shortlist and transaction samples describe different points in the week, when waivers and roster preparation can change a club's options.
+
+
+## Released b113 results
+
+Six careers on public `aa60c872` recorded 3,348 rival club-weeks. The audit used the actual adjusted cap for each club, including rollover. Median room was $20.213M in development and $20.017M in the independent cohort. Across both cohorts, 411 club-weeks had less than $1M and zero were over the adjusted cap. All 4,680 veteran-weeks had at least one funded quote. Seventy-eight veterans signed, including 45 after a release. [Funding replay](https://github.com/MPags02/sunday-personnel/actions/runs/47465931122)
+
+Of 144 veteran-weeks where every quoted starting job fell short on cap, 65 gained a funded starting role through a same-position release. After checking both paths for a qualifying upgrade, 17 veteran-weeks had a cap-only shortage at some club and three had no funded alternative. A cornerback in one of those weeks signed through the regular planner. The other two weeks concerned the same punter, the same club and an injured starter. The club's shortfalls were $250K in Week 16 and $168K in Week 17. Giving that club only enough additional current room made it shortlist and sign the punter in either independently matched week. [Cap-relief replay](https://github.com/MPags02/sunday-personnel/actions/runs/47466865902) · [Weekly and position-level results](released-b113-funding-results.json)
+
+The observed failure is a temporary shortfall for an injury replacement. The contract-conversion preview currently offers rival restructures in spring. A targeted replay checks whether a real retained-starter conversion can fund the same Week 16 and 17 offers and leave later years funded. [Restructure feasibility replay](https://github.com/MPags02/sunday-personnel/actions/runs/47467570914)
