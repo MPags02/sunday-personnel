@@ -128,7 +128,7 @@ final class EqualTackleTests: XCTestCase {
             }
             // Every recorded tackle adds up to the box score, and the box score reopens unchanged.
             for play in book.events where play.tackleEligible {
-                guard let credit = play.tackle, play.kind != .punt else { continue }
+                guard let credit = play.tackle, ![.punt, .kickoff].contains(play.kind) else { continue }
                 let equal = credit.assistID != nil && (credit.shared == true || play.pass?.sackFinish?.sharedID == credit.assistID)
                 if let helper = credit.assistID { expected[helper, default: TackleLine()].assists += 1 }
                 if equal { expected[credit.playerID, default: TackleLine()].assists += 1 }

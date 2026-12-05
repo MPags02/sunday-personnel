@@ -18,6 +18,8 @@ public struct TackleLine: Codable, Equatable {
     public var puntReturnStops = 0
     /// Punt coverage tackles on returns of ten or more yards. Older lines did not record them.
     public var puntTacklesAtTenOrMore: Int?
+    /// Kickoff coverage tackles, and assists on them (#403). Older lines did not record them.
+    public var kickoffTackles: Int?, kickoffAssists: Int?
 
     mutating func add(_ sample: Self) {
         solo += sample.solo
@@ -25,6 +27,8 @@ public struct TackleLine: Codable, Equatable {
         assists += sample.assists
         puntReturnStops += sample.puntReturnStops
         if let longer = sample.puntTacklesAtTenOrMore { puntTacklesAtTenOrMore = (puntTacklesAtTenOrMore ?? 0) + longer }
+        if let stops = sample.kickoffTackles { kickoffTackles = (kickoffTackles ?? 0) + stops }
+        if let help = sample.kickoffAssists { kickoffAssists = (kickoffAssists ?? 0) + help }
     }
 
     var defensiveBreakdown: String? {
@@ -46,6 +50,11 @@ public struct TackleLine: Codable, Equatable {
         } else if puntReturnStops > 0 {
             rows.append(("Recorded special teams tackles", "\(puntReturnStops) · punt returns under 10 yd"))
         }
+        let kickoffStops = kickoffTackles ?? 0, kickoffHelp = kickoffAssists ?? 0
+        if kickoffStops + kickoffHelp > 0 {
+            let value = kickoffHelp > 0 ? "\(kickoffStops + kickoffHelp) · \(kickoffHelp) \(kickoffHelp == 1 ? "assist" : "assists")" : "\(kickoffStops)"
+            rows.append(("Recorded kickoff coverage tackles", value))
+        }
         return rows
     }
 
@@ -53,7 +62,7 @@ public struct TackleLine: Codable, Equatable {
 }
 
 extension PlayerLine {
-    enum TackleRole { case solo, primaryWithHelp, assist, puntCoverage, longerPuntCoverage }
+    enum TackleRole { case solo, primaryWithHelp, assist, puntCoverage, longerPuntCoverage, kickoffCoverage, kickoffAssist }
 
     mutating func recordTackle(_ role: TackleRole) {
         if recordedTackles == nil { recordedTackles = TackleLine() }
@@ -65,6 +74,12 @@ extension PlayerLine {
         case .longerPuntCoverage:
             let previous = recordedTackles?.puntTacklesAtTenOrMore ?? 0
             recordedTackles?.puntTacklesAtTenOrMore = previous + 1
+        case .kickoffCoverage:
+            let previous = recordedTackles?.kickoffTackles ?? 0
+            recordedTackles?.kickoffTackles = previous + 1
+        case .kickoffAssist:
+            let previous = recordedTackles?.kickoffAssists ?? 0
+            recordedTackles?.kickoffAssists = previous + 1
         }
     }
 }
@@ -80,6 +95,7 @@ extension PlayEvent {
         }
         switch kind {
         case .run, .scramble, .completion, .sack, .punt: return true
+        case .kickoff: return returnerID != nil && kickoffTacklerID != nil
         case .interception:
             // The passing team's players chase down the interceptor.
             guard let id = interceptionRun?.pursuerID else { return false }
@@ -119,6 +135,8 @@ extension PlayEvent {
             if let finish = pass?.sackFinish { tackle = TackleCredit(playerID: finish.firstID, assistID: finish.tackleAssistID ?? finish.sharedID) }
         case .punt:
             if let id = puntStopID ?? puntChart?.returnTacklerID, returnerID != nil { tackle = TackleCredit(playerID: id) }
+        case .kickoff:
+            if let id = kickoffTacklerID, returnerID != nil { tackle = TackleCredit(playerID: id, assistID: kickoffAssistID) }
         case .interception:
             tackle = interceptionRun?.pursuerID.map { TackleCredit(playerID: $0) }
         default:
