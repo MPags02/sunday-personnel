@@ -2,6 +2,48 @@ import XCTest
 @testable import PersonnelCore
 
 final class CatchPointCreditTests: XCTestCase {
+    func testSafetyHelpDoesNotPreventAReceiverFromAdjustingToTheSameUnderthrow() throws {
+        let clubs = Career(seed: 39_067).clubs
+        let qb = try XCTUnwrap(clubs[0].depth(at: .qb).first)
+        var receiver = try XCTUnwrap(clubs[0].depth(at: .wr).first)
+        var marker = try XCTUnwrap(clubs[1].depth(at: .cb).first)
+        var safety = try XCTUnwrap(clubs[1].depth(at: .s).first)
+        receiver.skills.awareness = 95
+        receiver.skills.technique = 95
+        marker.skills.speed = 55
+        marker.skills.technique = 55
+        safety.skills.speed = 95
+        safety.skills.awareness = 95
+
+        var alone = PassMatchup(quarterback: qb, receiver: receiver, outlet: receiver,
+                                protection: 120, rush: 40, coverage: 55,
+                                attack: .spread, shell: .quarters, yardsToGoal: 70)
+        alone.duties = CoverageDuties(short: marker, deep: marker, outlet: marker)
+        alone.primaryAlignment = .slot
+        alone.verticalReadAdjustment = 1
+        var helped = alone
+        helped.routeSupport = RouteSupportAssignments(short: nil, deep: RouteSupport(defender: safety, acrossField: false),
+                                                      secondAfterShort: nil, secondAfterDeep: nil)
+
+        var tested = 0
+        for seed: UInt64 in 0..<8_192 {
+            let single = Passing.resolve(alone, seed: seed)
+            guard single.result == .caught, let cameBack = single.cameBackYards else { continue }
+            let supported = Passing.resolve(helped, seed: seed)
+            guard supported.catchPointDefenderID == safety.id else { continue }
+            tested += 1
+            XCTAssertEqual(supported.target, single.target, "Seed \(seed)")
+            XCTAssertEqual(supported.actionTime, single.actionTime, "Seed \(seed)")
+            XCTAssertEqual(supported.cameBackYards, cameBack, "Seed \(seed)")
+            XCTAssertEqual(supported.targetAirYards, single.targetAirYards, "Seed \(seed)")
+            if supported.result == .incomplete {
+                XCTAssertEqual(supported.breakupByID, safety.id, "Seed \(seed)")
+                XCTAssertEqual(supported.breakupContact, .ball, "Seed \(seed)")
+            }
+        }
+        XCTAssertGreaterThan(tested, 0, "The sample must include a short ball with a safety at the catch point.")
+    }
+
     func testTheNearSafetyCanPlayTheBallWhileTheOriginalReceiverAssignmentStaysVisible() throws {
         let clubs = Career(seed: 64513).clubs
         var examples = Set<String>()
