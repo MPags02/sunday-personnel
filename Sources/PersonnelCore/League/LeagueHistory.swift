@@ -24,10 +24,18 @@ public struct LeagueHonors: Equatable, Codable, Identifiable {
     public var id: Int { year }
     public let year, mvp, defender, rookie: Int
     public let mvpName, defenderName, rookieName: String
+    /// Seasons from #433 on name offensive and defensive rookies separately. Older saves have one rookie award.
+    public var defensiveRookie: Int?
+    public var defensiveRookieName: String?
 
     public var recipients: [(award: String, player: Int, name: String)] {
-        [("Most valuable player", mvp, mvpName), ("Defender of the year", defender, defenderName),
-         ("Rookie of the year", rookie, rookieName)]
+        guard let defensiveRookie else {
+            return [("Most valuable player", mvp, mvpName), ("Defender of the year", defender, defenderName),
+                    ("Rookie of the year", rookie, rookieName)]
+        }
+        return [("Most valuable player", mvp, mvpName), ("Defender of the year", defender, defenderName),
+                ("Offensive rookie of the year", rookie, rookieName),
+                ("Defensive rookie of the year", defensiveRookie, defensiveRookieName ?? "Unawarded")]
     }
 }
 
@@ -144,6 +152,7 @@ public extension Career {
         var offense: (Athlete, Double)?
         var defense: (Athlete, Double)?
         var rookie: (Athlete, Double)?
+        var rookies = Set<Int>()
         let names = currentPersonnel()
         for id in statistics.keys.sorted() {
             guard let line = statistics[id], let (p, club) = names[id] else { continue }
@@ -166,14 +175,27 @@ public extension Career {
             let classYear = college?.collegeClassYear ?? college?.selectionProjection?.year
             let firstSeason = classYear.map { $0 == year } ?? (college?.draftSlot != nil && archive[id]?.count == 1)
             if firstSeason || (year == history.first?.year && p.age <= 22) {
+                rookies.insert(id)
                 if max(value, defensive) > (rookie?.1 ?? -.infinity) { rookie = (p,max(value,defensive)) }
             }
         }
         playerHistory = archive
-        if let off = offense?.0, let def = defense?.0 {
+        // The awards read the same production ballot as the All-Pro teams (#433). The older totals remain only for a
+        // season with no qualified ballot.
+        let ballot = AwardBallot(lines: honorBallot(year: year), standings: Standings.table(schedule), rookies: rookies)
+        let mvp = ballot.mostValuable.map { ($0.player, $0.name) } ?? offense.map { ($0.0.id, $0.0.name) }
+        let defender = ballot.defender.map { ($0.player, $0.name) } ?? defense.map { ($0.0.id, $0.0.name) }
+        let ballotRookies = ballot.offensiveRookie != nil || ballot.defensiveRookie != nil
+        let firstYear = ballotRookies ? ballot.offensiveRookie.map { ($0.player, $0.name) } : rookie.map { ($0.0.id, $0.0.name) }
+        if let mvp, let defender {
             var previous = honors ?? []
-            previous.append(LeagueHonors(year: year, mvp: off.id, defender: def.id, rookie: rookie?.0.id ?? -1,
-                                         mvpName: off.name, defenderName: def.name, rookieName: rookie?.0.name ?? "Unawarded"))
+            var award = LeagueHonors(year: year, mvp: mvp.0, defender: defender.0, rookie: firstYear?.0 ?? -1,
+                                     mvpName: mvp.1, defenderName: defender.1, rookieName: firstYear?.1 ?? "Unawarded")
+            if ballotRookies {
+                award.defensiveRookie = ballot.defensiveRookie?.player ?? -1
+                award.defensiveRookieName = ballot.defensiveRookie?.name ?? "Unawarded"
+            }
+            previous.append(award)
             honors = previous
         }
     }
