@@ -90,29 +90,39 @@ struct ReceptionHelpAssignments {
     /// stop, shares the tackle; a later one helps. The spot, the yards and the first tackler never change.
     func helper(receiver: Athlete, primary: Athlete, geometry: ThrowGeometry, flight: Double, yardsAfterCatch: Int,
                 safety: RouteSupport?, alignment: ReceiverAlignment?, shell: Coverage, release: Double, seed: UInt64,
-                yardsToGoal: Int? = nil, deep: Bool = false, catchPace: Double? = nil) -> (id: Int, shared: Bool)? {
+                yardsToGoal: Int? = nil, deep: Bool = false, catchPace: Double? = nil,
+                marker: ReceptionPursuer? = nil) -> (id: Int, shared: Bool)? {
         guard yardsAfterCatch > 0 else { return nil }
         var path = RandomSource(seed: seed ^ 0x7b61d082c61b528f)
         let left = receiver.id == backID ? path.unit() < 0.5 : leftReceivers.contains(receiver.id)
         let sign = left ? -1.0 : 1.0
         let width = geometry.lateralDistance * sign
         var candidates = pursuers
-        if let safety, deep {
-            // On a deep throw the safety's spot is where the catch point left him as the ball arrived.
-            candidates.append(FieldCatchPoint.deepSupport(safety, alignment: alignment, shell: shell,
-                                                          release: release, seed: seed, goal: yardsToGoal)
-                .atReceiver(width: geometry.lateralDistance, sign: sign))
-        } else if let safety {
-            let landmark = Self.safetyLandmark(safety, catchWidth: geometry.lateralDistance, sign: sign, alignment: alignment,
-                                                  shell: shell, release: release, seed: seed, yardsToGoal: yardsToGoal)
-            // Through the flight he drives at the catch point, as in the contest for the ball. Only after
-            // the catch can he read the runner and take an angle to him.
-            candidates.append(landmark.drivenToward(width: width, depth: Double(geometry.airYards), flight: flight))
+        if let safety {
+            candidates.append(Self.supportPursuer(safety, geometry: geometry, sign: sign, alignment: alignment, shell: shell,
+                                                  release: release, seed: seed, yardsToGoal: yardsToGoal, deep: deep, flight: flight))
         }
+        // A marker who did not meet the receiver first can still join the tackle from where the catch left him.
+        if let marker { candidates.append(marker) }
         guard !candidates.isEmpty else { return nil }
         guard let held = Self.held(receiver: receiver, primary: primary, flight: flight, yardsAfterCatch: yardsAfterCatch,
                                    catchPace: catchPace, path: &path) else { return nil }
         return Self.earliest(of: candidates, primary: primary, held: held, width: width, depth: Double(geometry.airYards))
+    }
+
+    /// The route's supporting safety after the catch. On a deep throw he is where his own drop and break left
+    /// him as the ball arrived. On a shorter one he drives at the catch point through the flight, as in the
+    /// contest for the ball, and only after the catch can he read the runner and take an angle to him.
+    static func supportPursuer(_ safety: RouteSupport, geometry: ThrowGeometry, sign: Double, alignment: ReceiverAlignment?,
+                               shell: Coverage, release: Double, seed: UInt64, yardsToGoal: Int?, deep: Bool,
+                               flight: Double) -> ReceptionPursuer {
+        if deep {
+            return FieldCatchPoint.deepSupport(safety, alignment: alignment, shell: shell, release: release, seed: seed, goal: yardsToGoal)
+                .atReceiver(width: geometry.lateralDistance, sign: sign)
+        }
+        let landmark = safetyLandmark(safety, catchWidth: geometry.lateralDistance, sign: sign, alignment: alignment,
+                                      shell: shell, release: release, seed: seed, yardsToGoal: yardsToGoal)
+        return landmark.drivenToward(width: geometry.lateralDistance * sign, depth: Double(geometry.airYards), flight: flight)
     }
 
     /// A receiver held by his first tackler: how far he drives before he is down, and when and
