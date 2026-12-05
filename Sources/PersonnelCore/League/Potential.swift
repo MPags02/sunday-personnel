@@ -198,25 +198,44 @@ extension Career {
         return best.mapValues { ($0.mentor, $0.strength) }
     }
 
-    /// One club's potential read: where its staff thinks the player could top out.
-    /// It regresses toward what is typical at his age, carries the club's own error, and narrows with seasons of evidence.
-    /// Its own players' current overall is known exactly; the ceiling never is.
+    /// One club's projection of the best overall it expects the player to reach as he develops.
+    /// Its own players' current overall is known exactly; a rival starts from its scout's grade.
     public func potentialRead(of player: Athlete, observer: Int) -> PotentialRead {
-        let own = clubs.indices.contains(observer) && clubs[observer].players.contains { $0.id == player.id }
+        let employingClub = clubs.first { $0.players.contains { $0.id == player.id } }
+        let own = employingClub?.id == observer
         let current = own ? player.grade : staffGrade(of: player, for: observer)
-        let seasons = priorSeasons(player.id).count + (own ? 1 : 0)
+        let history = priorSeasons(player.id)
+        let seasons = history.count + (own ? 1 : 0)
+        let forecast = potentialCareerPath(for: player, at: employingClub, observer: observer, recent: history.last)
         return potentialRead(of: player, current: current, seasons: seasons, observer: observer,
-                             quality: proScoutQuality(for: player.position, club: observer))
+                             quality: proScoutQuality(for: player.position, club: observer), forecast: forecast)
+    }
+
+    private func potentialCareerPath(for player: Athlete, at club: GameClub?, observer: Int, recent: PlayerSeason?) -> PotentialCareerPath {
+        let position = player.position
+        var expectedWork = 0.48
+        if let club, let depth = club.depth(at: position).firstIndex(where: { $0.id == player.id }) {
+            expectedWork = depth < position.startingJobs(in: club.plan) ? 0.76 : 0.23
+        }
+        let specialist = position == .k || position == .p
+        let recordedWork = recent.map { min(1, Double($0.line.positionSnaps(at: position)) / (specialist ? 100 : 600)) }
+        let workload = recordedWork.map { 0.55 * $0 + 0.45 * expectedWork } ?? expectedWork
+        let coach = club?.id == observer ? staffMember(.development, club: observer) : nil
+        let teaching = Double((coach?.teaching ?? 65) + (coach?.specialty == position ? 7 : 0)) / 65
+        return PotentialCareerPath(age: player.age, position: position, workload: workload, teaching: teaching,
+                                   workloadUncertainty: recordedWork == nil ? 0.32 : 0.22)
     }
 
     /// A draft prospect's potential read, built on the club's current college estimate.
     public func potentialRead(of prospect: Prospect, observer: Int) -> PotentialRead {
         let estimate = prospect.scoutingEstimate(observer: observer)
+        let forecast = potentialCareerPath(for: prospect.athlete, at: nil, observer: observer, recent: nil)
         return potentialRead(of: prospect.athlete, current: (estimate.low + estimate.high) / 2, seasons: 0, observer: observer,
-                             quality: proScoutQuality(for: prospect.athlete.position, club: observer))
+                             quality: proScoutQuality(for: prospect.athlete.position, club: observer), forecast: forecast)
     }
 
-    func potentialRead(of player: Athlete, current: Int, seasons: Int, observer: Int, quality: Int) -> PotentialRead {
+    func potentialRead(of player: Athlete, current: Int, seasons: Int, observer: Int, quality: Int,
+                       forecast: PotentialCareerPath? = nil) -> PotentialRead {
         let decline = PlayerCeiling.declineAge(player.position)
         guard player.age < decline else { return PotentialRead(low: current, high: current, peaked: true) }
         let position = player.position
@@ -231,6 +250,10 @@ extension Career {
         var random = RandomSource(seed: UInt64(bitPattern: Int64(player.id)) &* 0x6a09_e667_f3bc_c909
                                   &+ UInt64(bitPattern: Int64(observer + 2)) &* 0xbb67_ae85_84ca_a73b)
         let error = (random.unit() * 2 - 1) * margin
+        if let forecast {
+            return forecast.range(current: current, room: max(0, estimatedRoom + error), scoutingMargin: margin)
+        }
+        // Rival draft valuation uses the staff's developmental upside read.
         // Fewer learning years left means less of the room can still be reached.
         let time = min(1, Double(decline - player.age) / 4)
         let center = min(99, Double(current) + max(0, (estimatedRoom + error) * time))
@@ -238,5 +261,42 @@ extension Career {
         let low = min(99, max(current, Int((center - radius).rounded())))
         let high = max(low, min(99, Int((center + radius).rounded())))
         return PotentialRead(low: low, high: high, peaked: false)
+    }
+}
+
+/// A forecast uses the club's expected work now and allows for both less and more game exposure.
+/// The same age curve that drives a player's actual development bounds the gain each year.
+struct PotentialCareerPath {
+    let age: Int
+    let position: Position
+    let workload, teaching, workloadUncertainty: Double
+
+    func range(current: Int, room: Double, scoutingMargin: Double) -> PotentialRead {
+        let lowWork = max(0, workload - workloadUncertainty)
+        let highWork = min(1, workload + workloadUncertainty)
+        let lowGain = peak(estimatedRoom: max(0, room - scoutingMargin * 0.65), gameWork: lowWork)
+        let highGain = peak(estimatedRoom: room + scoutingMargin * 0.65, gameWork: highWork)
+        let low = min(99, current + Int(lowGain.rounded(.down)))
+        let high = max(low, min(99, current + Int(highGain.rounded(.up))))
+        return PotentialRead(low: low, high: high, peaked: false)
+    }
+
+    func peak(estimatedRoom: Double, gameWork: Double) -> Double {
+        let decline = PlayerCeiling.declineAge(position)
+        guard age < decline else { return 0 }
+        var gain = 0.0, best = 0.0, reachable = estimatedRoom
+        for nextAge in (age + 1)...decline {
+            let loss = Aging.expectedLoss(age: nextAge, position: position)
+            reachable -= loss
+            let room = max(0, reachable - gain)
+            let rate = DevelopmentWork.growthRate(age: nextAge, position: position, workload: gameWork, teaching: teaching,
+                                                  preparation: CampWork.ordinaryPreparation, practiceAccess: 1,
+                                                  shareAway: 0, mentor: 0)
+            // Ordinary club drills and film add some learning even without a starting job.
+            let practice = (0.45 + gameWork * 0.65) * teaching
+            gain += min(room, room * rate + practice) - loss
+            best = max(best, gain)
+        }
+        return best
     }
 }
