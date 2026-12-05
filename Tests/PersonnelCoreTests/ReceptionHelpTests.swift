@@ -31,7 +31,13 @@ final class ReceptionHelpTests: XCTestCase {
                 XCTAssertNil(played.screen)
                 XCTAssertNil(played.catchPursuit)
                 XCTAssertNotEqual(helper, together?.playerID)
-                if matchup.catchHelp?.pursuers.contains(where: { $0.defender.id == helper }) == true {
+                if matchup.catchHelp?.carrying.contains(where: { $0.defender.id == helper }) == true {
+                    // An underneath defender carrying another receiver turns to the ball at the catch (#439).
+                    XCTAssertNotEqual(helper, matchup.blitz?.rusher.id)
+                    XCTAssertNotEqual(helper, matchup.duties?.deep.id)
+                    XCTAssertFalse(matchup.catchHelp?.pursuers.contains { $0.defender.id == helper } == true)
+                    helpers.insert("carrying another receiver")
+                } else if matchup.catchHelp?.pursuers.contains(where: { $0.defender.id == helper }) == true {
                     let duties = try? XCTUnwrap(matchup.duties)
                     let busy = [duties?.short.id, duties?.deep.id, duties?.outlet.id, duties?.rotatingID,
                                 matchup.secondRoute?.defender.id, matchup.blitz?.rusher.id, matchup.bracket?.safety.id]
@@ -76,7 +82,8 @@ final class ReceptionHelpTests: XCTestCase {
             }
         }
         // Deep catches are checked on their own in DeepCatchHelpTests.
-        XCTAssertEqual(helpers.subtracting(["deep safety", "marker behind the safety"]), ["underneath on a route", "underneath on an outlet", "safety"])
+        XCTAssertEqual(helpers.subtracting(["deep safety", "marker behind the safety"]),
+                       ["underneath on a route", "underneath on an outlet", "safety", "carrying another receiver"])
         XCTAssertGreaterThan(assistedPlays, 0)
         XCTAssertGreaterThan(rallies, 0, "Some open short catches are met first by a free underneath defender.")
     }
@@ -167,6 +174,31 @@ final class ReceptionHelpTests: XCTestCase {
         let worst = try XCTUnwrap(tacklers.min { quality($0) < quality($1) })
         let receiver = try XCTUnwrap(receivers.first)
         XCTAssertGreaterThan(RouteCatchRun.cleanWrap(receiver: receiver, tackler: best), RouteCatchRun.cleanWrap(receiver: receiver, tackler: worst))
+    }
+
+    /// A defender carrying another receiver in the short area turns to the ball at the catch and can join a held
+    /// short catch (#439). He starts only at the catch, so he cannot get there as soon as a free zone defender.
+    func testADefenderCarryingAnotherReceiverCanJoinAShortCatch() throws {
+        let players = Career(seed: 64513).clubs.flatMap(\.players)
+        let receiver = try XCTUnwrap(players.first { $0.position == .wr })
+        let first = try XCTUnwrap(players.first { $0.position == .cb })
+        let linebacker = try XCTUnwrap(players.first { $0.position == .lb })
+        let catchPoint = ThrowGeometry(depthBehindLine: 7, lateralDistance: 6, airYards: 5)
+        func helps(_ help: ReceptionHelpAssignments, yards: Int, seed: UInt64) -> Bool {
+            help.helper(receiver: receiver, primary: first, geometry: catchPoint, flight: 0.5, yardsAfterCatch: yards,
+                        safety: nil, alignment: .outside, shell: .press, release: 2.2, seed: seed)?.id == linebacker.id
+        }
+        var carried = 0, free = 0
+        for seed in UInt64(0)..<300 {
+            for yards in 1...6 {
+                let nearby = ReceptionPursuer(defender: linebacker, width: 6 + Double(seed % 4) * 2.5, depth: 5 + Double(seed % 3) * 2)
+                XCTAssertFalse(helps(ReceptionHelpAssignments(pursuers: [], leftReceivers: [], backID: -1), yards: yards, seed: seed))
+                if helps(ReceptionHelpAssignments(pursuers: [], leftReceivers: [], backID: -1, carrying: [nearby]), yards: yards, seed: seed) { carried += 1 }
+                if helps(ReceptionHelpAssignments(pursuers: [nearby], leftReceivers: [], backID: -1), yards: yards, seed: seed) { free += 1 }
+            }
+        }
+        XCTAssertGreaterThan(carried, 0)
+        XCTAssertLessThan(carried, free, "Turning at the catch costs him time a free zone defender has.")
     }
 
     /// The safety's landmark used after the catch is the same one that decided the catch point.

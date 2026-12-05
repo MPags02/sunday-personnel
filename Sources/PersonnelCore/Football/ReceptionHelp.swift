@@ -91,6 +91,10 @@ struct ReceptionHelpAssignments {
     let backID: Int
     /// Tests only: sees the contact each held reception starts from.
     var observeHeld: ((HeldContact?) -> Void)? = nil
+    /// Underneath defenders carrying another receiver (#439). They watch their own man, not the quarterback, so
+    /// they turn to the ball only once it is caught, from where that man took them. They can join a held
+    /// receiver's tackle but are no part of the open-field rally or chase.
+    var carrying: [ReceptionPursuer] = []
 
     /// The side of the field the receiver caught the ball on, from the same draw as the help below.
     func sign(of receiver: Athlete, seed: UInt64) -> Double {
@@ -119,6 +123,12 @@ struct ReceptionHelpAssignments {
         }
         // A marker who did not meet the receiver first can still join the tackle from where the catch left him.
         if let marker { candidates.append(marker) }
+        // Defenders carrying other receivers turn to the ball at the catch.
+        for other in carrying where other.defender.id != marker?.defender.id {
+            var turned = other
+            turned.since = flight
+            candidates.append(turned)
+        }
         guard !candidates.isEmpty else { return nil }
         // Whether the first tackler's wrap takes the receiver's legs, on its own stream.
         var wrap = RandomSource(seed: seed ^ 0x2c8e5f1a7d4b9036)
@@ -358,6 +368,19 @@ extension Formation {
             let depth = (inside ? 4.0 : 3.0) + locations.unit() * (shell == .quarters ? 4.5 : 3.5)
             zones.append(ReceptionPursuer(defender: player, width: offset, depth: depth))
         }
-        return ReceptionHelpAssignments(pursuers: zones, leftReceivers: [offense[7].id, offense[9].id], backID: back.id)
+        // The other underneath defenders are carrying receivers in the same short area, on their own stream (#439).
+        var areas = RandomSource(seed: seed ^ 0x6b2e94d1c5a8f307)
+        var carrying = [ReceptionPursuer]()
+        for slot in 4...6 {
+            let player = defense[slot]
+            guard player.id != rushing, player.id != bracket?.safety.id, player.id != duties.rotatingID,
+                  player.id != duties.deep.id, !zones.contains(where: { $0.defender.id == player.id }) else { continue }
+            let inside = slot == 6 && !personnel.nickel
+            let offset = inside ? (areas.unit() - 0.5) * 6.0 : (3.0 + areas.unit() * 5.0) * (slot == 4 ? -1 : 1)
+            let depth = (inside ? 4.0 : 3.0) + areas.unit() * (shell == .quarters ? 4.5 : 3.5)
+            carrying.append(ReceptionPursuer(defender: player, width: offset, depth: depth))
+        }
+        return ReceptionHelpAssignments(pursuers: zones, leftReceivers: [offense[7].id, offense[9].id], backID: back.id,
+                                        carrying: carrying)
     }
 }
