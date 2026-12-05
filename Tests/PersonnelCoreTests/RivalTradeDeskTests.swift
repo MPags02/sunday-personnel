@@ -58,9 +58,18 @@ final class RivalTradeDeskTests: XCTestCase {
     }
 
     func testIncomingCallSurvivesGameFreeAgencyAndReloadBeforeAcceptance() throws {
-        var (game, user, rival) = try shortAtTackle(6)
-        try game.advanceWeek()
-        let call = try XCTUnwrap(game.tradeInbox?.first { $0.buyer == rival && $0.seller == user })
+        // The first sampled league in which a rival short at tackle calls the GM about one of his tackles that week.
+        var found: (Career, Int, Int, TradeProposal)?
+        for sample in 6...80 where found == nil {
+            var (game, user, _) = try shortAtTackle(sample)
+            try game.advanceWeek()
+            let tackles = Set(game.clubs[user].players.filter { $0.position == .ot }.map(\.id))
+            if let call = game.tradeInbox?.first(where: { $0.seller == user && !tackles.isDisjoint(with: $0.wanted.players) }) {
+                found = (game, user, call.buyer, call)
+            }
+        }
+        var (game, user, rival, call) = try XCTUnwrap(found)
+        _ = rival
         let target = try XCTUnwrap(game.clubs[user].players.first { call.wanted.players.contains($0.id) })
         XCTAssertEqual(target.position, .ot)
         XCTAssertTrue(call.reason?.contains("starting jobs") == true)

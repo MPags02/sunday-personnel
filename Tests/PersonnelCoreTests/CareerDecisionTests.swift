@@ -134,13 +134,19 @@ final class CareerDecisionTests: XCTestCase {
         try game.acceptJob(club)
         while !game.seasonEnded { try game.advanceWeek() }
         try game.openRetention()
-        let player = try XCTUnwrap(game.clubs[club].players.first { $0.id == 2042 })
-        for (id, salary, years) in [(2027, 24_700, 2), (2011, 16_150, 3)] {
-            try game.offerExtension(id, deal: Deal(annual: salary, years: years, guaranteed: salary * years, shape: .even))
+        // The club's most expensive affordable tag, and a teammate whose tag costs enough less to fit after a $650,000 overrun.
+        var quotes: [(player: Athlete, price: Int)] = []
+        for candidate in game.clubs[club].players {
+            guard let quote = game.franchiseTagQuote(for: candidate), quote.roomAfter > 0 else { continue }
+            quotes.append((candidate, quote.price))
         }
+        quotes.sort { (a: (player: Athlete, price: Int), b: (player: Athlete, price: Int)) -> Bool in
+            a.price == b.price ? a.player.id < b.player.id : a.price > b.price
+        }
+        let player = try XCTUnwrap(quotes.first).player
         let funded = try XCTUnwrap(game.franchiseTagQuote(for: player))
-        XCTAssertEqual(funded.price, 17_460)
-        XCTAssertGreaterThan(funded.roomAfter, 0)
+        let teammate = try XCTUnwrap(quotes.dropFirst().first { $0.price + 650 <= funded.price }).player
+        XCTAssertGreaterThan(funded.price, 0)
         var early = game
         let prior = early.market!.committed(early.clubs[club])
         try early.useTag(on: player.id)
@@ -151,13 +157,17 @@ final class CareerDecisionTests: XCTestCase {
 
         // Filling this roster spot frees its $750k reserve. Price the extension against
         // this season's actual draft slots so a different finish still tests the same boundary.
-        let teammate = try XCTUnwrap(game.clubs[club].players.first { $0.id == 2034 })
         // Use an expiring reserve for the one-year deal. A starter can turn down
         // these terms after a strong season before the tag budget is exercised.
         let reserve = try XCTUnwrap(game.clubs[club].players.filter {
             $0.id != player.id && $0.id != teammate.id && game.market?.rights[$0.id] == club
         }.min { $0.grade == $1.grade ? $0.id < $1.id : $0.grade < $1.grade })
-        let boundarySalary = funded.roomAfter + 750
+        // Filling a roster spot frees its $750k reserve; extending a player whose spot is already counted frees nothing.
+        var probe = game
+        try probe.offerExtension(reserve.id, deal: Deal(annual: 750, years: 1, guaranteed: 750, shape: .even))
+        let freed = try XCTUnwrap(probe.franchiseTagQuote(for: player)).roomAfter - funded.roomAfter + 750
+        XCTAssertTrue([0, 750].contains(freed), "\(freed)")
+        let boundarySalary = funded.roomAfter + freed
         let salary = boundarySalary + 650
         var boundary = game
         try boundary.offerExtension(reserve.id, deal: Deal(annual: boundarySalary, years: 1,

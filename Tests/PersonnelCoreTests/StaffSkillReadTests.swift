@@ -154,7 +154,9 @@ final class StaffSkillReadTests: XCTestCase {
     func testCardNoteFollowsTheStaffsReadOfSpeedAndPower() throws {
         let (game, user) = try newCareer()
         let linemen: [Position] = [.ot, .og, .c]
-        let player = try XCTUnwrap(game.market?.freeAgents.first { player in
+        // A lineman the GM's staff reads by scouting: a free agent, or another club's player when no free agent fits.
+        let pool = (game.market?.freeAgents ?? []) + game.clubs.indices.filter { $0 != user }.flatMap { game.clubs[$0].players }
+        let player = try XCTUnwrap(pool.first { player in
             guard linemen.contains(player.position), !game.wasOnRosterLastSeason(player.id, club: user) else { return false }
             let read = game.staffSkills(of: player, for: user)
             return (read.speed > read.power) != (player.skills.speed > player.skills.power)
