@@ -467,7 +467,11 @@ public extension Career {
         let openSeats = 53 - ranks.count - 1 - rookieCount
         let minimum = ledger.phase == .season && offset == 0 && (2...18).contains(week) ? 750 - 750 * (week - 1) / 18 : 750
         let replacements = max(openSeats, positionVacancies) * minimum
-        return ledger.capRoom(for: club, year: offset) - replacements - pool - rivalCapCushion(for: club, signing: position, in: ledger)
+        let room = ledger.capRoom(for: club, year: offset) - replacements - pool
+        // A rival's cap reserve (#348) shapes its spring plans and its camp roster, never a spring deal: a veteran it wants
+        // still signs. In season the reserve stays out of reach except for a lost starter, and a minimum deal always fits.
+        guard !ledger.phase.preparesNextSeason else { return room }
+        return room - min(rivalCapCushion(for: club, signing: position, in: ledger), max(0, room - minimum))
     }
 
     /// Cap room a club keeps through the rest of the current draft: its committed pay, the rookies it signs with the
