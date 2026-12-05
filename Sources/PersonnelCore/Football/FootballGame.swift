@@ -148,8 +148,9 @@ public struct FootballGame {
             || (late && trailing && (!withinRange || mustScoreTD || margin < -8))
         let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && (withinRange || finalSnapKick)
             && !mustScoreTD && !hurriedOffense && (quarter == 2 || (margin <= 0 && margin >= -3))
-        let kneel = quarter == 4 && margin > 0 && down <= 3 && spot > 3
-            && seconds <= max(0, (4 - down - timeouts[1 - side]) * 39)
+        let kneel = (quarter == 4 && margin > 0 && down <= 3 && spot > 3
+            && seconds <= max(0, (4 - down - timeouts[1 - side]) * 39))
+            || (quarter == 2 && down <= 3 && Self.runsOutHalf(seconds: seconds, spot: spot))
         let kick = firstOfTwo ?? (down == 4 && withinRange && longFourth != .punt && !chaseFourth)
         if spike, let last, let quarterbackID = last.offensiveUnit.first,
            let qb = attackers.healthy.first(where: { $0.id == quarterbackID }) {
@@ -466,7 +467,9 @@ public struct FootballGame {
                     timeouts[side] -= 1
                     event.timeoutTeam = rosters[side].club.id
                     event.timeoutClock = stopAt
-                } else if lateHalf && timeouts[clockManager] > 0 && (trailing || margin > 0 || quarter == 2) {
+                } else if lateHalf && timeouts[clockManager] > 0 && (trailing || margin > 0 || quarter == 2)
+                            && (clockManager != side || (event.kind != .kneel && Self.offenseSpendsTimeout(quarter: quarter, margin: margin,
+                                atWhistle: atWhistle, spot: spot, kickRange: nextKicker.range, timeouts: timeouts[side]))) {
                     if atWhistle > 0 {
                         timeouts[clockManager] -= 1
                         event.timeoutTeam = rosters[clockManager].club.id
@@ -566,6 +569,32 @@ public struct FootballGame {
 
     // On a running clock the staff can use the final play clock to set up its winning kick.
     // A kick past the practiced line is set up only when the staff would try it on that final snap.
+    /// Before halftime an offense deep in its own end with the half nearly over takes a knee instead of
+    /// risking a snap (#406). NFL 2021-24: about four in five kneel with 20 s or less inside their own 35.
+    static func runsOutHalf(seconds: Int, spot: Int) -> Bool {
+        (seconds <= 20 && spot <= 35) || (seconds <= 30 && spot <= 20)
+    }
+
+    /// A hurrying offense keeps its timeouts while the clock still covers the snaps the drive needs, and
+    /// calls one only once it doesn't (#404). Each snap takes about 6.5 s of play; roughly half end in
+    /// bounds, and each of those costs another 10.5 s to the next hurried snap unless a timeout stops it.
+    /// Trailing by more than a field goal late, the drive needs the end zone; otherwise kicking range, and before the half
+    /// a drive already in range plays on for the end zone.
+    static func offenseSpendsTimeout(quarter: Int, margin: Int, atWhistle: Int, spot: Int, kickRange: Int, timeouts: Int) -> Bool {
+        guard timeouts > 0, atWhistle > 0 else { return false }
+        let rangeLine = min(100, 117 - kickRange)
+        // Before the half a drive already in range plays on for the end zone, keeping time for the kick.
+        let needsTouchdown = (quarter != 2 && margin < -3) || (quarter == 2 && spot >= rangeLine)
+        let target = needsTouchdown ? 100 : rangeLine
+        let yards = Double(max(0, target - spot))
+        let snaps = max(1, yards / 6.5)
+        let inBounds = snaps * 0.45
+        // A kick needs a few seconds to get set at the end.
+        let kickTime = quarter == 2 || margin >= -3 ? 5.0 : 0
+        let need = snaps * 6.5 + max(0, inBounds - Double(timeouts)) * 10.5 + kickTime
+        return Double(atWhistle) - 10.5 < need
+    }
+
     static func finalKickTimeout(quarter: Int, playoff: Bool, margin: Int, timeouts: Int, atWhistle: Int, distance: Int, range: Int,
                                  kicker: Placekicking? = nil) -> Int? {
         let savesKick = (quarter == 4 && margin == 0) || (quarter == 5 && !playoff && (-3...0).contains(margin))
