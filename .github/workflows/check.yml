@@ -1,4 +1,4 @@
-name: Verify the queued deep-catch patch after the current contact and shell changes
+name: Verify the queued deep-catch patch after the exact active b189 release
 on: workflow_dispatch
 permissions:
   contents: read
@@ -12,10 +12,10 @@ jobs:
       fail-fast: false
       matrix:
         arm:
-          - name: contact and shell
-            revision: c59b269967111c77d0216a30d849b9a43c50f174
-          - name: contact and shell with 385
-            revision: 55e1260f3bb1d9a6e0ecd26515c087f512d44192
+          - name: active b189
+            revision: 7b060cc026f8a0ad42865c197137c6c98169b575
+          - name: active b189 with 385
+            revision: 0bde2d3d0340a24b69fda99a801f81718ecdc1dc
     env:
       REVISION: ${{ matrix.arm.revision }}
       SWIFT_DETERMINISTIC_HASHING: '1'
@@ -39,7 +39,7 @@ jobs:
     container: swift:6.2-noble
     timeout-minutes: 20
     env:
-      REVISION: 55e1260f3bb1d9a6e0ecd26515c087f512d44192
+      REVISION: 0bde2d3d0340a24b69fda99a801f81718ecdc1dc
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
