@@ -444,11 +444,13 @@ public struct FootballGame {
         finishTouchdown(&event, at: max(0, seconds - elapsed))
         if event.points > 0 { event.scoringSeconds = max(0, seconds - elapsed) }
         event.finishTackleChart()
-        if event.kind == .run && creditsRunArrivals {
-            // Box-score credit only, from its own stream, after the play is settled.
+        if event.kind == .run {
+            // Box-score credit only, from its own streams, after the play is settled.
             let positions = Dictionary(defenders.byPosition.values.joined().map { ($0.id, $0.position) },
                                        uniquingKeysWith: { first, _ in first })
-            event.creditRunArrival(positions: positions, seed: random.state ^ UInt64(truncatingIfNeeded: event.id) ^ 0x8f1bbcdc5a827999)
+            let creditSeed = random.state ^ UInt64(truncatingIfNeeded: event.id)
+            event.creditRunFinisher(positions: positions, seed: creditSeed ^ 0x6ed9eba1ca62c1d6)
+            if creditsRunArrivals { event.creditRunArrival(positions: positions, seed: creditSeed ^ 0x8f1bbcdc5a827999) }
         }
         if event.pass != nil {
             if recentDropbacks[originalSide].count == 5 { recentDropbacks[originalSide].removeFirst() }
