@@ -32,7 +32,7 @@ public extension Career {
             let other = game.home == club ? game.awayPoints : game.homePoints
             return own < other
         }) {
-            return (seed, "Lost in the " + Career.weekName(loss.week).lowercased())
+            return (seed, "Lost in the " + weekName(for: loss.week).lowercased())
         }
         return (seed, "Made the playoffs")
     }

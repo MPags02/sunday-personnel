@@ -94,7 +94,7 @@ public extension Career {
     var clubFilmArchive: [FilmEntry] {
         let beforeHiring = Set(history.filter { $0.beforeFirstAppointment == true }.map(\.year))
         return (filmArchive ?? []).filter { entry in
-            !beforeHiring.contains(entry.year) || entry.week == 22 || entry.home == userClub || entry.away == userClub
+            !beforeHiring.contains(entry.year) || entry.week == championshipWeek || entry.home == userClub || entry.away == userClub
         }
     }
 
@@ -126,11 +126,11 @@ public extension Career {
 
     mutating func fileGame(_ game: GameRecord, fixture: Fixture) {
         // The season before a first appointment has no managed club. File the league's public gamebooks.
-        let featured = (userClub.map(fixture.includes) ?? true) || fixture.week == 22
-        guard featured || fixture.week > 18 else { return }
+        let featured = (userClub.map(fixture.includes) ?? true) || fixture.week == championshipWeek
+        guard featured || fixture.week >= firstPlayoffWeek else { return }
         let book = GameBook(game: game, clubs: clubs)
         let archive = ArchivedGameBook(book)
-        let participants = fixture.week > 18 ? Set((book.home + book.away).map(\.id)) : nil
+        let participants = fixture.week >= firstPlayoffWeek ? Set((book.home + book.away).map(\.id)) : nil
         guard featured else {
             if let archive, let participants {
                 if otherPlayoffBooks == nil { otherPlayoffBooks = [] }
@@ -157,7 +157,7 @@ public extension Career {
             homeScore += play.points(for: game.homeID)
             awayScore += play.points(for: game.awayID)
         }
-        let limit = fixture.week > 18 ? 5 : 2
+        let limit = fixture.week >= firstPlayoffWeek ? 5 : 2
         var selected = moments.sorted { ($0.importance, $0.play.id) > ($1.importance, $1.play.id) }.prefix(limit).map(\.play)
         for (score, kick) in zip(game.events, game.events.dropFirst()) where kick.safetyKick != nil && score.points == 2 {
             if !selected.contains(where: { $0.id == score.id }) { selected.append(score) }

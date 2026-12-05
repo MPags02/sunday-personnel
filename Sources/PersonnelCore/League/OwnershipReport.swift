@@ -3,12 +3,14 @@ import Foundation
 public extension JobOpening {
     var condition: String { Self.condition(for: targetWins) }
 
-    static func condition(for target: Int) -> String {
+    static func condition(for target: Int, regularSeasonGames: Int = LeagueRules.standardGameCount) -> String {
         switch target {
         case 12...: return "Reach the conference final"
         case 10...: return "Reach the playoffs"
         case 8...: return "Finish with a winning record"
-        default: return "Win \(target) games"
+        default:
+            let wins = seasonWinTarget(for: target, games: regularSeasonGames)
+            return "Win \(wins) \(wins == 1 ? "game" : "games")"
         }
     }
 }
@@ -26,7 +28,8 @@ public struct OwnershipReport {
 public extension Career {
     func ownershipReport(for id: Int) -> OwnershipReport {
         let office = offices[id]
-        let target = "\(personnelYear) target · \(office.condition)"
+        let condition = JobOpening.condition(for: office.targetWins, regularSeasonGames: regularSeasonGames)
+        let target = "\(personnelYear) target · \(condition)"
         let balance = staffOffice?.pressure[id] ?? 0
         let protected = userClub == id && isJobSecure
         let horizon = reviewHorizon(for: id)
@@ -41,29 +44,35 @@ public extension Career {
         guard !isSpring else {
             return OwnershipReport(target: target, pressure: pressure, progress: nil, priorReview: prior)
         }
-        let table = Standings.table(schedule)
+        let table = standings
         let row = table[id]
         let games = row.wins + row.losses + row.ties
-        let left = 17 - games
+        let left = regularSeasonGames - games
         let remainingGames = "\(left) \(left == 1 ? "game" : "games") left"
-        let round = schedule.filter { $0.week > 18 && $0.includes(id) }.map(\.week).max() ?? 0
+        let round = schedule.filter { $0.week >= firstPlayoffWeek && $0.includes(id) }.map(\.week).max() ?? 0
         var status: String
         if market?.phase == .review, let finish = history.last, finish.year == year {
-            let result = office.evaluate(wins: row.wins, losses: row.losses, lastPlayoffWeek: round, champion: finish.champion == id)
+            let result = office.evaluate(wins: row.wins, losses: row.losses, lastPlayoffWeek: round, champion: finish.champion == id,
+                                         regularSeasonGames: regularSeasonGames, regularSeasonWeeks: regularSeasonWeeks)
             status = "\(year) final · \(row.label) · \(result.assessment)"
             let atRisk = office.pressureAfterReview(balance, met: result.met) >= horizon && !protected
             let decision = atRisk ? "Retention meeting · Dismissal pending" : "Retention meeting · Job secure"
             return OwnershipReport(target: target, pressure: decision, progress: status, priorReview: prior)
-        } else if week > 18 {
+        } else if week >= firstPlayoffWeek {
             let seeded = Standings.seeds(table, conference: id / 16).contains(id)
-            let lost = schedule.contains { $0.week > 18 && $0.includes(id) && $0.winner != nil && $0.winner != id }
+            let lost = schedule.contains { $0.week >= firstPlayoffWeek && $0.includes(id) && $0.winner != nil && $0.winner != id }
             let result: String
-            if office.targetWins >= 12 && seeded && round < 21 && !lost { result = "Still in title contention" }
-            else { result = office.evaluate(wins: row.wins, losses: row.losses, lastPlayoffWeek: max(round, seeded ? 19 : 0), champion: false).assessment }
+            if office.targetWins >= 12 && seeded && round < championshipWeek - 1 && !lost {
+                result = "Still in title contention"
+            } else {
+                result = office.evaluate(wins: row.wins, losses: row.losses,
+                                         lastPlayoffWeek: max(round, seeded ? firstPlayoffWeek : 0), champion: false,
+                                         regularSeasonGames: regularSeasonGames, regularSeasonWeeks: regularSeasonWeeks).assessment
+            }
             status = "\(year) · \(row.label) · \(result)"
         } else if games == 0 { status = "Season has not started" }
         else if office.targetWins < 8 {
-            let needed = max(0, office.targetWins - row.wins)
+            let needed = max(0, JobOpening.seasonWinTarget(for: office.targetWins, games: regularSeasonGames) - row.wins)
             let progress = needed == 0 ? "Win target met" : "\(needed) more \(needed == 1 ? "win" : "wins") needed"
             status = "\(row.label) · \(progress) · \(remainingGames)"
         } else if office.targetWins >= 10 {

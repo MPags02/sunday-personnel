@@ -57,7 +57,7 @@ public struct CareerDisk {
             checkpoint = ([String(career.personnelYear), phase] + marks.compactMap { $0 }).joined(separator: " · ")
             if let club, career.clubs.indices.contains(club) {
                 name = career.clubs[club].name
-                let standings = Standings.table(career.schedule)[club]
+                let standings = career.standings[club]
                 let recordTitle = career.personnelYear == career.year ? "Record" : "\(career.year) record"
                 record = "\(recordTitle) · \(standings.label)"
                 spokenRecord = "\(career.year) record. Wins \(standings.wins), losses \(standings.losses), ties \(standings.ties)."

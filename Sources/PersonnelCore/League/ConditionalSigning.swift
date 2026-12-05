@@ -84,7 +84,8 @@ extension Career {
             let opening = needsSpot ? SigningOpening(club: club) : try signingOpening(in: ledger, club: club, for: player, releasing: releasing)
             room = offerRoom(in: ledger, opening: opening, position: player.position, years: deal.years)
         }
-        let payable = extending ? deal : try deal.starting(in: regularSigningWeek, guaranteeIsCash: true)
+        let payable = extending ? deal : try deal.starting(in: regularSigningWeek, guaranteeIsCash: true,
+                                                          regularSeasonWeeks: regularSeasonWeeks)
         var guarantee = payable.guaranteed
         let start = personnelYear + offset
         let seasons = payable.salaries.enumerated().map { index, salary in
@@ -92,7 +93,7 @@ extension Career {
             return ContractSeason(year: start + index, salary: salary, room: room[index] - salary, guaranteeAfterSeason: guarantee)
         }
         return ContractOutlook(seasons: seasons, needsRosterSpot: needsSpot,
-                               remainingSalaryWeeks: payable.activeSalary.map { max(0, 19 - $0.firstWeek) })
+                               remainingSalaryWeeks: payable.activeSalary.map { max(0, $0.regularSeasonWeeks + 1 - $0.firstWeek) })
     }
 
     func signingOpening(in ledger: LeagueMarket, club: GameClub, for incoming: Athlete, releasing id: Int?) throws -> SigningOpening {
@@ -141,7 +142,7 @@ extension Career {
         if let pick = draftArchive?[player.id], pick.teamID == club.id, (pick.draftSlot ?? Int.max) <= 64,
            let draftYear = pick.selectionProjection?.year, draftYear >= year - 1 { return false }
         if let signed = ledger.signings?[player.id], signed.club == club.id, contract.matchesSigning(signed.terms),
-           signed.year == year || (signed.year == year - 1 && signed.week > 22) { return false }
+           signed.year == year || (signed.year == year - 1 && signed.week > championshipWeek) { return false }
         return true
     }
 
@@ -191,7 +192,7 @@ extension Career {
         guard upgradeReviewOpen else { return [:] }
         var reviews: [Int: Set<Position>] = [:]
         for club in clubs where club.id != userClub {
-            if week > 18 && !schedule.contains(where: { $0.week == week && !$0.played && ($0.home == club.id || $0.away == club.id) }) { continue }
+            if week >= firstPlayoffWeek && !schedule.contains(where: { $0.week == week && !$0.played && ($0.home == club.id || $0.away == club.id) }) { continue }
             let lost = Position.allCases.filter { position in
                 club.depth(at: position).prefix(position.startingJobs(in: club.plan)).contains { $0.weeksOut >= 2 }
             }

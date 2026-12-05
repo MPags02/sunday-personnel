@@ -24,7 +24,7 @@ public extension Career {
     /// Finish one week at a time and stop at a decision, deadline or requested destination.
     mutating func advance(to destinationWeek: Int, checkpoint: ((Career) throws -> Void)? = nil) throws {
         guard let club = userClub else { throw CareerError.chooseJob }
-        let end = min(23, max(week + 1, destinationWeek))
+        let end = min(seasonReviewWeek, max(week + 1, destinationWeek))
         let prefs = advancePreferences ?? AdvancePreferences()
         while week < end && !seasonEnded {
             let available = Set(Position.allCases.flatMap { pos in
@@ -34,8 +34,8 @@ public extension Career {
             try advanceWeek()
             var events: [CalendarEvent] = []
             if let deadline = tradeDeadlineNotice { events.append(CalendarEvent(.deadline, deadline)) }
-            if week == 19 {
-                let field = PlayoffPicture(schedule: schedule, conference: club / 16)
+            if week == firstPlayoffWeek {
+                let field = playoffPicture(conference: club / 16)
                 let status = field.status(for: club, entering: week) { clubs[$0].name }
                 events.append(CalendarEvent(.playoffs, "Playoff field set · \(status)"))
             }
