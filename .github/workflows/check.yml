@@ -5,7 +5,7 @@ permissions:
   contents: read
 jobs:
   catch_point:
-    name: Matched goal-line catches (${{ matrix.cohort }})
+    name: Matched marker contests (${{ matrix.cohort }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 45
@@ -23,7 +23,7 @@ jobs:
         run: |
           apt-get -qq update
           apt-get -qq install -y --no-install-recommends python3
-      - name: Hold the throw and seed fixed and change only contest eligibility
+      - name: Compare catch-point arrival with an in-position marker's challenge
         env:
           REVISION: 1f6dd9cf8d20e0cc015fa8bfa4d1c3076c2e54ae
           SEEDS: ${{ matrix.seeds }}
@@ -43,6 +43,6 @@ jobs:
           test "$(wc -l < "$RUNNER_TEMP/$COHORT.jsonl")" -eq 12
       - uses: actions/upload-artifact@v4
         with:
-          name: goal-line-contests-${{ matrix.cohort }}
+          name: goal-line-marker-contests-${{ matrix.cohort }}
           path: ${{ runner.temp }}/${{ matrix.cohort }}.jsonl
           retention-days: 14

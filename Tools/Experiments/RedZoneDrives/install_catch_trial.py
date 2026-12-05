@@ -23,9 +23,15 @@ catch.write_text(text)
 passing = root / "Football" / "PassPlay.swift"
 text = passing.read_text()
 text = replace(text, "onTackle: (TackleCredit) -> Void) -> PassEvidence {",
-               "chartShortEndZoneContests: Bool = false, onTackle: (TackleCredit) -> Void) -> PassEvidence {")
+               "chartShortEndZoneContests: Bool = false, challengeFrontMarker: Bool = false, onTackle: (TackleCredit) -> Void) -> PassEvidence {")
 text = replace(text, "travel: travel, seed: seed, bracket: targetBracket)",
                "travel: travel, seed: seed, bracket: targetBracket, chartShortEndZoneContests: chartShortEndZoneContests)")
+text = replace(text, "if let arrival, arrival.defender.id == support?.defender.id,\n           let result = FieldCatchPoint.challenge",
+               """let frontMarkerMayChallenge = challengeFrontMarker && (1...10).contains(matchup.yardsToGoal)
+            && air >= matchup.yardsToGoal && matchup.screen == nil && !outlet
+            && arrival?.defender.id == targetMarker?.id && (arrival?.position.forward ?? 0) > 0.30
+        if let arrival, arrival.defender.id == support?.defender.id || frontMarkerMayChallenge,
+           let result = FieldCatchPoint.challenge""")
 passing.write_text(text)
 
 career = root / "League" / "Career.swift"

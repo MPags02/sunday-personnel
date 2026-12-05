@@ -38,14 +38,18 @@ enum GoalLineCatchTrials {
         let yards = matchup.yardsToGoal
         guard (1...35).contains(yards) else { return }
         let control = Passing.resolve(matchup, seed: seed)
-        let trial = Passing.resolve(matchup, seed: seed, chartShortEndZoneContests: true, onTackle: { _ in })
+        let arrivalOnly = Passing.resolve(matchup, seed: seed, chartShortEndZoneContests: true, onTackle: { _ in })
+        let withChallenge = Passing.resolve(matchup, seed: seed, chartShortEndZoneContests: true,
+                                            challengeFrontMarker: true, onTackle: { _ in })
         let goalLineTarget = control.target != nil && (control.targetAirYards ?? 0) >= yards
         if yards > 10 || !goalLineTarget {
-            precondition(control == trial, "Contest eligibility escaped the goal line")
+            precondition(control == arrivalOnly && control == withChallenge, "Contest change escaped the goal line")
         } else {
-            precondition(control.target == trial.target && control.targetAirYards == trial.targetAirYards
-                         && control.pressureTime == trial.pressureTime && control.routeTime == trial.routeTime,
-                         "Contest eligibility changed the throw it was supposed to observe")
+            for trial in [arrivalOnly, withChallenge] {
+                precondition(control.target == trial.target && control.targetAirYards == trial.targetAirYards
+                             && control.pressureTime == trial.pressureTime && control.routeTime == trial.routeTime,
+                             "Contest change altered the sampled throw")
+            }
         }
         let band: String
         switch yards {
@@ -54,11 +58,15 @@ enum GoalLineCatchTrials {
         case 11...20: band = "11–20"
         default: band = "21–35"
         }
-        report[band, default: .init()].record(control, trial: trial, matchup: matchup, isGoalLineTarget: goalLineTarget)
-        if goalLineTarget, let air = control.targetAirYards {
-            let depth = air - yards < 5 ? "front five" : "back five"
-            let flight = air < 6 ? "under six air yards" : "six or more air yards"
-            report["\(band) · \(depth) · \(flight)", default: .init()].record(control, trial: trial, matchup: matchup, isGoalLineTarget: true)
+        for (name, trial) in [("arrival only", arrivalOnly), ("front marker challenge", withChallenge)] {
+            report["\(band) · \(name)", default: .init()].record(control, trial: trial, matchup: matchup,
+                                                                 isGoalLineTarget: goalLineTarget)
+            if goalLineTarget, let air = control.targetAirYards {
+                let depth = air - yards < 5 ? "front five" : "back five"
+                let flight = air < 6 ? "under six air yards" : "six or more air yards"
+                report["\(band) · \(depth) · \(flight) · \(name)", default: .init()]
+                    .record(control, trial: trial, matchup: matchup, isGoalLineTarget: true)
+            }
         }
     }
 }
