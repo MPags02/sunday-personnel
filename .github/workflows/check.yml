@@ -6,14 +6,20 @@ permissions:
 
 jobs:
   career:
-    name: Rushing career drift (${{ matrix.cohort }})
+    name: Rushing drift (${{ matrix.arm }}, ${{ matrix.cohort }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
+        arm: [control, front-matchups]
+        cohort: [first-four, second-four]
         include:
+          - arm: control
+            revision: 31757bfc45767350f0e91fcd1dffbc19677556d5
+          - arm: front-matchups
+            revision: 2cc77a8513f79619ecb1f67988db2a8c33934a20
           - cohort: first-four
             seeds: '381021 381047 381073 381091'
           - cohort: second-four
@@ -23,7 +29,7 @@ jobs:
       - name: Measure six seasons of actual carries and skill movement
         shell: bash
         env:
-          REVISION: aa60c8720f1240b38e0c8fe17ec327a1fbdbd115
+          REVISION: ${{ matrix.revision }}
           SEEDS: ${{ matrix.seeds }}
           COHORT: ${{ matrix.cohort }}
         run: |
@@ -51,6 +57,24 @@ jobs:
           test "$(wc -l < "$RUNNER_TEMP/$COHORT.jsonl")" -eq 24
       - uses: actions/upload-artifact@v4
         with:
-          name: rushing-drift-${{ matrix.cohort }}
+          name: rushing-drift-${{ matrix.arm }}-${{ matrix.cohort }}
           path: ${{ runner.temp }}/${{ matrix.cohort }}.jsonl
           retention-days: 14
+
+  core:
+    name: Handoff decisions and released pressure references
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 28
+    env:
+      SOURCE: 2cc77a8513f79619ecb1f67988db2a8c33934a20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify both the front behavior and the current pressure references
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$SOURCE"
+          git -c safe.directory="$GITHUB_WORKSPACE" worktree add --detach "$RUNNER_TEMP/test-source" FETCH_HEAD
+          cd "$RUNNER_TEMP/test-source"
+          swift test -j 3 --filter 'RunFrontContactTests|RunBlockingTests|HandoffConceptTests|HandoffGapReadTests|RunFitArrivalTests|LinebackerRunFitTests|RunCheckTests|ShortYardageTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
