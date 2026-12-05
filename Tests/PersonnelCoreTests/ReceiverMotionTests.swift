@@ -100,7 +100,16 @@ final class ReceiverMotionTests: XCTestCase {
     func testLostReceiverHandoffSurvivesReopeningAndChangesPossessionAtTheBall() throws {
         // Take the first opening-season game in which a receiver loses a motion handoff. It is rare, so look
         // through more than one league if needed.
-        let lost: (GameRecord) -> Int? = { $0.events.firstIndex { $0.receiverMotion?.handoff == true && $0.contactFumble?.lost == true } }
+        // The next snap has to come in the same half, so possession can change at the ball rather than at a kickoff.
+        let lost: (GameRecord) -> Int? = { book in
+            book.events.indices.first { i in
+                let play = book.events[i]
+                // A fumble returned for a score is followed by a kickoff, not a snap by the recovering club.
+                guard play.receiverMotion?.handoff == true, play.contactFumble?.lost == true, play.points == 0,
+                      i + 1 < book.events.count else { return false }
+                return (play.quarter <= 2) == (book.events[i + 1].quarter <= 2)
+            }
+        }
         var found: GameRecord?
         for seed: UInt64 in [962003, 168817, 507301, 640239, 42607, 318211, 775129, 204857, 591043] where found == nil {
             var career = Career(seed: seed)
