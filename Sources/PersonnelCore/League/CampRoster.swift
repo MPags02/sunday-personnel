@@ -92,7 +92,8 @@ struct CampDepth {
         // Incremental cost versus releasing this contract and hiring a minimum-salary player.
         let costs = Dictionary(uniqueKeysWithValues: club.players.map { p in
             let current = ledger.contracts[p.id], later = ledger.extensions[p.id]
-            let due = current?.releaseCharges.first ?? later?.releaseCharges.first ?? 0
+            // An agreed extension's unpaid signing bonus comes due on a cut too (#349).
+            let due = ledger.releaseCharges(for: p.id).first ?? 0
             return (p.id, (current?.salaries.first ?? later?.current ?? 0) - due - 750)
         })
         var spend = ledger.committed(club) + (53 - club.players.count) * 750
@@ -326,7 +327,7 @@ public extension Career {
             }
             return CampPlayer(athlete: p, decision: decision, protected: campProtected?.contains(p.id) == true && club == userClub,
                               role: role, rosterNote: note, evidence: evidence, previousWork: previousWork, capHit: deal?.current ?? 0,
-                              releaseCharge: deal?.releaseCharges.first ?? 0, projectedRank: rank)
+                              releaseCharge: market?.releaseCharges(for: p.id).first ?? 0, projectedRank: rank)
         }
         var changes: [CampRosterChange] = []
         if club == userClub, campProtected?.isEmpty == false {
