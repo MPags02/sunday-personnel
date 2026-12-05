@@ -14,7 +14,7 @@ final class CatchPointCreditTests: XCTestCase {
             (15, 22, 84102967), (6, 17, 84108206), (29, 4, 84112709), (29, 13, 84197477),
             (7, 19, 84100295), (6, 21, 84100390), (12, 6, 84110604),
             (16, 29, 84139760), (2, 7, 84100962), (30, 12, 84101278),
-            (15, 14, 84311279), (26, 27, 84311578),
+            (15, 14, 84311279), (26, 27, 84311578), (12, 25, 84409356), (1, 12, 84437473),
         ]
         let more: [(home: Int, away: Int, seed: UInt64)] = (0..<24000).map { (n: Int) -> (home: Int, away: Int, seed: UInt64) in
             (home: n % 32, away: (n * 7 + 5) % 32, seed: 84_300_000 + UInt64(n))
@@ -53,6 +53,12 @@ final class CatchPointCreditTests: XCTestCase {
             if single.cameBackYards != pass.cameBackYards { continue }
             // Nor can a snap on which the help changes whether the target is open before the catch.
             if single.targetOpen != pass.targetOpen { continue }
+            if single.result == .incomplete && pass.result != .incomplete {
+                // An arriving defender can also pick off a throw that would otherwise have fallen incomplete; it is
+                // never turned into a catch.
+                XCTAssertEqual(pass.result, .intercepted)
+                continue
+            }
             if single.result != pass.result {
                 XCTAssertEqual(single.result, .caught)
                 XCTAssertTrue(single.catchable == true)
