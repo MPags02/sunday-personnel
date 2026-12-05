@@ -1,4 +1,4 @@
-name: Check the #413 coverage lineups with #403 tackle credit
+name: Check mixed coverage jobs on the published kickoff engine
 on:
   workflow_dispatch:
 permissions:
@@ -9,10 +9,8 @@ jobs:
       fail-fast: false
       matrix:
         engine:
-          - label: kickoff-credit
-            sha: c48c507d36b53482b52f248009edf672334ae08a
-          - label: credit-with-reserves
-            sha: 1c860843929290de6431a9601f50af657d59506e
+          - label: mixed-reserves
+            sha: 13593534fc382f325139541857d597634797dc7a
         cohort: [matched, heldout]
     name: Coverage lineup (${{ matrix.engine.label }}, ${{ matrix.cohort }})
     runs-on: ubuntu-latest
@@ -53,7 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1c860843929290de6431a9601f50af657d59506e
+          ref: 13593534fc382f325139541857d597634797dc7a
       - name: Test lineup depth, special-teams duties and the released pressure references
         shell: bash
         env:
