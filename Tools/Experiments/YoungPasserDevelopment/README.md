@@ -1,0 +1,9 @@
+# Young quarterbacks' development (#390)
+
+Follow six fixed careers for nine seasons each. The same seeds and GM decisions run against released main, the existing #251 talent and aging projection, and that projection with the existing #331 coaching reach. Both projections apply to the same released commit. Count 272 played regular-season games and verify recorded sack yards in every season. The experiment changes no gameplay code.
+
+Track NFL-style adjusted net yards per attempt. The numerator is passing yards plus 20 per passing touchdown, less 45 per interception and all sack yardage. The denominator is official attempts plus sacks taken. Match the same passer in adjacent seasons with at least 200 attempts in each. Assign the pair to the age in the first year. Report sample count, mean change, median and the range of means across the six independent careers. Count retention in the qualifying group so a change in selection does not pass as slower development.
+
+Keep same-club and moved or multi-club passers visible. Report the rookie-veteran gap on played seasons 2–9, where college files identify the incoming class. The initial synthetic roster has no equivalent draft record. Record true opening overall, regular-season closing overall and overall after annual development for the same players. Report offseason and regular-season changes separately among passers with at least 78 opening overall. The last played season has no annual sample.
+
+The NFL reference uses regular-season player totals and player birth dates, with age on September 1 and adjacent qualified seasons from 2001–24 and 2011–24. The rookie gap uses the provider's rookie season field. [nflverse player stats](https://nflreadr.nflverse.com/reference/load_player_stats.html) and [player identities](https://nflreadr.nflverse.com/reference/load_players.html).
