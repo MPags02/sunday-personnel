@@ -133,8 +133,8 @@ final class CatchPointCreditTests: XCTestCase {
         // incomplete without him. Engine changes move which game shows it, not what it shows.
         let clubs = Career(seed: 64513).clubs
         var found: (event: PlayEvent, pass: PassEvidence, matchup: PassMatchup, ball: UInt64, help: RouteSupport)?
-        // A helper reaching the ball is rare (about one throw in 1,500), so keep playing until one shows it.
-        for index in 0..<2048 where found == nil {
+        // A helper reaching the ball with the full skill pattern is rare, so keep playing until one shows it.
+        for index in 0..<8192 where found == nil {
             var game = try FootballGame(home: clubs[(8 + index) % 32], away: clubs[(14 + index) % 32], seed: 84123400 &+ UInt64(index))
             var saved: [Int: (PassMatchup, UInt64)] = [:]
             game.observePass = { _, id, matchup, ball in saved[id] = (matchup, ball) }
