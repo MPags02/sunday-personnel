@@ -29,21 +29,9 @@ jobs:
           git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
           mkdir "$RUNNER_TEMP/engine"
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
+          cp Tools/Experiments/DeepYardsAfterCatch/tackled.swift "$RUNNER_TEMP/engine/main.swift"
           swiftc -g -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$RUNNER_TEMP/engine/Sources/PersonnelCore/"{Football,League}/*.swift \
-            Tools/Experiments/DeepYardsAfterCatch/tackled.swift -o "$RUNNER_TEMP/completion-study"
+            "$RUNNER_TEMP/engine/main.swift" -o "$RUNNER_TEMP/completion-study"
           "$RUNNER_TEMP/completion-study" 38511 38531 43513 43523
-  observed:
-    name: NFL regular-season gamebook comparison (2021–2025)
-    runs-on: ubuntu-latest
-    timeout-minutes: 14
-    steps:
-      - uses: actions/checkout@v4
-      - shell: bash
-        run: |
-          set -euo pipefail
-          for season in {2021..2025}; do
-            curl -fsSL --retry 2 "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_${season}.csv.gz" -o "$RUNNER_TEMP/pbp-${season}.csv.gz"
-          done
-          python3 Tools/Experiments/DeepYardsAfterCatch/nfl_tackled.py "$RUNNER_TEMP"/pbp-*.csv.gz
