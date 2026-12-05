@@ -25,7 +25,14 @@ struct PersonnelRoom: View {
                     NavigationLink("Free agents") { FreeAgentsRoom(club: club) }
                     NavigationLink("Trade desk") { TradeDesk(club: club) }
                     NavigationLink("Reserve lists and waivers") { ReserveRoom(club: club) }
-                    NavigationLink(m.phase == .camp ? "Undrafted rookies" : "College scouting and draft") { DraftRoom(club: club) }
+                    NavigationLink {
+                        DraftRoom(club: club)
+                    } label: {
+                        Text(m.phase == .camp ? "Undrafted rookies" : "College scouting and draft")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("open-draft-board")
                 }
                 Section("Outstanding offers") {
                     if m.offers.isEmpty {
@@ -72,7 +79,7 @@ struct PersonnelRoom: View {
                     }
                 }
             }
-        }.navigationTitle("Personnel")
+        }.tabTitle("Personnel")
     }
 }
 
@@ -101,6 +108,9 @@ struct ExpiringContractsRoom: View {
                                         let workload = market.lastSeason[player.id].map { "\($0.snaps) snaps" } ?? "No recorded snaps"
                                         Text("\(workload) · Club estimate \(money(value.estimate))/yr")
                                             .font(.subheadline).foregroundStyle(.secondary)
+                                        if let read = career.resignRead(of: player, club: club) {
+                                            Text(read.outlook.rawValue).font(.caption)
+                                        }
                                         if career.agentCounter(for: player.id, extending: true) != nil {
                                             Text("Agent counteroffer").font(.caption)
                                         }
@@ -111,7 +121,7 @@ struct ExpiringContractsRoom: View {
                     }
                 }
             } else { Text("Retention has ended.") }
-        }.navigationTitle("Expiring contracts")
+        }.roomTitle("Expiring contracts")
     }
 }
 
@@ -159,7 +169,7 @@ struct PayrollRoom: View {
                     }
                 }
             }
-        }.navigationTitle("Payroll")
+        }.roomTitle("Payroll")
     }
 }
 
@@ -180,8 +190,13 @@ struct PlayerContract: View {
                     FootballPlayerCard(face: PlayerCardFace(p, career: career.id, affiliation: career.clubs[club].name,
                         edition: "\(career.personnelYear) active roster", grade: grade.grade,
                         gradeLabel: grade.label, context: expiring ? "Expiring" : m.contractLabel(for: p.id, currentTerms: "\(deal.years) yr · \(money(deal.originalAnnual))/yr"), contextLabel: "Contract"))
+                    if let holdout = career.holdoutStatus(of: p.id) {
+                        Text(holdout.text).font(.subheadline).accessibilityIdentifier("contract-holdout")
+                    }
                     if m.canExtend(p.id) {
-                        NavigationLink("Negotiate extension") { DealEditor(player: p, club: club, extending: true) }
+                        NavigationLink(career.isHoldingOut(p.id) ? "Negotiate a new contract" : "Negotiate extension") {
+                            DealEditor(player: p, club: club, extending: true)
+                        }
                     }
                     if let tag = career.franchiseTagQuote(for: p) {
                         Button { confirmTag = true } label: {
@@ -214,6 +229,14 @@ struct PlayerContract: View {
                     if let next = m.extensions[p.id] {
                         Text("Extension agreed · \(next.years) yr · \(money(next.originalAnnual))/yr · \(money(next.guaranteed)) guaranteed")
                     }
+                }
+                if let read = career.resignRead(of: p, club: club) {
+                    Section("Re-sign read") {
+                        Text(read.outlook.rawValue).font(.headline)
+                        ForEach(read.reasons, id: \.self) { Text($0) }
+                        Text(read.agentNote).foregroundStyle(.secondary)
+                        Text("Priorities · " + career.contractPriorities(of: p).summary).font(.subheadline)
+                    }.accessibilityIdentifier("resign-read")
                 }
                 if let report = m.signings?[p.id] {
                     Section("Last free agency") {
@@ -327,7 +350,7 @@ struct FreeAgentsRoom: View {
                 }
             }
         }
-        .navigationTitle("Free agents")
+        .roomTitle("Free agents")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -393,7 +416,7 @@ struct DealEditor: View {
                                 }
                             } label: {
                                 LabeledContent("Scouting report", value: value.roleIncludingReturns)
-                            }.accessibilityIdentifier("free-agent-scout-report")
+                            }.disclosureGroupStyle(RowDisclosureStyle()).accessibilityIdentifier("free-agent-scout-report")
                             ForEach(career.closerLookLines(for: player, observer: club), id: \.self) { Text($0) }
                             if [.freeAgency, .camp].contains(market.phase) && market.freeAgents.contains(where: { $0.id == player.id }) {
                                 let remaining = career.closerLooksRemaining(for: club)
@@ -417,7 +440,7 @@ struct DealEditor: View {
                         if let read = career.receiverValuationRead(for: player, club: club, value: value) {
                             DisclosureGroup("Receiver valuation") {
                                 ForEach(read.lines, id: \.self) { Text($0) }
-                            }
+                            }.disclosureGroupStyle(RowDisclosureStyle())
                         }
                     }
                     Section("Offer") {
@@ -493,7 +516,7 @@ struct DealEditor: View {
                             }
                             Text(value.fit)
                             Text(value.evidence).foregroundStyle(.secondary)
-                        }
+                        }.disclosureGroupStyle(RowDisclosureStyle())
                     }
                     Section("Agent’s view") {
                         if extending { LabeledContent("Projected job", value: value.roleIncludingReturns) }
@@ -927,7 +950,7 @@ struct DraftRoom: View {
                                 }
                             }
                             Spacer()
-                            Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary).accessibilityHidden(true)
+                            RowChevron()
                         }.contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("prospect-\(p.id)")

@@ -167,6 +167,8 @@ public struct Valuation: Equatable {
     /// Unsigned past the opening spring round: a short deal returns him to the market at any age, so he takes one
     /// rather than wait for money no club has (#9, #10). Never saved.
     var provingYear = false
+    /// What the agent weighs about this club beyond the money (#272). Never saved. Nil leaves only pay, security and role.
+    var situation: ContractSituation?
     public var roleIncludingReturns: String { returnJob.map { job + " + " + $0.label } ?? job }
     public var unsignedMarketNote: String? {
         unsignedSpringRound == nil ? nil : "Unsigned since spring · still considering late-market terms"
@@ -188,9 +190,11 @@ public struct Valuation: Equatable {
 struct OfferAppeal {
     let pay, security, role, futureOpportunity: Double
     var receiving: ReceivingOutlook?
+    /// The club's results weighed by his winning priority, and his loyalty to his own club (#272).
+    var winning = 0.0, loyalty = 0.0
     // An earlier return to free agency can earn a discount up to the pay on offer.
     var nextContract: Double { min(pay, futureOpportunity) }
-    var total: Double { pay + security + role + nextContract }
+    var total: Double { pay + security + role + nextContract + winning + loyalty }
 
     static func earlyMarketWeight(years: Int) -> Double { Double(max(0, 3 - years)) * 0.17 }
 
@@ -204,9 +208,16 @@ struct OfferAppeal {
             }
         }
         let advantages = [pay - alternative.pay, security - alternative.security,
-                          role - alternative.role, nextContract - alternative.nextContract]
+                          role - alternative.role, nextContract - alternative.nextContract,
+                          winning - alternative.winning, loyalty - alternative.loyalty]
         guard let largest = advantages.max(), largest >= 1 else {
             return "His agent rated the leading offers almost evenly."
+        }
+        if largest == advantages[4] && largest > advantages[0] {
+            return "His priority on winning drew him to this club's results."
+        }
+        if largest == advantages[5] && largest > advantages[0] {
+            return "His loyalty to the club kept him here."
         }
         if largest == advantages[1] {
             let guarantee = String(format: "$%.2fM", Double(deal.guaranteed) / 1_000)
@@ -373,7 +384,7 @@ public enum Evaluation {
                              lastFullSeason: Int? = nil, weeksRemaining: Int = 18,
                              quarterbackRuns: QuarterbackRunContext? = nil, assessedGrade: Int? = nil, depthObserver: Int? = nil,
                              workload: Double? = nil, skillRead: Skills? = nil, outlookClub: GameClub? = nil,
-                             depthRead: ((Athlete) -> Int)? = nil) -> Valuation {
+                             depthRead: ((Athlete) -> Int)? = nil, filmBaseline: FilmBaseline? = nil) -> Valuation {
         let film = line ?? PlayerLine()
         let evidence = film.positionSnaps(at: player.position)
         let observed = Double(assessedGrade ?? grade(player, observer: club.id, evidence: evidence, scoutQuality: scoutQuality))
@@ -447,8 +458,14 @@ public enum Evaluation {
             fit = (seen.skills.technique - 70) * 0.07
             description = "Individual execution matters in this role."
         }
+        // Film moves the projection only where it differs from what the read already predicts (#369).
+        // A good player beats the league reference because he is good, and his read already says so.
+        func beyondRead(_ change: Double) -> Double {
+            guard let filmBaseline else { return change }
+            return min(7, max(-7, change - filmBaseline.expected(read: observed)))
+        }
         let recent = production(player, film: film, protectionShare: protectionShare, quarterbackRuns: quarterbackRuns)
-        var performance = recent.change * recent.share
+        var performance = beyondRead(recent.change) * recent.share
         var notes = recent.evidence
         var earlierFilmYear: Int?
         if recent.share < 1, let lastFullSeason {
@@ -462,7 +479,7 @@ public enum Evaluation {
                 let weight = (1 - recent.share) * prior.share * pow(0.5, Double(age))
                 if weight > bestWeight {
                     bestWeight = weight
-                    earlierChange = prior.change * weight
+                    earlierChange = beyondRead(prior.change) * weight
                     earlierFilmYear = season.year
                     earlierNote = " Earlier \(season.year) film carries reduced weight. " + prior.evidence
                 }
@@ -486,15 +503,16 @@ public enum Evaluation {
         // Fit and film can project a player past the top of the 99 scale. Price no grade above it.
         let grade = min(grade, 99)
         let starterValue = pow(max(0.12, (grade - 45) / 33), 2.35)
-        // Above starter pay, each additional grade commands a smaller premium at these positions.
-        let gradualPremium = [.qb, .ot, .cb, .wr].contains(player.position)
+        // Above starter pay, each additional grade commands a smaller premium at every position (#351).
+        // Without it the top of a market rose with the raw curve, so the best linebackers, centers,
+        // backs and safeties outgrew the positions that already used the smaller premium.
         let talent: Double
         if player.position == .p && starterValue > 1 {
             // The modern top five punter contracts cluster around 1.3% of the league cap.
             // Keep the established starter price and a rising premium for the best talent.
             talent = 1 + 0.35 * log(starterValue)
         } else {
-            talent = gradualPremium && starterValue > 1 ? 1 + log(starterValue) : starterValue
+            talent = starterValue > 1 ? 1 + log(starterValue) : starterValue
         }
         let availability = 1 - Double(min(8, player.weeksOut)) * 0.045
         let horizon = 1 - Double(max(0, player.age - 30)) * 0.035
@@ -503,7 +521,7 @@ public enum Evaluation {
         return max(750, Int(estimate / 50) * 50)
     }
 
-    private static func production(_ player: Athlete, film: PlayerLine, protectionShare: Double,
+    static func production(_ player: Athlete, film: PlayerLine, protectionShare: Double,
                                    quarterbackRuns: QuarterbackRunContext?) -> (change: Double, share: Double, evidence: String) {
         let performance, sample: Double
         let evidence: String
@@ -705,8 +723,13 @@ public enum Evaluation {
         let situation = value.expectedRole * (receiving?.support ?? 1)
         let upside = player.age <= 29 || value.provingYear ? OfferAppeal.earlyMarketWeight(years: paidYears) : 0
         let opportunity = Double(value.estimate) * situation
-        return OfferAppeal(pay: annual, security: stability, role: opportunity * 0.12 * preferences.opportunity,
-                           futureOpportunity: opportunity * upside * preferences.ambition, receiving: receiving)
+        var appeal = OfferAppeal(pay: annual, security: stability, role: opportunity * 0.12 * preferences.opportunity,
+                                 futureOpportunity: opportunity * upside * preferences.ambition, receiving: receiving)
+        if let context = value.situation {
+            appeal.winning = context.winningValue(estimate: value.estimate)
+            appeal.loyalty = context.loyaltyValue(estimate: value.estimate)
+        }
+        return appeal
     }
 }
 

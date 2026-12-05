@@ -57,15 +57,16 @@ public struct FootballGame {
 
     /// Start a fourth-quarter series with the home offense in possession.
     init(home: GameClub, away: GameClub, seed: UInt64, fourthQuarterSeconds: Int, homeDriveAt yard: Int,
-         homeTimeouts: Int, homeDeficit: Int = 0, homeDown: Int = 1, yardsToGo: Int? = nil, awayTimeouts: Int = 3) throws {
+         homeTimeouts: Int, homeDeficit: Int = 0, homeLead: Int = 0, homeDown: Int = 1, yardsToGo: Int? = nil,
+         awayTimeouts: Int = 3) throws {
         try self.init(home: home, away: away, seed: seed, regulationQuarter: 4, seconds: fourthQuarterSeconds,
-                      homeDriveAt: yard, homeTimeouts: homeTimeouts, homeDeficit: homeDeficit,
+                      homeDriveAt: yard, homeTimeouts: homeTimeouts, homeDeficit: homeDeficit, homeLead: homeLead,
                       homeDown: homeDown, yardsToGo: yardsToGo, awayTimeouts: awayTimeouts)
     }
 
     /// Resume a home series at a known regulation situation before resolving the next real snap.
     init(home: GameClub, away: GameClub, seed: UInt64, regulationQuarter period: Int, seconds remaining: Int,
-         homeDriveAt yard: Int, homeTimeouts: Int, homeDeficit: Int = 0, homeDown: Int = 1,
+         homeDriveAt yard: Int, homeTimeouts: Int, homeDeficit: Int = 0, homeLead: Int = 0, homeDown: Int = 1,
          yardsToGo: Int? = nil, awayTimeouts: Int = 3) throws {
         try self.init(home: home, away: away, seed: seed)
         quarter = period
@@ -73,6 +74,7 @@ public struct FootballGame {
         side = 0
         timeouts = [homeTimeouts, awayTimeouts]
         record.awayPoints = homeDeficit
+        record.homePoints = homeLead
         pendingKickoff = nil
         resetSeries(at: yard)
         down = homeDown
@@ -226,7 +228,7 @@ public struct FootballGame {
             var shortFront: ShortYardageFront?
             if !kneel, ShortYardageFront.applies(down: down, distance: distance, spot: spot) {
                 var front = RandomSource(seed: random.state ^ 0x74d0b851932e61ac)
-                shortFront = ShortYardageFront(yardsToGoal: 100 - spot, shortDown: down >= 3 && distance <= 2,
+                shortFront = ShortYardageFront(yardsToGoal: 100 - spot, down: down, distance: distance,
                                                group: group, plan: defensivePlan,
                                                recent: record.events.suffix(55), offenseID: event.offenseID, draw: front.unit())
             }
@@ -413,6 +415,9 @@ public struct FootballGame {
                         timeouts[clockManager] -= 1
                         event.timeoutTeam = rosters[clockManager].club.id
                     }
+                } else if atWhistle > 0 && timeouts[1 - side] > 0 && defenseStopsClock(margin: margin, atWhistle: atWhistle) {
+                    timeouts[1 - side] -= 1
+                    event.timeoutTeam = defenders.club.id
                 } else {
                     clockRunning = true
                     if quarter == 2 && seconds <= 47 && timeouts[side] == 0 && 117 - spot <= kickRange
@@ -853,32 +858,41 @@ public struct FootballGame {
         let boxSafety = group.defense[9], safety = group.defense[safetyDown ? 10 : 9]
         let support = safetyDown ? 0.08 + (boxSafety.skills.awareness + boxSafety.skills.power) / 1_600 : 0
         let laneDraw = random.unit()
-        let usualLane = laneDraw + (group.runBlock - group.pursuit) * 0.008
+        // The front's blocks are charted and timed before the lane is read, from the same streams as before.
+        var timing = RandomSource(seed: random.state ^ 0x41c64e6d)
+        let decisionDraw = timing.unit()
+        let tired = max(0, wear[back.id, default: 0] - 0.55)
+        var frontDraw = RandomSource(seed: timing.state ^ 0x55aec327f217a381)
+        let approach = event.shortYardage == nil ? HandoffApproach(in: group, zone: zone,
+            optionGive: event.readOption != nil, underCenter: event.personnel?.underCenter,
+            tired: tired, random: &frontDraw) : nil
+        let combination = approach.map { _ in RunFrontContact.Combination(in: group, random: &frontDraw) }
+        // The blocks are timed on their own streams from this seed. Reading it draws nothing.
+        let blockSeed = random.state ^ 0x6a09e667f3bcc909
+        var duels: Double?
+        if let combination, let approach {
+            let scheme = RunBlocking.assign(in: group, zone: zone, optionGive: event.readOption != nil,
+                                            combination: combination, safetyDown: safetyDown)
+            event.runBlocks = scheme.blocks
+            event.runUnblocked = scheme.unblocked.isEmpty ? nil : scheme.unblocked
+            // The line's share of the room comes from the duels as the players' skills and the scheme's timing make them;
+            // the snap's luck stays in the lane draw.
+            let timed = RunBlocking.time(scheme.blocks, in: group, read: nil, safetyDown: safetyDown, zone: zone, seed: blockSeed,
+                                         expected: true)
+            duels = RunBlocking.laneTerm(timed, unblocked: scheme.unblocked, in: group, safetyDown: safetyDown, approach: approach)
+        }
+        // The box duels decide how much room the line makes; a front with no charted blocks keeps the line's overall rating.
+        let lineTerm = duels.map { RunBlocking.laneScale * ($0 - RunBlocking.laneAnchor) } ?? (group.runBlock - group.pursuit) * 0.008
+        let usualLane = laneDraw + lineTerm
             + (zone ? -0.10 : 0.16) * (group.edge.style.vertical - 0.5)
         let blockedLane = event.shortYardage.map { front in
             usualLane + (laneDraw + front.lane(in: group) - usualLane) * front.alignmentWeight
         } ?? usualLane
         let initialLane = blockedLane + (event.readOption?.handoffLaneAdjustment ?? 0)
         let lane = initialLane - support
-        var timing = RandomSource(seed: random.state ^ 0x41c64e6d)
-        let decisionDraw = timing.unit()
         var read = RunRead(space: lane, zone: zone, back: back, draw: decisionDraw)
-        let tired = max(0, wear[back.id, default: 0] - 0.55)
         let unblockedTrack = read.lane == .open
         let earlyRead = RunRead(space: 0, zone: zone, back: back, draw: decisionDraw)
-        var frontDraw = RandomSource(seed: timing.state ^ 0x55aec327f217a381)
-        let approach = event.shortYardage == nil ? HandoffApproach(in: group, zone: zone,
-            optionGive: event.readOption != nil, underCenter: event.personnel?.underCenter,
-            tired: tired, random: &frontDraw) : nil
-        let combination = approach.map { _ in RunFrontContact.Combination(in: group, random: &frontDraw) }
-        // The blocks are timed on their own streams from this seed once the run is over. Reading it draws nothing.
-        let blockSeed = random.state ^ 0x6a09e667f3bcc909
-        if let combination {
-            let scheme = RunBlocking.assign(in: group, zone: zone, optionGive: event.readOption != nil,
-                                            combination: combination, safetyDown: safetyDown)
-            event.runBlocks = scheme.blocks
-            event.runUnblocked = scheme.unblocked.isEmpty ? nil : scheme.unblocked
-        }
         let frontContact = approach.flatMap { RunFrontContact(in: group, zone: zone,
             optionGive: event.readOption != nil, approach: $0, read: read, earlyRead: earlyRead,
             combination: combination, onFirstThreat: { blocker, defender in
@@ -1413,11 +1427,12 @@ public struct FootballGame {
             gain = finish.yards
             event.puntChart?.pursuit = finish.chart
             tackler = coverage.first { $0.id == finish.chart.tacklerID }
-            // He beat the first gunner, and the cover man too if the punter made the stop.
-            nearby = PuntReturnStrip.Nearby(missed: [(gunner, Double(gain - firstGain))])
-            if tackler?.id == next.pursuer.id { nearby.shed = next.blocker }
-            else { nearby.missed.append((next.pursuer, Double(gain - finish.coverContact))) }
-            slope = next.heading * finish.slope
+            let missedGunner: [(Athlete, Double)] = tackler?.id == gunner.id ? [] : [(gunner, Double(gain - firstGain))]
+            nearby = PuntReturnStrip.Nearby(missed: missedGunner)
+            if tackler?.id == next.pursuer.id {
+                if finish.chart.recoveredToTackle != true { nearby.shed = next.blocker }
+            } else if gain > finish.coverContact { nearby.missed.append((next.pursuer, Double(gain - finish.coverContact))) }
+            slope = next.heading * (gain < finish.coverContact ? outwardSlope : finish.slope)
             let across = next.heading * (outwardSlope * Double(min(gain, finish.coverContact) - firstGain)
                 + finish.slope * Double(max(0, gain - finish.coverContact)))
             width = min(26.17, max(-26.17, next.escapeWidth + across))
@@ -1783,6 +1798,23 @@ public struct FootballGame {
 extension FootballGame {
     /// The offense has to stop the clock with the play itself: the final two minutes of the first half,
     /// or of the fourth quarter or overtime when it is trailing. A run that ends out of bounds stops the clock here.
+    /// A defense down one or two scores late in the fourth quarter stops the clock after the leader's in-bounds
+    /// play, so it gets the ball back with time to score. NFL 2021-25: down one score, the trailing defense calls
+    /// time after about half of these plays with 3 to 4 minutes left and few before; down two scores it starts near
+    /// 5:30 and calls time after three in four by 3:00. A club down three scores rarely does.
+    static func clockStopChance(quarter: Int, atWhistle: Int, margin: Int) -> Double {
+        guard quarter == 4, (1...16).contains(margin), atWhistle <= 420 else { return 0 }
+        let scoresNeeded = Double((margin + 7) / 8)
+        return 0.78 / (1 + exp(0.03 * (Double(atWhistle) - 170 - 55 * scoresNeeded)))
+    }
+
+    private func defenseStopsClock(margin: Int, atWhistle: Int) -> Bool {
+        let chance = Self.clockStopChance(quarter: quarter, atWhistle: atWhistle, margin: margin)
+        guard chance > 0 else { return false }
+        var sideline = RandomSource(seed: random.state ^ 0x93a4_0d7e_51c8_b26f)
+        return sideline.unit() < chance
+    }
+
     static func needsSideline(quarter: Int, seconds: Int, margin: Int) -> Bool {
         seconds <= 120 && (quarter == 2 || (quarter >= 4 && margin < 0))
     }

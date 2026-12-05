@@ -391,4 +391,108 @@ final class PassingTests: XCTestCase {
         XCTAssertGreaterThan(wideRush.filter(\.pressured).count, tightRush.filter(\.pressured).count)
         XCTAssertGreaterThan(wideRush.filter { $0.result == .scrambled }.count, tightRush.filter { $0.result == .scrambled }.count)
     }
+
+    /// A throw's accuracy counts against the ball skills of the defender covering the target (#320): a better
+    /// passer against the same defender places it better, and passer and coverage improving together cancel.
+    func testPlacementCountsAgainstTheCoveringDefendersBallSkills() throws {
+        let clubs = Career(seed: 32_001).clubs
+        var qb = try XCTUnwrap(clubs[0].depth(at: .qb).first), cover = try XCTUnwrap(clubs[1].depth(at: .cb).first)
+        func placed(_ deep: Bool = false) -> Double { Passing.placement(qb, deep: deep, outlet: false, airYards: 9, against: cover) }
+        let start = placed()
+        cover.skills.technique += 6
+        XCTAssertLessThan(placed(), start, "Better ball skills at the catch point make the same throw harder to place.")
+        qb.skills.technique += 6
+        cover.skills.awareness += 6
+        XCTAssertEqual(placed(), start, accuracy: 1e-9, "A passer and a defender improving alike leave the throw as it was.")
+        XCTAssertEqual(Passing.ballSkill(cover), cover.skills.technique * 0.73 + cover.skills.awareness * 0.27, accuracy: 1e-9)
+        // Against the opening league's average defender a throw is placed as it was against the old anchor.
+        cover.skills.technique = 67 + Passing.openingCoverBallSkillEdge
+        cover.skills.awareness = 67 + Passing.openingCoverBallSkillEdge
+        XCTAssertEqual(placed(), Passing.placement(qb, deep: false, outlet: true) - 0.842 + 0.662
+                       + (6.5 - 9) * 0.006, accuracy: 1e-9)
+        // A throw nobody covers keeps the league anchor.
+        XCTAssertEqual(Passing.placement(qb, deep: false, outlet: true),
+                       0.842 + (qb.skills.technique - 67) * 0.0035, accuracy: 1e-9)
+    }
+
+    /// A passer reads the coverage (#320): a first-read defender who disguises better slows his release, and a
+    /// passer and that defender improving alike leave it as it was. Without known duties the old anchor holds.
+    func testReleaseCountsTheReadAgainstTheCoveragesDisguise() throws {
+        var pass = matchup()
+        var qb = pass.quarterback
+        XCTAssertEqual(Passing.disguise(pass, deep: false), 65)
+        XCTAssertEqual(Passing.releaseTime(qb, window: 1.8), 1.8 + 0.19 - (qb.skills.awareness - 65) * 0.004, accuracy: 1e-9)
+        let clubs = Career(seed: 32_002).clubs
+        let short = try XCTUnwrap(clubs[1].depth(at: .cb).first), deep = try XCTUnwrap(clubs[1].depth(at: .s).first)
+        let outlet = try XCTUnwrap(clubs[1].depth(at: .lb).first)
+        pass.duties = CoverageDuties(short: short, deep: deep, outlet: outlet)
+        XCTAssertEqual(Passing.disguise(pass, deep: false), short.skills.awareness - Passing.openingCoverDisguiseEdge, accuracy: 1e-9)
+        XCTAssertEqual(Passing.disguise(pass, deep: true), deep.skills.awareness - Passing.openingCoverDisguiseEdge, accuracy: 1e-9)
+        let disguise = Passing.disguise(pass, deep: false)
+        let start = Passing.releaseTime(qb, window: 1.8, disguise: disguise)
+        XCTAssertGreaterThan(Passing.releaseTime(qb, window: 1.8, disguise: disguise + 6), start)
+        qb.skills.awareness += 6
+        XCTAssertEqual(Passing.releaseTime(qb, window: 1.8, disguise: disguise + 6), start, accuracy: 1e-9)
+    }
+
+    /// A better-disguised first read keeps the passer on it longer before he resets to his second read.
+    func testASecondReadResetsAgainstTheFirstReadsDisguise() throws {
+        var hidden = matchup(), plain = hidden
+        var corner = hidden.receiver, safety = hidden.receiver, backer = hidden.outlet
+        corner.position = .cb; corner.id = 4; safety.position = .s; safety.id = 5; backer.position = .lb; backer.id = 6
+        corner.skills.awareness = 45
+        plain.duties = CoverageDuties(short: corner, deep: safety, outlet: backer)
+        corner.skills.awareness = 95
+        hidden.duties = CoverageDuties(short: corner, deep: safety, outlet: backer)
+        hidden.secondRoute = SecondRoute(receiver: hidden.outlet, defender: backer, deep: false)
+        plain.secondRoute = hidden.secondRoute
+        var later = 0, compared = 0, resetBound = 0
+        let qb = hidden.quarterback
+        for seed in UInt64(0)..<4_096 {
+            let played = Passing.resolve(hidden, seed: seed)
+            guard let a = Passing.resolve(plain, seed: seed).secondRead, let b = played.secondRead,
+                  !a.deep, !b.deep, !played.lookedDeep else { continue }
+            compared += 1
+            if b.readyTime > a.readyTime { later += 1 }
+            XCTAssertGreaterThanOrEqual(b.readyTime, a.readyTime - 1e-9)
+            // He is ready for the second read no sooner than his reset from the first, timed against its defender.
+            let hiddenRead = 95 - Passing.openingCoverDisguiseEdge
+            let first = Passing.releaseTime(qb, window: played.routeTime, disguise: hiddenRead)
+            let reset = first + max(0.15, 0.42 - (qb.skills.awareness - hiddenRead) * 0.006)
+            XCTAssertGreaterThanOrEqual(b.readyTime, reset - 1e-9)
+            if abs(b.readyTime - reset) < 1e-9 { resetBound += 1 }
+        }
+        XCTAssertGreaterThan(compared, 50)
+        XCTAssertGreaterThan(later, 0)
+        XCTAssertGreaterThan(resetBound, 0, "Some second reads wait only for the reset.")
+    }
+
+    /// A contested catch is dropped more often against a harder-hitting defender at the catch (#320); an open catch
+    /// depends on the receiver alone.
+    func testAContestedCatchCountsTheReceiversHandsAgainstTheDefendersHit() throws {
+        var soft = matchup()
+        var corner = soft.receiver, safety = soft.receiver, backer = soft.outlet
+        corner.position = .cb; corner.id = 4; safety.position = .s; safety.id = 5; backer.position = .lb; backer.id = 6
+        // Only his power differs, so the throw, its placement and the coverage are the same and only the hit changes.
+        corner.skills.power = 30
+        soft.duties = CoverageDuties(short: corner, deep: safety, outlet: backer)
+        var hard = soft
+        hard.duties?.short.skills.power = 99
+        // The hit is the only thing that differs, so compare the drop rate on the same contested throws.
+        var softDrops = 0, hardDrops = 0, openDiffer = 0
+        for seed in UInt64(0)..<6_000 {
+            let a = Passing.resolve(soft, seed: seed), b = Passing.resolve(hard, seed: seed)
+            guard !a.lookedDeep, a.target == .underneath, a.secondRead?.targeted != true, b.target == .underneath,
+                  b.secondRead?.targeted != true else { continue }
+            if a.targetOpen == true && b.targetOpen == true, a.drop != b.drop { openDiffer += 1 }
+            if a.targetOpen == false && b.targetOpen == false {
+                softDrops += a.drop == true ? 1 : 0
+                hardDrops += b.drop == true ? 1 : 0
+            }
+        }
+        XCTAssertGreaterThan(hardDrops, softDrops)
+        XCTAssertEqual(Passing.contestHit(corner), corner.skills.technique * 0.50 + corner.skills.awareness * 0.25 + 30 * 0.25,
+                       accuracy: 1e-9)
+        XCTAssertEqual(openDiffer, 0, "An open catch is the receiver's alone.")
+    }
 }

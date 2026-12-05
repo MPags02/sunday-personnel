@@ -86,7 +86,7 @@ struct ClubTabs: View {
         TabView {
             NavigationStack { office }
                 .tabItem { Label("Office", systemImage: "briefcase") }
-            NavigationStack { DepthChart(career: career, club: club, editable: true) }
+            NavigationStack { DepthChart(career: career, club: club, editable: true, isTabRoot: true) }
                 .tabItem { Label("Team", systemImage: "person.3") }
             NavigationStack { PersonnelRoom(career: career, club: club) }
                 .tabItem { Label("Personnel", systemImage: "person.text.rectangle") }
@@ -136,7 +136,7 @@ struct ClubTabs: View {
                 } label: {
                     LabeledContent(career.marketLine(for: player, observer: club).text, value: WeeklyStarterInjuries.absence(player))
                 }
-            }.navigationTitle("New starter injuries")
+            }.roomTitle("New starter injuries")
         }
     }
 
@@ -239,9 +239,13 @@ struct ClubTabs: View {
                     .buttonStyle(.borderedProminent).tint(Ink.green)
                     .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
                     if fixture != nil {
-                        Button("Watch this game", systemImage: "play.rectangle") {
+                        Button {
                             watchWeek = career.week
                             store.edit { try $0.advanceWeek() }
+                        } label: {
+                            Label("Watch this game", systemImage: "play.rectangle")
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
                     }
                     NavigationLink("Advance several weeks") {
@@ -275,7 +279,7 @@ struct ClubTabs: View {
                     Section(market.phase.rawValue) {
                         switch market.phase {
                         case .review:
-                            Button("Open retention period") { store.edit { try $0.openRetention() } }
+                            Button("Open retention period", systemImage: "signature") { store.edit { try $0.openRetention() } }
                         case .retention:
                             let review = market.retentionReview(for: team)
                             ForEach(career.actingCoordinatorJobs.filter { $0.year == career.year }) { job in
@@ -283,11 +287,11 @@ struct ClubTabs: View {
                             }
                             Text(review.deadline)
                             NavigationLink("Review expiring contracts") { ExpiringContractsRoom(club: club) }
-                            Button("Open free agency") { pendingStep = .freeAgency }
+                            Button("Open free agency", systemImage: "door.left.hand.open") { pendingStep = .freeAgency }
                         case .freeAgency:
                             NavigationLink("Browse free agents") { FreeAgentsRoom(club: club) }
-                            Button("Resolve bidding round \(market.round)") { store.edit { try $0.resolveMarketRound() } }
-                            Button("Start the draft") { pendingStep = .draft }
+                            Button("Resolve bidding round \(market.round)", systemImage: "hammer") { store.edit { try $0.resolveMarketRound() } }
+                            Button("Start the draft", systemImage: "list.number") { pendingStep = .draft }
                             if market.round <= 1 {
                                 Text("Other clubs settle their opening bids before the first pick, even if you pass.")
                                     .font(.footnote).foregroundStyle(.secondary)
@@ -302,15 +306,19 @@ struct ClubTabs: View {
                             }
                             NavigationLink("Undrafted rookies") { DraftRoom(club: club) }
                             NavigationLink("Camp position battles") { CampRoom(club: club) }
+                            ForEach(team.players.filter { career.isHoldingOut($0.id) }) { player in
+                                NavigationLink("\(player.name) is holding out") { PlayerContract(club: club, playerID: player.id) }
+                                    .accessibilityIdentifier("holdout-\(player.id)")
+                            }
                             if !market.offers.isEmpty {
-                                Button("Resolve camp offers") { store.edit(feedback: .signing) { try $0.resolveMarketRound() } }
+                                Button("Resolve camp offers", systemImage: "hammer") { store.edit(feedback: .signing) { try $0.resolveMarketRound() } }
                             }
                             if career.remainingPreseasonGames > 0 {
-                                Button("Play a preseason game") { store.edit { try $0.playPreseason() } }
+                                Button("Play a preseason game", systemImage: "sportscourt") { store.edit { try $0.playPreseason() } }
                             }
                             NavigationLink("Review proposed 53") { CutdownRoom(club: club) }
                             if let advance = career.campFastForward {
-                                Button(advance.title) {
+                                Button(advance.title, systemImage: "forward.end") {
                                     if advance.reviewRoster {
                                         openCutdownAfterSim = true
                                         store.edit { try $0.finishPreseason() }
@@ -352,7 +360,7 @@ struct ClubTabs: View {
                 Text(owner.pressure)
                 if let review = owner.priorReview { Text(review) }
                 NavigationLink("Career options") { CareerOptions() }
-                Button("Retire as GM") { pendingStep = .retirement }
+                Button("Retire as GM", systemImage: "figure.walk.departure") { pendingStep = .retirement }
             }
         }
         .navigationTitle("Front office")
@@ -423,7 +431,7 @@ private struct CampRoom: View {
                 NavigationLink("Set the depth chart") { DepthChart(career: career, club: club, editable: true) }
                 NavigationLink("Review contracts and cuts") { PayrollRoom(club: club) }
             }
-        }.navigationTitle("Camp battles")
+        }.roomTitle("Camp battles")
     }
 }
 
@@ -442,7 +450,7 @@ private struct AdvanceCalendar: View {
                 Text("The calendar pauses at deadlines and for the decisions you selected in Career options.")
             }
         }
-        .navigationTitle("Advance calendar")
+        .roomTitle("Advance calendar")
     }
 
     private func advance(to week: Int) {
@@ -456,11 +464,14 @@ struct DepthChart: View {
     let career: Career
     let club: Int
     let editable: Bool
+    /// The Team tab's first screen takes the large title; the same chart opened from another screen is inline.
+    let isTabRoot: Bool
     @State private var position: Position
-    init(career: Career, club: Int, editable: Bool, startingAt position: Position = .qb) {
+    init(career: Career, club: Int, editable: Bool, startingAt position: Position = .qb, isTabRoot: Bool = false) {
         self.career = career
         self.club = club
         self.editable = editable
+        self.isTabRoot = isTabRoot
         _position = State(initialValue: position)
     }
     var body: some View {
@@ -484,7 +495,13 @@ struct DepthChart: View {
                     }
                 }
                 if players.count > 1 {
-                    NavigationLink("Compare players") { DepthComparison(career: career, club: club, position: position) }
+                    NavigationLink {
+                        DepthComparison(career: career, club: club, position: position)
+                    } label: {
+                        Text("Compare players")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
                 }
             }
             let jobs = position.startingJobs(in: team.plan)
@@ -522,7 +539,7 @@ struct DepthChart: View {
                 }
                 .moveDisabled(!editable)
             }
-        }.navigationTitle("Depth chart")
+        }.tabTitle("Depth chart", isRoot: isTabRoot)
             .toolbar { if editable { EditButton() } }
     }
 
@@ -598,6 +615,16 @@ struct AthleteCard: View {
                                                + (rushing.map { [$0.text] } ?? [])).joined(separator: separator))
                             .accessibilityIdentifier("player-potential")
                     }
+                    if !file.retired {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Contract priorities").font(.caption).foregroundStyle(.secondary)
+                            Text(career.contractPriorities(of: athlete).summary).font(.subheadline)
+                        }.accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("player-priorities")
+                        if let holdout = career.holdoutStatus(of: athlete.id) {
+                            Text(holdout.text).font(.subheadline).accessibilityIdentifier("player-holdout")
+                        }
+                    }
                     if !file.retired, let team = file.club, let cover = career.clubs[team].emergencyPlacekickDuty, cover.player.id == athlete.id {
                         LabeledContent("Emergency kicker", value: cover.report)
                     } else if !file.retired, let kicking = athlete.placekickReport {
@@ -621,7 +648,7 @@ struct AthleteCard: View {
                    let rank = career.clubs[club].depth(at: athlete.position).firstIndex(where: { $0.id == athlete.id }) {
                     LabeledContent("Depth chart", value: "\(athlete.position.rawValue)\(rank + 1)")
                     if rank > 0 {
-                        Button("Move to first on the depth chart") { store.edit(feedback: .depthChart) { $0.moveOnDepthChart(athlete.id, to: 0, for: club) } }
+                        Button("Move to first on the depth chart", systemImage: "arrow.up.to.line") { store.edit(feedback: .depthChart) { $0.moveOnDepthChart(athlete.id, to: 0, for: club) } }
                     }
                 }
             }
@@ -647,7 +674,7 @@ struct AthleteCard: View {
                                     if let sample = prospect?.professionalRoleSample(in: recent) { Text(sample) }
                                     ForEach(review.evidence(for: recent, at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
                                 }
-                            }.navigationTitle("Development")
+                            }.roomTitle("Development")
                         }
                     }
                     if let prospect {
@@ -676,12 +703,12 @@ struct AthleteCard: View {
             if let career = store.career, let team = career.playerAffiliation(athlete.id).club,
                career.openingWeekQuarterbackDecision(for: athlete, club: team) == nil {
                 let depth = career.openingDepthFile(for: athlete, club: team)
-                if !depth.isEmpty { DisclosureGroup("Opening depth chart") { ForEach(depth, id: \.self) { Text($0) } } }
+                if !depth.isEmpty { DisclosureGroup("Opening depth chart") { ForEach(depth, id: \.self) { Text($0) } }.disclosureGroupStyle(RowDisclosureStyle()) }
             }
             if !receivesRoutes && (athlete.position != .rb || store.career?.userClub == nil || store.career?.playerAffiliation(athlete.id).club == nil) {
                 staffObservations
             }
-        }.navigationTitle("Player file")
+        }.roomTitle("Player file")
     }
 
     private var staffObservations: some View {
@@ -725,7 +752,7 @@ struct AthleteCard: View {
                 Section("By club") { ForEach(splits, id: \.self) { Text($0) } }
             }
             ForEach(Array(line.supportingFacts(at: athlete.position).enumerated()), id: \.offset) { _, fact in Text(fact) }
-        }.navigationTitle("Season statistics")
+        }.roomTitle("Season statistics")
     }
 
     private func gameLogLink(year: Int, career: Career) -> some View {
@@ -789,7 +816,7 @@ struct AthleteCard: View {
                     }
                 }
             }
-        }.navigationTitle("Career history")
+        }.roomTitle("Career history")
     }
 }
 
@@ -805,7 +832,7 @@ private struct ReceivingAlignmentRoom: View {
                 }.pickerStyle(.menu)
             } else { Text(periods[0].title).font(.headline) }
             ForEach(periods[selected].rows, id: \.self) { Text($0) }
-        }.navigationTitle("Receiving alignment")
+        }.roomTitle("Receiving alignment")
     }
 }
 
@@ -837,7 +864,7 @@ struct CollegeScoutingFile: View {
                 ForEach(Array(notes.filter { !headline.contains($0) }.enumerated()), id: \.offset) { _, note in Text(note) }
                 if let workload = career.rookieWorkload(for: prospect) { Text(workload) }
             }
-        }.navigationTitle("Original scouting file")
+        }.roomTitle("Original scouting file")
     }
 }
 
@@ -910,7 +937,7 @@ struct GameRoom: View {
                     }
                 }
             }
-        }.navigationTitle(playerID.map(name) ?? "Game film")
+        }.tabTitle(playerID.map(name) ?? "Game film", isRoot: playerID == nil)
     }
 }
 
@@ -1004,7 +1031,7 @@ struct LeagueRoom: View {
         let form = streak?.spoken ?? "No games played"
         let club = HStack(spacing: 7) {
             ClubCrest(club: row.id).frame(width: 24, height: 24)
-            Text(name).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+            Text(name).font(.clubName(.subheadline)).fixedSize(horizontal: false, vertical: true)
         }
         return Group {
             if showsTable {
@@ -1107,7 +1134,7 @@ private struct SeasonScheduleRoom: View {
                 }
             }
         }
-        .navigationTitle("Season schedule")
+        .roomTitle("Season schedule")
         .onAppear { selected = min(22, career.week) }
     }
 

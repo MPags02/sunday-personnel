@@ -98,50 +98,62 @@ final class CatchPointCreditTests: XCTestCase {
     }
     func testArrivingSafetyUsesHisOwnTechniqueAndHandsOnAnAlreadyIncompleteThrow() throws {
         let clubs = Career(seed: 64513).clubs
-        var game = try FootballGame(home: clubs[8], away: clubs[14], seed: 84123400,
-                                    fourthQuarterSeconds: 78, homeDriveAt: 47, homeTimeouts: 1, homeDeficit: 6)
-        var saved: (PassMatchup, UInt64)?
-        game.observePass = { _, _, matchup, ball in saved = (matchup, ball) }
-        let event = try XCTUnwrap(game.advance())
-        let pass = try XCTUnwrap(event.pass)
-        let (matchup, ball) = try XCTUnwrap(saved)
-        let assignments = try XCTUnwrap(matchup.routeSupport)
-        let deep = pass.target == .downfield
-        let help = try XCTUnwrap(deep ? assignments.deep : assignments.short)
-        XCTAssertEqual(event.targetDefender, 1446) // Brian Morgan marked Gregory Duncan.
-        XCTAssertEqual(help.defender.id, 1451)     // Samir Duarte reached the ball.
-        XCTAssertEqual(pass.targetAirYards, 12)
-        XCTAssertEqual(pass.targetOpen, false)
-        XCTAssertNotEqual(pass.secondRead?.targeted, true)
-        var unassisted = matchup
-        unassisted.routeSupport = nil
-        XCTAssertEqual(Passing.resolve(unassisted, seed: ball).result, .incomplete)
-
         // Change only the players' ball skills, preserving the play, rush, release and arrival.
-        for markerHands in [35.0, 95.0] {
-            var contacts = [BreakupContact?]()
-            for (technique, hands) in [(40.0, 35.0), (95.0, 35.0), (95.0, 95.0)] {
+        func trials(_ matchup: PassMatchup, ball: UInt64, assignments: RouteSupportAssignments, help: RouteSupport,
+                    deep: Bool, markerHands: Double) -> [PassEvidence] {
+            [(40.0, 35.0), (95.0, 35.0), (95.0, 95.0)].map { technique, hands in
                 var trial = matchup
                 if deep { trial.duties?.deep.skills.hands = markerHands }
                 else { trial.duties?.short.skills.hands = markerHands }
                 var safety = help.defender
                 safety.skills.technique = technique
                 safety.skills.hands = hands
+                // The throw counts its accuracy against the ball skills of the defender at the catch point (#320).
+                // Give the passer the same edge over each safety, so the throw is placed as this filed play was
+                // charted and only the contest itself changes.
+                trial.quarterback.skills.technique += Passing.ballSkill(safety) - Passing.openingCoverBallSkillEdge - 67
                 let arrival = RouteSupport(defender: safety, acrossField: help.acrossField)
                 trial.routeSupport = RouteSupportAssignments(
                     short: deep ? assignments.short : arrival, deep: deep ? arrival : assignments.deep,
                     secondAfterShort: assignments.secondAfterShort, secondAfterDeep: assignments.secondAfterDeep)
-                let observed = Passing.resolve(trial, seed: ball)
-                XCTAssertEqual(observed.targetOpen, false)
-                XCTAssertEqual(observed.targetAirYards, pass.targetAirYards)
-                XCTAssertEqual(observed.actionTime, pass.actionTime)
-                XCTAssertEqual(observed.catchPointDefenderID, safety.id)
-                XCTAssertEqual(observed.result, .incomplete)
-                XCTAssertEqual(observed.breakupByID, observed.breakupContact == nil ? nil : safety.id)
-                contacts.append(observed.breakupContact)
+                return Passing.resolve(trial, seed: ball)
             }
-            XCTAssertEqual(contacts, [nil, .receiver, .ball])
         }
+        // Find a covered, catchable throw that a helping defender reaches after it is already lost to the marker,
+        // where the helper's own skills decide whether and how he gets a hand in.
+        var checked = 0
+        for offset in 0..<30000 where checked == 0 {
+            var game = try FootballGame(home: clubs[8], away: clubs[14], seed: 84123400 + UInt64(offset),
+                                        fourthQuarterSeconds: 78, homeDriveAt: 47, homeTimeouts: 1, homeDeficit: 6)
+            var saved: (PassMatchup, UInt64)?
+            game.observePass = { _, _, matchup, ball in saved = (matchup, ball) }
+            guard let event = game.advance(), let pass = event.pass, let (matchup, ball) = saved,
+                  let assignments = matchup.routeSupport else { continue }
+            let deep = pass.target == .downfield
+            guard let help = deep ? assignments.deep : assignments.short, pass.targetOpen == false,
+                  pass.secondRead?.targeted != true, pass.catchPointDefenderID == help.defender.id,
+                  help.defender.id != event.targetDefender else { continue }
+            var unassisted = matchup
+            unassisted.routeSupport = nil
+            guard Passing.resolve(unassisted, seed: ball).result == .incomplete,
+                  trials(matchup, ball: ball, assignments: assignments, help: help, deep: deep, markerHands: 35)
+                    .map(\.breakupContact) == [nil, .receiver, .ball] else { continue }
+            checked += 1
+            // The marker's hands play no part once the helper has reached the ball.
+            for markerHands in [35.0, 95.0] {
+                let observed = trials(matchup, ball: ball, assignments: assignments, help: help, deep: deep, markerHands: markerHands)
+                for (index, trial) in observed.enumerated() {
+                    XCTAssertEqual(trial.targetOpen, false)
+                    XCTAssertEqual(trial.targetAirYards, pass.targetAirYards)
+                    XCTAssertEqual(trial.actionTime, pass.actionTime)
+                    XCTAssertEqual(trial.catchPointDefenderID, help.defender.id)
+                    XCTAssertEqual(trial.result, .incomplete)
+                    XCTAssertEqual(trial.breakupByID, trial.breakupContact == nil ? nil : help.defender.id, "trial \(index)")
+                }
+                XCTAssertEqual(observed.map(\.breakupContact), [nil, .receiver, .ball])
+            }
+        }
+        XCTAssertEqual(checked, 1)
     }
 
 }

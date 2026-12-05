@@ -52,6 +52,7 @@ final class ReserveTests: XCTestCase {
         for index in 0..<2 { career.market?.reserves?.injured[club]?[index].weeksOut = 0 }
         // This is the schema on the original, already-filed Redwood City save.
         career.market?.reserves?.peersAheadOnReturn = nil
+        career.market?.reserves?.injuredReserveSeason = nil
         let bytes = try PropertyListEncoder().encode(career)
         for promoted in [false, true] {
             for order in [[first, second], [second, first]] {
@@ -88,6 +89,7 @@ final class ReserveTests: XCTestCase {
             try game.placeOnIR(player.id)
         }
         for i in 0..<2 { game.market?.reserves?.injured[club]?[i].weeksOut = 0 }
+        game.completeIRWaitingPeriod(for: club)
         let additions = try XCTUnwrap(game.market?.freeAgents.filter { $0.age <= 25 && $0.grade < 65 }.prefix(2))
         XCTAssertEqual(additions.count, 2)
         for rookie in additions {
@@ -116,6 +118,7 @@ final class ReserveTests: XCTestCase {
         try game.placeOnIR(starter.id)
         game.moveOnDepthChart(promoted.id, to: 0, for: club)
         game.market?.reserves?.injured[club]?[0].weeksOut = 0
+        game.completeIRWaitingPeriod(for: club)
         var unrecorded = game
         unrecorded.market?.reserves?.depthBeforeInjury = nil
         unrecorded.market?.reserves?.peersAheadOnReturn = nil
@@ -177,7 +180,13 @@ final class ReserveTests: XCTestCase {
         XCTAssertEqual(game.market!.committed(game.clubs[user]), cap)
         XCTAssertEqual(game.clubs[user].players.count, 52)
         XCTAssertThrowsError(try game.activateReserve(starter))
-        try game.advanceWeek(); try game.advanceWeek()
+        try game.advanceWeek()
+        try game.advanceWeek()
+        XCTAssertTrue(game.market?.reserves?.injured[user]?.contains { $0.id == starter && $0.weeksOut == 0 } == true)
+        XCTAssertThrowsError(try game.activateReserve(starter))
+        for _ in 0..<3 where game.injuredReserveEligibility(for: starter, club: user) != .eligible {
+            try game.advanceWeek()
+        }
         try game.activateReserve(starter)
         XCTAssertTrue(game.clubs[user].players.contains { $0.id == starter })
         XCTAssertEqual(game.clubs[user].depth(at: .wr).first?.id, starter)
@@ -200,6 +209,7 @@ final class ReserveTests: XCTestCase {
         XCTAssertEqual(game, beforeClearance)
 
         game.market?.reserves?.injured[club]?[0].weeksOut = 0
+        game.completeIRWaitingPeriod(for: club)
         let cleared = game
         let review = try XCTUnwrap(game.injuryReturn(for: starter.id, club: club))
         XCTAssertEqual(review.priorRank, 1)
@@ -262,6 +272,7 @@ final class ReserveTests: XCTestCase {
         game.clubs[club].players.append(backup)
         game.market?.contracts[backup.id] = try Deal(annual: 750, years: 1, guaranteed: 750, shape: .even)
         game.market?.reserves?.injured[club]?[0].weeksOut = 0
+        game.completeIRWaitingPeriod(for: club)
         let before = game.clubs[club]
         let userOrder = game.clubs[user].players.map(\.id)
         let paid = game.market?.contracts[kicker.id]
@@ -284,6 +295,148 @@ final class ReserveTests: XCTestCase {
         XCTAssertEqual(game.clubs[club].players.map(\.id), chart)
     }
 
+    func testIRUsesPlayedClubGamesAndPersistsReturnLimits() throws {
+        var game = Career(seed: 448)
+        let club = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(club)
+        let injured = game.clubs[club].players[0].id
+        game.clubs[club].players[0].weeksOut = 3
+        try game.placeOnIR(injured)
+        game.market?.reserves?.injured[club]?[0].weeksOut = 0
+        let opponent = (club + 1) % game.clubs.count
+        game.schedule = [1, 2, 4, 5].map { week in
+            Fixture(id: week, week: week, home: club, away: opponent,
+                    homeScore: week <= 4 ? 10 : nil, awayScore: week <= 4 ? 7 : nil)
+        }
+        game.week = 5
+        XCTAssertEqual(game.injuredReserveEligibility(for: injured, club: club), .gamesRemaining(1))
+        let pending = game
+        XCTAssertThrowsError(try game.activateReserve(injured))
+        XCTAssertEqual(game, pending)
+        game.schedule[3].homeScore = 10
+        game.schedule[3].awayScore = 7
+        game.week = 6
+        game.market?.reserves?.injuredReserveSeason?.clubDesignations[club] = 7
+        game.market?.reserves?.injuredReserveSeason?.playerDesignations[injured] = 1
+        let saved = try PropertyListEncoder().encode(game)
+        game = try PropertyListDecoder().decode(Career.self, from: saved)
+        XCTAssertEqual(game.injuredReserveReturnsRemaining(for: club), 1)
+        try game.activateReserve(injured)
+        XCTAssertEqual(game.injuredReserveReturnsRemaining(for: club), 0)
+
+        let index = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.id == injured })
+        game.clubs[club].players[index].weeksOut = 5
+        try game.placeOnIR(injured)
+        game.market?.reserves?.injured[club]?[0].weeksOut = 0
+        for week in 6...9 {
+            game.schedule.append(Fixture(id: week, week: week, home: club, away: opponent, homeScore: 10, awayScore: 7))
+        }
+        game.week = 10
+        XCTAssertEqual(game.injuredReserveEligibility(for: injured, club: club), .playerLimit)
+        game.market?.reserves?.injuredReserveSeason?.playerDesignations[injured] = 1
+        XCTAssertEqual(game.injuredReserveEligibility(for: injured, club: club), .clubLimit)
+        XCTAssertThrowsError(try game.activateReserve(injured))
+    }
+
+    func testPlayoffByeCountsAndAddsTwoReturnDesignations() throws {
+        var game = Career(seed: 448)
+        let club = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(club)
+        let injured = game.clubs[club].players[0].id
+        game.clubs[club].players[0].weeksOut = 3
+        game.week = 16
+        try game.placeOnIR(injured)
+        game.market?.reserves?.injured[club]?[0].weeksOut = 0
+        game.market?.reserves?.injuredReserveSeason?.clubDesignations[club] = 8
+        let opponent = (club + 1) % game.clubs.count
+        game.schedule = (16...18).map {
+            Fixture(id: $0, week: $0, home: club, away: opponent, homeScore: 10, awayScore: 7)
+        }
+        game.week = 18
+        XCTAssertEqual(game.injuredReserveReturnsRemaining(for: club), 0)
+        game.schedule.append(Fixture(id: 20, week: 20, home: club, away: opponent))
+        game.week = 20
+        XCTAssertEqual(game.injuredReserveEligibility(for: injured, club: club), .eligible)
+        XCTAssertEqual(game.injuredReserveReturnsRemaining(for: club), 2)
+        try game.activateReserve(injured)
+        XCTAssertEqual(game.injuredReserveReturnsRemaining(for: club), 1)
+    }
+
+    func testCutdownDesignationsUseTwoOfTheEightReturns() throws {
+        var game = Career(seed: 448)
+        let club = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(club)
+        let players = game.clubs[club].players.prefix(4).map(\.id)
+        for index in 0..<4 { game.clubs[club].players[index].weeksOut = 5 }
+        game.market?.phase = .camp
+        game.campGamesPlayed = 2
+        XCTAssertThrowsError(try game.placeOnIR(players[0], designatingReturn: true))
+        try game.placeOnIR(players[0])
+        game.campGamesPlayed = 3
+        for id in players[1...2] { try game.placeOnIR(id, designatingReturn: true) }
+        XCTAssertThrowsError(try game.placeOnIR(players[3], designatingReturn: true))
+        XCTAssertEqual(game.cutdownInjuryDesignationsRemaining(for: club), 0)
+        XCTAssertEqual(game.injuredReserveReturnsRemaining(for: club), 6)
+
+        game.market?.phase = .season
+        game.completeIRWaitingPeriod(for: club)
+        for index in 0..<3 { game.market?.reserves?.injured[club]?[index].weeksOut = 0 }
+        XCTAssertEqual(game.injuredReserveEligibility(for: players[0], club: club), .seasonEnding)
+        XCTAssertThrowsError(try game.activateReserve(players[0]))
+        for id in players[1...2] { try game.activateReserve(id) }
+        XCTAssertEqual(game.injuredReserveReturnsRemaining(for: club), 6)
+    }
+
+    func testRivalPlacesALongInjuryEvenWhenTheStartersAreHealthy() throws {
+        var game = Career(seed: 919)
+        let user = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(user)
+        let ledger = try XCTUnwrap(game.market)
+        let rival = try XCTUnwrap(game.clubs.filter { $0.id != user }.max { ledger.capRoom(for: $0) < ledger.capRoom(for: $1) })
+        let player = try XCTUnwrap(rival.depth(at: .wr).last)
+        let index = try XCTUnwrap(game.clubs[rival.id].players.firstIndex { $0.id == player.id })
+        game.clubs[rival.id].players[index].weeksOut = 6
+        let capRoom = ledger.capRoom(for: rival)
+        XCTAssertGreaterThanOrEqual(capRoom, 750)
+        XCTAssertTrue(try game.prepareRivalRosters())
+        XCTAssertTrue(game.market?.reserves?.injured[rival.id]?.contains { $0.id == player.id } == true)
+        XCTAssertFalse(game.clubs[rival.id].players.contains { $0.id == player.id })
+        XCTAssertEqual(game.market?.capRoom(for: game.clubs[rival.id]), capRoom)
+    }
+
+    func testRivalFundsASecondVacancyOnlyWhenBothSpotsCanBeFilled() throws {
+        var game = Career(seed: 919)
+        let user = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(user)
+        let rival = try XCTUnwrap(game.clubs.indices.first { $0 != user })
+        let injured = try XCTUnwrap(game.clubs[rival].depth(at: .wr).last)
+        let released = try XCTUnwrap(game.clubs[rival].depth(at: .cb).last)
+        try game.release(released.id, from: rival)
+        let index = try XCTUnwrap(game.clubs[rival].players.firstIndex { $0.id == injured.id })
+        game.clubs[rival].players[index].weeksOut = 6
+        XCTAssertEqual(game.clubs[rival].players.count, 52)
+        let originalGM = game.clubs[user]
+        let ledger = try XCTUnwrap(game.market)
+        let room = ledger.capRoom(for: game.clubs[rival])
+        let minimum = LeagueMarket.minimumSalary
+        let priorDebt = ledger.dead[rival]?.first ?? 0
+
+        for (available, expectedPlacement) in [(minimum, false), (2 * minimum, true)] {
+            var scenario = game
+            var budget = ledger
+            var charges = budget.dead[rival] ?? []
+            if charges.isEmpty { charges = [0] }
+            charges[0] = priorDebt + room - available
+            budget.dead[rival] = charges
+            scenario.market = budget
+            _ = try scenario.prepareRivalRosters()
+            let placed = scenario.market?.reserves?.injured[rival]?.contains { $0.id == injured.id } == true
+            XCTAssertEqual(placed, expectedPlacement)
+            XCTAssertEqual(scenario.clubs[user], originalGM)
+            XCTAssertEqual(scenario.market?.capRoom(for: scenario.clubs[rival]), available)
+        }
+    }
+
     func testRivalSearchesForAnInjuryReplacementWithoutAHumanBid() throws {
         var game = Career(seed: 919)
         let user = game.openings[0]
@@ -298,5 +451,14 @@ final class ReserveTests: XCTestCase {
         // The kicker he signed can still be hurt in that week's game. What matters is that someone new kicks.
         XCTAssertTrue(game.clubs[rival].depth(at: .k).contains { !before.contains($0.id) })
         XCTAssertLessThanOrEqual(game.market!.committed(game.clubs[rival]), game.market!.cap)
+    }
+}
+
+extension Career {
+    mutating func completeIRWaitingPeriod(for club: Int) {
+        for index in schedule.indices.filter({ schedule[$0].includes(club) }).prefix(4) where !schedule[index].played {
+            schedule[index].homeScore = 10
+            schedule[index].awayScore = 7
+        }
     }
 }

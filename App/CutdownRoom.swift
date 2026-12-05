@@ -30,6 +30,9 @@ struct CutdownRoom: View {
                             }
                         }
                         NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
+                        if career.clubs[club].players.contains(where: { $0.weeksOut >= 2 }) {
+                            NavigationLink("Injured reserve") { ReserveRoom(club: club) }
+                        }
                     }
                     let groups: [CampPlayer.Decision] = [.release, .sign, .keep]
                     ForEach(groups, id: \.rawValue) { decision in
@@ -83,7 +86,7 @@ struct CutdownRoom: View {
                     NavigationLink("Review cap and contracts") { PayrollRoom(club: club) }
                 }
             }
-        }.navigationTitle("Opening roster")
+        }.roomTitle("Opening roster")
             .confirmationDialog("Approve staff releases and signings?", isPresented: $confirm) {
                 Button("Confirm opening roster") {
                     approved = true

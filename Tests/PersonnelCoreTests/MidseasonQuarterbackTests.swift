@@ -2,15 +2,15 @@ import XCTest
 @testable import PersonnelCore
 
 final class MidseasonQuarterbackTests: XCTestCase {
-    private func recordedCompetition(referenceYards: Int = 224) throws -> (Career, Int, Int, Int) {
+    private func recordedCompetition(referenceYards: Int = 224, clubYards: Int = 96, evenRoom: Bool = false) throws -> (Career, Int, Int, Int) {
         var game = Career(seed: 81132)
         try game.acceptJob(game.openings[0])
         let club = (game.userClub! + 1) % game.clubs.count
         let slots = game.clubs[club].players.indices.filter { game.clubs[club].players[$0].position == .qb }
         let first = slots[0], second = slots[1]
         for slot in slots {
-            let skill: Double = slot == second ? 95 : 45
-            game.clubs[club].players[slot].skills = Skills(power: skill, speed: slot == first ? 92 : 52,
+            let skill: Double = evenRoom ? (slot == second ? 78 : slot == first ? 70 : 55) : slot == second ? 95 : 45
+            game.clubs[club].players[slot].skills = Skills(power: skill, speed: evenRoom ? 60 : slot == first ? 92 : 52,
                 technique: skill, awareness: skill, hands: 60, stamina: 80)
         }
         let starter = game.clubs[club].players[first].id, reserve = game.clubs[club].players[second].id
@@ -24,7 +24,7 @@ final class MidseasonQuarterbackTests: XCTestCase {
                 var line = PlayerLine()
                 line.snaps = 50
                 line.attempts = 32
-                line.passYards = id == club ? 96 : referenceYards
+                line.passYards = id == club ? clubYards : referenceYards
                 box.players[passer] = line
                 game.teamStatistics?[id, default: [:]][passer, default: PlayerLine()].add(line)
             }
@@ -85,5 +85,28 @@ final class MidseasonQuarterbackTests: XCTestCase {
         var league = snapshot
         league.reviewRivalQuarterbackRooms()
         XCTAssertEqual(league.clubs[club].depth(at: .qb)[0].id, starter)
+    }
+
+    func testTheStaffReviewsItsQuarterbackEachWeekFromWeekFiveThroughWeekSeventeen() throws {
+        let (snapshot,club,starter,reserve) = try recordedCompetition()
+        for (week, promoted) in [(9, true), (12, true), (17, true), (18, false)] {
+            var staff = snapshot
+            staff.week = week
+            staff.reviewRivalQuarterbackRooms()
+            XCTAssertEqual(staff.clubs[club].depth(at: .qb)[0].id, promoted ? reserve : starter, "Week \(week)")
+        }
+    }
+
+    func testPoorFilmLowersThePracticeEdgeAReserveNeeds() throws {
+        // Four yards per play behind other offenses: a reserve who practices a little better no longer needs a full yard.
+        let (poor,club,_,reserve) = try recordedCompetition(evenRoom: true)
+        var staff = poor
+        staff.reviewRivalQuarterbackRooms()
+        XCTAssertEqual(staff.clubs[club].depth(at: .qb)[0].id, reserve)
+        // Just past the 0.6 threshold, the same small practice edge is not enough.
+        let (mild,_,starter,_) = try recordedCompetition(clubYards: 200, evenRoom: true)
+        staff = mild
+        staff.reviewRivalQuarterbackRooms()
+        XCTAssertEqual(staff.clubs[club].depth(at: .qb)[0].id, starter)
     }
 }

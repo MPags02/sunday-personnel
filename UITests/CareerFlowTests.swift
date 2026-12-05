@@ -33,6 +33,14 @@ final class CareerFlowTests: XCTestCase {
         element.tap()
     }
 
+    private func tapTrailingPartOfRow(_ row: XCUIElement, in app: XCUIApplication) {
+        revealBetweenBars(top: row, bottom: row, in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        XCTAssertTrue(row.isHittable)
+        // Verify the content shape accepts a tap past the text, inside the row.
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.5)).tap()
+    }
+
     private func awaitIdle(_ app: XCUIApplication) {
         let predicate = NSPredicate { _,_ in !app.activityIndicators.firstMatch.exists }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)], timeout: 90), .completed)
@@ -132,6 +140,37 @@ final class CareerFlowTests: XCTestCase {
         }
         XCTAssertTrue(app.navigationBars["Depth chart"].waitForExistence(timeout: 10))
         capture("Depth chart after a new starter injury", in: app)
+    }
+
+    func testInjuredReserveWaitingPeriodSurvivesReopeningCareer() throws {
+        let app = try launch(fixture: "injury-26901")
+        let reserve = app.buttons["Reserve lists and waivers"]
+        let placement = app.buttons["place-on-injured-reserve-3009"]
+        let player = app.buttons["injured-reserve-player-3009"]
+        let activate = app.buttons["activate-injured-reserve-3009"]
+        let waiting = NSPredicate(format: "value CONTAINS %@ AND value CONTAINS %@",
+                                  "2 wk recovery", "4 games before eligible")
+
+        selectTab("Personnel", in: app)
+        tap(reserve, app: app)
+        tap(placement, app: app)
+        awaitIdle(app)
+        XCTAssertTrue(player.waitForExistence(timeout: 10))
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: waiting, object: player)], timeout: 10), .completed)
+        XCTAssertFalse(placement.exists)
+        XCTAssertFalse(activate.exists)
+
+        app.terminate()
+        app.launchEnvironment.removeValue(forKey: "SUNDAY_CAREER_FIXTURE")
+        app.launch()
+        let save = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@",
+                                                  "Redwood City Lynx", "Week 8")).firstMatch
+        tap(save, app: app)
+        selectTab("Personnel", in: app)
+        tap(reserve, app: app)
+        XCTAssertTrue(player.waitForExistence(timeout: 10))
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: waiting, object: player)], timeout: 10), .completed)
+        XCTAssertFalse(activate.exists)
     }
 
     func testSplitReturnDepthAndRestoreCoachAtCompactSize() throws {
@@ -302,7 +341,7 @@ final class CareerFlowTests: XCTestCase {
 
     func testBroadcastBoxScoreWaitsForEachPlay() throws {
         let app = try launch(fixture: "week1-72431")
-        tap(app.buttons["Watch this game"], app: app)
+        tapTrailingPartOfRow(app.buttons["Watch this game"], in: app)
         XCTAssertTrue(app.navigationBars["Broadcast"].waitForExistence(timeout: 60))
         let reports = app.segmentedControls["broadcast-report"]
         XCTAssertFalse(reports.exists, "There is nothing to report before the first play.")
@@ -1180,10 +1219,8 @@ final class CareerFlowTests: XCTestCase {
         }
         func inspectScoutingBoard(largeText: Bool) throws -> (cap: CGFloat, assignments: CGFloat, order: CGFloat) {
             let app = try launch(fixture: "week1-650", arguments: largeText ? largeTextArguments : [])
-            let teamTab = app.tabBars.buttons["Team"]
-            XCTAssertTrue(teamTab.waitForExistence(timeout: 30))
-            teamTab.tap()
-            tap(app.buttons["Compare players"], app: app)
+            selectTab("Team", in: app)
+            tapTrailingPartOfRow(app.buttons["Compare players"], in: app)
             XCTAssertTrue(app.navigationBars["Compare QBs"].waitForExistence(timeout: 20))
             let firstPlayer = app.buttons["First player"]
             XCTAssertTrue(firstPlayer.waitForExistence(timeout: 15))
@@ -1205,7 +1242,9 @@ final class CareerFlowTests: XCTestCase {
             let capHeight = cap.frame.height
             try app.performAccessibilityAudit(for: .sufficientElementDescription)
             selectTab("Personnel", in: app)
-            tap(app.buttons["College scouting and draft"], app: app)
+            tapTrailingPartOfRow(app.buttons["open-draft-board"], in: app)
+            XCTAssertTrue(app.navigationBars["Draft board"].waitForExistence(timeout: 20),
+                          "The College scouting row should open the draft board.")
             tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Board filters'")).firstMatch, app: app)
             let order = app.buttons["board-order"]
             tap(order, app: app)

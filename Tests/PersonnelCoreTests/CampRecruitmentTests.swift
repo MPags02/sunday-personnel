@@ -101,12 +101,13 @@ final class CampRecruitmentTests: XCTestCase {
         var (game, prospects, _) = try camp()
         let user = try XCTUnwrap(game.userClub), rival = (user + 1) % game.clubs.count
         var file = try XCTUnwrap(game.draft?.board.first { $0.id == prospects[0].id })
-        file.athlete.skills = Skills(power: 55, speed: 55, technique: 55, awareness: 55, hands: 55, stamina: 55)
+        // Far enough apart that no club's read of the two can reverse their order.
+        file.athlete.skills = Skills(power: 58, speed: 58, technique: 58, awareness: 58, hands: 58, stamina: 58)
         let rookie = file.athlete
         var fallback = file
         fallback.athlete.id += 100_000
         fallback.athlete.name = "Camp fallback"
-        fallback.athlete.skills = Skills(power: 48, speed: 48, technique: 48, awareness: 48, hands: 48, stamina: 48)
+        fallback.athlete.skills = Skills(power: 42, speed: 42, technique: 42, awareness: 42, hands: 42, stamina: 42)
         game.draft?.board = [file, fallback]
         game.market?.freeAgents = [rookie, fallback.athlete]
         game.clubs[rival].players.removeAll { $0.position == rookie.position }
