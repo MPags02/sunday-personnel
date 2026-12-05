@@ -6,7 +6,7 @@ permissions:
 
 jobs:
   career:
-    name: Rushing career drift (${{ matrix.cohort }})
+    name: Rushing starter development (${{ matrix.cohort }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 45
@@ -20,7 +20,7 @@ jobs:
             seeds: '381107 381131 381163 381191'
     steps:
       - uses: actions/checkout@v4
-      - name: Measure six seasons of actual carries and skill movement
+      - name: Track returning starters and promotions across each development stage
         shell: bash
         env:
           REVISION: aa60c8720f1240b38e0c8fe17ec327a1fbdbd115
@@ -51,6 +51,6 @@ jobs:
           test "$(wc -l < "$RUNNER_TEMP/$COHORT.jsonl")" -eq 24
       - uses: actions/upload-artifact@v4
         with:
-          name: rushing-drift-${{ matrix.cohort }}
+          name: rushing-starter-stages-${{ matrix.cohort }}
           path: ${{ runner.temp }}/${{ matrix.cohort }}.jsonl
           retention-days: 14

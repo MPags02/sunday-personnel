@@ -44,6 +44,7 @@ struct SeasonReport: Encodable {
     var arrivals = [String: SkillTotals]()
     var newDraftClass = [String: SkillTotals]()
     var departed = [String: SkillTotals]()
+    var starterTransitions = [String: SkillTotals]()
 }
 
 enum RushingCareerAudit {
@@ -115,6 +116,41 @@ enum RushingCareerAudit {
         return result
     }
 
+    static func starters(on clubs: [GameClub]) -> [Athlete] {
+        clubs.flatMap { club in
+            Position.allCases.flatMap { position in
+                Array(club.depth(at: position).prefix(position.startingJobs(in: club.plan)))
+            }
+        }
+    }
+
+    static func recordStarterTransitions(previous: [Athlete], next: [Athlete], before: [Int: Athlete],
+                                         after: [Int: Athlete], retained: [Int: Athlete]) {
+        let previousIDs = Set(previous.map(\.id))
+        let nextIDs = Set(next.map(\.id))
+        for player in previous where !nextIDs.contains(player.id) {
+            guard let role = group(player.position) else { continue }
+            report.starterTransitions["\(role) · left starting depth", default: .init()].add(player.skills)
+        }
+        for player in next {
+            guard let role = group(player.position) else { continue }
+            guard let original = before[player.id], original.position == player.position else {
+                report.starterTransitions["\(role) · new to starting depth · \(cohort(player))", default: .init()].add(player.skills)
+                continue
+            }
+            let path = previousIDs.contains(player.id) ? "retained starter" : "promoted from depth"
+            let key = "\(role) · \(path)"
+            report.starterTransitions["\(key) · previous opening", default: .init()].add(original.skills)
+            report.starterTransitions["\(key) · next opening", default: .init()].add(player.skills)
+            if let finish = after[player.id], let spring = retained[player.id],
+               finish.position == player.position, spring.position == player.position {
+                report.starterTransitions["\(key) · regular season change", default: .init()].add(finish.skills, comparedWith: original.skills)
+                report.starterTransitions["\(key) · retention change", default: .init()].add(spring.skills, comparedWith: finish.skills)
+                report.starterTransitions["\(key) · spring and camp change", default: .init()].add(player.skills, comparedWith: spring.skills)
+            }
+        }
+    }
+
     static func changes(from before: [Int: Athlete], to after: [Int: Athlete])
         -> (growth: [String: SkillTotals], arrivals: [String: SkillTotals], departed: [String: SkillTotals]) {
         var growth = [String: SkillTotals](), arrivals = [String: SkillTotals](), departed = [String: SkillTotals]()
@@ -159,6 +195,7 @@ for seed in CommandLine.arguments.dropFirst().compactMap(UInt64.init) {
     RushingCareerAudit.undrafted = []
     for season in 1...6 {
         let before = rosterByID(career)
+        let priorStarters = RushingCareerAudit.starters(on: career.clubs)
         RushingCareerAudit.report = SeasonReport()
         RushingCareerAudit.report.opening = RushingCareerAudit.roster(career.clubs)
         for _ in 1...22 { try career.advanceWeek() }
@@ -200,6 +237,9 @@ for seed in CommandLine.arguments.dropFirst().compactMap(UInt64.init) {
                     RushingCareerAudit.undrafted.insert(entry.athlete.id)
                 }
             }
+            let newStarters = RushingCareerAudit.starters(on: career.clubs)
+            RushingCareerAudit.recordStarterTransitions(previous: priorStarters, next: newStarters,
+                                                         before: before, after: after, retained: retained)
             let turnover = RushingCareerAudit.changes(from: retained, to: rosterByID(career))
             RushingCareerAudit.report.arrivals = turnover.arrivals
             RushingCareerAudit.report.departed = turnover.departed
