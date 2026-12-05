@@ -1,4 +1,4 @@
-name: Verify the dated coach-firing headline on iPhone
+name: Verify the displayed tied record and club report on iPhone
 on:
   workflow_dispatch:
 permissions:
@@ -34,4 +34,4 @@ jobs:
           swiftc -O -whole-module-optimization -swift-version 5 \
             Sources/PersonnelCore/{Football,League}/*.swift Tools/CareerFixtures/main.swift -o "$RUNNER_TEMP/fixtures"
           "$RUNNER_TEMP/fixtures" UITests/Fixtures coaching-firing-918
-          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 "${tests[@]}" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
+          xcodebuild test ONLY_ACTIVE_ARCH=YES -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 "${tests[@]}" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
