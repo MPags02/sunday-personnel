@@ -45,12 +45,11 @@ jobs:
             Tools/Experiments/CareerDecisionLatency/main.swift -o "$RUNNER_TEMP/replay"
           "$RUNNER_TEMP/replay" "$SEASONS" "$SEED" "$RUNNER_TEMP/final.json" | tee "$RUNNER_TEMP/timings.jsonl"
           test "$(wc -l < "$RUNNER_TEMP/timings.jsonl")" -eq "$SEASONS"
-          sha256sum "$RUNNER_TEMP/final.json" | cut -d' ' -f1 > "$RUNNER_TEMP/career.sha256"
+          digest=$(sha256sum "$RUNNER_TEMP/final.json" | cut -d' ' -f1)
+          printf '{"careerSHA256":"%s"}\n' "$digest" | tee -a "$RUNNER_TEMP/timings.jsonl"
       - uses: actions/upload-artifact@v4
         with:
           name: career-latency
-          path: |
-            ${{ runner.temp }}/timings.jsonl
-            ${{ runner.temp }}/career.sha256
+          path: ${{ runner.temp }}/timings.jsonl
           retention-days: 3
           if-no-files-found: error
