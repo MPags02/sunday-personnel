@@ -267,7 +267,7 @@ enum DevelopmentWork {
         let luck = random.unit()
         // With a ceiling, age lowers the ceiling itself (see `Aging`). Older saves keep the earlier decline until they have one.
         let decline = ceiling == nil ? Double(max(0, player.age - 27 - laterPeak / 2)) * (0.12 + luck * 0.35) : 0
-        var aging = Aging.skillLosses(age: player.age, position: pos, luck: luck)
+        var aging = Aging.skillLosses(age: player.age, position: pos, luck: luck, longevity: Aging.longevity(of: player))
         if !physicalAging { for skill in CampWork.physicalSkills { aging[keyPath: skill.key] = 0 } }
         var agedCeiling = ceiling
         let reads = (workload * 1.5 + random.unit() * (1 - 0.8 * shareAway)) * practiceAccess
@@ -277,7 +277,9 @@ enum DevelopmentWork {
         let blockingPractice = min(1, Double(receiverWork?.blocks ?? 0) / 180) * teaching * preparation * practiceAccess
         let conditioning = min(1, Double(fieldReps + teams) / 500)
         let individualConditioning = (preparation * practiceAccess - 0.7) * 2 * shareAway
-        let physicalLoss = pos == .rb ? BackfieldDevelopment(player).physicalLoss : 0
+        // With a ceiling, age lowers the ceiling itself, the back's included (see `Aging`). The earlier backfield wear
+        // applies only until he has one, as `decline` does, so a back is not aged twice.
+        let physicalLoss = pos == .rb && ceiling == nil ? BackfieldDevelopment(player).physicalLoss : 0
         let changes: [(PersonnelSkill, Double)] = [
             (.technique, practice - decline), (.awareness, reads),
             (.power, practice * 0.4 - decline - 0.30 * physicalLoss + blockingPractice),
