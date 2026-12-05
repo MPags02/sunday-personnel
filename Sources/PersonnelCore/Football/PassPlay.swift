@@ -257,10 +257,14 @@ public struct PassEvidence: Codable, Equatable {
 struct CoverageDuties {
     var short, deep, outlet: Athlete
     var rotatingID: Int?
-    func grade(_ defender: Athlete, in shell: Coverage) -> Double {
+    static func grade(_ defender: Skills, in shell: Coverage) -> Double {
         let feet = shell == .press ? 0.38 : 0.23
+        return defender.technique * 0.42 + defender.speed * feet + defender.awareness * (0.58 - feet)
+    }
+
+    func grade(_ defender: Athlete, in shell: Coverage) -> Double {
         let travel = rotatingID == defender.id ? max(2, 9 - (defender.skills.awareness - 65) * 0.10) : 0
-        return defender.skills.technique * 0.42 + defender.skills.speed * feet + defender.skills.awareness * (0.58 - feet) - travel
+        return Self.grade(defender.skills, in: shell) - travel
     }
 
     func outletRead(receiver: Athlete, shell: Coverage, learning: Double, seed: UInt64) -> (chart: OutletCoverage, lead: Double) {
@@ -355,6 +359,10 @@ struct RushClocks {
 }
 
 public enum Passing {
+    static func ordinaryRouteSeparation(_ receiver: Skills, deep: Bool) -> Double {
+        0.65 + (receiver.technique - 70) * 0.009 + (receiver.speed - 65) * (deep ? 0.009 : 0.003)
+    }
+
     static func downfieldShare(_ qb: Athlete, attack: Attack, adjustment: Double) -> Double {
         let bias: Double
         switch attack {
@@ -613,8 +621,7 @@ public enum Passing {
                     : max(timed, underneathBreak(receiver: receiver, quarterback: qb, depth: targetDepth, seed: seed))
             }
         }
-        let neutralSeparation = 0.65 + (receiver.skills.technique - 70) * 0.009
-            + (receiver.skills.speed - 65) * (deep ? 0.009 : 0.003)
+        let neutralSeparation = ordinaryRouteSeparation(receiver.skills, deep: deep)
             + (deep && matchup.shell == .quarters ? -0.17 : 0) - congestion * 0.21
             + receiverVertical * (deep ? 0.16 : -0.11)
         let baseSeparation = neutralSeparation + (70 - cover) * 0.009
