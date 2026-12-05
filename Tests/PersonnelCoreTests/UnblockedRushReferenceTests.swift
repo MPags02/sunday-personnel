@@ -32,7 +32,7 @@ final class UnblockedRushReferenceTests: XCTestCase {
         let reference = try XCTUnwrap(game.players[109]?.film?.rushingReference)
         XCTAssertEqual(reference.sets, 2)
         XCTAssertEqual(reference.pressures, 1)
-        XCTAssertEqual(reference.expected, 0.21 + 0.68, accuracy: 1e-9)
+        XCTAssertEqual(reference.expected, 0.20 + 0.53, accuracy: 1e-9)
         // The blocked rushers on the same snaps keep the blocked-rusher table.
         let blocked = try XCTUnwrap(game.players[101]?.film?.rushingReference)
         XCTAssertEqual(blocked.expected, PressureReference(deep: false, helped: false, manPressure: true, pressured: false, lane: .interior).expected
@@ -40,9 +40,10 @@ final class UnblockedRushReferenceTests: XCTestCase {
     }
 
     func testUnblockedRushersMeetTheirOwnFirstPressureExpectation() throws {
-        // One season's ratio swings by about 0.065 from league to league, so pool four seasons.
+        // One season's ratio swings by about 0.08 from league to league, and four leagues can sit together on one
+        // side of the rate, so pool eight seasons.
         var sets = 0, first = 0, expected = 0.0
-        for seed in UInt64(63047)...63050 {
+        for seed in UInt64(63047)...63054 {
             let league = Career(seed: seed)
             for fixture in league.schedule where fixture.week <= 18 {
                 var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
@@ -82,10 +83,16 @@ final class UnblockedRushReferenceTests: XCTestCase {
                     // Both rush assignments file a set, as the gamebook does; only one rusher can be first.
                     // The charts credit the first rusher within reach of the passer (#242).
                     let first = event.chartedPressureRusherID
-                    var lanes = [(lane, first != nil && first == event.rusherID)]
-                    if let other = pass.otherRush { lanes.append((lane == .interior ? .edge : .interior, first == other.rusherID)) }
-                    for (rushLane, pressured) in lanes {
-                        let reference = PressureReference(deep: false, helped: helped, manPressure: false, pressured: pressured,
+                    // Both edge duels file a set (#20), and the far tackle never has the back's help.
+                    let far = pass.farEdge?.rusherID
+                    var lanes = [(lane, first != nil && first == event.rusherID, event.rusherID)]
+                    if let other = pass.otherRush {
+                        lanes.append((lane == .interior ? .edge : .interior, first == other.rusherID, other.rusherID))
+                    }
+                    if let trailing = pass.oppositeEdge { lanes.append((.edge, first == trailing.rusherID, trailing.rusherID)) }
+                    for (rushLane, pressured, rusher) in lanes {
+                        let reference = PressureReference(deep: false, helped: rusher != nil && rusher == far ? false : helped,
+                                                          manPressure: false, pressured: pressured,
                                                           lane: rushLane, helpLane: pass.pickup?.lane ?? .edge, threeStep: threeStep)
                         if threeStep {
                             quick = (quick.sets + 1, quick.first + reference.pressures, quick.expected + reference.expected)

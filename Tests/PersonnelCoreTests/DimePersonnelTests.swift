@@ -99,7 +99,10 @@ final class DimePersonnelTests: XCTestCase {
             var count = 0
             for seed in 1...6 as ClosedRange<UInt64> {
                 var game = try FootballGame(home: defense, away: league.clubs[0], seed: seed)
-                count += game.finish().events.filter {
+                // Once he is hurt, he is off the field for that reason, not for a dime back.
+                let events = game.finish().events
+                let healthy = events.prefix { $0.injuredID != linebacker }
+                count += healthy.filter {
                     $0.offenseID == league.clubs[0].id && $0.personnel?.dimeBack != nil && !$0.defensiveUnit.contains(linebacker)
                 }.count
             }

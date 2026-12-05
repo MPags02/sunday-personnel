@@ -87,10 +87,11 @@ final class InterceptionReturnFumbleTests: XCTestCase {
     func testAnInterceptorCanLoseTheBallAtTheTackleAndEitherClubCanHaveItNext() throws {
         var seen = Set<String>(), picks = 0, fumbles = 0
         for seed: UInt64 in [507301, 640239, 168817, 211433, 734121, 905517,
-                                    312007, 488213, 579931, 663457, 771029, 846613] where seen.count < 2 {
+                                    312007, 488213, 579931, 663457, 771029, 846613] where seen.count < 2 || picks < 600 {
             var league = Career(seed: seed)
             try league.acceptJob(league.openings[0])
-            for fixture in league.schedule where fixture.week <= 18 && seen.count < 2 {
+            // Keep playing past the first two kinds of recovery so the rate rests on several hundred picks.
+            for fixture in league.schedule where fixture.week <= 18 && (seen.count < 2 || picks < 600) {
                 let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
                 let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
                 var match = try FootballGame(home: home, away: away, seed: seed &* 5141 &+ UInt64(fixture.id))

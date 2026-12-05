@@ -76,11 +76,13 @@ final class FrontStuntTests: XCTestCase {
     func testLiveTwistsAgreeWithTheChartedRushers() throws {
         let league = Career(seed: 41_827)
         var seen = 0
-        for fixture in league.schedule.prefix(8) {
+        for fixture in league.schedule.prefix(16) {
             var match = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
                                          seed: 9_000 &+ UInt64(fixture.id))
             for play in match.finish().events {
-                guard let pass = play.pass, let stunt = pass.stunt, let lane = pass.rushLane, pass.blitz?.arrivedFirst != true
+                // The twist is run by the near front; a far edge who got home first (#20) is not part of it.
+                guard let pass = play.pass, let stunt = pass.stunt, let lane = pass.rushLane, pass.blitz?.arrivedFirst != true,
+                      pass.farEdgeLed != true
                 else { continue }
                 seen += 1
                 // The looper and crasher are the two charted front rushers, in their new lanes.

@@ -5,6 +5,8 @@ struct PocketRush {
     let rusher: Athlete
     /// The step from threatening the throw to touching the passer, and when he would touch him.
     let lastStep, contact: Double
+    /// His speed toward the passer as he threatened: running from a clean trip, or a shed block's pace. Charts nothing.
+    var entry: Double? = nil
 }
 
 /// A spot measured from the line of scrimmage: yards downfield and yards across the field from the snap.
@@ -309,6 +311,7 @@ enum LooseBall {
         guard let pass = event.pass else { return [] }
         var duels: [(blocker: Int?, rusher: Int?)] = [(event.blockerID, event.rusherID)]
         if let other = pass.otherRush { duels.append((other.blockerID, other.rusherID)) }
+        if let trailing = pass.oppositeEdge { duels.append((trailing.blockerID, trailing.rusherID)) }
         if let blitz = pass.blitz {
             if let displaced = blitz.displaced { duels.append((displaced.blockerID, displaced.rusherID)) }
             duels.append((blitz.blockerID, blitz.rusherID))

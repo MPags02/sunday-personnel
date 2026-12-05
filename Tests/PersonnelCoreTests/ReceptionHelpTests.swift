@@ -38,6 +38,17 @@ final class ReceptionHelpTests: XCTestCase {
                     XCTAssertFalse(busy.contains(helper))
                     XCTAssertNotEqual(matchup.shell, .press)
                     helpers.insert(played.target == .outlet ? "underneath on an outlet" : "underneath on a route")
+                } else if [matchup.duties?.short.id, matchup.duties?.deep.id, matchup.secondRoute?.defender.id].contains(helper),
+                          ![matchup.routeSupport?.short, matchup.routeSupport?.deep, matchup.routeSupport?.secondAfterShort,
+                            matchup.routeSupport?.secondAfterDeep].contains(where: { $0?.defender.id == helper }) {
+                    // The route's marker helps only when the supporting safety (#394) or a free underneath
+                    // defender rallying to the catch reached the receiver first.
+                    let support = [matchup.routeSupport?.short, matchup.routeSupport?.deep,
+                                   matchup.routeSupport?.secondAfterShort, matchup.routeSupport?.secondAfterDeep]
+                    let rallied = matchup.catchHelp?.pursuers.contains { $0.defender.id == together?.playerID } == true
+                    XCTAssertTrue(rallied || support.contains { $0?.defender.id == together?.playerID })
+                    XCTAssertNotEqual(played.target, .outlet)
+                    helpers.insert("marker behind the safety")
                 } else {
                     // The only other helper is the safety supporting an unbracketed route, intermediate or deep.
                     let support = [matchup.routeSupport?.short, matchup.routeSupport?.deep,
@@ -65,7 +76,7 @@ final class ReceptionHelpTests: XCTestCase {
             }
         }
         // Deep catches are checked on their own in DeepCatchHelpTests.
-        XCTAssertEqual(helpers.subtracting(["deep safety"]), ["underneath on a route", "underneath on an outlet", "safety"])
+        XCTAssertEqual(helpers.subtracting(["deep safety", "marker behind the safety"]), ["underneath on a route", "underneath on an outlet", "safety"])
         XCTAssertGreaterThan(assistedPlays, 0)
         XCTAssertGreaterThan(rallies, 0, "Some open short catches are met first by a free underneath defender.")
     }
@@ -99,6 +110,65 @@ final class ReceptionHelpTests: XCTestCase {
         XCTAssertLessThan(reached, 400 * 8)
     }
 
+    /// The hold follows the contact (#394). A receiver met at speed, squarely, by a tackler running into him
+    /// is taken over sooner than one wrapped slowly from the side, and no contact makes a hold longer.
+    func testAContactThatTakesTheReceiverOverEndsTheHoldSooner() throws {
+        let players = Career(seed: 64513).clubs.flatMap(\.players)
+        let receivers = Array(players.filter { $0.position == .wr }.prefix(6))
+        let tacklers = Array(players.filter { $0.position == .cb || $0.position == .s }.prefix(6))
+        let hard = ReceptionHelpAssignments.HeldContact(pace: 6.5, square: 0.9, closing: 7.0)
+        let soft = ReceptionHelpAssignments.HeldContact(pace: 0, square: 0.5, closing: 0.5)
+        var hardHold = 0.0, softHold = 0.0, shorter = 0, holds = 0
+        for receiver in receivers {
+            for tackler in tacklers {
+                for seed in UInt64(0)..<60 {
+                    func hold(_ contact: ReceptionHelpAssignments.HeldContact?) -> Double? {
+                        var path = RandomSource(seed: seed)
+                        return ReceptionHelpAssignments.held(receiver: receiver, primary: tackler, flight: 1.0, yardsAfterCatch: 8,
+                                                             catchPace: nil, contact: contact, clean: true, path: &path)?.drive.untilDown
+                    }
+                    guard let wrestle = hold(nil) else { continue }
+                    if let hardTime = hold(hard) {
+                        XCTAssertLessThanOrEqual(hardTime, wrestle + 1e-9)
+                        if hardTime < wrestle - 0.05 { shorter += 1 }
+                        hardHold += hardTime
+                    }
+                    if let softTime = hold(soft) { XCTAssertLessThanOrEqual(softTime, wrestle + 1e-9); softHold += softTime }
+                    holds += 1
+                }
+            }
+        }
+        XCTAssertGreaterThan(holds, 1000)
+        XCTAssertGreaterThan(shorter, holds / 2, "A hard square hit at speed usually ends the hold before the wrestle would.")
+        XCTAssertLessThan(hardHold, softHold * 0.75)
+    }
+
+    /// Only a clean wrap takes the receiver over (#394). One that leaves him on his feet is the ordinary wrestle,
+    /// and a better tackler against a weaker runner wraps cleanly more often.
+    func testOnlyACleanWrapTakesTheReceiverOver() throws {
+        let players = Career(seed: 64513).clubs.flatMap(\.players)
+        let receivers = players.filter { $0.position == .wr }
+        let tacklers = players.filter { $0.position == .cb || $0.position == .s || $0.position == .lb }
+        let hard = ReceptionHelpAssignments.HeldContact(pace: 6.5, square: 0.9, closing: 7.0)
+        for receiver in receivers.prefix(4) {
+            for tackler in tacklers.prefix(4) {
+                for seed in UInt64(0)..<40 {
+                    func hold(_ contact: ReceptionHelpAssignments.HeldContact?, clean: Bool) -> Double? {
+                        var path = RandomSource(seed: seed)
+                        return ReceptionHelpAssignments.held(receiver: receiver, primary: tackler, flight: 1.0, yardsAfterCatch: 8,
+                                                             catchPace: hard.pace, contact: contact, clean: clean, path: &path)?.drive.untilDown
+                    }
+                    XCTAssertEqual(hold(hard, clean: false), hold(nil, clean: false), "A wrap that is not clean is the wrestle.")
+                }
+            }
+        }
+        func quality(_ tackler: Athlete) -> Double { RouteCatchRun.tackling(tackler) }
+        let best = try XCTUnwrap(tacklers.max { quality($0) < quality($1) })
+        let worst = try XCTUnwrap(tacklers.min { quality($0) < quality($1) })
+        let receiver = try XCTUnwrap(receivers.first)
+        XCTAssertGreaterThan(RouteCatchRun.cleanWrap(receiver: receiver, tackler: best), RouteCatchRun.cleanWrap(receiver: receiver, tackler: worst))
+    }
+
     /// The safety's landmark used after the catch is the same one that decided the catch point.
     func testTheSafetyLandmarkMatchesTheCatchPointWindow() throws {
         let players = Career(seed: 64513).clubs.flatMap(\.players)
@@ -118,6 +188,36 @@ final class ReceptionHelpTests: XCTestCase {
             compared += 1
         }
         XCTAssertGreaterThan(compared, 0)
+    }
+
+    /// During the flight the helping safety drives at the catch point, as he does in the contest for the ball.
+    /// He is never nearer it than that contest measured, and once there he settles on it.
+    func testTheHelpingSafetyDrivesAtTheCatchPointDuringTheFlight() throws {
+        let players = Career(seed: 64513).clubs.flatMap(\.players)
+        let safeties = players.filter { $0.position == .s }.prefix(12)
+        var settled = 0, moving = 0
+        for (index, safety) in safeties.enumerated() {
+            for seed in UInt64(0)..<250 {
+                let support = RouteSupport(defender: safety, acrossField: seed % 3 == 0)
+                let air = 5 + Int(seed % 15)
+                let travel = 0.35 + Double(seed % 7) * 0.1
+                let landmark = FieldCatchPoint.highSupport(support, alignment: index % 2 == 0 ? .slot : .outside, shell: .quarters,
+                                                           release: 2.3, seed: seed &+ UInt64(index) * 1000)
+                let driven = landmark.drivenToward(width: 0, depth: Double(air), flight: travel)
+                let left = hypot(driven.width, driven.depth - Double(air))
+                let contest = landmark.distanceAtArrival(width: 0, depth: Double(air), flight: travel)
+                XCTAssertGreaterThanOrEqual(left + 0.25, contest, "seed \(seed)")
+                XCTAssertEqual(driven.since, travel)
+                if left < 0.5 {
+                    settled += 1
+                    XCTAssertEqual(hypot(driven.lateralSpeed, driven.depthSpeed), 0, "He settles at the spot.")
+                } else {
+                    moving += 1
+                }
+            }
+        }
+        XCTAssertGreaterThan(settled, 0)
+        XCTAssertGreaterThan(moving, settled)
     }
 
     /// Near the goal line the helping safety starts no deeper than the end line, as he does at the catch point.

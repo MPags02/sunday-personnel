@@ -25,6 +25,47 @@ struct ReceptionPursuer {
                  : max(0.13, 0.29 - (player.skills.awareness - 65) * 0.004)
     }
 
+    static func acceleration(_ player: Athlete, fromHigh: Bool = false) -> Double {
+        fromHigh ? 5.2 + (player.skills.speed - 68) * 0.030 : 5.0 + (player.skills.speed - 65) * 0.037
+    }
+
+    static func topSpeed(_ player: Athlete, fromHigh: Bool = false) -> Double {
+        fromHigh ? 7.7 + (player.skills.speed - 68) * 0.045 : 8.4 + (player.skills.speed - 65) * 0.035
+    }
+
+    /// His speed as he arrives after running `distance` yards from a standing start: he builds speed
+    /// at his own rate until he reaches his top speed.
+    static func speed(_ player: Athlete, after distance: Double, fromHigh: Bool = false) -> Double {
+        min(topSpeed(player, fromHigh: fromHigh), sqrt(2 * acceleration(player, fromHigh: fromHigh) * max(0, distance)))
+    }
+
+    /// Where he is, and how he is moving, after driving for `flight` seconds on a fixed spot: the catch point.
+    /// He holds his course while he reads the throw, then accelerates straight at the spot and settles there.
+    func drivenToward(width targetWidth: Double, depth targetDepth: Double, flight: Double) -> Self {
+        let reaction = Self.reaction(defender, fromHigh: fromHigh)
+        let acceleration = Self.acceleration(defender, fromHigh: fromHigh), topSpeed = Self.topSpeed(defender, fromHigh: fromHigh)
+        var x = width, y = depth, vx = lateralSpeed, vy = depthSpeed
+        var time = 0.0
+        let step = 0.02
+        while time < flight - since {
+            if time >= reaction {
+                let dx = targetWidth - x, dy = targetDepth - y
+                let gap = hypot(dx, dy)
+                if gap < 0.5 { vx = 0; vy = 0; break }
+                // Steer at the spot: turn the velocity toward it while building speed.
+                let wantX = dx / gap * topSpeed, wantY = dy / gap * topSpeed
+                let ax = wantX - vx, ay = wantY - vy
+                let need = hypot(ax, ay)
+                let push = min(need, acceleration * step)
+                if need > 0 { vx += ax / need * push; vy += ay / need * push }
+            }
+            x += vx * step; y += vy * step
+            time += step
+        }
+        return Self(defender: defender, width: x, depth: y, lateralSpeed: vx, depthSpeed: vy, fromHigh: fromHigh,
+                    since: flight, until: until)
+    }
+
     /// How far from the target spot he still is after running toward it for `flight` seconds.
     func distanceAtArrival(width targetWidth: Double, depth targetDepth: Double, flight: Double) -> Double {
         let flight = max(0, flight - since)
@@ -48,6 +89,8 @@ struct ReceptionHelpAssignments {
     let pursuers: [ReceptionPursuer]
     let leftReceivers: Set<Int>
     let backID: Int
+    /// Tests only: sees the contact each held reception starts from.
+    var observeHeld: ((HeldContact?) -> Void)? = nil
 
     /// The side of the field the receiver caught the ball on, from the same draw as the help below.
     func sign(of receiver: Athlete, seed: UInt64) -> Double {
@@ -62,26 +105,74 @@ struct ReceptionHelpAssignments {
     /// stop, shares the tackle; a later one helps. The spot, the yards and the first tackler never change.
     func helper(receiver: Athlete, primary: Athlete, geometry: ThrowGeometry, flight: Double, yardsAfterCatch: Int,
                 safety: RouteSupport?, alignment: ReceiverAlignment?, shell: Coverage, release: Double, seed: UInt64,
-                yardsToGoal: Int? = nil, deep: Bool = false, catchPace: Double? = nil) -> (id: Int, shared: Bool)? {
+                yardsToGoal: Int? = nil, deep: Bool = false, catchPace: Double? = nil,
+                marker: ReceptionPursuer? = nil, contact: HeldContact? = nil) -> (id: Int, shared: Bool)? {
         guard yardsAfterCatch > 0 else { return nil }
         var path = RandomSource(seed: seed ^ 0x7b61d082c61b528f)
         let left = receiver.id == backID ? path.unit() < 0.5 : leftReceivers.contains(receiver.id)
         let sign = left ? -1.0 : 1.0
         let width = geometry.lateralDistance * sign
         var candidates = pursuers
-        if let safety, deep {
-            // On a deep throw the safety's spot is where the catch point left him as the ball arrived.
-            candidates.append(FieldCatchPoint.deepSupport(safety, alignment: alignment, shell: shell, air: geometry.airYards,
-                                                          release: release, travel: flight, seed: seed, goal: yardsToGoal)
-                .atReceiver(width: geometry.lateralDistance, sign: sign))
-        } else if let safety {
-            candidates.append(Self.safetyLandmark(safety, catchWidth: geometry.lateralDistance, sign: sign, alignment: alignment,
-                                                  shell: shell, release: release, seed: seed, yardsToGoal: yardsToGoal))
+        if let safety {
+            candidates.append(Self.supportPursuer(safety, geometry: geometry, sign: sign, alignment: alignment, shell: shell,
+                                                  release: release, seed: seed, yardsToGoal: yardsToGoal, deep: deep, flight: flight))
         }
+        // A marker who did not meet the receiver first can still join the tackle from where the catch left him.
+        if let marker { candidates.append(marker) }
         guard !candidates.isEmpty else { return nil }
+        // Whether the first tackler's wrap takes the receiver's legs, on its own stream.
+        var wrap = RandomSource(seed: seed ^ 0x2c8e5f1a7d4b9036)
+        let clean = contact != nil && wrap.unit() < RouteCatchRun.cleanWrap(receiver: receiver, tackler: primary)
+        observeHeld?(contact)
         guard let held = Self.held(receiver: receiver, primary: primary, flight: flight, yardsAfterCatch: yardsAfterCatch,
-                                   catchPace: catchPace, path: &path) else { return nil }
+                                   catchPace: catchPace, contact: contact, clean: clean, path: &path) else { return nil }
         return Self.earliest(of: candidates, primary: primary, held: held, width: width, depth: Double(geometry.airYards))
+    }
+
+    /// The route's supporting safety after the catch. On a deep throw he is where his own drop and break left
+    /// him as the ball arrived. On a shorter one he drives at the catch point through the flight, as in the
+    /// contest for the ball, and only after the catch can he read the runner and take an angle to him.
+    static func supportPursuer(_ safety: RouteSupport, geometry: ThrowGeometry, sign: Double, alignment: ReceiverAlignment?,
+                               shell: Coverage, release: Double, seed: UInt64, yardsToGoal: Int?, deep: Bool,
+                               flight: Double) -> ReceptionPursuer {
+        if deep {
+            return FieldCatchPoint.deepSupport(safety, alignment: alignment, shell: shell, release: release, seed: seed, goal: yardsToGoal)
+                .atReceiver(width: geometry.lateralDistance, sign: sign)
+        }
+        let landmark = safetyLandmark(safety, catchWidth: geometry.lateralDistance, sign: sign, alignment: alignment,
+                                      shell: shell, release: release, seed: seed, yardsToGoal: yardsToGoal)
+        return landmark.drivenToward(width: geometry.lateralDistance * sign, depth: Double(geometry.airYards), flight: flight)
+    }
+
+    /// How the first tackler met the receiver, from the play that put them together (#394).
+    struct HeldContact: Equatable {
+        /// The receiver's speed upfield as he is met.
+        let pace: Double
+        /// How squarely the tackler meets him: 1 head on, 0.5 from the side, 0 from behind.
+        let square: Double
+        /// The tackler's own speed as he hits him.
+        let closing: Double
+    }
+
+    /// A running player's center of mass, about hip height: near one yard on a six-foot player.
+    /// It is a body measure, not a tuned value.
+    static let hipHeight = 1.0
+
+    /// The share of a square tackler's speed his hit takes out of the receiver. The two collide and move on
+    /// together, so the receiver's change of speed is the tackler's share of their combined mass. Receivers and
+    /// the defensive backs and linebackers who tackle them are close enough in weight to call it half.
+    /// It is a body measure, not a tuned value.
+    static let hitShare = 0.5
+
+    /// How long a wrapped receiver can stay on his feet before the contact takes him over.
+    /// The tackler's grip takes the part of his speed he does not keep away from his legs, and a square tackler's
+    /// hit takes `hitShare` of his own speed. With his legs stopped under him, his upper body keeps going and turns
+    /// over his hips: a quarter turn of radius `hipHeight` at that speed. Gravity only hurries the fall, so this is
+    /// the longest he can last. A receiver met slowly and from the side has no such fall coming, and the hold is the
+    /// ordinary wrestle drawn in `held`.
+    static func fall(_ contact: HeldContact, entrySpeed: Double, grip: Double) -> Double {
+        let impact = entrySpeed * (1 - grip) + hitShare * contact.square * contact.closing
+        return impact > 0 ? Double.pi / 2 * hipHeight / impact : .infinity
     }
 
     /// A receiver held by his first tackler: how far he drives before he is down, and when and
@@ -93,16 +184,19 @@ struct ReceptionHelpAssignments {
 
     /// The receiver's pace after the catch and how long he stays up once he is held.
     static func held(receiver: Athlete, primary: Athlete, flight: Double, yardsAfterCatch: Int, catchPace: Double?,
-                     path: inout RandomSource) -> Held? {
+                     contact: HeldContact? = nil, clean: Bool = false, path: inout RandomSource) -> Held? {
         let stride = min(1, Double(yardsAfterCatch) / 5)
         let speed = max(2.0, 3.1 + 2.2 * stride + (receiver.skills.speed - 68) * 0.028 + path.unit() - 0.5)
         let afterCatch = speed * (0.30 + 0.58 * stride + 0.24 * path.unit())
         // A receiver caught in stride is still running at that pace when he is met.
-        let atCatch = catchPace ?? 1.6
+        let atCatch = contact?.pace ?? catchPace ?? 1.6
         let forwardSpeed = max(afterCatch, atCatch)
         let balance = (receiver.skills.power + receiver.skills.technique - primary.skills.power - primary.skills.technique) / 2
-        let duration = max(0.35, min(2.15, 0.65 + 0.90 * path.unit() + balance * 0.009))
+        let wrestle = max(0.35, min(2.15, 0.65 + 0.90 * path.unit() + balance * 0.009))
         let grip = HeldRunDrive.grip(runner: receiver, tackler: primary, tired: 0)
+        // A clean wrap takes him over, ending the hold sooner than the wrestle would. One that leaves him on
+        // his feet is the ordinary wrestle.
+        let duration = contact.map { clean ? min(wrestle, fall($0, entrySpeed: forwardSpeed, grip: grip)) : wrestle } ?? wrestle
         let soloTravel = min(Double(yardsAfterCatch), forwardSpeed * grip * duration / 2)
         guard let drive = HeldRunDrive(soloTravel: soloTravel, entrySpeed: forwardSpeed, runner: receiver,
                                        tackler: primary, tired: 0) else { return nil }

@@ -14,12 +14,14 @@ final class CatchPointCreditTests: XCTestCase {
             (15, 22, 84102967), (6, 17, 84108206), (29, 4, 84112709), (29, 13, 84197477),
             (7, 19, 84100295), (6, 21, 84100390), (12, 6, 84110604),
             (16, 29, 84139760), (2, 7, 84100962), (30, 12, 84101278),
+            (15, 14, 84311279), (26, 27, 84311578),
         ]
-        let more: [(home: Int, away: Int, seed: UInt64)] = (0..<1500).map { (n: Int) -> (home: Int, away: Int, seed: UInt64) in
+        let more: [(home: Int, away: Int, seed: UInt64)] = (0..<6000).map { (n: Int) -> (home: Int, away: Int, seed: UInt64) in
             (home: n % 32, away: (n * 7 + 5) % 32, seed: 84_300_000 + UInt64(n))
         }
         let drives = filed + more
         // Engine changes move which snaps show each case, so keep reading drives until every case has appeared.
+        // A second read turned by the arriving help is rare, about one in 8,000 of these snaps, so two are filed (#321).
         let wantedExamples: Set<String> = ["arrival", "breakup", "interception", "original defender"]
         let wantedChanges: Set<String> = ["underneath", "downfield", "first read", "second read", "incomplete", "intercepted"]
         for drive in drives where drive.home != drive.away
@@ -42,8 +44,10 @@ final class CatchPointCreditTests: XCTestCase {
             var unassisted = saved.0
             unassisted.routeSupport = nil
             let single = Passing.resolve(unassisted, seed: saved.1)
-            XCTAssertEqual(single.actionTime, pass.actionTime)
             XCTAssertEqual(single.pressureTime, pass.pressureTime)
+            // The quarterback reads a deep safety who will reach the catch (#394), so without him he can throw
+            // a different read at a different time. Those snaps cannot isolate help at the catch point.
+            if single.actionTime != pass.actionTime { continue }
             // Help at the catch point can decide whether an open deep receiver comes back for a short ball,
             // which moves the charted depth and the result together. Those snaps cannot isolate the help.
             if single.cameBackYards != pass.cameBackYards { continue }
@@ -97,51 +101,68 @@ final class CatchPointCreditTests: XCTestCase {
         XCTAssertEqual(changed, ["underneath", "downfield", "first read", "second read", "incomplete", "intercepted"])
     }
     func testArrivingSafetyUsesHisOwnTechniqueAndHandsOnAnAlreadyIncompleteThrow() throws {
+        // The same throw with only the players' ball skills changed, preserving the play, rush, release and arrival.
+        func trial(_ matchup: PassMatchup, ball: UInt64, help: RouteSupport, deep: Bool, markerHands: Double,
+                   technique: Double, hands: Double) -> PassEvidence? {
+            guard let assignments = matchup.routeSupport else { return nil }
+            var trial = matchup
+            if deep { trial.duties?.deep.skills.hands = markerHands }
+            else { trial.duties?.short.skills.hands = markerHands }
+            var safety = help.defender
+            safety.skills.technique = technique
+            safety.skills.hands = hands
+            let arrival = RouteSupport(defender: safety, acrossField: help.acrossField)
+            trial.routeSupport = RouteSupportAssignments(
+                short: deep ? assignments.short : arrival, deep: deep ? arrival : assignments.deep,
+                secondAfterShort: assignments.secondAfterShort, secondAfterDeep: assignments.secondAfterDeep)
+            return Passing.resolve(trial, seed: ball)
+        }
+        // Find a covered throw that a helping safety reached in time to play the ball, and that would have fallen
+        // incomplete without him. Engine changes move which game shows it, not what it shows.
         let clubs = Career(seed: 64513).clubs
-        var game = try FootballGame(home: clubs[8], away: clubs[14], seed: 84123400,
-                                    fourthQuarterSeconds: 78, homeDriveAt: 47, homeTimeouts: 1, homeDeficit: 6)
-        var saved: (PassMatchup, UInt64)?
-        game.observePass = { _, _, matchup, ball in saved = (matchup, ball) }
-        let event = try XCTUnwrap(game.advance())
-        let pass = try XCTUnwrap(event.pass)
-        let (matchup, ball) = try XCTUnwrap(saved)
-        let assignments = try XCTUnwrap(matchup.routeSupport)
+        var found: (event: PlayEvent, pass: PassEvidence, matchup: PassMatchup, ball: UInt64, help: RouteSupport)?
+        // A helper reaching the ball is rare (about one throw in 1,500), so keep playing until one shows it.
+        for index in 0..<2048 where found == nil {
+            var game = try FootballGame(home: clubs[(8 + index) % 32], away: clubs[(14 + index) % 32], seed: 84123400 &+ UInt64(index))
+            var saved: [Int: (PassMatchup, UInt64)] = [:]
+            game.observePass = { _, id, matchup, ball in saved[id] = (matchup, ball) }
+            for event in game.finish().events where found == nil {
+            guard let pass = event.pass, let (matchup, ball) = saved[event.id],
+                  let assignments = matchup.routeSupport, pass.targetOpen == false, pass.secondRead?.targeted != true,
+                  pass.result == .incomplete, let air = pass.targetAirYards, air > 0,
+                  let help = pass.target == .downfield ? assignments.deep : assignments.short,
+                  pass.catchPointDefenderID == help.defender.id, help.defender.id != event.targetDefender else { continue }
+            var unassisted = matchup
+            unassisted.routeSupport = nil
+            guard Passing.resolve(unassisted, seed: ball).result == .incomplete,
+                  // His skill decides it: a weak-handed, poor-technique safety could not play the ball, a skilled one could.
+                  trial(matchup, ball: ball, help: help, deep: pass.target == .downfield, markerHands: 35,
+                        technique: 40, hands: 35)?.breakupContact == nil,
+                  trial(matchup, ball: ball, help: help, deep: pass.target == .downfield, markerHands: 35,
+                        technique: 95, hands: 95)?.breakupContact != nil else { continue }
+            found = (event, pass, matchup, ball, help)
+            }
+        }
+        let (event, pass, matchup, ball, help) = try XCTUnwrap(found)
         let deep = pass.target == .downfield
-        let help = try XCTUnwrap(deep ? assignments.deep : assignments.short)
-        XCTAssertEqual(event.targetDefender, 1446) // Brian Morgan marked Gregory Duncan.
-        XCTAssertEqual(help.defender.id, 1451)     // Samir Duarte reached the ball.
-        XCTAssertEqual(pass.targetAirYards, 12)
-        XCTAssertEqual(pass.targetOpen, false)
-        XCTAssertNotEqual(pass.secondRead?.targeted, true)
-        var unassisted = matchup
-        unassisted.routeSupport = nil
-        XCTAssertEqual(Passing.resolve(unassisted, seed: ball).result, .incomplete)
+        // The marker covered the receiver, and a different defender reached the ball.
+        XCTAssertNotNil(event.targetDefender)
+        XCTAssertNotEqual(help.defender.id, event.targetDefender)
 
-        // Change only the players' ball skills, preserving the play, rush, release and arrival.
         for markerHands in [35.0, 95.0] {
             var contacts = [BreakupContact?]()
             for (technique, hands) in [(40.0, 35.0), (95.0, 35.0), (95.0, 95.0)] {
-                var trial = matchup
-                if deep { trial.duties?.deep.skills.hands = markerHands }
-                else { trial.duties?.short.skills.hands = markerHands }
-                var safety = help.defender
-                safety.skills.technique = technique
-                safety.skills.hands = hands
-                let arrival = RouteSupport(defender: safety, acrossField: help.acrossField)
-                trial.routeSupport = RouteSupportAssignments(
-                    short: deep ? assignments.short : arrival, deep: deep ? arrival : assignments.deep,
-                    secondAfterShort: assignments.secondAfterShort, secondAfterDeep: assignments.secondAfterDeep)
-                let observed = Passing.resolve(trial, seed: ball)
+                let observed = try XCTUnwrap(trial(matchup, ball: ball, help: help, deep: deep, markerHands: markerHands,
+                                                   technique: technique, hands: hands))
                 XCTAssertEqual(observed.targetOpen, false)
                 XCTAssertEqual(observed.targetAirYards, pass.targetAirYards)
                 XCTAssertEqual(observed.actionTime, pass.actionTime)
-                XCTAssertEqual(observed.catchPointDefenderID, safety.id)
+                XCTAssertEqual(observed.catchPointDefenderID, help.defender.id)
                 XCTAssertEqual(observed.result, .incomplete)
-                XCTAssertEqual(observed.breakupByID, observed.breakupContact == nil ? nil : safety.id)
+                XCTAssertEqual(observed.breakupByID, observed.breakupContact == nil ? nil : help.defender.id)
                 contacts.append(observed.breakupContact)
             }
             XCTAssertEqual(contacts, [nil, .receiver, .ball])
         }
     }
-
 }

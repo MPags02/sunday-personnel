@@ -1522,7 +1522,7 @@ def joining_pressures(play):
     if not charted_pressure(film) or first not in defense or onset is None or end is None:
         raise ValueError(f"Additional rush without a charted first pressure at play {play['id']}")
     blitz = film.get("blitz") or {}
-    duels = [film.get("otherRush") or {}, blitz, blitz.get("displaced") or {}]
+    duels = [film.get("otherRush") or {}, film.get("oppositeEdge") or {}, blitz, blitz.get("displaced") or {}]
     assignments = {duel["rusherID"] for duel in duels if "rusherID" in duel}
     if film.get("proximity") is not None and play.get("rusherID") is not None:
         # The first rusher to come free can join a pressure another rusher began.
@@ -1684,6 +1684,13 @@ def record_scramble_arrival(totals, play):
     totals[f"{order} · {result}"] += 1
 
 
+def pushed_out(play):
+    """A held receiver driven out of bounds: his first tackler's solo stop, as NFL stat crews score it."""
+    chart = play.get("tackle") or {}
+    return (play["kind"] == "completion" and play.get("ranOutOfBounds") and not (play.get("pass") or {}).get("catchPursuit")
+            and chart.get("assistID") is None and chart.get("shared") is None)
+
+
 def recorded_tackle_credits(play):
     chart = play.get("tackle")
     kind = play["kind"]
@@ -1709,7 +1716,8 @@ def recorded_tackle_credits(play):
     if (kind not in {"run", "scramble", "completion", "sack", "punt", "interception"}
             or (play.get("points") and not play.get("contactFumble"))
             or (kind == "interception" and pick is None)
-            or (play.get("ranOutOfBounds") and stop is None) or (play.get("readOption") or {}).get("slid")):
+            or (play.get("ranOutOfBounds") and stop is None and not pushed_out(play))
+            or (play.get("readOption") or {}).get("slid")):
         raise ValueError(f"Tackle on a play that ended without a stop at play {play['id']}")
     first, helper = chart["playerID"], chart.get("assistID")
     unit = play.get("offensiveUnit" if kind in {"punt", "interception"} else "defensiveUnit", [])

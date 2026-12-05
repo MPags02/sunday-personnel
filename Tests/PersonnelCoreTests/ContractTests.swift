@@ -401,7 +401,9 @@ final class ContractTests: XCTestCase {
         var club = RosterFactory.club(id: 0, name: "Flint Hills", firstPlayerID: 1, random: &random)
         club.plan.offense = .spread
         for i in club.players.indices where [.qb, .ot, .og, .c].contains(club.players[i].position) {
-            club.players[i].skills = Skills(power: 95, speed: 85, technique: 95, awareness: 95, hands: 80, stamina: 90)
+            // A strong line, not a perfect one: in front of a 95 line every passer has all day (#321).
+            let level: Double = club.players[i].position == .qb ? 95 : 78
+            club.players[i].skills = Skills(power: level, speed: 85, technique: level, awareness: level, hands: 80, stamina: 90)
         }
         for i in club.players.indices where club.players[i].position == .qb { club.players[i].style.vertical = 1 }
         var player = RosterFactory.athlete(id: 3_027_097, position: .wr, age: 26, level: 84, random: &random)

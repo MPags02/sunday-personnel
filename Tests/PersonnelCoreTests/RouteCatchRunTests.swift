@@ -2,6 +2,39 @@ import XCTest
 @testable import PersonnelCore
 
 final class RouteCatchRunTests: XCTestCase {
+    /// The supporting safety who reaches a deep receiver's path before the marker meets him himself (#394).
+    /// The marker no longer makes that stop, and no safety is left behind the play to chase. A safety who
+    /// arrives only after the marker's contact, or a marker who met him at the catch, changes nothing.
+    func testTheSafetyWhoArrivesFirstMeetsTheReceiver() {
+        let clubs = Career(seed: 64511).clubs
+        let receiver = clubs[0].depth(at: .wr)[0], safety = clubs[1].depth(at: .s)[0], marker = clubs[1].depth(at: .cb)[0]
+        let support = RouteSupport(defender: safety, acrossField: false)
+        var safetyFirst = 0, markerFirst = 0, unchanged = 0
+        for seed in UInt64(1)...1024 {
+            func run(_ meets: RouteCatchRun.Rally?) -> RouteCatchRun.Result {
+                RouteCatchRun.resolve(receiver: receiver, defender: marker, support: support, air: 24, vertical: true, open: true,
+                                      releaseLead: 0.3, yardsToGoal: 70, shell: .quarters, supportMeets: meets, seed: seed)
+            }
+            let early = run(RouteCatchRun.Rally(defender: safety, yards: 0)), plain = run(nil)
+            let late = run(RouteCatchRun.Rally(defender: safety, yards: 40))
+            if early.rallied?.id == safety.id {
+                // Unless the marker met him at the catch, the safety is the one he meets.
+                XCTAssertNotEqual(early.tackler, marker.id)
+                XCTAssertNotEqual(early.pursuit?.beatenDefenderID, marker.id)
+                XCTAssertNil(early.pursuit?.supportTacklerID)
+                if early.tackler == safety.id { safetyFirst += 1 }
+            } else {
+                XCTAssertEqual(early.yards, plain.yards)
+                XCTAssertEqual(early.tackler, plain.tackler)
+            }
+            if plain.tackler == marker.id { markerFirst += 1 }
+            if late.yards == plain.yards && late.tackler == plain.tackler { unchanged += 1 }
+        }
+        XCTAssertGreaterThan(safetyFirst, 0)
+        XCTAssertGreaterThan(markerFirst, 0)
+        XCTAssertEqual(unchanged, 1024)
+    }
+
     func testCoverageDefenderAndPursuitAngleAffectTheSameCatches() {
         let clubs = Career(seed: 64511).clubs
         let receiver = clubs[0].depth(at: .wr)[0], safety = clubs[1].depth(at: .s)[0]
@@ -111,7 +144,11 @@ final class RouteCatchRunTests: XCTestCase {
                     let caughtAt = try XCTUnwrap(pass.targetAirYards)
                     let rallied = assignments[event.id]?.catchHelp?.pursuers.contains { $0.defender.id == beaten } == true
                         && (1..<RouteCatchRun.rallyDepth).contains(caughtAt)
-                    if !rallied { XCTAssertEqual(beaten, pass.catchPointDefenderID ?? event.targetDefender) }
+                    // The route's supporting safety meets him first when he reaches the receiver before the marker (#394).
+                    let support = assignments[event.id]?.routeSupport
+                    let safetyFirst = [support?.short, support?.deep, support?.secondAfterShort, support?.secondAfterDeep]
+                        .contains { $0?.defender.id == beaten }
+                    if !rallied && !safetyFirst { XCTAssertEqual(beaten, pass.catchPointDefenderID ?? event.targetDefender) }
                     XCTAssertTrue(event.defensiveUnit.contains(beaten))
                     XCTAssertTrue(chart.contains(FilmFact(label: "Missed tackle", value: "Player \(beaten)")))
                     escaped += 1

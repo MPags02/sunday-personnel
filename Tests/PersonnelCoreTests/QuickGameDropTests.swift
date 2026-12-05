@@ -35,7 +35,7 @@ final class QuickGameDropTests: XCTestCase {
             PassMatchup(quarterback: qb, receiver: wr, outlet: back, protection: 60, rush: 80,
                         coverage: 72, attack: attack, shell: .disguise)
         }
-        var compared = 0, quickSacks = 0, usualSacks = 0
+        var compared = 0, sooner = 0, quickSacks = 0, usualSacks = 0
         var quickDepth: [Double] = [], usualDepth: [Double] = []
         for seed in UInt64(0)..<4_096 {
             let quick = Passing.resolve(matchup(.quick), seed: seed)
@@ -44,12 +44,22 @@ final class QuickGameDropTests: XCTestCase {
             if usual.result == .sacked { usualSacks += 1 }
             guard !quick.lookedDeep, !usual.lookedDeep else { continue }
             compared += 1
-            XCTAssertEqual(quick.routeTime, ThrowGeometry.threeStepWindow(usual.routeTime, quarterback: qb), accuracy: 1e-9, "seed \(seed)")
-            XCTAssertLessThan(quick.routeTime, usual.routeTime, "seed \(seed)")
+            // The shorter drop saves its time and no more: a quick route, now a short one (3-7 yards), never leaves
+            // before its own route clock less the drop time saved.
+            var draws = RandomSource(seed: seed)
+            _ = draws.unit(); _ = draws.unit()
+            let ordinary = Passing.routeWindow(wr, deep: false, timing: draws.unit())
+            XCTAssertGreaterThanOrEqual(quick.routeTime, ThrowGeometry.threeStepWindow(ordinary, quarterback: qb) - 1e-9, "seed \(seed)")
+            // Against a route at least as deep, the quick one is never later. A one- or two-yard flat can beat a hitch.
+            if let short = quick.targetAirYards, let long = usual.targetAirYards, short <= long {
+                XCTAssertLessThanOrEqual(quick.routeTime, usual.routeTime, "seed \(seed)")
+            }
+            if quick.routeTime < usual.routeTime { sooner += 1 }
             if let depth = quick.sackDepth { quickDepth.append(depth) }
             if let depth = usual.sackDepth { usualDepth.append(depth) }
         }
         XCTAssertGreaterThan(compared, 1_000)
+        XCTAssertGreaterThan(sooner, compared / 2)
         // From the shallower set he goes down closer to the line.
         XCTAssertGreaterThan(quickDepth.count, 50)
         XCTAssertLessThan(quickDepth.reduce(0, +) / Double(quickDepth.count) + 1,

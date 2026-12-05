@@ -14,24 +14,51 @@ final class DeepCatchHelpTests: XCTestCase {
         let receiver = try XCTUnwrap(players.first { $0.position == .wr })
         let corner = try XCTUnwrap(players.first { $0.position == .cb })
         var compared = 0
-        for seed in UInt64(0)..<600 {
+        for seed in UInt64(0)..<3000 {
             let support = RouteSupport(defender: safety, acrossField: seed % 3 == 0)
             let air = 20 + Int(seed % 21)
             let travel = 0.9 + Double(seed % 5) * 0.2
-            let spot = FieldCatchPoint.deepSupport(support, alignment: .outside, shell: .quarters, air: air,
-                                                   release: 2.6, travel: travel, seed: seed, goal: 70)
-            // Before the catch he is not yet anywhere: his spot is measured as the ball arrives.
-            XCTAssertEqual(spot.since, travel)
+            let release = 1.6 + Double(seed % 7) * 0.2
+            let spot = FieldCatchPoint.deepSupport(support, alignment: .outside, shell: .quarters,
+                                                   release: release, seed: seed, goal: 70)
+            // He is on his own landmark when he breaks on the throw, before the ball leaves.
+            XCTAssertLessThan(spot.since, 0)
             let room = spot.distanceAtArrival(width: 0, depth: Double(air), flight: travel)
-            XCTAssertEqual(room, hypot(spot.width, spot.depth - Double(air)), accuracy: 1e-9)
             guard let arrival = FieldCatchPoint.arrival(receiver: receiver, defender: corner, support: support, shell: .quarters,
                                                         alignment: .outside, air: air, goal: 70, vertical: true, lead: 0.8,
-                                                        releaseTime: 2.6, travel: travel, seed: seed),
+                                                        releaseTime: release, travel: travel, seed: seed),
                   arrival.defender.id == safety.id else { continue }
             XCTAssertEqual(room, arrival.distance, accuracy: 1e-9)
             compared += 1
         }
         XCTAssertGreaterThan(compared, 0)
+    }
+
+    /// Where he lines up decides whether he can get to a deep ball (#392). One helping from across the field
+    /// reaches it less often than one shading the route, and a more aware safety breaks sooner and gets closer.
+    func testHisAlignmentAndReadDecideHowCloseHeGets() throws {
+        let players = roster()
+        let safeties = players.filter { $0.position == .s }
+        let alert = try XCTUnwrap(safeties.max { $0.skills.awareness < $1.skills.awareness })
+        let slow = try XCTUnwrap(safeties.min { $0.skills.awareness < $1.skills.awareness })
+        XCTAssertGreaterThan(alert.skills.awareness, slow.skills.awareness)
+        func meanRoom(_ safety: Athlete, across: Bool) -> (room: Double, near: Double) {
+            var total = 0.0, near = 0
+            for seed in UInt64(0)..<2000 {
+                let air = 20 + Int(seed % 21)
+                let spot = FieldCatchPoint.deepSupport(RouteSupport(defender: safety, acrossField: across), alignment: .outside,
+                                                       shell: .quarters, release: 2.0 + Double(seed % 5) * 0.2, seed: seed, goal: 70)
+                let room = spot.distanceAtArrival(width: 0, depth: Double(air), flight: min(2.6, 0.30 + Double(air) / 26))
+                total += room
+                if room < 2 { near += 1 }
+            }
+            return (total / 2000, Double(near) / 2000)
+        }
+        let shading = meanRoom(alert, across: false), across = meanRoom(alert, across: true)
+        XCTAssertLessThan(shading.room, across.room)
+        XCTAssertGreaterThan(shading.near, across.near)
+        XCTAssertGreaterThan(shading.near, 0)
+        XCTAssertLessThan(shading.room, meanRoom(slow, across: false).room)
     }
 
     /// A deeper catch more often has run past him. Near the goal line he never stands beyond the end line.
@@ -42,7 +69,7 @@ final class DeepCatchHelpTests: XCTestCase {
             for seed in UInt64(0)..<800 {
                 let air = airs.lowerBound + Int(seed) % (airs.count)
                 let spot = FieldCatchPoint.deepSupport(RouteSupport(defender: safety, acrossField: seed % 2 == 0),
-                    alignment: .slot, shell: .quarters, air: air, release: 2.5, travel: 1.3, seed: seed)
+                    alignment: .slot, shell: .quarters, release: 2.5, seed: seed)
                 total += 1
                 if spot.depth > Double(air) { ahead += 1 }
             }
@@ -55,7 +82,7 @@ final class DeepCatchHelpTests: XCTestCase {
         for seed in UInt64(0)..<200 {
             for goal in [22, 26, 32] {
                 let spot = FieldCatchPoint.deepSupport(RouteSupport(defender: safety, acrossField: false), alignment: .outside,
-                    shell: .quarters, air: 21, release: 2.5, travel: 1.3, seed: seed, goal: goal)
+                    shell: .quarters, release: 2.5, seed: seed, goal: goal)
                 XCTAssertLessThanOrEqual(spot.depth, Double(goal + 10), "He is still on the field.")
             }
         }
@@ -129,8 +156,10 @@ final class DeepCatchHelpTests: XCTestCase {
         for fixture in 0..<160 where checked < 40 || assisted == 0 || differs == 0 || paceMatters == 0 {
             let home = fixture % 32, away = (home + 5 + fixture / 32) % 32
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 93_000 + UInt64(fixture))
-            game.observePass = { _, _, matchup, seed in
-                var credit: TackleCredit?
+            game.observePass = { _, _, original, seed in
+                var credit: TackleCredit?, contact: ReceptionHelpAssignments.HeldContact?
+                var matchup = original
+                matchup.catchHelp?.observeHeld = { contact = $0 }
                 let played = Passing.resolve(matchup, seed: seed) { credit = $0 }
                 // A called deep throw to the primary receiver, unbracketed, caught and held short of the goal line.
                 guard played.result == .caught, played.target == .downfield, played.secondRead?.targeted != true,
@@ -146,11 +175,13 @@ final class DeepCatchHelpTests: XCTestCase {
                 let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: played.actionTime, seed: seed,
                                                     ownGoal: matchup.ownGoal)
                 let travel = geometry.length / max(17, 24.3 + (matchup.quarterback.skills.power - 65) * 0.035)
-                func named(deep: Bool, pace: Double?) -> (id: Int, shared: Bool)? {
-                    help.helper(receiver: receiver, primary: primary, geometry: geometry, flight: travel,
+                func named(deep: Bool, pace: Double?, settled: Bool = false) -> (id: Int, shared: Bool)? {
+                    // The game's own contact, or the same contact on a receiver who had stopped for the ball.
+                    let held = settled ? contact.map { ReceptionHelpAssignments.HeldContact(pace: 0, square: $0.square, closing: $0.closing) } : contact
+                    return help.helper(receiver: receiver, primary: primary, geometry: geometry, flight: travel,
                                 yardsAfterCatch: played.yards - air, safety: support, alignment: matchup.primaryAlignment,
                                 shell: matchup.shell, release: played.actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal,
-                                deep: deep, catchPace: pace)
+                                deep: deep, catchPace: settled ? nil : pace, contact: held)
                 }
                 // With a charted approach the receiver was in stride, still moving forward or settled at the catch.
                 let speed = receiver.skills.speed - 68
@@ -161,7 +192,7 @@ final class DeepCatchHelpTests: XCTestCase {
                 }
                 let deepSpot = named(deep: true, pace: pace)
                 // The receiver's pace at the catch is the one the play charted, not a receiver who stopped for every ball.
-                if pace != nil, named(deep: true, pace: nil).map({ [$0.id, $0.shared ? 1 : 0] }) != deepSpot.map({ [$0.id, $0.shared ? 1 : 0] }) {
+                if pace != nil || contact != nil, named(deep: true, pace: nil, settled: true).map({ [$0.id, $0.shared ? 1 : 0] }) != deepSpot.map({ [$0.id, $0.shared ? 1 : 0] }) {
                     paceMatters += 1
                 }
                 checked += 1
@@ -216,7 +247,7 @@ final class DeepCatchHelpTests: XCTestCase {
     func testHelpOnLiveCatchesFallsWithDepth() throws {
         var short = (tackled: 0, helped: 0), deep = (tackled: 0, helped: 0)
         // Pool several thousand deep-catch tackle observations across different rosters and schemes.
-        for career in UInt64(64511)...64522 {
+        for career in UInt64(64511)...64534 {
             let clubs = Career(seed: career).clubs
             for fixture in 0..<136 {
                 let home = fixture % 32, away = (home + 1 + fixture / 32 % 31) % 32

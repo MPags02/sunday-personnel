@@ -74,6 +74,12 @@ extension PlayEvent {
         // A loose ball can be carried into an end zone after the tackle that knocked it out.
         guard points == 0 || contactFumble != nil, readOption?.slid != true, pass?.scrambleSlide != true else { return false }
         if ranOutOfBounds == true {
+            // A receiver held by his first tackler and pushed out is that tackler's stop, as NFL stat crews
+            // score it, with no assist. One who ran away from his chase and stepped out was never stopped.
+            if kind == .completion {
+                guard pass?.catchPursuit == nil else { return false }
+                return tackle.map { defensiveUnit.contains($0.playerID) && $0.assistID == nil } ?? true
+            }
             guard kind == .run, readOption == nil, shortYardage == nil, sneak == nil,
                   let stop = runRead?.openStop, stop.forcedOut, defensiveUnit.contains(stop.defenderID) else { return false }
             return tackle.map { $0.playerID == stop.defenderID && $0.assistID == nil } ?? true
@@ -102,6 +108,8 @@ extension PlayEvent {
             if let pursuit = pass?.catchPursuit, pursuit.supportTacklerID != nil {
                 pass?.catchPursuit = pursuit.beatenDefenderID.map { CatchPursuit(beatenDefenderID: $0, supportTacklerID: nil) }
             }
+            // The tackler who drove a held receiver out made the stop alone.
+            if kind == .completion, pass?.catchPursuit == nil, let first = tackle?.playerID { tackle = TackleCredit(playerID: first) }
         }
         guard tackleEligible else {
             tackle = nil

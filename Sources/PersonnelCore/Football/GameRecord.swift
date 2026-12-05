@@ -161,25 +161,25 @@ public struct PressureReference: Codable, Equatable {
 
     // Per 100 assignments. Within each route depth: a four-man rush, a five-man rush, then both with an edge chip.
     // Rates are the league's first charted pressures on the same calls (the first rusher within reach of the
-    // passer, #242), measured on the current engine across six league calendars (#292). An underneath first
+    // passer, #242), measured on the current engine across twelve league calendars (#292). An underneath first
     // read off a quick game's three-step drop leaves sooner, so it has its own underneath rates.
-    private static let edgeRates = [10, 6, 5, 4, 29, 18, 18, 11]
-    private static let interiorRates = [14, 9, 13, 11, 32, 24, 35, 24]
-    private static let edgeThreeStepRates = [8, 4, 5, 4]
-    private static let interiorThreeStepRates = [22, 10, 20, 15]
+    private static let edgeRates = [10, 7, 4, 4, 22, 16, 11, 9]
+    private static let interiorRates = [18, 12, 18, 14, 32, 23, 32, 23]
+    private static let edgeThreeStepRates = [5, 3, 3, 2]
+    private static let interiorThreeStepRates = [34, 16, 32, 26]
     private static let historicalRates = [10, 18, 5, 11, 41, 49, 28, 41]
 
     // When the back helps inside, the edge gets a solo rush on the same dropback.
-    private static let edgeWithInsideHelp = [6, 5, 24, 16]
-    private static let interiorWithInsideHelp = [12, 11, 29, 22]
+    private static let edgeWithInsideHelp = [6, 3, 11, 8]
+    private static let interiorWithInsideHelp = [18, 14, 35, 27]
     // Off a three-step drop, pooled over four- and five-man rushes: too few five-man sets to measure apart.
-    private static let edgeWithInsideHelpThreeStep = [7, 7]
-    private static let interiorWithInsideHelpThreeStep = [15, 15]
+    private static let edgeWithInsideHelpThreeStep = [2, 2]
+    private static let interiorWithInsideHelpThreeStep = [30, 30]
 
     // A rusher no one blocked: interior then edge, each underneath then deep; off a three-step drop,
     // interior then edge underneath. Measured first pressures.
-    private static let unblockedRates = [21, 68, 6, 39]
-    private static let unblockedThreeStepRates = [11, 1]
+    private static let unblockedRates = [20, 53, 7, 22]
+    private static let unblockedThreeStepRates = [13, 1]
 
     /// `manPressure` means a fifth rusher came. Before #66 every five-man rush was a Pressure man call.
     /// `threeStep` is an underneath first read off a quick game's three-step drop (#256).
@@ -798,21 +798,29 @@ public struct GameRecord: Codable, Equatable {
             // The charts credit the first rusher within reach, who need not be the first to come free.
             let first = event.chartedPressureRusherID
             func pressured(_ rusher: Int?) -> Bool { rusher != nil && rusher == first }
+            // The far tackle never has the back's help. Older film charted no far duel.
+            let farRusher = pass.farEdge?.rusherID
+            func help(for rusher: Int?) -> Bool? { rusher != nil && rusher == farRusher ? frontHelp.map { _ in false } : frontHelp }
             let threeStep = PressureReference.threeStep(event, pass)
             recordRush(blocker: event.blockerID, rusher: event.rusherID, lane: pass.rushLane,
-                       deep: pass.lookedDeep, threeStep: threeStep, helped: pass.blitz?.arrivedFirst == true ? false : frontHelp,
+                       deep: pass.lookedDeep, threeStep: threeStep, helped: pass.blitz?.arrivedFirst == true ? false : help(for: event.rusherID),
                        helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pressured(event.rusherID),
                        additional: event.rusherID.map(additional.contains) ?? false,
                        sackAllowed: charted ? event.sackAllowedBy != nil : nil)
             if let other = pass.otherRush, let first = pass.rushLane {
                 recordRush(blocker: other.blockerID, rusher: other.rusherID, lane: first == .interior ? .edge : .interior,
-                           deep: pass.lookedDeep, threeStep: threeStep, helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pressured(other.rusherID),
+                           deep: pass.lookedDeep, threeStep: threeStep, helped: help(for: other.rusherID), helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pressured(other.rusherID),
                            additional: additional.contains(other.rusherID), sackAllowed: charted ? false : nil)
+            }
+            if let trailing = pass.oppositeEdge {
+                recordRush(blocker: trailing.blockerID, rusher: trailing.rusherID, lane: .edge, deep: pass.lookedDeep,
+                           threeStep: threeStep, helped: help(for: trailing.rusherID), helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage,
+                           extraRusher: pass.blitz != nil, pressured: pressured(trailing.rusherID), additional: additional.contains(trailing.rusherID), sackAllowed: charted ? false : nil)
             }
             if let blitz = pass.blitz {
                 if let placed = blitz.displaced {
                     recordRush(blocker: placed.blockerID, rusher: placed.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
-                               threeStep: threeStep, helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pressured(placed.rusherID),
+                               threeStep: threeStep, helped: help(for: placed.rusherID), helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pressured(placed.rusherID),
                                additional: additional.contains(placed.rusherID), sackAllowed: charted ? false : nil)
                 } else {
                     recordRush(blocker: blitz.blockerID, rusher: blitz.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
