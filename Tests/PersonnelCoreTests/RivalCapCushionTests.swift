@@ -25,14 +25,10 @@ final class RivalCapCushionTests: XCTestCase {
         XCTAssertEqual(contender.rivalCapCushion(for: rival, in: market), market.cap / 50)
         XCTAssertGreaterThan(rebuilder.rivalCapCushion(for: rival, in: market), contender.rivalCapCushion(for: rival, in: market))
 
-        // The reserve comes out of the room a rival may spend on a signing; the GM's room is unchanged.
+        // In spring the reserve trims a rival's plans, never the room a deal it agrees must fit, so veterans still sign.
         let position = Position.lb
-        let kept = rebuilder.rivalCapCushion(for: rival, in: market) - contender.rivalCapCushion(for: rival, in: market)
-        XCTAssertGreaterThan(kept, 0)
-        XCTAssertEqual(rebuilder.signingRoom(market, club: rival, signing: position)
-                       - contender.signingRoom(market, club: rival, signing: position), -kept)
-        XCTAssertEqual(rebuilder.signingRoom(market, club: career.clubs[user], signing: position),
-                       contender.signingRoom(market, club: career.clubs[user], signing: position))
+        XCTAssertEqual(rebuilder.signingRoom(market, club: rival, signing: position),
+                       contender.signingRoom(market, club: rival, signing: position))
     }
 
     func testInSeasonTheReserveOnlyPaysForALostStarter() throws {
@@ -61,5 +57,20 @@ final class RivalCapCushionTests: XCTestCase {
         }
         XCTAssertEqual(career.rivalCapCushion(for: injured, signing: position, in: market), 0)
         XCTAssertEqual(career.rivalCapCushion(for: career.clubs[user], signing: position, in: market), 0)
+
+        // The reserve comes out of a depth signing's room, but a minimum deal always fits a club that could pay one.
+        var contender = career, rebuilder = career
+        contender.offices[rival.id].targetWins = 13
+        rebuilder.offices[rival.id].targetWins = 0
+        let open = contender.signingRoom(market, club: rival, signing: position)
+        let banked = rebuilder.signingRoom(market, club: rival, signing: position)
+        let extra = rebuilder.rivalCapCushion(for: rival, signing: position, in: market) - contender.rivalCapCushion(for: rival, signing: position, in: market)
+        XCTAssertGreaterThan(extra, 0)
+        XCTAssertLessThanOrEqual(banked, open)
+        let minimum = LeagueMarket.minimumSalary - LeagueMarket.minimumSalary * (career.week - 1) / 18
+        XCTAssertTrue(open - banked == extra || banked == min(open, minimum) || banked >= minimum,
+                      "room \(open) with the title reserve, \(banked) with the rebuild reserve")
+        XCTAssertEqual(rebuilder.signingRoom(market, club: injured, signing: position),
+                       contender.signingRoom(market, club: injured, signing: position), "A lost starter may use the whole reserve.")
     }
 }
