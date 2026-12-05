@@ -1,0 +1,2283 @@
+{
+  "run": 47486279267,
+  "arms": {
+    "public-control": {
+      "matched": {
+        "artifactDigest": "sha256:9a6abe05fabbac4656db8413480ccf3c15515f5d88daa4e39e7daba266a49a78",
+        "retentionBySeason": {
+          "1": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 27,
+              "meanTechnique": 75.93548387096774,
+              "meanForecast": {
+                "short": 0.9347198332670302,
+                "medium": 0.8042207913484671,
+                "long": 0.6355390124925557
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 26,
+              "meanTechnique": 76.33333333333333,
+              "meanForecast": {
+                "short": 0.9356575620840365,
+                "medium": 0.8065114709444967,
+                "long": 0.6387656979253743
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 20,
+              "meanTechnique": 77.43162839361229,
+              "meanForecast": {
+                "short": 0.9386739270607417,
+                "medium": 0.8135589246161348,
+                "long": 0.6478947349914476
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 21,
+              "meanTechnique": 77.08501112054336,
+              "meanForecast": {
+                "short": 0.937931641026539,
+                "medium": 0.8117497602994768,
+                "long": 0.645815797953125
+              }
+            },
+            "starterReplacements": 29
+          },
+          "2": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 3,
+              "below65": 17,
+              "meanTechnique": 80.45467691299635,
+              "meanForecast": {
+                "short": 0.943549178882899,
+                "medium": 0.8273570113954266,
+                "long": 0.6710252764840154
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 2,
+              "below65": 13,
+              "meanTechnique": 81.02988455128414,
+              "meanForecast": {
+                "short": 0.9455978488507611,
+                "medium": 0.8317727468210293,
+                "long": 0.676549854899543
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 11,
+              "meanTechnique": 81.6504452981101,
+              "meanForecast": {
+                "short": 0.9468131322327173,
+                "medium": 0.8348940927780586,
+                "long": 0.681312858667775
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 10,
+              "meanTechnique": 81.76557169119543,
+              "meanForecast": {
+                "short": 0.9471547302390697,
+                "medium": 0.8356595678677846,
+                "long": 0.6819159083729524
+              }
+            },
+            "starterReplacements": 14
+          },
+          "3": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 3,
+              "below65": 10,
+              "meanTechnique": 83.595802117862,
+              "meanForecast": {
+                "short": 0.949557547020485,
+                "medium": 0.8428144647682381,
+                "long": 0.6945426715516299
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 10,
+              "meanTechnique": 83.42806127692955,
+              "meanForecast": {
+                "short": 0.9492717780200702,
+                "medium": 0.8421859060321325,
+                "long": 0.6942926245786154
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 4,
+              "below65": 6,
+              "meanTechnique": 83.9525141673072,
+              "meanForecast": {
+                "short": 0.9503133839825676,
+                "medium": 0.8448598625387018,
+                "long": 0.6984393035381888
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 8,
+              "meanTechnique": 82.95965916682223,
+              "meanForecast": {
+                "short": 0.9483210956059869,
+                "medium": 0.8397861234322409,
+                "long": 0.6904841512712845
+              }
+            },
+            "starterReplacements": 13
+          }
+        },
+        "games": 3264,
+        "fieldGoals": {
+          "30to39": {
+            "made": 2506,
+            "attempted": 2667,
+            "forecastMakes": 2510.6092277451726,
+            "fromTechniqueBelow65": 306,
+            "actualRate": 0.9396325459317585,
+            "expectedRate": 0.9413607903056516
+          },
+          "40to49": {
+            "made": 2543,
+            "attempted": 3048,
+            "forecastMakes": 2543.633535973658,
+            "fromTechniqueBelow65": 348,
+            "actualRate": 0.8343175853018373,
+            "expectedRate": 0.8345254383115677
+          },
+          "50to59": {
+            "made": 1803,
+            "attempted": 2501,
+            "forecastMakes": 1793.073984196948,
+            "fromTechniqueBelow65": 172,
+            "actualRate": 0.7209116353458617,
+            "expectedRate": 0.7169428165521583
+          },
+          "60AndUp": {
+            "made": 198,
+            "attempted": 335,
+            "forecastMakes": 175.0177909663584,
+            "fromTechniqueBelow65": 21,
+            "actualRate": 0.591044776119403,
+            "expectedRate": 0.5224411670637564
+          },
+          "under30": {
+            "made": 2759,
+            "attempted": 2794,
+            "forecastMakes": 2758.559003384871,
+            "fromTechniqueBelow65": 330,
+            "actualRate": 0.9874731567644953,
+            "expectedRate": 0.9873153197512066
+          }
+        }
+      },
+      "heldout": {
+        "artifactDigest": "sha256:c7155313dc1e4efbed64cfb25fb800959200aaa4a2f4cbd4635b39adff5f764c",
+        "retentionBySeason": {
+          "1": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 41,
+              "meanTechnique": 72.98387096774194,
+              "meanForecast": {
+                "short": 0.928466037547071,
+                "medium": 0.7882262849395323,
+                "long": 0.6105019676082609
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 37,
+              "meanTechnique": 73.70967741935483,
+              "meanForecast": {
+                "short": 0.9305983552685289,
+                "medium": 0.7930303344809855,
+                "long": 0.6167176399321641
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 4,
+              "below65": 39,
+              "meanTechnique": 73.64871749422723,
+              "meanForecast": {
+                "short": 0.9303811241650348,
+                "medium": 0.7926204196264933,
+                "long": 0.6168408072083759
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 37,
+              "meanTechnique": 74.4562907594794,
+              "meanForecast": {
+                "short": 0.9321428762225373,
+                "medium": 0.7971635406728526,
+                "long": 0.6237513184370813
+              }
+            },
+            "starterReplacements": 14
+          },
+          "2": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 5,
+              "below65": 13,
+              "meanTechnique": 78.8385636567069,
+              "meanForecast": {
+                "short": 0.9416261829356153,
+                "medium": 0.8208175332553734,
+                "long": 0.6566200389768222
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 2,
+              "below65": 14,
+              "meanTechnique": 78.57323079000047,
+              "meanForecast": {
+                "short": 0.94118261002999,
+                "medium": 0.8196778121364573,
+                "long": 0.6556210377729575
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 3,
+              "below65": 17,
+              "meanTechnique": 77.78133068387791,
+              "meanForecast": {
+                "short": 0.9392765016795205,
+                "medium": 0.8150639721398881,
+                "long": 0.648930646485331
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 17,
+              "meanTechnique": 78.31442782437493,
+              "meanForecast": {
+                "short": 0.9403136392035917,
+                "medium": 0.8177808688880499,
+                "long": 0.6533528958830955
+              }
+            },
+            "starterReplacements": 18
+          },
+          "3": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 5,
+              "below65": 12,
+              "meanTechnique": 81.29547188150704,
+              "meanForecast": {
+                "short": 0.9456053256692089,
+                "medium": 0.8320162083943032,
+                "long": 0.6760017051884013
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 2,
+              "below65": 14,
+              "meanTechnique": 81.05106645888614,
+              "meanForecast": {
+                "short": 0.9448973372486376,
+                "medium": 0.8304601155580723,
+                "long": 0.6741564918314791
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 4,
+              "below65": 10,
+              "meanTechnique": 81.60473800494047,
+              "meanForecast": {
+                "short": 0.9464917787571566,
+                "medium": 0.8341237059262379,
+                "long": 0.679090923856164
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 3,
+              "below65": 9,
+              "meanTechnique": 81.40377522650576,
+              "meanForecast": {
+                "short": 0.9460808571891388,
+                "medium": 0.8330883292705534,
+                "long": 0.6773476180146857
+              }
+            },
+            "starterReplacements": 12
+          }
+        },
+        "games": 3264,
+        "fieldGoals": {
+          "30to39": {
+            "made": 2448,
+            "attempted": 2620,
+            "forecastMakes": 2454.580656981063,
+            "fromTechniqueBelow65": 450,
+            "actualRate": 0.934351145038168,
+            "expectedRate": 0.9368628461759783
+          },
+          "40to49": {
+            "made": 2358,
+            "attempted": 2898,
+            "forecastMakes": 2378.590753698829,
+            "fromTechniqueBelow65": 480,
+            "actualRate": 0.8136645962732919,
+            "expectedRate": 0.8207697562797891
+          },
+          "50to59": {
+            "made": 1635,
+            "attempted": 2345,
+            "forecastMakes": 1643.7014523189698,
+            "fromTechniqueBelow65": 229,
+            "actualRate": 0.697228144989339,
+            "expectedRate": 0.7009387856370873
+          },
+          "60AndUp": {
+            "made": 111,
+            "attempted": 263,
+            "forecastMakes": 124.94538460055635,
+            "fromTechniqueBelow65": 36,
+            "actualRate": 0.4220532319391635,
+            "expectedRate": 0.4750775079869063
+          },
+          "under30": {
+            "made": 2875,
+            "attempted": 2915,
+            "forecastMakes": 2873.471014591686,
+            "fromTechniqueBelow65": 525,
+            "actualRate": 0.9862778730703259,
+            "expectedRate": 0.9857533497741633
+          }
+        }
+      },
+      "all": {
+        "retentionBySeason": {
+          "1": {
+            "opening": {
+              "clubs": 248,
+              "noHealthyKicker": 0,
+              "below65": 68,
+              "meanTechnique": 74.45967741935483,
+              "meanForecast": {
+                "short": 0.9315929354070506,
+                "medium": 0.7962235381439997,
+                "long": 0.6230204900504083
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 248,
+              "noHealthyKicker": 1,
+              "below65": 63,
+              "meanTechnique": 75.01619433198381,
+              "meanForecast": {
+                "short": 0.9331177173669396,
+                "medium": 0.799743612962815,
+                "long": 0.6276970372324266
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 248,
+              "noHealthyKicker": 5,
+              "below65": 59,
+              "meanTechnique": 75.56352424576782,
+              "meanForecast": {
+                "short": 0.9345787157542198,
+                "medium": 0.8032189221521142,
+                "long": 0.632559462012153
+              }
+            },
+            "seasonEnd": {
+              "clubs": 248,
+              "noHealthyKicker": 0,
+              "below65": 58,
+              "meanTechnique": 75.77065094001138,
+              "meanForecast": {
+                "short": 0.9350372586245382,
+                "medium": 0.8044566504861648,
+                "long": 0.6347835581951032
+              }
+            },
+            "starterReplacements": 43
+          },
+          "2": {
+            "opening": {
+              "clubs": 248,
+              "noHealthyKicker": 8,
+              "below65": 30,
+              "meanTechnique": 79.65335409008615,
+              "meanForecast": {
+                "short": 0.9425956933923708,
+                "medium": 0.8241145201509835,
+                "long": 0.6638826795533654
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 248,
+              "noHealthyKicker": 4,
+              "below65": 27,
+              "meanTechnique": 79.80155767064231,
+              "meanForecast": {
+                "short": 0.9433902294403755,
+                "medium": 0.8257252794787433,
+                "long": 0.6660854463362502
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 248,
+              "noHealthyKicker": 3,
+              "below65": 28,
+              "meanTechnique": 79.73957644781584,
+              "meanForecast": {
+                "short": 0.9430909595921589,
+                "medium": 0.8251004413608397,
+                "long": 0.6653200110184864
+              }
+            },
+            "seasonEnd": {
+              "clubs": 248,
+              "noHealthyKicker": 0,
+              "below65": 27,
+              "meanTechnique": 80.03999975778518,
+              "meanForecast": {
+                "short": 0.9437341847213306,
+                "medium": 0.8267202183779173,
+                "long": 0.6676344021280238
+              }
+            },
+            "starterReplacements": 32
+          },
+          "3": {
+            "opening": {
+              "clubs": 248,
+              "noHealthyKicker": 8,
+              "below65": 22,
+              "meanTechnique": 82.45522170900267,
+              "meanForecast": {
+                "short": 0.9475979039338106,
+                "medium": 0.837460329316162,
+                "long": 0.6853494423965291
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 248,
+              "noHealthyKicker": 2,
+              "below65": 24,
+              "meanTechnique": 82.24922644846899,
+              "meanForecast": {
+                "short": 0.9471023399139125,
+                "medium": 0.8363706766100375,
+                "long": 0.6843064124032063
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 248,
+              "noHealthyKicker": 8,
+              "below65": 16,
+              "meanTechnique": 82.77862608612385,
+              "meanForecast": {
+                "short": 0.9484025813698621,
+                "medium": 0.8394917842324698,
+                "long": 0.6887651136971764
+              }
+            },
+            "seasonEnd": {
+              "clubs": 248,
+              "noHealthyKicker": 3,
+              "below65": 17,
+              "meanTechnique": 82.19124301670675,
+              "meanForecast": {
+                "short": 0.9472146921429722,
+                "medium": 0.8364782332544279,
+                "long": 0.6839963123976174
+              }
+            },
+            "starterReplacements": 25
+          }
+        },
+        "games": 6528,
+        "fieldGoals": {
+          "30to39": {
+            "made": 4954,
+            "attempted": 5287,
+            "forecastMakes": 4965.1898847262355,
+            "fromTechniqueBelow65": 756,
+            "actualRate": 0.9370153205976924,
+            "expectedRate": 0.9391318109941811
+          },
+          "40to49": {
+            "made": 4901,
+            "attempted": 5946,
+            "forecastMakes": 4922.224289672489,
+            "fromTechniqueBelow65": 828,
+            "actualRate": 0.824251597712748,
+            "expectedRate": 0.8278211048894196
+          },
+          "50to59": {
+            "made": 3438,
+            "attempted": 4846,
+            "forecastMakes": 3436.7754365159176,
+            "fromTechniqueBelow65": 401,
+            "actualRate": 0.7094510936855138,
+            "expectedRate": 0.7091983979603627
+          },
+          "60AndUp": {
+            "made": 309,
+            "attempted": 598,
+            "forecastMakes": 299.96317556691474,
+            "fromTechniqueBelow65": 57,
+            "actualRate": 0.5167224080267558,
+            "expectedRate": 0.501610661483135
+          },
+          "under30": {
+            "made": 5634,
+            "attempted": 5709,
+            "forecastMakes": 5632.030017976558,
+            "fromTechniqueBelow65": 855,
+            "actualRate": 0.9868628481345244,
+            "expectedRate": 0.9865177820943349
+          }
+        }
+      }
+    },
+    "public-kicker-priority": {
+      "matched": {
+        "artifactDigest": "sha256:59cbaa0416842d3d1129c1857feddc0cab03d0792641e69d2efc668949115c53",
+        "retentionBySeason": {
+          "1": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 27,
+              "meanTechnique": 75.93548387096774,
+              "meanForecast": {
+                "short": 0.9347198332670302,
+                "medium": 0.8042207913484671,
+                "long": 0.6355390124925557
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 19,
+              "meanTechnique": 77.34959349593495,
+              "meanForecast": {
+                "short": 0.9385248806722535,
+                "medium": 0.8130835958948534,
+                "long": 0.6467785168161654
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 3,
+              "below65": 21,
+              "meanTechnique": 77.35544639095427,
+              "meanForecast": {
+                "short": 0.9382920729647212,
+                "medium": 0.8128141966573492,
+                "long": 0.6477487405140114
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 17,
+              "meanTechnique": 77.69616822908299,
+              "meanForecast": {
+                "short": 0.9391975714405463,
+                "medium": 0.8148776114854671,
+                "long": 0.6496633838842959
+              }
+            },
+            "starterReplacements": 30
+          },
+          "2": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 5,
+              "below65": 16,
+              "meanTechnique": 80.51295213517416,
+              "meanForecast": {
+                "short": 0.9443005860182735,
+                "medium": 0.8285746506313907,
+                "long": 0.6719312061513865
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 17,
+              "meanTechnique": 80.41781588081199,
+              "meanForecast": {
+                "short": 0.9442343438429783,
+                "medium": 0.8283031290470414,
+                "long": 0.6714204651130278
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 16,
+              "meanTechnique": 80.214772056132,
+              "meanForecast": {
+                "short": 0.9439474723803849,
+                "medium": 0.8274600333125766,
+                "long": 0.6699382340958858
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 15,
+              "meanTechnique": 80.69012949391193,
+              "meanForecast": {
+                "short": 0.9450316870951014,
+                "medium": 0.8301166917921308,
+                "long": 0.6734495403517402
+              }
+            },
+            "starterReplacements": 14
+          },
+          "3": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 7,
+              "below65": 6,
+              "meanTechnique": 82.87374765990322,
+              "meanForecast": {
+                "short": 0.9479751329857379,
+                "medium": 0.8391671202083272,
+                "long": 0.6891962425311696
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 5,
+              "meanTechnique": 83.47277309220902,
+              "meanForecast": {
+                "short": 0.9499745740353136,
+                "medium": 0.8431922538258668,
+                "long": 0.692413401958488
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 9,
+              "meanTechnique": 82.36596672583073,
+              "meanForecast": {
+                "short": 0.947988849511678,
+                "medium": 0.8378700199157054,
+                "long": 0.6841242986427962
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 5,
+              "meanTechnique": 83.54033896760424,
+              "meanForecast": {
+                "short": 0.9502453926019198,
+                "medium": 0.843867512693188,
+                "long": 0.6936518684255487
+              }
+            },
+            "starterReplacements": 14
+          }
+        },
+        "games": 3264,
+        "fieldGoals": {
+          "30to39": {
+            "made": 2524,
+            "attempted": 2689,
+            "forecastMakes": 2527.1428851740147,
+            "fromTechniqueBelow65": 338,
+            "actualRate": 0.9386388992190405,
+            "expectedRate": 0.9398076925154387
+          },
+          "40to49": {
+            "made": 2555,
+            "attempted": 3094,
+            "forecastMakes": 2578.6222070440303,
+            "fromTechniqueBelow65": 365,
+            "actualRate": 0.8257918552036199,
+            "expectedRate": 0.8334266991092535
+          },
+          "50to59": {
+            "made": 1786,
+            "attempted": 2518,
+            "forecastMakes": 1795.770691009158,
+            "fromTechniqueBelow65": 165,
+            "actualRate": 0.7092930897537728,
+            "expectedRate": 0.7131734277240501
+          },
+          "60AndUp": {
+            "made": 150,
+            "attempted": 284,
+            "forecastMakes": 144.76290307921693,
+            "fromTechniqueBelow65": 20,
+            "actualRate": 0.528169014084507,
+            "expectedRate": 0.5097285319690736
+          },
+          "under30": {
+            "made": 2779,
+            "attempted": 2824,
+            "forecastMakes": 2787.914071598158,
+            "fromTechniqueBelow65": 323,
+            "actualRate": 0.9840651558073654,
+            "expectedRate": 0.9872216967415574
+          }
+        }
+      },
+      "heldout": {
+        "artifactDigest": "sha256:403fdb1013569a4a6662d2a5ca0e74fe79d62218abfc5f7ff8a6d5d764686cad",
+        "retentionBySeason": {
+          "1": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 41,
+              "meanTechnique": 72.98387096774194,
+              "meanForecast": {
+                "short": 0.928466037547071,
+                "medium": 0.7882262849395323,
+                "long": 0.6105019676082609
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 34,
+              "meanTechnique": 74.20161290322581,
+              "meanForecast": {
+                "short": 0.9321367145158527,
+                "medium": 0.7964706576693069,
+                "long": 0.6212589345277137
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 35,
+              "meanTechnique": 74.67951552518534,
+              "meanForecast": {
+                "short": 0.9331573418425446,
+                "medium": 0.7990557571536077,
+                "long": 0.6252740514375975
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 35,
+              "meanTechnique": 74.40586710018229,
+              "meanForecast": {
+                "short": 0.9323701320435017,
+                "medium": 0.7972402080258656,
+                "long": 0.622484534115428
+              }
+            },
+            "starterReplacements": 22
+          },
+          "2": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 4,
+              "below65": 18,
+              "meanTechnique": 78.58184397899448,
+              "meanForecast": {
+                "short": 0.9406888222258792,
+                "medium": 0.8187320582552461,
+                "long": 0.6540468277298346
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 4,
+              "below65": 14,
+              "meanTechnique": 78.66849813921854,
+              "meanForecast": {
+                "short": 0.9411496451093309,
+                "medium": 0.8197511672165849,
+                "long": 0.6556435094184695
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 17,
+              "meanTechnique": 78.46764892451111,
+              "meanForecast": {
+                "short": 0.9405486803118164,
+                "medium": 0.8184952744195116,
+                "long": 0.6545844406404336
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 15,
+              "meanTechnique": 79.05802173097557,
+              "meanForecast": {
+                "short": 0.9418409906746549,
+                "medium": 0.8215984387654027,
+                "long": 0.6586329701998082
+              }
+            },
+            "starterReplacements": 20
+          },
+          "3": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 3,
+              "below65": 10,
+              "meanTechnique": 81.6053784834719,
+              "meanForecast": {
+                "short": 0.9455684463077333,
+                "medium": 0.8324754135260853,
+                "long": 0.6766152463896187
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 3,
+              "below65": 7,
+              "meanTechnique": 82.36066074731102,
+              "meanForecast": {
+                "short": 0.9478463048976239,
+                "medium": 0.8375705773739177,
+                "long": 0.6832310178009804
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 5,
+              "below65": 10,
+              "meanTechnique": 81.2401669914099,
+              "meanForecast": {
+                "short": 0.9455416914785311,
+                "medium": 0.8316354222244114,
+                "long": 0.674146823657021
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 10,
+              "meanTechnique": 82.08662226529712,
+              "meanForecast": {
+                "short": 0.947084259614368,
+                "medium": 0.8358442250741563,
+                "long": 0.6813958051464615
+              }
+            },
+            "starterReplacements": 9
+          }
+        },
+        "games": 3264,
+        "fieldGoals": {
+          "30to39": {
+            "made": 2509,
+            "attempted": 2665,
+            "forecastMakes": 2494.5010362971366,
+            "fromTechniqueBelow65": 469,
+            "actualRate": 0.9414634146341463,
+            "expectedRate": 0.9360229029257549
+          },
+          "40to49": {
+            "made": 2519,
+            "attempted": 3025,
+            "forecastMakes": 2493.421790997737,
+            "fromTechniqueBelow65": 482,
+            "actualRate": 0.8327272727272728,
+            "expectedRate": 0.8242716664455328
+          },
+          "50to59": {
+            "made": 1710,
+            "attempted": 2389,
+            "forecastMakes": 1681.080740258944,
+            "fromTechniqueBelow65": 216,
+            "actualRate": 0.7157806613645877,
+            "expectedRate": 0.7036754877601272
+          },
+          "60AndUp": {
+            "made": 104,
+            "attempted": 246,
+            "forecastMakes": 116.14583149739533,
+            "fromTechniqueBelow65": 25,
+            "actualRate": 0.42276422764227645,
+            "expectedRate": 0.47213752641217616
+          },
+          "under30": {
+            "made": 2799,
+            "attempted": 2843,
+            "forecastMakes": 2800.497111755957,
+            "fromTechniqueBelow65": 532,
+            "actualRate": 0.9845233907843827,
+            "expectedRate": 0.9850499865479976
+          }
+        }
+      },
+      "all": {
+        "retentionBySeason": {
+          "1": {
+            "opening": {
+              "clubs": 248,
+              "noHealthyKicker": 0,
+              "below65": 68,
+              "meanTechnique": 74.45967741935483,
+              "meanForecast": {
+                "short": 0.9315929354070506,
+                "medium": 0.7962235381439997,
+                "long": 0.6230204900504083
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 248,
+              "noHealthyKicker": 1,
+              "below65": 53,
+              "meanTechnique": 75.76923076923077,
+              "meanForecast": {
+                "short": 0.935317866083615,
+                "medium": 0.8047434973524739,
+                "long": 0.6339670665984812
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 248,
+              "noHealthyKicker": 3,
+              "below65": 56,
+              "meanTechnique": 76.00109770787122,
+              "meanForecast": {
+                "short": 0.9356932702743134,
+                "medium": 0.805850741561578,
+                "long": 0.636373795838602
+              }
+            },
+            "seasonEnd": {
+              "clubs": 248,
+              "noHealthyKicker": 1,
+              "below65": 52,
+              "meanTechnique": 76.05767819323366,
+              "meanForecast": {
+                "short": 0.9357976724695484,
+                "medium": 0.806094613001536,
+                "long": 0.6361289769143739
+              }
+            },
+            "starterReplacements": 52
+          },
+          "2": {
+            "opening": {
+              "clubs": 248,
+              "noHealthyKicker": 9,
+              "below65": 34,
+              "meanTechnique": 79.5433580818622,
+              "meanForecast": {
+                "short": 0.9424871481308789,
+                "medium": 0.8236327632458788,
+                "long": 0.6629516019229922
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 248,
+              "noHealthyKicker": 5,
+              "below65": 31,
+              "meanTechnique": 79.55395526767941,
+              "meanForecast": {
+                "short": 0.9427110358263624,
+                "medium": 0.8240799380196555,
+                "long": 0.6636293758811471
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 248,
+              "noHealthyKicker": 2,
+              "below65": 33,
+              "meanTechnique": 79.34121049032156,
+              "meanForecast": {
+                "short": 0.9422480763461007,
+                "medium": 0.8229776538660442,
+                "long": 0.6622613373681597
+              }
+            },
+            "seasonEnd": {
+              "clubs": 248,
+              "noHealthyKicker": 0,
+              "below65": 30,
+              "meanTechnique": 79.87407561244375,
+              "meanForecast": {
+                "short": 0.9434363388848781,
+                "medium": 0.8258575652787667,
+                "long": 0.6660412552757742
+              }
+            },
+            "starterReplacements": 34
+          },
+          "3": {
+            "opening": {
+              "clubs": 248,
+              "noHealthyKicker": 10,
+              "below65": 16,
+              "meanTechnique": 82.22890450717973,
+              "meanForecast": {
+                "short": 0.9467515653889373,
+                "medium": 0.8357650340379437,
+                "long": 0.6828000218037426
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 248,
+              "noHealthyKicker": 4,
+              "below65": 12,
+              "meanTechnique": 82.9212747572391,
+              "meanForecast": {
+                "short": 0.9489191618809675,
+                "medium": 0.8404044552574822,
+                "long": 0.6878598426016912
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 248,
+              "noHealthyKicker": 6,
+              "below65": 19,
+              "meanTechnique": 81.81237098865685,
+              "meanForecast": {
+                "short": 0.9467854949416594,
+                "medium": 0.834804246670813,
+                "long": 0.6792180196208655
+              }
+            },
+            "seasonEnd": {
+              "clubs": 248,
+              "noHealthyKicker": 1,
+              "below65": 15,
+              "meanTechnique": 82.81642336281163,
+              "meanForecast": {
+                "short": 0.9486712251627746,
+                "medium": 0.8398721103565853,
+                "long": 0.6875486466306996
+              }
+            },
+            "starterReplacements": 23
+          }
+        },
+        "games": 6528,
+        "fieldGoals": {
+          "30to39": {
+            "made": 5033,
+            "attempted": 5354,
+            "forecastMakes": 5021.643921471151,
+            "fromTechniqueBelow65": 807,
+            "actualRate": 0.9400448262980949,
+            "expectedRate": 0.9379237806259154
+          },
+          "40to49": {
+            "made": 5074,
+            "attempted": 6119,
+            "forecastMakes": 5072.043998041769,
+            "fromTechniqueBelow65": 847,
+            "actualRate": 0.8292204608596175,
+            "expectedRate": 0.8289008004644172
+          },
+          "50to59": {
+            "made": 3496,
+            "attempted": 4907,
+            "forecastMakes": 3476.8514312681014,
+            "fromTechniqueBelow65": 381,
+            "actualRate": 0.7124515997554514,
+            "expectedRate": 0.7085493032949055
+          },
+          "60AndUp": {
+            "made": 254,
+            "attempted": 530,
+            "forecastMakes": 260.9087345766123,
+            "fromTechniqueBelow65": 45,
+            "actualRate": 0.47924528301886793,
+            "expectedRate": 0.49228063127662697
+          },
+          "under30": {
+            "made": 5578,
+            "attempted": 5667,
+            "forecastMakes": 5588.4111833541165,
+            "fromTechniqueBelow65": 855,
+            "actualRate": 0.984295041468149,
+            "expectedRate": 0.9861322010506647
+          }
+        }
+      }
+    },
+    "talent-control": {
+      "matched": {
+        "artifactDigest": "sha256:26b162d5d5e82142cedeeca256b74e89aa528bbbc2ac1d52fd71cbd6929e479d",
+        "retentionBySeason": {
+          "1": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 39,
+              "meanTechnique": 70.49193548387096,
+              "meanForecast": {
+                "short": 0.9238259268865524,
+                "medium": 0.7760726295477666,
+                "long": 0.5917672429273755
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 3,
+              "below65": 37,
+              "meanTechnique": 70.80165289256199,
+              "meanForecast": {
+                "short": 0.9245409589052468,
+                "medium": 0.7778361068529063,
+                "long": 0.5941633227215893
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 3,
+              "below65": 31,
+              "meanTechnique": 72.10529143614599,
+              "meanForecast": {
+                "short": 0.9283797492634076,
+                "medium": 0.7865512958834624,
+                "long": 0.6053953390284642
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 34,
+              "meanTechnique": 71.65626479381761,
+              "meanForecast": {
+                "short": 0.9271522881083609,
+                "medium": 0.7837088191784377,
+                "long": 0.601691114174652
+              }
+            },
+            "starterReplacements": 25
+          },
+          "2": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 5,
+              "below65": 29,
+              "meanTechnique": 73.55694806050667,
+              "meanForecast": {
+                "short": 0.9303484083530081,
+                "medium": 0.7926142015534596,
+                "long": 0.6148162056533766
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 4,
+              "below65": 24,
+              "meanTechnique": 74.54747710170714,
+              "meanForecast": {
+                "short": 0.9332794519983687,
+                "medium": 0.7992042715681268,
+                "long": 0.6226746154199169
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 22,
+              "meanTechnique": 75.2642353264052,
+              "meanForecast": {
+                "short": 0.9355954415226623,
+                "medium": 0.8043079874366911,
+                "long": 0.6303702331654917
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 22,
+              "meanTechnique": 75.53322520141084,
+              "meanForecast": {
+                "short": 0.9359068860332234,
+                "medium": 0.8053189509482395,
+                "long": 0.6319865002038437
+              }
+            },
+            "starterReplacements": 29
+          },
+          "3": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 17,
+              "meanTechnique": 77.56151131752881,
+              "meanForecast": {
+                "short": 0.9392670556296376,
+                "medium": 0.8145748468987647,
+                "long": 0.6450088261341291
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 16,
+              "meanTechnique": 77.9641293492338,
+              "meanForecast": {
+                "short": 0.9404662738523376,
+                "medium": 0.8176189706984605,
+                "long": 0.6513241327327732
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 2,
+              "below65": 17,
+              "meanTechnique": 78.10244922096962,
+              "meanForecast": {
+                "short": 0.9407967971433203,
+                "medium": 0.8184775588809781,
+                "long": 0.6534757410497058
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 19,
+              "meanTechnique": 77.69557092176267,
+              "meanForecast": {
+                "short": 0.9400728849410278,
+                "medium": 0.8164551454096377,
+                "long": 0.6501181242781688
+              }
+            },
+            "starterReplacements": 23
+          }
+        },
+        "games": 3264,
+        "fieldGoals": {
+          "30to39": {
+            "made": 2508,
+            "attempted": 2698,
+            "forecastMakes": 2510.351759248571,
+            "fromTechniqueBelow65": 561,
+            "actualRate": 0.9295774647887324,
+            "expectedRate": 0.9304491324123688
+          },
+          "40to49": {
+            "made": 2498,
+            "attempted": 3099,
+            "forecastMakes": 2513.375864821152,
+            "fromTechniqueBelow65": 600,
+            "actualRate": 0.8060664730558245,
+            "expectedRate": 0.811028029951969
+          },
+          "50to59": {
+            "made": 1535,
+            "attempted": 2247,
+            "forecastMakes": 1525.7012867711785,
+            "fromTechniqueBelow65": 282,
+            "actualRate": 0.6831330663106364,
+            "expectedRate": 0.6789947871700839
+          },
+          "60AndUp": {
+            "made": 86,
+            "attempted": 178,
+            "forecastMakes": 75.53275290544849,
+            "fromTechniqueBelow65": 24,
+            "actualRate": 0.48314606741573035,
+            "expectedRate": 0.4243413084575758
+          },
+          "under30": {
+            "made": 2888,
+            "attempted": 2945,
+            "forecastMakes": 2898.806320619996,
+            "fromTechniqueBelow65": 595,
+            "actualRate": 0.9806451612903225,
+            "expectedRate": 0.9843145401086574
+          }
+        }
+      },
+      "heldout": {
+        "artifactDigest": "sha256:04e466612869406f84bbef5a81320e728a4eb87122e3f59fbf86f004d533ba39",
+        "retentionBySeason": {
+          "1": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 52,
+              "meanTechnique": 68.86290322580645,
+              "meanForecast": {
+                "short": 0.9195816768115782,
+                "medium": 0.7657354153851589,
+                "long": 0.5753001679089761
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 50,
+              "meanTechnique": 69.4758064516129,
+              "meanForecast": {
+                "short": 0.9215335571292873,
+                "medium": 0.7699185368215756,
+                "long": 0.5805421630893216
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 49,
+              "meanTechnique": 69.76688164932291,
+              "meanForecast": {
+                "short": 0.9225500227359786,
+                "medium": 0.7721409826751614,
+                "long": 0.583493956528863
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 48,
+              "meanTechnique": 70.42484117769787,
+              "meanForecast": {
+                "short": 0.9241665975293575,
+                "medium": 0.7761497424881617,
+                "long": 0.5896390115336393
+              }
+            },
+            "starterReplacements": 28
+          },
+          "2": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 2,
+              "below65": 36,
+              "meanTechnique": 73.09468478464012,
+              "meanForecast": {
+                "short": 0.9297415858913115,
+                "medium": 0.7904594376157689,
+                "long": 0.6104031119248474
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 31,
+              "meanTechnique": 73.93747792079778,
+              "meanForecast": {
+                "short": 0.9323476232300958,
+                "medium": 0.7962900872701735,
+                "long": 0.6175657815291098
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 32,
+              "meanTechnique": 73.68873686121879,
+              "meanForecast": {
+                "short": 0.9318440906607859,
+                "medium": 0.7947826483924024,
+                "long": 0.614449777870787
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 30,
+              "meanTechnique": 74.24559537168683,
+              "meanForecast": {
+                "short": 0.9331158599177205,
+                "medium": 0.7980119590134319,
+                "long": 0.6193774853011403
+              }
+            },
+            "starterReplacements": 22
+          },
+          "3": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 3,
+              "below65": 23,
+              "meanTechnique": 75.38731416951038,
+              "meanForecast": {
+                "short": 0.9342485099260818,
+                "medium": 0.8022060970065449,
+                "long": 0.6272814357196285
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 3,
+              "below65": 17,
+              "meanTechnique": 76.4551429745778,
+              "meanForecast": {
+                "short": 0.9372007005729638,
+                "medium": 0.8089920437423117,
+                "long": 0.6358993751435378
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 2,
+              "below65": 17,
+              "meanTechnique": 76.42667407263887,
+              "meanForecast": {
+                "short": 0.9374833569952457,
+                "medium": 0.8092010973577052,
+                "long": 0.6351837760032846
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 19,
+              "meanTechnique": 76.41364702274964,
+              "meanForecast": {
+                "short": 0.9373998056545323,
+                "medium": 0.808984073224164,
+                "long": 0.6347319221373732
+              }
+            },
+            "starterReplacements": 12
+          }
+        },
+        "games": 3264,
+        "fieldGoals": {
+          "30to39": {
+            "made": 2568,
+            "attempted": 2780,
+            "forecastMakes": 2576.8403012792523,
+            "fromTechniqueBelow65": 749,
+            "actualRate": 0.9237410071942446,
+            "expectedRate": 0.9269209716831843
+          },
+          "40to49": {
+            "made": 2581,
+            "attempted": 3232,
+            "forecastMakes": 2588.585584124249,
+            "fromTechniqueBelow65": 848,
+            "actualRate": 0.7985767326732673,
+            "expectedRate": 0.800923757464186
+          },
+          "50to59": {
+            "made": 1444,
+            "attempted": 2096,
+            "forecastMakes": 1414.5346120259865,
+            "fromTechniqueBelow65": 339,
+            "actualRate": 0.6889312977099237,
+            "expectedRate": 0.6748733836001843
+          },
+          "60AndUp": {
+            "made": 80,
+            "attempted": 197,
+            "forecastMakes": 84.41338500027982,
+            "fromTechniqueBelow65": 40,
+            "actualRate": 0.40609137055837563,
+            "expectedRate": 0.42849434010294324
+          },
+          "under30": {
+            "made": 2815,
+            "attempted": 2864,
+            "forecastMakes": 2817.623244323864,
+            "fromTechniqueBelow65": 769,
+            "actualRate": 0.9828910614525139,
+            "expectedRate": 0.983806998716433
+          }
+        }
+      },
+      "all": {
+        "retentionBySeason": {
+          "1": {
+            "opening": {
+              "clubs": 248,
+              "noHealthyKicker": 0,
+              "below65": 91,
+              "meanTechnique": 69.6774193548387,
+              "meanForecast": {
+                "short": 0.9217038018490653,
+                "medium": 0.7709040224664628,
+                "long": 0.5835337054181757
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 248,
+              "noHealthyKicker": 3,
+              "below65": 87,
+              "meanTechnique": 70.13061224489796,
+              "meanForecast": {
+                "short": 0.9230188453533327,
+                "medium": 0.7738288469186818,
+                "long": 0.5872693480505641
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 248,
+              "noHealthyKicker": 4,
+              "below65": 80,
+              "meanTechnique": 70.92650289606715,
+              "meanForecast": {
+                "short": 0.9254409936778594,
+                "medium": 0.7792870806186222,
+                "long": 0.594354888014321
+              }
+            },
+            "seasonEnd": {
+              "clubs": 248,
+              "noHealthyKicker": 2,
+              "below65": 82,
+              "meanTechnique": 71.04055298575774,
+              "meanForecast": {
+                "short": 0.9256594428188593,
+                "medium": 0.7799292808332998,
+                "long": 0.5956650628541457
+              }
+            },
+            "starterReplacements": 53
+          },
+          "2": {
+            "opening": {
+              "clubs": 248,
+              "noHealthyKicker": 7,
+              "below65": 65,
+              "meanTechnique": 73.32293926525473,
+              "meanForecast": {
+                "short": 0.9300412202188714,
+                "medium": 0.7915234081908112,
+                "long": 0.6125821914007601
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 248,
+              "noHealthyKicker": 4,
+              "below65": 55,
+              "meanTechnique": 74.23747751796633,
+              "meanForecast": {
+                "short": 0.9328058996735087,
+                "medium": 0.7977232926626096,
+                "long": 0.6200783227868837
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 248,
+              "noHealthyKicker": 1,
+              "below65": 54,
+              "meanTechnique": 74.47967536196015,
+              "meanForecast": {
+                "short": 0.9337273599193797,
+                "medium": 0.7995645999773895,
+                "long": 0.6224422331604363
+              }
+            },
+            "seasonEnd": {
+              "clubs": 248,
+              "noHealthyKicker": 2,
+              "below65": 52,
+              "meanTechnique": 74.88941028654884,
+              "meanForecast": {
+                "short": 0.9345113729754719,
+                "medium": 0.8016654549808356,
+                "long": 0.6256819927524921
+              }
+            },
+            "starterReplacements": 51
+          },
+          "3": {
+            "opening": {
+              "clubs": 248,
+              "noHealthyKicker": 4,
+              "below65": 40,
+              "meanTechnique": 76.48332338756884,
+              "meanForecast": {
+                "short": 0.9367783505881202,
+                "medium": 0.8084411635505737,
+                "long": 0.6362177841662825
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 248,
+              "noHealthyKicker": 3,
+              "below65": 33,
+              "meanTechnique": 77.21887485399553,
+              "meanForecast": {
+                "short": 0.9388534805184429,
+                "medium": 0.8133583251405258,
+                "long": 0.6437061912295181
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 248,
+              "noHealthyKicker": 4,
+              "below65": 34,
+              "meanTechnique": 77.26456164680425,
+              "meanForecast": {
+                "short": 0.9391400770692829,
+                "medium": 0.8138393281193416,
+                "long": 0.6443297585264952
+              }
+            },
+            "seasonEnd": {
+              "clubs": 248,
+              "noHealthyKicker": 0,
+              "below65": 38,
+              "meanTechnique": 77.05460897225616,
+              "meanForecast": {
+                "short": 0.93873634529778,
+                "medium": 0.8127196093169008,
+                "long": 0.642425023207771
+              }
+            },
+            "starterReplacements": 35
+          }
+        },
+        "games": 6528,
+        "fieldGoals": {
+          "30to39": {
+            "made": 5076,
+            "attempted": 5478,
+            "forecastMakes": 5087.192060527825,
+            "fromTechniqueBelow65": 1310,
+            "actualRate": 0.9266155531215772,
+            "expectedRate": 0.9286586455874086
+          },
+          "40to49": {
+            "made": 5079,
+            "attempted": 6331,
+            "forecastMakes": 5101.961448945403,
+            "fromTechniqueBelow65": 1448,
+            "actualRate": 0.8022429316063813,
+            "expectedRate": 0.8058697597449698
+          },
+          "50to59": {
+            "made": 2979,
+            "attempted": 4343,
+            "forecastMakes": 2940.235898797164,
+            "fromTechniqueBelow65": 621,
+            "actualRate": 0.685931383836058,
+            "expectedRate": 0.6770057330870743
+          },
+          "60AndUp": {
+            "made": 166,
+            "attempted": 375,
+            "forecastMakes": 159.94613790572834,
+            "fromTechniqueBelow65": 64,
+            "actualRate": 0.44266666666666665,
+            "expectedRate": 0.42652303441527556
+          },
+          "under30": {
+            "made": 5703,
+            "attempted": 5809,
+            "forecastMakes": 5716.42956494386,
+            "fromTechniqueBelow65": 1364,
+            "actualRate": 0.9817524530900327,
+            "expectedRate": 0.9840643079607264
+          }
+        }
+      }
+    },
+    "talent-kicker-priority": {
+      "matched": {
+        "artifactDigest": "sha256:dd0540ca89ba173c536773428e66b430c9d8b2074e39d538d332263a7fc32012",
+        "retentionBySeason": {
+          "1": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 39,
+              "meanTechnique": 70.49193548387096,
+              "meanForecast": {
+                "short": 0.9238259268865524,
+                "medium": 0.7760726295477666,
+                "long": 0.5917672429273755
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 3,
+              "below65": 29,
+              "meanTechnique": 72.07438016528926,
+              "meanForecast": {
+                "short": 0.9281807688700776,
+                "medium": 0.7860774258272545,
+                "long": 0.6038536216265494
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 5,
+              "below65": 38,
+              "meanTechnique": 69.89452513595762,
+              "meanForecast": {
+                "short": 0.9225588900888619,
+                "medium": 0.7729848347692005,
+                "long": 0.5873088285107506
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 34,
+              "meanTechnique": 71.91939009818218,
+              "meanForecast": {
+                "short": 0.9279197015979586,
+                "medium": 0.7853939999932998,
+                "long": 0.6035979811645273
+              }
+            },
+            "starterReplacements": 33
+          },
+          "2": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 9,
+              "below65": 21,
+              "meanTechnique": 74.93896711785261,
+              "meanForecast": {
+                "short": 0.9340713378162859,
+                "medium": 0.8013020322678067,
+                "long": 0.6268522661398469
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 5,
+              "below65": 22,
+              "meanTechnique": 74.77171118269192,
+              "meanForecast": {
+                "short": 0.9336245476764321,
+                "medium": 0.8004478792776026,
+                "long": 0.6261131026578134
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 20,
+              "meanTechnique": 75.33770635490828,
+              "meanForecast": {
+                "short": 0.9353706664328976,
+                "medium": 0.8042877624716044,
+                "long": 0.6314272457554331
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 20,
+              "meanTechnique": 75.83888803912976,
+              "meanForecast": {
+                "short": 0.9363856520161283,
+                "medium": 0.806751755424195,
+                "long": 0.6339906666330616
+              }
+            },
+            "starterReplacements": 15
+          },
+          "3": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 2,
+              "below65": 17,
+              "meanTechnique": 76.63474320733677,
+              "meanForecast": {
+                "short": 0.9367735937519002,
+                "medium": 0.8090323359403045,
+                "long": 0.6387696875519974
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 16,
+              "meanTechnique": 77.8265743111534,
+              "meanForecast": {
+                "short": 0.9400743195751226,
+                "medium": 0.8166465592896397,
+                "long": 0.6493586357697194
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 4,
+              "below65": 18,
+              "meanTechnique": 77.5906420601602,
+              "meanForecast": {
+                "short": 0.9399688442798759,
+                "medium": 0.8160832971872681,
+                "long": 0.6493314503678554
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 17,
+              "meanTechnique": 78.06931031832816,
+              "meanForecast": {
+                "short": 0.9408902517298077,
+                "medium": 0.8183912484505289,
+                "long": 0.6518813606656609
+              }
+            },
+            "starterReplacements": 18
+          }
+        },
+        "games": 3264,
+        "fieldGoals": {
+          "30to39": {
+            "made": 2442,
+            "attempted": 2619,
+            "forecastMakes": 2441.442068544414,
+            "fromTechniqueBelow65": 488,
+            "actualRate": 0.9324169530355098,
+            "expectedRate": 0.9322039207882451
+          },
+          "40to49": {
+            "made": 2619,
+            "attempted": 3214,
+            "forecastMakes": 2613.9190645822837,
+            "fromTechniqueBelow65": 542,
+            "actualRate": 0.8148724331051649,
+            "expectedRate": 0.8132915571195656
+          },
+          "50to59": {
+            "made": 1468,
+            "attempted": 2169,
+            "forecastMakes": 1477.8702879509847,
+            "fromTechniqueBelow65": 248,
+            "actualRate": 0.6768095896726603,
+            "expectedRate": 0.6813602065241976
+          },
+          "60AndUp": {
+            "made": 93,
+            "attempted": 198,
+            "forecastMakes": 89.56018268088006,
+            "fromTechniqueBelow65": 25,
+            "actualRate": 0.4696969696969697,
+            "expectedRate": 0.4523241549539397
+          },
+          "under30": {
+            "made": 2836,
+            "attempted": 2871,
+            "forecastMakes": 2827.922079497981,
+            "fromTechniqueBelow65": 559,
+            "actualRate": 0.9878091257401602,
+            "expectedRate": 0.9849954996509861
+          }
+        }
+      },
+      "heldout": {
+        "artifactDigest": "sha256:648e7822c5cfafdfa42df144025224c64c10a1e1f9564477c27242055534d4a0",
+        "retentionBySeason": {
+          "1": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 52,
+              "meanTechnique": 68.86290322580645,
+              "meanForecast": {
+                "short": 0.9195816768115782,
+                "medium": 0.7657354153851589,
+                "long": 0.5753001679089761
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 45,
+              "meanTechnique": 70.24193548387096,
+              "meanForecast": {
+                "short": 0.9239213495189932,
+                "medium": 0.7752500724950712,
+                "long": 0.5873622749529831
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 2,
+              "below65": 49,
+              "meanTechnique": 69.60434765682847,
+              "meanForecast": {
+                "short": 0.9221678399302093,
+                "medium": 0.7712025706042829,
+                "long": 0.5819402680554641
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 2,
+              "below65": 47,
+              "meanTechnique": 70.38352986403403,
+              "meanForecast": {
+                "short": 0.924242252916987,
+                "medium": 0.7761299852745694,
+                "long": 0.5889920818347303
+              }
+            },
+            "starterReplacements": 27
+          },
+          "2": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 2,
+              "below65": 34,
+              "meanTechnique": 73.23728754520693,
+              "meanForecast": {
+                "short": 0.9304326623612285,
+                "medium": 0.7920299890209083,
+                "long": 0.6130766097982225
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 2,
+              "below65": 30,
+              "meanTechnique": 73.84370908846022,
+              "meanForecast": {
+                "short": 0.9324083016570355,
+                "medium": 0.7961845024546479,
+                "long": 0.6171495427840771
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 2,
+              "below65": 33,
+              "meanTechnique": 73.52835580711697,
+              "meanForecast": {
+                "short": 0.9316167512026613,
+                "medium": 0.7942663290204642,
+                "long": 0.61461401543108
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 0,
+              "below65": 32,
+              "meanTechnique": 73.96297882644734,
+              "meanForecast": {
+                "short": 0.9324854477040625,
+                "medium": 0.7964151482970147,
+                "long": 0.6172893093662872
+              }
+            },
+            "starterReplacements": 12
+          },
+          "3": {
+            "opening": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 27,
+              "meanTechnique": 75.32103228890605,
+              "meanForecast": {
+                "short": 0.9335694034543713,
+                "medium": 0.80122316271805,
+                "long": 0.6267288149896332
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 124,
+              "noHealthyKicker": 2,
+              "below65": 17,
+              "meanTechnique": 76.88509153185706,
+              "meanForecast": {
+                "short": 0.9385738857551346,
+                "medium": 0.8120066220961331,
+                "long": 0.6396781469351298
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 124,
+              "noHealthyKicker": 2,
+              "below65": 18,
+              "meanTechnique": 76.309405441646,
+              "meanForecast": {
+                "short": 0.9372955148447576,
+                "medium": 0.8088486420532293,
+                "long": 0.6356739405485872
+              }
+            },
+            "seasonEnd": {
+              "clubs": 124,
+              "noHealthyKicker": 1,
+              "below65": 18,
+              "meanTechnique": 76.62617154266226,
+              "meanForecast": {
+                "short": 0.9380902861853753,
+                "medium": 0.8105812655319805,
+                "long": 0.6368546067090929
+              }
+            },
+            "starterReplacements": 21
+          }
+        },
+        "games": 3264,
+        "fieldGoals": {
+          "30to39": {
+            "made": 2513,
+            "attempted": 2723,
+            "forecastMakes": 2525.725885569039,
+            "fromTechniqueBelow65": 712,
+            "actualRate": 0.922879177377892,
+            "expectedRate": 0.9275526572049353
+          },
+          "40to49": {
+            "made": 2545,
+            "attempted": 3200,
+            "forecastMakes": 2572.5243053181093,
+            "fromTechniqueBelow65": 820,
+            "actualRate": 0.7953125,
+            "expectedRate": 0.8039138454119091
+          },
+          "50to59": {
+            "made": 1491,
+            "attempted": 2166,
+            "forecastMakes": 1454.2000002129596,
+            "fromTechniqueBelow65": 342,
+            "actualRate": 0.6883656509695291,
+            "expectedRate": 0.6713758080392241
+          },
+          "60AndUp": {
+            "made": 85,
+            "attempted": 190,
+            "forecastMakes": 81.17028597092266,
+            "fromTechniqueBelow65": 47,
+            "actualRate": 0.4473684210526316,
+            "expectedRate": 0.42721203142590874
+          },
+          "under30": {
+            "made": 2816,
+            "attempted": 2854,
+            "forecastMakes": 2805.5385847888506,
+            "fromTechniqueBelow65": 750,
+            "actualRate": 0.9866853538892782,
+            "expectedRate": 0.9830198264852315
+          }
+        }
+      },
+      "all": {
+        "retentionBySeason": {
+          "1": {
+            "opening": {
+              "clubs": 248,
+              "noHealthyKicker": 0,
+              "below65": 91,
+              "meanTechnique": 69.6774193548387,
+              "meanForecast": {
+                "short": 0.9217038018490653,
+                "medium": 0.7709040224664628,
+                "long": 0.5835337054181757
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 248,
+              "noHealthyKicker": 3,
+              "below65": 74,
+              "meanTechnique": 71.14693877551021,
+              "meanForecast": {
+                "short": 0.9260249811168757,
+                "medium": 0.7805974592428025,
+                "long": 0.5955069808611526
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 248,
+              "noHealthyKicker": 7,
+              "below65": 87,
+              "meanTechnique": 69.74763031249805,
+              "meanForecast": {
+                "short": 0.9223609310873864,
+                "medium": 0.7720826097562546,
+                "long": 0.5845911340064146
+              }
+            },
+            "seasonEnd": {
+              "clubs": 248,
+              "noHealthyKicker": 3,
+              "below65": 81,
+              "meanTechnique": 71.15459438974922,
+              "meanForecast": {
+                "short": 0.9260884822547809,
+                "medium": 0.7807808987864219,
+                "long": 0.5963248394574447
+              }
+            },
+            "starterReplacements": 60
+          },
+          "2": {
+            "opening": {
+              "clubs": 248,
+              "noHealthyKicker": 11,
+              "below65": 55,
+              "meanTechnique": 74.06299704248227,
+              "meanForecast": {
+                "short": 0.9321982643752859,
+                "medium": 0.7965290817356481,
+                "long": 0.6197610000061837
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 248,
+              "noHealthyKicker": 7,
+              "below65": 52,
+              "meanTechnique": 74.30193418893147,
+              "meanForecast": {
+                "short": 0.9330088546707623,
+                "medium": 0.7982896553257334,
+                "long": 0.6215755329292
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 248,
+              "noHealthyKicker": 3,
+              "below65": 53,
+              "meanTechnique": 74.43672363315098,
+              "meanForecast": {
+                "short": 0.9335013698692697,
+                "medium": 0.7992974976510366,
+                "long": 0.6230549433082042
+              }
+            },
+            "seasonEnd": {
+              "clubs": 248,
+              "noHealthyKicker": 1,
+              "below65": 52,
+              "meanTechnique": 74.89713604571836,
+              "meanForecast": {
+                "short": 0.9344276547096662,
+                "medium": 0.8015625275546793,
+                "long": 0.6256061795841545
+              }
+            },
+            "starterReplacements": 27
+          },
+          "3": {
+            "opening": {
+              "clubs": 248,
+              "noHealthyKicker": 3,
+              "below65": 44,
+              "meanTechnique": 75.97520670543074,
+              "meanForecast": {
+                "short": 0.9351649594392634,
+                "medium": 0.8051118122409686,
+                "long": 0.6327246780615042
+              }
+            },
+            "afterWeekOne": {
+              "clubs": 248,
+              "noHealthyKicker": 3,
+              "below65": 33,
+              "meanTechnique": 77.35775431493236,
+              "meanForecast": {
+                "short": 0.9393271647749653,
+                "medium": 0.8143360599524649,
+                "long": 0.644538147452087
+              }
+            },
+            "afterWeekThirteen": {
+              "clubs": 248,
+              "noHealthyKicker": 6,
+              "below65": 36,
+              "meanTechnique": 76.94472938471091,
+              "meanForecast": {
+                "short": 0.9386211327464691,
+                "medium": 0.8124360743510998,
+                "long": 0.6424462594672327
+              }
+            },
+            "seasonEnd": {
+              "clubs": 248,
+              "noHealthyKicker": 1,
+              "below65": 35,
+              "meanTechnique": 77.35066226404919,
+              "meanForecast": {
+                "short": 0.9394959369040377,
+                "medium": 0.8145020666732761,
+                "long": 0.6443984022176533
+              }
+            },
+            "starterReplacements": 39
+          }
+        },
+        "games": 6528,
+        "fieldGoals": {
+          "30to39": {
+            "made": 4955,
+            "attempted": 5342,
+            "forecastMakes": 4967.167954113454,
+            "fromTechniqueBelow65": 1200,
+            "actualRate": 0.9275552227630101,
+            "expectedRate": 0.9298330127505529
+          },
+          "40to49": {
+            "made": 5164,
+            "attempted": 6414,
+            "forecastMakes": 5186.443369900392,
+            "fromTechniqueBelow65": 1362,
+            "actualRate": 0.8051138135328968,
+            "expectedRate": 0.8086129357499832
+          },
+          "50to59": {
+            "made": 2959,
+            "attempted": 4335,
+            "forecastMakes": 2932.0702881639436,
+            "fromTechniqueBelow65": 590,
+            "actualRate": 0.6825836216839677,
+            "expectedRate": 0.6763714620908751
+          },
+          "60AndUp": {
+            "made": 178,
+            "attempted": 388,
+            "forecastMakes": 170.73046865180274,
+            "fromTechniqueBelow65": 72,
+            "actualRate": 0.4587628865979381,
+            "expectedRate": 0.44002698106134724
+          },
+          "under30": {
+            "made": 5652,
+            "attempted": 5725,
+            "forecastMakes": 5633.460664286832,
+            "fromTechniqueBelow65": 1309,
+            "actualRate": 0.9872489082969432,
+            "expectedRate": 0.9840105963819794
+          }
+        }
+      }
+    }
+  },
+  "revisions": {
+    "public-control": "689a4553f748f8bf2e0dd9e258c71fd619f91659",
+    "public-kicker-priority": "89d1909c48b2741ad34ac5c599c5c9b661c9049c",
+    "talent-control": "60aa00e358385112f3ea96f0d7867f97658e064d",
+    "talent-kicker-priority": "dab3da653a80d1447a7a4fc6edef4b10af897b43"
+  }
+}
