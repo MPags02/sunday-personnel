@@ -2,14 +2,15 @@ import XCTest
 @testable import PersonnelCore
 
 final class MidseasonQuarterbackTests: XCTestCase {
-    private func recordedCompetition(referenceYards: Int = 224, clubYards: Int = 96, evenRoom: Bool = false) throws -> (Career, Int, Int, Int) {
+    private func recordedCompetition(referenceYards: Int = 224, clubYards: Int = 96, evenRoom: Bool = false,
+                                     reserveSkill: Double = 78) throws -> (Career, Int, Int, Int) {
         var game = Career(seed: 81132)
         try game.acceptJob(game.openings[0])
         let club = (game.userClub! + 1) % game.clubs.count
         let slots = game.clubs[club].players.indices.filter { game.clubs[club].players[$0].position == .qb }
         let first = slots[0], second = slots[1]
         for slot in slots {
-            let skill: Double = evenRoom ? (slot == second ? 78 : slot == first ? 70 : 55) : slot == second ? 95 : 45
+            let skill: Double = evenRoom ? (slot == second ? reserveSkill : slot == first ? 70 : 55) : slot == second ? 95 : 45
             game.clubs[club].players[slot].skills = Skills(power: skill, speed: evenRoom ? 60 : slot == first ? 92 : 52,
                 technique: skill, awareness: skill, hands: 60, stamina: 80)
         }
@@ -98,13 +99,27 @@ final class MidseasonQuarterbackTests: XCTestCase {
     }
 
     func testPoorFilmLowersThePracticeEdgeAReserveNeeds() throws {
+        // A reserve who practices a little better: his practice edge over the incumbent is positive but well under
+        // the full yard a reserve needs at the 0.6 film threshold. The projection's scale moves with the engine, so
+        // choose his skill by that property.
+        func practiceEdge(_ league: Career, club: Int, starter: Int, reserve: Int) -> Double? {
+            let practice = league.passingEnvironment(for: club)
+            guard let mine = practice.rosterProjection(for: starter), let his = practice.rosterProjection(for: reserve) else { return nil }
+            return his.turnoverAdjustedPracticeYards - mine.turnoverAdjustedPracticeYards
+        }
+        var skill: Double?
+        for candidate in stride(from: 70.5, through: 90, by: 0.5) where skill == nil {
+            let (league, club, starter, reserve) = try recordedCompetition(evenRoom: true, reserveSkill: candidate)
+            if let edge = practiceEdge(league, club: club, starter: starter, reserve: reserve), edge > 0.15, edge < 0.7 { skill = candidate }
+        }
+        let reserveSkill = try XCTUnwrap(skill)
         // Four yards per play behind other offenses: a reserve who practices a little better no longer needs a full yard.
-        let (poor,club,_,reserve) = try recordedCompetition(evenRoom: true)
+        let (poor,club,_,reserve) = try recordedCompetition(evenRoom: true, reserveSkill: reserveSkill)
         var staff = poor
         staff.reviewRivalQuarterbackRooms()
         XCTAssertEqual(staff.clubs[club].depth(at: .qb)[0].id, reserve)
         // Just past the 0.6 threshold, the same small practice edge is not enough.
-        let (mild,_,starter,_) = try recordedCompetition(clubYards: 200, evenRoom: true)
+        let (mild,_,starter,_) = try recordedCompetition(clubYards: 200, evenRoom: true, reserveSkill: reserveSkill)
         staff = mild
         staff.reviewRivalQuarterbackRooms()
         XCTAssertEqual(staff.clubs[club].depth(at: .qb)[0].id, starter)
