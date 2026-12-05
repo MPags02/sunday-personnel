@@ -355,12 +355,25 @@ public struct FootballGame {
             // it keeps leverage outside, so a better-prepared staff holds more of these plays in bounds.
             let exitChance = Self.needsSideline(quarter: quarter, seconds: seconds, margin: margin)
                 ? 0.62 - 0.24 * (defenders.club.plan.defensiveAdaptation ?? 0.5) : 0.12
-            // The draw is taken on the same plays as before, so later plays keep their random numbers.
-            let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < exitChance && event.pass?.scrambleSlide != true
+            // Keep the existing clock draw on the same snaps. A completion's boundary decision uses its own stream.
+            let canExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind)
+            let routineExit = canExit && random.unit() < exitChance && event.pass?.scrambleSlide != true
                 && !(event.kind == .run && event.tackle?.assistID != nil) && event.recordedOnPerimeter
-            let outOfBounds = event.receiverMotion?.handoff == true ? event.receiverMotion?.leftField == true
-                : (event.runRead?.openStop?.forcedOut ?? (routineExit && event.contactFumble == nil))
-            if outOfBounds { event.ranOutOfBounds = true }
+            if event.kind == .completion {
+                if event.contactFumble == nil, let run = contactFacts.catchRun,
+                   let receiver = attackers.club.players.first(where: { $0.id == event.targetID }) {
+                    let pass = event.pass
+                    let pattern = pass?.secondRead?.targeted == true ? pass?.secondRead?.verticalPattern : pass?.firstVerticalPattern
+                    event.completionBoundary = CompletionBoundary.resolve(run: run, speed: OpenFieldChase.topSpeed(receiver),
+                        pattern: pass?.target == .outlet ? nil : pattern, leverage: pass?.catchLeverage,
+                        tackler: event.tackle?.playerID, clockPressure: exitChance - 0.12, seed: random.state)
+                    if event.completionBoundary != nil { event.ranOutOfBounds = true }
+                }
+            } else {
+                let outOfBounds = event.receiverMotion?.handoff == true ? event.receiverMotion?.leftField == true
+                    : (event.runRead?.openStop?.forcedOut ?? (routineExit && event.contactFumble == nil))
+                if outOfBounds { event.ranOutOfBounds = true }
+            }
         }
 
         var liveSeconds = liveDraw.map { GameClockTiming.liveSeconds(on: event, draw: $0) } ?? 1
@@ -1855,6 +1868,7 @@ extension PlayEvent {
     /// scramble, or a catch by an outside receiver or on a perimeter screen. Only there can an
     /// ordinary run end out of bounds. Inside tracks, interior scrambles and inside catches stay in play.
     var recordedOnPerimeter: Bool {
+        if kind == .completion && completionBoundary != nil { return true }
         switch kind {
         case .run: return runRead?.fitTrack == .outside
         case .scramble: return pass?.scrambleLane == .edge
