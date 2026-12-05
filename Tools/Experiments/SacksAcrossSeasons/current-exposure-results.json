@@ -1,0 +1,695 @@
+{
+  "engines": {
+    "projected-251": {
+      "engineRevision": "5eb14ba18a3ef711b18efb1e5a40c81bfa9be33e",
+      "seasons": {
+        "1": {
+          "attempts": 113259,
+          "clubSeasons": 192,
+          "meanPairedChangeFromOpening": 0,
+          "roles": {
+            "blockers": {
+              "exposureWeightedMean": {
+                "age": 27.97525450524181,
+                "awareness": 71.91481793899719,
+                "power": 72.31039716021043,
+                "speed": 55.536227253425785,
+                "technique": 72.82908208545008
+              },
+              "meanPlayersPerClub": 8.635416666666666,
+              "meanTopPlayerShare": 0.1982502597086854,
+              "openingStarterMean": {
+                "age": 28.135416666666668,
+                "awareness": 72.59895833333333,
+                "power": 73.365625,
+                "speed": 55.9875,
+                "technique": 73.91666666666667
+              },
+              "openingStarterShare": 0.8020631891602724,
+              "snaps": 626215,
+              "unidentifiedSnaps": 0
+            },
+            "passers": {
+              "exposureWeightedMean": {
+                "age": 28.804872414674993,
+                "awareness": 72.5780591421577,
+                "power": 73.22452296905155,
+                "speed": 69.81697337491823,
+                "technique": 73.2190629638153
+              },
+              "meanPlayersPerClub": 2.15625,
+              "meanTopPlayerShare": 0.8812712747015108,
+              "openingStarterMean": {
+                "age": 29.015625,
+                "awareness": 72.21875,
+                "power": 72.72916666666667,
+                "speed": 70.47395833333333,
+                "technique": 73.21354166666667
+              },
+              "openingStarterShare": 0.7957149810663873,
+              "snaps": 121213,
+              "unidentifiedSnaps": 0
+            },
+            "rushers": {
+              "exposureWeightedMean": {
+                "age": 27.865460226075967,
+                "awareness": 70.46321009956478,
+                "power": 70.4178679257113,
+                "speed": 63.800489125672236,
+                "technique": 70.77281568892788
+              },
+              "meanPlayersPerClub": 19.734375,
+              "meanTopPlayerShare": 0.17148855762506074,
+              "openingStarterMean": {
+                "age": 28.19097222222222,
+                "awareness": 72.86197916666667,
+                "power": 72.92100694444444,
+                "speed": 67.47743055555556,
+                "technique": 73.37326388888889
+              },
+              "openingStarterShare": 0.6221933581408411,
+              "snaps": 284860,
+              "unidentifiedSnaps": 0
+            }
+          },
+          "sackRate": 0.06562002425482415,
+          "sackRateBySeed": {
+            "39011": 0.0672224868985231,
+            "39013": 0.07676297140591705,
+            "39017": 0.06688118811881189,
+            "39019": 0.06053666550505302,
+            "39023": 0.06242064096703743,
+            "39029": 0.05969703009766793
+          },
+          "sacksCredited": 7954,
+          "sacksTaken": 7954
+        },
+        "2": {
+          "attempts": 113966,
+          "clubSeasons": 192,
+          "meanPairedChangeFromOpening": -0.008492648162707865,
+          "roles": {
+            "blockers": {
+              "exposureWeightedMean": {
+                "age": 28.04505409830802,
+                "awareness": 73.95511303248593,
+                "power": 71.1834032304269,
+                "speed": 54.86651487730995,
+                "technique": 74.33215381822289
+              },
+              "meanPlayersPerClub": 9.046875,
+              "meanTopPlayerShare": 0.19770514810801113,
+              "openingStarterMean": {
+                "age": 28.230208333333334,
+                "awareness": 75.89274514998644,
+                "power": 73.23188655362506,
+                "speed": 56.844456608864085,
+                "technique": 76.66825439529588
+              },
+              "openingStarterShare": 0.7876023373037532,
+              "snaps": 622940,
+              "unidentifiedSnaps": 0
+            },
+            "passers": {
+              "exposureWeightedMean": {
+                "age": 29.143880666164755,
+                "awareness": 76.01758010558581,
+                "power": 73.34050643383462,
+                "speed": 70.7989714375793,
+                "technique": 76.01862124552883
+              },
+              "meanPlayersPerClub": 2.3802083333333335,
+              "meanTopPlayerShare": 0.8739127836098213,
+              "openingStarterMean": {
+                "age": 29.416666666666668,
+                "awareness": 77.48286508867277,
+                "power": 74.63637942323778,
+                "speed": 72.12574154573558,
+                "technique": 77.50864026414284
+              },
+              "openingStarterShare": 0.8129907091030933,
+              "snaps": 120871,
+              "unidentifiedSnaps": 0
+            },
+            "rushers": {
+              "exposureWeightedMean": {
+                "age": 27.66661975498026,
+                "awareness": 72.28281519694515,
+                "power": 70.21899977487922,
+                "speed": 62.58064757189652,
+                "technique": 71.64776318862933
+              },
+              "meanPlayersPerClub": 20.026041666666668,
+              "meanTopPlayerShare": 0.17391011924955338,
+              "openingStarterMean": {
+                "age": 27.743055555555557,
+                "awareness": 76.21445029285411,
+                "power": 74.06517450813975,
+                "speed": 67.38160249380124,
+                "technique": 75.37270996092322
+              },
+              "openingStarterShare": 0.6038378450647733,
+              "snaps": 284222,
+              "unidentifiedSnaps": 0
+            }
+          },
+          "sackRate": 0.057127019715233596,
+          "sackRateBySeed": {
+            "39011": 0.06306990881458967,
+            "39013": 0.06530154849225754,
+            "39017": 0.05287142297138377,
+            "39019": 0.0571414436253896,
+            "39023": 0.0560941128950823,
+            "39029": 0.04808665721806034
+          },
+          "sacksCredited": 6905,
+          "sacksTaken": 6905
+        },
+        "3": {
+          "attempts": 113916,
+          "clubSeasons": 192,
+          "meanPairedChangeFromOpening": -0.008986196975660282,
+          "roles": {
+            "blockers": {
+              "exposureWeightedMean": {
+                "age": 28.089848954236825,
+                "awareness": 74.91660976425541,
+                "power": 70.88085685501564,
+                "speed": 53.821036102946664,
+                "technique": 75.02622265138731
+              },
+              "meanPlayersPerClub": 8.859375,
+              "meanTopPlayerShare": 0.1981450857265049,
+              "openingStarterMean": {
+                "age": 28.227083333333333,
+                "awareness": 77.07674351088887,
+                "power": 73.52174269215034,
+                "speed": 56.339188738622745,
+                "technique": 77.4228558471511
+              },
+              "openingStarterShare": 0.7888377020497921,
+              "snaps": 622990,
+              "unidentifiedSnaps": 0
+            },
+            "passers": {
+              "exposureWeightedMean": {
+                "age": 28.90020123723634,
+                "awareness": 76.68274066775055,
+                "power": 73.99165354013266,
+                "speed": 70.57472580555486,
+                "technique": 77.41209525688956
+              },
+              "meanPlayersPerClub": 2.3072916666666665,
+              "meanTopPlayerShare": 0.8670383171998574,
+              "openingStarterMean": {
+                "age": 29.223958333333332,
+                "awareness": 78.54856200693472,
+                "power": 75.67396939663726,
+                "speed": 72.39543105936993,
+                "technique": 78.81112303056446
+              },
+              "openingStarterShare": 0.81804178778167,
+              "snaps": 120753,
+              "unidentifiedSnaps": 0
+            },
+            "rushers": {
+              "exposureWeightedMean": {
+                "age": 27.436756570939487,
+                "awareness": 73.22993271892386,
+                "power": 70.48293379444297,
+                "speed": 61.93023649176268,
+                "technique": 72.51996777864507
+              },
+              "meanPlayersPerClub": 19.9375,
+              "meanTopPlayerShare": 0.17345344125280385,
+              "openingStarterMean": {
+                "age": 27.479166666666668,
+                "awareness": 77.3957580898022,
+                "power": 74.35867084534908,
+                "speed": 66.91951270559579,
+                "technique": 76.75767307008852
+              },
+              "openingStarterShare": 0.6068380565523482,
+              "snaps": 285081,
+              "unidentifiedSnaps": 0
+            }
+          },
+          "sackRate": 0.05661971131152021,
+          "sackRateBySeed": {
+            "39011": 0.06007704686204711,
+            "39013": 0.06495513459621137,
+            "39017": 0.06089982600049714,
+            "39019": 0.05940297014850743,
+            "39023": 0.04799206742687159,
+            "39029": 0.04627675610491408
+          },
+          "sacksCredited": 6837,
+          "sacksTaken": 6837
+        },
+        "4": {
+          "attempts": 114497,
+          "clubSeasons": 192,
+          "meanPairedChangeFromOpening": -0.012764236406819701,
+          "roles": {
+            "blockers": {
+              "exposureWeightedMean": {
+                "age": 27.942776500104536,
+                "awareness": 74.99104631863308,
+                "power": 70.58148425832532,
+                "speed": 53.082780191167416,
+                "technique": 75.50287590106129
+              },
+              "meanPlayersPerClub": 8.890625,
+              "meanTopPlayerShare": 0.19826514491435573,
+              "openingStarterMean": {
+                "age": 27.913541666666667,
+                "awareness": 77.17839705841853,
+                "power": 72.95028676767741,
+                "speed": 55.46065272699338,
+                "technique": 77.57330608656811
+              },
+              "openingStarterShare": 0.7933369787227199,
+              "snaps": 621790,
+              "unidentifiedSnaps": 0
+            },
+            "passers": {
+              "exposureWeightedMean": {
+                "age": 29.42663931375063,
+                "awareness": 78.65116397596915,
+                "power": 74.8137878618399,
+                "speed": 69.65613360793617,
+                "technique": 79.98532557360328
+              },
+              "meanPlayersPerClub": 2.1822916666666665,
+              "meanTopPlayerShare": 0.8885003203325995,
+              "openingStarterMean": {
+                "age": 29.458333333333332,
+                "awareness": 80.13135484795119,
+                "power": 75.71915455807643,
+                "speed": 71.56933480672848,
+                "technique": 81.35906199803367
+              },
+              "openingStarterShare": 0.8360562168600948,
+              "snaps": 120889,
+              "unidentifiedSnaps": 0
+            },
+            "rushers": {
+              "exposureWeightedMean": {
+                "age": 27.406239853179926,
+                "awareness": 73.67258806536705,
+                "power": 69.94646909517432,
+                "speed": 60.94731337871273,
+                "technique": 72.94559378054424
+              },
+              "meanPlayersPerClub": 20.078125,
+              "meanTopPlayerShare": 0.17221849700712002,
+              "openingStarterMean": {
+                "age": 27.408854166666668,
+                "awareness": 78.25437188419252,
+                "power": 74.32393596738228,
+                "speed": 66.13942257323782,
+                "technique": 77.26722929107515
+              },
+              "openingStarterShare": 0.604175195877744,
+              "snaps": 283340,
+              "unidentifiedSnaps": 0
+            }
+          },
+          "sackRate": 0.05287495140169908,
+          "sackRateBySeed": {
+            "39011": 0.05455854126679462,
+            "39013": 0.06345777018539919,
+            "39017": 0.057151332377515206,
+            "39019": 0.04932646592709984,
+            "39023": 0.05302353291629431,
+            "39029": 0.03941792187898902
+          },
+          "sacksCredited": 6392,
+          "sacksTaken": 6392
+        }
+      },
+      "seeds": [
+        39011,
+        39013,
+        39017,
+        39019,
+        39023,
+        39029
+      ]
+    },
+    "released": {
+      "engineRevision": "0204941eaf595966d4aab1b58143547236e28bcd",
+      "seasons": {
+        "1": {
+          "attempts": 112451,
+          "clubSeasons": 192,
+          "meanPairedChangeFromOpening": 0,
+          "roles": {
+            "blockers": {
+              "exposureWeightedMean": {
+                "age": 27.384142219927888,
+                "awareness": 73.65349683112699,
+                "power": 74.058144190733,
+                "speed": 57.189011656888326,
+                "technique": 74.75404535540954
+              },
+              "meanPlayersPerClub": 8.927083333333334,
+              "meanTopPlayerShare": 0.1976584146718112,
+              "openingStarterMean": {
+                "age": 27.480208333333334,
+                "awareness": 74.30625,
+                "power": 75.046875,
+                "speed": 57.671875,
+                "technique": 75.671875
+              },
+              "openingStarterShare": 0.8012857223517266,
+              "snaps": 619885,
+              "unidentifiedSnaps": 0
+            },
+            "passers": {
+              "exposureWeightedMean": {
+                "age": 27.316712803922222,
+                "awareness": 75.01859734217904,
+                "power": 75.31152720658577,
+                "speed": 72.67036974786137,
+                "technique": 75.98392441698508
+              },
+              "meanPlayersPerClub": 2.2239583333333335,
+              "meanTopPlayerShare": 0.8787822664167678,
+              "openingStarterMean": {
+                "age": 27.276041666666668,
+                "awareness": 75.296875,
+                "power": 75.859375,
+                "speed": 73.5625,
+                "technique": 76.67708333333333
+              },
+              "openingStarterShare": 0.8084080979221558,
+              "snaps": 119932,
+              "unidentifiedSnaps": 0
+            },
+            "rushers": {
+              "exposureWeightedMean": {
+                "age": 27.421894733854604,
+                "awareness": 71.95598039330804,
+                "power": 72.06440927950968,
+                "speed": 65.30320353452035,
+                "technique": 72.21137421891149
+              },
+              "meanPlayersPerClub": 19.479166666666668,
+              "meanTopPlayerShare": 0.17083507038799559,
+              "openingStarterMean": {
+                "age": 27.56597222222222,
+                "awareness": 73.95572916666667,
+                "power": 74.54947916666667,
+                "speed": 68.97135416666667,
+                "technique": 74.83506944444444
+              },
+              "openingStarterShare": 0.617083398373753,
+              "snaps": 281876,
+              "unidentifiedSnaps": 0
+            }
+          },
+          "sackRate": 0.06237701364106327,
+          "sackRateBySeed": {
+            "39011": 0.06418820795817601,
+            "39013": 0.07348695872372753,
+            "39017": 0.06298238670096971,
+            "39019": 0.0632688927943761,
+            "39023": 0.05834519211221793,
+            "39029": 0.051860488695123184
+          },
+          "sacksCredited": 7481,
+          "sacksTaken": 7481
+        },
+        "2": {
+          "attempts": 113255,
+          "clubSeasons": 192,
+          "meanPairedChangeFromOpening": -0.011615034939686778,
+          "roles": {
+            "blockers": {
+              "exposureWeightedMean": {
+                "age": 27.44687380753274,
+                "awareness": 76.8599684602007,
+                "power": 73.91616561340362,
+                "speed": 57.22342602831671,
+                "technique": 77.4531813601041
+              },
+              "meanPlayersPerClub": 8.984375,
+              "meanTopPlayerShare": 0.19727530966312193,
+              "openingStarterMean": {
+                "age": 27.344791666666666,
+                "awareness": 78.86803183611363,
+                "power": 75.8539264512074,
+                "speed": 59.27618653717704,
+                "technique": 79.39420092206355
+              },
+              "openingStarterShare": 0.7796426048762269,
+              "snaps": 615845,
+              "unidentifiedSnaps": 0
+            },
+            "passers": {
+              "exposureWeightedMean": {
+                "age": 27.866730922348406,
+                "awareness": 80.46312350293005,
+                "power": 77.30021286605832,
+                "speed": 73.58923954564808,
+                "technique": 80.19468132084563
+              },
+              "meanPlayersPerClub": 2.1770833333333335,
+              "meanTopPlayerShare": 0.8772375896497852,
+              "openingStarterMean": {
+                "age": 27.739583333333332,
+                "awareness": 81.42017112330971,
+                "power": 78.62596904764438,
+                "speed": 74.93611946600741,
+                "technique": 81.42939575829905
+              },
+              "openingStarterShare": 0.8237354900892595,
+              "snaps": 119315,
+              "unidentifiedSnaps": 0
+            },
+            "rushers": {
+              "exposureWeightedMean": {
+                "age": 27.015606118396896,
+                "awareness": 75.293577676294,
+                "power": 73.27848416349516,
+                "speed": 65.28559829499285,
+                "technique": 74.23270252975047
+              },
+              "meanPlayersPerClub": 19.739583333333332,
+              "meanTopPlayerShare": 0.1752298112669618,
+              "openingStarterMean": {
+                "age": 26.802083333333332,
+                "awareness": 79.21830470685433,
+                "power": 77.15765252658932,
+                "speed": 70.01845610855499,
+                "technique": 78.07817650617073
+              },
+              "openingStarterShare": 0.6189761559328559,
+              "snaps": 280531,
+              "unidentifiedSnaps": 0
+            }
+          },
+          "sackRate": 0.050789925826593474,
+          "sackRateBySeed": {
+            "39011": 0.05278506853310003,
+            "39013": 0.061725284692129394,
+            "39017": 0.05490856831359334,
+            "39019": 0.05242828449297008,
+            "39023": 0.044203672618139275,
+            "39029": 0.03839103869653768
+          },
+          "sacksCredited": 6060,
+          "sacksTaken": 6060
+        },
+        "3": {
+          "attempts": 114595,
+          "clubSeasons": 192,
+          "meanPairedChangeFromOpening": -0.016475854712404623,
+          "roles": {
+            "blockers": {
+              "exposureWeightedMean": {
+                "age": 27.39408423621042,
+                "awareness": 79.03209854654968,
+                "power": 74.31303173261148,
+                "speed": 56.88401638003205,
+                "technique": 78.94952658404614
+              },
+              "meanPlayersPerClub": 8.96875,
+              "meanTopPlayerShare": 0.19735191713138914,
+              "openingStarterMean": {
+                "age": 27.247916666666665,
+                "awareness": 81.48284835492599,
+                "power": 76.53140818467936,
+                "speed": 59.32393801025217,
+                "technique": 81.65202149998984
+              },
+              "openingStarterShare": 0.7726947346308909,
+              "snaps": 618855,
+              "unidentifiedSnaps": 0
+            },
+            "passers": {
+              "exposureWeightedMean": {
+                "age": 28.174441548926392,
+                "awareness": 83.26137507596519,
+                "power": 79.50222917167011,
+                "speed": 74.67891261978018,
+                "technique": 82.7277929960956
+              },
+              "meanPlayersPerClub": 2.296875,
+              "meanTopPlayerShare": 0.8816779707330019,
+              "openingStarterMean": {
+                "age": 28.078125,
+                "awareness": 85.1347237177733,
+                "power": 80.87916299051172,
+                "speed": 75.97517767229618,
+                "technique": 84.3093842749982
+              },
+              "openingStarterShare": 0.7805576601253861,
+              "snaps": 120109,
+              "unidentifiedSnaps": 0
+            },
+            "rushers": {
+              "exposureWeightedMean": {
+                "age": 26.949478329949688,
+                "awareness": 77.50480456606313,
+                "power": 74.12783245686403,
+                "speed": 64.97761025118739,
+                "technique": 76.2034490203764
+              },
+              "meanPlayersPerClub": 19.635416666666668,
+              "meanTopPlayerShare": 0.1759713575357457,
+              "openingStarterMean": {
+                "age": 26.57204861111111,
+                "awareness": 82.06430668571146,
+                "power": 78.17013949088373,
+                "speed": 70.29709836269096,
+                "technique": 80.6763154066065
+              },
+              "openingStarterShare": 0.6209939094359608,
+              "snaps": 283225,
+              "unidentifiedSnaps": 0
+            }
+          },
+          "sackRate": 0.04590829996086888,
+          "sackRateBySeed": {
+            "39011": 0.045710130877363066,
+            "39013": 0.05526908635794744,
+            "39017": 0.050351868371493705,
+            "39019": 0.04285859200649219,
+            "39023": 0.041855774079677256,
+            "39029": 0.03923154701718908
+          },
+          "sacksCredited": 5514,
+          "sacksTaken": 5514
+        },
+        "4": {
+          "attempts": 113419,
+          "clubSeasons": 192,
+          "meanPairedChangeFromOpening": -0.01991365061143281,
+          "roles": {
+            "blockers": {
+              "exposureWeightedMean": {
+                "age": 27.060828359677313,
+                "awareness": 80.80527463867308,
+                "power": 75.09824994230925,
+                "speed": 57.22462412430814,
+                "technique": 80.58933931192834
+              },
+              "meanPlayersPerClub": 8.822916666666666,
+              "meanTopPlayerShare": 0.19776528212981995,
+              "openingStarterMean": {
+                "age": 26.970833333333335,
+                "awareness": 82.6819108730202,
+                "power": 77.02041979461137,
+                "speed": 59.34963431705363,
+                "technique": 82.8442319437901
+              },
+              "openingStarterShare": 0.7823686626877419,
+              "snaps": 609880,
+              "unidentifiedSnaps": 0
+            },
+            "passers": {
+              "exposureWeightedMean": {
+                "age": 28.098753028780806,
+                "awareness": 85.94917312536046,
+                "power": 80.42804669840017,
+                "speed": 74.92865421158766,
+                "technique": 85.76105222324391
+              },
+              "meanPlayersPerClub": 2.2864583333333335,
+              "meanTopPlayerShare": 0.8659161499351534,
+              "openingStarterMean": {
+                "age": 27.723958333333332,
+                "awareness": 86.04964183512993,
+                "power": 81.66732426247856,
+                "speed": 75.27132686040828,
+                "technique": 85.54396474147161
+              },
+              "openingStarterShare": 0.7375028493756701,
+              "snaps": 118447,
+              "unidentifiedSnaps": 0
+            },
+            "rushers": {
+              "exposureWeightedMean": {
+                "age": 26.646459258198483,
+                "awareness": 79.15014704578157,
+                "power": 74.67480711965345,
+                "speed": 65.18293313129234,
+                "technique": 77.6162720589402
+              },
+              "meanPlayersPerClub": 19.6875,
+              "meanTopPlayerShare": 0.17774206038306017,
+              "openingStarterMean": {
+                "age": 26.389756944444443,
+                "awareness": 83.7352316684953,
+                "power": 78.91603359501522,
+                "speed": 70.22216513145477,
+                "technique": 82.19244102646526
+              },
+              "openingStarterShare": 0.6177144493770585,
+              "snaps": 279320,
+              "unidentifiedSnaps": 0
+            }
+          },
+          "sackRate": 0.04244936553901745,
+          "sackRateBySeed": {
+            "39011": 0.043225868355402035,
+            "39013": 0.054105436234713804,
+            "39017": 0.04268199623543776,
+            "39019": 0.040462133550488597,
+            "39023": 0.035591744763660574,
+            "39029": 0.03858304417629085
+          },
+          "sacksCredited": 5028,
+          "sacksTaken": 5028
+        }
+      },
+      "seeds": [
+        39011,
+        39013,
+        39017,
+        39019,
+        39023,
+        39029
+      ]
+    }
+  },
+  "pairedYearFourDriftContrast": {
+    "bySeed": {
+      "39011": 0.008298393971045495,
+      "39013": 0.006076321268495867,
+      "39017": 0.010570534724235275,
+      "39019": 0.011596559665934328,
+      "39023": 0.01335633929781424,
+      "39029": -0.007001663699846568
+    },
+    "definition": "(projected year 4 minus year 1) minus (released year 4 minus year 1)",
+    "interval95": [
+      0.0011210105729693165,
+      0.01146245443712965
+    ],
+    "mean": 0.007149414204613107
+  },
+  "sourceRun": 47525989242
+}
