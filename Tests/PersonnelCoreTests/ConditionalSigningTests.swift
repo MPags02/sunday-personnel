@@ -311,9 +311,11 @@ final class ConditionalSigningTests: XCTestCase {
         let acceptable = try XCTUnwrap(Evaluation.leastExpensiveTerms(upTo: value.estimate * 112 / 100, terms: terms) {
             Evaluation.appeal(of: $0, to: player, club: game.clubs[club], value: value) >= target
         })
+        // How willing the player is to stay sets the chance that talks open (#272).
+        let talks = game.rivalRetentionChance(for: player, club: club, market: ledger)
         let draw = try XCTUnwrap((1...200).first { seed in
             var random = RandomSource(seed: UInt64(seed))
-            return random.unit() < 0.57 && value.estimate * random.integer(97...112) / 100 >= acceptable.originalAnnual + 500
+            return random.unit() < talks && value.estimate * random.integer(97...112) / 100 >= acceptable.originalAnnual + 500
         })
         game.random = RandomSource(seed: UInt64(draw))
         var funded = game
@@ -352,13 +354,18 @@ final class ConditionalSigningTests: XCTestCase {
         game.market?.tagged = []
         game.market?.phase = .retention
         game.market?.frozenTagPrices = ["WR": 8_000]
-        for seed in 1...100 {
-            var draw = RandomSource(seed: UInt64(seed))
-            if draw.unit() >= 0.57 { game.random = RandomSource(seed: UInt64(seed)); break }
-        }
-        var fair = game
         var cheap = try Deal(annual: 1_000, years: 1, guaranteed: 500, shape: .even)
         cheap.payYear()
+        var fairLedger = try XCTUnwrap(game.market)
+        fairLedger.contracts[star.id] = cheap
+        // Skip retention talks so the tag decision is what remains. The chance follows the player's lean (#272).
+        let talks = max(game.rivalRetentionChance(for: star, club: club, market: game.market!),
+                        game.rivalRetentionChance(for: star, club: club, market: fairLedger))
+        for seed in 1...100 {
+            var draw = RandomSource(seed: UInt64(seed))
+            if draw.unit() >= talks { game.random = RandomSource(seed: UInt64(seed)); break }
+        }
+        var fair = game
         fair.market?.contracts[star.id] = cheap
         XCTAssertEqual(game.market!.tagPrice(star, clubs: game.clubs), 180_000)
         try game.openFreeAgency()
