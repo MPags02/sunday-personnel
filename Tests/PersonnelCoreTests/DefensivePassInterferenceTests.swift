@@ -75,6 +75,31 @@ final class DefensivePassInterferenceTests: XCTestCase {
         XCTAssertEqual(sustained.restriction(over: 0.14), 0)
     }
 
+    func testABallTrackingMarkerCanRestrictTheReceiverFromBehind() throws {
+        let clubs = Career(seed: 64511).clubs
+        let receiver = try XCTUnwrap(clubs[0].depth(at: .wr).first)
+        let defender = try XCTUnwrap(clubs[1].depth(at: .cb).first)
+        let clear = FieldPoint(depth: -1.65, width: 0.20)
+        let throughBack = FieldPoint(depth: -0.35, width: 0.20)
+        let toTheSide = FieldPoint(depth: -0.35, width: 0.54)
+        let brushesAtArrival = FieldPoint(depth: -0.76, width: 0.20)
+
+        func flag(endingAt finish: FieldPoint, reachable: Bool = true) -> DefensivePassInterference? {
+            let contact = DefensivePassInterference.FlightContact(
+                defender: defender, start: clear, finish: finish, watchesBall: true)
+            return DefensivePassInterference.atCatchPoint(receiver: receiver, defendersFromBall: [],
+                receiverFromBall: FieldPoint(depth: 0, width: 0), receiverContact: nil, airYards: 28, flight: 1.2,
+                reachable: reachable, ballPlayedBy: defender.id, draw: 0, flightContact: contact)
+        }
+
+        let restriction = try XCTUnwrap(flag(endingAt: throughBack))
+        XCTAssertEqual(restriction.defenderID, defender.id)
+        XCTAssertEqual(restriction.restrictedDuringFlight, true)
+        XCTAssertNil(flag(endingAt: toTheSide))
+        XCTAssertNil(flag(endingAt: brushesAtArrival))
+        XCTAssertNil(flag(endingAt: throughBack, reachable: false))
+    }
+
     func testAcceptedFlagsAwardFirstDownAndKeepTheCatchPointInGameFilm() throws {
         let clubs = Career(seed: 64511).clubs
         var accepted = 0

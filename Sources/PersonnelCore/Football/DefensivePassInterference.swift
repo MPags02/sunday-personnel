@@ -3,6 +3,8 @@ public struct DefensivePassInterference: Codable, Equatable {
     public let defenderID, receiverID, airYards: Int
     public var restrictedDuringFlight: Bool? = nil
 
+    private static let bodyRadius = 0.42
+
     struct FlightContact {
         let defender: Athlete
         // Both positions are relative to the runner's stem at the respective time.
@@ -11,25 +13,36 @@ public struct DefensivePassInterference: Codable, Equatable {
 
         func restriction(over flight: Double) -> Double {
             guard flight > 0.15 else { return 0 }
-            // A player turning to find the ball can make a legitimate reach from that point on.
             let findsBall = watchesBall ? max(0.16, 0.28 - (defender.skills.awareness - 65) * 0.004) : flight
             let interval = flight / 12
+            let minimumContact = 0.085
+            let receiver = FieldPoint(depth: 0, width: 0)
+            let bodyRadius = DefensivePassInterference.bodyRadius
             var constrained = 0.0
+            var trailingContact = 0.0
             for step in 1...12 {
                 let fraction = (Double(step) - 0.5) / 12
                 let time = fraction * flight
-                guard time > 0.06, time < min(findsBall, flight - 0.045) else { continue }
+                guard time > 0.06, time < flight - 0.045 else { continue }
                 let depth = start.depth + fraction * (finish.depth - start.depth)
                 let width = start.width + fraction * (finish.width - start.width)
-                // A trailing or level defender can pin the near shoulder. Space beside the
-                // route or a defender already in front of the receiver is a clean lane.
                 let marker = FieldPoint(depth: depth, width: width)
-                if depth < 0.24 && abs(width) < 0.76 && marker.distance(to: FieldPoint(depth: 0, width: 0)) < 1.18 {
-                    constrained += interval
+                let distance = marker.distance(to: receiver)
+                if time < findsBall {
+                    // A trailing or level defender can pin the near shoulder before locating the ball.
+                    if depth < 0.24 && abs(width) < 0.76 && distance < 1.18 {
+                        constrained += interval
+                    }
+                } else if depth < 0 && abs(width) < bodyRadius && distance < 2 * bodyRadius {
+                    // Sustained contact directly through the receiver's back can still restrict the catch.
+                    trailingContact += interval
                 }
             }
-            // A brush (less than a short hand fight) does not materially take away a route.
-            return min(0.7, max(0, (constrained - 0.085) / 0.28))
+            // A single overlapping sample can be an incidental brush even on a long throw.
+            if trailingContact > max(minimumContact, interval) {
+                constrained += trailingContact
+            }
+            return min(0.7, max(0, (constrained - minimumContact) / 0.28))
         }
     }
 
@@ -91,7 +104,6 @@ public struct DefensivePassInterference: Codable, Equatable {
         let relativeDepth = receiver.depth - marker.depth, relativeWidth = receiver.width - marker.width
         let along = relativeDepth * towardDepth + relativeWidth * towardWidth
         let across = abs(relativeDepth * towardWidth - relativeWidth * towardDepth)
-        let bodyRadius = 0.42
         guard along > 0, across < bodyRadius else { return nil }
         let nearEdge = max(0, along - (bodyRadius * bodyRadius - across * across).squareRoot())
         guard nearEdge < toBall, nearEdge <= 1.18 else { return nil }
