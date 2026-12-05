@@ -111,7 +111,7 @@ struct ExpiringContractsRoom: View {
                     }
                 }
             } else { Text("Retention has ended.") }
-        }.navigationTitle("Expiring contracts")
+        }.navigationTitle("Expiring contracts").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -159,7 +159,7 @@ struct PayrollRoom: View {
                     }
                 }
             }
-        }.navigationTitle("Payroll")
+        }.navigationTitle("Payroll").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -327,7 +327,7 @@ struct FreeAgentsRoom: View {
                 }
             }
         }
-        .navigationTitle("Free agents")
+        .navigationTitle("Free agents").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -927,7 +927,9 @@ struct DraftRoom: View {
                                 }
                             }
                             Spacer()
-                            Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary).accessibilityHidden(true)
+                            // Matches the system's link chevron. A named color, since a hierarchical style inside a button is a tint shade.
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                                .foregroundStyle(Color(uiColor: .tertiaryLabel)).accessibilityHidden(true)
                         }.contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("prospect-\(p.id)")

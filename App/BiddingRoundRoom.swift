@@ -33,7 +33,7 @@ struct BiddingRoundRoom: View {
             if matches.isEmpty { Text(search.isEmpty ? "No players signed in this round." : "No matching results.") }
         }
         .searchable(text: $search, prompt: "Player, position or club")
-        .navigationTitle("Bidding results")
+        .navigationTitle("Bidding results").navigationBarTitleDisplayMode(.inline)
     }
 
     private func row(_ entry: SpringMarketEntry) -> some View {
