@@ -90,12 +90,14 @@ final class ContractRestructureTests: XCTestCase {
         var restored = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(career))
         restored.market?.recordActiveWeek(5, clubs: clubs, regularSeasonWeeks: seasonWeeks)
         XCTAssertEqual(restored.market?.activePayroll?.earnedByClub[club]?[player], 9_750)
+        restored.week = 8
+        XCTAssertGreaterThan(restored.contractRestructureLimit(player), 0)
+        restored.week = restored.firstPlayoffWeek
+        XCTAssertEqual(restored.contractRestructureLimit(player), 0)
         restored.market?.recordActiveWeek(8, clubs: clubs, regularSeasonWeeks: seasonWeeks)
         XCTAssertEqual(restored.market?.activePayroll?.earnedByClub[club]?[player], 12_000)
         XCTAssertEqual(restored.market?.contracts[player]?.current, 0)
         XCTAssertEqual(restored.market?.remainingBonus(for: player), 6_000)
-        restored.week = restored.firstPlayoffWeek
-        XCTAssertEqual(restored.contractRestructureLimit(player), 0)
     }
 
     func testTradeAndReleaseAccelerateOnlyThePayingClubsRemainingBonus() throws {
