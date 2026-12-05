@@ -2,6 +2,41 @@ import XCTest
 @testable import PersonnelCore
 
 final class CatchPointCreditTests: XCTestCase {
+    func testCatchPointContactCreditsTheArrivingDefenderAndKeepsTrueDropsSeparate() throws {
+        let league = Career(seed: 39067)
+        var sawReceiverDrop = false
+        var sawDislodgedCatch = false
+        for fixture in league.schedule.prefix(96) {
+            var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
+                                        seed: 39067 * 1000 + UInt64(fixture.id))
+            while let play = game.advance() {
+                guard play.kind == .incompletion, let pass = play.pass, pass.catchable == true,
+                      pass.targetOpen == false, let defender = pass.catchPointDefenderID,
+                      let receiver = play.targetID else { continue }
+                if pass.drop == true {
+                    XCTAssertNil(pass.breakupByID)
+                    XCTAssertNil(pass.breakupContact)
+                    sawReceiverDrop = true
+                } else if pass.breakupContact == .receiver {
+                    XCTAssertEqual(pass.breakupByID, defender)
+                    XCTAssertTrue(play.defensiveUnit.contains(defender))
+                    let prior = game.record.through(play.id)
+                    let after = game.record.players
+                    XCTAssertEqual(after[defender]?.passBreakups, (prior.players[defender]?.passBreakups ?? 0) + 1)
+                    XCTAssertEqual(after[receiver]?.film?.drops ?? 0, prior.players[receiver]?.film?.drops ?? 0)
+                    let film = play.film(name: String.init)
+                    XCTAssertTrue(film.credits.contains { $0.label == "Breakup" && $0.value == String(defender) })
+                    XCTAssertEqual(film.result, "Pass broken up")
+                    sawDislodgedCatch = true
+                }
+                if sawReceiverDrop && sawDislodgedCatch { break }
+            }
+            if sawReceiverDrop && sawDislodgedCatch { break }
+        }
+        XCTAssertTrue(sawReceiverDrop)
+        XCTAssertTrue(sawDislodgedCatch)
+    }
+
     func testTheNearSafetyCanPlayTheBallWhileTheOriginalReceiverAssignmentStaysVisible() throws {
         let clubs = Career(seed: 64513).clubs
         var examples = Set<String>()
