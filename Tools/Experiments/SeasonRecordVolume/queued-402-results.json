@@ -1,0 +1,110 @@
+{
+  "released": {
+    "n": 16,
+    "games": 4352,
+    "highestTeamAttemptMedian": 46,
+    "typicalTeamAttemptMedian": 33,
+    "leaderMakesMedian": 41,
+    "leaderAttemptsMedian": 45,
+    "receivingYardsLeaderMedian": 1751,
+    "records": {
+      "fieldGoals": 1,
+      "passingYards": 1,
+      "receivingYards": 2,
+      "receptions": 5
+    },
+    "allAttemptsPerTeamGame": 1.9388786764705883,
+    "distances": {
+      "30–39": {
+        "attempts": 3964,
+        "makes": 3707,
+        "attemptsPerTeamGame": 0.4554227941176471,
+        "makeRate": 0.9351664984863775
+      },
+      "40–49": {
+        "attempts": 4600,
+        "makes": 3769,
+        "attemptsPerTeamGame": 0.5284926470588235,
+        "makeRate": 0.8193478260869566
+      },
+      "50–59": {
+        "attempts": 3793,
+        "makes": 2649,
+        "attemptsPerTeamGame": 0.4357766544117647,
+        "makeRate": 0.6983917743211179
+      },
+      "60–69": {
+        "attempts": 441,
+        "makes": 216,
+        "attemptsPerTeamGame": 0.05066636029411765,
+        "makeRate": 0.4897959183673469
+      },
+      "70+": {
+        "attempts": 2,
+        "makes": 2,
+        "attemptsPerTeamGame": 0.00022977941176470588,
+        "makeRate": 1
+      },
+      "under 30": {
+        "attempts": 4076,
+        "makes": 4025,
+        "attemptsPerTeamGame": 0.46829044117647056,
+        "makeRate": 0.9874877330716388
+      }
+    }
+  },
+  "queued402": {
+    "n": 16,
+    "games": 4352,
+    "highestTeamAttemptMedian": 45,
+    "typicalTeamAttemptMedian": 32,
+    "leaderMakesMedian": 39,
+    "leaderAttemptsMedian": 44,
+    "receivingYardsLeaderMedian": 1819,
+    "records": {
+      "fieldGoals": 1,
+      "passingYards": 2,
+      "receivingYards": 1,
+      "receptions": 1
+    },
+    "allAttemptsPerTeamGame": 1.8530560661764706,
+    "distances": {
+      "30–39": {
+        "attempts": 3860,
+        "makes": 3624,
+        "attemptsPerTeamGame": 0.44347426470588236,
+        "makeRate": 0.938860103626943
+      },
+      "40–49": {
+        "attempts": 4598,
+        "makes": 3784,
+        "attemptsPerTeamGame": 0.5282628676470589,
+        "makeRate": 0.8229665071770335
+      },
+      "50–59": {
+        "attempts": 3229,
+        "makes": 2321,
+        "attemptsPerTeamGame": 0.37097886029411764,
+        "makeRate": 0.7187983895943016
+      },
+      "60–69": {
+        "attempts": 249,
+        "makes": 88,
+        "attemptsPerTeamGame": 0.02860753676470588,
+        "makeRate": 0.3534136546184739
+      },
+      "70+": {
+        "attempts": 3,
+        "makes": 0,
+        "attemptsPerTeamGame": 0.00034466911764705885,
+        "makeRate": 0
+      },
+      "under 30": {
+        "attempts": 4190,
+        "makes": 4126,
+        "attemptsPerTeamGame": 0.4813878676470588,
+        "makeRate": 0.98472553699284
+      }
+    }
+  }
+}
