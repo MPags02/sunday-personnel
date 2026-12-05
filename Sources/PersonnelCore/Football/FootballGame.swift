@@ -226,7 +226,7 @@ public struct FootballGame {
             var shortFront: ShortYardageFront?
             if !kneel, ShortYardageFront.applies(down: down, distance: distance, spot: spot) {
                 var front = RandomSource(seed: random.state ^ 0x74d0b851932e61ac)
-                shortFront = ShortYardageFront(yardsToGoal: 100 - spot, shortDown: down >= 3 && distance <= 2,
+                shortFront = ShortYardageFront(yardsToGoal: 100 - spot, down: down, distance: distance,
                                                group: group, plan: defensivePlan,
                                                recent: record.events.suffix(55), offenseID: event.offenseID, draw: front.unit())
             }
