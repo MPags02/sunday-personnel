@@ -31,7 +31,8 @@ struct RushProximity {
 
     /// The engaged pair meets where the rusher's path to the passer's set point crosses the blocker's set
     /// depth: 1.5 yards inside, 2.5 at the tackle's vertical set. The pair then moves toward the passer at a
-    /// pace that the same rush-against-protection edge as the block duration speeds up or slows down.
+    /// pace that the same rush-against-protection edge as the block duration speeds up or slows down, on the
+    /// same duel sensitivity (#321).
     static func pushed(lane: RushLane, width: Double, setDepth: Double, rusher: Athlete, protection: Double,
                        rush: Double, free: Double, passer: PocketMovement, draw: Double) -> Double? {
         let blockDepth = lane == .interior ? 1.5 : 2.5
@@ -39,7 +40,7 @@ struct RushProximity {
         guard setDepth > blockDepth, path > 0 else { return nil }
         let share = (blockDepth + stance) / (setDepth + stance)
         var x = width * (1 - share), y = blockDepth
-        let pace = pushPace * exp((rush - protection) * 0.013) * (2.0 / 3.0 + draw * 2.0 / 3.0)
+        let pace = pushPace * exp((rush - protection) * Passing.duelSensitivity) * (2.0 / 3.0 + draw * 2.0 / 3.0)
         let step = 0.02
         var time = 0.14 + RushApproach.runTime(path * share, rusher)
         while time < free {
