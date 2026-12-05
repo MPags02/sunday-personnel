@@ -122,6 +122,15 @@ class RecordedTackleAuditTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 recorded_tackle_credits({**play, **change})
 
+    def test_a_held_receiver_pushed_out_is_his_tacklers_solo_stop(self):
+        play = {"id": 13, "kind": "completion", "defensiveUnit": [7, 9], "ranOutOfBounds": True,
+                "tackle": {"playerID": 9}, "pass": {}}
+        self.assertEqual(recorded_tackle_credits(play), ((9, "solo"),))
+        for change in ({"tackle": {"playerID": 9, "assistID": 7}}, {"tackle": {"playerID": 9, "assistID": 7, "shared": True}},
+                       {"pass": {"catchPursuit": {"beatenDefenderID": 7}}}, {"defensiveUnit": [7]}, {"points": 6}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                recorded_tackle_credits({**play, **change})
+
     def test_box_cannot_credit_a_tackle_missing_from_the_final_plays(self):
         game = {"playedFixture": {"scheduled": {"year": 2026, "fixture": 1}},
                 "homeID": 1, "awayID": 2, "homePoints": 0, "awayPoints": 0, "events": [],
