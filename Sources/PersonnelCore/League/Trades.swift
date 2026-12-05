@@ -620,10 +620,30 @@ public extension Career {
                             "\(best.count) club(s) called about \(p.name). Offers are in the trade desk.")
     }
 
+    /// Preserve draft and camp funding for both sides of a spring trade.
+    internal func rivalTradePreservesDraftFunding(_ trade: TradeProposal) -> Bool {
+        guard let ledger = market, ledger.phase == .freeAgency, let board = draft, !board.order.isEmpty else { return true }
+        for (club, partner, sent, received) in [(trade.buyer, trade.seller, trade.offered, trade.wanted),
+                                                  (trade.seller, trade.buyer, trade.wanted, trade.offered)] {
+            let current = clubs[club]
+            let projected = tradeRoster(club, sending: sent, receiving: received, from: partner)
+            let previous = remainingDraftSelections(of: club)
+            let after = previous.filter { !sent.picks.contains(board.order[$0].id) } +
+                board.order.indices.dropFirst(board.cursor).filter { received.picks.contains(board.order[$0].id) }
+            let oldRoom = draftPoolRoom(ledger, club: current, holding: previous) + campCutSavings(ledger, club: current)
+            let newRoom = draftPoolRoom(ledger, club: projected, holding: after) + campCutSavings(ledger, club: projected)
+            if newRoom < min(0, oldRoom) { return false }
+        }
+        return true
+    }
+
     mutating func runTradeDesk() {
         guard tradeWindowOpen else { tradeInbox = []; return }
         let user = userClub
-        tradeInbox = []
+        let spring = market?.phase == .freeAgency
+        if spring {
+            guard draft?.order.isEmpty == false else { return }
+        } else { tradeInbox = [] }
         let first = (year + week * 5) % clubs.count
         let needs = clubs.indices.filter { $0 != user }.compactMap { rivalTradeNeed(for: $0) }
             .sorted { a, b in
@@ -631,8 +651,9 @@ public extension Career {
                 return (a.club + clubs.count - first) % clubs.count < (b.club + clubs.count - first) % clubs.count
             }
         var committed = Set<Int>()
-        for need in needs.prefix(8) where !committed.contains(need.club) {
-            guard var proposal = rivalOffer(for: need, excluding: committed) else { continue }
+        if spring, let user { committed.insert(user) }
+        func pursue(_ need: RivalTradeNeed) {
+            guard !committed.contains(need.club), var proposal = rivalOffer(for: need, excluding: committed) else { return }
             proposal.id = random.next()
             committed.insert(proposal.buyer)
             committed.insert(proposal.seller)
@@ -640,7 +661,17 @@ public extension Career {
                 proposal.pricedExtensions = extensionsInTrade(proposal)
                 tradeInbox?.append(proposal)
             } else { transferAssets(proposal) }
-            if committed.count >= 6 { break }
+        }
+        for need in needs.prefix(spring ? needs.count : 8) {
+            pursue(need)
+            if !spring && committed.count >= 6 { break }
+        }
+        if spring {
+            // Once starting needs have been reviewed, consider late-pick deals for clubs still short of a reserve.
+            let rotation = clubs.indices.map { ($0 + first) % clubs.count }
+            for id in rotation where !committed.contains(id) {
+                if let need = rivalSpringReserveNeed(for: id) { pursue(need) }
+            }
         }
     }
 }
