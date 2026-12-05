@@ -42,6 +42,7 @@ def group(position):
 
 lineups = {}
 regular = {}
+unusual_returns = 0
 for row in records("plays"):
     if row["season_type"] != "REG" or row["kickoff_attempt"] not in ("1", "1.0") or row["play_type"] != "kickoff":
         continue
@@ -50,7 +51,11 @@ for row in records("plays"):
     key = row["game_id"], str(int(float(row["play_id"])))
     regular[key] = row
     if row["kickoff_returner_player_id"] and row["return_yards"] not in ("", "NA"):
-        lineups[key] = row
+        description = row["desc"].lower()
+        if any(kind in description for kind in ("onside", "safety kick", "free kick")):
+            unusual_returns += 1
+        else:
+            lineups[key] = row
 assert len(lineups) > 1000
 
 weekly = defaultdict(set)
@@ -142,7 +147,7 @@ for participant in records("participation"):
         counts["couldNotResolveElevenPlayers"] += 1
 
 print(json.dumps({
-    "plays": {"regularKickoffs": len(regular), "returns": len(lineups),
+    "plays": {"regularKickoffs": len(regular), "returns": len(lineups), "excludedNonstandardReturns": unusual_returns,
               "withParticipation": len(full_by_play), "returnsWithParticipation": len(by_play),
               **counts},
     "firstTacklerByPosition": stops, "coverageParticipantsByPosition": samples,

@@ -10,9 +10,9 @@ jobs:
       matrix:
         engine:
           - label: public
-            sha: 689a4553f748f8bf2e0dd9e258c71fd619f91659
+            sha: 49f918b3c4cd5ce65b76d867c9929c28bf0b4fe0
           - label: reserve-competition
-            sha: 006ac6a50a7d2a40ffd3081265ad837839321acd
+            sha: 1e142acb756717f3fbfefb48851ac8f204cf4ee7
         cohort: [matched, heldout]
     name: Coverage lineup (${{ matrix.engine.label }}, ${{ matrix.cohort }})
     runs-on: ubuntu-latest
@@ -53,7 +53,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 006ac6a50a7d2a40ffd3081265ad837839321acd
+          ref: 1e142acb756717f3fbfefb48851ac8f204cf4ee7
       - name: Test lineup depth, special-teams duties and the released pressure references
         shell: bash
         env:
