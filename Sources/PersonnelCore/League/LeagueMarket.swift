@@ -122,6 +122,8 @@ public struct LeagueMarket: Codable, Equatable {
     /// Spring bidding rounds before the draft, by the calendar. A GM who starts the draft sooner still moves the
     /// calendar past them.
     static let springMarketRounds = 6
+    /// From this spring round (counted from 0), rival clubs also run their roster upgrade review (#412).
+    static let springUpgradeRound = 3
     /// The period an unsigned veteran's ask has reached when the regular season opens: the spring rounds, the draft
     /// and training camp (#9, #10).
     static let seasonOpeningStage = springMarketRounds + 3
@@ -829,6 +831,10 @@ public extension Career {
             searches += try rivalReplacementSearches(in: m, priority: priority, user: user)
             m.lastUpgradeReviewYear = year
             m.lastUpgradeReviewWeek = week
+        } else if freeAgency, m.round >= LeagueMarket.springUpgradeRound {
+            // Late in the spring market the room is spent and the remaining asks have fallen. A club whose staff sees a
+            // clear starting upgrade can still release a reserve to fund it, as it would in season (#412).
+            searches += try rivalReplacementSearches(in: m, priority: priority, user: user, spring: true)
         }
         let agents = Dictionary(uniqueKeysWithValues: priority.map { ($0.id, $0) })
         let rank = marketSettlementRank(priority)

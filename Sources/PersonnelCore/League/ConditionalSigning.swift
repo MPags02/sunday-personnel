@@ -208,13 +208,17 @@ extension Career {
     /// At four regular-season checkpoints, a club can pursue one clear upgrade. In other weeks a club that has lost a
     /// starter reviews only that position. Compare the actual starter, reserve, contract and cap before a bid goes to the agent.
     /// A club with an open roster spot can fill it without a release, or still release a reserve to fund the move (#317).
-    func rivalReplacementSearches(in ledger: LeagueMarket, priority: [Athlete], user: Int?) throws -> [RivalMarketSearch] {
-        let available = Dictionary(grouping: priority.filter { $0.weeksOut == 0 }, by: \.position)
-        let scope: [Int: Set<Position>]? = scheduledUpgradeReview ? nil : lostStarterReviews
+    /// In the late spring rounds every rival reviews its whole roster, against the 90-man offseason limit (#412).
+    func rivalReplacementSearches(in ledger: LeagueMarket, priority: [Athlete], user: Int?, spring: Bool = false) throws -> [RivalMarketSearch] {
+        // A spring signing buys next season's work, so a player who recovers before it is available, as in the spring bids.
+        let recovery = spring ? MedicalCalendar.beforeContract(phase: ledger.phase, week: week, played: completedPreseasonGames, offset: 0) : 0
+        let available = Dictionary(grouping: priority.filter { $0.weeksOut <= recovery }, by: \.position)
+        let scope: [Int: Set<Position>]? = spring || scheduledUpgradeReview ? nil : lostStarterReviews
+        let rosterLimit = spring ? 90 : 53
         // A club does not call a player it cut since spring an upgrade over the roster it kept (#308).
         let releasedBy = ledger.activeReleasesSinceSpring(clubs: clubs)
         var searches: [RivalMarketSearch] = []
-        for club in clubs where club.id != user && club.players.count <= 53 && (scope == nil || scope?[club.id] != nil) {
+        for club in clubs where club.id != user && club.players.count <= rosterLimit && (scope == nil || scope?[club.id] != nil) {
             // A trade offer already promised this roster and its cap room to another club.
             if tradeInbox?.contains(where: { $0.buyer == club.id && $0.seller == user && $0.reason != nil }) == true { continue }
             var evaluations: [Int: Valuation] = [:]
@@ -240,7 +244,7 @@ extension Career {
                 let same = expendableReserve(at: pos, healthy: healthy, seats: seats, club: club, ledger: ledger)
                 let positionalSavings = same.flatMap { ledger.contracts[$0.id] }.map { $0.current - ($0.releaseCharges.first ?? 0) } ?? 0
                 // `nil` is the club's open roster spot, filled without a release.
-                var exits: [UpgradeReserve?] = club.players.count < 53 ? [nil] : []
+                var exits: [UpgradeReserve?] = club.players.count < rosterLimit ? [nil] : []
                 exits += same.map { [UpgradeReserve(player: $0, savings: positionalSavings, cost: 0, samePositionCost: 0)] } ?? []
                 exits += spares.filter { $0.savings > positionalSavings }.map { Optional($0) }
                 guard !exits.isEmpty else { continue }
