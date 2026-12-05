@@ -23,4 +23,17 @@ The workload and coaching model had the lowest midpoint error among the tested a
 
 The calibrated view uses the 15th and 85th percentile residuals computed on the two released training careers. The rounded bounds are −1.89 and +1.01 overall points for the owning club, and −2.75 and +2.67 for another observer. The interval is rounded outward, clipped at 99 and starts at or above the observing club's current grade. [Calibrated production preview](https://github.com/MPags02/sunday-personnel/commit/eab6d51fdace165ed1d8cb0825155436762bb6eb)
 
-The [exact-output replay](https://github.com/MPags02/sunday-personnel/actions/runs/47498509288) uses an untouched seed and compares the two ranges on the same athletes and development paths. It runs the latest released injury model and repeats the check with the existing #331 proposal layered in. The production preview stays outside the Mac queue while these checks run.
+The [exact-output replay](https://github.com/MPags02/sunday-personnel/actions/runs/47498509288) uses an untouched seed and compares the two ranges on the same athletes and development paths. It runs the latest released injury model and repeats the check with the existing #331 proposal layered in. The career replay and focused test checks passed on both engines.
+
+## Exact in-game validation
+
+The unused seed 42523 produced 348 eligible rookie reads on the published injury engine and 310 on the #331 projection. Both interval calculations were evaluated against the same future results within each engine.
+
+| Engine and observer | Rookie forecasts | Peak in range | Midpoint absolute error | Average range width |
+| --- | ---: | ---: | ---: | ---: |
+| Current released engine, owning club | 348 | 43.1% → 65.2% | 4.38 → 2.26 | 5.84 → 3.86 |
+| Current released engine, other club | 348 | 53.2% → 54.6% | 4.76 → 3.88 | 7.98 → 6.26 |
+| #331 projection, owning club | 310 | 59.4% → 71.3% | 3.06 → 1.81 | 5.77 → 3.82 |
+| #331 projection, other club | 310 | 54.8% → 54.2% | 4.29 → 3.68 | 7.74 → 6.16 |
+
+The projected engine's other-club rookie ranges covered 0.6 percentage points fewer peaks with 1.58 fewer points of width and 0.61 points less midpoint error. The current release showed a 29.2-point coverage gain across all eligible player-seasons for owning clubs. Focused checks passed 21 cases on the released engine and 25 on the coaching-reach projection. The release review uses the exact checked source tree on public `b665a471`. [Exact replay and test results](https://github.com/MPags02/sunday-personnel/actions/runs/47498509288) · [Release review](https://github.com/MPags02/sunday-personnel/commit/4b424d7a77d2e1775f22295632266bf0c8a7b08f)

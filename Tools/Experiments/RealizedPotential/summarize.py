@@ -18,12 +18,12 @@ METHODS = ("ageOnly", "depthAndWork", "depthWithoutMaintenance")
 def gh(*parts):
     return subprocess.check_output(["gh", "api", *parts])
 
-def leagues(run):
+def leagues(run, seeds=None, prefix="realized-potential"):
     files = json.loads(gh(f"{REPO}/actions/runs/{run}/artifacts", "-f", "per_page=100", "-X", "GET"))["artifacts"]
     found = {item["name"]: item for item in files if not item["expired"]}
     for arm in ARMS:
-        for seed in sorted(TRAIN | HOLDOUT):
-            key = f"realized-potential-{arm}-{seed}"
+        for seed in sorted(TRAIN | HOLDOUT if seeds is None else seeds):
+            key = f"{prefix}-{arm}-{seed}"
             if key not in found:
                 continue
             item = found[key]
