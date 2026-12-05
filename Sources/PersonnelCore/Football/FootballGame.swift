@@ -659,8 +659,8 @@ public struct FootballGame {
         }
         if !help {
             var screenCall = RandomSource(seed: random.state ^ 0xbad8cf6d12a1f390)
-            matchup.screen = group.screen(for: attack, outlet: outlet, duties: duties, inside: inside,
-                                          blitz: blitzer, draw: &screenCall)
+            matchup.screen = group.screen(for: attack, outlet: outlet, duties: duties, inside: inside, blitz: blitzer,
+                                          mustReachSticks: event.down >= 3 && (3...9).contains(event.toGo), draw: &screenCall)
         }
         matchup.edgeWidth = outside.rusher.style.vertical
         let farSide = group.farEdgeMatchup
@@ -712,7 +712,8 @@ public struct FootballGame {
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
         let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown,
                                             draw: &assignment, rushing: blitzer?.rusher.id, planned: pattern)
-        if event.down >= 3 && event.toGo >= 5 && group.target.position != .rb
+        matchup.passExpectation = PassExpectation.rate(down: event.down, distance: event.toGo)
+        if event.down >= 3 && event.toGo >= 3 && group.target.position != .rb
             && matchup.screen == nil && event.pressureResponse != .quickRelease && !quickCall {
             matchup.conversionDistance = event.toGo
         }
