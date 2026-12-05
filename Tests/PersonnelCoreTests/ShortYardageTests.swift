@@ -8,7 +8,7 @@ final class ShortYardageTests: XCTestCase {
         let group = Formation(attackers: try AvailableRoster(off), defenders: try AvailableRoster(def), nickel: false,
                               heavy: true, targetDraw: 0.4, leftEdge: false, offensiveWear: [:], defensiveWear: [:])
         func front(goal: Bool, pinched: Bool, outside: Bool) -> ShortYardageFront {
-            var front = ShortYardageFront(yardsToGoal: goal ? 1 : 40, shortDown: true, group: group, plan: def.plan,
+            var front = ShortYardageFront(yardsToGoal: goal ? 1 : 40, down: 3, distance: 1, group: group, plan: def.plan,
                                           recent: [], offenseID: off.id, draw: pinched ? 0 : 1)
             front.assign(in: group, zone: false, option: nil, draw: outside ? 0 : 1)
             return front
@@ -30,17 +30,35 @@ final class ShortYardageTests: XCTestCase {
         XCTAssertFalse(ShortYardageFront.applies(down: 4, distance: 3, spot: 85))
 
         var observed = PlayEvent(id: 0, quarter: 2, seconds: 300, offenseID: off.id, down: 3,
-                                 toGo: 1, spot: 64, kind: .run, yards: 3)
+                                 toGo: 2, spot: 64, kind: .run, yards: 3)
         observed.shortYardage = balanced
         observed.firstDown = true
         var adaptive = def.plan, fixed = def.plan
         adaptive.defensiveAdaptation = 1
         fixed.defensiveAdaptation = 0
         let series = [observed, observed][...]
-        let fixedFront = ShortYardageFront(yardsToGoal: 40, shortDown: true, group: group, plan: fixed, recent: series, offenseID: off.id, draw: 0.70)
-        let changed = ShortYardageFront(yardsToGoal: 40, shortDown: true, group: group, plan: adaptive, recent: series, offenseID: off.id, draw: 0.70)
+        let fixedFront = ShortYardageFront(yardsToGoal: 40, down: 3, distance: 2, group: group, plan: fixed, recent: series, offenseID: off.id, draw: 0.70)
+        let changed = ShortYardageFront(yardsToGoal: 40, down: 3, distance: 2, group: group, plan: adaptive, recent: series, offenseID: off.id, draw: 0.70)
         XCTAssertFalse(fixedFront.pinched)
         XCTAssertTrue(changed.pinched && changed.adjusted)
+    }
+
+    func testFourthAndOneAndGoalToGoFavorAnInsideSqueeze() throws {
+        let clubs = Career(seed: 78340).clubs
+        let off = clubs[7], def = clubs[19]
+        let group = Formation(attackers: try AvailableRoster(off), defenders: try AvailableRoster(def), nickel: false,
+                              heavy: true, targetDraw: 0.4, leftEdge: false, offensiveWear: [:], defensiveWear: [:])
+        func pinches(down: Int, distance: Int, goal: Int = 35) -> Int {
+            (0..<1_000).filter { draw in
+                ShortYardageFront(yardsToGoal: goal, down: down, distance: distance, group: group, plan: def.plan,
+                                  recent: [], offenseID: off.id, draw: Double(draw) / 1_000).pinched
+            }.count
+        }
+        XCTAssertGreaterThan(pinches(down: 4, distance: 1), pinches(down: 3, distance: 1))
+        XCTAssertGreaterThan(pinches(down: 3, distance: 1), pinches(down: 3, distance: 2))
+        XCTAssertEqual(pinches(down: 3, distance: 2), pinches(down: 4, distance: 2))
+        XCTAssertGreaterThan(pinches(down: 1, distance: 3, goal: 3), pinches(down: 1, distance: 5, goal: 5))
+        XCTAssertGreaterThan(pinches(down: 2, distance: 4, goal: 4), pinches(down: 2, distance: 5, goal: 5))
     }
 
     func testRunPathsMatchTheLiveAthletesAndAcceptedPenaltiesClearTheAssignment() throws {
@@ -87,7 +105,7 @@ final class ShortYardageTests: XCTestCase {
         let group = Formation(attackers: try AvailableRoster(off), defenders: try AvailableRoster(def), nickel: false,
                               heavy: true, targetDraw: 0.4, leftEdge: false, offensiveWear: [:], defensiveWear: [:])
         let fronts = (1...10).map { yards -> ShortYardageFront in
-            var front = ShortYardageFront(yardsToGoal: yards, shortDown: false, group: group, plan: def.plan,
+            var front = ShortYardageFront(yardsToGoal: yards, down: 2, distance: yards, group: group, plan: def.plan,
                                           recent: [], offenseID: off.id, draw: 0.1)
             front.assign(in: group, zone: true, option: nil, draw: 1)
             return front
