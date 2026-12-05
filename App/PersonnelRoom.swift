@@ -891,7 +891,8 @@ struct DraftRoom: View {
                 }
                     .sorted {
                         if order == .publicBoard { return ($0.publicRank ?? $0.id) < ($1.publicRank ?? $1.id) }
-                        let a = $0.scoutingEstimate(observer: club, role: projectionRole($0)), b = $1.scoutingEstimate(observer: club, role: projectionRole($1))
+                        let a = career.draftScoutingEstimate(of: $0, observer: club, role: projectionRole($0))
+                        let b = career.draftScoutingEstimate(of: $1, observer: club, role: projectionRole($1))
                         if order == .confidence && a.uncertainty != b.uncertainty { return a.uncertainty < b.uncertainty }
                         return a.midpoint == b.midpoint ? $0.id < $1.id : a.midpoint > b.midpoint
                     }
@@ -910,7 +911,7 @@ struct DraftRoom: View {
                             PlayerHeadshot(athlete: p.athlete, career: career, affiliation: p.school)
                             VStack(alignment: .leading) {
                                 HStack(spacing: 4) {
-                                    MarketLineText(line: p.marketLine(observer: club))
+                                    MarketLineText(line: career.draftMarketLine(for: p, observer: club))
                                     if p.pinned { Image(systemName: "pin.fill").font(.caption).accessibilityLabel("Pinned") }
                                 }
                                 // Named colors: inside a button, the hierarchical styles are shades of the tint.
@@ -921,7 +922,7 @@ struct DraftRoom: View {
                                 let matchesRole = !term.isEmpty && boardRole.name.localizedStandardContains(term)
                                 if matchesRole || focus != nil || order != .publicBoard || p.boardRole != nil || !p.visits.isEmpty {
                                     let role = matchesRole ? boardRole : projectionRole(p)
-                                    let estimate = p.scoutingEstimate(observer: club, role: role)
+                                    let estimate = career.draftScoutingEstimate(of: p, observer: club, role: role)
                                     Text(role.map { "\($0.name) \(estimate.low)–\(estimate.high) · \(estimate.confidence)" } ?? "Overall · \(estimate.confidence)")
                                         .font(.caption).foregroundStyle(Color.primary)
                                 }
@@ -1108,7 +1109,7 @@ struct ProspectCard: View {
                         if let concern = brief.concern { Text("Concern · " + concern) }
                         if let question = brief.question { Text("Open question · " + question) }
                         Text(brief.source).font(.caption).foregroundStyle(.secondary)
-                        LabeledContent("Role confidence", value: p.scoutingEstimate(observer: club, role: boardRole).confidence)
+                        LabeledContent("Role confidence", value: career.draftScoutingEstimate(of: p, observer: club, role: boardRole).confidence)
                     }.font(.subheadline)
                     if p.athlete.position == .qb && career.market?.phase != .camp {
                         NavigationLink("Project in our offense") {
@@ -1126,7 +1127,7 @@ struct ProspectCard: View {
                 }
                 Section("Projected football roles") {
                     ForEach(roles.sorted { $0.name == boardRole.name && $1.name != boardRole.name }, id: \.name) { role in
-                        let projection = p.scoutingEstimate(observer: club, role: role)
+                        let projection = career.draftScoutingEstimate(of: p, observer: club, role: role)
                         let tape = p.assignment(for: role)
                         let filed = p.visits.first { $0.method == .film && $0.roleName == role.name }
                         VStack(alignment: .leading) {
@@ -1201,7 +1202,7 @@ struct ProspectCard: View {
            let p = board.board.first(where: { $0.id == prospectID }), p.teamID == nil,
            let pick = board.remainingPicks(for: club).first {
             let role = p.evaluationRole(in: career.clubs[club].plan)
-            let grade = p.scoutingEstimate(observer: club, role: role)
+            let grade = career.draftScoutingEstimate(of: p, observer: club, role: role)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Pick #\(pick.slot) · \(pick.terms)").font(.subheadline)
                 Text("\(role.name) · \(grade.low)–\(grade.high)").font(.subheadline).foregroundStyle(.secondary)

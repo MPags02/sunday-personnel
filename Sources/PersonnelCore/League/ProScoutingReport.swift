@@ -18,8 +18,28 @@ public struct MarketLine: Equatable {
 public extension Prospect {
     /// The staff's overall range, separate from any role selected on the board.
     func marketLine(observer: Int) -> MarketLine {
-        let estimate = scoutingEstimate(observer: observer)
-        return MarketLine(position: athlete.position, name: athlete.name, range: "\(estimate.low)–\(estimate.high)")
+        marketLine(using: scoutingEstimate(observer: observer))
+    }
+
+    internal func marketLine(using estimate: ScoutingEstimate) -> MarketLine {
+        MarketLine(position: athlete.position, name: athlete.name, range: "\(estimate.low)–\(estimate.high)")
+    }
+}
+
+public extension Career {
+    /// One read for the club's draft board, comparison and saved pick projection.
+    func draftScoutingEstimate(of prospect: Prospect, observer: Int, role: PlayerRole? = nil) -> ScoutingEstimate {
+        let ownsVisibleFile = (prospect.workingClub ?? observer) == observer && prospect.visits.allSatisfy {
+            $0.observingClub == nil || $0.observingClub == observer
+        }
+        let file = ownsVisibleFile && prospect.otherClubFiles?[observer] == nil
+            ? prospect : prospect.collegeCopy(for: observer, previous: nil)
+        let quality = clubs.indices.contains(observer) ? proScoutQuality(for: file.athlete.position, club: observer) : 65
+        return file.scoutingEstimate(observer: observer, role: role, scoutQuality: quality)
+    }
+
+    func draftMarketLine(for prospect: Prospect, observer: Int) -> MarketLine {
+        prospect.marketLine(using: draftScoutingEstimate(of: prospect, observer: observer))
     }
 }
 

@@ -116,8 +116,12 @@ public struct Prospect: Identifiable, Codable, Equatable {
     }
 
     public func scoutingEstimate(observer: Int, role: PlayerRole? = nil, professionalReps: Int = 0) -> ScoutingEstimate {
+        scoutingEstimate(observer: observer, role: role, professionalReps: professionalReps, scoutQuality: 65)
+    }
+
+    func scoutingEstimate(observer: Int, role: PlayerRole?, professionalReps: Int = 0, scoutQuality: Int) -> ScoutingEstimate {
         if let role, assignment(for: role) != nil || role.chartsBackfieldProtection {
-            return collegeProjection(role, observer: observer, professionalReps: professionalReps)
+            return collegeProjection(role, observer: observer, professionalReps: professionalReps, scoutQuality: scoutQuality)
         }
         let relevant = visits.filter { role == nil || $0.roleName == nil || $0.roleName == role?.name }
         let evidence = relevant.reduce(professionalReps) { total, visit in
@@ -131,7 +135,8 @@ public struct Prospect: Identifiable, Codable, Equatable {
         }
         let adjustments = relevant.compactMap(\.gradeAdjustment)
         let reading = adjustments.reduce(0,+) / max(1, adjustments.count)
-        let baseline = Evaluation.grade(athlete, observer: observer, evidence: evidence)
+        let priorQuality = relevant.contains { $0.method == .film } ? 65 : scoutQuality
+        let baseline = Evaluation.grade(athlete, observer: observer, evidence: evidence, scoutQuality: priorQuality)
         // A role projection moves from the overall read only by the skills this club has measured.
         let projection = role.map { role in
             let read = roleRead(role, base: Double(baseline), measurements: individualRatings(observer: observer, using: relevant))
@@ -139,7 +144,9 @@ public struct Prospect: Identifiable, Codable, Equatable {
         } ?? baseline
         let midpoint = min(99, max(25, projection + reading))
         let disagreement = (adjustments.max() ?? 0) - (adjustments.min() ?? 0)
-        let uncertainty = max(2, 12 - evidence / 60) + disagreement / 3
+        let sharpness = Evaluation.observationMargin(evidence: evidence, scoutQuality: priorQuality)
+            / Evaluation.observationMargin(evidence: evidence, scoutQuality: 65)
+        let uncertainty = max(2, Int((Double(12 - evidence / 60) * sharpness).rounded())) + disagreement / 3
         return ScoutingEstimate(midpoint: midpoint, uncertainty: uncertainty)
     }
 
@@ -568,14 +575,14 @@ public extension Career {
             draft?.board[i].openQuestion = note(openQuestion)
             let prospect = office.board[i]
             let role = prospect.evaluationRole(in: clubs[club].plan)
-            let grade = prospect.scoutingEstimate(observer: club, role: role)
+            let grade = draftScoutingEstimate(of: prospect, observer: club, role: role)
             draft?.board[i].selectionProjection = DraftRoleProjection(year: office.year, low: grade.low, high: grade.high, role: role.name)
             let read = prospect.scoutingBrief(for: role, observer: club)
             draft?.board[i].selectionProjection?.takeaway = read.takeaway
             draft?.board[i].selectionProjection?.takeawaySource = read.source
             if prospect.athlete.position == .qb {
                 let room = passingEnvironment(for: club)
-                if let read = room.projection(for: prospect) {
+                if let read = room.projection(for: prospect, scoutedOverall: draftScoutingEstimate(of: prospect, observer: club)) {
                     let notes = room.notes.prefix(2).joined(separator: " ")
                     let decisions = String(format: "%.1f second-read throws · %.1f late pressures", read.secondTargetRate, read.latePressureRate)
                     draft?.board[i].selectionProjection?.passingOutlook = "Draft-night passing outlook · \(read.readings[1]) net yards per passing play"

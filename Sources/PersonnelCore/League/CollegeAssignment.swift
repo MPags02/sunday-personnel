@@ -275,12 +275,14 @@ extension Prospect {
         return (grade, measured)
     }
 
-    func collegeProjection(_ role: PlayerRole, observer: Int, professionalReps: Int) -> ScoutingEstimate {
+    func collegeProjection(_ role: PlayerRole, observer: Int, professionalReps: Int, scoutQuality: Int = 65) -> ScoutingEstimate {
         let testing = visits.filter { $0.method != .film }
         let ratings = testing.isEmpty ? [] : individualRatings(observer: observer, using: testing)
-        let prior = initialRoleReading(role, observer: observer, professionalReps: professionalReps, measurements: ratings)
-        let film = visits.first { $0.roleName == role.name && $0.method == .film }?.filmReading
-        let report = film?.combined(with: prior) ?? prior
+        let visit = visits.first { $0.roleName == role.name && $0.method == .film }
+        // Preserve the prior carried by a filed film visit, including historical visits without a structured reading.
+        let prior = initialRoleReading(role, observer: observer, professionalReps: professionalReps,
+                                       measurements: ratings, scoutQuality: visit == nil ? scoutQuality : 65)
+        let report = visit?.filmReading?.combined(with: prior) ?? prior
         return ScoutingEstimate(midpoint: max(25, min(99, Int(report.center.rounded()))),
                                 uncertainty: max(2, Int(ceil(1.5 * sqrt(report.variance)))))
     }
