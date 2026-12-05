@@ -720,13 +720,20 @@ final class CareerFlowTests: XCTestCase {
         tap(accept, app: app)
         XCTAssertTrue(app.buttons["Advance week 1"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.navigationBars["Front office"].waitForExistence(timeout: 30))
+        let officeRoom = app.descendants(matching: .any)["office-cap-room"].firstMatch
+        XCTAssertTrue(officeRoom.waitForExistence(timeout: 10))
+        XCTAssertEqual(officeRoom.label, "Cap room")
+        let displayedRoom = try XCTUnwrap(officeRoom.value as? String)
         capture("Front office", in: app)
         selectTab("Personnel", in: app)
         tap(app.buttons["Contracts and salaries"], app: app)
         XCTAssertTrue(app.navigationBars["Payroll"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Carried from 2025"].exists)
         XCTAssertTrue(app.staticTexts["Adjusted cap"].exists)
-        XCTAssertTrue(app.staticTexts["Current cap room"].exists)
+        let payrollRoom = app.descendants(matching: .any)["payroll-cap-room"].firstMatch
+        XCTAssertTrue(payrollRoom.waitForExistence(timeout: 10))
+        XCTAssertEqual(payrollRoom.label, "Current cap room")
+        XCTAssertEqual(try XCTUnwrap(payrollRoom.value as? String), displayedRoom)
         capture("Payroll with cap rollover", in: app)
     }
 
