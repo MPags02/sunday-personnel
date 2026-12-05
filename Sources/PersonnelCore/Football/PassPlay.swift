@@ -399,6 +399,12 @@ public enum Passing {
         return ready - flight * anticipation
     }
 
+    /// How well the coverage hides what it is playing on the passer's first read: the awareness of the defender
+    /// holding that route, deep or short. Older fixtures without duties keep the old anchor.
+    static func disguise(_ matchup: PassMatchup, deep: Bool) -> Double {
+        (deep ? matchup.duties?.deep : matchup.duties?.short)?.skills.awareness ?? 65
+    }
+
     /// How strongly a broken protection call ties the blocks together (#430, Michael's decision for option A). On a
     /// play whose call breaks down, every pass-protection block runs on the play's one protection draw, so the line
     /// fails together; otherwise each duel keeps its own draw. The chance is this strength times the call's miss
@@ -413,12 +419,17 @@ public enum Passing {
         return chance(0.35 + (stunt ? 0.15 : 0) + (disguise ? 0.10 : 0) + (blitz ? 0.10 : 0) - reading)
     }
 
-    static func releaseTime(_ qb: Athlete, window: Double) -> Double {
-        window + releaseMotion(qb)
+    /// The time a passer takes to see his receiver is open and let the ball go. He reads the coverage, so a
+    /// coverage that disguises as well as he reads takes it back (#320). Without a known coverage, the old anchor.
+    static func releaseTime(_ qb: Athlete, window: Double, disguise: Double = 65) -> Double {
+        window + releaseMotion(qb, disguise: disguise)
     }
 
-    /// From a ready read to the ball leaving his hand.
-    static func releaseMotion(_ qb: Athlete) -> Double { 0.19 - (qb.skills.awareness - 65) * 0.004 }
+    /// From a ready read to the ball leaving his hand. A quarterback who reads the coverage quickly throws sooner
+    /// after the window, never before it.
+    static func releaseMotion(_ qb: Athlete, disguise: Double = 65) -> Double {
+        max(0, 0.19 - (qb.skills.awareness - disguise) * 0.004)
+    }
 
     /// A passer who recognizes pressure reacts as he does in the pocket (0.15 s), then throws.
     static func delivery(_ qb: Athlete) -> Double { 0.15 + releaseMotion(qb) }
@@ -467,10 +478,12 @@ public enum Passing {
         var draw = RandomSource(seed: seed ^ 0x9a828ab221bd6c1f)
         // He knows the called route and the time it usually takes, before learning whether it wins.
         let longWait = deep && !firstDeep ? 0.55 : 0
-        let patience = chance(0.24 + qb.style.patience * 0.64 + (qb.skills.awareness - 65) * 0.005
+        // Whether he moves on, and how fast he resets, depends on how well the first read's defender hid it.
+        let disguise = disguise(matchup, deep: firstDeep)
+        let patience = chance(0.24 + qb.style.patience * 0.64 + (qb.skills.awareness - disguise) * 0.005
                               - longWait * 0.26 - (qb.style.risk - 0.5) * 0.24)
         guard draw.unit() < patience else { return nil }
-        let reset = firstRelease + max(0.15, 0.42 - (qb.skills.awareness - 65) * 0.006)
+        let reset = firstRelease + max(0.15, 0.42 - (qb.skills.awareness - disguise) * 0.006)
         var ordinary = routeWindow(route.receiver, deep: deep, timing: draw.unit())
         // After a three-step drop, an underneath second route is timed to it too.
         if threeStep && !deep { ordinary = ThrowGeometry.threeStepWindow(ordinary, quarterback: qb) }
@@ -481,7 +494,7 @@ public enum Passing {
         }
         let window = (planned?.window ?? ordinary) + 0.14
         let ready = max(reset, window)
-        let release = max(reset, releaseTime(qb, window: window))
+        let release = max(reset, releaseTime(qb, window: window, disguise: route.defender.skills.awareness))
         let routeSkills = route.receiver.skills, cover = route.defender.skills
         let speedWeight = deep ? 0.011 : 0.004
         let neutral = 0.59 + (routeSkills.technique - 70) * 0.013 + (routeSkills.speed - 70) * speedWeight
@@ -599,7 +612,7 @@ public enum Passing {
         // Against pressure man the quarterback knows the coverage at the snap. A vertical route that has beaten his
         // man is thrown on the win, leading the receiver, instead of when he reaches the landmark (#312).
         let window = open && deep && !hot ? ManCoverageShot.window(routeTiming, matchup: matchup, depth: targetDepth, seed: seed) : routeTiming
-        let firstRelease = releaseTime(qb, window: window)
+        let firstRelease = releaseTime(qb, window: window, disguise: disguise(matchup, deep: deep))
         let blitz = matchup.fiveRushers ?? (matchup.shell == .press)
         var pickup = RandomSource(seed: seed ^ 0xb4c90ea74d2f1361)
         let picksUpBlitz = matchup.blitz?.helperPicksUp == true
