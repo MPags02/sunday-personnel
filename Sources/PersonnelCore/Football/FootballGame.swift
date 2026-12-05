@@ -316,14 +316,16 @@ public struct FootballGame {
                 }
             }
             updateWear(group, play: event)
-            if random.unit() < 0.014 && !kneel {
-                let offensive = random.unit() < 0.5
-                let player = InGameInjury.player(in: offensive ? group.offense : group.defense, offense: offensive,
-                                                 passer: group.passer.id, play: event, draw: random.unit())
-                let team = offensive ? originalSide : 1 - originalSide
-                if rosters[team].withdraw(player) {
-                    let severity = random.unit()
-                    recordInjury(to: player, side: team, kicking: false, draw: severity, event: &event)
+            if !kneel {
+                // Every player on the field carries his own risk (#332), drawn from its own stream.
+                var check = RandomSource(seed: random.state ^ UInt64(event.id) ^ 0x6a09e667f3bcc909)
+                let exposures = InGameInjury.exposures(offense: group.offense, defense: group.defense,
+                                                       passer: group.passer.id, play: event, wear: wear)
+                if let hurt = InGameInjury.select(exposures, draw: check.unit()) {
+                    let team = hurt.offense ? originalSide : 1 - originalSide
+                    if rosters[team].withdraw(hurt.player) {
+                        recordInjury(to: hurt.player, side: team, check: &check, event: &event)
+                    }
                 }
             }
         }
@@ -1629,6 +1631,13 @@ public struct FootballGame {
         event.detail += " \(player.name) left the game injured."
     }
 
+    private mutating func recordInjury(to player: Athlete, side: Int, check: inout RandomSource, event: inout PlayEvent) {
+        event.injuredID = player.id
+        event.recoveryWeeks = InGameInjury.weeks(kind: check.unit(), length: check.unit(), rounding: check.unit(),
+                                                treatment: rosters[side].club.plan.recovery ?? 0.65, age: player.age)
+        event.detail += " \(player.name) left the game injured."
+    }
+
     private mutating func checkKickInjury(specialist: Athlete, kickingSide: Int, event: inout PlayEvent) {
         var check = RandomSource(seed: random.state ^ UInt64(event.id) ^ 0xd5c31486b9f7620a)
         let roll = check.unit()
@@ -1637,15 +1646,19 @@ public struct FootballGame {
             if rosters[kickingSide].withdraw(specialist) {
                 recordInjury(to: specialist, side: kickingSide, kicking: true, draw: check.unit(), event: &event)
             }
-        } else if roll < specialistRisk + 0.005, let id = event.returnerID {
-            // Only a live return exposes the runner. A tackle credited on a punt can expose the gunner.
-            let tackler = event.puntStopID ?? event.puntChart?.returnTacklerID
-            let onCoverage = tackler != nil && check.unit() < 0.5
-            let team = onCoverage ? kickingSide : 1 - kickingSide
-            let selected = onCoverage ? tackler : id
-            if let player = rosters[team].healthy.first(where: { $0.id == selected }), rosters[team].withdraw(player) {
-                recordInjury(to: player, side: team, kicking: false, draw: check.unit(), event: &event)
-            }
+            return
+        }
+        // The rest of both kick units carry exposure too: coverage, blocking and the returner (#332).
+        let kickingUnit = event.kind == .kickoff ? event.defensiveUnit : event.offensiveUnit
+        let receivingUnit = event.kind == .kickoff ? event.offensiveUnit : event.defensiveUnit
+        let kicking = kickingUnit.compactMap { id in rosters[kickingSide].healthy.first { $0.id == id } }
+        let receiving = receivingUnit.compactMap { id in rosters[1 - kickingSide].healthy.first { $0.id == id } }
+        let exposures = InGameInjury.kickExposures(kicking: kicking, receiving: receiving, play: event,
+                                                   specialist: specialist.id, wear: wear)
+        guard let hurt = InGameInjury.select(exposures, draw: roll - specialistRisk) else { return }
+        let team = hurt.offense ? 1 - kickingSide : kickingSide
+        if rosters[team].withdraw(hurt.player) {
+            recordInjury(to: hurt.player, side: team, check: &check, event: &event)
         }
     }
 
