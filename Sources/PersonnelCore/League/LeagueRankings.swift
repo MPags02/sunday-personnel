@@ -62,15 +62,14 @@ public struct LeagueLeader: Identifiable {
 public extension Career {
     /// A nil season spans every regular season in this universe.
     func leagueLeaders(in season: Int?, for stat: LeaderStat) -> [LeagueLeader] {
-        let archive = playerHistory ?? [:]
         var totals: [Int: Double] = [:]
-        for (id, rows) in archive {
+        forEachPlayerHistory(in: season) { id, rows in
             for row in rows where season == nil || row.year == season {
                 totals[id, default: 0] += stat.count(row.line)
             }
         }
         if season == nil || season == year {
-            for (id, line) in statistics where archive[id]?.last?.year != year {
+            for (id, line) in statistics where filedSeasons(for: id)?.last?.year != year {
                 totals[id, default: 0] += stat.count(line)
             }
         }
@@ -80,7 +79,7 @@ public extension Career {
         let people = currentPersonnel()
         var leaders: [LeagueLeader] = []
         for (id, total) in ordered {
-            let seasons = archive[id] ?? []
+            let seasons = priorSeasons(id)
             let player = people[id]?.player ?? retirees?.last(where: { $0.id == id })?.athlete
             var contributions: [LeaderContribution] = []
 

@@ -95,8 +95,11 @@ public extension Career {
     /// Names and positions for everyone in the league's records, current and retired.
     internal func recordPeople() -> [Int: (name: String, position: Position?)] {
         var people: [Int: (String, Position?)] = [:]
-        for (id, seasons) in playerHistory ?? [:] {
+        for (id, seasons) in historyArchive.active ?? [:] {
             if let last = seasons.last(where: { $0.name != nil }) { people[id] = (last.name ?? "", last.position) }
+        }
+        for (id, entry) in historyArchive.filed {
+            if let name = entry.lastName { people[id] = (name, entry.lastNamedPosition) }
         }
         for retired in retirees ?? [] { people[retired.id] = (retired.athlete.name, retired.athlete.position) }
         for (id, entry) in currentPersonnel() { people[id] = (entry.player.name, entry.player.position) }
@@ -110,7 +113,7 @@ public extension Career {
 
     /// Season lines for one club: the club's own split when a player played for more than one.
     private func forEachSeasonLine(club: Int?, _ visit: (Int, Int, Int, PlayerLine) -> Void) {
-        for (id, seasons) in playerHistory ?? [:] {
+        forEachPlayerHistory { id, seasons in
             for season in seasons {
                 if let club {
                     if let part = season.splits?[club] { visit(id, season.year, club, part) }

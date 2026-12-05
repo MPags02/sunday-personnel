@@ -209,7 +209,7 @@ public extension Prospect {
 public extension Career {
     func rookieRoleCheck(for prospect: Prospect) -> String? {
         guard let rookieYear = prospect.collegeClassYear ?? prospect.selectionProjection?.year else { return nil }
-        let completed = playerHistory?[prospect.id]?.first { $0.year == rookieYear }
+        let completed = filedSeasons(for: prospect.id)?.first { $0.year == rookieYear }
         guard completed != nil || (year == rookieYear && week > 1) else { return nil }
         let line = completed?.line ?? statistics[prospect.id] ?? PlayerLine()
         let date = completed != nil || week > 18 ? "\(rookieYear) regular season" : "Rookie season through Week \(week - 1)"
