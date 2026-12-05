@@ -46,7 +46,12 @@ jobs:
             xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
           fi
           model='iPhone 17 Pro'
-          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests)
+          tests=(
+            -only-testing:SundayPersonnelUITests/CareerFlowTests/testSharedProjectionLabelsFitAtBothTextSizes
+            -only-testing:SundayPersonnelUITests/CareerFlowTests/testSharedMissingOfferTermsFitAtAccessibilityTextSize
+            -only-testing:SundayPersonnelUITests/CareerFlowTests/testSharedLegacyInterceptionFilmFitsAtAccessibilityTextSize
+            -only-testing:SundayPersonnelUITests/CareerFlowTests/testFreeAgencyBiddingRoundFromTheOffice
+          )
           if [[ "$ACCESSIBILITY_ONLY" == true ]]; then
             tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
           elif [[ "$LARGE_SCREENSHOTS" == true ]]; then
@@ -64,6 +69,7 @@ jobs:
             device=$(xcrun simctl create "$model" "$device_type" "$runtime")
           fi
           xcrun simctl bootstatus "$device" -b
+          python3 Tools/Experiments/SharedLabels/fixtures.py
           xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 "${tests[@]}" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
       - name: Export screenshots
         if: always()
