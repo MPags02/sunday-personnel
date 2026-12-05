@@ -16,8 +16,8 @@ public extension Career {
     /// Share one name lookup across a game, including players who have since moved or retired.
     func filmNameLookup() -> (Int) -> String {
         let names = currentPersonnel().mapValues { $0.player.name }
-        let history = playerHistory
-        return { id in names[id] ?? history?[id]?.last(where: { $0.name != nil })?.name ?? "Player #\(id)" }
+        let history = historyArchive
+        return { id in names[id] ?? history.name(for: id) ?? "Player #\(id)" }
     }
 }
 

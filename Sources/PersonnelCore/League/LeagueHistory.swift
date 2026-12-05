@@ -123,7 +123,7 @@ public extension Career {
         return file.first?.rows ?? []
     }
 
-    func priorSeasons(_ playerID: Int) -> [PlayerSeason] { playerHistory?[playerID] ?? [] }
+    func priorSeasons(_ playerID: Int) -> [PlayerSeason] { filedSeasons(for: playerID) ?? [] }
 
     func currentPersonnel() -> [Int: (player: Athlete, club: Int)] {
         var people: [Int: (Athlete, Int)] = [:]
@@ -140,7 +140,7 @@ public extension Career {
 
     mutating func archiveStatistics() {
         guard honors?.contains(where: { $0.year == year }) != true else { return }
-        var archive = playerHistory ?? [:]
+        var archive = historyArchive.active ?? [:]
         var offense: (Athlete, Double)?
         var defense: (Athlete, Double)?
         var rookie: (Athlete, Double)?
@@ -169,7 +169,7 @@ public extension Career {
                 if max(value, defensive) > (rookie?.1 ?? -.infinity) { rookie = (p,max(value,defensive)) }
             }
         }
-        playerHistory = archive
+        historyArchive.active = archive
         if let off = offense?.0, let def = defense?.0 {
             var previous = honors ?? []
             previous.append(LeagueHonors(year: year, mvp: off.id, defender: def.id, rookie: rookie?.0.id ?? -1,

@@ -297,7 +297,7 @@ public extension Career {
     private func gameLog(for player: Int, season: Int?, stat: LeaderStat?, position: Position?) -> [LeaderGameLine] {
         let years: Set<Int>?
         if let season { years = [season] }
-        else if let played = playerHistory?[player] { years = Set(played.map(\.year) + [year]) }
+        else if let played = filedSeasons(for: player) { years = Set(played.map(\.year) + [year]) }
         else if statistics[player] != nil { years = [year] }
         else { years = nil }
         var recorded = Set<Int>()
