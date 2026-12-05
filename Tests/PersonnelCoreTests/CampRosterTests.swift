@@ -165,6 +165,46 @@ final class CampRosterTests: XCTestCase {
         XCTAssertEqual(try chosen().id, veteran.id)
     }
 
+    func testDraftedGuaranteesFallByRoundAndThroughTheSecondRound() {
+        let expected: [(slot: Int, round: Int, guarantee: Int)] = [
+            (1, 1, 4_000), (33, 2, 3_000), (48, 2, 2_600), (64, 2, 2_200),
+            (80, 3, 760), (125, 4, 680), (160, 5, 360), (205, 6, 200), (253, 7, 80)
+        ]
+        for pick in expected {
+            let quote = DraftPickQuote(slot: pick.slot, round: pick.round, annual: 1_000)
+            XCTAssertEqual(quote.guaranteed, pick.guarantee, "Pick \(pick.slot), round \(pick.round)")
+            XCTAssertEqual(quote.years, 4)
+            XCTAssertEqual(quote.annual, 1_000)
+        }
+    }
+
+    func testLateRookieQuoteBecomesTheSignedAndSavedGuarantee() throws {
+        var game = Career(seed: 571)
+        let club = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(club)
+        var board = try XCTUnwrap(game.draft)
+        board.order = (0..<224).map {
+            PickRight(year: board.year, round: 1 + $0 / 32, original: $0 % 32, owner: club)
+        }
+        board.cursor = 223
+        let prospect = try XCTUnwrap(board.board.first)
+        game.draft = board
+        game.market?.phase = .draft
+        let quote = board.quote(at: board.cursor)
+        var historicalDraft = board
+        historicalDraft.usesSlotPricing = nil
+        XCTAssertEqual(historicalDraft.quote(at: historicalDraft.cursor).guaranteed, 750)
+        try game.recordPick(prospect.id)
+        let signed = try XCTUnwrap(game.market?.contracts[prospect.id])
+        XCTAssertEqual(signed.guaranteed, 60)
+        XCTAssertEqual(signed.guaranteed, quote.guaranteed)
+        XCTAssertEqual(signed.salaries, [750, 750, 750, 750])
+        XCTAssertEqual(signed.releaseCharges.reduce(0, +), 60)
+        XCTAssertTrue(quote.terms.contains("$0.06M guaranteed"))
+        let bytes = try PropertyListEncoder().encode(signed)
+        XCTAssertEqual(try PropertyListDecoder().decode(Deal.self, from: bytes), signed)
+    }
+
     func testDraftSlotPayAcrossRoundsAndInAnAlreadyOpenHistoricalDraft() throws {
         var game = Career(seed: 571)
         let club = game.openings[0], other = (club + 1) % 32
