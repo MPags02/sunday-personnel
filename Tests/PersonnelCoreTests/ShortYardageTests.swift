@@ -61,6 +61,16 @@ final class ShortYardageTests: XCTestCase {
         XCTAssertGreaterThan(pinches(down: 2, distance: 4, goal: 4), pinches(down: 2, distance: 5, goal: 5))
     }
 
+    func testAWholeYardCarryCannotScoreBeforeTheBallReachesTheGoalLine() {
+        XCTAssertEqual(FootballGame.roundedCarryYards(0.99, yardsToGoal: 1), 0)
+        XCTAssertEqual(FootballGame.roundedCarryYards(1, yardsToGoal: 1), 1)
+        XCTAssertEqual(FootballGame.roundedCarryYards(1.49, yardsToGoal: 1), 1)
+        XCTAssertEqual(FootballGame.roundedCarryYards(3.9, yardsToGoal: 4), 3)
+        XCTAssertEqual(FootballGame.roundedCarryYards(4, yardsToGoal: 4), 4)
+        XCTAssertEqual(FootballGame.roundedCarryYards(0.75, yardsToGoal: 10), 1)
+        XCTAssertEqual(FootballGame.roundedCarryYards(-0.75, yardsToGoal: 1), -1)
+    }
+
     func testRunPathsMatchTheLiveAthletesAndAcceptedPenaltiesClearTheAssignment() throws {
         let clubs = Career(seed: 78340).clubs
         var offense = clubs[7]

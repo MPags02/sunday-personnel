@@ -63,7 +63,8 @@ public struct ReadOption: Codable, Equatable {
         else if scrapeID != nil { lane = -1.2 + draw.unit() * 6.8 }
         else { lane = 3.4 + draw.unit() * 6.8 - (safetyDown ? 2.2 : 0) }
         let edgeSpace = front?.keeperSpace(against: edge, scraped: scrapeID != nil) ?? 0
-        let beforeContact = Int((lane + speed * 0.062 + blocked - timing + edgeSpace).rounded())
+        let contactDepth = lane + speed * 0.062 + blocked - timing + edgeSpace
+        let beforeContact = FootballGame.roundedCarryYards(contactDepth, yardsToGoal: yardsToGoal)
         let safeGain = beforeContact - 1
         if beforeContact < yardsToGoal && safeGain >= 3 && (safeGain >= toGo || down <= 2) {
             let avoidHit = 0.32 + (qb.skills.awareness - 65) * 0.005 + (safeGain >= toGo ? 0.20 : 0)
@@ -74,7 +75,7 @@ public struct ReadOption: Codable, Equatable {
         let escaped = draw.unit() < min(0.45, max(0.045, escapeChance))
         if beforeContact < yardsToGoal { firstContact = RunRead.Contact(defenderID: defender.id, escaped: escaped) }
         let extra = escaped ? 2 + Int(pow(draw.unit(), 2) * (edge == .crash && scrapeID == nil ? 30 : 11)) : 0
-        return max(-7, beforeContact + extra)
+        return max(-7, FootballGame.roundedCarryYards(contactDepth + Double(extra), yardsToGoal: yardsToGoal))
     }
 }
 

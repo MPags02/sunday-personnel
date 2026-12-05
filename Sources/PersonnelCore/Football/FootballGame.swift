@@ -743,9 +743,16 @@ public struct FootballGame {
         return false
     }
 
+    /// A carry stopped short of the goal line stays short in the whole-yard gamebook.
+    static func roundedCarryYards(_ depth: Double, yardsToGoal: Int) -> Int {
+        let rounded = Int(depth.rounded())
+        return depth < Double(yardsToGoal) ? min(rounded, yardsToGoal - 1) : rounded
+    }
+
     private mutating func resolveRun(_ group: Formation, safetyDown: Bool, frontBlock: inout RushAssignment?,
                                      event: inout PlayEvent) {
         let zone = group.runConcept == .wideZone
+        let yardsToGoal = 100 - spot
         let back = group.back
         var jointFinish: (spot: Double, credit: TackleCredit)?
         let offense = rosters[side].club.plan
@@ -878,7 +885,7 @@ public struct FootballGame {
                 let gain = 0.98 + wall.powerAdvantage * 0.009 - wrap * (zone ? 2.8 : 2.0) + timingGain + wall.readAdvantage * 0.4
                 let penetration = min(1.25, (0.20 - lane) * 5)
                 yards = gain + min(0, gain) * penetration
-                if let first, Int(yards.rounded()) < 100 - spot {
+                if let first, yards < Double(yardsToGoal) {
                     read.firstContact = RunRead.Contact(defenderID: first, escaped: false)
                 }
                 event.detail = initialLane >= 0.20 ? "\(boxSafety.name) filled the crease before \(back.name) could clear the line." :
@@ -942,7 +949,7 @@ public struct FootballGame {
                     if fittedDepth < 0, let approach {
                         wrap.gained = arrival.travelThroughBackfieldWrap(at: fittedDepth, ordinary: wrap.gained,
                             approach: approach, runner: back, pressed: read.pressed, tired: tired, seed: random.state)
-                    } else if Int(fittedDepth.rounded()) < 100 - spot {
+                    } else if fittedDepth < Double(yardsToGoal) {
                         wrap.gained = arrival.travelInPursuit(at: fittedDepth, ordinary: wrap.gained, runner: back,
                                                             tired: tired, pressed: read.pressed, seed: random.state)
                     }
@@ -955,8 +962,8 @@ public struct FootballGame {
                 }
             }
             yards = contactDepth + wrap.gained + (escaped ? 4 + 7 * stride * stride : 0)
-            if Int(contactDepth.rounded()) < 100 - spot {
-                let mark = Int(contactDepth.rounded())
+            if contactDepth < Double(yardsToGoal) {
+                let mark = Self.roundedCarryYards(contactDepth, yardsToGoal: yardsToGoal)
                 read.firstContact = RunRead.Contact(defenderID: defender.id, escaped: escaped, yardsFromLine: mark >= -spot ? mark : nil)
                 read.fitTrack = track
                 if event.receiverMotion == nil, event.shortYardage == nil, event.readOption == nil {
@@ -972,10 +979,10 @@ public struct FootballGame {
             event.runBlocks = RunBlocking.time(blocks, in: group, read: read, safetyDown: safetyDown, zone: zone, seed: blockSeed)
         }
         event.carrierID = back.id
-        event.yards = Int(yards.rounded())
+        event.yards = Self.roundedCarryYards(yards, yardsToGoal: yardsToGoal)
         finishCarry(back, event: &event)
         if let jointFinish {
-            event.yards = Int(jointFinish.spot.rounded())
+            event.yards = Self.roundedCarryYards(jointFinish.spot, yardsToGoal: yardsToGoal)
             event.tackle = jointFinish.credit
         }
     }
