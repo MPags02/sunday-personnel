@@ -55,7 +55,8 @@ def kick_choices(paths):
             count["makes"] += kick and play["field_goal_result"] == "made"
     return totals
 
-folder = pathlib.Path(sys.argv[1])
-for year in range(2000, 2026):
-    print(json.dumps(season(year, folder / f"players-{year}.csv.gz"), sort_keys=True))
-print(json.dumps({"kickDistances2021to2025": kick_choices(sorted(folder.glob("pbp-*.csv.gz")))}, sort_keys=True))
+if __name__ == "__main__":
+    folder = pathlib.Path(sys.argv[1])
+    for year in range(2000, 2026):
+        print(json.dumps(season(year, folder / f"players-{year}.csv.gz"), sort_keys=True))
+    print(json.dumps({"kickDistances2021to2025": kick_choices(sorted(folder.glob("pbp-*.csv.gz")))}, sort_keys=True))

@@ -9,8 +9,59 @@ enum RecordVolumeAudit {
     static var byDistance: [String: KickBand] = [:]
     static var byKicker: [Int: [String: KickBand]] = [:]
 
+    static var byTeam: [Int: [String: KickBand]] = [:]
+
+    static func recordSituations(_ game: GameRecord) {
+        var score = [game.homeID: 0, game.awayID: 0]
+        for play in game.events {
+            defer { if let team = play.scoringTeam { score[team, default: 0] += play.points } }
+            let kick = play.kind == .fieldGoal || play.kind == .missedKick
+            if !kick {
+                guard play.down == 4,
+                      [.run, .completion, .incompletion, .interception, .sack, .scramble, .fumble, .punt].contains(play.kind) else { continue }
+            }
+            let club = play.offenseID
+            let rival = club == game.homeID ? game.awayID : game.homeID
+            let margin = score[club, default: 0] - score[rival, default: 0]
+            let distance = 117 - play.spot
+            let band: String
+            switch distance {
+            case ..<30: band = "under 30"
+            case 30..<40: band = "30–39"
+            case 40..<50: band = "40–49"
+            case 50..<60: band = "50–59"
+            case 60..<70: band = "60–69"
+            default: band = "70+"
+            }
+            let clock: String
+            if play.quarter == 2 && play.seconds <= 120 {
+                clock = "end of first half"
+            } else if (play.quarter == 4 && play.seconds <= 300) || play.quarter > 4 {
+                if margin < -8 { clock = "late down by more than eight" }
+                else if margin < 0 { clock = "late trailing" }
+                else if margin == 0 { clock = "late tied" }
+                else { clock = "late leading" }
+            } else {
+                clock = "ordinary"
+            }
+            let down: String
+            if play.down != 4 { down = "early down" }
+            else if play.toGo <= 2 { down = "1–2" }
+            else if play.toGo <= 5 { down = "3–5" }
+            else { down = "6+" }
+
+            let key = "\(band) · \(down) · \(clock)"
+            var line = byTeam[club, default: [:]][key, default: KickBand()]
+            if play.down == 4 { line.opportunities += 1 }
+            if kick { line.attempts += 1 }
+            if play.kind == .fieldGoal { line.makes += 1 }
+            byTeam[club, default: [:]][key] = line
+        }
+    }
+
     static func record(_ game: GameRecord) {
         games += 1
+        recordSituations(game)
         for play in game.events where play.down == 4 || play.kind == .fieldGoal || play.kind == .missedKick {
             guard ![.offensivePenalty, .defensivePenalty, .kickoff].contains(play.kind) else { continue }
             let band: String
@@ -78,6 +129,9 @@ struct Season: Encodable {
     let leaders: [String: Leader]
     let kickDistances: [String: KickBand]
     let recordsExceeded: [String: Int]
+    let kickingSituations: [String: KickBand]
+    let kickerLeaderSituations: [String: KickBand]
+    let attemptsByTeam: [Int]
 }
 
 func regularSeason(seed: UInt64, offset: Int, career: Career) -> Season {
@@ -101,10 +155,31 @@ func regularSeason(seed: UInt64, offset: Int, career: Career) -> Season {
                               kickDistances: key == "fieldGoals" ? RecordVolumeAudit.byKicker[leader.key] : nil)
         recordsExceeded[key] = lines.values.filter { $0[keyPath: metric] > record }.count
     }
+
+    let all = RecordVolumeAudit.byTeam
+    let kicker = lines.max { ($0.value.fieldGoals, -$0.key) < ($1.value.fieldGoals, -$1.key) }?.key
+    let kickerLeaderClub = split.max {
+        let first = kicker.flatMap { id in $0.value[id]?.fieldGoalAttempts } ?? 0
+        let second = kicker.flatMap { id in $1.value[id]?.fieldGoalAttempts } ?? 0
+        return (first, -$0.key) < (second, -$1.key)
+    }?.key
+    var kickingSituations: [String: KickBand] = [:]
+    for team in all.values {
+        for (key, row) in team {
+            kickingSituations[key, default: KickBand()].opportunities += row.opportunities
+            kickingSituations[key, default: KickBand()].attempts += row.attempts
+            kickingSituations[key, default: KickBand()].makes += row.makes
+        }
+    }
+    let leaderSituations = kickerLeaderClub.flatMap { all[$0] } ?? [:]
+    let attemptsByTeam = all.values.map { $0.values.reduce(0) { $0 + $1.attempts } }.sorted()
+
     precondition(RecordVolumeAudit.games == 272, "A regular season must contain 272 games")
     return Season(seed: seed, offset: offset, games: RecordVolumeAudit.games,
                   league: SeasonTotals(lines: lines.values), leaders: leaders,
-                  kickDistances: RecordVolumeAudit.byDistance, recordsExceeded: recordsExceeded)
+                  kickDistances: RecordVolumeAudit.byDistance, recordsExceeded: recordsExceeded,
+                  kickingSituations: kickingSituations, kickerLeaderSituations: leaderSituations,
+                  attemptsByTeam: attemptsByTeam)
 }
 
 let encoder = JSONEncoder()
@@ -119,6 +194,7 @@ for argument in CommandLine.arguments.dropFirst() {
         RecordVolumeAudit.games = 0
         RecordVolumeAudit.byDistance = [:]
         RecordVolumeAudit.byKicker = [:]
+        RecordVolumeAudit.byTeam = [:]
         while career.week <= 18 { try career.advanceWeek() }
         print(String(decoding: try encoder.encode(regularSeason(seed: seed, offset: offset, career: career)), as: UTF8.self))
         guard offset < 3 else { continue }
