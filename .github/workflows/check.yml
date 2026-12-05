@@ -1,4 +1,4 @@
-name: Check a staff-scouted kicker priority in paired careers
+name: Measure the effect of a deeper opening kicker pool
 on:
   workflow_dispatch:
 permissions:
@@ -13,14 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         engine:
-          - arm: public-control
-            revision: 689a4553f748f8bf2e0dd9e258c71fd619f91659
-          - arm: public-kicker-priority
-            revision: 89d1909c48b2741ad34ac5c599c5c9b661c9049c
-          - arm: talent-control
-            revision: 60aa00e358385112f3ea96f0d7867f97658e064d
-          - arm: talent-kicker-priority
-            revision: dab3da653a80d1447a7a4fc6edef4b10af897b43
+          - arm: public-priority-and-pool
+            revision: 9a266b6d478594d13a9bf737b9e4f8b5c505a2f4
+          - arm: talent-priority-and-pool
+            revision: fa880cbbb8fb3d0e86efa6d7361889be67480814
         cohort: [matched, heldout]
     env:
       ARM: ${{ matrix.engine.arm }}
@@ -57,12 +53,11 @@ jobs:
           test "$(wc -l < "$RUNNER_TEMP/$ARM-$COHORT.jsonl")" -eq 12
           "$RUNNER_TEMP/audit" --opening "${seeds[@]}" > "$RUNNER_TEMP/$ARM-$COHORT-opening.jsonl"
           test "$(wc -l < "$RUNNER_TEMP/$ARM-$COHORT-opening.jsonl")" -eq 4
+          cat "$RUNNER_TEMP/$ARM-$COHORT-opening.jsonl" >> "$RUNNER_TEMP/$ARM-$COHORT.jsonl"
       - uses: actions/upload-artifact@v4
         with:
           name: kicker-rosters-${{ matrix.engine.arm }}-${{ matrix.cohort }}
-          path: |
-            ${{ runner.temp }}/${{ matrix.engine.arm }}-${{ matrix.cohort }}.jsonl
-            ${{ runner.temp }}/${{ matrix.engine.arm }}-${{ matrix.cohort }}-opening.jsonl
+          path: ${{ runner.temp }}/${{ matrix.engine.arm }}-${{ matrix.cohort }}.jsonl
           retention-days: 14
           if-no-files-found: error
   core:
@@ -73,7 +68,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 89d1909c48b2741ad34ac5c599c5c9b661c9049c
+          ref: 9a266b6d478594d13a9bf737b9e4f8b5c505a2f4
       - name: Test conditional signings, scouting, replacement reviews and released pressure references
         shell: bash
         run: |
