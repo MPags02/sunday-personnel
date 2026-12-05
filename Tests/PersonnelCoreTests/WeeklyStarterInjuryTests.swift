@@ -31,7 +31,7 @@ final class WeeklyStarterInjuryTests: XCTestCase {
 
         try game.placeOnIR(fillIn.id)
         let reopened = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(game))
-        XCTAssertEqual(reopened.weeklyStarterInjuries(for: club)?.title, "RB \(back.name) · Out 1 week")
+        XCTAssertEqual(reopened.weeklyStarterInjuries(for: club)?.title, "RB \(back.name) · \(reopened.marketLine(for: back, observer: club).overall) · Out 1 week")
         game.updateAvailability([:])
         XCTAssertNil(game.weeklyStarterInjuries(for: club))
         game.week += 1
