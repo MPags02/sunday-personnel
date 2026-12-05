@@ -35,8 +35,10 @@ struct InteriorSupportContact: Codable, Equatable {
 extension Formation {
     /// `mirrored` helps the second defensive tackle's duel with the opposite guard (#430): the same scan, from
     /// the other side of the center.
+    /// `called`: on a four-man rush the protection call sends the free center to this guard (#430), so he works
+    /// toward this gap whatever the other tackle's split or his own scan; his timing is unchanged.
     func lineSupport(for primary: ProtectionDuel, blitz: Blitz?, staffInside: Bool, mirrored: Bool = false,
-                     draw: inout RandomSource) -> InteriorLineSupport? {
+                     called: Bool = false, draw: inout RandomSource) -> InteriorLineSupport? {
         let nearLeft = (tackle.id == offense[2].id) != mirrored
         let nearGuard = offense[nearLeft ? 3 : 5], oppositeGuard = offense[nearLeft ? 5 : 3], center = offense[4]
         let oppositeRusher = defense[nearLeft ? 1 : 2]
@@ -56,13 +58,14 @@ extension Formation {
             + (70 - oppositeGuard.skills.awareness) * 0.002
         let split = 0.25 + otherGap / max(2.0, 4.3 + (oppositeRusher.skills.speed - 65) * 0.025)
             + (draw.unit() - 0.5) * 0.24
-        guard farSet <= split else { return nil }
+        guard farSet <= split || called else { return nil }
         // The spare lineman can stay square to the other gap or work toward
         // this opponent. The caller, the strength of the set and his distance matter.
         let scan = 0.31 + min(0.22, (otherGap - 1.0) * 0.10) - max(0, nearGap - 1.0) * 0.12
             + primary.advantage * 0.007 + (staffInside ? 0.09 : 0)
             - (blitz == nil ? 0 : 0.12)
-        guard draw.unit() < chance(scan) else { return nil }
+        let scanned = draw.unit() < chance(scan)
+        guard scanned || called else { return nil }
         let primaryWidth = overCenter ? 0.0 : 1.52
         let first = 0.25 + max(0, abs(nearWidth - primaryWidth) - 0.55) / 3.2 + draw.unit() * 0.18
         let recognition = max(0.14, 0.37 + (70 - spare.skills.awareness) * 0.005 + (draw.unit() - 0.5) * 0.28)
