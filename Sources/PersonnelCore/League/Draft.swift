@@ -202,6 +202,8 @@ public struct DraftOffice: Codable, Equatable {
     var filesBelongToClubs: Bool?
     // A draft already in progress in a historical save finishes on its original scale.
     var usesSlotPricing: Bool? = true
+    // Freeze this draft's cap once it opens. Older slot-priced drafts have no wage-cap field.
+    var rookieSalaryCap: Int? = LeagueMarket.standardCap
     var finalFirstRoundSlots: [Int]?
     var ranksByDraftCapital: Bool?
     var recruitedForExhibition: Int?
@@ -227,9 +229,12 @@ public struct DraftOffice: Codable, Equatable {
 
     func quote(at index: Int) -> DraftPickQuote {
         let round = order[index].round, slot = index + 1
-        let annual = usesSlotPricing == true ? RookieScale.annual(slot: slot) :
-            max(750, 6_200 - index * 170 / round - (round - 1) * 450)
-        return DraftPickQuote(slot: slot, round: round, annual: annual, usesLegacyTerms: usesSlotPricing != true)
+        if usesSlotPricing != true {
+            let annual = max(750, 6_200 - index * 170 / round - (round - 1) * 450)
+            return DraftPickQuote(slot: slot, round: round, annual: annual, usesLegacyTerms: true)
+        }
+        let annual = rookieSalaryCap.map { RookieScale.annual(slot: slot, cap: $0) } ?? RookieScale.previousAnnual(slot: slot)
+        return DraftPickQuote(slot: slot, round: round, annual: annual)
     }
 
     public func remainingPicks(for club: Int) -> [DraftPickQuote] {
@@ -362,24 +367,39 @@ public struct DraftPickQuote: Equatable {
 enum RookieScale {
     static let years = 4
     static let undraftedYears = 3
+    static let undraftedAnnual = 750
     static func undraftedOffer(for value: Valuation) -> Deal? {
         let readiness = max(0, min(1, (value.projectedGrade - 45) / 38))
         let opportunity = max(0, min(1, (value.expectedRole - 0.25) / 0.75))
         // Teams compete for a first rookie contract with guarantees and the chance to make the roster.
         let guarantee = Int((50 * readiness * opportunity).rounded()) * 5
-        return try? Deal(annual: annual(slot: 224), years: undraftedYears, guaranteed: guarantee, shape: .even)
+        return try? Deal(annual: undraftedAnnual, years: undraftedYears, guaranteed: guarantee, shape: .even)
     }
 
-    // Fixed-cap league amounts, in thousands. Interpolate by overall pick across round boundaries.
-    private static let anchors = [(1, 6_200), (8, 4_400), (32, 2_000), (64, 1_050),
-                                  (96, 850), (128, 800), (224, 750)]
-    static func annual(slot: Int) -> Int {
+    // Cap shares of drafted APY, in basis points, from the 2021–24 slot comparison in #344.
+    private static let capShares = [(1, 430), (2, 420), (4, 375), (8, 285), (9, 245), (16, 165),
+                                    (17, 162), (24, 157), (32, 148), (33, 119), (48, 81),
+                                    (49, 77), (64, 63), (96, 57), (97, 53), (128, 50),
+                                    (176, 47), (224, 44), (256, 43)]
+    private static let earlierAmounts = [(1, 6_200), (8, 4_400), (32, 2_000), (64, 1_050),
+                                         (96, 850), (128, 800), (224, 750)]
+
+    static func annual(slot: Int, cap: Int = LeagueMarket.standardCap) -> Int {
+        let salary = interpolate(slot: slot, anchors: capShares) * Double(cap) / 10_000
+        return max(undraftedAnnual, Int((salary / 10).rounded()) * 10)
+    }
+
+    static func previousAnnual(slot: Int) -> Int {
+        let salary = interpolate(slot: slot, anchors: earlierAmounts)
+        return Int((salary / 10).rounded()) * 10
+    }
+
+    private static func interpolate(slot: Int, anchors: [(Int, Int)]) -> Double {
         for (start, end) in zip(anchors, anchors.dropFirst()) where slot <= end.0 {
             let fraction = Double(max(0, slot - start.0)) / Double(end.0 - start.0)
-            let amount = Double(start.1) + fraction * Double(end.1 - start.1)
-            return Int((amount / 10).rounded()) * 10
+            return Double(start.1) + fraction * Double(end.1 - start.1)
         }
-        return 750
+        return Double(anchors.last!.1)
     }
 }
 
@@ -536,6 +556,7 @@ public extension Career {
         let sequence = upcomingDraftPriority
         let rights = pickRights ?? []
         office.usesSlotPricing = true
+        office.rookieSalaryCap = ledger.cap
         office.order = (1...7).flatMap { round in
             let regular = sequence.map { original in
                 rights.first { $0.year == office.year && $0.round == round && $0.original == original && $0.compensatory == nil }
