@@ -6,4 +6,21 @@ The released arm is public `12fa665a`. The second arm includes Claude's existing
 
 The candidates use the existing annual learning rate to estimate how much current headroom a player can use before his position's decline age. One uses league-typical game work and two use preseason depth, prior recorded work and coaching. The score compares observed peak, mean forecast error, interval width and the fraction of peaks inside, below and above the range. Seeds 42511 and 42513 on the released engine supply the interval offsets. Seeds 42517 and 42519 remain reserved for evaluation, and the coaching-reach arm tests transfer across the two engines. The control uses the actual in-game range.
 
-The [source preview](https://github.com/MPags02/sunday-personnel/commit/fbdd3d8837f0fb76f0a65878a0fb93eb70f17e68) updates the visible projection and keeps the existing draft valuation's developmental-upside read. It uses two workload scenarios around the current context. Its focused tests cover both engines. The replay still needs to establish which projection and interval satisfy the issue.
+The [source preview](https://github.com/MPags02/sunday-personnel/commit/fbdd3d8837f0fb76f0a65878a0fb93eb70f17e68) updates the visible projection and keeps the existing draft valuation's developmental-upside read. The initial focused tests passed on both engines. The calibrated preview uses the contextual model and the error bands below.
+
+## Held-out results
+
+These are rookie preseason forecasts for players observed on a roster at age 27 or later. Peak is the best later rostered overall seen during the eight-year replay. The last few draft classes and players with shorter careers contribute fewer observable peaks. The eight-year horizon leaves later peaks unobserved.
+
+| Engine and observer | Rookie forecasts | Peak in range | Peak below range | Midpoint absolute error | Average range width |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Released, owning club | 708 | 38.7% → 64.8% | 60.6% → 14.7% | 4.56 → 2.22 | 5.20 → 3.86 |
+| Released, other club | 708 | 46.6% → 56.8% | 47.5% → 21.8% | 5.14 → 3.70 | 7.39 → 6.27 |
+| #331 projection, owning club | 629 | 48.6% → 75.0% | 50.1% → 13.0% | 3.54 → 1.77 | 5.22 → 3.86 |
+| #331 projection, other club | 629 | 50.7% → 59.1% | 41.5% → 23.2% | 4.48 → 3.48 | 7.19 → 6.14 |
+
+The workload and coaching model had the lowest midpoint error among the tested alternatives for owning clubs. Its rookie coverage improved with narrower ranges. On the same held-out players, 20.5% on the released engine and 11.9% on the projection surpassed the revised owning-club interval. For all eligible forecast years, owning-club coverage rose from 49.4% to 84.9% on the released engine and from 59.5% to 89.4% on the projection.
+
+The calibrated view uses the 15th and 85th percentile residuals computed on the two released training careers. The rounded bounds are −1.89 and +1.01 overall points for the owning club, and −2.75 and +2.67 for another observer. The interval is rounded outward, clipped at 99 and starts at or above the observing club's current grade. [Calibrated production preview](https://github.com/MPags02/sunday-personnel/commit/eab6d51fdace165ed1d8cb0825155436762bb6eb)
+
+The [exact-output replay](https://github.com/MPags02/sunday-personnel/actions/runs/47498509288) uses an untouched seed and compares the two ranges on the same athletes and development paths. It runs the latest released injury model and repeats the check with the existing #331 proposal layered in. The production preview stays outside the Mac queue while these checks run.

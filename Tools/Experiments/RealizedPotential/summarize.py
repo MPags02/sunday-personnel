@@ -69,7 +69,7 @@ def interval_offsets(examples, method, observer):
     if len(errors) < 5:
         raise ValueError("Insufficient mature players for interval offsets")
     quantiles = statistics.quantiles(errors, n=100, method="inclusive")
-    return {"low": quantiles[14], "high": quantiles[84]}
+    return {"low": round(quantiles[14], 2), "high": round(quantiles[84], 2)}
 
 def draw_interval(read, method, offsets):
     prediction = read[method]
