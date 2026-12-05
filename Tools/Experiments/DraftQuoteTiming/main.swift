@@ -88,4 +88,3 @@ for season in 1...seasons {
     FileHandle.standardOutput.write(try encoder.encode(sample))
     FileHandle.standardOutput.write(Data([10]))
 }
-
