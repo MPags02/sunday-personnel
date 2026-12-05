@@ -533,6 +533,20 @@ struct Formation {
         return ProtectionDuel(lane: .interior, blocker: blocker, rusher: rusher, protection: protection, rush: rush)
     }
 
+    func farInteriorMatchup(near: ProtectionDuel, blitz: Blitz?) -> ProtectionDuel {
+        let nearLeft = tackle.id == offense[2].id
+        let nearGuard = offense[nearLeft ? 3 : 5], farGuard = offense[nearLeft ? 5 : 3], center = offense[4]
+        let spare = near.blocker.id == center.id ? nearGuard : center
+        // A guard who took the fifth rusher has already used his assignment. The free lineman takes the far tackle.
+        let guardTookBlitz = blitz?.blocker?.id == farGuard.id
+        let blocker = guardTookBlitz ? spare : farGuard
+        let partner = guardTookBlitz ? farGuard : spare
+        let rusher = defense[nearLeft ? 1 : 2]
+        return ProtectionDuel(lane: .interior, blocker: blocker, rusher: rusher,
+                              protection: blocker.skills.interiorProtection(alongside: partner.skills),
+                              rush: rusher.skills.interiorRush)
+    }
+
     func coverageDuties(shell: Coverage, safetyDown: Bool, draw: inout RandomSource) -> CoverageDuties {
         let left = offense[7].id == target.id || offense[9].id == target.id
         let near = defense[left ? 9 : 10]

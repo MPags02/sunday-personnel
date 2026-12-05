@@ -798,9 +798,13 @@ public struct GameRecord: Codable, Equatable {
             // The charts credit the first rusher within reach, who need not be the first to come free.
             let first = event.chartedPressureRusherID
             func pressured(_ rusher: Int?) -> Bool { rusher != nil && rusher == first }
-            // The far tackle never has the back's help. Older film charted no far duel.
-            let farRusher = pass.farEdge?.rusherID
-            func help(for rusher: Int?) -> Bool? { rusher != nil && rusher == farRusher ? frontHelp.map { _ in false } : frontHelp }
+            // Backfield chips follow the near side. The far duels have their own protection.
+            func help(for rusher: Int?) -> Bool? {
+                if let rusher, rusher == pass.farEdge?.rusherID || rusher == pass.farInterior?.rusherID {
+                    return frontHelp.map { _ in false }
+                }
+                return frontHelp
+            }
             let threeStep = PressureReference.threeStep(event, pass)
             recordRush(blocker: event.blockerID, rusher: event.rusherID, lane: pass.rushLane,
                        deep: pass.lookedDeep, threeStep: threeStep, helped: pass.blitz?.arrivedFirst == true ? false : help(for: event.rusherID),
@@ -812,8 +816,9 @@ public struct GameRecord: Codable, Equatable {
                            deep: pass.lookedDeep, threeStep: threeStep, helped: help(for: other.rusherID), helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pressured(other.rusherID),
                            additional: additional.contains(other.rusherID), sackAllowed: charted ? false : nil)
             }
-            if let trailing = pass.oppositeEdge {
-                recordRush(blocker: trailing.blockerID, rusher: trailing.rusherID, lane: .edge, deep: pass.lookedDeep,
+            for (assignment, lane) in [(pass.oppositeEdge, RushLane.edge), (pass.oppositeInterior, .interior)] {
+                guard let trailing = assignment else { continue }
+                recordRush(blocker: trailing.blockerID, rusher: trailing.rusherID, lane: lane, deep: pass.lookedDeep,
                            threeStep: threeStep, helped: help(for: trailing.rusherID), helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage,
                            extraRusher: pass.blitz != nil, pressured: pressured(trailing.rusherID), additional: additional.contains(trailing.rusherID), sackAllowed: charted ? false : nil)
             }

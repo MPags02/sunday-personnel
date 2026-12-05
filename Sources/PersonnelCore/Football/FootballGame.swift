@@ -600,14 +600,21 @@ public struct FootballGame {
         matchup.edgeWidth = outside.rusher.style.vertical
         let farSide = group.farEdgeMatchup
         if matchup.screen == nil {
-            // The other tackle blocks the other edge on every called dropback. A screen invites the rush instead.
+            // A conventional dropback sets both sides of the front. Screens invite the rush.
+            let farInside = group.farInteriorMatchup(near: inside, blitz: blitzer)
             matchup.farEdge = ProtectionDuel(lane: .edge, blocker: farSide.blocker, rusher: farSide.rusher,
                                              protection: farSide.protection - 9 * learning, rush: farSide.rush)
-        }
-        if matchup.screen == nil {
+            matchup.farInterior = ProtectionDuel(lane: .interior, blocker: farInside.blocker, rusher: farInside.rusher,
+                                                 protection: farInside.protection - 9 * learning, rush: farInside.rush)
+            let staffInside = event.pressureResponse == .protectInside
             var slideDraw = RandomSource(seed: random.state ^ 0xc1e5792b8222591d)
-            matchup.lineSupport = group.lineSupport(for: inside, blitz: blitzer,
-                                                     staffInside: event.pressureResponse == .protectInside, draw: &slideDraw)
+            var farSlideDraw = RandomSource(seed: random.state ^ 0x76f9cc256b3171fa)
+            let nearHelp = group.lineSupport(for: inside, blitz: blitzer, staffInside: staffInside, draw: &slideDraw)
+            let farHelp = group.farLineSupport(for: farInside, near: inside, blitz: blitzer,
+                                               staffInside: staffInside, draw: &farSlideDraw)
+            matchup.lineSupport = [nearHelp, farHelp].compactMap { $0 }.min {
+                $0.helpArrival - $0.primary.advantage * 0.007 < $1.helpArrival - $1.primary.advantage * 0.007
+            }
             if matchup.lineSupport == nil {
                 // The free man who is not needed inside slides out with the help, unless a back is chipping that edge.
                 matchup.edgeSupport = group.edgeSupport(for: outside, inside: inside, blitz: blitzer,
@@ -666,8 +673,14 @@ public struct FootballGame {
         })
         let farLed = pass.farEdgeLed == true
         let leadingEdge = farLed ? farSide : outside
-        let firstDuel = pass.rushLane == .interior ? inside : leadingEdge
-        let opposite = pass.rushLane == .interior ? leadingEdge : inside
+        let farInsideLed = pass.farInteriorLed == true
+        let leadingInside = farInsideLed ? matchup.farInterior ?? inside : inside
+        let firstDuel = pass.rushLane == .interior ? leadingInside : leadingEdge
+        let opposite = pass.rushLane == .interior ? leadingEdge : leadingInside
+        if let farInside = matchup.farInterior {
+            let trailing = farInsideLed ? inside : farInside
+            pass.oppositeInterior = RushAssignment(blockerID: trailing.blocker.id, rusherID: trailing.rusher.id)
+        }
         pass.otherRush = RushAssignment(blockerID: opposite.blocker.id, rusherID: opposite.rusher.id)
         pass.stunt = stunt?.chart
         if pass.farEdge != nil {
