@@ -96,4 +96,56 @@ final class MarkerBreakupTests: XCTestCase {
         }
         XCTAssertEqual(seen, ["open and caught", "marker breakup"])
     }
+
+    func testAChartedDefendersHitCreditsTheCatchHeDislodges() throws {
+        let clubs = Career(seed: 39067).clubs
+        var receiver = try XCTUnwrap(clubs[0].depth(at: .wr).first)
+        var quarterback = try XCTUnwrap(clubs[0].depth(at: .qb).first)
+        let outlet = try XCTUnwrap(clubs[0].depth(at: .rb).first)
+        var corner = try XCTUnwrap(clubs[1].depth(at: .cb).first)
+        var safety = try XCTUnwrap(clubs[1].depth(at: .s).first)
+        let linebacker = try XCTUnwrap(clubs[1].depth(at: .lb).first)
+        receiver.skills.hands = 53
+        quarterback.style.vertical = 1
+        quarterback.style.risk = 1
+        quarterback.skills.technique = 95
+        corner.skills.power = 60
+        safety.skills.power = 60
+        corner.skills.technique = 78
+        safety.skills.technique = 78
+        corner.skills.awareness = 74
+        safety.skills.awareness = 74
+
+        var light = PassMatchup(quarterback: quarterback, receiver: receiver, outlet: outlet,
+                                protection: 95, rush: 42, coverage: 78, attack: .spread, shell: .press, holdsOutlet: false)
+        light.conversionDistance = 16
+        light.duties = CoverageDuties(short: corner, deep: safety, outlet: linebacker)
+        var hard = light
+        hard.duties?.short.skills.power = 99
+        hard.duties?.deep.skills.power = 99
+
+        var trueDrops = 0, dislodged = 0
+        for seed in UInt64(0)..<16_384 where trueDrops == 0 || dislodged == 0 {
+            let noHardHit = Passing.resolve(light, seed: seed)
+            let hardHit = Passing.resolve(hard, seed: seed)
+            guard hardHit.targetOpen == false, hardHit.result == .incomplete, hardHit.catchable == true,
+                  let atBall = hardHit.catchPointDefenderID else { continue }
+            XCTAssertEqual(noHardHit.catchPointDefenderID, atBall)
+            XCTAssertEqual(noHardHit.target, hardHit.target)
+            XCTAssertEqual(noHardHit.targetAirYards, hardHit.targetAirYards)
+            XCTAssertEqual(noHardHit.actionTime, hardHit.actionTime)
+            if noHardHit.result == .caught {
+                XCTAssertEqual(hardHit.breakupByID, atBall)
+                XCTAssertEqual(hardHit.breakupContact, .receiver)
+                XCTAssertNotEqual(hardHit.drop, true)
+                dislodged += 1
+            } else if noHardHit.drop == true && hardHit.drop == true {
+                XCTAssertNil(hardHit.breakupByID)
+                XCTAssertNil(hardHit.breakupContact)
+                trueDrops += 1
+            }
+        }
+        XCTAssertGreaterThan(trueDrops, 0)
+        XCTAssertGreaterThan(dislodged, 0)
+    }
 }
