@@ -206,38 +206,11 @@ struct CareerSettingsFields: View {
     }
 }
 
-private struct SavedCareerSummary: Sendable {
-    let club: Int?
-    let name, checkpoint, settings: String
-    let record, spokenRecord: String?
-
-    var title: String { "\(name) · \(checkpoint)" }
-    var spoken: String { [title, spokenRecord, settings].compactMap { $0 }.joined(separator: ", ") }
-
-    init(_ career: Career) {
-        club = career.userClub
-        settings = career.effectiveSettings.label
-        let phase = career.staffOffice?.retired == true ? "Retired" : career.calendarPeriod
-        checkpoint = "\(career.personnelYear) · \(phase)"
-        if let club, career.clubs.indices.contains(club) {
-            name = career.clubs[club].name
-            let standings = Standings.table(career.schedule)[club]
-            let recordTitle = career.personnelYear == career.year ? "Record" : "\(career.year) record"
-            record = "\(recordTitle) · \(standings.label)"
-            spokenRecord = "\(career.year) record. Wins \(standings.wins), losses \(standings.losses), ties \(standings.ties)."
-        } else {
-            name = "Job interviews"
-            record = nil
-            spokenRecord = nil
-        }
-    }
-}
-
-/// Decode one visible save at a time using a session separate from the open career.
+/// Read saved overviews serially so older files that still need a full read do not load together.
 private actor CareerShelfReader {
-    func summary(for id: UUID, in directory: URL) -> SavedCareerSummary? {
-        guard !Task.isCancelled, let career = try? CareerDisk(directory: directory).load(id) else { return nil }
-        return SavedCareerSummary(career)
+    func summary(for id: UUID, in directory: URL) -> CareerDisk.ShelfOverview? {
+        guard !Task.isCancelled else { return nil }
+        return try? CareerDisk(directory: directory).shelfOverview(for: id)
     }
 }
 
@@ -247,7 +220,7 @@ private struct SavedCareerRow: View {
     let id: UUID
     let reader: CareerShelfReader
     let export: () -> Void
-    @State private var summary: SavedCareerSummary?
+    @State private var summary: CareerDisk.ShelfOverview?
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize
