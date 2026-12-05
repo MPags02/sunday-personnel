@@ -41,6 +41,7 @@ public extension Career {
         var team = clubs[id]
         team.plan.opponentRead = opponentRead(by: id, of: clubs[rival])
         team.plan.scrimmageLoad = returnWorkload(for: id)
+        if id == userClub { team.plan.gmLineup = true }
         team.plan.opponentPuntReturns = returnFilm(for: rival, kickoffs: false, reader: id)
         team.plan.opponentKickReturns = returnFilm(for: rival, kickoffs: true, reader: id)
         team.plan.opponentPassingDowns = passingDownRead(of: rival)
