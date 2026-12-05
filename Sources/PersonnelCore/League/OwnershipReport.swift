@@ -39,8 +39,9 @@ public extension Career {
         let office = offices[id]
         let target = "\(personnelYear) target · \(office.condition)"
         let balance = staffOffice?.pressure[id] ?? 0
-        let protected = userClub == id && staffOffice?.secureJob == true
-        let remaining = office.patience - balance
+        let protected = userClub == id && isJobSecure
+        let horizon = reviewHorizon(for: id)
+        let remaining = horizon - balance
         let pressure: String
         if protected { pressure = "Job security guaranteed" }
         else if remaining <= 0 { pressure = "Dismissal threshold reached" }
@@ -63,7 +64,7 @@ public extension Career {
             status = "\(year) final · \(row.label) · \(result.assessment)"
             let after = userClub == id ? office.pressureAfterReview(balance, met: result.met)
                 : office.rivalPressureAfterReview(balance, met: result.met, wins: row.wins, losses: row.losses)
-            let atRisk = after >= office.patience && !protected
+            let atRisk = after >= horizon && !protected
             let decision = atRisk ? "Retention meeting · Dismissal pending" : "Retention meeting · Job secure"
             return OwnershipReport(target: target, pressure: decision, progress: status, priorReview: prior)
         } else if week > 18 {
