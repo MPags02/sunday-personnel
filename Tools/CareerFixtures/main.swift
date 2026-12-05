@@ -33,6 +33,30 @@ func hired(seed: UInt64, id: UUID, job: (Career) throws -> Int = { firstJob($0) 
 }
 
 let recipes: [Recipe] = [
+    Recipe(name: "coaching-firing-918", id: "5D0E0401-0000-4000-8000-000000000918",
+           summary: "A pressured rival fires his head coach after a tied game counts in the Week 7 record.") { id in
+        var career = Career(seed: 918, id: id)
+        let user = career.openings[0]
+        try career.acceptJob(user)
+        while career.week < 7 { try career.advanceWeek() }
+        let rival = (user + 5) % career.clubs.count
+        let played = career.schedule.indices.filter { career.schedule[$0].played && career.schedule[$0].includes(rival) }
+        guard let tie = played.first else { throw FixtureError.missing("The rival has no completed game to tie.") }
+        for index in played {
+            let home = career.schedule[index].home == rival
+            career.schedule[index].homeScore = index == tie ? 17 : (home ? 3 : 24)
+            career.schedule[index].awayScore = index == tie ? 17 : (home ? 24 : 3)
+        }
+        let start = Standings.table(career.schedule)[rival]
+        career.staffOffice?.pressure[rival] = max(1, career.offices[rival].patience - 1)
+        try career.advanceWeek()
+        guard start.ties == 1, career.leagueFeed.contains(where: {
+            $0.kind == .coachingChange && $0.clubID == rival && $0.week == 7 && $0.summary.contains("after a \(start.label) start.")
+        }) else {
+            throw FixtureError.missing("The rival coach firing did not reach the league feed with its pregame record.")
+        }
+        return career
+    },
     Recipe(name: "week1-31", id: "5D0E0001-0000-4000-8000-000000000031",
            summary: "Seed 31, first offer accepted, week 1.") { try hired(seed: 31, id: $0) },
     Recipe(name: "week1-650", id: "5D0E0001-0000-4000-8000-000000000650",
