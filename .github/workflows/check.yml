@@ -5,34 +5,35 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  case:
+    name: Restructure in the two observed in-season weeks
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 25
+    timeout-minutes: 32
     steps:
       - uses: actions/checkout@v4
-      - name: Try the actual end-of-season cap relief in both observed weeks
+      - name: Compare the same in-season snapshot under projected restructure accounting
         shell: bash
         env:
-          REVISION: aa60c8720f1240b38e0c8fe17ec327a1fbdbd115
+          RELEASED: aa60c8720f1240b38e0c8fe17ec327a1fbdbd115
+          PROJECTED: 8af56b49f6b8af196d70ef6689ba788a9f2dbe9f
         run: |
           set -euo pipefail
-          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
-          mkdir "$RUNNER_TEMP/engine"
-          git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
-          cat >> "$RUNNER_TEMP/engine/Sources/PersonnelCore/League/LeagueMarket.swift" <<'SWIFT'
-
-          extension LeagueMarket {
-              mutating func addRoomForAudit(_ amount: Int, club: Int) {
-                  guard let capRollover else { fatalError("The audited season must have an adjusted cap") }
-                  var room = capRollover.clubAmounts
-                  room[club, default: 0] += amount
-                  self.capRollover = CapRollover(fromYear: capRollover.fromYear, clubAmounts: room)
-              }
-          }
-          SWIFT
+          for revision in "$RELEASED" "$PROJECTED"; do
+            git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$revision"
+            mkdir "$RUNNER_TEMP/$revision"
+            git -c safe.directory="$GITHUB_WORKSPACE" archive "$revision" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/$revision"
+          done
+          mkdir "$RUNNER_TEMP/saves" "$RUNNER_TEMP/capture" "$RUNNER_TEMP/measure"
+          cp Tools/Experiments/InSeasonCapRoom/save-for-quote.swift "$RUNNER_TEMP/capture/main.swift"
+          cp Tools/Experiments/InSeasonCapRoom/main.swift "$RUNNER_TEMP/measure/main.swift"
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
-            "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
-            Tools/Experiments/InSeasonCapRoom/main.swift -o "$RUNNER_TEMP/audit"
-          SWIFT_DETERMINISTIC_HASHING=1 "$RUNNER_TEMP/audit" | tee -a "$GITHUB_STEP_SUMMARY"
+            "$RUNNER_TEMP/$RELEASED"/Sources/PersonnelCore/{Football,League}/*.swift \
+            "$RUNNER_TEMP/capture/main.swift" -o "$RUNNER_TEMP/capture-snapshots"
+          "$RUNNER_TEMP/capture-snapshots" "$RUNNER_TEMP/saves"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            "$RUNNER_TEMP/$PROJECTED"/Sources/PersonnelCore/{Football,League}/*.swift \
+            "$RUNNER_TEMP/measure/main.swift" -o "$RUNNER_TEMP/measure-quotes"
+          "$RUNNER_TEMP/measure-quotes" "$RUNNER_TEMP/saves" | tee -a "$GITHUB_STEP_SUMMARY"

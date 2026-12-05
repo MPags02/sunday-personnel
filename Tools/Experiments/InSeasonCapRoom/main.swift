@@ -128,55 +128,71 @@ func measure(_ career: Career, seed: UInt64, gm: Int) throws -> Snapshot {
 }
 
 
-struct Result: Encodable {
-    let week: Int
-    let scheduledReview, lostStarterReview: Bool
-    let capShortfall, relief: Int
-    let shortlistedBefore, shortlistedAfter: Int
-    let signedBefore, signedAfter: Bool
+
+struct RetainedStarterAudit: Encodable {
+    let week, shortage, matchedStarters, legalConversions: Int
+    let playerID, convertedSalary, roomCreated: Int?
+    let signedInProjectedControl, signedAfterConversion: Bool
 }
 
 let seed: UInt64 = 31913
-let team = 0, player = 1053
-var career = try Career.firstAppointment(seed: seed)
-guard let gm = career.openings.first else { throw CareerError.noVacancy }
-try career.acceptJob(gm)
-let observedShortfalls = [16: 250, 17: 168]
+let team = 0, veteranID = 1053
+let folder = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+let decoder = PropertyListDecoder()
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.sortedKeys]
-
-for week in 1...17 {
-    precondition(career.week == week)
-    guard let knownShortfall = observedShortfalls[week] else {
-        try career.advanceWeek()
-        continue
+for week in [16,17] {
+    let path = folder.appendingPathComponent("week-\(week).plist")
+    var control = try decoder.decode(Career.self, from: Data(contentsOf: path))
+    guard let gm = control.userClub, let ledger = control.market else { fatalError("The snapshot is missing its salary ledger") }
+    precondition(control.week == week && control.lostStarterReviews[team]?.contains(.p) == true)
+    let snapshot = try measure(control, seed: seed, gm: gm)
+    guard let veteran = snapshot.veterans.first(where: { $0.id == veteranID }),
+          let offer = veteran.rivals.first(where: { $0.club == team })?.openRosterUpgrade else {
+        fatalError("Projected contract rules do not reproduce the baseline roster opening")
     }
-    func funding(_ state: Career) throws -> (Veteran, UpgradeFunding) {
-        let measured = try measure(state, seed: seed, gm: gm)
-        guard let veteran = measured.veterans.first(where: { $0.id == player }),
-              let quote = veteran.rivals.first(where: { $0.club == team })?.openRosterUpgrade else {
-            fatalError("The observed punter upgrade is absent in this snapshot")
+    let needed = max(0, offer.bookedSalary - offer.signingRoom)
+    let club = control.clubs[team]
+    let starters = Position.allCases.flatMap { position in
+        club.depth(at: position).prefix(position.startingJobs(in: club.plan))
+    }
+    let eligible = starters.compactMap { player -> (Athlete, Deal)? in
+        guard player.weeksOut == 0, player.age <= 30, ledger.remainingBonus(for: player.id) == 0,
+              let deal = ledger.contracts[player.id], deal.years > 1,
+              deal.originalAnnual >= player.position.starterSalary else { return nil }
+        return (player,deal)
+    }
+    let plans: [RivalSalaryConversion]
+    if needed > 0 {
+        plans = eligible.compactMap { player, deal in
+            let years = deal.years
+            let amount = (needed * years + years - 2) / (years - 1)
+            guard let quote = try? control.restructureQuote(player, club: club, amount: amount, ledger: ledger),
+                  quote.accepted, quote.fitsCap, quote.roomCreated >= needed else { return nil }
+            for offset in 1..<years {
+                let charge = amount / years + (offset < amount % years ? 1 : 0)
+                guard control.signingRoom(ledger, club: club, signing: .p, offset: offset) >= charge else { return nil }
+            }
+            return RivalSalaryConversion(player: player, quote: quote)
         }
-        return (veteran, quote)
+    } else {
+        plans = []
     }
-    let (before, quoteBefore) = try funding(career)
-    let scheduledReview = career.scheduledUpgradeReview
-    let lostStarterReview = career.lostStarterReviews[team]?.contains(.p) == true
-    let gap = quoteBefore.bookedSalary - quoteBefore.signingRoom
-    precondition(gap == knownShortfall && quoteBefore.requiredAnnual <= quoteBefore.clubAnnualValue)
-    var funded = career
-    let relief = gap + 50
-    funded.market?.addRoomForAudit(relief, club: team)
-    let (after, quoteAfter) = try funding(funded)
-    precondition(quoteAfter.bookedSalary <= quoteAfter.signingRoom)
-    precondition(quoteBefore.requiredAnnual == quoteAfter.requiredAnnual)
-    try career.advanceWeek()
-    try funded.advanceWeek()
-    let signedBefore = career.market?.signings?[player]?.week == week
-    let signedAfter = funded.market?.signings?[player]?.week == week
-    let result = Result(week: week, scheduledReview: scheduledReview, lostStarterReview: lostStarterReview,
-                        capShortfall: gap, relief: relief,
-                        shortlistedBefore: before.rivalUpgradeSearches, shortlistedAfter: after.rivalUpgradeSearches,
-                        signedBefore: signedBefore, signedAfter: signedAfter)
+    let selected = plans.min {
+        $0.quote.bonus == $1.quote.bonus ? $0.player.id < $1.player.id : $0.quote.bonus < $1.quote.bonus
+    }
+    var trial = control
+    if let selected {
+        var revised = ledger
+        try trial.postRestructure(selected.player, club: team, quote: selected.quote, ledger: &revised)
+        trial.market = revised
+    }
+    try trial.advanceWeek()
+    try control.advanceWeek()
+    let result = RetainedStarterAudit(week: week, shortage: needed, matchedStarters: eligible.count, legalConversions: plans.count,
+                                      playerID: selected?.player.id, convertedSalary: selected?.quote.bonus,
+                                      roomCreated: selected?.quote.roomCreated,
+                                      signedInProjectedControl: control.market?.signings?[veteranID]?.week == week,
+                                      signedAfterConversion: trial.market?.signings?[veteranID]?.week == week)
     print(String(decoding: try encoder.encode(result), as: UTF8.self))
 }
