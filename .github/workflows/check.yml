@@ -1,10 +1,16 @@
 name: Measure memory retained by an open Apple career
 on:
   workflow_dispatch:
+    inputs:
+      run_recovery:
+        description: Run the focused Apple recovery suite
+        type: boolean
+        default: true
 permissions:
   contents: read
 jobs:
   apple_recovery:
+    if: ${{ inputs.run_recovery }}
     runs-on: macos-15
     timeout-minutes: 32
     steps:
@@ -18,6 +24,7 @@ jobs:
     env:
       BASELINE: 7bb9e76c5a455da25759ad6266524946a8cf3e22
       REVIEW: 69ead423e7704587aecd5c57aa65abfe1c3ead68
+      RANKING_FIX: 6103430f01cfd5644296bfff633e5f8868452c07
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
@@ -28,12 +35,15 @@ jobs:
           bench="$(mktemp -d "$RUNNER_TEMP/save-signature.XXXXXX")"
           trap 'rm -rf -- "$bench"' EXIT
           cp Tools/Experiments/SaveSessionSignature.swift "$bench/main.swift"
-          git fetch --no-tags --depth=1 origin "$BASELINE" "$REVIEW"
+          git fetch --no-tags --depth=1 origin "$BASELINE" "$REVIEW" "$RANKING_FIX"
+          git show --format= "$RANKING_FIX" > "$bench/ranking.patch"
           for variant in before after; do
             revision="$BASELINE"
             if [[ "$variant" == after ]]; then revision="$REVIEW"; fi
             mkdir "$bench/$variant"
             git archive "$revision" Sources/PersonnelCore | tar -x -C "$bench/$variant"
+            # The two equivalent rankings need explicit types with this Apple compiler.
+            (cd "$bench/$variant" && git apply --check "$bench/ranking.patch" && git apply "$bench/ranking.patch")
             swiftc -O -whole-module-optimization -swift-version 5 \
               "$bench/$variant/Sources/PersonnelCore/"{Football,League}/*.swift \
               "$bench/main.swift" -o "$bench/$variant/run"
