@@ -44,8 +44,10 @@ final class CatchPointCreditTests: XCTestCase {
             var unassisted = saved.0
             unassisted.routeSupport = nil
             let single = Passing.resolve(unassisted, seed: saved.1)
-            XCTAssertEqual(single.actionTime, pass.actionTime)
             XCTAssertEqual(single.pressureTime, pass.pressureTime)
+            // The quarterback reads a deep safety who will reach the catch (#394), so without him he can throw
+            // a different read at a different time. Those snaps cannot isolate help at the catch point.
+            if single.actionTime != pass.actionTime { continue }
             // Help at the catch point can decide whether an open deep receiver comes back for a short ball,
             // which moves the charted depth and the result together. Those snaps cannot isolate the help.
             if single.cameBackYards != pass.cameBackYards { continue }
