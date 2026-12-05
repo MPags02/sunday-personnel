@@ -50,7 +50,9 @@ final class ProspectRoleReadTests: XCTestCase {
         let scout = game.staffMember(.scouting, club: rival)
         var differsFromTrueSkills = 0
         for (prospect, role) in try unchartedRoles(game) where prospect.visits.isEmpty && prospect.otherClubFiles?[rival] == nil {
-            let base = Evaluation.grade(prospect.athlete, observer: rival, scoutQuality: scout?.evaluation ?? 65)
+            // A director who specializes in the position reads it more sharply, as on a professional read.
+            let quality = (scout?.evaluation ?? 65) + (scout?.specialty == prospect.athlete.position ? 8 : 0)
+            let base = Evaluation.grade(prospect.athlete, observer: rival, scoutQuality: quality)
             let grade = prospect.rivalDraftGrade(for: role, club: rival, scout: scout)
             XCTAssertEqual(grade, tendencyRead(prospect, role: role, base: base), "\(prospect.athlete.name) \(role.name)")
             if grade != role.estimate(prospect.athlete, baseline: base) { differsFromTrueSkills += 1 }
