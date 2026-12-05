@@ -110,6 +110,65 @@ final class ReceptionHelpTests: XCTestCase {
         XCTAssertLessThan(reached, 400 * 8)
     }
 
+    /// The hold follows the contact (#394). A receiver met at speed, squarely, by a tackler running into him
+    /// is taken over sooner than one wrapped slowly from the side, and no contact makes a hold longer.
+    func testAContactThatTakesTheReceiverOverEndsTheHoldSooner() throws {
+        let players = Career(seed: 64513).clubs.flatMap(\.players)
+        let receivers = Array(players.filter { $0.position == .wr }.prefix(6))
+        let tacklers = Array(players.filter { $0.position == .cb || $0.position == .s }.prefix(6))
+        let hard = ReceptionHelpAssignments.HeldContact(pace: 6.5, square: 0.9, closing: 7.0)
+        let soft = ReceptionHelpAssignments.HeldContact(pace: 0, square: 0.5, closing: 0.5)
+        var hardHold = 0.0, softHold = 0.0, shorter = 0, holds = 0
+        for receiver in receivers {
+            for tackler in tacklers {
+                for seed in UInt64(0)..<60 {
+                    func hold(_ contact: ReceptionHelpAssignments.HeldContact?) -> Double? {
+                        var path = RandomSource(seed: seed)
+                        return ReceptionHelpAssignments.held(receiver: receiver, primary: tackler, flight: 1.0, yardsAfterCatch: 8,
+                                                             catchPace: nil, contact: contact, clean: true, path: &path)?.drive.untilDown
+                    }
+                    guard let wrestle = hold(nil) else { continue }
+                    if let hardTime = hold(hard) {
+                        XCTAssertLessThanOrEqual(hardTime, wrestle + 1e-9)
+                        if hardTime < wrestle - 0.05 { shorter += 1 }
+                        hardHold += hardTime
+                    }
+                    if let softTime = hold(soft) { XCTAssertLessThanOrEqual(softTime, wrestle + 1e-9); softHold += softTime }
+                    holds += 1
+                }
+            }
+        }
+        XCTAssertGreaterThan(holds, 1000)
+        XCTAssertGreaterThan(shorter, holds / 2, "A hard square hit at speed usually ends the hold before the wrestle would.")
+        XCTAssertLessThan(hardHold, softHold * 0.75)
+    }
+
+    /// Only a clean wrap takes the receiver over (#394). One that leaves him on his feet is the ordinary wrestle,
+    /// and a better tackler against a weaker runner wraps cleanly more often.
+    func testOnlyACleanWrapTakesTheReceiverOver() throws {
+        let players = Career(seed: 64513).clubs.flatMap(\.players)
+        let receivers = players.filter { $0.position == .wr }
+        let tacklers = players.filter { $0.position == .cb || $0.position == .s || $0.position == .lb }
+        let hard = ReceptionHelpAssignments.HeldContact(pace: 6.5, square: 0.9, closing: 7.0)
+        for receiver in receivers.prefix(4) {
+            for tackler in tacklers.prefix(4) {
+                for seed in UInt64(0)..<40 {
+                    func hold(_ contact: ReceptionHelpAssignments.HeldContact?, clean: Bool) -> Double? {
+                        var path = RandomSource(seed: seed)
+                        return ReceptionHelpAssignments.held(receiver: receiver, primary: tackler, flight: 1.0, yardsAfterCatch: 8,
+                                                             catchPace: hard.pace, contact: contact, clean: clean, path: &path)?.drive.untilDown
+                    }
+                    XCTAssertEqual(hold(hard, clean: false), hold(nil, clean: false), "A wrap that is not clean is the wrestle.")
+                }
+            }
+        }
+        func quality(_ tackler: Athlete) -> Double { RouteCatchRun.tackling(tackler) }
+        let best = try XCTUnwrap(tacklers.max { quality($0) < quality($1) })
+        let worst = try XCTUnwrap(tacklers.min { quality($0) < quality($1) })
+        let receiver = try XCTUnwrap(receivers.first)
+        XCTAssertGreaterThan(RouteCatchRun.cleanWrap(receiver: receiver, tackler: best), RouteCatchRun.cleanWrap(receiver: receiver, tackler: worst))
+    }
+
     /// The safety's landmark used after the catch is the same one that decided the catch point.
     func testTheSafetyLandmarkMatchesTheCatchPointWindow() throws {
         let players = Career(seed: 64513).clubs.flatMap(\.players)
