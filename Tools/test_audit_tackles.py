@@ -135,6 +135,17 @@ class RecordedTackleAuditTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 recorded_tackle_credits({**play, **change})
 
+    def test_boundary_catch_credits_only_the_defender_who_pushed_the_receiver_out(self):
+        play = {"id": 13, "kind": "completion", "defensiveUnit": [7, 9], "ranOutOfBounds": True,
+                "completionBoundary": {"catchDistanceTenths": 34, "forcedBy": 9}, "tackle": {"playerID": 9}}
+        self.assertEqual(recorded_tackle_credits(play), ((9, "solo"),))
+        voluntary_exit = {**play, "completionBoundary": {"catchDistanceTenths": 20}, "tackle": None}
+        self.assertEqual(recorded_tackle_credits(voluntary_exit), ())
+        for change in ({"tackle": {"playerID": 7}}, {"tackle": {"playerID": 9, "assistID": 7}},
+                       {"tackle": None}, {"ranOutOfBounds": False}, {"completionBoundary": None}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                recorded_tackle_credits({**play, **change})
+
     def test_box_cannot_credit_a_tackle_missing_from_the_final_plays(self):
         game = {"playedFixture": {"scheduled": {"year": 2026, "fixture": 1}},
                 "homeID": 1, "awayID": 2, "homePoints": 0, "awayPoints": 0, "events": [],
