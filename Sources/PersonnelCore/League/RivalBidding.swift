@@ -231,8 +231,10 @@ extension Career {
             var openings: [Position: Int] = [:]
             var incumbents: [Position: [Double]] = [:]
             var vacantStarters = 0
+            var pairing: TightEndPairing?
             if spring {
                 let returning = m.reserves?.injured[id] ?? []
+                pairing = tightEndPairing(for: club, room: club.depth(at: .te) + returning.filter { $0.position == .te })
                 for pos in Position.allCases {
                     funding[pos] = (0..<4).map { signingRoom(m, club: club, signing: pos, offset: $0) }
                     let depth = club.depth(at: pos) + returning.filter { $0.position == pos }
@@ -265,11 +267,17 @@ extension Career {
                     term = 1
                     guarantee = 0
                 }
+                // A second end who fills the job beside the lead end better than the current partner (#305).
+                var pairGain = 0.0
+                if p.position == .te, let pairing {
+                    let fit = pairing.partner.estimate(p, baseline: staffGrade(of: p, for: id), read: staffSkills(of: p, for: id))
+                    pairGain = Double(max(0, fit - pairing.current))
+                }
                 let incumbent = incumbents[p.position].map { $0.count < seats ? 58 : $0[seats - 1] }
                 if let depth = incumbents[p.position] {
                     // A club can add depth or displace an incumbent. Losing a bid alone creates no new roster spot.
                     let rosterGrade = value.projectedGrade + (value.returnJob?.depthMerit ?? 0)
-                    if depth.count >= p.position.rosterSize && rosterGrade <= depth[p.position.rosterSize - 1] { continue }
+                    if depth.count >= p.position.rosterSize && rosterGrade <= depth[p.position.rosterSize - 1] && pairGain < 5 { continue }
                     let starter = depth.count < seats || value.projectedGrade > depth[seats - 1]
                     if starter {
                         spending = max(budget, room / max(2, vacantStarters))
@@ -310,7 +318,8 @@ extension Career {
                     let contribution = Self.springContribution(value.projectedGrade, position: p.position,
                                                                depth: incumbents[p.position], seats: seats)
                     let returnWork = value.returnJob?.bidPriority ?? 0
-                    score = ((contribution * value.expectedRole + returnWork) * fraction + priorityGain) * (0.85 + preference * 0.20)
+                    let pairWork = (pairing?.weight ?? 0) * min(1, pairGain / 10) * 0.30
+                    score = ((contribution * value.expectedRole + returnWork + pairWork) * fraction + priorityGain) * (0.85 + preference * 0.20)
                 } else {
                     score = value.expectedRole * (0.6 + preference * 0.45) * fraction
                 }
