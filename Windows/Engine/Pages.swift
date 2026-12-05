@@ -32,6 +32,15 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
             interview.year = g.year
             return interview
         }
+        // An interview roster's game and playoff logs stay open before a job; every link inside them returns to the interview.
+        if let origin = room.components(separatedBy: "/from/").dropFirst().first, origin.hasPrefix("Interview/"),
+           room.hasPrefix("Player games/") || room.hasPrefix("Player playoffs/") {
+            var log = room.hasPrefix("Player games/") ? playerGamesPage(g, room: room) : playerPlayoffsPage(g, room: room)
+            log.context = "\(g.personnelYear)   /   GM vacancies"
+            log.careerID = g.id.uuidString
+            log.year = g.year
+            return log
+        }
         var p = Page(screen: "Office", title: "Job openings", subtitle: g.vacancyOwnerDecision ?? "Review the owner's mandate before accepting a job.",
                      columns: ["Club", "Last year", "Mandate", "Review", "Cap room"])
         p.rows = g.openings.map { id in
@@ -60,7 +69,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     case "Roster": p = playerPage(g, t, m, market: false)
     case "New starter injuries":
         p = Page(screen: room, title: room, subtitle: "From \(Career.weekName(g.week - 1))", columns: ["Starter", "Position", "Recovery"])
-        p.actions = [Choice("navigate", "Back to Office", option: "Office")]
+        p.actions = [Choice("navigate", "Back to office", option: "Office")]
         p.rows = (g.weeklyStarterInjuries(for: id)?.players ?? []).map { player in
             Entry(key: String(player.id), cells: [g.nameWithOverall(player, observer: id), player.position.rawValue, WeeklyStarterInjuries.absence(player)],
                   detail: WeeklyStarterInjuries.absence(player), actions: [Choice("focus", "Open player file", option: "Roster")])
@@ -1240,8 +1249,8 @@ private func weeklyWaiverPage(_ game: Career, _ club: GameClub) -> Page {
 /// Training camp results (#267). Own players show true overall; other clubs' stories show the staff read.
 func campReportPage(_ g: Career, _ t: GameClub) -> Page {
     var p = Page(screen: "Camp report", title: "Camp report", subtitle: "The camp report appears when training camp opens after the draft.",
-                 columns: ["Player", "Pos", "Overall", "Change", "Reason"])
-    p.actions = [Choice("navigate", "Back to Office", option: "Office"), Choice("navigate", "Review proposed 53", option: "Cutdown")]
+                 columns: ["Player", "Pos", "OVR", "Change", "Reason"])
+    p.actions = [Choice("navigate", "Back to office", option: "Office"), Choice("navigate", "Review proposed 53", option: "Cutdown")]
     guard let report = g.campReport, report.club == t.id else { return p }
     p.subtitle = "\(report.movers(atLeast: 3).count) of \(report.players.count) players moved 3 or more points in camp."
     func row(_ change: CampChange, staffRead: Bool) -> Entry {
@@ -1259,8 +1268,8 @@ func campReportPage(_ g: Career, _ t: GameClub) -> Page {
 /// In-season development (#268): own players' changes in true overall at the latest checkpoint.
 func developmentUpdatePage(_ g: Career, _ t: GameClub) -> Page {
     var p = Page(screen: "Development update", title: "Development update",
-                 subtitle: "Development updates arrive after Weeks 4, 8, 12 and 16.", columns: ["Player", "Pos", "Overall", "Change", "Reason"])
-    p.actions = [Choice("navigate", "Back to Office", option: "Office")]
+                 subtitle: "Development updates arrive after Weeks 4, 8, 12 and 16.", columns: ["Player", "Pos", "OVR", "Change", "Reason"])
+    p.actions = [Choice("navigate", "Back to office", option: "Office")]
     guard let update = g.developmentUpdate, update.club == t.id else { return p }
     p.subtitle = "After \(Career.weekName(update.week)) · small changes from snaps, coaching and mentors"
     p.rows = update.players.map { change in
