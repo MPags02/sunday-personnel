@@ -369,7 +369,11 @@ final class RivalMarketTests: XCTestCase {
         let publicReason = "The $11.47M guarantee gave this offer its strongest advantage."
         let signing = SigningReport(year: 2026, week: 23, club: rivals[0], bidders: 3, terms: winning, reason: publicReason)
         let bid = SpringBid(terms: own, outcome: .elsewhere, counter: nil, interestedClub: nil)
+        let unsigned = SpringMarketEntry(player: player, signing: nil, bid: bid)
+        XCTAssertEqual(unsigned.card(in: game, year: 2026, observer: rivals[0], showBid: false).context, "None")
+        XCTAssertEqual(unsigned.card(in: game, year: 2026, observer: rivals[0], showBid: true).context, "$6.00M")
         var entry = SpringMarketEntry(player: player, signing: signing, bid: bid)
+        XCTAssertEqual(entry.card(in: game, year: 2026, observer: rivals[0], showBid: false).context, "$8.31M")
         let decoder = JSONDecoder()
         let legacy = try decoder.decode(SpringMarketEntry.self, from: JSONEncoder().encode(entry))
         XCTAssertTrue(legacy.report(clubs: game.clubs, showBid: true).last?.contains("Final offers · " + publicReason) == true)
