@@ -40,7 +40,8 @@ final class RivalSellerDeskTests: XCTestCase {
         let pick = try XCTUnwrap(career.availablePicks(buyer).first)
         let sale = TradeProposal(id: 1, buyer: buyer, seller: seller, offered: TradeAssets(picks: [pick.id]),
                                  wanted: TradeAssets(players: [veteran.id]), year: career.year, week: career.week)
-        XCTAssertEqual(career.saleAskingShare(sale), RivalSaleReason.outOfContention.askingShare)
+        XCTAssertEqual(career.saleAskingShare(sale), RivalSaleReason.outOfContention.askingShare * career.rentalShare([veteran.id]), accuracy: 1e-9)
+        XCTAssertLessThan(career.saleAskingShare(sale), 1)
 
         if let kept = career.clubs[seller].players.first(where: { !listed.contains($0.id) }) {
             var other = sale
