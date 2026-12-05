@@ -224,9 +224,10 @@ public extension PlayEvent {
             if safetyKick != nil { film.chart.append(FilmFact(label: "Kicked from", value: "Own 20")) }
         } else {
             switch kind {
-            case .run, .kneel, .fumble:
+            case .run, .kneel, .fumble, .abortedSnap:
                 let title: String
-                if receiverMotion?.handoff == true { title = kind == .fumble ? "Jet handoff · fumble" : "Jet handoff" }
+                if kind == .abortedSnap { title = "Aborted snap" }
+                else if receiverMotion?.handoff == true { title = kind == .fumble ? "Jet handoff · fumble" : "Jet handoff" }
                 else if sneak != nil { title = kind == .fumble ? "QB sneak · fumble" : "QB sneak" }
                 else if let readOption {
                     title = (readOption.kept ? "Option keep" : "Option handoff") + (kind == .fumble ? " · fumble" : "")

@@ -2,6 +2,8 @@ import Foundation
 
 public enum PlayKind: String, Codable {
     case run, completion, incompletion, interception, sack, scramble, fumble, kneel
+    /// The quarterback lost the snap before the play started (#395), charted as his rush.
+    case abortedSnap
     case kickoff, punt, fieldGoal, missedKick, offensivePenalty, defensivePenalty
 }
 
@@ -952,7 +954,7 @@ public struct GameRecord: Codable, Equatable {
                 players[option.quarterbackID]?.rushUsage?.recordDecision(option)
             }
             switch event.kind {
-            case .run, .scramble, .fumble, .kneel:
+            case .run, .scramble, .fumble, .kneel, .abortedSnap:
                 players[carrier, default: PlayerLine()].rushes += 1
                 players[carrier, default: PlayerLine()].rushYards += event.yards
                 if event.points >= 6 && event.scoringTeam == event.offenseID && event.contactFumble == nil {
