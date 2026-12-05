@@ -1,8 +1,26 @@
 import Foundation
 import Dispatch
+#if canImport(CryptoKit)
+import CryptoKit
+#endif
 
 public struct CareerDisk {
     private typealias PlayerHistory = [Int: [PlayerSeason]]
+
+    // Apple builds can identify the validated primary without holding its serialized bytes in memory.
+    #if canImport(CryptoKit)
+    private typealias PrimarySignature = SHA256.Digest
+    #else
+    private typealias PrimarySignature = Data
+    #endif
+
+    private static func primarySignature(of data: Data) -> PrimarySignature {
+        #if canImport(CryptoKit)
+        return SHA256.hash(data: data)
+        #else
+        return data
+        #endif
+    }
 
     private struct HistoryCache {
         let records: PlayerHistory
@@ -12,7 +30,7 @@ public struct CareerDisk {
     private final class Session {
         let lock = NSLock()
         var id: UUID?
-        var validBytes: Data?
+        var validSignature: PrimarySignature?
         var history: HistoryCache?
     }
 
@@ -91,7 +109,7 @@ public struct CareerDisk {
         try session.lock.withLock {
             let saved = try snapshot(id)
             session.id = id
-            session.validBytes = saved.fromBackup ? nil : saved.data
+            session.validSignature = saved.fromBackup ? nil : Self.primarySignature(of: saved.data)
             session.history = saved.history
             let notice = saved.fromBackup ? "Resumed the previous save. \(title(saved.career))." : nil
             return (saved.career, notice)
@@ -215,8 +233,8 @@ public struct CareerDisk {
         do { prior = try Data(contentsOf: current) }
         catch let error as CocoaError where error.code == .fileReadNoSuchFile { prior = nil }
         if let prior {
-            // Only an exact match can skip decoding a file before it becomes the recovery copy.
-            var valid = session.id == career.id && session.validBytes == prior
+            // A file that still matches its validated content can become the recovery copy without decoding it again.
+            var valid = session.id == career.id && session.validSignature.map { $0 == Self.primarySignature(of: prior) } == true
             if !valid {
                 do { _ = try decode(prior, expectedID: career.id); valid = true }
                 catch let error as FormatError { throw error }
@@ -228,7 +246,7 @@ public struct CareerDisk {
         }
         try data.write(to: current, options: .atomic)
         session.id = career.id
-        session.validBytes = data
+        session.validSignature = Self.primarySignature(of: data)
         session.history = history
         if let values = try? current.resourceValues(forKeys: [.contentModificationDateKey]), let date = values.contentModificationDate {
             let summary = SaveSummary(id: career.id, label: title(career), size: data.count, modified: date, usesPersonnelYear: true)
