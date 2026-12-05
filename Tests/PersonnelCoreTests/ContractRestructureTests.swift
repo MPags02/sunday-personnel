@@ -122,6 +122,12 @@ final class ContractRestructureTests: XCTestCase {
         let opening = SigningOpening(club: withoutPlayer, releaseCharges: mutatingCharges, released: player)
         var filing = ledger
         filing.recordRelease(player, from: team)
+        var camp = career
+        camp.market?.phase = .camp
+        let projection = try camp.campProjection(for: club)
+        let cutdownRow = try XCTUnwrap(projection.players.first { $0.id == player.id })
+        XCTAssertEqual(cutdownRow.releaseCharge, (filing.dead[club]?.first ?? 0) - (ledger.dead[club]?.first ?? 0))
+        XCTAssertEqual(cutdownRow.releaseCharge, 13_201)
         XCTAssertEqual((filing.dead[club]?.reduce(0, +) ?? 0) - (ledger.dead[club]?.reduce(0, +) ?? 0),
                        quote.seasons.first?.deadIfReleased)
         for year in 0..<quote.seasons.count {
