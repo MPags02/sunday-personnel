@@ -56,7 +56,7 @@ extension Career {
             front = staffOffice ?? front
             let record = seasonRecordForOwner(id)
             market?.appendNews("The \(clubs[id].name) fired head coach \(former.name) after a \(record.wins)–\(record.games - record.wins) start. \(interim.name) is the interim head coach.",
-                               clubs: [id])
+                               clubs: [id], headline: .coachingChange)
         }
         staffOffice = front
     }

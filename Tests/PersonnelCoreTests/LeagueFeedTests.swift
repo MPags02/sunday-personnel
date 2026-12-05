@@ -45,6 +45,49 @@ final class LeagueFeedTests: XCTestCase {
         XCTAssertTrue(headline.summary.contains("6800"))
     }
 
+    func testMidseasonFiringFilesOneDatedHeadlineAndLeadsToTheServingInterim() throws {
+        var game = Career(seed: 918)
+        let user = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(user)
+        while game.week < 7 { try game.advanceWeek() }
+
+        let rival = (user + 5) % game.clubs.count
+        for index in game.schedule.indices where game.schedule[index].played && game.schedule[index].includes(rival) {
+            let home = game.schedule[index].home == rival
+            game.schedule[index].homeScore = home ? 3 : 24
+            game.schedule[index].awayScore = home ? 24 : 3
+        }
+        game.staffOffice?.pressure[rival] = max(1, game.offices[rival].patience - 1)
+        XCTAssertTrue(game.rivalDismissesHeadCoachInSeason(rival))
+        let former = try XCTUnwrap(game.staffMember(.head, club: rival))
+        let start = game.seasonRecordForOwner(rival)
+        let firingWeek = game.week
+        try game.advanceWeek()
+
+        let interim = try XCTUnwrap(game.staffMember(.head, club: rival))
+        XCTAssertNotEqual(interim.id, former.id)
+        func headlines(in career: Career) -> [LeagueHeadline] {
+            career.leagueFeed.filter { $0.kind == .coachingChange && $0.clubID == rival }
+        }
+        let headline = try XCTUnwrap(headlines(in: game).first)
+        XCTAssertEqual(headline.year, game.year)
+        XCTAssertEqual(headline.phase, .season)
+        XCTAssertEqual(headline.week, firingWeek)
+        XCTAssertEqual(headline.period, "\(game.year) · Week \(firingWeek)")
+        XCTAssertNil(headline.playerID)
+        XCTAssertTrue(headline.summary.contains(game.clubs[rival].name))
+        XCTAssertTrue(headline.summary.contains(former.name))
+        XCTAssertTrue(headline.summary.contains(interim.name))
+        XCTAssertTrue(headline.summary.contains("\(start.wins)–\(start.games - start.wins)"))
+
+        let data = try PropertyListEncoder().encode(game)
+        var reopened = try PropertyListDecoder().decode(Career.self, from: data)
+        try reopened.advanceWeek()
+        XCTAssertEqual(headlines(in: reopened), [headline])
+        let office = try XCTUnwrap(reopened.clubReport(rival).first { $0.title == "Front office" })
+        XCTAssertTrue(office.lines.contains { $0.hasPrefix("\(interim.name) · Interim head coach · ") })
+    }
+
     func testLegacyTransactionDefaultsToAnOrdinaryWireEntry() throws {
         let record = Data(#"{"phase":"Season","week":3,"summary":"A transaction from an older save."}"#.utf8)
         let entry = try JSONDecoder().decode(LeagueTransaction.self, from: record)
