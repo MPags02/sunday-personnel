@@ -70,8 +70,12 @@ final class InSeasonAskTests: XCTestCase {
     }
 
     func testAgentCounterToTheGMFallsAsTheSeasonGoesOn() throws {
-        let (start, club, players) = try carriedIntoSeason(seed: 6184) { [richestFreeAgent($0, $1)].compactMap { $0 } }
+        var (start, club, players) = try carriedIntoSeason(seed: 6184) { [richestFreeAgent($0, $1)].compactMap { $0 } }
         let veteran = players[0]
+        // Keep rival bids out of this fixture so the GM can compare the agent's counters by week.
+        var ledger = try XCTUnwrap(start.market)
+        for rival in start.clubs where rival.id != club { ledger.dead[rival.id] = [ledger.cap] }
+        start.market = ledger
         func counter(atWeek week: Int) throws -> Int {
             var game = start
             game.week = week
