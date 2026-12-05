@@ -15,6 +15,17 @@ public extension JobOpening {
 
 extension JobOpening {
     func pressureAfterReview(_ pressure: Int, met: Bool) -> Int { met ? max(0, pressure - 1) : pressure + 1 }
+
+    /// A rival owner also weighs how far the season missed (#396). A season under a .250 record (four wins or fewer in seventeen) counts
+    /// twice. A missed target in an 11-win season holds the pressure where it was. The GM's own review keeps one point
+    /// a season either way.
+    func rivalPressureAfterReview(_ pressure: Int, met: Bool, wins: Int, losses: Int) -> Int {
+        guard !met else { return max(0, pressure - 1) }
+        let games = wins + losses
+        if wins * 4 < games { return pressure + 2 }
+        if games > 0 && wins * 8 >= games * 5 { return pressure }
+        return pressure + 1
+    }
 }
 
 public struct OwnershipReport {
@@ -50,7 +61,9 @@ public extension Career {
         if market?.phase == .review, let finish = history.last, finish.year == year {
             let result = office.evaluate(wins: row.wins, losses: row.losses, lastPlayoffWeek: round, champion: finish.champion == id)
             status = "\(year) final · \(row.label) · \(result.assessment)"
-            let atRisk = office.pressureAfterReview(balance, met: result.met) >= office.patience && !protected
+            let after = userClub == id ? office.pressureAfterReview(balance, met: result.met)
+                : office.rivalPressureAfterReview(balance, met: result.met, wins: row.wins, losses: row.losses)
+            let atRisk = after >= office.patience && !protected
             let decision = atRisk ? "Retention meeting · Dismissal pending" : "Retention meeting · Job secure"
             return OwnershipReport(target: target, pressure: decision, progress: status, priorReview: prior)
         } else if week > 18 {
