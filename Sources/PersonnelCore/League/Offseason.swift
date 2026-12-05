@@ -351,6 +351,7 @@ public extension Career {
         market = m
         draft?.remainingVisits = 6
         runSellerDesk()
+        runOffseasonTradeDesk(window: 1)
     }
 
     /// The club can already fund the tender and wants this season. Give the player the same
