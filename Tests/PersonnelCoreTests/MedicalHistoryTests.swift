@@ -162,6 +162,7 @@ final class MedicalHistoryTests: XCTestCase {
         let saved = try PropertyListEncoder().encode(career)
         career = try PropertyListDecoder().decode(Career.self, from: saved)
         XCTAssertTrue(career.market?.reserves?.injured[club]?.contains { $0.id == starter.id && $0.weeksOut == 0 } == true)
+        career.completeIRWaitingPeriod(for: club)
         try career.activateReserve(starter.id)
         career.clubs[club].move(backup.id, to: 0)
         XCTAssertEqual(career.clubs[club].depth(at: .qb).first?.id, backup.id)
