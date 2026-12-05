@@ -1,4 +1,4 @@
-name: Compare sack-fumble recovery after the recorded wrap
+name: Compare sack-fumble recovery with a beaten blocker's pursuit
 on:
   workflow_dispatch:
 permissions:
@@ -13,8 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         engine:
-          - arm: sack-wrap
-            revision: cef5e25d90d34a748bf5b616fe856dcfd97c8a47
+          - arm: blocker-pursuit
+            revision: 1d37cb0b74e4e190591e35272df7efe09d2d0770
         cohort: [matched, heldout]
     env:
       ARM: ${{ matrix.engine.arm }}
@@ -53,5 +53,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: cef5e25d90d34a748bf5b616fe856dcfd97c8a47
+          ref: 1d37cb0b74e4e190591e35272df7efe09d2d0770
       - run: swift test -c release --filter 'LooseBallTests|ContactFumbleTests|ProximityPressureTests|UnblockedRushReferenceTests|TacklePressureReferenceTests|InterceptionReturnFumbleTests|BroadcastBoxScoreTests'
