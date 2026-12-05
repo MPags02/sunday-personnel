@@ -96,8 +96,9 @@ final class DevelopmentalPayrollTests: XCTestCase {
         for id in game.clubs.indices where id != club { game.market?.dead[id] = [LeagueMarket.standardCap] }
         game.settleWaivers()
         let retained = game.market!.dead[club]!
-        XCTAssertEqual(retained[0], (debt.first ?? 0) + 5_000)
-        XCTAssertEqual(retained[1], (debt.count > 1 ? debt[1] : 0) + 1_000)
+        // The signing bonus speeds up, so the whole guarantee lands on this year's cap (#349).
+        XCTAssertEqual(retained[0], (debt.first ?? 0) + 6_000)
+        XCTAssertEqual(retained[1], (debt.count > 1 ? debt[1] : 0))
         try game.signPracticePlayer(player.id)
         XCTAssertEqual(game.market?.contracts[player.id]?.current, 225)
         XCTAssertEqual(game.market?.dead[club], retained)
