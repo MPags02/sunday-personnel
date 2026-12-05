@@ -156,8 +156,10 @@ final class DeepCatchHelpTests: XCTestCase {
         for fixture in 0..<160 where checked < 40 || assisted == 0 || differs == 0 || paceMatters == 0 {
             let home = fixture % 32, away = (home + 5 + fixture / 32) % 32
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 93_000 + UInt64(fixture))
-            game.observePass = { _, _, matchup, seed in
-                var credit: TackleCredit?
+            game.observePass = { _, _, original, seed in
+                var credit: TackleCredit?, contact: ReceptionHelpAssignments.HeldContact?
+                var matchup = original
+                matchup.catchHelp?.observeHeld = { contact = $0 }
                 let played = Passing.resolve(matchup, seed: seed) { credit = $0 }
                 // A called deep throw to the primary receiver, unbracketed, caught and held short of the goal line.
                 guard played.result == .caught, played.target == .downfield, played.secondRead?.targeted != true,
@@ -173,11 +175,13 @@ final class DeepCatchHelpTests: XCTestCase {
                 let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: played.actionTime, seed: seed,
                                                     ownGoal: matchup.ownGoal)
                 let travel = geometry.length / max(17, 24.3 + (matchup.quarterback.skills.power - 65) * 0.035)
-                func named(deep: Bool, pace: Double?) -> (id: Int, shared: Bool)? {
-                    help.helper(receiver: receiver, primary: primary, geometry: geometry, flight: travel,
+                func named(deep: Bool, pace: Double?, settled: Bool = false) -> (id: Int, shared: Bool)? {
+                    // The game's own contact, or the same contact on a receiver who had stopped for the ball.
+                    let held = settled ? contact.map { ReceptionHelpAssignments.HeldContact(pace: 0, square: $0.square, closing: $0.closing) } : contact
+                    return help.helper(receiver: receiver, primary: primary, geometry: geometry, flight: travel,
                                 yardsAfterCatch: played.yards - air, safety: support, alignment: matchup.primaryAlignment,
                                 shell: matchup.shell, release: played.actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal,
-                                deep: deep, catchPace: pace)
+                                deep: deep, catchPace: settled ? nil : pace, contact: held)
                 }
                 // With a charted approach the receiver was in stride, still moving forward or settled at the catch.
                 let speed = receiver.skills.speed - 68
@@ -188,7 +192,7 @@ final class DeepCatchHelpTests: XCTestCase {
                 }
                 let deepSpot = named(deep: true, pace: pace)
                 // The receiver's pace at the catch is the one the play charted, not a receiver who stopped for every ball.
-                if pace != nil, named(deep: true, pace: nil).map({ [$0.id, $0.shared ? 1 : 0] }) != deepSpot.map({ [$0.id, $0.shared ? 1 : 0] }) {
+                if pace != nil || contact != nil, named(deep: true, pace: nil, settled: true).map({ [$0.id, $0.shared ? 1 : 0] }) != deepSpot.map({ [$0.id, $0.shared ? 1 : 0] }) {
                     paceMatters += 1
                 }
                 checked += 1
@@ -243,7 +247,7 @@ final class DeepCatchHelpTests: XCTestCase {
     func testHelpOnLiveCatchesFallsWithDepth() throws {
         var short = (tackled: 0, helped: 0), deep = (tackled: 0, helped: 0)
         // Pool several thousand deep-catch tackle observations across different rosters and schemes.
-        for career in UInt64(64511)...64522 {
+        for career in UInt64(64511)...64534 {
             let clubs = Career(seed: career).clubs
             for fixture in 0..<136 {
                 let home = fixture % 32, away = (home + 1 + fixture / 32 % 31) % 32
