@@ -1,4 +1,4 @@
-name: Check game
+name: Compare red-zone scoring at the queued short-yardage release
 on:
   workflow_dispatch:
 permissions:
@@ -14,10 +14,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: control
-            revision: 1f6dd9cf8d20e0cc015fa8bfa4d1c3076c2e54ae
+          - arm: before-short-yardage
+            revision: f8c946f41dcbb6133daf7dd72770d611a9e42cac
+          - arm: short-yardage
+            revision: 6badb6b97947a4047509f039c32cb401387f422c
           - arm: marker-deflection
-            revision: 0d27bffdcd8ce10a56580f116ff2d66b8a359da6
+            revision: bff928a4337fe499c565877e2a595166911ffdf6
     steps:
       - uses: actions/checkout@v4
       - name: Measure red-zone possessions and compressed-field passing
@@ -52,15 +54,23 @@ jobs:
         with:
           name: red-zone-${{ matrix.arm }}
           path: ${{ runner.temp }}/${{ matrix.arm }}.jsonl
-          retention-days: 14
+          retention-days: 3
 
   release_reference:
-    name: Passing film and released pressure references
+    name: Passing film and released pressure references · ${{ matrix.label }}
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: short-yardage control
+            revision: 6badb6b97947a4047509f039c32cb401387f422c
+          - label: marker deflection
+            revision: bff928a4337fe499c565877e2a595166911ffdf6
     env:
-      SOURCE: 0d27bffdcd8ce10a56580f116ff2d66b8a359da6
+      SOURCE: ${{ matrix.revision }}
     steps:
       - uses: actions/checkout@v4
       - name: Run the unchanged pressure references and passing film regressions
