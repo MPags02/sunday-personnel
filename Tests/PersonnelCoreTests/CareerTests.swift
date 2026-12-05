@@ -141,7 +141,7 @@ final class CareerTests: XCTestCase {
         let backupBytes = try Data(contentsOf: backup)
         XCTAssertNil(try disk.resume(game.id).notice)
 
-        let future: [String: Any] = ["version": 4, "career": "a different representation"]
+        let future: [String: Any] = ["version": 6, "career": "a different representation"]
         let formats = [try PropertyListSerialization.data(fromPropertyList: future, format: .binary, options: 0),
                        try JSONSerialization.data(withJSONObject: future)]
         for bytes in formats {
@@ -163,7 +163,15 @@ final class CareerTests: XCTestCase {
     func testLargeCareerMigratesWithAllSplitsAndRecoversFromDamagedHistory() throws {
         struct Legacy: Encodable { let version = 1; let career: Career }
         struct Packed: Codable {
-            struct Dynasty: Codable { var live: Data; var pages: [Data]; var players: Int; var vault: Data? }
+            struct Dynasty: Codable {
+                var live: Data
+                var pages: [Data]
+                var players: Int
+                var vault: Data?
+                var expandedPages: [Int: Int]?
+                var expandedVault: Int?
+                var hasCompressedArchive: Bool { expandedPages != nil || expandedVault != nil }
+            }
             var version: Int
             var dynasty: Dynasty
         }
@@ -188,7 +196,7 @@ final class CareerTests: XCTestCase {
         try disk.save(next)
         let decoder = PropertyListDecoder()
         let migrated = try decoder.decode(Packed.self, from: Data(contentsOf: file))
-        XCTAssertEqual(migrated.version, migrated.dynasty.vault == nil ? 2 : 3)
+        XCTAssertEqual(migrated.version, migrated.dynasty.hasCompressedArchive ? 5 : (migrated.dynasty.vault == nil ? 2 : 3))
         XCTAssertEqual(migrated.dynasty.players, 2_010)
         XCTAssertEqual(try Data(contentsOf: backup), oldBytes)
         let reopened = CareerDisk(directory: dir)
@@ -206,15 +214,131 @@ final class CareerTests: XCTestCase {
         XCTAssertEqual(try CareerDisk(directory: dir).load(original.id), updated)
         var damaged = try decoder.decode(Packed.self, from: Data(contentsOf: file))
         damaged.dynasty.pages.swapAt(0, 1)
+        if var sizes = damaged.dynasty.expandedPages {
+            let first = sizes[0], second = sizes[1]
+            sizes[0] = second
+            sizes[1] = first
+            damaged.dynasty.expandedPages = sizes
+        }
         try encoder.encode(damaged).write(to: file)
         XCTAssertEqual(try reopened.load(original.id), next)
         try reopened.save(updated)
         XCTAssertEqual(try Data(contentsOf: backup), goodBackup)
         XCTAssertEqual(try reopened.load(original.id), updated)
     }
+    func testRetiredHistoriesStayFiledAcrossOpenAndRecoverAfterDamage() throws {
+        struct Legacy: Encodable { let version = 1; let career: Career }
+        struct File: Codable {
+            struct Dynasty: Codable {
+                struct RetiredHistory: Codable, Equatable {
+                    var payload: Data
+                    let checksum: UInt64
+                    var expandedSize: Int?
+                }
+                var live: Data
+                var pages: [Data]
+                var players: Int
+                var vault: Data?
+                var retiredHistory: RetiredHistory?
+                var expandedPages: [Int: Int]?
+                var expandedVault: Int?
+                var hasCompressedArchive: Bool {
+                    expandedPages != nil || expandedVault != nil || retiredHistory?.expandedSize != nil
+                }
+            }
+            var version: Int
+            var dynasty: Dynasty
+        }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let disk = CareerDisk(directory: folder)
+        var game = Career(seed: 64511)
+        try game.acceptJob(game.openings[1])
+        let club = try XCTUnwrap(game.userClub)
+        var retired = try XCTUnwrap(game.clubs[club].depth(at: .qb).last)
+        game.clubs[club].players.removeAll { $0.id == retired.id }
+        game.market?.contracts[retired.id] = nil
+        retired.age = 38
+        let player = try XCTUnwrap(game.clubs[club].depth(at: .qb).first)
+        let year = game.year - 1
+        var excellent = PlayerLine(), ordinary = PlayerLine(), late = PlayerLine()
+        excellent.snaps = 512; excellent.passYards = 4_500
+        ordinary.snaps = 300; ordinary.passYards = 2_500
+        late.snaps = 22; late.passYards = 300
+        let oldSeasons = [
+            PlayerSeason(year: year - 1, club: club, line: excellent, name: retired.name, position: .qb),
+            PlayerSeason(year: year, club: club, line: late, name: retired.name, position: .qb,
+                         splits: [club: late])
+        ]
+        game.retirees = [.init(athlete: retired, clubID: club, year: year)]
+        game.playerHistory = [retired.id: oldSeasons, player.id: [
+            PlayerSeason(year: year, club: club, line: ordinary, name: player.name, position: .qb)
+        ]]
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        let decoder = PropertyListDecoder()
+        let primary = folder.appendingPathComponent(game.id.uuidString).appendingPathExtension("career")
+        try encoder.encode(Legacy(career: game)).write(to: primary)
+        XCTAssertEqual(try disk.load(game.id).priorSeasons(retired.id), oldSeasons)
+
+        try disk.save(game)
+        let first = try decoder.decode(File.self, from: Data(contentsOf: primary))
+        XCTAssertEqual(first.version, first.dynasty.hasCompressedArchive ? 5 : 4)
+        XCTAssertEqual(first.dynasty.players, 2)
+        let restored = try disk.load(game.id)
+        XCTAssertNil(restored.historyArchive.active?[retired.id])
+        XCTAssertNotNil(restored.historyArchive.active?[player.id])
+        XCTAssertEqual(restored.historyArchive.filed.count, 1)
+        XCTAssertEqual(restored.playerHistory, game.playerHistory)
+        XCTAssertEqual(restored.priorSeasons(retired.id), oldSeasons)
+        XCTAssertEqual(restored.straightSeasons(of: retired.id, with: club), oldSeasons.count)
+        XCTAssertEqual(restored.titlesWon(by: retired.id), game.titlesWon(by: retired.id))
+        XCTAssertEqual(restored.filmNameLookup()(retired.id), retired.name)
+        XCTAssertEqual(restored.recordBook(.passYards, span: .career), game.recordBook(.passYards, span: .career))
+        XCTAssertEqual(restored.leagueLeaders(in: year, for: .passing).map(\.total),
+                       game.leagueLeaders(in: year, for: .passing).map(\.total))
+
+        // A caller can continue saving its original in-memory career after migration.
+        var legacyInput = game
+        try legacyInput.advanceWeek()
+        try disk.save(legacyInput)
+        let warm = try decoder.decode(File.self, from: Data(contentsOf: primary))
+        XCTAssertEqual(warm.dynasty.retiredHistory, first.dynasty.retiredHistory)
+
+        var revised = legacyInput
+        var revisedSeasons = oldSeasons
+        revisedSeasons[0].name = "Corrected film name"
+        revised.playerHistory?[retired.id] = revisedSeasons
+        try disk.save(revised)
+        XCTAssertEqual(try disk.load(game.id).priorSeasons(retired.id), revisedSeasons)
+
+        var damaged = try decoder.decode(File.self, from: Data(contentsOf: primary))
+        XCTAssertNotEqual(damaged.dynasty.retiredHistory, warm.dynasty.retiredHistory)
+        let originalByte = try XCTUnwrap(damaged.dynasty.retiredHistory?.payload.first)
+        damaged.dynasty.retiredHistory?.payload[0] = originalByte ^ 1
+        try encoder.encode(damaged).write(to: primary)
+        let recovered = try disk.resume(game.id)
+        XCTAssertNotNil(recovered.notice)
+        XCTAssertEqual(recovered.career.priorSeasons(retired.id), oldSeasons)
+        XCTAssertEqual(recovered.career.week, legacyInput.week)
+    }
+
     func testCompletedSeasonsSaveOnceAndReloadExactly() throws {
         struct Packed: Codable {
-            struct Dynasty: Codable { var live: Data; var pages: [Data]; var players: Int; var vault: Data? }
+            struct Dynasty: Codable {
+                struct RetiredHistory: Codable { let payload: Data; let checksum: UInt64; var expandedSize: Int? }
+                var live: Data
+                var pages: [Data]
+                var players: Int
+                var vault: Data?
+                var retiredHistory: RetiredHistory?
+                var expandedPages: [Int: Int]?
+                var expandedVault: Int?
+                var hasCompressedArchive: Bool {
+                    expandedPages != nil || expandedVault != nil || retiredHistory?.expandedSize != nil
+                }
+            }
             var version: Int
             var dynasty: Dynasty
         }
@@ -229,7 +353,8 @@ final class CareerTests: XCTestCase {
         let file = dir.appendingPathComponent(game.id.uuidString).appendingPathExtension("career")
         let decoder = PropertyListDecoder()
         let first = try decoder.decode(Packed.self, from: Data(contentsOf: file))
-        XCTAssertEqual(first.version, 3)
+        let rawVersion = first.dynasty.retiredHistory == nil ? 3 : 4
+        XCTAssertEqual(first.version, first.dynasty.hasCompressedArchive ? 5 : rawVersion)
         let vault = try XCTUnwrap(first.dynasty.vault)
         XCTAssertEqual(try CareerDisk(directory: dir).load(game.id), game)
 
