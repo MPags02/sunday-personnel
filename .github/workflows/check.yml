@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arm: [released, without-depth, without-arrival, without-both]
+        arm: [without-pursuit, without-pursuit-depth-arrival, without-handoff]
     env:
       ARM: ${{ matrix.arm }}
       SWIFT_DETERMINISTIC_HASHING: '1'
