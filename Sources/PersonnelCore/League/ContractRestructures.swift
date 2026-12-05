@@ -165,11 +165,13 @@ extension Career {
     // A club uses a starter it still plans to keep. The extra cap charges must leave the draft and room minimum funded.
     func rivalSalaryConversion(for club: GameClub, signing position: Position, shortfall: Int,
                                ledger: LeagueMarket) -> RivalSalaryConversion? {
-        guard shortfall > 0, ledger.phase == .freeAgency, club.id != userClub else { return nil }
+        let inSeason = ledger.phase == .season && week <= 18
+        guard shortfall > 0, ledger.phase == .freeAgency || inSeason, club.id != userClub else { return nil }
         let starters = Position.allCases.flatMap { club.depth(at: $0).prefix($0.startingJobs(in: club.plan)) }
         let plans = starters.compactMap { player -> RivalSalaryConversion? in
             guard player.weeksOut == 0, player.age <= 30, ledger.remainingBonus(for: player.id) == 0,
-                  let deal = ledger.contracts[player.id], deal.years > 1, deal.current >= player.position.starterSalary else { return nil }
+                  let deal = ledger.contracts[player.id], deal.years > 1,
+                  (inSeason ? deal.originalAnnual : deal.current) >= player.position.starterSalary else { return nil }
             let years = deal.years
             let amount = (shortfall * years + years - 2) / (years - 1)
             guard let quote = try? restructureQuote(player, club: club, amount: amount, ledger: ledger),
