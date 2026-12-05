@@ -7,6 +7,8 @@ public struct PuntPursuit: Codable, Equatable {
     public let beatenGunnerID: Int
     /// Nil when the runner went out of bounds or scored.
     public let tacklerID: Int?
+    /// The final tackler recovered from an earlier miss on this return.
+    public internal(set) var recoveredToTackle: Bool?
 
     /// The other gunner can pursue a cutback. Wings, the snapper and the protection unit
     /// come through their own blocks at different angles after the punt has left the foot.
@@ -70,13 +72,44 @@ public struct PuntPursuit: Codable, Equatable {
         let contact = max(firstGain + 2, crossing)
         let outsideAtContact = roomToSideline - slope * Double(contact - firstGain)
         let roomToTurn = max(1.5, 3.0 + (65 - runner.skills.technique) * 0.035)
+        var misses = [(player: gunner, yard: firstGain)]
+
+        func width(at yard: Int) -> Double {
+            outwardSlope * Double(min(yard, contact) - firstGain)
+                + slope * Double(max(0, yard - contact))
+        }
+        func finish(at yard: Int, by tackler: Athlete?) -> (Int, Self, Int, Double) {
+            var stop = yard
+            var finisher = tackler
+            var recovered = false
+            let speed = RushApproach.topSpeed(runner)
+            let balance = runner.skills.technique * 0.45 + runner.skills.power * 0.30 + runner.skills.speed * 0.25
+            for (player, miss) in misses where miss + 1 < stop {
+                let recovery = TackleRecovery(player, seed: seed, miss: 1)
+                let tackle = player.skills.technique * 0.55 + player.skills.power * 0.25 + player.skills.awareness * 0.20
+                // The original tackle was lost. From behind, the new wrap is harder to finish.
+                guard recovery.wrap < min(0.90, max(0.20, 0.65 + (tackle - balance) * 0.006)) else { continue }
+                for target in (miss + 1)..<stop {
+                    let distance = hypot(Double(target - miss), width(at: target) - width(at: miss))
+                    if recovery.delay + RushApproach.runTime(distance - LooseBall.reach, player) <= distance / speed {
+                        stop = target
+                        finisher = player
+                        recovered = true
+                        break
+                    }
+                }
+            }
+            return (stop, Self(beatenGunnerID: gunner.id, tacklerID: finisher?.id,
+                               recoveredToTackle: recovered ? true : nil), contact, slope)
+        }
         if contact < limit {
             let tackle = cover.skills.technique * 0.55 + cover.skills.power * 0.25 + cover.skills.awareness * 0.20
             let balance = runner.skills.technique * 0.45 + runner.skills.power * 0.30 + runner.skills.speed * 0.25
             let closes = 0.75 + (tackle - balance) * 0.006 - leverage * 0.004 - pace * 0.003
             if draw.unit() < min(0.95, max(0.25, closes)) {
-                return (contact, Self(beatenGunnerID: gunner.id, tacklerID: cover.id), contact, slope)
+                return finish(at: contact, by: cover)
             }
+            misses.append((cover, contact))
             // After escaping the cover man, a returner with space can square his shoulders upfield.
             if outsideAtContact > roomToTurn {
                 slope *= 0.4
@@ -89,11 +122,12 @@ public struct PuntPursuit: Codable, Equatable {
             let arrives = 0.28 + (punter.skills.awareness - runner.skills.technique) * 0.006
                 + (punter.skills.speed - runner.skills.speed) * 0.003
             if draw.unit() < min(0.65, max(0.05, arrives)) {
-                return (lastAngle, Self(beatenGunnerID: gunner.id, tacklerID: punter.id), contact, slope)
+                return finish(at: lastAngle, by: punter)
             }
+            misses.append((punter, lastAngle))
             // With the last man beaten, a runner can take the remaining field if he can stay in bounds.
             if outsideAtContact - slope * Double(lastAngle - contact) > roomToTurn { limit = goal }
         }
-        return (limit, Self(beatenGunnerID: gunner.id, tacklerID: nil), contact, slope)
+        return finish(at: limit, by: nil)
     }
 }
