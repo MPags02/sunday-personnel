@@ -13,8 +13,8 @@ jobs:
       - name: Compare game outcomes, target depth, narration and breakup credit
         shell: bash
         env:
-          CONTROL: 03fe9c76980f9412b2c68642d2275fb7bd0bf978
-          CANDIDATE: 4980b41980813f3e1b3ccf02c5f794b512a5a4b8
+          CONTROL: 5269bfae6cfc84ec18bc7cd1fe6be2642ee9d010
+          CANDIDATE: 826034b501aab0e8587f9bf6302ff8f19e2ed847
         run: |
           set -euo pipefail
           ulimit -c 0
