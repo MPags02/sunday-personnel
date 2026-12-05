@@ -1,4 +1,4 @@
-name: Check game
+name: Verify the released-market trade loop on the exact Mac candidate
 on:
   workflow_dispatch:
 permissions:
@@ -6,7 +6,7 @@ permissions:
 
 jobs:
   price:
-    name: B113 veteran markets (${{ matrix.arm }})
+    name: Exact Mac release market (${{ matrix.arm }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 40
@@ -15,9 +15,9 @@ jobs:
       matrix:
         include:
           - arm: control
-            revision: aa60c8720f1240b38e0c8fe17ec327a1fbdbd115
+            revision: 2ae6c1eb9c19220327db126cd46c3fd9ad25e5d9
           - arm: candidate
-            revision: a69903f1bd58410095ff2344d4f304fd9b247847
+            revision: 03fe9c76980f9412b2c68642d2275fb7bd0bf978
     steps:
       - uses: actions/checkout@v4
       - name: Compare real one-year trade returns and ordinary offers
@@ -67,8 +67,3 @@ jobs:
           PY
             rm "${cases[@]}"
           done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: trade-value-${{ matrix.arm }}
-          path: ${{ runner.temp }}/reports
-          retention-days: 14
