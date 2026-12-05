@@ -1,0 +1,111 @@
+{
+  "seasons": {
+    "2022": {
+      "events": {
+        "anotherFumbleAfterTheFirst": 2,
+        "outOfBoundsOrNoRecordedRecovery": 4,
+        "recoveredByOriginalCarrier": 18,
+        "sackFumbles": 158,
+        "sacks": 1297
+      },
+      "recoveries": {
+        "defense": {
+          "DB": 10,
+          "DL": 46,
+          "LB": 26
+        },
+        "offense": {
+          "OL": 38,
+          "QB": 19,
+          "skill": 15
+        }
+      }
+    },
+    "2023": {
+      "events": {
+        "anotherFumbleAfterTheFirst": 3,
+        "outOfBoundsOrNoRecordedRecovery": 11,
+        "recoveredByOriginalCarrier": 27,
+        "sackFumbles": 179,
+        "sacks": 1410
+      },
+      "recoveries": {
+        "defense": {
+          "DB": 15,
+          "DL": 44,
+          "LB": 33
+        },
+        "offense": {
+          "OL": 37,
+          "QB": 29,
+          "skill": 10
+        }
+      }
+    },
+    "2024": {
+      "events": {
+        "anotherFumbleAfterTheFirst": 2,
+        "outOfBoundsOrNoRecordedRecovery": 6,
+        "recoveredByOriginalCarrier": 29,
+        "sackFumbles": 161,
+        "sacks": 1314
+      },
+      "recoveries": {
+        "defense": {
+          "DB": 10,
+          "DL": 29,
+          "LB": 34
+        },
+        "offense": {
+          "OL": 40,
+          "QB": 29,
+          "skill": 13
+        }
+      }
+    },
+    "2025": {
+      "events": {
+        "anotherFumbleAfterTheFirst": 1,
+        "outOfBoundsOrNoRecordedRecovery": 2,
+        "recoveredByOriginalCarrier": 22,
+        "sackFumbles": 136,
+        "sacks": 1287
+      },
+      "recoveries": {
+        "defense": {
+          "DB": 6,
+          "DL": 33,
+          "LB": 35
+        },
+        "offense": {
+          "LB": 1,
+          "OL": 19,
+          "QB": 23,
+          "skill": 17
+        }
+      }
+    }
+  },
+  "total": {
+    "events": {
+      "anotherFumbleAfterTheFirst": 8,
+      "outOfBoundsOrNoRecordedRecovery": 23,
+      "recoveredByOriginalCarrier": 96,
+      "sackFumbles": 634,
+      "sacks": 5308
+    },
+    "recoveries": {
+      "defense": {
+        "DB": 41,
+        "DL": 152,
+        "LB": 128
+      },
+      "offense": {
+        "LB": 1,
+        "OL": 134,
+        "QB": 100,
+        "skill": 55
+      }
+    }
+  }
+}
