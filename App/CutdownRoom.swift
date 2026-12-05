@@ -8,9 +8,13 @@ struct CutdownRoom: View {
     @State private var approved = false
 
     var body: some View {
+        let career = store.career
+        let projection = career.map { career in
+            Result(catching: { try career.campProjection(for: club) })
+        }
         List {
-            if let career = store.career {
-                switch Result(catching: { try career.campProjection(for: club) }) {
+            if let career, let projection {
+                switch projection {
                 case .success(let plan):
                     Section {
                         LabeledContent("Projected cap room", value: money(plan.capRoom))
@@ -25,7 +29,6 @@ struct CutdownRoom: View {
                                 Text(summary)
                             }
                         }
-                        Button("Approve proposed 53") { confirm = true }
                         NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
                         if career.clubs[club].players.contains(where: { $0.weeksOut >= 2 }) {
                             NavigationLink("Injured reserve") { ReserveRoom(club: club) }
@@ -84,6 +87,15 @@ struct CutdownRoom: View {
                 }
             }
         }.navigationTitle("Opening roster")
+            .toolbar {
+                if case .success? = projection {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Approve") { confirm = true }
+                            .accessibilityLabel("Approve proposed 53")
+                            .accessibilityIdentifier("approve-cutdown")
+                    }
+                }
+            }
             .confirmationDialog("Approve staff releases and signings?", isPresented: $confirm) {
                 Button("Confirm opening roster") {
                     approved = true
