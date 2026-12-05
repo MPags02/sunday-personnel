@@ -8,6 +8,10 @@ enum Palette {
         Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? rgb(dark) : rgb(light) })
     }
 
+    /// Label on a `.borderedProminent` button tinted with PitchAccent. White on the dark appearance's light green
+    /// reads at about 1.5:1, so the dark appearance uses the club green instead (about 8:1) (#361).
+    static let prominentLabel = pair(light: 0xFFFFFF, dark: 0x113D33)
+
     private static func rgb(_ hex: UInt32) -> UIColor {
         UIColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255,
                 blue: CGFloat(hex & 255) / 255, alpha: 1)
@@ -68,4 +72,18 @@ struct RatingChip: View {
             }
             .fixedSize()
     }
+}
+
+/// Applies `Palette.prominentLabel` to an enabled prominent button's label. A disabled button keeps the
+/// system's disabled color.
+private struct ProminentLabel: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        if isEnabled { content.foregroundStyle(Palette.prominentLabel) } else { content }
+    }
+}
+
+extension View {
+    func prominentLabel() -> some View { modifier(ProminentLabel()) }
 }
