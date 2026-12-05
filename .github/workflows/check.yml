@@ -1,4 +1,4 @@
-name: Measure contested-catch attribution on the same games
+name: Measure off-target breakup credit on the same games
 on:
   workflow_dispatch:
 permissions:
@@ -10,11 +10,11 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - name: Compare game outcomes, breakup credit and receiver drops
+      - name: Compare game outcomes, target depth, narration and breakup credit
         shell: bash
         env:
-          CONTROL: 2ae6c1eb9c19220327db126cd46c3fd9ad25e5d9
-          CANDIDATE: 1fef043224af0541c466c1134268887b9adfce16
+          CONTROL: 03fe9c76980f9412b2c68642d2275fb7bd0bf978
+          CANDIDATE: 4980b41980813f3e1b3ccf02c5f794b512a5a4b8
         run: |
           set -euo pipefail
           ulimit -c 0
@@ -37,15 +37,12 @@ jobs:
           diff -u control/tape.tsv candidate/tape.tsv
           comm -23 <(sort control/credits.tsv) <(sort candidate/credits.tsv) > removed.tsv
           comm -13 <(sort control/credits.tsv) <(sort candidate/credits.tsv) > added.tsv
-          comm -23 <(sort control/drops.tsv) <(sort candidate/drops.tsv) > dislodged.tsv
-          comm -13 <(sort control/drops.tsv) <(sort candidate/drops.tsv) > added-drops.tsv
           test ! -s removed.tsv
-          test ! -s added-drops.tsv
-          diff -u dislodged.tsv <(cut -f1-6 added.tsv)
-          awk -F '\t' '$10 != "At the catch point" { print "Unexpected contact in " $0; bad = 1 } END { exit bad }' added.tsv
+          diff -u control/drops.tsv candidate/drops.tsv
+          awk -F '\t' '$10 != "At the ball" { print "Unexpected contact in " $0; bad = 1 } END { exit bad }' added.tsv
           {
-            echo "Same scores, yards, possession, clock and outcomes in $(wc -l < control/tape.tsv) games."
-            echo "All earlier credits stayed. Exactly $(wc -l < added.tsv) prior receiver drops became credited breakups."
+            echo "Identical outcomes, depth and narration in $(wc -l < control/tape.tsv) games."
+            echo "Retained all earlier credits and drops. Added $(wc -l < added.tsv) off-target breakup credits."
             echo "New contact credits by position and air yards:"
             cut -f8,9 added.tsv | sort | uniq -c
           } | tee -a "$GITHUB_STEP_SUMMARY"

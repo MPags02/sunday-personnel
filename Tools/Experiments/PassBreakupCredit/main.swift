@@ -11,7 +11,8 @@ func outcomeDigest(_ record: GameRecord) -> UInt64 {
             .map { String($0 ?? -1) }.joined(separator: ",")
         let outcome = field.map(String.init).joined(separator: ",")
         let pass = play.pass?.result.rawValue ?? ""
-        let line = "\(outcome)|\(players)|\(play.kind.rawValue)|\(pass)\n"
+        let air = play.pass?.targetAirYards ?? -999
+        let line = "\(outcome)|\(players)|\(play.kind.rawValue)|\(pass)|\(air)|\(play.detail)\n"
         for byte in line.utf8 { digest = (digest ^ UInt64(byte)) &* 1_099_511_628_211 }
     }
     return digest
