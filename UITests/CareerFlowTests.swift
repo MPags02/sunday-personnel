@@ -38,12 +38,22 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)], timeout: 90), .completed)
     }
 
+    /// The screen's pixels per point. Frames come back in floating point, so a row that sits flush against a bar can
+    /// read a rounding error past it (168.0 against a bar ending at 168.00000000000003); edges are compared on the
+    /// screen's own pixel grid instead.
+    private lazy var screenScale: CGFloat = XCUIScreen.main.screenshot().image.scale
+    private func onPixelGrid(_ value: CGFloat) -> CGFloat { (value * screenScale).rounded() }
+
     private func assertVisibleWithoutScrolling(_ element: XCUIElement, in app: XCUIApplication,
                                                file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 10), file: file, line: line)
         XCTAssertTrue(element.isHittable, file: file, line: line)
-        XCTAssertGreaterThanOrEqual(element.frame.minY, app.navigationBars.firstMatch.frame.maxY, file: file, line: line)
-        XCTAssertLessThanOrEqual(element.frame.maxY, app.tabBars.firstMatch.frame.minY, file: file, line: line)
+        XCTAssertGreaterThanOrEqual(onPixelGrid(element.frame.minY), onPixelGrid(app.navigationBars.firstMatch.frame.maxY),
+                                    "\(element.frame.minY) against the navigation bar's \(app.navigationBars.firstMatch.frame.maxY)",
+                                    file: file, line: line)
+        XCTAssertLessThanOrEqual(onPixelGrid(element.frame.maxY), onPixelGrid(app.tabBars.firstMatch.frame.minY),
+                                 "\(element.frame.maxY) against the tab bar's \(app.tabBars.firstMatch.frame.minY)",
+                                 file: file, line: line)
     }
 
     /// Scrolls in small held drags until `top` clears the navigation bar and `bottom` clears the tab bar.
@@ -373,8 +383,8 @@ final class CareerFlowTests: XCTestCase {
             var visible = false
             for attempt in 0..<18 {
                 let frame = calendarAction.exists ? calendarAction.frame : .zero
-                if !frame.isEmpty, frame.minY >= app.navigationBars.firstMatch.frame.maxY,
-                   frame.maxY <= app.tabBars.firstMatch.frame.minY, calendarAction.isHittable {
+                if !frame.isEmpty, onPixelGrid(frame.minY) >= onPixelGrid(app.navigationBars.firstMatch.frame.maxY),
+                   onPixelGrid(frame.maxY) <= onPixelGrid(app.tabBars.firstMatch.frame.minY), calendarAction.isHittable {
                     visible = true
                     break
                 }
