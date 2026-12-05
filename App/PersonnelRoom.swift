@@ -585,7 +585,7 @@ struct DealEditor: View {
                 }
             } label: {
                 Text(extending ? "Offer extension" : (pending ? "Update offer" : "Submit offer"))
-                    .fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 44)
+                    .fontWeight(.semibold).prominentLabel().frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(OfferButtonStyle())
             .disabled(deal == nil || !initialized)
@@ -1208,7 +1208,7 @@ struct ProspectCard: View {
                 Button {
                     store.edit(feedback: .draft) { try $0.chooseProspect(p.id, rationale: rationale, openQuestion: question) }
                 } label: {
-                    Text("Draft \(p.athlete.name)").fontWeight(.bold)
+                    Text("Draft \(p.athlete.name)").fontWeight(.bold).prominentLabel()
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
@@ -1250,7 +1250,7 @@ private struct DraftClockOfferSheet: View {
                     }.font(.subheadline).foregroundStyle(.secondary)
                 }
                 VStack(spacing: 10) {
-                    Button(action: accept) { Text("Accept trade").frame(maxWidth: .infinity) }
+                    Button(action: accept) { Text("Accept trade").prominentLabel().frame(maxWidth: .infinity) }
                         .buttonStyle(.borderedProminent)
                     Button(action: keep) { Text("Keep our pick").frame(maxWidth: .infinity) }
                         .buttonStyle(.bordered)
