@@ -693,15 +693,15 @@ public enum Passing {
         }
 
         /// Each rusher's last step from his threat to the passer, and when it reaches him.
-        func pocketRushes(_ pocket: PocketMovement?) -> [(SackFinish.Approach, Double)]? {
+        func pocketRushes(_ pocket: PocketMovement?) -> [(SackFinish.Approach, Double, Double)]? {
             guard let front = matchup.rushPersonnel else { return nil }
-            func approach(_ rusher: Athlete, _ lane: RushLane, _ threat: Double, free: Bool = false) -> (SackFinish.Approach, Double) {
+            func approach(_ rusher: Athlete, _ lane: RushLane, _ threat: Double, free: Bool = false) -> (SackFinish.Approach, Double, Double) {
                 let start = max(0.65, threat), entry = entrySpeed(rusher, clock: threat)
                 let step = RushApproach.time(toCover: 2.5, from: entry, rusher)
                 // He threatened the set point, so the passer's movement since changes his last step.
-                guard let pocket else { return (.init(player: rusher, contact: start + step), step) }
+                guard let pocket else { return (.init(player: rusher, contact: start + step), step, entry) }
                 let contact = pocket.contact(lane: lane, threat: start) { RushApproach.covered($0, from: entry, rusher) }
-                return (.init(player: rusher, contact: contact), contact - start)
+                return (.init(player: rusher, contact: contact), contact - start, entry)
             }
             var rushes = [approach(front.edge, .edge, protectedEdge)]
             if let farDuel = matchup.farEdge { rushes.append(approach(farDuel.rusher, .edge, far)) }
@@ -719,7 +719,7 @@ public enum Passing {
             } else if result == .sacked, let rushes = pocketRushes(pocket) {
                 finish = SackFinish.resolve(quarterback: qb, rushers: rushes.map(\.0), seed: seed)
                 onContact(PassContactFacts(rushes: rushes.map {
-                    PocketRush(rusher: $0.0.player, lastStep: $0.1, contact: $0.0.contact)
+                    PocketRush(rusher: $0.0.player, lastStep: $0.1, contact: $0.0.contact, entry: $0.2)
                 }))
             }
             let contact = finish?.firstContact ?? actionTime
