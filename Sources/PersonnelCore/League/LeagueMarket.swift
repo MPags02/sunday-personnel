@@ -563,10 +563,6 @@ public extension Career {
         return (director?.evaluation ?? 65) + (director?.specialty == position ? 8 : 0)
     }
 
-    func staffGrade(of player: Athlete, for club: Int) -> Int {
-        proScoutingReport(for: player, observer: club).assessment
-    }
-
     func freeAgentsByStaffGrade(for club: Int, at position: Position? = nil) -> [Athlete] {
         let pool = market?.freeAgents ?? []
         return pool.compactMap { player -> (player: Athlete, report: ProScoutingReport)? in
@@ -617,18 +613,17 @@ public extension Career {
         }
         let current = statistics[p.id]
         let evidence = recentContractFilm(p.id)
-        let quality = scout.map { proScoutQuality(for: p.position, club: $0) } ?? 65
+        let read = personnelRead(of: p, by: scout)
         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
         let priorFilm = priorSeasons(p.id)
         let hasDesignedRuns = p.position == .qb && (evidence.rushUsage?.runs[.optionKeep] != nil ||
             priorFilm.suffix(3).contains { $0.line.rushUsage?.runs[.optionKeep] != nil })
         let running = hasDesignedRuns ? QuarterbackRunContext(passer: atStart, club: team, film: recentContractFilm) : nil
         let value = Evaluation.value(atStart, to: team, line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
-                                     scoutQuality: quality,
                                      priorSeasons: priorFilm, lastFullSeason: lastFullSeason, weeksRemaining: weeks,
-                                     quarterbackRuns: running, assessedGrade: proScoutingReport(for: p, observer: scout, quality: quality).assessment,
+                                     quarterbackRuns: running, assessedGrade: read.grade,
                                      depthObserver: scout ?? Evaluation.independentObserver, workload: workload,
-                                     skillRead: staffSkills(of: p, for: scout),
+                                     skillRead: read.skills,
                                      outlookClub: [.wr, .te].contains(p.position) ? passingView(of: team, for: scout) : nil,
                                      depthRead: { overallRead(of: $0, by: scout) })
         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
@@ -1001,7 +996,7 @@ public extension Career {
     /// No club knows every free agent's true overall, so that rating cannot decide who reaches the cap room first.
     internal func marketSettlementRank(_ players: [Athlete]) -> [Int: Int] {
         let read = Dictionary(uniqueKeysWithValues: players.map {
-            ($0.id, proScoutingReport(for: $0, observer: nil, quality: 65).assessment)
+            ($0.id, overallRead(of: $0, by: nil))
         })
         let ordered = players.sorted { read[$0.id]! == read[$1.id]! ? $0.id < $1.id : read[$0.id]! > read[$1.id]! }
         return Dictionary(uniqueKeysWithValues: ordered.enumerated().map { ($1.id, $0) })
