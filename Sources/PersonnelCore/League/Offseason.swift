@@ -397,7 +397,7 @@ public extension Career {
         let reads = Dictionary(uniqueKeysWithValues: club.players.map { ($0.id, staffSkills(of: $0, for: id)) })
         let assessments = Dictionary(uniqueKeysWithValues: club.players.map { ($0.id, staffGrade(of: $0, for: id)) })
         var choices = try CampDepth(club: club, film: preseasonStatistics ?? [:], protected: protected, returnMerit: returns,
-                                    reads: reads, assessments: assessments)
+                                    reads: reads, assessments: assessments, pairsTightEnds: id != userClub)
         let kept = try choices.affordableRoster(for: club, ledger: m, protected: protected)
         var released = Set<Int>()
         for position in Position.allCases {
