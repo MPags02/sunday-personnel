@@ -21,3 +21,15 @@ A trip includes reaching the 20 at the start of a recorded snap, penalty or kick
 | 21–35 | 5.35% | 7.25% | 31.04% | 26.26% | 4.04% | 4.33% |
 
 The dropback rates include scrambles. End-zone targets have measured air yards at least equal to the distance to the goal line. NFL play-by-play provides the same endpoint test with its own target charting and does not grade an open window. Conversion of end-zone throws accounts for more of the close-range gap than selection frequency. The 11–35-yard dropback touchdown rates give a control for the compressed-field diagnosis. Repeat the possession and throwing splits once #382 reaches public main.
+
+## Queue replay with the subsequently held b125c
+
+The [three-arm hosted replay](https://github.com/MPags02/sunday-personnel/actions/runs/47522176381) completed 6,528 games per version. It used the replayable predecessors at #382’s queue slot on the b125c candidate. Control and deflection passed the existing pressure and passing-film checks. Mac b125c later stopped at its backed-up quick-game test. These calendars show the effect on that projection. The [separate replay](https://github.com/MPags02/sunday-personnel/actions/runs/47523151921) measures the same deflection on the updated queue source.
+
+| Version | TD per drive with a red-zone snap | End-zone completions 1–5 | End-zone completions 6–10 | End-zone interceptions 1–5 | Points per team-game |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Before #382 | 64.34% | 59.10% | 58.95% | 2.54% | 23.94 |
+| After #382 | 63.98% | 60.22% | 57.88% | 2.44% | 23.70 |
+| After #382 and #386 | 63.64% | 56.26% | 53.12% | 2.39% | 23.80 |
+
+On this stack #382 reduced the touchdown rate by 0.35 percentage points. The six-career paired bootstrap interval was −1.08 to +0.42. Adding the deflection reduced it another 0.34 points, with an interval of −1.00 to +0.35. Short end-zone completions fell by 3.96 points at the 1–5 and 4.76 at the 6–10. The 1–5 interception rate moved from 2.44% to 2.39%. The existing NFL comparison has a 57.11% red-zone drive touchdown rate. The remaining gap calls for drive-level diagnosis after the current queue replay.
