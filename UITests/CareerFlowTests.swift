@@ -794,6 +794,11 @@ final class CareerFlowTests: XCTestCase {
         let total = app.descendants(matching: .any)["league-leader-total"]
         XCTAssertTrue(total.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Rushing yards"].exists || total.label.contains("Rushing yards"))
+
+        tap(app.buttons["Games"], app: app)
+        let appearance = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'player-game-log-entry-'")).firstMatch
+        XCTAssertTrue(appearance.waitForExistence(timeout: 15))
+        XCTAssertTrue(appearance.isHittable)
     }
 
     func testStartACareerAndHireFromTheJobBoard() throws {
