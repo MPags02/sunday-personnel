@@ -71,7 +71,8 @@ final class MarkerBreakupTests: XCTestCase {
                 guard let pass = play.pass, play.targetID != nil, pass.target != .outlet, pass.targetOpen == true,
                       [.caught, .incomplete, .intercepted].contains(pass.result) else { continue }
                 if pass.drop == true { XCTAssertNil(pass.breakupByID) }
-                guard let marker = play.targetDefender else { continue }
+                // A ball batted at the line never reaches the receiver or his marker (#126).
+                guard pass.lineDeflection == nil, let marker = play.targetDefender else { continue }
                 if pass.catchPointDefenderID == nil {
                     // A receiver open on the read whom no defender reached is never broken up.
                     XCTAssertNil(pass.breakupByID)

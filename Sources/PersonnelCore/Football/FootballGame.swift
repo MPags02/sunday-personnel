@@ -341,7 +341,7 @@ public struct FootballGame {
         var liveSeconds = event.spike == true ? 1 : random.integer(4...9)
         if let run = event.interceptionRun, let pass = event.pass {
             // A long return keeps the clock running until the returner is down.
-            let flight = 0.25 + Double(abs(pass.lineDeflection.map { Int($0.spot.rounded()) } ?? pass.targetAirYards ?? 0)) / 18.5
+            let flight = 0.25 + Double(abs(pass.interceptionDepth ?? 0)) / 18.5
             let untilDown = pass.actionTime + flight + Double(run.returnTenths) / 10
             liveSeconds = max(liveSeconds, Int(untilDown.rounded(.up)))
         }
@@ -1019,8 +1019,7 @@ public struct FootballGame {
 
     private mutating func handleBall(_ event: inout PlayEvent, group: Formation) {
         if event.kind == .interception {
-            let tipped = event.pass?.lineDeflection.map { Int($0.spot.rounded()) }
-            let depth = tipped ?? event.pass?.targetAirYards ?? (event.pass?.target == .downfield ? random.integer(12...28) : random.integer(1...10))
+            let depth = event.pass?.interceptionDepth ?? (event.pass?.target == .downfield ? random.integer(12...28) : random.integer(1...10))
             let catchSpot = ReceivingPlay.interceptionSpot(from: spot, airYards: depth)
             if catchSpot > 0, resolveInterceptionReturn(at: max(-9, 100 - spot - depth), group: group, event: &event) { return }
             if catchSpot >= 100 { changePossession(at: 20) }
