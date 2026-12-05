@@ -1,0 +1,554 @@
+{
+  "run": 47491351410,
+  "arms": {
+    "mixed-reserves": {
+      "matched": {
+        "artifactDigest": "sha256:07c532f8cff172baf34e6de721600b290e3ba104f8bc635bd7e75afb9e4cbf76",
+        "games": 480,
+        "kickoffs": 4582,
+        "returns": 3314,
+        "yards": 83412,
+        "atLeast40Yards": 104,
+        "touchdowns": 0,
+        "positionCounts": {
+          "CB": 6628,
+          "EDGE": 2032,
+          "K": 3298,
+          "LB": 10250,
+          "P": 16,
+          "RB": 3292,
+          "S": 6628,
+          "TE": 2396,
+          "WR": 1914
+        },
+        "backsPerReturn": {
+          "0": 962,
+          "1": 1530,
+          "2": 704,
+          "3": 118
+        },
+        "kickoffFinishes": {
+          "bouncedTouchback": 165,
+          "deepTouchback": 948,
+          "returned": 3314,
+          "shortOfZone": 86,
+          "sideline": 69
+        },
+        "tackleCounts": {
+          "CB": 524,
+          "EDGE": 168,
+          "K": 59,
+          "LB": 1063,
+          "P": 1,
+          "RB": 342,
+          "S": 677,
+          "TE": 273,
+          "WR": 196
+        },
+        "assistCounts": {
+          "CB": 161,
+          "EDGE": 64,
+          "K": 52,
+          "LB": 398,
+          "RB": 84,
+          "S": 242,
+          "TE": 85,
+          "WR": 55
+        },
+        "returnRate": 0.7232649498035792,
+        "averageYards": 25.16958358479179,
+        "rateAtLeast40Yards": 0.03138201569100785,
+        "positionSlotsPerReturn": {
+          "CB": 2,
+          "EDGE": 0.6131563065781533,
+          "K": 0.9951719975859988,
+          "LB": 3.0929390464695232,
+          "P": 0.004828002414001207,
+          "RB": 0.9933614966807484,
+          "S": 2,
+          "TE": 0.7229933614966807,
+          "WR": 0.5775497887748944
+        },
+        "withRunningBack": 0.7097163548581774,
+        "withMultipleBacks": 0.248038624019312,
+        "leagues": [
+          {
+            "assistCounts": {
+              "CB": 57,
+              "EDGE": 22,
+              "K": 16,
+              "LB": 136,
+              "RB": 22,
+              "S": 79,
+              "TE": 23,
+              "WR": 18
+            },
+            "atLeast40Yards": 37,
+            "backsPerReturn": {
+              "0": 364,
+              "1": 407,
+              "2": 210,
+              "3": 83
+            },
+            "games": 160,
+            "kickoffFinishes": {
+              "bouncedTouchback": 54,
+              "deepTouchback": 297,
+              "returned": 1064,
+              "shortOfZone": 34,
+              "sideline": 25
+            },
+            "kickoffs": 1474,
+            "positionCounts": {
+              "CB": 2128,
+              "EDGE": 729,
+              "K": 1055,
+              "LB": 3355,
+              "P": 9,
+              "RB": 1076,
+              "S": 2128,
+              "TE": 700,
+              "WR": 524
+            },
+            "returns": 1064,
+            "seed": 41301,
+            "tackleCounts": {
+              "CB": 157,
+              "EDGE": 70,
+              "K": 15,
+              "LB": 356,
+              "P": 1,
+              "RB": 117,
+              "S": 238,
+              "TE": 62,
+              "WR": 43
+            },
+            "touchdowns": 0,
+            "yards": 27083
+          },
+          {
+            "assistCounts": {
+              "CB": 52,
+              "EDGE": 19,
+              "K": 16,
+              "LB": 123,
+              "RB": 26,
+              "S": 86,
+              "TE": 39,
+              "WR": 17
+            },
+            "atLeast40Yards": 37,
+            "backsPerReturn": {
+              "0": 363,
+              "1": 520,
+              "2": 229,
+              "3": 14
+            },
+            "games": 160,
+            "kickoffFinishes": {
+              "bouncedTouchback": 62,
+              "deepTouchback": 324,
+              "returned": 1126,
+              "shortOfZone": 21,
+              "sideline": 19
+            },
+            "kickoffs": 1552,
+            "positionCounts": {
+              "CB": 2252,
+              "EDGE": 578,
+              "K": 1124,
+              "LB": 3424,
+              "P": 2,
+              "RB": 1020,
+              "S": 2252,
+              "TE": 965,
+              "WR": 769
+            },
+            "returns": 1126,
+            "seed": 41319,
+            "tackleCounts": {
+              "CB": 198,
+              "EDGE": 57,
+              "K": 21,
+              "LB": 360,
+              "RB": 88,
+              "S": 214,
+              "TE": 108,
+              "WR": 75
+            },
+            "touchdowns": 0,
+            "yards": 28098
+          },
+          {
+            "assistCounts": {
+              "CB": 52,
+              "EDGE": 23,
+              "K": 20,
+              "LB": 139,
+              "RB": 36,
+              "S": 77,
+              "TE": 23,
+              "WR": 20
+            },
+            "atLeast40Yards": 30,
+            "backsPerReturn": {
+              "0": 235,
+              "1": 603,
+              "2": 265,
+              "3": 21
+            },
+            "games": 160,
+            "kickoffFinishes": {
+              "bouncedTouchback": 49,
+              "deepTouchback": 327,
+              "returned": 1124,
+              "shortOfZone": 31,
+              "sideline": 25
+            },
+            "kickoffs": 1556,
+            "positionCounts": {
+              "CB": 2248,
+              "EDGE": 725,
+              "K": 1119,
+              "LB": 3471,
+              "P": 5,
+              "RB": 1196,
+              "S": 2248,
+              "TE": 731,
+              "WR": 621
+            },
+            "returns": 1124,
+            "seed": 41327,
+            "tackleCounts": {
+              "CB": 169,
+              "EDGE": 41,
+              "K": 23,
+              "LB": 347,
+              "RB": 137,
+              "S": 225,
+              "TE": 103,
+              "WR": 78
+            },
+            "touchdowns": 0,
+            "yards": 28231
+          }
+        ]
+      },
+      "heldout": {
+        "artifactDigest": "sha256:73bf9dc5609b73d9cb5e0fae5edc303d05989674015d50af07f1614f2eec9b54",
+        "games": 480,
+        "kickoffs": 4574,
+        "returns": 3360,
+        "yards": 83595,
+        "atLeast40Yards": 99,
+        "touchdowns": 0,
+        "positionCounts": {
+          "CB": 6720,
+          "EDGE": 2356,
+          "K": 3332,
+          "LB": 10308,
+          "P": 24,
+          "RB": 3505,
+          "S": 6720,
+          "TE": 2177,
+          "WR": 1815,
+          "DT": 3
+        },
+        "backsPerReturn": {
+          "0": 1088,
+          "1": 1211,
+          "2": 889,
+          "3": 172
+        },
+        "kickoffFinishes": {
+          "bouncedTouchback": 174,
+          "deepTouchback": 910,
+          "returned": 3360,
+          "shortOfZone": 72,
+          "sideline": 58
+        },
+        "tackleCounts": {
+          "CB": 514,
+          "EDGE": 222,
+          "K": 45,
+          "LB": 1129,
+          "RB": 358,
+          "S": 694,
+          "TE": 206,
+          "WR": 180
+        },
+        "assistCounts": {
+          "CB": 148,
+          "EDGE": 70,
+          "K": 41,
+          "LB": 376,
+          "RB": 94,
+          "S": 263,
+          "TE": 67,
+          "WR": 45,
+          "DT": 1
+        },
+        "returnRate": 0.7345867949278531,
+        "averageYards": 24.879464285714285,
+        "rateAtLeast40Yards": 0.029464285714285714,
+        "positionSlotsPerReturn": {
+          "CB": 2,
+          "EDGE": 0.7011904761904761,
+          "K": 0.9916666666666667,
+          "LB": 3.067857142857143,
+          "P": 0.007142857142857143,
+          "RB": 1.0431547619047619,
+          "S": 2,
+          "TE": 0.6479166666666667,
+          "WR": 0.5401785714285714,
+          "DT": 0.0008928571428571428
+        },
+        "withRunningBack": 0.6761904761904762,
+        "withMultipleBacks": 0.3157738095238095,
+        "leagues": [
+          {
+            "assistCounts": {
+              "CB": 43,
+              "EDGE": 21,
+              "K": 15,
+              "LB": 121,
+              "RB": 35,
+              "S": 79,
+              "TE": 32,
+              "WR": 25
+            },
+            "atLeast40Yards": 28,
+            "backsPerReturn": {
+              "0": 433,
+              "1": 409,
+              "2": 175,
+              "3": 85
+            },
+            "games": 160,
+            "kickoffFinishes": {
+              "bouncedTouchback": 52,
+              "deepTouchback": 322,
+              "returned": 1102,
+              "shortOfZone": 28,
+              "sideline": 23
+            },
+            "kickoffs": 1527,
+            "positionCounts": {
+              "CB": 2204,
+              "EDGE": 642,
+              "K": 1094,
+              "LB": 3465,
+              "P": 8,
+              "RB": 1014,
+              "S": 2204,
+              "TE": 787,
+              "WR": 704
+            },
+            "returns": 1102,
+            "seed": 51301,
+            "tackleCounts": {
+              "CB": 150,
+              "EDGE": 66,
+              "K": 13,
+              "LB": 383,
+              "RB": 102,
+              "S": 234,
+              "TE": 84,
+              "WR": 64
+            },
+            "touchdowns": 0,
+            "yards": 27332
+          },
+          {
+            "assistCounts": {
+              "CB": 58,
+              "EDGE": 33,
+              "K": 18,
+              "LB": 129,
+              "RB": 32,
+              "S": 89,
+              "TE": 18,
+              "WR": 15
+            },
+            "atLeast40Yards": 37,
+            "backsPerReturn": {
+              "0": 405,
+              "1": 370,
+              "2": 328,
+              "3": 49
+            },
+            "games": 160,
+            "kickoffFinishes": {
+              "bouncedTouchback": 70,
+              "deepTouchback": 313,
+              "returned": 1152,
+              "shortOfZone": 25,
+              "sideline": 20
+            },
+            "kickoffs": 1580,
+            "positionCounts": {
+              "CB": 2304,
+              "EDGE": 837,
+              "K": 1145,
+              "LB": 3492,
+              "P": 7,
+              "RB": 1173,
+              "S": 2304,
+              "TE": 803,
+              "WR": 607
+            },
+            "returns": 1152,
+            "seed": 51319,
+            "tackleCounts": {
+              "CB": 184,
+              "EDGE": 67,
+              "K": 18,
+              "LB": 386,
+              "RB": 131,
+              "S": 229,
+              "TE": 61,
+              "WR": 72
+            },
+            "touchdowns": 0,
+            "yards": 28979
+          },
+          {
+            "assistCounts": {
+              "CB": 47,
+              "DT": 1,
+              "EDGE": 16,
+              "K": 8,
+              "LB": 126,
+              "RB": 27,
+              "S": 95,
+              "TE": 17,
+              "WR": 5
+            },
+            "atLeast40Yards": 34,
+            "backsPerReturn": {
+              "0": 250,
+              "1": 432,
+              "2": 386,
+              "3": 38
+            },
+            "games": 160,
+            "kickoffFinishes": {
+              "bouncedTouchback": 52,
+              "deepTouchback": 275,
+              "returned": 1106,
+              "shortOfZone": 19,
+              "sideline": 15
+            },
+            "kickoffs": 1467,
+            "positionCounts": {
+              "CB": 2212,
+              "DT": 3,
+              "EDGE": 877,
+              "K": 1093,
+              "LB": 3351,
+              "P": 9,
+              "RB": 1318,
+              "S": 2212,
+              "TE": 587,
+              "WR": 504
+            },
+            "returns": 1106,
+            "seed": 51327,
+            "tackleCounts": {
+              "CB": 180,
+              "EDGE": 89,
+              "K": 14,
+              "LB": 360,
+              "RB": 125,
+              "S": 231,
+              "TE": 61,
+              "WR": 44
+            },
+            "touchdowns": 0,
+            "yards": 27284
+          }
+        ]
+      },
+      "all": {
+        "games": 960,
+        "kickoffs": 9156,
+        "returns": 6674,
+        "yards": 167007,
+        "atLeast40Yards": 203,
+        "touchdowns": 0,
+        "positionCounts": {
+          "CB": 13348,
+          "EDGE": 4388,
+          "K": 6630,
+          "LB": 20558,
+          "P": 40,
+          "RB": 6797,
+          "S": 13348,
+          "TE": 4573,
+          "WR": 3729,
+          "DT": 3
+        },
+        "backsPerReturn": {
+          "0": 2050,
+          "1": 2741,
+          "2": 1593,
+          "3": 290
+        },
+        "kickoffFinishes": {
+          "bouncedTouchback": 339,
+          "deepTouchback": 1858,
+          "returned": 6674,
+          "shortOfZone": 158,
+          "sideline": 127
+        },
+        "tackleCounts": {
+          "CB": 1038,
+          "EDGE": 390,
+          "K": 104,
+          "LB": 2192,
+          "P": 1,
+          "RB": 700,
+          "S": 1371,
+          "TE": 479,
+          "WR": 376
+        },
+        "assistCounts": {
+          "CB": 309,
+          "EDGE": 134,
+          "K": 93,
+          "LB": 774,
+          "RB": 178,
+          "S": 505,
+          "TE": 152,
+          "WR": 100,
+          "DT": 1
+        },
+        "returnRate": 0.7289209261686326,
+        "averageYards": 25.02352412346419,
+        "rateAtLeast40Yards": 0.03041654180401558,
+        "positionSlotsPerReturn": {
+          "CB": 2,
+          "EDGE": 0.6574767755468984,
+          "K": 0.9934072520227749,
+          "LB": 3.080311657177105,
+          "P": 0.005993407252022775,
+          "RB": 1.01842972729997,
+          "S": 2,
+          "TE": 0.6851962840875038,
+          "WR": 0.5587353910698232,
+          "DT": 0.0004495055439017081
+        },
+        "withRunningBack": 0.6928378783338328,
+        "withMultipleBacks": 0.28213964638897215
+      }
+    }
+  },
+  "revision": "13593534fc382f325139541857d597634797dc7a",
+  "control": "c48c507d36b53482b52f248009edf672334ae08a",
+  "nflReturnGain": {
+    "ordinaryReturns": 2076,
+    "meanYards": 25.948458574181117,
+    "atLeast40": 87,
+    "atLeast40Rate": 0.04190751445086705
+  }
+}

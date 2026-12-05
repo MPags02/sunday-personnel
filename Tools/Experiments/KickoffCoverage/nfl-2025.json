@@ -493,5 +493,11 @@
     "returns": 2076,
     "returnsWithParticipation": 2076,
     "withParticipation": 2785
+  },
+  "returnGain": {
+    "ordinaryReturns": 2076,
+    "meanYards": 25.948458574181117,
+    "atLeast40": 87,
+    "atLeast40Rate": 0.04190751445086705
   }
 }

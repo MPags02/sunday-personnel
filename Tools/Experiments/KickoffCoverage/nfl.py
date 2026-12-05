@@ -146,7 +146,11 @@ for participant in records("participation"):
     else:
         counts["couldNotResolveElevenPlayers"] += 1
 
+return_yards = [int(float(row["return_yards"])) for row in lineups.values()]
+long_returns = sum(yards >= 40 for yards in return_yards)
 print(json.dumps({
+    "returnGain": {"ordinaryReturns": len(return_yards), "meanYards": sum(return_yards) / len(return_yards),
+                   "atLeast40": long_returns, "atLeast40Rate": long_returns / len(return_yards)},
     "plays": {"regularKickoffs": len(regular), "returns": len(lineups), "excludedNonstandardReturns": unusual_returns,
               "withParticipation": len(full_by_play), "returnsWithParticipation": len(by_play),
               **counts},
