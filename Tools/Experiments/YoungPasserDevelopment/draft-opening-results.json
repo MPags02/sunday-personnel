@@ -1,0 +1,152 @@
+{
+  "draft-and-camp": {
+    "games": 14688,
+    "opening_starters_by_age": {
+      "20": 20,
+      "21": 46,
+      "22": 88,
+      "23": 129,
+      "24": 178,
+      "25": 161,
+      "26": 154,
+      "27": 135,
+      "28": 104,
+      "29": 107,
+      "30": 96,
+      "31": 89,
+      "32": 84,
+      "33": 61,
+      "34": 37,
+      "35": 31,
+      "36": 12,
+      "37": 4
+    },
+    "rookies": {
+      "200_attempts": 84,
+      "any_attempts": 366,
+      "mean_opening_overall": 58.866,
+      "passers": 837,
+      "qualifying_week_one_starter": 74,
+      "week_one_backup": 636,
+      "week_one_outside_active_depth": 66,
+      "week_one_starter": 135
+    },
+    "rookies_by_round": {
+      "round 1": {
+        "200_attempts": 39,
+        "any_attempts": 84,
+        "mean_opening_overall": 72.505,
+        "passers": 107,
+        "qualifying_week_one_starter": 37,
+        "week_one_backup": 53,
+        "week_one_outside_active_depth": 1,
+        "week_one_starter": 53
+      },
+      "round 2": {
+        "200_attempts": 20,
+        "any_attempts": 59,
+        "mean_opening_overall": 64.83,
+        "passers": 106,
+        "qualifying_week_one_starter": 20,
+        "week_one_backup": 71,
+        "week_one_outside_active_depth": 1,
+        "week_one_starter": 34
+      },
+      "rounds 3–7": {
+        "200_attempts": 24,
+        "any_attempts": 152,
+        "mean_opening_overall": 57.63,
+        "passers": 405,
+        "qualifying_week_one_starter": 17,
+        "week_one_backup": 304,
+        "week_one_outside_active_depth": 54,
+        "week_one_starter": 47
+      },
+      "undrafted": {
+        "200_attempts": 1,
+        "any_attempts": 71,
+        "mean_opening_overall": 51.603,
+        "passers": 219,
+        "qualifying_week_one_starter": 0,
+        "week_one_backup": 208,
+        "week_one_outside_active_depth": 10,
+        "week_one_starter": 1
+      }
+    }
+  },
+  "released": {
+    "games": 14688,
+    "opening_starters_by_age": {
+      "20": 25,
+      "21": 50,
+      "22": 94,
+      "23": 127,
+      "24": 175,
+      "25": 158,
+      "26": 155,
+      "27": 125,
+      "28": 104,
+      "29": 108,
+      "30": 88,
+      "31": 84,
+      "32": 80,
+      "33": 66,
+      "34": 46,
+      "35": 31,
+      "36": 18,
+      "37": 2
+    },
+    "rookies": {
+      "200_attempts": 87,
+      "any_attempts": 341,
+      "mean_opening_overall": 58.676,
+      "passers": 651,
+      "qualifying_week_one_starter": 82,
+      "week_one_backup": 450,
+      "week_one_outside_active_depth": 62,
+      "week_one_starter": 139
+    },
+    "rookies_by_round": {
+      "round 1": {
+        "200_attempts": 60,
+        "any_attempts": 107,
+        "mean_opening_overall": 73.361,
+        "passers": 119,
+        "qualifying_week_one_starter": 57,
+        "week_one_backup": 41,
+        "week_one_outside_active_depth": 0,
+        "week_one_starter": 78
+      },
+      "round 2": {
+        "200_attempts": 18,
+        "any_attempts": 73,
+        "mean_opening_overall": 65.5,
+        "passers": 100,
+        "qualifying_week_one_starter": 17,
+        "week_one_backup": 66,
+        "week_one_outside_active_depth": 0,
+        "week_one_starter": 34
+      },
+      "rounds 3–7": {
+        "200_attempts": 9,
+        "any_attempts": 154,
+        "mean_opening_overall": 54.313,
+        "passers": 390,
+        "qualifying_week_one_starter": 8,
+        "week_one_backup": 320,
+        "week_one_outside_active_depth": 43,
+        "week_one_starter": 27
+      },
+      "undrafted": {
+        "200_attempts": 0,
+        "any_attempts": 7,
+        "mean_opening_overall": 41.333,
+        "passers": 42,
+        "qualifying_week_one_starter": 0,
+        "week_one_backup": 23,
+        "week_one_outside_active_depth": 19,
+        "week_one_starter": 0
+      }
+    }
+  }
+}
