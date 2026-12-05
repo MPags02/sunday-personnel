@@ -8,9 +8,13 @@ struct CutdownRoom: View {
     @State private var approved = false
 
     var body: some View {
+        let career = store.career
+        let projection = career.map { career in
+            Result(catching: { try career.campProjection(for: club) })
+        }
         List {
-            if let career = store.career {
-                switch Result(catching: { try career.campProjection(for: club) }) {
+            if let career, let projection {
+                switch projection {
                 case .success(let plan):
                     Section {
                         LabeledContent("Projected cap room", value: money(plan.capRoom))
@@ -25,7 +29,6 @@ struct CutdownRoom: View {
                                 Text(summary)
                             }
                         }
-                        Button("Approve proposed 53") { confirm = true }
                         NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
                     }
                     let groups: [CampPlayer.Decision] = [.release, .sign, .keep]
@@ -91,6 +94,15 @@ struct CutdownRoom: View {
                 if prior && !busy && approved {
                     approved = false
                     if store.error == nil { dismiss() }
+                }
+            }
+            .toolbar {
+                if case .success? = projection {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Approve") { confirm = true }
+                            .accessibilityLabel("Approve proposed 53")
+                            .accessibilityIdentifier("approve-cutdown")
+                    }
                 }
             }
     }
