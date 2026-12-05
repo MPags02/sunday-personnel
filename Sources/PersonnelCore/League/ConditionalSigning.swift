@@ -209,7 +209,9 @@ extension Career {
     /// starter reviews only that position. Compare the actual starter, reserve, contract and cap before a bid goes to the agent.
     /// A club with an open roster spot can fill it without a release, or still release a reserve to fund the move (#317).
     func rivalReplacementSearches(in ledger: LeagueMarket, priority: [Athlete], user: Int?) throws -> [RivalMarketSearch] {
-        let available = Dictionary(grouping: priority.filter { $0.weeksOut == 0 }, by: \.position)
+        let available = Dictionary(grouping: priority.lazy.filter { $0.weeksOut == 0 }.map { player in
+            (player: player, film: proScoutingFilm(for: player))
+        }, by: { $0.player.position })
         let scope: [Int: Set<Position>]? = scheduledUpgradeReview ? nil : lostStarterReviews
         // A club does not call a player it cut since spring an upgrade over the roster it kept (#308).
         let releasedBy = ledger.activeReleasesSinceSpring(clubs: clubs)
@@ -232,8 +234,8 @@ extension Career {
                 // The club's own starters get the staff read built on the film and practice it has of them.
                 let incumbent = weakestStarterRead(club, at: pos, ledger: ledger) ?? 50
                 // Each club ranks and screens the free agents by its own scouting read, never their true overalls.
-                let reads = (available[pos] ?? []).filter { releasedBy[$0.id] != club.id }
-                    .map { (player: $0, read: staffGrade(of: $0, for: club.id)) }
+                let reads = (available[pos] ?? []).filter { releasedBy[$0.player.id] != club.id }
+                    .map { (player: $0.player, read: overallRead(of: $0.player, by: club.id, film: $0.film)) }
                 let pool = reads.filter { $0.read + 8 >= incumbent + 6 }
                     .sorted { $0.read == $1.read ? $0.player.id < $1.player.id : $0.read > $1.read }.map(\.player)
                 guard let first = pool.first else { continue }
