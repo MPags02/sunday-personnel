@@ -7,6 +7,8 @@ final class DevelopmentTests: XCTestCase {
         var player = try XCTUnwrap(game.clubs[0].depth(at: .te).first)
         player.age = 23
         player.skills = Skills(power: 72, speed: 72, technique: 72, awareness: 72, hands: 72, stamina: 72)
+        // Room below his ceiling, so the extra reads are not lost to it (#251).
+        player.ceiling = Skills(power: 85, speed: 85, technique: 85, awareness: 85, hands: 85, stamina: 85)
         var film = FilmCounts()
         film.firstReads = 15
         film.assignments = ProAssignments()
