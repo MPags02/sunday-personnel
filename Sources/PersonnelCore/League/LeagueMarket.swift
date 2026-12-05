@@ -863,9 +863,21 @@ public extension Career {
         let regular = m.phase == .camp ? priority.filter { !rookies.contains($0.id) } : priority
         let plan = regular.isEmpty ? RivalMarketPlan() : try rivalPlanAfterCloserLooks(in: &m, priority: regular, user: user, limit: limit)
         var searches = plan.searches
+        var challengers: [Athlete] = []
         if recruiting {
             searches += campRookieSearches(in: m, players: priority.filter { rookies.contains($0.id) },
                                                user: user, limit: limit, exhibition: exhibition)
+            // Clubs also bring veterans to camp to compete for the last places on the 53 (#410). Without this the
+            // automatic camp rounds only ever invited rookies, so a club reached camp with no one to cut.
+            if automaticCampRecruitment {
+                let listed = Set(priority.map(\.id))
+                challengers = LeagueMarket.neutralListing(m.freeAgents.filter {
+                    !rookies.contains($0.id) && !listed.contains($0.id) && !requested.contains($0.id) && $0.weeksOut == 0
+                })
+                if !challengers.isEmpty {
+                    searches += try rivalMarketPlan(in: m, priority: challengers, user: user, limit: limit).searches
+                }
+            }
         }
         // An upgrade review can turn to a club's next choice after a bid fails, as spring and camp searches do.
         let reviewing = dueForUpgradeReview
@@ -874,8 +886,8 @@ public extension Career {
             m.lastUpgradeReviewYear = year
             m.lastUpgradeReviewWeek = week
         }
-        let agents = Dictionary(uniqueKeysWithValues: priority.map { ($0.id, $0) })
-        let rank = marketSettlementRank(priority)
+        let agents = Dictionary(uniqueKeysWithValues: (priority + challengers).map { ($0.id, $0) })
+        let rank = marketSettlementRank(priority + challengers)
         var userOffers = holdOffers ? [] : m.offers
         var outcomes: [Int: BidOutcome] = [:]
         var interestedClubs: [Int: Int] = [:]

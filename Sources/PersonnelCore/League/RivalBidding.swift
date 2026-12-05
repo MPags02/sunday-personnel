@@ -203,6 +203,16 @@ extension Career {
         return max(0.15, (grade - 50) / 30)
     }
 
+    /// How far above a club's last roster place a veteran must read before the club brings him to camp (#410).
+    static let campChallengeMargin = 2.0
+
+    /// The score a club's camp cut would give this player today, read by the club's staff, so a veteran it brings in to
+    /// compete is one it expects to keep. Its own players read exactly; others by its staff.
+    func campScore(_ p: Athlete, for club: GameClub) -> Double {
+        CampDepth.score(p, club: club, film: preseasonStatistics?[p.id], read: staffSkills(of: p, for: club.id),
+                        assessment: staffGrade(of: p, for: club.id))
+    }
+
     mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int?, limit: Int) throws -> RivalMarketPlan {
         let spring = m.phase == .freeAgency
         // Spring bids buy next season's work. A camp or in-season vacancy needs a player available now.
@@ -247,18 +257,36 @@ extension Career {
                     openings[pos] = max(1, vacant)
                 }
             }
+            // In camp a club also brings in veterans to compete for the last places on its 53 (#410): the line is the
+            // camp-cut score of the player who would hold the position's last regular roster place. Its own players read exactly.
+            var campLine: [Position: Double] = [:]
+            if m.phase == .camp {
+                for pos in Position.allCases where pos != .k && pos != .p {
+                    let grades = (healthy[pos] ?? []).map { campScore($0, for: club) }.sorted(by: >)
+                    campLine[pos] = grades.count >= pos.rosterSize ? grades[pos.rosterSize - 1] : 0
+                }
+            }
             var bids: [(score: Double, position: Position, offer: MarketOffer, starterUpgrade: Bool)] = []
+            var campChallengers: Set<Int> = []
             var reserves: [Int: SpringReserveCandidate] = [:]
             // Each club reads the pool in a neutral listing. Its own reads, not the listing, decide its bids.
             for p in listing where p.weeksOut <= weeksUntilNeeded && !reserved.contains(p.position) {
-                guard spring || solicited.contains(p.id) || (healthy[p.position]?.count ?? 0) < p.position.startingJobs(in: club.plan) else { continue }
+                let vacancy = (healthy[p.position]?.count ?? 0) < p.position.startingJobs(in: club.plan)
+                let challenger = !vacancy && campLine[p.position].map { campScore(p, for: club) >= $0 + Self.campChallengeMargin } == true
+                let campOnly = challenger && !spring && !solicited.contains(p.id)
+                guard spring || solicited.contains(p.id) || vacancy || campOnly else { continue }
                 let value = springBidValuation(of: p, for: id)
                 let supply = draftSupply[p.position]?.veteranBidFactor(at: p.position, earlyPicks: picks) ?? 1
-                let ask = max(750, Int(Double(value.estimate * random.integer(86...113)) * supply / 100))
-                let proposedYears = m.phase == .season ? 1 : random.integer(1...4)
+                // A camp challenger's terms come from their own stream so the other bids keep theirs.
+                var campDraws = RandomSource(seed: random.state ^ 0x6a09e667f3bcc909 ^ (UInt64(id) << 32) ^ UInt64(p.id))
+                let askDraw = campOnly ? campDraws.integer(86...113) : random.integer(86...113)
+                let ask = max(750, Int(Double(value.estimate * askDraw) * supply / 100))
+                let proposedYears = m.phase == .season ? 1 : (campOnly ? 1 : random.integer(1...4))
                 var term = p.age >= 30 ? (proposedYears + 1) / 2 : proposedYears
-                var guarantee = random.integer(35...75)
-                let preference = random.unit()
+                // A camp challenger signs for one year with almost nothing guaranteed: he has to win the place.
+                var guarantee = campOnly ? campDraws.integer(0...10) : random.integer(35...75)
+                if campOnly { term = 1 }
+                let preference = campOnly ? campDraws.unit() : random.unit()
                 var spending = budget
                 let seats = p.position.startingJobs(in: club.plan)
                 // A club that cut him since spring has already judged him not worth his roster place (#308). It brings him
@@ -296,6 +324,7 @@ extension Career {
                 let capacity = funding[p.position]?.prefix(term).min() ?? spending
                 let salary = cutHere ? LeagueMarket.minimumSalary : min(spending, capacity, ask)
                 guard salary >= 750 else { continue }
+                if campOnly { campChallengers.insert(p.id) }
                 var deal = try value.undraftedOffer ?? Deal(annual: salary, years: term, guaranteed: salary * term * guarantee / 100, shape: .even)
                 var priorityGain = 0.0
                 var negotiation: String?
@@ -339,6 +368,15 @@ extension Career {
             if !spring {
                 if let first = bids.first {
                     plan.searches.append(RivalMarketSearch(club: id, position: first.position, candidates: [first.offer], openings: 1))
+                }
+                // In camp every position whose last place a veteran would win gets its own look (#410), not one per club.
+                if m.phase == .camp {
+                    var looked: Set<Position> = bids.first.map { [$0.position] } ?? []
+                    for bid in bids where campChallengers.contains(bid.offer.playerID) && !looked.contains(bid.position)
+                        && club.players.count + looked.count < limit {
+                        looked.insert(bid.position)
+                        plan.searches.append(RivalMarketSearch(club: id, position: bid.position, candidates: [bid.offer], openings: 1))
+                    }
                 }
                 continue
             }
