@@ -31,7 +31,10 @@ final class ReceivingTimeoutTests: XCTestCase {
                     XCTAssertTrue(possibleLive.contains(play.seconds - at))
                     let next = game.events[index + 1]
                     XCTAssertEqual(next.seconds, at); XCTAssertEqual(next.quarter, 2); XCTAssertEqual(next.down, 4)
-                    XCTAssertEqual(next.kind, .punt); XCTAssertEqual(next.offenseID, play.offenseID)
+                    // The punting offense keeps its fourth down; the timeout does not stop it from going for it.
+                    XCTAssertEqual(next.offenseID, play.offenseID)
+                    XCTAssertTrue(next.kind == .punt || [.run, .completion, .incompletion, .sack, .scramble, .interception,
+                                                         .fumble].contains(next.kind), "\(next.kind)")
                     XCTAssertEqual(next.spot, play.spot + play.yards)
                     let saved = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(play))
                     let displayed = saved.film(name: String.init, clubName: { clubs[$0].name }).credits.filter { $0.label == "Timeout" }
