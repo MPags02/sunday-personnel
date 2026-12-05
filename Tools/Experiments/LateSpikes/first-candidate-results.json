@@ -1,0 +1,239 @@
+{
+  "arms": {
+    "candidate": {
+      "firstHalf": {
+        "games": 2176,
+        "keptDownSpotTime": 281,
+        "marginCounts": {
+          "0": 27,
+          "1": 8,
+          "2": 1,
+          "3": 16,
+          "4": 18,
+          "5": 3,
+          "6": 6,
+          "7": 20,
+          "8": 1,
+          "9": 2,
+          "10": 12,
+          "11": 11,
+          "12": 1,
+          "13": 8,
+          "14": 12,
+          "15": 1,
+          "16": 1,
+          "17": 2,
+          "18": 1,
+          "21": 5,
+          "22": 1,
+          "23": 1,
+          "24": 2,
+          "27": 1,
+          "-35": 1,
+          "-28": 1,
+          "-21": 9,
+          "-20": 1,
+          "-18": 3,
+          "-17": 6,
+          "-16": 1,
+          "-15": 2,
+          "-14": 8,
+          "-13": 4,
+          "-12": 2,
+          "-11": 5,
+          "-10": 16,
+          "-9": 2,
+          "-8": 1,
+          "-7": 12,
+          "-6": 8,
+          "-5": 2,
+          "-4": 19,
+          "-3": 11,
+          "-2": 1,
+          "-1": 5
+        },
+        "medianSeconds": 6,
+        "medianYardsToGoal": 23,
+        "nextPlays": {
+          "fieldGoal": 232,
+          "missedKick": 49
+        },
+        "priorInBounds": 281,
+        "spikes": 281,
+        "spikesPerGame": 0.12913602941176472,
+        "timeoutCounts": {
+          "0": 281
+        }
+      },
+      "fourth": {
+        "games": 2176,
+        "keptDownSpotTime": 138,
+        "marginCounts": {
+          "-16": 5,
+          "-15": 3,
+          "-14": 12,
+          "-13": 5,
+          "-12": 9,
+          "-11": 5,
+          "-10": 10,
+          "-9": 5,
+          "-8": 9,
+          "-7": 13,
+          "-6": 8,
+          "-5": 11,
+          "-4": 13,
+          "-3": 14,
+          "-2": 5,
+          "-1": 11
+        },
+        "medianSeconds": 9,
+        "medianYardsToGoal": 28,
+        "nextPlays": {
+          "completion": 49,
+          "defensivePenalty": 2,
+          "fieldGoal": 23,
+          "incompletion": 42,
+          "interception": 3,
+          "missedKick": 4,
+          "offensivePenalty": 1,
+          "run": 4,
+          "sack": 6,
+          "scramble": 4
+        },
+        "priorInBounds": 138,
+        "spikes": 138,
+        "spikesPerGame": 0.06341911764705882,
+        "timeoutCounts": {
+          "0": 138
+        }
+      },
+      "pointsPerTeamGame": 20.86098345588235
+    },
+    "released": {
+      "firstHalf": {
+        "games": 2176,
+        "keptDownSpotTime": 521,
+        "marginCounts": {
+          "0": 49,
+          "1": 17,
+          "2": 3,
+          "3": 39,
+          "4": 31,
+          "5": 4,
+          "6": 10,
+          "7": 39,
+          "8": 4,
+          "9": 3,
+          "10": 23,
+          "11": 16,
+          "12": 3,
+          "13": 11,
+          "14": 24,
+          "15": 3,
+          "16": 4,
+          "17": 11,
+          "18": 3,
+          "21": 9,
+          "22": 1,
+          "23": 2,
+          "24": 3,
+          "27": 1,
+          "-35": 3,
+          "-34": 1,
+          "-31": 1,
+          "-28": 1,
+          "-24": 2,
+          "-22": 1,
+          "-21": 11,
+          "-20": 1,
+          "-19": 1,
+          "-18": 4,
+          "-17": 8,
+          "-16": 1,
+          "-15": 4,
+          "-14": 21,
+          "-13": 10,
+          "-12": 2,
+          "-11": 11,
+          "-10": 28,
+          "-9": 3,
+          "-8": 2,
+          "-7": 28,
+          "-6": 19,
+          "-5": 2,
+          "-4": 33,
+          "-3": 25,
+          "-2": 1,
+          "-1": 13
+        },
+        "medianSeconds": 10,
+        "medianYardsToGoal": 24,
+        "nextPlays": {
+          "completion": 94,
+          "defensivePenalty": 7,
+          "fieldGoal": 267,
+          "incompletion": 47,
+          "missedKick": 65,
+          "offensivePenalty": 6,
+          "period or possession ended": 29,
+          "run": 18,
+          "sack": 9,
+          "scramble": 8
+        },
+        "priorInBounds": 550,
+        "spikes": 550,
+        "spikesPerGame": 0.25275735294117646,
+        "timeoutCounts": {
+          "0": 550
+        }
+      },
+      "fourth": {
+        "games": 2176,
+        "keptDownSpotTime": 31,
+        "marginCounts": {
+          "-3": 15,
+          "-2": 6,
+          "-1": 10
+        },
+        "medianSeconds": 8,
+        "medianYardsToGoal": 29,
+        "nextPlays": {
+          "fieldGoal": 26,
+          "missedKick": 5
+        },
+        "priorInBounds": 31,
+        "spikes": 31,
+        "spikesPerGame": 0.014246323529411764,
+        "timeoutCounts": {
+          "0": 31
+        }
+      },
+      "pointsPerTeamGame": 20.813878676470587
+    }
+  },
+  "calendars": [
+    40701,
+    40858,
+    41015,
+    41172,
+    41329,
+    41486,
+    41643,
+    41800
+  ],
+  "pairedSpikeRateInterval": {
+    "firstHalf": [
+      -0.13740808823529413,
+      -0.10983455882352941
+    ],
+    "fourth": [
+      0.03768382352941176,
+      0.05974264705882353
+    ]
+  },
+  "run": 47482578899,
+  "sources": {
+    "candidate": "95f1422d56f90cd6ce8ddbcd42ca80bb61d029254b93fde25ed76085cc052a43",
+    "released": "f567e408ff89e4f14eafff0ec9bbac07ae2dedf18399c5ee96000f20520edfbd"
+  }
+}
