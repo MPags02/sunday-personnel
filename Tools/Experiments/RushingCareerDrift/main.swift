@@ -1,185 +1,120 @@
 import Foundation
 
-struct SkillTotals: Encodable {
-    var count = 0
-    var power = 0.0, speed = 0.0, technique = 0.0, awareness = 0.0, stamina = 0.0
-
-    mutating func add(_ skills: Skills, comparedWith prior: Skills? = nil) {
-        count += 1
-        power += skills.power - (prior?.power ?? 0)
-        speed += skills.speed - (prior?.speed ?? 0)
-        technique += skills.technique - (prior?.technique ?? 0)
-        awareness += skills.awareness - (prior?.awareness ?? 0)
-        stamina += skills.stamina - (prior?.stamina ?? 0)
-    }
+struct SkillShift: Decodable {
+    let power, speed, technique, awareness: Double
 }
 
-struct RushTotals: Encodable {
-    var runs = 0, yards = 0, stuffed = 0, ten = 0, twenty = 0, carryContact = 0
-    var contactBeforeLine = 0, yardsBeforeContact = 0, yardsAfterContact = 0
+struct RunTotals: Encodable {
+    var games = 0, runs = 0, yards = 0, stuffed = 0, ten = 0, twenty = 0
+    var handoffs = 0, handoffYards = 0
 
-    mutating func add(_ play: PlayEvent) {
-        runs += 1
-        yards += play.yards
-        if play.yards <= 0 { stuffed += 1 }
-        if play.yards >= 10 { ten += 1 }
-        if play.yards >= 20 { twenty += 1 }
-        if let before = play.firstRunContact?.yardsFromLine {
-            carryContact += 1
-            if before <= 0 { contactBeforeLine += 1 }
-            yardsBeforeContact += before
-            yardsAfterContact += play.yards - before
-        }
-    }
-}
-
-struct SeasonReport: Encodable {
-    var games = 0
-    var rushing = [String: RushTotals]()
-    var actualSkills = [String: SkillTotals]()
-    var opening = [String: SkillTotals]()
-    var end = [String: SkillTotals]()
-    var seasonGrowth = [String: SkillTotals]()
-    var offseasonGrowth = [String: SkillTotals]()
-    var arrivals = [String: SkillTotals]()
-    var departed = [String: SkillTotals]()
-}
-
-enum RushingCareerAudit {
-    static var report = SeasonReport()
-    static var origin = Set<Int>()
-    static var drafted = Set<Int>()
-
-    static func group(_ position: Position) -> String? {
-        switch position {
-        case .qb, .rb, .ot, .og, .c, .edge, .dt, .lb: return position.rawValue
-        default: return nil
-        }
-    }
-
-    static func cohort(_ player: Athlete) -> String {
-        if origin.contains(player.id) { return "opening roster" }
-        if drafted.contains(player.id) { return "later draft" }
-        return "other arrival"
-    }
-
-    static func skillSample(_ player: Athlete, in group: String) {
-        report.actualSkills[group, default: .init()].add(player.skills)
-        report.actualSkills["\(group) · \(cohort(player))", default: .init()].add(player.skills)
-    }
-
-    static func record(_ game: GameRecord, home: GameClub, away: GameClub) {
-        report.games += 1
-        let athletes = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0) })
+    mutating func record(_ game: GameRecord) {
+        games += 1
         for play in game.events {
-            guard let type = play.rushingType, type != .scramble, type != .kneel else { continue }
-            report.rushing["All designed runs", default: .init()].add(play)
-            report.rushing[type.rawValue, default: .init()].add(play)
-            if let concept = play.handoffConcept {
-                report.rushing[concept.rawValue, default: .init()].add(play)
-            }
-            if let id = play.carrierID, let runner = athletes[id] {
-                skillSample(runner, in: "carrier \(runner.position.rawValue)")
-                report.rushing["Carrier · \(cohort(runner))", default: .init()].add(play)
-            }
-            for id in play.offensiveUnit.dropFirst(2).prefix(5) {
-                if let lineman = athletes[id] { skillSample(lineman, in: "blocking OL") }
-            }
-            for id in play.defensiveUnit.prefix(7) {
-                guard let player = athletes[id], [.edge, .dt, .lb].contains(player.position) else { continue }
-                skillSample(player, in: "run defense \(player.position.rawValue)")
+            guard let type = play.rushingType, type != .kneel, type != .scramble else { continue }
+            runs += 1
+            yards += play.yards
+            if play.yards <= 0 { stuffed += 1 }
+            if play.yards >= 10 { ten += 1 }
+            if play.yards >= 20 { twenty += 1 }
+            if type == .handoff || type == .optionGive {
+                handoffs += 1
+                handoffYards += play.yards
             }
         }
     }
+}
 
-    static func roster(_ clubs: [GameClub]) -> [String: SkillTotals] {
-        var result = [String: SkillTotals]()
-        for club in clubs {
-            for position in Position.allCases {
-                guard let role = group(position) else { continue }
-                let depth = club.depth(at: position)
-                let starters = position.startingJobs(in: club.plan)
-                for (rank, player) in depth.enumerated() {
-                    result[role, default: .init()].add(player.skills)
-                    result["\(role) · \(cohort(player))", default: .init()].add(player.skills)
-                    if rank < starters { result["starting \(role)", default: .init()].add(player.skills) }
+enum RushingSensitivity {
+    enum Change: String, CaseIterable {
+        case linebackerAwareness, linebackerTechnique, frontLineSkills, backSpeed, combined
+    }
+
+    static var sixthSeason: Int?
+    static var totals = [String: RunTotals]()
+    static var shifts = [String: SkillShift]()
+
+    static func restore(_ club: GameClub, change: Change) -> GameClub {
+        var adjusted = club
+        for index in adjusted.players.indices {
+            var skills = adjusted.players[index].skills
+            let position = adjusted.players[index].position
+            switch position {
+            case .lb:
+                let growth = shifts["run defense LB"]!
+                if change == .linebackerAwareness || change == .combined {
+                    skills.awareness = min(100, max(0, skills.awareness - growth.awareness))
                 }
+                if change == .linebackerTechnique || change == .combined {
+                    skills.technique = min(100, max(0, skills.technique - growth.technique))
+                }
+            case .edge, .dt:
+                if change == .frontLineSkills || change == .combined {
+                    let growth = shifts["run defense \(position.rawValue)"]!
+                    skills.power = min(100, max(0, skills.power - growth.power))
+                    skills.technique = min(100, max(0, skills.technique - growth.technique))
+                    skills.awareness = min(100, max(0, skills.awareness - growth.awareness))
+                }
+            case .rb:
+                if change == .backSpeed || change == .combined {
+                    let growth = shifts["carrier RB"]!
+                    skills.speed = min(100, max(0, skills.speed - growth.speed))
+                }
+            default:
+                continue
             }
+            adjusted.players[index].skills = skills
         }
-        return result
+        return adjusted
     }
 
-    static func changes(from before: [Int: Athlete], to after: [Int: Athlete])
-        -> (growth: [String: SkillTotals], arrivals: [String: SkillTotals], departed: [String: SkillTotals]) {
-        var growth = [String: SkillTotals](), arrivals = [String: SkillTotals](), departed = [String: SkillTotals]()
-        for id in after.keys.sorted() {
-            guard let player = after[id], let role = group(player.position) else { continue }
-            if let original = before[id], original.position == player.position {
-                growth[role, default: .init()].add(player.skills, comparedWith: original.skills)
-                let age = original.age < 25 ? "under 25" : (original.age < 30 ? "25–29" : "30 plus")
-                growth["\(role) · \(age)", default: .init()].add(player.skills, comparedWith: original.skills)
-            } else {
-                arrivals[role, default: .init()].add(player.skills)
-                arrivals["\(role) · \(cohort(player))", default: .init()].add(player.skills)
-            }
+    static func measure(_ control: GameRecord, home: GameClub, away: GameClub, seed: UInt64, year: Int, week: Int) throws {
+        guard sixthSeason == year, week <= 18 else { return }
+        totals["current", default: .init()].record(control)
+        for change in Change.allCases {
+            var match = try FootballGame(home: restore(home, change: change), away: restore(away, change: change), seed: seed)
+            totals[change.rawValue, default: .init()].record(match.finish())
         }
-        for id in before.keys.sorted() {
-            guard let player = before[id], let role = group(player.position), after[id]?.position != player.position else { continue }
-            departed[role, default: .init()].add(player.skills)
-        }
-        return (growth, arrivals, departed)
     }
 }
 
-func rosterByID(_ career: Career) -> [Int: Athlete] {
-    Dictionary(uniqueKeysWithValues: career.clubs.flatMap(\.players).map { ($0.id, $0) })
-}
-
-struct RecordedSeason: Encodable {
+struct RecordedCareer: Encodable {
     let seed: UInt64
-    let season: Int
-    let report: SeasonReport
+    let totals: [String: RunTotals]
 }
 
+let args = CommandLine.arguments
+guard args.count >= 3 else { fatalError("Supply the measured shifts and career seeds") }
+let growthBySeed = try JSONDecoder().decode([String: [String: SkillShift]].self, from: Data(contentsOf: URL(fileURLWithPath: args[1])))
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.sortedKeys]
-for seed in CommandLine.arguments.dropFirst().compactMap(UInt64.init) {
+for seed in args.dropFirst(2).compactMap(UInt64.init) {
     var career = Career(seed: seed)
     let user = career.openings[1]
     try career.acceptJob(user)
     career.staffOffice?.secureJob = true
-    RushingCareerAudit.origin = Set(rosterByID(career).keys)
-    RushingCareerAudit.drafted = []
+    RushingSensitivity.shifts = growthBySeed[String(seed)]!
+    RushingSensitivity.sixthSeason = career.year + 5
+    RushingSensitivity.totals = [:]
     for season in 1...6 {
-        let before = rosterByID(career)
-        RushingCareerAudit.report = SeasonReport()
-        RushingCareerAudit.report.opening = RushingCareerAudit.roster(career.clubs)
         for _ in 1...22 { try career.advanceWeek() }
-        precondition(career.history.count == season && RushingCareerAudit.report.games == 272)
-        let after = rosterByID(career)
-        RushingCareerAudit.report.end = RushingCareerAudit.roster(career.clubs)
-        RushingCareerAudit.report.seasonGrowth = RushingCareerAudit.changes(from: before, to: after).growth
-        if season < 6 {
-            try career.openRetention()
-            let retained = rosterByID(career)
-            RushingCareerAudit.report.offseasonGrowth = RushingCareerAudit.changes(from: after, to: retained).growth
-            try career.openFreeAgency()
-            try career.resolveMarketRound()
-            try career.beginDraft()
-            while career.market?.phase == .draft {
-                guard let board = career.draft, let player = board.board.filter({ $0.teamID == nil }).max(by: {
-                    $0.report(observer: user).high < $1.report(observer: user).high
-                }) else { fatalError("The user has a draft pick with no eligible player") }
-                try career.chooseProspect(player.id)
-            }
-            RushingCareerAudit.drafted.formUnion(career.draftArchive?.values.filter { $0.draftSlot != nil }.map(\.athlete.id) ?? [])
-            try career.completeCampRoster(for: user)
-            try career.startNextSeason()
-            let turnover = RushingCareerAudit.changes(from: retained, to: rosterByID(career))
-            RushingCareerAudit.report.arrivals = turnover.arrivals
-            RushingCareerAudit.report.departed = turnover.departed
+        precondition(career.history.count == season)
+        if season == 6 { break }
+        try career.openRetention()
+        try career.openFreeAgency()
+        try career.resolveMarketRound()
+        try career.beginDraft()
+        while career.market?.phase == .draft {
+            guard let player = career.draft?.board.filter({ $0.teamID == nil }).max(by: {
+                $0.report(observer: user).high < $1.report(observer: user).high
+            }) else { fatalError("The user has a draft pick with no eligible player") }
+            try career.chooseProspect(player.id)
         }
-        let record = RecordedSeason(seed: seed, season: season, report: RushingCareerAudit.report)
-        print(String(decoding: try encoder.encode(record), as: UTF8.self))
+        try career.completeCampRoster(for: user)
+        try career.startNextSeason()
     }
+    precondition(RushingSensitivity.totals.count == RushingSensitivity.Change.allCases.count + 1)
+    precondition(RushingSensitivity.totals.values.allSatisfy { $0.games == 272 })
+    let result = RecordedCareer(seed: seed, totals: RushingSensitivity.totals)
+    print(String(decoding: try encoder.encode(result), as: UTF8.self))
 }

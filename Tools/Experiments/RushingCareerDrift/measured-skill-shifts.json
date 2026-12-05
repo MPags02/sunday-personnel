@@ -1,0 +1,210 @@
+{
+  "381021": {
+    "carrier RB": {
+      "awareness": 9.611749,
+      "power": 4.611515,
+      "speed": 2.432258,
+      "technique": 5.4911
+    },
+    "run defense DT": {
+      "awareness": 10.603483,
+      "power": 1.967964,
+      "speed": 1.358049,
+      "technique": 8.185644
+    },
+    "run defense EDGE": {
+      "awareness": 9.602427,
+      "power": 3.949079,
+      "speed": -0.748306,
+      "technique": 6.691936
+    },
+    "run defense LB": {
+      "awareness": 12.629043,
+      "power": -0.366021,
+      "speed": -1.023818,
+      "technique": 8.364917
+    }
+  },
+  "381047": {
+    "carrier RB": {
+      "awareness": 5.747202,
+      "power": 1.537816,
+      "speed": -3.887446,
+      "technique": 3.435794
+    },
+    "run defense DT": {
+      "awareness": 8.804448,
+      "power": 2.635502,
+      "speed": -2.147358,
+      "technique": 6.828966
+    },
+    "run defense EDGE": {
+      "awareness": 10.756969,
+      "power": 4.946119,
+      "speed": -1.73036,
+      "technique": 6.402047
+    },
+    "run defense LB": {
+      "awareness": 11.874546,
+      "power": 3.673453,
+      "speed": 0.066254,
+      "technique": 9.833289
+    }
+  },
+  "381073": {
+    "carrier RB": {
+      "awareness": 10.528383,
+      "power": 8.724345,
+      "speed": 1.250622,
+      "technique": 10.133356
+    },
+    "run defense DT": {
+      "awareness": 9.645768,
+      "power": 4.475192,
+      "speed": -0.939999,
+      "technique": 6.898958
+    },
+    "run defense EDGE": {
+      "awareness": 9.700514,
+      "power": 3.788884,
+      "speed": 2.796356,
+      "technique": 7.940749
+    },
+    "run defense LB": {
+      "awareness": 13.255539,
+      "power": -0.34537,
+      "speed": -0.085863,
+      "technique": 9.874932
+    }
+  },
+  "381091": {
+    "carrier RB": {
+      "awareness": 8.501535,
+      "power": 2.732231,
+      "speed": -2.415176,
+      "technique": 5.669296
+    },
+    "run defense DT": {
+      "awareness": 11.845328,
+      "power": 5.371421,
+      "speed": 0.824508,
+      "technique": 9.025008
+    },
+    "run defense EDGE": {
+      "awareness": 12.961205,
+      "power": 6.914875,
+      "speed": 4.586885,
+      "technique": 10.492439
+    },
+    "run defense LB": {
+      "awareness": 11.42472,
+      "power": 1.56423,
+      "speed": -0.867286,
+      "technique": 8.298361
+    }
+  },
+  "381107": {
+    "carrier RB": {
+      "awareness": 8.003557,
+      "power": 3.420512,
+      "speed": -5.362184,
+      "technique": 4.825886
+    },
+    "run defense DT": {
+      "awareness": 8.809318,
+      "power": 5.633775,
+      "speed": 0.019747,
+      "technique": 8.123666
+    },
+    "run defense EDGE": {
+      "awareness": 8.042804,
+      "power": 4.167659,
+      "speed": -0.820446,
+      "technique": 6.279681
+    },
+    "run defense LB": {
+      "awareness": 11.630088,
+      "power": 2.491149,
+      "speed": -0.644723,
+      "technique": 10.207495
+    }
+  },
+  "381131": {
+    "carrier RB": {
+      "awareness": 10.344833,
+      "power": 2.924258,
+      "speed": -2.903559,
+      "technique": 7.637615
+    },
+    "run defense DT": {
+      "awareness": 11.211834,
+      "power": 7.141652,
+      "speed": 1.042335,
+      "technique": 10.994979
+    },
+    "run defense EDGE": {
+      "awareness": 10.01563,
+      "power": 4.794006,
+      "speed": -1.193125,
+      "technique": 7.331675
+    },
+    "run defense LB": {
+      "awareness": 8.268177,
+      "power": -2.092495,
+      "speed": -2.211934,
+      "technique": 6.133815
+    }
+  },
+  "381163": {
+    "carrier RB": {
+      "awareness": 5.106027,
+      "power": -0.800001,
+      "speed": -6.855141,
+      "technique": 3.069827
+    },
+    "run defense DT": {
+      "awareness": 8.616002,
+      "power": 4.306803,
+      "speed": -2.377811,
+      "technique": 7.743512
+    },
+    "run defense EDGE": {
+      "awareness": 13.966235,
+      "power": 6.833782,
+      "speed": 4.12282,
+      "technique": 8.899652
+    },
+    "run defense LB": {
+      "awareness": 7.429214,
+      "power": 0.212261,
+      "speed": -4.267044,
+      "technique": 6.139191
+    }
+  },
+  "381191": {
+    "carrier RB": {
+      "awareness": 10.851789,
+      "power": 5.091532,
+      "speed": -1.909484,
+      "technique": 8.585983
+    },
+    "run defense DT": {
+      "awareness": 9.098066,
+      "power": 4.603442,
+      "speed": -1.239449,
+      "technique": 7.03783
+    },
+    "run defense EDGE": {
+      "awareness": 10.155319,
+      "power": 3.319555,
+      "speed": 2.221376,
+      "technique": 7.200493
+    },
+    "run defense LB": {
+      "awareness": 7.833867,
+      "power": -0.420278,
+      "speed": -0.798795,
+      "technique": 8.012888
+    }
+  }
+}
