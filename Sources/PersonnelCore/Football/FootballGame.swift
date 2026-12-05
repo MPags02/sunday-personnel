@@ -641,7 +641,7 @@ public struct FootballGame {
         let mustKeepGoing = endsHalf && needsClock && seconds <= 15 && (seconds <= 6 || timeouts[side] == 0)
         matchup.scrambleSituation = ScrambleSituation(down: down, distance: event.toGo, mustKeepGoing: mustKeepGoing)
         matchup.routeSupport = group.supportBehindRoutes(duties: duties, second: second, boxSafety: safetyDown,
-                                                        rushing: blitzer?.rusher.id, bracket: bracket)
+                                                        rushing: blitzer?.rusher.id, bracket: bracket, shell: shell)
         matchup.catchHelp = group.receptionHelp(shell: shell, duties: duties, second: second, rushing: blitzer?.rusher.id,
                                                 bracket: bracket, seed: random.state)
         matchup.openFieldChase = matchup.catchHelp.map {
