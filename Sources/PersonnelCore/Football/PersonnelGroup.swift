@@ -176,7 +176,10 @@ struct AvailableRoster {
         if personnel.nickel { slots[6] = .cb }
         personnel.nickelSafety = nil
         var front = rotatedFront(wear: wear, load: frontLoad).filter { slots[$0.key] == $0.value.position }
-        let linebackers = linebackerRelief(for: slots, wear: wear, load: frontLoad)
+        var linebackers = passingFront && personnel.nickel ? passingDownLinebackers(for: slots, wear: wear) : [:]
+        if linebackers.isEmpty {
+            linebackers = linebackerRelief(for: slots, wear: wear, load: frontLoad)
+        }
         front.merge(linebackers) { current, _ in current }
         var defense = unit(slots, wear: wear, assigned: front)
         guard personnel.nickel else { return defense }
