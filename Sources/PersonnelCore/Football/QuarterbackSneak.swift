@@ -46,7 +46,10 @@ public struct QuarterbackSneak: Codable, Equatable {
         -> (evidence: Self, yards: Int) {
         let timing = (group.passer.skills.awareness - gap.linebacker.skills.awareness) * 0.009
         let push = 1.21 + gap.leverage * 0.029 + timing - (pinched ? 0.23 : 0) + (draw.unit() - 0.5) * 2.3
-        let yards = max(-2, min(4, Int(push.rounded())))
+        let rounded = Int(push.rounded())
+        // The QB's push is measured from the ball. A stop just short stays outside the end zone.
+        let spot = push < Double(yardsToGoal) ? min(rounded, yardsToGoal - 1) : rounded
+        let yards = max(-2, min(4, spot))
         let defender = yards <= 1 ? gap.tackle : gap.linebacker
         let contact = yards < yardsToGoal ? RunRead.Contact(defenderID: defender.id, escaped: false) : nil
         return (Self(centerID: gap.center.id, guardID: gap.guardPlayer.id, defenderID: gap.tackle.id,
