@@ -132,7 +132,7 @@ final class CareerTests: XCTestCase {
         let backupBytes = try Data(contentsOf: backup)
         XCTAssertNil(try disk.resume(game.id).notice)
 
-        let future: [String: Any] = ["version": 3, "career": "a different representation"]
+        let future: [String: Any] = ["version": 4, "career": "a different representation"]
         let formats = [try PropertyListSerialization.data(fromPropertyList: future, format: .binary, options: 0),
                        try JSONSerialization.data(withJSONObject: future)]
         for bytes in formats {
@@ -154,7 +154,7 @@ final class CareerTests: XCTestCase {
     func testLargeCareerMigratesWithAllSplitsAndRecoversFromDamagedHistory() throws {
         struct Legacy: Encodable { let version = 1; let career: Career }
         struct Packed: Codable {
-            struct Dynasty: Codable { var live: Data; var pages: [Data]; var players: Int }
+            struct Dynasty: Codable { var live: Data; var pages: [Data]; var players: Int; var vault: Data? }
             var version: Int
             var dynasty: Dynasty
         }
@@ -179,7 +179,7 @@ final class CareerTests: XCTestCase {
         try disk.save(next)
         let decoder = PropertyListDecoder()
         let migrated = try decoder.decode(Packed.self, from: Data(contentsOf: file))
-        XCTAssertEqual(migrated.version, 2)
+        XCTAssertEqual(migrated.version, migrated.dynasty.vault == nil ? 2 : 3)
         XCTAssertEqual(migrated.dynasty.players, 2_010)
         XCTAssertEqual(try Data(contentsOf: backup), oldBytes)
         let reopened = CareerDisk(directory: dir)
@@ -202,5 +202,43 @@ final class CareerTests: XCTestCase {
         try reopened.save(updated)
         XCTAssertEqual(try Data(contentsOf: backup), goodBackup)
         XCTAssertEqual(try reopened.load(original.id), updated)
+    }
+    func testCompletedSeasonsSaveOnceAndReloadExactly() throws {
+        struct Packed: Codable {
+            struct Dynasty: Codable { var live: Data; var pages: [Data]; var players: Int; var vault: Data? }
+            var version: Int
+            var dynasty: Dynasty
+        }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var game = try Career.firstAppointment(seed: 2205)
+        try game.acceptJob(game.openings[0])
+        // The season before the first appointment is complete, so its film and league logs leave the live save.
+        XCTAssertTrue(game.filmArchive?.contains { $0.year < game.year } == true)
+        let disk = CareerDisk(directory: dir)
+        try disk.save(game)
+        let file = dir.appendingPathComponent(game.id.uuidString).appendingPathExtension("career")
+        let decoder = PropertyListDecoder()
+        let first = try decoder.decode(Packed.self, from: Data(contentsOf: file))
+        XCTAssertEqual(first.version, 3)
+        let vault = try XCTUnwrap(first.dynasty.vault)
+        XCTAssertEqual(try CareerDisk(directory: dir).load(game.id), game)
+
+        try game.advanceWeek()
+        try disk.save(game)
+        XCTAssertEqual(try decoder.decode(Packed.self, from: Data(contentsOf: file)).dynasty.vault, vault)
+        XCTAssertEqual(try CareerDisk(directory: dir).load(game.id), game)
+
+        // A change to a completed season is saved too, from a fresh session as well as the open one.
+        game.filmArchive?.removeFirst()
+        try disk.save(game)
+        XCTAssertNotEqual(try decoder.decode(Packed.self, from: Data(contentsOf: file)).dynasty.vault, vault)
+        let reopened = CareerDisk(directory: dir)
+        var resumed = try reopened.load(game.id)
+        XCTAssertEqual(resumed, game)
+        try resumed.advanceWeek()
+        try game.advanceWeek()
+        try reopened.save(resumed)
+        XCTAssertEqual(try CareerDisk(directory: dir).load(game.id), game)
     }
 }
