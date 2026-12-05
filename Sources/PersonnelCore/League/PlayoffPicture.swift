@@ -19,7 +19,7 @@ public struct PlayoffPicture {
         self.seeds = seeds
         let divisionWinners = Set(seeds.prefix(4))
         let rest = table.filter { $0.id / 16 == conference && !divisionWinners.contains($0.id) }
-        order = Array(seeds.prefix(4)) + Standings.ranked(rest).map(\.id)
+        order = Array(seeds.prefix(4)) + Standings.ranked(rest, table: table).map(\.id)
         let regular = schedule.filter { $0.week <= 18 }
         regularFinished = !regular.isEmpty && regular.allSatisfy(\.played)
         unplayed = regular.filter { !$0.played }
@@ -120,25 +120,20 @@ public struct PlayoffPicture {
     /// in the standings can change whether the league considers head-to-head comparable.
     public func tieNote(for club: Int, name: (Int) -> String) -> String? {
         guard table[club].wins + table[club].losses + table[club].ties > 0 else { return nil }
-        let division = Standings.ranked(table.filter { $0.id / 4 == club / 4 })
+        let division = Standings.rankedWithReasons(table.filter { $0.id / 4 == club / 4 }, table: table)
         let winners = Set(seeds.prefix(4))
-        let conferencePool = Standings.ranked(table.filter { $0.id / 16 == conference && winners.contains($0.id) == winners.contains(club) })
-        var pools: [([TeamStanding], String)] = []
-        if division.first?.percentage == table[club].percentage { pools.append((division, "Division")) }
+        let conferencePool = Standings.rankedWithReasons(table.filter { $0.id / 16 == conference && winners.contains($0.id) == winners.contains(club) }, table: table)
+        var pools: [([(standing: TeamStanding, reason: Standings.Tiebreak?)], String)] = []
+        if division.first?.standing.percentage == table[club].percentage { pools.append((division, "Division")) }
         pools.append((conferencePool, winners.contains(club) ? "Division champions" : "Wild cards"))
         for (pool, label) in pools {
-            let tied = pool.filter { $0.percentage == table[club].percentage }
-            guard tied.count > 1, let index = tied.firstIndex(where: { $0.id == club }) else { continue }
-            let other = tied[index == 0 ? 1 : index - 1]
+            let tied = pool.filter { $0.standing.percentage == table[club].percentage }
+            guard tied.count > 1, let index = tied.firstIndex(where: { $0.standing.id == club }) else { continue }
+            let other = tied[index == 0 ? 1 : index - 1].standing
             let subject = index == 0 ? name(club) : name(other.id)
             let trailing = index == 0 ? name(other.id) : name(club)
-            let row = table[club]
-            let reason: String
-            if let head = Standings.comparableHeadToHead(tied), head[club] != head[other.id] {
-                reason = tied.count == 2 ? "head-to-head" : "head-to-head among tied clubs"
-            } else if row.differential != other.differential { reason = "point differential" }
-            else if row.pointsFor != other.pointsFor { reason = "points scored" }
-            else { reason = "league club order" }
+            let step = tied[index == 0 ? 0 : index - 1].reason ?? .clubOrder
+            let reason = step == .headToHead && tied.count > 2 ? "head-to-head among tied clubs" : step.rawValue
             return "\(label) · \(subject) ahead of \(trailing) on \(reason)."
         }
         return nil
