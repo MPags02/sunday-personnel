@@ -103,7 +103,8 @@ public extension PlayEvent {
                 film.result += (pass.targetAirYards ?? 0) + (pass.cameBackYards ?? 0) >= 20 ? " · deep target" : " · downfield route"
             } else if pass.target == .outlet { film.result += " · checkdown" }
             if let beaten = player("Missed tackle", pass.catchPursuit?.beatenDefenderID) { film.chart.append(beaten) }
-            if let stop = player("Pursuit tackle", pass.catchPursuit?.supportTacklerID) { film.chart.append(stop) }
+            if let stop = player(completionBoundary?.forcedBy == nil ? "Pursuit tackle" : "Pushed out by",
+                                 pass.catchPursuit?.supportTacklerID) { film.chart.append(stop) }
             let receivingTD = points >= 6 && kind == .completion
             let pickSix = points >= 6 && kind == .interception && contactFumble == nil
             if receivingTD {
@@ -507,7 +508,8 @@ public extension PlayEvent {
             } else {
                 if kind == .completion && tackle.playerID != pass?.catchPursuit?.supportTacklerID
                     || kind == .scramble && tackle.playerID != pass?.scrambleTacklerID {
-                    film.chart.append(FilmFact(label: "Tackle", value: name(tackle.playerID)))
+                    let label = completionBoundary?.forcedBy == tackle.playerID ? "Pushed out by" : "Tackle"
+                    film.chart.append(FilmFact(label: label, value: name(tackle.playerID)))
                 }
                 if let assist = tackle.assistID, kind != .run, assist != pass?.sackFinish?.sharedID {
                     film.chart.append(FilmFact(label: "Tackle assist", value: name(assist)))
