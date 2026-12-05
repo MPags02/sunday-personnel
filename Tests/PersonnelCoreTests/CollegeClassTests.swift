@@ -131,6 +131,22 @@ final class CollegeClassTests: XCTestCase {
         XCTAssertTrue(tackle.scoutingAssignments.isEmpty)
     }
 
+    func testEveryClubReadsTheSameCollegeShowingRatherThanTheTruth() throws {
+        var rng = RandomSource(seed: 4_417)
+        let office = DraftOffice(year: 2029, random: &rng)
+        // The gap is shared, so the league's average read follows what the prospect showed in college (#343).
+        let misread = office.board.filter { p in
+            guard let shown = p.collegeShowing else { return false }
+            return abs(shown.grade(at: p.athlete.position) - Double(p.athlete.grade)) >= 6
+        }
+        XCTAssertGreaterThan(misread.count, office.board.count / 10)
+        for p in misread {
+            let average = Double((0..<32).map { p.scoutingEstimate(observer: $0).midpoint }.reduce(0, +)) / 32
+            let shown = p.scoutedAthlete.skills.grade(at: p.athlete.position)
+            XCTAssertLessThan(abs(average - shown), abs(average - Double(p.athlete.grade)), "prospect \(p.id)")
+        }
+    }
+
     func testClassesVaryInSupplyAndSchoolContextAndReproduceFromSeed() throws {
         var counts = Set<Int>(), early = Set<Int>()
         for seed: UInt64 in [31, 418, 731, 901, 1157] {
