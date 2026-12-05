@@ -466,4 +466,33 @@ final class PassingTests: XCTestCase {
         XCTAssertGreaterThan(later, 0)
         XCTAssertGreaterThan(resetBound, 0, "Some second reads wait only for the reset.")
     }
+
+    /// A contested catch is dropped more often against a harder-hitting defender at the catch (#320); an open catch
+    /// depends on the receiver alone.
+    func testAContestedCatchCountsTheReceiversHandsAgainstTheDefendersHit() throws {
+        var soft = matchup()
+        var corner = soft.receiver, safety = soft.receiver, backer = soft.outlet
+        corner.position = .cb; corner.id = 4; safety.position = .s; safety.id = 5; backer.position = .lb; backer.id = 6
+        // Only his power differs, so the throw, its placement and the coverage are the same and only the hit changes.
+        corner.skills.power = 30
+        soft.duties = CoverageDuties(short: corner, deep: safety, outlet: backer)
+        var hard = soft
+        hard.duties?.short.skills.power = 99
+        // The hit is the only thing that differs, so compare the drop rate on the same contested throws.
+        var softDrops = 0, hardDrops = 0, openDiffer = 0
+        for seed in UInt64(0)..<6_000 {
+            let a = Passing.resolve(soft, seed: seed), b = Passing.resolve(hard, seed: seed)
+            guard !a.lookedDeep, a.target == .underneath, a.secondRead?.targeted != true, b.target == .underneath,
+                  b.secondRead?.targeted != true else { continue }
+            if a.targetOpen == true && b.targetOpen == true, a.drop != b.drop { openDiffer += 1 }
+            if a.targetOpen == false && b.targetOpen == false {
+                softDrops += a.drop == true ? 1 : 0
+                hardDrops += b.drop == true ? 1 : 0
+            }
+        }
+        XCTAssertGreaterThan(hardDrops, softDrops)
+        XCTAssertEqual(Passing.contestHit(corner), corner.skills.technique * 0.50 + corner.skills.awareness * 0.25 + 30 * 0.25,
+                       accuracy: 1e-9)
+        XCTAssertEqual(openDiffer, 0, "An open catch is the receiver's alone.")
+    }
 }
