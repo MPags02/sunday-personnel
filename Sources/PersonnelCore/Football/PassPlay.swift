@@ -652,11 +652,6 @@ public enum Passing {
         let matchupEdge = matchup.outlet.passProtectionHelp - opponentRush - (blitz ? 4 : 0)
         let contacted = maxProtect && pickup.unit() < ProtectionPickup.contactChance(advantage: matchupEdge)
         let helpTime = contacted ? min(0.95, max(0.12, 0.56 + matchupEdge * 0.013)) : 0
-        /// A helper who chipped his rusher releases into the flat once the chip is done (#246). A held-in back who
-        /// never touched anyone stays in, so a max-protection call keeps no outlet until then. Only an edge chip is
-        /// called as chip and release (#3): a helper sliding inside or picking up a blitzer keeps his man all play.
-        let chipRelease: Double? = maxProtect && contacted && !picksUpBlitz && !helpsInside ? 1.35 + helpTime : nil
-        func outletAvailable(at time: Double) -> Bool { !maxProtect || chipRelease.map { time >= $0 } == true }
         let overload = blitz && matchup.blitz == nil ? 0.33 : 0
         let edgeTime = rushArrival(protection: matchup.protection, rush: matchup.rush, draw: protectionDraw)
             - overload - (matchup.edgeWidth - 0.5) * 0.40
@@ -757,6 +752,15 @@ public enum Passing {
             return blitz.overload && blitz.blocker == nil ? travel + clock : max(travel, clock)
         } ?? .infinity
         let protectedInside = inside + (helpsInside ? helpTime : 0)
+        /// A helper who chipped his rusher releases into the flat once the chip is done (#246). A held-in back who
+        /// never touched anyone stays in, so a max-protection call keeps no outlet until then. An edge chip is
+        /// called as chip and release (#3), and a blitz pickup keeps the blitzer all play. A back helping inside
+        /// check-releases (#300): when his chip ends he leaves only if the lineman still has the rusher well enough
+        /// that he can get back to the line before that rusher is free; otherwise he stays on him.
+        let chipEnd = 1.35 + helpTime
+        let insideHandled = helpsInside && inside > chipEnd + ReceivingPlay.timeToLine(afterChip: matchup.outlet)
+        let chipRelease: Double? = maxProtect && contacted && !picksUpBlitz && (!helpsInside || insideHandled) ? chipEnd : nil
+        func outletAvailable(at time: Double) -> Bool { !maxProtect || chipRelease.map { time >= $0 } == true }
         let protectedEdge = edge + (picksUpBlitz || helpsInside ? 0 : helpTime)
         let extra = third + (picksUpBlitz ? helpTime : 0)
         let farLeads = far < protectedEdge
