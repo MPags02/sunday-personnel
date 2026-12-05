@@ -69,7 +69,7 @@ struct DraftTrackerRoom: View {
                     }
                 }
             }
-        }.navigationTitle(tradePinsOnly ? "Pinned players taken" : "Draft tracker")
+        }.roomTitle(tradePinsOnly ? "Pinned players taken" : "Draft tracker")
     }
 }
 
@@ -171,7 +171,7 @@ struct DraftComparisonRoom: View {
                     }
                 }
             }
-        }.navigationTitle("Compare prospects")
+        }.roomTitle("Compare prospects")
     }
 
     private func range(_ rating: ScoutedRating) -> String {

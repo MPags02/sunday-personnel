@@ -74,7 +74,7 @@ struct BroadcastRoom: View {
                     }
                 }
             }
-            .navigationTitle("Broadcast")
+            .roomTitle("Broadcast")
             .toolbar { Button("Close") { dismiss() } }
         }
     }

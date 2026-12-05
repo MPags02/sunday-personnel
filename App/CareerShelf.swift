@@ -70,7 +70,7 @@ struct CareerShelf: View {
                     }
                 }
             }
-            .navigationTitle("Careers")
+            .tabTitle("Careers")
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.personnelCareer]) { result in
             switch result {

@@ -158,7 +158,7 @@ struct JobBoard: View {
                     .accessibilityIdentifier("job-offer-\(id)")
                 }
             }
-            .navigationTitle("Job offers")
+            .tabTitle("Job offers")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Careers") { store.career = nil } } }
         }
     }
