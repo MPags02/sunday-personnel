@@ -22,7 +22,7 @@ public struct Deal: Codable, Equatable {
     /// not regular-season salaries, so they cannot set a tag.
     var tagCapNumber: Int? {
         guard developmentalPay == nil, (activeSalary?.firstWeek ?? 1) <= 18 else { return nil }
-        let salary = activeSalary?.bookedSalary ?? salaries.first ?? 0
+        let salary = activeSalary?.seasonSalary ?? salaries.first ?? 0
         return salary > 0 ? salary : nil
     }
     var firstActiveRookieTerm: Int?
@@ -119,6 +119,7 @@ public enum DealError: String, Error, LocalizedError {
     case expired = "The offer has expired."
     case fullRoster = "Make room on the roster before completing this transaction."
     case replacementUnavailable = "Choose an active player under contract whose departure leaves the starting positions covered."
+    case restructureDeclined = "The player declined the proposed salary conversion."
     case activeOffer = "His agent is pursuing an active-roster contract."
     public var errorDescription: String? { rawValue }
 }
