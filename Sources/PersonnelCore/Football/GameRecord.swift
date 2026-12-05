@@ -31,6 +31,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var puntStopID: Int?
     public var tackle: TackleCredit?
     public var ranOutOfBounds: Bool?
+    var completionBoundary: CompletionBoundary?
     public var puntFairCatch: PuntFairCatch?
     public var puntChart: PuntChart?
     public var onside: OnsideKick?
