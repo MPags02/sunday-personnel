@@ -507,7 +507,7 @@ def test(engine, saves):
         for cell in mobility["cells"][1:]:
             rate, gain = cell.split(" / ")
             assert 0 <= float(rate) <= 100
-            assert float(gain) >= 0 if gain != "—" else float(rate) == 0
+            assert float(gain) >= 0 if gain != "none" else float(rate) == 0
         late = next(row for row in projected["rows"] if row["cells"][0] == "Second read / 100 · throws / pressures")
         assert all(all(float(value) > 0 for value in pair.split(" / ")) for pair in late["cells"][1:])
         assert before_report == save_path.read_bytes()
