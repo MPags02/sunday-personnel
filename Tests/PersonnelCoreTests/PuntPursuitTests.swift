@@ -134,6 +134,13 @@ final class PuntPursuitTests: XCTestCase {
                 guard let runner = play.returnerID, play.puntChart?.muff == nil, let yards = play.returnYards else { continue }
                 XCTAssertTrue(play.defensiveUnit.contains(runner))
                 let chart = try XCTUnwrap(play.puntChart)
+                if let flag = play.kickReturnFoul, flag.kind.receivingTeamFouled {
+                    XCTAssertTrue(play.defensiveUnit.contains(flag.offenderID))
+                    XCTAssertNil(play.tackle)
+                    XCTAssertNil(play.puntStopID)
+                    XCTAssertEqual(play.puntFieldPosition?.receivingSpot, flag.enforcedSpot)
+                    continue
+                }
                 // A touchdown on the loose ball still credits the tackle that forced the fumble.
                 if play.points > 0, play.contactFumble == nil {
                     XCTAssertNil(play.tackle)

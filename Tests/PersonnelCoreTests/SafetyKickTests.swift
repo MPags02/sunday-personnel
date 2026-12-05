@@ -6,9 +6,9 @@ final class SafetyKickTests: XCTestCase {
     func testSafetyKickUsesTheScoredOnClubAndFilesTheReceivingSpot() throws {
         let league = Career(seed: 81802)
         let home = league.clubs[0], away = league.clubs[1]
-        var returned = false, dead = false, onside = false
+        var returned = false, dead = false, onside = false, penalized = false
         for seed in 1...4800 {
-            if returned && dead && onside { break }
+            if returned && dead && onside && penalized { break }
             let late = seed.isMultiple(of: 2)
             var game = try FootballGame(home: home, away: away, seed: UInt64(seed),
                 fourthQuarterSeconds: late ? 60 : 480, homeDriveAt: 1, homeTimeouts: late ? 0 : 3, homeDeficit: 1)
@@ -34,7 +34,23 @@ final class SafetyKickTests: XCTestCase {
                 returned = true
                 XCTAssertTrue(kick.offensiveUnit.contains(returner))
                 XCTAssertEqual(kick.spot, 80 - (restart.distance ?? 0))
-                XCTAssertEqual(next.spot, kick.spot + gain)
+                let returnEnd = kick.spot + gain
+                if let flag = kick.kickReturnFoul {
+                    let expected: Int
+                    if flag.kind.receivingTeamFouled {
+                        XCTAssertTrue(kick.offensiveUnit.contains(flag.offenderID))
+                        let spot = min(flag.foulSpot, returnEnd)
+                        expected = max(1, spot - min(10, spot / 2))
+                    } else {
+                        XCTAssertTrue(kick.defensiveUnit.contains(flag.offenderID))
+                        expected = returnEnd + min(15, (100 - returnEnd) / 2)
+                    }
+                    XCTAssertEqual(flag.enforcedSpot, expected)
+                    XCTAssertEqual(next.spot, expected)
+                    penalized = true
+                } else {
+                    XCTAssertEqual(next.spot, returnEnd)
+                }
                 XCTAssertEqual(next.offenseID, away.id)
                 XCTAssertGreaterThan(kick.seconds, next.seconds)
                 XCTAssertEqual(game.record.players[returner]?.returnBreakdown?.kickoffs.yards, gain)
@@ -48,6 +64,7 @@ final class SafetyKickTests: XCTestCase {
         XCTAssertTrue(returned)
         XCTAssertTrue(dead)
         XCTAssertTrue(onside)
+        XCTAssertTrue(penalized)
     }
 
     func testOrdinarySackSafetyOnTheLastDownEndsRegulation() throws {
