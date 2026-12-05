@@ -117,11 +117,14 @@ final class CareerFlowTests: XCTestCase {
             "The UI test bundle is missing the \(name) fixture.")
         let app = XCUIApplication()
         app.launchEnvironment["SUNDAY_CAREER_FIXTURE"] = file.path
-        app.launchArguments = arguments
+        app.launchArguments = arguments + Self.tourSeen
         app.launch()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 60), "The \(name) fixture did not open.")
         return app
     }
+
+    /// A new iPhone opens on the welcome tour (#449). Tests that are not about the tour start past it.
+    private static let tourSeen = ["-welcomeTourSeen", "YES"]
 
     private func firstJob(in app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'")).firstMatch
@@ -956,9 +959,59 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertFalse(release.exists, "A released player's file must not offer the release again.")
     }
 
+    func testWelcomeTourOnANewIPhoneThenHelpOnAScreen() throws {
+        // A new iPhone opens on the tour. Walk every step, then confirm it stays away and can be replayed.
+        var app = XCUIApplication()
+        app.launchArguments = ["-welcomeTourSeen", "NO"]
+        app.launch()
+        let title = app.staticTexts["welcome-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["welcome-skip"].isHittable)
+        try app.performAccessibilityAudit(for: .sufficientElementDescription)
+        var titles: Set<String> = []
+        for step in 1...5 {
+            XCTAssertTrue(app.staticTexts["Step \(step) of 5"].waitForExistence(timeout: 5))
+            titles.insert(title.label)
+            capture("Welcome tour step \(step)", in: app)
+            XCTAssertEqual(app.buttons["welcome-back"].exists, step > 1)
+            let next = app.buttons["welcome-next"]
+            XCTAssertEqual(next.label, step == 5 ? "Start" : "Next")
+            next.tap()
+        }
+        XCTAssertEqual(titles.count, 5, "Each step has its own title.")
+        let start = app.buttons["Start a career"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        XCTAssertFalse(title.exists)
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["Start a career"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.staticTexts["welcome-title"].waitForExistence(timeout: 3), "The tour showed a second time.")
+        tap(app.buttons["Game guide"], app: app)
+        tap(app.buttons["replay-welcome-tour"], app: app)
+        XCTAssertTrue(app.staticTexts["welcome-title"].waitForExistence(timeout: 10))
+        app.buttons["welcome-skip"].tap()
+        tap(app.buttons["Glossary"], app: app)
+        XCTAssertTrue(app.descendants(matching: .any)["glossary-staffRead"].waitForExistence(timeout: 10))
+        capture("Glossary", in: app)
+        app.terminate()
+
+        // A screen's help button explains that screen's terms.
+        app = try launch(fixture: "week2-918-first")
+        selectTab("Team", in: app)
+        tap(app.navigationBars.buttons["screen-help"], app: app)
+        XCTAssertTrue(app.navigationBars["On this screen"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["glossary-depthChart"].exists)
+        capture("Depth chart help", in: app)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Depth chart"].waitForExistence(timeout: 10))
+    }
+
     func testStartACareerAndHireFromTheJobBoard() throws {
         // The one test that still builds a new career from a seed, so the first appointment stays covered.
         let app = XCUIApplication()
+        app.launchArguments = Self.tourSeen
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
         app.launch()
         let start = app.buttons["Start a career"]
@@ -1118,6 +1171,7 @@ final class CareerFlowTests: XCTestCase {
         // The order survives a relaunch that opens the saved career from the shelf.
         app.terminate()
         let relaunched = XCUIApplication()
+        relaunched.launchArguments = Self.tourSeen
         relaunched.launch()
         // Another fixture can have the same club and week. Reopen the career that was edited.
         tap(relaunched.buttons["saved-career-5D0E0001-0000-4000-8000-000000918001"], app: relaunched)
@@ -1380,6 +1434,7 @@ final class CareerFlowTests: XCTestCase {
         // The choice belongs to the iPhone, so the career shelf offers it before any career opens.
         func openAppearance() -> XCUIApplication {
             let app = XCUIApplication()
+            app.launchArguments = Self.tourSeen
             app.launch()
             let link = app.buttons["Appearance"]
             XCTAssertTrue(link.waitForExistence(timeout: 20))
@@ -1470,7 +1525,7 @@ final class CareerFlowTests: XCTestCase {
         // The career shelf opens before any career, so check it without a fixture.
         func inspectShelf(_ arguments: [String]) throws {
             let shelf = XCUIApplication()
-            shelf.launchArguments = arguments
+            shelf.launchArguments = arguments + Self.tourSeen
             shelf.launch()
             let start = shelf.buttons["Start a career"]
             XCTAssertTrue(start.waitForExistence(timeout: 20))

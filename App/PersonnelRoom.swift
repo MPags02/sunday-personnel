@@ -91,6 +91,7 @@ struct PersonnelRoom: View {
                 }
             }
         }.navigationTitle("Personnel")
+            .screenHelp(.capRoom, .activeRoster, .biddingRound, .franchiseTag, .waivers)
     }
 }
 
@@ -264,6 +265,7 @@ struct PayrollRoom: View {
                 }
             }
         }.navigationTitle("Payroll")
+            .screenHelp(.capRoom, .capRollover, .guarantee, .salaryLoading)
             .task(id: pricingKey) {
                 guard let career = store.career else { return }
                 let ids = career.clubs[club].players.map(\.id)
@@ -767,6 +769,7 @@ struct DealEditor: View {
             }
         }.navigationTitle(extending ? "Extension" : "Contract offer")
             .navigationBarTitleDisplayMode(.inline)
+            .screenHelp(.staffValuation, .guarantee, .salaryLoading, .biddingRound, .fallbackOffer)
             .task {
                 guard !initialized, let career = store.career else { return }
                 let value = career.evaluation(of: player, for: club, extensionMarket: extending ? career.market : nil)
@@ -1180,6 +1183,7 @@ struct DraftRoom: View {
                 }
             }
         }.navigationTitle(store.career?.market?.phase == .camp ? "Undrafted rookies" : "Draft board").navigationBarTitleDisplayMode(.inline)
+            .screenHelp(.prospectRange, .confidence, .publicBoard, .pinnedProspect, .potential)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
