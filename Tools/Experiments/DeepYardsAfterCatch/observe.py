@@ -28,5 +28,24 @@ append_after(pass_play, "            let metFirst = run.rallied ?? firstTackler\
                 } : nil
                 DeepYardsAfterCatchReplay.recordRun(run, air: air, toGoal: matchup.yardsToGoal, receiver: catcher,
                     first: metFirst, approach: approach, safety: spot, travel: travel, open: catchWindow && catchDefender == nil)
+                if longThrow, air >= 20, catchWindow, arrival == nil, !adjustedToShortThrow {
+                    let located = FieldCatchPoint.marker(receiver: catcher, defender: assignedDefender, shell: matchup.shell,
+                        air: air, vertical: longThrow, lead: lead, seed: seed).arrival
+                    let contact = RouteCatchRun.Contact(receiver: catcher, marker: located, placement: ball / completion,
+                        vertical: longThrow, pattern: (secondTarget == nil ? primary : secondary)?.pattern,
+                        breaksAtMarker: secondTarget == nil && marker != nil, air: air, lead: lead)
+                    let alternative = RouteCatchRun.resolve(receiver: catcher, defender: assignedDefender, support: safety,
+                        air: air, vertical: longThrow, open: true, releaseLead: lead, yardsToGoal: matchup.yardsToGoal,
+                        shell: matchup.shell, approach: contact, rally: rally, seed: seed)
+                    let sign = matchup.catchHelp?.sign(of: catcher, seed: seed) ?? 1
+                    let supportOnField = spot?.atReceiver(width: geometry.lateralDistance, sign: sign)
+                    let chasers = matchup.openFieldChase
+                    let candidates = (chasers?.landmarks(shell: matchup.shell, release: actionTime,
+                        seed: seed, yardsToGoal: matchup.yardsToGoal).map(\\.pursuer) ?? []) + (chasers?.underneath ?? [])
+                    let other = candidates.filter { $0.defender.id != assignedDefender.id && $0.defender.id != safety?.defender.id }
+                    DeepYardsAfterCatchReplay.compareContact(original: run, withMarker: alternative, receiver: catcher,
+                        marker: located, contact: contact, air: air, goal: matchup.yardsToGoal, geometry: geometry,
+                        flight: travel, sign: sign, safety: supportOnField, others: other)
+                }
             }
 """)

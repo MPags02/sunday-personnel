@@ -14,13 +14,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: public-main
-            revision: 6be19ece3eba8e5887218bd010135c84a8ce37be
-          - arm: projected-safety-help
+          - arm: same-snap-contact
             revision: e79593ed40e7742f3cbf193661e933bd556b5a18
     steps:
       - uses: actions/checkout@v4
-      - name: Measure actual YAC and first-contact geometry on six matched careers
+      - name: Compare two contact calculations on the identical completed throws
         shell: bash
         env:
           REVISION: ${{ matrix.revision }}
@@ -39,8 +37,8 @@ jobs:
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
             "$study/main.swift" -o "$RUNNER_TEMP/audit"
-          "$RUNNER_TEMP/audit" 385013 385031 385057 385079 385103 385127 > "$RUNNER_TEMP/$ARM.jsonl"
-          test "$(wc -l < "$RUNNER_TEMP/$ARM.jsonl")" -eq 24
+          "$RUNNER_TEMP/audit" 385013 385031 385057 385079 > "$RUNNER_TEMP/$ARM.jsonl"
+          test "$(wc -l < "$RUNNER_TEMP/$ARM.jsonl")" -eq 16
       - uses: actions/upload-artifact@v4
         with:
           name: deep-yac-${{ matrix.arm }}

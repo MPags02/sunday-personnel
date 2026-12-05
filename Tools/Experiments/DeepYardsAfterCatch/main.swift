@@ -55,10 +55,47 @@ struct RouteRunTotals: Encodable {
     }
 }
 
+struct MatchedContactTotals: Encodable {
+    var plays = 0
+    var oldYards = 0
+    var locatedMarkerYards = 0
+    var oldTen = 0
+    var locatedTen = 0
+    var oldZero = 0
+    var locatedZero = 0
+    var roomAtLeastTen = 0
+    var noDefenderInTen = 0
+    var markerCouldReachByOldFinish = 0
+    var safetyCouldReachByOldFinish = 0
+    var otherCouldReachByOldFinish = 0
+    var markerTrackedBehind = 0
+
+    mutating func record(old: RouteCatchRun.Result, located: RouteCatchRun.Result, room: Int,
+                         reachByOldFinish: (marker: Bool, safety: Bool, other: Bool),
+                         noDefenderInTen: Bool, markerTrackedBehind: Bool) {
+        plays += 1
+        oldYards += old.yards
+        locatedMarkerYards += located.yards
+        if old.yards >= 10 { oldTen += 1 }
+        if located.yards >= 10 { locatedTen += 1 }
+        if old.yards <= 0 { oldZero += 1 }
+        if located.yards <= 0 { locatedZero += 1 }
+        if room >= 10 {
+            roomAtLeastTen += 1
+            if noDefenderInTen { self.noDefenderInTen += 1 }
+        }
+        if reachByOldFinish.marker { markerCouldReachByOldFinish += 1 }
+        if reachByOldFinish.safety { safetyCouldReachByOldFinish += 1 }
+        if reachByOldFinish.other { otherCouldReachByOldFinish += 1 }
+        if markerTrackedBehind { self.markerTrackedBehind += 1 }
+    }
+}
+
 struct DeepYardsReport: Encodable {
     var games = 0
     var catches: [String: CatchTotals] = [:]
     var routeRuns: [String: RouteRunTotals] = [:]
+    var matchedContact: [String: MatchedContactTotals] = [:]
 }
 
 enum DeepYardsAfterCatchReplay {
@@ -108,6 +145,37 @@ enum DeepYardsAfterCatchReplay {
                                                             safetyCouldReach: reached, runnerPastSlowerMarker: away)
         }
     }
+    /// Compares two receiving runs on the same catch and draw. Reach measures a straight upfield
+    /// path from the catch landmark, using existing defenders' positions and the receiver's pace.
+    static func compareContact(original: RouteCatchRun.Result, withMarker located: RouteCatchRun.Result,
+                               receiver: Athlete, marker: FieldCatchPoint.Arrival, contact: RouteCatchRun.Contact,
+                               air: Int, goal: Int, geometry: ThrowGeometry, flight: Double, sign: Double,
+                               safety: ReceptionPursuer?, others: [ReceptionPursuer]) {
+        let width = geometry.lateralDistance * sign
+        let speed = max(OpenFieldChase.topSpeed(receiver) * 0.50, contact.upfieldPace)
+        let corner = ReceptionPursuer(defender: marker.defender, width: width + marker.position.lateral * sign,
+                                      depth: Double(air) + marker.position.forward,
+                                      depthSpeed: OpenFieldChase.topSpeed(marker.defender), since: flight)
+        func canReach(_ pursuer: ReceptionPursuer, atYards yards: Int) -> Bool {
+            let at = flight + Double(yards) / speed
+            return pursuer.distanceAtArrival(width: width, depth: Double(air + yards), flight: at) <= 1
+        }
+        let room = goal - air
+        let available = [corner] + [safety].compactMap { $0 } + others
+        let gapThroughTen = room >= 10 && !(0...10).contains { yards in available.contains { canReach($0, atYards: yards) } }
+        let atFinish = max(0, original.yards - (original.missedGap ?? 0))
+        let reach = (
+            marker: canReach(corner, atYards: atFinish),
+            safety: safety.map { canReach($0, atYards: atFinish) } ?? false,
+            other: others.contains { canReach($0, atYards: atFinish) }
+        )
+        let band = depthBand(air)
+        for key in [band, "\(band) | \(contact.leverage.rawValue)"] {
+            report.matchedContact[key, default: .init()].record(old: original, located: located, room: room,
+                reachByOldFinish: reach, noDefenderInTen: gapThroughTen, markerTrackedBehind: contact.passedMarker)
+        }
+    }
+
 }
 
 struct RecordedSeason: Encodable {
