@@ -693,13 +693,13 @@ public extension Career {
                 try settleDraftClockBid(bid)
                 // The seller's own selection would have drawn once for each available prospect. Keep the shared stream in step.
                 for prospect in board.board where prospect.teamID == nil { _ = random.unit() }
-                calls.rooms[bid.buyer] = nil
+                calls.rosterChanged(for: bid.buyer)
                 continue
             }
             let club = clubs[owner]
             let evaluator = staffMember(.scouting, club: owner)
             let depth = Dictionary(grouping: club.includingInjuredReserve(market?.reserves) { staffGrade(of: $0, for: owner) }.players, by: \.position)
-            let veteran = affordableDraftAlternatives(for: club)
+            let veteran = calls.veteranAlternatives(for: club, game: self)
             let (reports, laterGrades) = rivalDraftReads(for: club, on: board)
             let schemeRoles = Dictionary(uniqueKeysWithValues: Position.allCases.map { ($0, PlayerRole.preferred(at: $0, in: club.plan)) })
             let fundedQuarterbacks = draftQuarterbackRoom(on: depth[.qb] ?? [], for: club, selected: board.selected, scout: evaluator)
@@ -725,7 +725,7 @@ public extension Career {
             }
             guard let best else { throw DraftError.unavailable }
             try recordPick(best.id)
-            calls.rooms[owner] = nil
+            calls.rosterChanged(for: owner)
         }
         guard var board = draft else { throw DraftError.unavailable }
         for index in board.board.indices where board.board[index].teamID == nil {
