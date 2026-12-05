@@ -78,6 +78,33 @@ final class QuarterbackSneakTests: XCTestCase {
         XCTAssertTrue(sawScore && sawStop)
     }
 
+    func testTheSneakMustReachTheGoalLineBeforeItScores() throws {
+        let clubs = Career(seed: 78450).clubs
+        let group = Formation(attackers: try AvailableRoster(clubs[7]), defenders: try AvailableRoster(clubs[19]),
+                              nickel: false, heavy: true, targetDraw: 0.2, leftEdge: true,
+                              offensiveWear: [:], defensiveWear: [:])
+        let gap = QuarterbackSneak.Gap(in: group, left: true)
+        var stoppedShort = 0, reached = 0
+        for seed: UInt64 in 0..<250 {
+            var fieldDraw = RandomSource(seed: seed), goalDraw = fieldDraw
+            let field = QuarterbackSneak.run(group: group, gap: gap, pinched: true, yardsToGoal: 40, draw: &fieldDraw)
+            let goal = QuarterbackSneak.run(group: group, gap: gap, pinched: true, yardsToGoal: 1, draw: &goalDraw)
+            XCTAssertEqual(fieldDraw.state, goalDraw.state)
+            if goal.yards != field.yards {
+                XCTAssertEqual(field.yards, 1)
+                XCTAssertEqual(goal.yards, 0)
+                XCTAssertEqual(goal.evidence.firstContact?.defenderID, gap.tackle.id)
+                stoppedShort += 1
+            }
+            if goal.yards >= 1 {
+                XCTAssertNil(goal.evidence.firstContact)
+                reached += 1
+            }
+        }
+        XCTAssertGreaterThan(stoppedShort, 0)
+        XCTAssertGreaterThan(reached, 0)
+    }
+
     func testArmsDoNotMoveThePileAndTheEdgeIsNotTheInsideDefender() throws {
         let c = Career(seed: 78450), away = c.clubs[19]
         func group(arm: Double, center: Double, tackle: Double) throws -> Formation {
