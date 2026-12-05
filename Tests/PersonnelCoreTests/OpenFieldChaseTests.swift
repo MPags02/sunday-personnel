@@ -48,10 +48,11 @@ final class OpenFieldChaseTests: XCTestCase {
                 XCTAssertNotEqual(credit.playerID, missed)
                 XCTAssertTrue(play.tackleEligible)
                 XCTAssertEqual(play.points, 0)
-                XCTAssertNotEqual(play.ranOutOfBounds, true)
                 let chart = play.film(name: String.init).chart
                 XCTAssertTrue(chart.contains(FilmFact(label: "Missed tackle", value: String(missed))))
-                XCTAssertTrue(chart.contains(FilmFact(label: "Tackle", value: String(credit.playerID))))
+                let finish = play.ranOutOfBounds == true ? "Pushed out by" : "Tackle"
+                if play.ranOutOfBounds == true { XCTAssertEqual(play.completionBoundary?.forcedBy, credit.playerID) }
+                XCTAssertTrue(chart.contains(FilmFact(label: finish, value: String(credit.playerID))))
             }
         }
         XCTAssertTrue(finishes.isSuperset(of: ["route by a safety", "flat by a safety"]), "\(finishes)")
