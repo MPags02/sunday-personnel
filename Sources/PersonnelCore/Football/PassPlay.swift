@@ -1264,6 +1264,12 @@ public enum Passing {
                 if contest.unit() < reach {
                     miss.breakupByID = defender.id
                     miss.breakupContact = contest.unit() < chance(0.58 + (defender.skills.hands - 65) * 0.006) ? .ball : .receiver
+                } else if let arrival,
+                          FieldCatchPoint.recoversToBall(arrival, receiver: catcher, placement: ball / openWindow, seed: seed) {
+                    // The ball was inside an open receiver's catch window. Credit the marker
+                    // only when he tracked the ball and physically reached it first.
+                    miss.breakupByID = arrival.defender.id
+                    miss.breakupContact = .ball
                 }
             }
             // An open receiver on a deep route can come back for a ball thrown short of him in the field.
