@@ -46,3 +46,26 @@ for seed in 63101 63102 63103 63111 63112 63113 63114 63115 63116 63117 63118; d
 done
 python3 "$study/summarize.py" "$baseline_scratch/runs" "$rollover_scratch/runs"
 ```
+
+## Restructure comparison
+
+Use the rollover engine at `30aab02c` as the control. For the restructure revision, set `rollover_flag="-DROLLOVER -DRESTRUCTURES"` so the observer includes posted restructures. Run the same 11 seeds through ten years. Pass `--all-years` to the summarizer and use the rollover runs as its first input. This reports restructures and opening payroll for matched schedules in each year.
+
+The restructure engine at `e7966c00` and the control completed all ten years in all 11 leagues. The table uses the eight held-out leagues. Payroll is the mean per club. The restructure count covers all eight leagues.
+
+| Rollover | Control payroll | Restructure payroll | Restructures |
+| --- | ---: | ---: | ---: |
+| 1 | $256.845M | $256.761M | 8 |
+| 2 | $279.729M | $279.425M | 216 |
+| 3 | $260.553M | $261.156M | 840 |
+| 4 | $254.398M | $254.543M | 912 |
+| 5 | $254.288M | $254.280M | 1,048 |
+| 6 | $254.089M | $254.139M | 910 |
+| 7 | $254.264M | $254.166M | 960 |
+| 8 | $254.010M | $254.248M | 860 |
+| 9 | $254.216M | $254.192M | 854 |
+| 10 | $254.344M | $254.055M | 754 |
+
+Held-out clubs averaged about 2.9 restructures per club-year. Mean opening payroll was $23K higher across all ten held-out years and $289K lower at the tenth opening. The largest annual increase was $603K at the third opening. Development payroll averaged $8K lower. Every measured club stayed within its adjusted cap in both arms.
+
+In two supplemental development leagues, 59 of 64 clubs restructured at the fifth opening. Across those clubs and the five that passed, the restructures created gross cap room equal to 5.90% of the fixed cap on average. This measures the room created at signing.

@@ -15,15 +15,34 @@ struct ActivePayroll: Codable, Equatable {
 
 struct ActiveSalarySchedule: Codable, Equatable {
     let seasonRate, bookedSalary, bookedGuarantee, firstWeek: Int
+    var revision: SalaryRevision?
+
+    var seasonSalary: Int { revision.map { $0.earned + $0.remaining } ?? bookedSalary }
+    var payableSalary: Int { revision?.remaining ?? bookedSalary }
 
     func earned(through week: Int) -> Int {
-        let length = max(1, 19 - firstWeek)
-        let weeks = min(length, max(0, week - firstWeek + 1))
-        return bookedSalary * weeks / length
+        let from = revision?.fromWeek ?? firstWeek
+        let length = max(1, 19 - from)
+        let weeks = min(length, max(0, week - from + 1))
+        return payableSalary * weeks / length
     }
 }
 
+struct SalaryRevision: Codable, Equatable {
+    let fromWeek, earned, remaining: Int
+}
+
 extension Deal {
+    mutating func convertCurrentSalary(_ amount: Int, week: Int) {
+        if var schedule = activeSalary {
+            schedule.revision = SalaryRevision(fromWeek: max(week, schedule.firstWeek),
+                                                earned: schedule.seasonSalary - current, remaining: current - amount)
+            activeSalary = schedule
+        }
+        salaries[0] -= amount
+        guaranteed = max(remainingProration, guaranteed - amount)
+    }
+
     var partialSeasonPay: String? {
         guard let schedule = activeSalary, schedule.firstWeek > 1 else { return nil }
         let cash = contractDollars(schedule.bookedSalary)
@@ -93,8 +112,8 @@ extension Deal {
         let schedule = activeSalary ?? ActiveSalarySchedule(seasonRate: current, bookedSalary: current,
                                                             bookedGuarantee: guaranteed, firstWeek: firstWeek)
         activeSalary = schedule
-        let earned = max(0, schedule.earned(through: week) - (schedule.bookedSalary - current))
-        // The season's bonus share is charged as the season is played, like its salary.
+        let earned = max(0, schedule.earned(through: week) - (schedule.payableSalary - current))
+        // The season's signing-bonus share is charged as the season is played.
         if var shares = proration, let share = shares.first, share > 0, current > 0 {
             shares[0] = share - share * earned / current
             proration = shares
@@ -118,11 +137,14 @@ extension Deal {
 extension LeagueMarket {
     func releaseImpact(_ player: Int) -> String? {
         guard let terms = contracts[player] else { return nil }
-        let saved = terms.current - (terms.releaseCharges.first ?? 0) - (extensions[player]?.remainingProration ?? 0)
-        let guaranteed = terms.guaranteed + (extensions[player]?.guaranteed ?? 0)
-        let bonus = terms.remainingProration + (extensions[player]?.remainingProration ?? 0)
-        let unpaid = bonus > 0 ? "\nUnpaid signing bonus charged now · \(contractDollars(bonus))" : ""
-        return "Cap room freed now · \(contractDollars(saved))\nRemaining guarantees · \(contractDollars(guaranteed))" + unpaid
+        let saved = releaseSavings(for: player)
+        let next = extensions[player]
+        let signingBonus = terms.remainingProration + (next?.remainingProration ?? 0)
+        let guaranteedSalary = terms.guaranteed + (next?.guaranteed ?? 0) - signingBonus
+        let cap = saved < 0 ? "Cap room used now · \(contractDollars(-saved))" : "Cap room freed now · \(contractDollars(saved))"
+        let bonus = signingBonus + remainingBonus(for: player)
+        let acceleration = bonus > 0 ? "\nBonus charged on release · \(contractDollars(bonus))" : ""
+        return "\(cap)\nRemaining guaranteed salary · \(contractDollars(guaranteedSalary))\(acceleration)"
     }
 
     mutating func payPostseasonSigning(_ player: Int, club: Int, week: Int) {
