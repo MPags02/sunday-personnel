@@ -84,7 +84,7 @@ final class CoverageCallTests: XCTestCase {
     func testGamesPlayMoreManOnThirdAndMediumThanOnFirstAndTen() throws {
         let clubs = Career(seed: 388_001).clubs
         var first = (man: 0, n: 0), third = (man: 0, n: 0)
-        for seed in UInt64(1)...30 {
+        for seed in UInt64(1)...120 {
             var game = try FootballGame(home: clubs[Int(seed) % 32], away: clubs[(Int(seed) + 7) % 32], seed: seed)
             for play in game.finish().events {
                 guard let shell = play.coverage else { continue }
@@ -93,7 +93,7 @@ final class CoverageCallTests: XCTestCase {
                 if play.down == 3 && (3...5).contains(play.toGo) { third.man += man; third.n += 1 }
             }
         }
-        XCTAssertGreaterThan(third.n, 100)
+        XCTAssertGreaterThan(third.n, 400)
         XCTAssertGreaterThan(Double(third.man) / Double(third.n), Double(first.man) / Double(first.n) + 0.05)
     }
 }
