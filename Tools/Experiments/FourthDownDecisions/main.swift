@@ -1,5 +1,4 @@
 import Foundation
-import PersonnelCore
 
 struct Choice: Encodable {
     let quarter, seconds, spot, distance, margin: Int
@@ -34,7 +33,8 @@ for year in 0..<seasons {
             guard play.quarter <= 4 else { break }
             let opponent = play.offenseID == home.id ? away.id : home.id
             let margin = score[play.offenseID, default: 0] - score[opponent, default: 0]
-            if let scored = play.scoringTeam { score[scored, default: 0] += play.points }
+            score[home.id, default: 0] += play.points(for: home.id)
+            score[away.id, default: 0] += play.points(for: away.id)
             guard play.down == 4, play.toGo > 0, play.spike != true, play.declinedHoldingOn == nil else { continue }
             let action: String
             switch play.kind {
