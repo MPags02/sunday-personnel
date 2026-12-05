@@ -28,13 +28,21 @@ final class CapRolloverTests: XCTestCase {
         let closingYear = career.year
         career.market = market
 
+        // Retirement can add dead money in retention. Keep the closing ledger and all roster decisions
+        // identical so the difference isolates the already scheduled charge for the new league year.
+        var withoutScheduledCharge = career
+        withoutScheduledCharge.market?.dead[under.id] = Array(market.dead[under.id, default: []].prefix(1))
+        try withoutScheduledCharge.openRetention()
+        let control = try XCTUnwrap(withoutScheduledCharge.market)
+
         try career.openRetention()
         let opened = try XCTUnwrap(career.market)
         XCTAssertEqual(opened.cap, market.cap)
         XCTAssertEqual(opened.capRollover?.fromYear, closingYear)
         XCTAssertEqual(opened.capRollover?.amount(for: under.id), carry)
         XCTAssertEqual(opened.capRollover?.amount(for: atCap.id), 0)
-        XCTAssertEqual(opened.dead[under.id]?.first, 750)
+        XCTAssertEqual(opened.dead[under.id]?.first, (control.dead[under.id]?.first ?? 0) + 750)
+        XCTAssertEqual(opened.capRollover, control.capRollover)
         XCTAssertEqual(opened.adjustedCap(for: under.id), market.cap + carry)
         XCTAssertEqual(opened.adjustedCap(for: under.id, year: 1), market.cap)
         XCTAssertEqual(career.personnelYear, closingYear + 1)
