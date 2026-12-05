@@ -87,3 +87,82 @@ private struct ProminentLabel: ViewModifier {
 extension View {
     func prominentLabel() -> some View { modifier(ProminentLabel()) }
 }
+
+// MARK: - Consistency pass (#287)
+
+extension View {
+    /// The title of a screen pushed from another one. Every detail screen uses the compact inline title, so the same
+    /// kind of screen reads the same whichever tab it was opened from. Tab roots keep the large title.
+    func roomTitle(_ titleKey: LocalizedStringKey) -> some View {
+        navigationTitle(titleKey).navigationBarTitleDisplayMode(.inline)
+    }
+
+    @_disfavoredOverload
+    func roomTitle<S: StringProtocol>(_ title: S) -> some View {
+        navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// A tab's first screen: the large title, unless the same view is also pushed from elsewhere.
+    func tabTitle(_ titleKey: LocalizedStringKey, isRoot: Bool = true) -> some View {
+        navigationTitle(titleKey).navigationBarTitleDisplayMode(isRoot ? .large : .inline)
+    }
+
+    @_disfavoredOverload
+    func tabTitle<S: StringProtocol>(_ title: S, isRoot: Bool = true) -> some View {
+        navigationTitle(title).navigationBarTitleDisplayMode(isRoot ? .large : .inline)
+    }
+}
+
+/// The one chevron a row shows: the weight and color of the system's navigation chevron. A row that opens another
+/// screen shows it pointing right; a row that expands in place turns it down when open.
+struct RowChevron: View {
+    var expanded = false
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Color(uiColor: .tertiaryLabel))
+            .rotationEffect(.degrees(expanded ? 90 : 0))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Expanding rows draw the same chevron as navigation rows, so a list never mixes two weights or colors (#287).
+struct RowDisclosureStyle: DisclosureGroupStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { configuration.isExpanded.toggle() }
+            } label: {
+                HStack(spacing: 8) {
+                    // A plain button keeps the label in its own colors, such as a LabeledContent's secondary value.
+                    configuration.label
+                    Spacer(minLength: 8)
+                    RowChevron(expanded: configuration.isExpanded)
+                }
+                // The list row already gives the 44pt target; no extra height, so it matches a navigation row.
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(Text(configuration.isExpanded ? "Expanded" : "Collapsed"))
+            if configuration.isExpanded {
+                configuration.content
+            }
+        }
+    }
+}
+
+/// A row that does something rather than going somewhere: the club tint with a leading symbol, and no chevron.
+struct ActionRowLabel: View {
+    let title: String
+    let systemImage: String
+    var body: some View {
+        Label { Text(title) } icon: { Image(systemName: systemImage).accessibilityHidden(true) }
+    }
+}
+
+extension Font {
+    /// A club's name where the club is the subject of the row or screen (#287).
+    static func clubName(_ style: Font.TextStyle = .headline) -> Font {
+        .system(style, design: .serif).weight(.semibold)
+    }
+}
