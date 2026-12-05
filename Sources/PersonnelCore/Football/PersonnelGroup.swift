@@ -640,10 +640,16 @@ struct Formation {
         case .spread: (base, slotShare) = (0.10, 0.62)
         case .protected: (base, slotShare) = (0.055, 0.12)
         }
-        func receiving(_ player: Athlete) -> Double {
-            player.skills.hands * 0.50 + player.skills.technique * 0.30 + player.skills.speed * 0.20
+        func shortWindow(for receiver: Athlete, against marker: Athlete) -> Double {
+            let cover = CoverageDuties.grade(offenseRead(marker), in: .quarters)
+            let separation = Passing.ordinaryRouteSeparation(receiver.skills, deep: false)
+            return chance(separation + (70 - cover) * 0.009)
         }
-        let fit = max(0.4, min(1.8, 1 + (receiving(back) - receiving(target)) / 37))
+        // Compare the likely short windows before the defense rotates.
+        let backfieldWindow = shortWindow(for: back, against: defense[4])
+        let slotWindow = shortWindow(for: back, against: defense[6])
+        let backWindow = backfieldWindow + (slotWindow - backfieldWindow) * slotShare
+        let fit = max(0.4, min(1.8, backWindow / shortWindow(for: target, against: corner)))
         guard draw.unit() < base * fit else { return }
         // A flexed back draws the defense's slot assignment, a nickel back or a base linebacker.
         backReadAlignment = draw.unit() < slotShare ? .slot : .backfield
