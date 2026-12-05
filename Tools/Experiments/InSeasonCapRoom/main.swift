@@ -75,13 +75,45 @@ for (week, expectedRelief) in [(16, 250), (17, 168)] {
     print("Week \(week) · funded control winner \(paid.signings?[veteran]?.club ?? -1), added bonus count \(bonuses(paid).count - earlierBonuses.count)")
     check(paid.signings?[veteran]?.club == buyer && bonuses(paid) == earlierBonuses, "Funded control result changed")
 
-    // Protect the contract if the player is no longer in the market when bidding begins.
+    // An empty market does not reopen an archived signing or post the proposed bonus.
     var withdrawn = opening
-    withdrawn.market?.freeAgents.removeAll { $0.id == veteran }
-    try withdrawn.advanceWeek()
+    withdrawn.market?.freeAgents = []
+    withdrawn.market?.offers = []
+    try withdrawn.resolveMarketRound(settlingWaivers: false)
     guard let skipped = withdrawn.market else { fatalError("Missing the market after the withdrawal") }
-    print("Week \(week) · withdrawn control winner \(skipped.signings?[veteran]?.club ?? -1), added bonus count \(bonuses(skipped).count - earlierBonuses.count)")
-    check(skipped.signings?[veteran] == nil && bonuses(skipped) == earlierBonuses, "Withdrawn control result changed")
+    let previousSigning = ledger.signings?[veteran]
+    let unchangedSigning = skipped.signings?[veteran] == previousSigning
+    print("Week \(week) · isolated withdrawal kept previous signing report \(unchangedSigning), added bonus count \(bonuses(skipped).count - earlierBonuses.count)")
+    check(unchangedSigning && bonuses(skipped) == earlierBonuses, "Withdrawal altered the archived signing or bonus")
+
+    // A contingent rival offer reaches the same player but loses to a funded GM offer.
+    var contested = opening
+    guard let gm = contested.userClub else { fatalError("Missing the competing GM") }
+    var contestedLedger = ledger
+    contestedLedger.freeAgents = [player]
+    contestedLedger.offers = []
+    var gmCharges = contestedLedger.dead[gm] ?? []
+    if gmCharges.isEmpty { gmCharges = [0] }
+    gmCharges[0] -= 10_000
+    contestedLedger.dead[gm] = gmCharges
+    contested.market = contestedLedger
+    let outgoing = contested.clubs[gm].depth(at: .p).last?.id
+    let annual = 6_000
+    let guaranteedCash = annual - annual * (week - 1) / 18
+    let offer = try Deal(annual: annual, years: 1, guaranteed: guaranteedCash, shape: .even)
+    do {
+        try contested.makeOffer(to: veteran, deal: offer, releasing: outgoing)
+        try contested.resolveMarketRound(settlingWaivers: false)
+        guard let contestedMarket = contested.market, let win = contestedMarket.signings?[veteran] else {
+            check(false, "The market did not record the competing GM's signing")
+            continue
+        }
+        print("Week \(week) · competing winner \(win.club), restructured rival \(buyer), bidders \(win.bidders), appended rival bonuses \(bonuses(contestedMarket).count - earlierBonuses.count)")
+        check(win.club == gm && win.week == week && win.bidders >= 2, "The contingent rival did not lose a bid to the GM")
+        check(bonuses(contestedMarket) == earlierBonuses, "The losing rival's provisional bonus was posted")
+    } catch {
+        check(false, "The funded GM bid failed to settle · \(error)")
+    }
 }
 print("Settlement replay failures \(failures)")
 exit(failures == 0 ? 0 : 1)
