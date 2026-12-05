@@ -1,0 +1,9 @@
+# Realized player potential
+
+The career replay records the potential ranges each club sees before its drafted players' seasons. Each arm runs eight seasons from four fixed league seeds and tracks seven draft classes. It visits opening day, the end of the season and the point after annual development. Each score uses the highest later rostered overall observed from the forecast onward. Reports count attrition and identify the comparable subset of athletes who reach age 27 on a roster within the eight-year window. Current grades are known to the employing club and come from the scout for a separate club. Neither estimate reads future playing time.
+
+The released arm is public `12fa665a`. The second arm includes Claude's existing #251 talent and aging work and #331 coaching reach. The injury and other later engine changes will need a fresh comparison before release. [Career replay](https://github.com/MPags02/sunday-personnel/actions/runs/47497660084)
+
+The candidates use the existing annual learning rate to estimate how much current headroom a player can use before his position's decline age. One uses league-typical game work and two use preseason depth, prior recorded work and coaching. The score compares observed peak, mean forecast error, interval width and the fraction of peaks inside, below and above the range. Seeds 42511 and 42513 on the released engine supply the interval offsets. Seeds 42517 and 42519 remain reserved for evaluation, and the coaching-reach arm tests transfer across the two engines. The control uses the actual in-game range.
+
+The [source preview](https://github.com/MPags02/sunday-personnel/commit/fbdd3d8837f0fb76f0a65878a0fb93eb70f17e68) updates the visible projection and keeps the existing draft valuation's developmental-upside read. It uses two workload scenarios around the current context. Its focused tests cover both engines. The replay still needs to establish which projection and interval satisfy the issue.
