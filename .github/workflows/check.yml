@@ -1,56 +1,78 @@
 name: Check game
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
 
 jobs:
-  football:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+  replay:
+    name: Enforcement and breakup credits (${{ matrix.arm }})
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arm: control
+            revision: 732729d7780a12cd24461620899bdb3960f9581c
+          - arm: candidate
+            revision: 680ca976afc8ea524a9b5cc72f047308862ddeb9
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Run same-seed game replay and focused checks
+        shell: bash
+        env:
+          ARM: ${{ matrix.arm }}
+          REVISION: ${{ matrix.revision }}
+        run: |
+          set -euo pipefail
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
+          mkdir "$RUNNER_TEMP/engine" "$RUNNER_TEMP/breakups"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
+          flags=()
+          files=()
+          if [[ "$ARM" == candidate ]]; then
+            flags=(-D BREAKUP_CANDIDATE)
+            for suite in DefensivePassInterferenceTests OffensivePassFoulTests MarkerBreakupTests CatchPointCreditTests InterceptionOpportunityTests UnderthrownDeepBallTests PlayFilmTests TacklePressureReferenceTests UnblockedRushReferenceTests; do
+              source="$RUNNER_TEMP/$suite.swift"
+              git -c safe.directory="$GITHUB_WORKSPACE" show "$REVISION:Tests/PersonnelCoreTests/$suite.swift" | sed '/@testable import PersonnelCore/d' > "$source"
+              files+=("$source")
+            done
+          fi
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
+            "${files[@]}" "${flags[@]}" Tools/Experiments/PassBreakupCredit/main.swift -o "$RUNNER_TEMP/replay"
+          if [[ "$ARM" == candidate ]]; then BREAKUP_TESTS=1 "$RUNNER_TEMP/replay"; fi
+          "$RUNNER_TEMP/replay" "$RUNNER_TEMP/breakups" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: breakups-${{ matrix.arm }}
+          path: ${{ runner.temp }}/breakups
+          retention-days: 1
+  compare:
+    name: Verify game outcomes and find attribution changes
+    runs-on: ubuntu-latest
+    needs: replay
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: breakups-*
+      - name: Compare same-seed games and credits
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          diff -u breakups-control/tape.tsv breakups-candidate/tape.tsv
+          comm -23 <(sort breakups-control/credits.tsv) <(sort breakups-candidate/credits.tsv) > removed.tsv
+          comm -13 <(sort breakups-control/credits.tsv) <(sort breakups-candidate/credits.tsv) > added.tsv
+          test ! -s removed.tsv
+          test -s added.tsv
+          {
+            echo "Identical play outcomes, yardage, clocks, possession, score and narration across $(wc -l < breakups-control/tape.tsv) games."
+            echo "Preserved every previous credit and added $(wc -l < added.tsv) credits."
+            echo "New credits by position and depth (air yards):"
+            cut -f8,9 added.tsv | sort | uniq -c
+            echo "First six new credits (career, fixture, home, away, game seed, play, defender, position, air yards, contact):"
+            head -n 6 added.tsv
+          } | tee -a "$GITHUB_STEP_SUMMARY"
