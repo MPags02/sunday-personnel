@@ -544,8 +544,14 @@ public extension Career {
         contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: nil)
     }
 
+    /// Draft affordability needs the same final club quote as the contract card.
+    /// Building an outlook and explanatory notes does not affect that quote.
+    internal func draftVeteranPrice(of player: Athlete, for club: Int) -> Int {
+        contractAssessment(of: player, for: club, releasing: nil, extensionMarket: nil, scout: club, includesReport: false).estimate
+    }
+
     private func contractAssessment(of p: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?,
-                                    workload: Double? = nil) -> Valuation {
+                                    workload: Double? = nil, includesReport: Bool = true) -> Valuation {
         var team = clubs[club].includingInjuredReserve(market?.reserves) { staffGrade(of: $0, for: club) }
         if let releasing { team.players.removeAll { $0.id == releasing } }
         var weeks = market?.phase == .season ? max(1, (week > 18 ? 23 : 19) - week) : 18
@@ -569,7 +575,6 @@ public extension Career {
             }
             atStart.weeksOut = max(0, p.weeksOut - recovery)
         }
-        let current = statistics[p.id]
         let evidence = recentContractFilm(p.id)
         let read = personnelRead(of: p, by: scout)
         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
@@ -582,8 +587,8 @@ public extension Career {
                                      quarterbackRuns: running, assessedGrade: read.grade,
                                      depthObserver: scout ?? Evaluation.independentObserver, workload: workload,
                                      skillRead: read.skills,
-                                     outlookClub: [.wr, .te].contains(p.position) ? passingView(of: team, for: scout) : nil,
-                                     depthRead: { overallRead(of: $0, by: scout) })
+                                     outlookClub: includesReport && [.wr, .te].contains(p.position) ? passingView(of: team, for: scout) : nil,
+                                     includesReceivingOutlook: includesReport, depthRead: { overallRead(of: $0, by: scout) })
         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
            let offer = RookieScale.undraftedOffer(for: value) {
             return Valuation(estimate: offer.originalAnnual, projectedGrade: value.projectedGrade,
@@ -596,19 +601,22 @@ public extension Career {
         let missed = history.reduce(0) { $0 + $1.weeksForValuation }
         let durability = history.count >= 2 ? 1.0 - min(0.12, Double(max(0, missed - 6)) * 0.007) : 1
         let asking = max(750, Int(Double(value.estimate) * durability / 50) * 50)
-        let health = history.isEmpty ? "" : " The medical file lists \(history.count) injury \(history.count == 1 ? "absence" : "absences") in three seasons."
-        let period = contractFilmPeriod(p.id).map { $0 + " · " } ?? ""
-        var notes = period + value.evidence + health
-        let previousWork = market?.lastTrainingSeason?.note(for: p.id)
-        let currentWork = market?.trainingThisSeason?.note(for: p.id)
-        if previousWork != nil || currentWork != nil {
-            if let previousWork { notes += " " + previousWork }
-            if let currentWork { notes += " " + currentWork }
-            if (current?.snaps ?? 0) == 0 {
-                if let last = playerHistory?[p.id]?.last(where: { $0.line.snaps > 0 }) {
-                    if last.year != value.earlierFilmYear { notes += " Most recent game snaps on file came in \(last.year)." }
-                } else if evidence.snaps == 0 {
-                    notes += " No regular-season snaps on file."
+        var notes = ""
+        if includesReport {
+            let health = history.isEmpty ? "" : " The medical file lists \(history.count) injury \(history.count == 1 ? "absence" : "absences") in three seasons."
+            let period = contractFilmPeriod(p.id).map { $0 + " · " } ?? ""
+            notes = period + value.evidence + health
+            let previousWork = market?.lastTrainingSeason?.note(for: p.id)
+            let currentWork = market?.trainingThisSeason?.note(for: p.id)
+            if previousWork != nil || currentWork != nil {
+                if let previousWork { notes += " " + previousWork }
+                if let currentWork { notes += " " + currentWork }
+                if (statistics[p.id]?.snaps ?? 0) == 0 {
+                    if let last = playerHistory?[p.id]?.last(where: { $0.line.snaps > 0 }) {
+                        if last.year != value.earlierFilmYear { notes += " Most recent game snaps on file came in \(last.year)." }
+                    } else if evidence.snaps == 0 {
+                        notes += " No regular-season snaps on file."
+                    }
                 }
             }
         }
@@ -619,12 +627,12 @@ public extension Career {
         let seasonAsk = springRound.map { _ in SeasonAsk(round: LeagueMarket.seasonOpeningStage, fromWeek: 1, week: week) }
             ?? release.map { SeasonAsk(round: $0.round, fromWeek: $0.week, week: week) }
         let reference = market?.comparablePay(for: atStart, value: value, durability: durability)
-        if let reference { notes += " Based on \(reference.deals) comparable deals." }
+        if includesReport, let reference { notes += " Based on \(reference.deals) comparable deals." }
         let job = ReturnJobValue.assess(atStart, club: team, film: evidence, weeks: weeks, filmFor: recentContractFilm) {
             overallRead(of: $0, by: scout)
         }
         let extra = job?.annual(cap: market?.cap ?? LeagueMarket.standardCap, durability: durability) ?? 0
-        if extra > 0, let job { notes += " Projected return job · " + job.label + "." }
+        if includesReport, extra > 0, let job { notes += " Projected return job · " + job.label + "." }
         return Valuation(estimate: (reference?.pay ?? asking) + extra, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
                          fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
                          unsignedSpringRound: springRound, seasonAsk: seasonAsk,

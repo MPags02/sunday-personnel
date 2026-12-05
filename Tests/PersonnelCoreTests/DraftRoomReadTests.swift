@@ -64,7 +64,9 @@ final class DraftRoomReadTests: XCTestCase {
                 let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
                 let bridge = try Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)
                 let affordable = players.filter { (player: Athlete) -> Bool in
-                    guard game.evaluation(of: player, for: club.id).estimate <= budget else { return false }
+                    let fullQuote = game.evaluation(of: player, for: club.id).estimate
+                    XCTAssertEqual(game.draftVeteranPrice(of: player, for: club.id), fullQuote)
+                    guard fullQuote <= budget else { return false }
                     let personal = game.agentEvaluation(of: player, for: club.id)
                     let appeal: Double = Evaluation.appeal(of: bridge, to: player, club: club, value: personal)
                     return appeal >= market.acceptanceTarget(for: personal)

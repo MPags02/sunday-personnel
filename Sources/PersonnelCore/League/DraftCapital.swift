@@ -93,8 +93,7 @@ extension Career {
                 .sorted { $0.grade == $1.grade ? $0.player.id < $1.player.id : $0.grade > $1.grade }
             let bridge = try! Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)
             let available = candidates.first { candidate in
-                let value = evaluation(of: candidate.player, for: club.id)
-                guard value.estimate <= budget else { return false }
+                guard draftVeteranPrice(of: candidate.player, for: club.id) <= budget else { return false }
                 let personal = agentEvaluation(of: candidate.player, for: club.id)
                 return Evaluation.appeal(of: bridge, to: candidate.player, club: club, value: personal) >= market.acceptanceTarget(for: personal)
             }
