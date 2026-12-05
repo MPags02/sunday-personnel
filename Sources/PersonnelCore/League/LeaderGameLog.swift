@@ -265,6 +265,16 @@ public extension Career {
         return period + " · Recorded tackles · " + breakdown
     }
 
+    /// Visit the active game lines, then decode one archived season at a time.
+    internal func forEachGameLogPage(in years: Set<Int>? = nil, _ visit: ([LeagueGameStats]) -> Void) {
+        if let current = leagueGameStats {
+            visit(years.map { filter in current.filter { filter.contains($0.year) } } ?? current)
+        }
+        for (year, archive) in leagueGameSeasons ?? [:] where years?.contains(year) != false {
+            if let games = archive.read() { visit(games) }
+        }
+    }
+
     func gameLogCoverage(years: Set<Int>, games: [LeaderGameLine]) -> String? {
         guard !games.isEmpty else { return "No individual games on file." }
         let counts = Dictionary((leagueGameStats ?? []).filter { years.contains($0.year) }.map { ($0.year, 1) },
@@ -290,13 +300,15 @@ public extension Career {
         else if let played = playerHistory?[player] { years = Set(played.map(\.year) + [year]) }
         else if statistics[player] != nil { years = [year] }
         else { years = nil }
-        var records = (leagueGameStats ?? []).filter { years?.contains($0.year) != false }
-        for (year, archive) in leagueGameSeasons ?? [:] where years?.contains(year) != false {
-            if let games = archive.read() { records += games }
+        var recorded = Set<Int>()
+        var rows: [Int: LeaderGameLine] = [:]
+        forEachGameLogPage(in: years) { records in
+            for record in records {
+                let id = record.id
+                recorded.insert(id)
+                if rows[id] == nil { rows[id] = record.contribution(for: player, stat: stat, position: position) }
+            }
         }
-        let recorded = Set(records.map(\.id))
-        let compact = records.compactMap { $0.contribution(for: player, stat: stat, position: position) }
-        var rows = Dictionary(compact.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         // The full game book has the position-specific box line, including special-teams-only appearances.
         for entry in filmArchive ?? [] where years?.contains(entry.year) != false
             && (1...18).contains(entry.week) && (!recorded.contains(entry.id) || (position != nil && rows[entry.id] != nil)) {
