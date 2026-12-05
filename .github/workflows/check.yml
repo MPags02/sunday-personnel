@@ -20,8 +20,11 @@ jobs:
           set -euo pipefail
           bench="$(mktemp -d "$RUNNER_TEMP/archive-thirty.XXXXXX")"
           trap 'rm -rf -- "$bench"' EXIT
-          git fetch --no-tags --depth=1 origin "$BASELINE" "$REVIEW" "$RANKING_FIX"
-          git show --format= "$RANKING_FIX" > "$bench/ranking.patch"
+          git fetch --no-tags --depth=1 origin "$BASELINE" "$REVIEW"
+          git fetch --no-tags --depth=2 origin "$RANKING_FIX"
+          git diff "$RANKING_FIX^" "$RANKING_FIX" -- \
+            Sources/PersonnelCore/League/{DraftCapital,ReserveLists}.swift > "$bench/ranking.patch"
+          test -s "$bench/ranking.patch"
           cp Tools/Experiments/NativeCareerArchive/main.swift "$bench/main.swift"
           for arm in baseline candidate; do
             revision="$BASELINE"
