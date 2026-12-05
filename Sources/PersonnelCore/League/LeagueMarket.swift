@@ -694,8 +694,11 @@ public extension Career {
         m.counters?[p.id] = nil
         // An existing trade call priced the previous contract. The other club must make a new offer.
         tradeInbox?.removeAll { $0.wanted.players.contains(p.id) || $0.offered.players.contains(p.id) }
-        m.appendNews("\(p.name) agreed to a \(deal.years)-year extension with \(clubs[id].name).", clubs: [id], players: [p.id],
-                     headline: m.contractHeadline(for: deal))
+        let summary = holdout
+            ? "\(p.name) ended his holdout with a \(deal.years)-year extension with \(clubs[id].name)."
+            : "\(p.name) agreed to a \(deal.years)-year extension with \(clubs[id].name)."
+        m.appendNews(summary, clubs: [id], players: [p.id],
+                     headline: holdout ? .holdout : m.contractHeadline(for: deal))
         market = m
     }
 
