@@ -210,19 +210,24 @@ final class PlayerPotentialTests: XCTestCase {
     }
 
     func testTheForecastUsesAvailableLearningAndExpectedGameWork() {
-        let young = PotentialCareerPath(age: 22, position: .cb, workload: 0.5, teaching: 1, workloadUncertainty: 0.2)
-        let older = PotentialCareerPath(age: 26, position: .cb, workload: 0.5, teaching: 1, workloadUncertainty: 0.2)
-        let mentorClub = PotentialCareerPath(age: 22, position: .cb, workload: 0.5, teaching: 1.25, workloadUncertainty: 0.2)
+        let young = PotentialCareerPath(age: 22, position: .cb, workload: 0.5, teaching: 1, knowsCurrentGrade: true)
+        let older = PotentialCareerPath(age: 26, position: .cb, workload: 0.5, teaching: 1, knowsCurrentGrade: true)
+        let strongStaff = PotentialCareerPath(age: 22, position: .cb, workload: 0.5, teaching: 1.25, knowsCurrentGrade: true)
         let onField = young.peak(estimatedRoom: 20, gameWork: 0.85)
         let onBench = young.peak(estimatedRoom: 20, gameWork: 0.15)
         XCTAssertGreaterThan(onField, onBench + 3)
         XCTAssertLessThan(onField, 20)
         XCTAssertLessThan(older.peak(estimatedRoom: 20, gameWork: 0.85), onField)
-        XCTAssertGreaterThan(mentorClub.peak(estimatedRoom: 20, gameWork: 0.85), onField)
-        let range = young.range(current: 97, room: 3, scoutingMargin: 4)
+        XCTAssertGreaterThan(strongStaff.peak(estimatedRoom: 20, gameWork: 0.85), onField)
+        let range = young.range(current: 97, room: 3)
         XCTAssertGreaterThanOrEqual(range.low, 97)
         XCTAssertGreaterThanOrEqual(range.high, range.low)
         XCTAssertLessThanOrEqual(range.high, 99)
+        let outside = PotentialCareerPath(age: 22, position: .cb, workload: 0.5, teaching: 1, knowsCurrentGrade: false)
+        let ownRange = young.range(current: 70, room: 16)
+        let outsideRange = outside.range(current: 70, room: 16)
+        XCTAssertLessThanOrEqual(outsideRange.low, ownRange.low)
+        XCTAssertGreaterThan(outsideRange.high, ownRange.high)
     }
 
     func testOwnPlayersStartFromTheirTrueOverallAndVeteransShowAtPeak() throws {

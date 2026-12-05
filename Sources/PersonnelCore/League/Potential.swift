@@ -108,7 +108,7 @@ enum Mentoring {
     }
 }
 
-/// One club's read of how high a player could still go.
+/// One club's range for the best overall it expects a player to reach.
 public struct PotentialRead: Equatable {
     public let low, high: Int
     public let peaked: Bool
@@ -220,10 +220,10 @@ extension Career {
         let specialist = position == .k || position == .p
         let recordedWork = recent.map { min(1, Double($0.line.positionSnaps(at: position)) / (specialist ? 100 : 600)) }
         let workload = recordedWork.map { 0.55 * $0 + 0.45 * expectedWork } ?? expectedWork
-        let coach = club?.id == observer ? staffMember(.development, club: observer) : nil
+        let coach = club.flatMap { staffMember(.development, club: $0.id) }
         let teaching = Double((coach?.teaching ?? 65) + (coach?.specialty == position ? 7 : 0)) / 65
         return PotentialCareerPath(age: player.age, position: position, workload: workload, teaching: teaching,
-                                   workloadUncertainty: recordedWork == nil ? 0.32 : 0.22)
+                                   knowsCurrentGrade: club?.id == observer)
     }
 
     /// A draft prospect's potential read, built on the club's current college estimate.
@@ -251,7 +251,7 @@ extension Career {
                                   &+ UInt64(bitPattern: Int64(observer + 2)) &* 0xbb67_ae85_84ca_a73b)
         let error = (random.unit() * 2 - 1) * margin
         if let forecast {
-            return forecast.range(current: current, room: max(0, estimatedRoom + error), scoutingMargin: margin)
+            return forecast.range(current: current, room: max(0, estimatedRoom + error))
         }
         // Rival draft valuation uses the staff's developmental upside read.
         // Fewer learning years left means less of the room can still be reached.
@@ -264,20 +264,20 @@ extension Career {
     }
 }
 
-/// A forecast uses the club's expected work now and allows for both less and more game exposure.
-/// The same age curve that drives a player's actual development bounds the gain each year.
+/// A forecast uses the player's expected work and the age curve that drives his actual development.
+/// The range reflects how much peak forecasts missed on the training careers.
 struct PotentialCareerPath {
     let age: Int
     let position: Position
-    let workload, teaching, workloadUncertainty: Double
+    let workload, teaching: Double
+    let knowsCurrentGrade: Bool
 
-    func range(current: Int, room: Double, scoutingMargin: Double) -> PotentialRead {
-        let lowWork = max(0, workload - workloadUncertainty)
-        let highWork = min(1, workload + workloadUncertainty)
-        let lowGain = peak(estimatedRoom: max(0, room - scoutingMargin * 0.65), gameWork: lowWork)
-        let highGain = peak(estimatedRoom: room + scoutingMargin * 0.65, gameWork: highWork)
-        let low = min(99, current + Int(lowGain.rounded(.down)))
-        let high = max(low, min(99, current + Int(highGain.rounded(.up))))
+    func range(current: Int, room: Double) -> PotentialRead {
+        let center = min(99, Double(current) + peak(estimatedRoom: room, gameWork: workload))
+        // The 15th and 85th percentiles from the released-engine training careers (#425).
+        let (lowerError, upperError) = knowsCurrentGrade ? (-1.89, 1.01) : (-2.75, 2.67)
+        let low = min(99, max(current, Int((center + lowerError).rounded(.down))))
+        let high = max(low, min(99, Int((center + upperError).rounded(.up))))
         return PotentialRead(low: low, high: high, peaked: false)
     }
 
