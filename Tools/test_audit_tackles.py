@@ -89,6 +89,19 @@ class RecordedTackleAuditTests(unittest.TestCase):
                 recorded_tackle_credits({**longer, **change})
         self.assertEqual(recorded_tackle_credits({"id": 4, "kind": "run", "defenderID": 47}), ())
 
+    def test_kickoff_return_stop_is_the_coverage_tackler_and_his_helper(self):
+        kick = {"id": 5, "kind": "kickoff", "offensiveUnit": [12], "defensiveUnit": [47, 48], "returnerID": 12,
+                "kickoffTacklerID": 47, "tackle": {"playerID": 47}}
+        self.assertEqual(recorded_tackle_credits(kick), ((47, "kickoffTackles"),))
+        helped = {**kick, "kickoffAssistID": 48, "tackle": {"playerID": 47, "assistID": 48}}
+        self.assertEqual(recorded_tackle_credits(helped), ((47, "kickoffTackles"), (48, "kickoffAssists")))
+        for change in ({"returnerID": None}, {"kickoffTacklerID": 48}, {"kickoffAssistID": None}, {"defensiveUnit": [47]},
+                       {"points": 6}, {"tackle": {"playerID": 47, "assistID": 48, "shared": True}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                recorded_tackle_credits({**helped, **change})
+        # Older film credits no one on a kickoff.
+        self.assertEqual(recorded_tackle_credits({"id": 5, "kind": "kickoff", "returnerID": 12}), ())
+
     def test_interception_return_uses_the_actual_pursuer_from_the_original_offense(self):
         pick = {"id": 8, "kind": "interception", "offensiveUnit": [13, 19], "defensiveUnit": [24],
                 "defenderID": 24, "returnerID": 24, "interceptionRun": {"finish": "tackled", "pursuerID": 13},
