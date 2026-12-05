@@ -410,16 +410,16 @@ final class ReserveTests: XCTestCase {
         try game.acceptJob(user)
         let rival = try XCTUnwrap(game.clubs.indices.first { $0 != user })
         let injured = try XCTUnwrap(game.clubs[rival].depth(at: .wr).last)
-        let index = try XCTUnwrap(game.clubs[rival].players.firstIndex { $0.id == injured.id })
         let released = try XCTUnwrap(game.clubs[rival].depth(at: .cb).last)
         try game.release(released.id, from: rival)
+        let index = try XCTUnwrap(game.clubs[rival].players.firstIndex { $0.id == injured.id })
         game.clubs[rival].players[index].weeksOut = 6
         XCTAssertEqual(game.clubs[rival].players.count, 52)
         let originalGM = game.clubs[user]
         let ledger = try XCTUnwrap(game.market)
         let room = ledger.capRoom(for: game.clubs[rival])
         let minimum = LeagueMarket.minimumSalary
-        let priorDebt = ledger.dead[rival]?[0] ?? 0
+        let priorDebt = ledger.dead[rival]?.first ?? 0
 
         for (available, expectedPlacement) in [(minimum, false), (2 * minimum, true)] {
             var scenario = game
