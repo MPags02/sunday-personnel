@@ -25,6 +25,34 @@ struct ReceptionPursuer {
                  : max(0.13, 0.29 - (player.skills.awareness - 65) * 0.004)
     }
 
+    /// Where he is, and how he is moving, after driving for `flight` seconds on a fixed spot: the catch point.
+    /// He holds his course while he reads the throw, then accelerates straight at the spot and settles there.
+    func drivenToward(width targetWidth: Double, depth targetDepth: Double, flight: Double) -> Self {
+        let reaction = Self.reaction(defender, fromHigh: fromHigh)
+        let acceleration = fromHigh ? 5.2 + (defender.skills.speed - 68) * 0.030 : 5.0 + (defender.skills.speed - 65) * 0.037
+        let topSpeed = fromHigh ? 7.7 + (defender.skills.speed - 68) * 0.045 : 8.4 + (defender.skills.speed - 65) * 0.035
+        var x = width, y = depth, vx = lateralSpeed, vy = depthSpeed
+        var time = 0.0
+        let step = 0.02
+        while time < flight - since {
+            if time >= reaction {
+                let dx = targetWidth - x, dy = targetDepth - y
+                let gap = hypot(dx, dy)
+                if gap < 0.5 { vx = 0; vy = 0; break }
+                // Steer at the spot: turn the velocity toward it while building speed.
+                let wantX = dx / gap * topSpeed, wantY = dy / gap * topSpeed
+                let ax = wantX - vx, ay = wantY - vy
+                let need = hypot(ax, ay)
+                let push = min(need, acceleration * step)
+                if need > 0 { vx += ax / need * push; vy += ay / need * push }
+            }
+            x += vx * step; y += vy * step
+            time += step
+        }
+        return Self(defender: defender, width: x, depth: y, lateralSpeed: vx, depthSpeed: vy, fromHigh: fromHigh,
+                    since: flight, until: until)
+    }
+
     /// How far from the target spot he still is after running toward it for `flight` seconds.
     func distanceAtArrival(width targetWidth: Double, depth targetDepth: Double, flight: Double) -> Double {
         let flight = max(0, flight - since)
@@ -75,8 +103,11 @@ struct ReceptionHelpAssignments {
                                                           release: release, travel: flight, seed: seed, goal: yardsToGoal)
                 .atReceiver(width: geometry.lateralDistance, sign: sign))
         } else if let safety {
-            candidates.append(Self.safetyLandmark(safety, catchWidth: geometry.lateralDistance, sign: sign, alignment: alignment,
-                                                  shell: shell, release: release, seed: seed, yardsToGoal: yardsToGoal))
+            let landmark = Self.safetyLandmark(safety, catchWidth: geometry.lateralDistance, sign: sign, alignment: alignment,
+                                                  shell: shell, release: release, seed: seed, yardsToGoal: yardsToGoal)
+            // Through the flight he drives at the catch point, as in the contest for the ball. Only after
+            // the catch can he read the runner and take an angle to him.
+            candidates.append(landmark.drivenToward(width: width, depth: Double(geometry.airYards), flight: flight))
         }
         guard !candidates.isEmpty else { return nil }
         guard let held = Self.held(receiver: receiver, primary: primary, flight: flight, yardsAfterCatch: yardsAfterCatch,
