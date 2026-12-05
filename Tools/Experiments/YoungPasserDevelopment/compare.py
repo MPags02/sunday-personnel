@@ -32,10 +32,10 @@ def distribution(samples):
             "median": round(median(samples), 4) if samples else None}
 
 
-def adjacent(records, season_years):
+def adjacent(records, season_years, age_advance=0):
     pairs, opportunities = defaultdict(list), Counter()
     for (seed, player, year), prev in records.items():
-        band = age_band(prev["age"])
+        band = age_band(prev["age"] + age_advance)
         if not band or (seed, year + 1) not in season_years:
             continue
         opportunities[band] += 1
@@ -99,7 +99,8 @@ def engine(paths):
     expected = {(seed, offset) for seed in SEEDS for offset in range(SEASONS)}
     if covered != expected:
         raise ValueError(f"Unexpected career seasons. Missing {expected-covered}. Extra {covered-expected}")
-    return {"games": games, "qualified_player_seasons": len(qual), "age_bands": adjacent(qual, season_years),
+    return {"games": games, "qualified_player_seasons": len(qual), "age_bands": adjacent(qual, season_years, age_advance=1),
+            "age_bands_by_prior_age": adjacent(qual, season_years),
             "rookie_veteran": {key: distribution(values) for key, values in categories.items()},
             "rookie_draft_rounds": dict(rounds),
             "qualifying_rookies_per_nonopening_season": round(len(categories["rookie"]) / (len(SEEDS) * (SEASONS - 1)), 4),
@@ -109,7 +110,7 @@ def engine(paths):
 
 def nfl(cache, start=2001, end=2024):
     identities = {p["gsis_id"]: p for p in rows(cache, "players", "players.csv") if p["gsis_id"]}
-    qualifying, modern, season_years = {}, defaultdict(list), set()
+    qualifying, calendar_age, modern, season_years = {}, {}, defaultdict(list), set()
     missing_age = []
     for year in range(start, end + 1):
         season_years.add((0, year))
@@ -130,17 +131,35 @@ def nfl(cache, start=2001, end=2024):
             key = 0, player, year
             if key in qualifying:
                 raise ValueError(f"Duplicate qualifying NFL season {key}")
+            # The NFL source records sack yards as a negative change from the line of scrimmage.
+            signed_loss = numeric(row["sack_yards_lost"])
+            if signed_loss > 0:
+                raise ValueError(f"Expected non-positive NFL sack yardage {key}")
             efficiency = any_a(attempts, numeric(row["passing_yards"]), numeric(row["passing_tds"]),
                                numeric(row["passing_interceptions"]), numeric(row["sacks_suffered"]),
-                               numeric(row["sack_yards_lost"]))
+                               -signed_loss)
             club = row.get("team") or row.get("recent_team") or ""
             qualifying[key] = {"age": age, "any_a": efficiency, "clubs": club.split(",") if club else []}
+            calendar_age[key] = {**qualifying[key], "age": year - born.year}
             if year >= 2021 and identity.get("rookie_season"):
                 category = "rookie" if year == numeric(identity["rookie_season"]) else "veteran"
                 modern[category].append(efficiency)
     all_years = adjacent(qualifying, season_years)
     recent = adjacent({key: row for key, row in qualifying.items() if key[-1] >= 2011}, season_years)
-    return {"2001-24": all_years, "2011-24": recent, "qualified_player_seasons_with_age": len(qualifying),
+    return {"age_september_1": {"2001-24": all_years, "2011-24": recent},
+            "age_december_31": {"2001-24": adjacent(calendar_age, season_years),
+                                "2011-24": adjacent({key: row for key, row in calendar_age.items()
+                                                     if key[-1] >= 2011}, season_years)},
+            "destination_age_september_1": {
+                "2001-24": adjacent(qualifying, season_years, age_advance=1),
+                "2011-24": adjacent({key: row for key, row in qualifying.items() if key[-1] >= 2011},
+                                    season_years, age_advance=1)},
+            "destination_age_december_31": {
+                "2001-24": adjacent(calendar_age, season_years, age_advance=1),
+                "2011-24": adjacent({key: row for key, row in calendar_age.items() if key[-1] >= 2011},
+                                    season_years, age_advance=1)},
+            "nfl_club_field_is_last_team_listed": True,
+            "qualified_player_seasons_with_age": len(qualifying),
             "missing_birth_dates": missing_age,
             "2021-24_rookie_veteran": {key: distribution(values) for key, values in modern.items()},
             "qualifying_rookies_per_2021-24_season": round(len(modern["rookie"]) / 4, 4)}

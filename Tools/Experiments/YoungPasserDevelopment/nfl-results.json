@@ -1,0 +1,882 @@
+{
+  "2021-24_rookie_veteran": {
+    "rookie": {
+      "mean": 5.2118,
+      "median": 5.0995,
+      "n": 15
+    },
+    "veteran": {
+      "mean": 6.1555,
+      "median": 6.1165,
+      "n": 125
+    }
+  },
+  "age_december_31": {
+    "2001-24": {
+      "22-24": {
+        "all": {
+          "mean": 0.1179,
+          "median": 0.0991,
+          "n": 124
+        },
+        "changed_or_split": {
+          "mean": 0.1913,
+          "median": 0.1913,
+          "n": 1
+        },
+        "mean_by_career": {
+          "0": 0.1179
+        },
+        "qualifiers_with_next_year_observed": 166,
+        "stayed": {
+          "mean": 0.1173,
+          "median": 0.0883,
+          "n": 123
+        }
+      },
+      "25-27": {
+        "all": {
+          "mean": 0.0919,
+          "median": 0.1832,
+          "n": 144
+        },
+        "changed_or_split": {
+          "mean": -0.2978,
+          "median": -0.6003,
+          "n": 13
+        },
+        "mean_by_career": {
+          "0": 0.0919
+        },
+        "qualifiers_with_next_year_observed": 200,
+        "stayed": {
+          "mean": 0.1306,
+          "median": 0.2162,
+          "n": 131
+        }
+      },
+      "28-30": {
+        "all": {
+          "mean": -0.0346,
+          "median": 0.0687,
+          "n": 118
+        },
+        "changed_or_split": {
+          "mean": 0.628,
+          "median": 0.5358,
+          "n": 19
+        },
+        "mean_by_career": {
+          "0": -0.0346
+        },
+        "qualifiers_with_next_year_observed": 160,
+        "stayed": {
+          "mean": -0.1618,
+          "median": -0.1076,
+          "n": 99
+        }
+      },
+      "31-33": {
+        "all": {
+          "mean": -0.2389,
+          "median": -0.117,
+          "n": 94
+        },
+        "changed_or_split": {
+          "mean": -0.1748,
+          "median": -0.0529,
+          "n": 21
+        },
+        "mean_by_career": {
+          "0": -0.2389
+        },
+        "qualifiers_with_next_year_observed": 129,
+        "stayed": {
+          "mean": -0.2574,
+          "median": -0.1431,
+          "n": 73
+        }
+      },
+      "34-36": {
+        "all": {
+          "mean": 0.0171,
+          "median": 0.2239,
+          "n": 49
+        },
+        "changed_or_split": {
+          "mean": -0.3657,
+          "median": -0.3169,
+          "n": 8
+        },
+        "mean_by_career": {
+          "0": 0.0171
+        },
+        "qualifiers_with_next_year_observed": 75,
+        "stayed": {
+          "mean": 0.0918,
+          "median": 0.2239,
+          "n": 41
+        }
+      }
+    },
+    "2011-24": {
+      "22-24": {
+        "all": {
+          "mean": 0.1406,
+          "median": 0.0883,
+          "n": 89
+        },
+        "changed_or_split": {
+          "mean": 0.1913,
+          "median": 0.1913,
+          "n": 1
+        },
+        "mean_by_career": {
+          "0": 0.1406
+        },
+        "qualifiers_with_next_year_observed": 116,
+        "stayed": {
+          "mean": 0.14,
+          "median": 0.057,
+          "n": 88
+        }
+      },
+      "25-27": {
+        "all": {
+          "mean": -0.0412,
+          "median": -0.0763,
+          "n": 72
+        },
+        "changed_or_split": {
+          "mean": -0.4156,
+          "median": -0.6286,
+          "n": 7
+        },
+        "mean_by_career": {
+          "0": -0.0412
+        },
+        "qualifiers_with_next_year_observed": 101,
+        "stayed": {
+          "mean": -0.0009,
+          "median": 0.0179,
+          "n": 65
+        }
+      },
+      "28-30": {
+        "all": {
+          "mean": 0.1546,
+          "median": 0.2036,
+          "n": 62
+        },
+        "changed_or_split": {
+          "mean": 0.6151,
+          "median": 0.5557,
+          "n": 15
+        },
+        "mean_by_career": {
+          "0": 0.1546
+        },
+        "qualifiers_with_next_year_observed": 83,
+        "stayed": {
+          "mean": 0.0077,
+          "median": 0.1458,
+          "n": 47
+        }
+      },
+      "31-33": {
+        "all": {
+          "mean": -0.3697,
+          "median": -0.4647,
+          "n": 54
+        },
+        "changed_or_split": {
+          "mean": -0.5642,
+          "median": -0.6764,
+          "n": 11
+        },
+        "mean_by_career": {
+          "0": -0.3697
+        },
+        "qualifiers_with_next_year_observed": 67,
+        "stayed": {
+          "mean": -0.3199,
+          "median": -0.2961,
+          "n": 43
+        }
+      },
+      "34-36": {
+        "all": {
+          "mean": -0.0071,
+          "median": 0.0508,
+          "n": 36
+        },
+        "changed_or_split": {
+          "mean": -0.5611,
+          "median": -0.9835,
+          "n": 7
+        },
+        "mean_by_career": {
+          "0": -0.0071
+        },
+        "qualifiers_with_next_year_observed": 47,
+        "stayed": {
+          "mean": 0.1266,
+          "median": 0.0961,
+          "n": 29
+        }
+      }
+    }
+  },
+  "age_september_1": {
+    "2001-24": {
+      "22-24": {
+        "all": {
+          "mean": 0.0242,
+          "median": 0.0101,
+          "n": 138
+        },
+        "changed_or_split": {
+          "mean": -0.2867,
+          "median": 0.1913,
+          "n": 3
+        },
+        "mean_by_career": {
+          "0": 0.0242
+        },
+        "qualifiers_with_next_year_observed": 187,
+        "stayed": {
+          "mean": 0.0311,
+          "median": 0.0068,
+          "n": 135
+        }
+      },
+      "25-27": {
+        "all": {
+          "mean": 0.1203,
+          "median": 0.1832,
+          "n": 140
+        },
+        "changed_or_split": {
+          "mean": 0.1616,
+          "median": 0.0485,
+          "n": 18
+        },
+        "mean_by_career": {
+          "0": 0.1203
+        },
+        "qualifiers_with_next_year_observed": 192,
+        "stayed": {
+          "mean": 0.1143,
+          "median": 0.2066,
+          "n": 122
+        }
+      },
+      "28-30": {
+        "all": {
+          "mean": -0.0587,
+          "median": 0.1015,
+          "n": 115
+        },
+        "changed_or_split": {
+          "mean": 0.4094,
+          "median": 0.6399,
+          "n": 17
+        },
+        "mean_by_career": {
+          "0": -0.0587
+        },
+        "qualifiers_with_next_year_observed": 157,
+        "stayed": {
+          "mean": -0.14,
+          "median": 0.0286,
+          "n": 98
+        }
+      },
+      "31-33": {
+        "all": {
+          "mean": -0.1289,
+          "median": -0.0528,
+          "n": 90
+        },
+        "changed_or_split": {
+          "mean": -0.1364,
+          "median": -0.4716,
+          "n": 17
+        },
+        "mean_by_career": {
+          "0": -0.1289
+        },
+        "qualifiers_with_next_year_observed": 124,
+        "stayed": {
+          "mean": -0.1271,
+          "median": -0.013,
+          "n": 73
+        }
+      },
+      "34-36": {
+        "all": {
+          "mean": -0.1784,
+          "median": -0.0361,
+          "n": 47
+        },
+        "changed_or_split": {
+          "mean": -0.7189,
+          "median": -0.9835,
+          "n": 7
+        },
+        "mean_by_career": {
+          "0": -0.1784
+        },
+        "qualifiers_with_next_year_observed": 72,
+        "stayed": {
+          "mean": -0.0838,
+          "median": -0.0153,
+          "n": 40
+        }
+      }
+    },
+    "2011-24": {
+      "22-24": {
+        "all": {
+          "mean": -0.0231,
+          "median": -0.0551,
+          "n": 96
+        },
+        "changed_or_split": {
+          "mean": -0.2867,
+          "median": 0.1913,
+          "n": 3
+        },
+        "mean_by_career": {
+          "0": -0.0231
+        },
+        "qualifiers_with_next_year_observed": 128,
+        "stayed": {
+          "mean": -0.0146,
+          "median": -0.0618,
+          "n": 93
+        }
+      },
+      "25-27": {
+        "all": {
+          "mean": 0.0636,
+          "median": 0.0179,
+          "n": 67
+        },
+        "changed_or_split": {
+          "mean": 0.1454,
+          "median": -0.329,
+          "n": 8
+        },
+        "mean_by_career": {
+          "0": 0.0636
+        },
+        "qualifiers_with_next_year_observed": 93,
+        "stayed": {
+          "mean": 0.0525,
+          "median": 0.0779,
+          "n": 59
+        }
+      },
+      "28-30": {
+        "all": {
+          "mean": 0.1206,
+          "median": 0.2036,
+          "n": 59
+        },
+        "changed_or_split": {
+          "mean": 0.3489,
+          "median": 0.3796,
+          "n": 14
+        },
+        "mean_by_career": {
+          "0": 0.1206
+        },
+        "qualifiers_with_next_year_observed": 79,
+        "stayed": {
+          "mean": 0.0496,
+          "median": 0.2036,
+          "n": 45
+        }
+      },
+      "31-33": {
+        "all": {
+          "mean": -0.2273,
+          "median": -0.161,
+          "n": 53
+        },
+        "changed_or_split": {
+          "mean": -0.2779,
+          "median": -0.574,
+          "n": 10
+        },
+        "mean_by_career": {
+          "0": -0.2273
+        },
+        "qualifiers_with_next_year_observed": 66,
+        "stayed": {
+          "mean": -0.2155,
+          "median": -0.1431,
+          "n": 43
+        }
+      },
+      "34-36": {
+        "all": {
+          "mean": -0.1895,
+          "median": -0.1733,
+          "n": 35
+        },
+        "changed_or_split": {
+          "mean": -1.0057,
+          "median": -1.0198,
+          "n": 6
+        },
+        "mean_by_career": {
+          "0": -0.1895
+        },
+        "qualifiers_with_next_year_observed": 46,
+        "stayed": {
+          "mean": -0.0206,
+          "median": -0.0361,
+          "n": 29
+        }
+      }
+    }
+  },
+  "destination_age_december_31": {
+    "2001-24": {
+      "22-24": {
+        "all": {
+          "mean": 0.158,
+          "median": 0.1099,
+          "n": 73
+        },
+        "changed_or_split": {
+          "mean": 0.1913,
+          "median": 0.1913,
+          "n": 1
+        },
+        "mean_by_career": {
+          "0": 0.158
+        },
+        "qualifiers_with_next_year_observed": 91,
+        "stayed": {
+          "mean": 0.1575,
+          "median": 0.083,
+          "n": 72
+        }
+      },
+      "25-27": {
+        "all": {
+          "mean": 0.0854,
+          "median": 0.1585,
+          "n": 154
+        },
+        "changed_or_split": {
+          "mean": -0.4224,
+          "median": -0.6144,
+          "n": 10
+        },
+        "mean_by_career": {
+          "0": 0.0854
+        },
+        "qualifiers_with_next_year_observed": 223,
+        "stayed": {
+          "mean": 0.1207,
+          "median": 0.1798,
+          "n": 144
+        }
+      },
+      "28-30": {
+        "all": {
+          "mean": 0.0952,
+          "median": 0.1159,
+          "n": 122
+        },
+        "changed_or_split": {
+          "mean": 0.343,
+          "median": 0.1548,
+          "n": 17
+        },
+        "mean_by_career": {
+          "0": 0.0952
+        },
+        "qualifiers_with_next_year_observed": 170,
+        "stayed": {
+          "mean": 0.0551,
+          "median": 0.0975,
+          "n": 105
+        }
+      },
+      "31-33": {
+        "all": {
+          "mean": -0.1257,
+          "median": 0.0143,
+          "n": 105
+        },
+        "changed_or_split": {
+          "mean": 0.5611,
+          "median": 0.5978,
+          "n": 18
+        },
+        "mean_by_career": {
+          "0": -0.1257
+        },
+        "qualifiers_with_next_year_observed": 142,
+        "stayed": {
+          "mean": -0.2678,
+          "median": -0.161,
+          "n": 87
+        }
+      },
+      "34-36": {
+        "all": {
+          "mean": -0.2608,
+          "median": -0.1238,
+          "n": 64
+        },
+        "changed_or_split": {
+          "mean": -0.5002,
+          "median": -0.6433,
+          "n": 14
+        },
+        "mean_by_career": {
+          "0": -0.2608
+        },
+        "qualifiers_with_next_year_observed": 90,
+        "stayed": {
+          "mean": -0.1938,
+          "median": -0.0444,
+          "n": 50
+        }
+      }
+    },
+    "2011-24": {
+      "22-24": {
+        "all": {
+          "mean": 0.2346,
+          "median": 0.1913,
+          "n": 57
+        },
+        "changed_or_split": {
+          "mean": 0.1913,
+          "median": 0.1913,
+          "n": 1
+        },
+        "mean_by_career": {
+          "0": 0.2346
+        },
+        "qualifiers_with_next_year_observed": 67,
+        "stayed": {
+          "mean": 0.2354,
+          "median": 0.1728,
+          "n": 56
+        }
+      },
+      "25-27": {
+        "all": {
+          "mean": -0.0566,
+          "median": 0.0134,
+          "n": 85
+        },
+        "changed_or_split": {
+          "mean": -0.7062,
+          "median": -0.6286,
+          "n": 5
+        },
+        "mean_by_career": {
+          "0": -0.0566
+        },
+        "qualifiers_with_next_year_observed": 126,
+        "stayed": {
+          "mean": -0.016,
+          "median": 0.0218,
+          "n": 80
+        }
+      },
+      "28-30": {
+        "all": {
+          "mean": 0.0475,
+          "median": 0.1354,
+          "n": 62
+        },
+        "changed_or_split": {
+          "mean": 0.2827,
+          "median": 0.1524,
+          "n": 12
+        },
+        "mean_by_career": {
+          "0": 0.0475
+        },
+        "qualifiers_with_next_year_observed": 85,
+        "stayed": {
+          "mean": -0.009,
+          "median": 0.0731,
+          "n": 50
+        }
+      },
+      "31-33": {
+        "all": {
+          "mean": -0.0226,
+          "median": -0.0519,
+          "n": 58
+        },
+        "changed_or_split": {
+          "mean": 0.5183,
+          "median": 0.5549,
+          "n": 11
+        },
+        "mean_by_career": {
+          "0": -0.0226
+        },
+        "qualifiers_with_next_year_observed": 75,
+        "stayed": {
+          "mean": -0.1492,
+          "median": -0.2221,
+          "n": 47
+        }
+      },
+      "34-36": {
+        "all": {
+          "mean": -0.2411,
+          "median": -0.2114,
+          "n": 43
+        },
+        "changed_or_split": {
+          "mean": -0.6142,
+          "median": -0.7891,
+          "n": 10
+        },
+        "mean_by_career": {
+          "0": -0.2411
+        },
+        "qualifiers_with_next_year_observed": 52,
+        "stayed": {
+          "mean": -0.1281,
+          "median": -0.0792,
+          "n": 33
+        }
+      }
+    }
+  },
+  "destination_age_september_1": {
+    "2001-24": {
+      "22-24": {
+        "all": {
+          "mean": 0.1945,
+          "median": 0.0883,
+          "n": 91
+        },
+        "changed_or_split": {
+          "mean": 0.1913,
+          "median": 0.1913,
+          "n": 1
+        },
+        "mean_by_career": {
+          "0": 0.1945
+        },
+        "qualifiers_with_next_year_observed": 114,
+        "stayed": {
+          "mean": 0.1945,
+          "median": 0.0722,
+          "n": 90
+        }
+      },
+      "25-27": {
+        "all": {
+          "mean": 0.0717,
+          "median": 0.1626,
+          "n": 153
+        },
+        "changed_or_split": {
+          "mean": -0.4084,
+          "median": -0.6003,
+          "n": 11
+        },
+        "mean_by_career": {
+          "0": 0.0717
+        },
+        "qualifiers_with_next_year_observed": 220,
+        "stayed": {
+          "mean": 0.1089,
+          "median": 0.2066,
+          "n": 142
+        }
+      },
+      "28-30": {
+        "all": {
+          "mean": 0.0388,
+          "median": 0.1015,
+          "n": 119
+        },
+        "changed_or_split": {
+          "mean": 0.4104,
+          "median": 0.1792,
+          "n": 18
+        },
+        "mean_by_career": {
+          "0": 0.0388
+        },
+        "qualifiers_with_next_year_observed": 167,
+        "stayed": {
+          "mean": -0.0274,
+          "median": 0.0975,
+          "n": 101
+        }
+      },
+      "31-33": {
+        "all": {
+          "mean": -0.1422,
+          "median": -0.117,
+          "n": 102
+        },
+        "changed_or_split": {
+          "mean": 0.2177,
+          "median": 0.5523,
+          "n": 20
+        },
+        "mean_by_career": {
+          "0": -0.1422
+        },
+        "qualifiers_with_next_year_observed": 138,
+        "stayed": {
+          "mean": -0.23,
+          "median": -0.2013,
+          "n": 82
+        }
+      },
+      "34-36": {
+        "all": {
+          "mean": -0.2643,
+          "median": -0.0527,
+          "n": 61
+        },
+        "changed_or_split": {
+          "mean": -0.4364,
+          "median": -0.6103,
+          "n": 11
+        },
+        "mean_by_career": {
+          "0": -0.2643
+        },
+        "qualifiers_with_next_year_observed": 87,
+        "stayed": {
+          "mean": -0.2264,
+          "median": -0.0444,
+          "n": 50
+        }
+      }
+    },
+    "2011-24": {
+      "22-24": {
+        "all": {
+          "mean": 0.2648,
+          "median": 0.1913,
+          "n": 71
+        },
+        "changed_or_split": {
+          "mean": 0.1913,
+          "median": 0.1913,
+          "n": 1
+        },
+        "mean_by_career": {
+          "0": 0.2648
+        },
+        "qualifiers_with_next_year_observed": 86,
+        "stayed": {
+          "mean": 0.2658,
+          "median": 0.1728,
+          "n": 70
+        }
+      },
+      "25-27": {
+        "all": {
+          "mean": -0.1286,
+          "median": -0.2122,
+          "n": 78
+        },
+        "changed_or_split": {
+          "mean": -0.7062,
+          "median": -0.6286,
+          "n": 5
+        },
+        "mean_by_career": {
+          "0": -0.1286
+        },
+        "qualifiers_with_next_year_observed": 116,
+        "stayed": {
+          "mean": -0.089,
+          "median": -0.1294,
+          "n": 73
+        }
+      },
+      "28-30": {
+        "all": {
+          "mean": 0.0683,
+          "median": 0.1866,
+          "n": 62
+        },
+        "changed_or_split": {
+          "mean": 0.3344,
+          "median": 0.1524,
+          "n": 14
+        },
+        "mean_by_career": {
+          "0": 0.0683
+        },
+        "qualifiers_with_next_year_observed": 86,
+        "stayed": {
+          "mean": -0.0093,
+          "median": 0.1866,
+          "n": 48
+        }
+      },
+      "31-33": {
+        "all": {
+          "mean": -0.154,
+          "median": -0.3769,
+          "n": 58
+        },
+        "changed_or_split": {
+          "mean": 0.1228,
+          "median": 0.347,
+          "n": 12
+        },
+        "mean_by_career": {
+          "0": -0.154
+        },
+        "qualifiers_with_next_year_observed": 72,
+        "stayed": {
+          "mean": -0.2262,
+          "median": -0.4918,
+          "n": 46
+        }
+      },
+      "34-36": {
+        "all": {
+          "mean": -0.1795,
+          "median": -0.0792,
+          "n": 41
+        },
+        "changed_or_split": {
+          "mean": -0.6821,
+          "median": -0.8662,
+          "n": 8
+        },
+        "mean_by_career": {
+          "0": -0.1795
+        },
+        "qualifiers_with_next_year_observed": 50,
+        "stayed": {
+          "mean": -0.0576,
+          "median": -0.0361,
+          "n": 33
+        }
+      }
+    }
+  },
+  "missing_birth_dates": [],
+  "nfl_club_field_is_last_team_listed": true,
+  "qualified_player_seasons_with_age": 830,
+  "qualifying_rookies_per_2021-24_season": 3.75
+}
