@@ -693,7 +693,7 @@ struct AthleteCard: View {
                 staffObservations
             }
         }.navigationTitle("Player file")
-            .screenHelp(.overall, .staffRead, .potential, .mentoring, .developmentOutlook)
+            .screenHelp(.overall, .staffRead, .potential, .mentoring, .developmentOutlook, .contractPriorities, .morale)
     }
 
     private var staffObservations: some View {

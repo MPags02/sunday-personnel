@@ -6,7 +6,7 @@ enum GlossaryTerm: String, CaseIterable, Identifiable {
     case overall, ratingTiers, staffRead, potential, mentoring, developmentOutlook
     case prospectRange, confidence, publicBoard, pinnedProspect
     case capRoom, guarantee, salaryLoading, capRollover, staffValuation, biddingRound, fallbackOffer
-    case franchiseTag, fifthYearOption
+    case franchiseTag, fifthYearOption, contractPriorities, morale
     case depthChart, activeRoster, practiceSquad, waivers, injuredReserve
 
     enum Topic: String, CaseIterable, Identifiable {
@@ -23,7 +23,7 @@ enum GlossaryTerm: String, CaseIterable, Identifiable {
         case .overall, .ratingTiers, .staffRead, .potential, .mentoring, .developmentOutlook: .ratings
         case .prospectRange, .confidence, .publicBoard, .pinnedProspect: .scouting
         case .capRoom, .guarantee, .salaryLoading, .capRollover, .staffValuation, .biddingRound, .fallbackOffer,
-             .franchiseTag, .fifthYearOption: .contracts
+             .franchiseTag, .fifthYearOption, .contractPriorities, .morale: .contracts
         case .depthChart, .activeRoster, .practiceSquad, .waivers, .injuredReserve: .roster
         }
     }
@@ -49,6 +49,8 @@ enum GlossaryTerm: String, CaseIterable, Identifiable {
         case .fallbackOffer: "Fallback offer"
         case .franchiseTag: "Franchise tag"
         case .fifthYearOption: "Fifth-year option"
+        case .contractPriorities: "Contract priorities"
+        case .morale: "Morale"
         case .depthChart: "Depth chart"
         case .activeRoster: "Active roster"
         case .practiceSquad: "Practice squad"
@@ -97,6 +99,10 @@ enum GlossaryTerm: String, CaseIterable, Identifiable {
             "A one-year contract at a set high salary that keeps one expiring player off the market. You can use it once each offseason."
         case .fifthYearOption:
             "A club's right to add a fifth season to a first-round pick's rookie contract. Exercising it guarantees that season's salary."
+        case .contractPriorities:
+            "What a player weighs when he reads an offer: money, security, winning, his role and loyalty to his club. A player who cares most about his role may turn down more money to start somewhere else."
+        case .morale:
+            "How a player feels about his situation: Unhappy, Uneasy, Content or Happy. Playing time, the club's results and his pay move it. It affects whether he re-signs or holds out, not how he plays."
         case .depthChart:
             "Your order of starters and backups at each position, and your one direct say in who plays. The coaches follow it when they build lineups and packages. Injuries and fatigue bring in the next man."
         case .activeRoster:
