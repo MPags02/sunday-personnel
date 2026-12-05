@@ -49,7 +49,8 @@ final class EscapeSackTests: XCTestCase {
     func testAnEscapeRunDownBehindTheLineIsASackForThePursuer() throws {
         let league = Career(seed: 81802)
         var escapes = 0, short = 0
-        for seed in UInt64(1)...240 where escapes < 12 {
+        // Short escape sacks are a minority, so keep playing until twelve escapes include one.
+        for seed in UInt64(1)...480 where escapes < 12 || short == 0 {
             var game = try FootballGame(home: league.clubs[Int(seed % 8)], away: league.clubs[8 + Int(seed % 8)], seed: seed)
             let result = game.finish()
             for play in result.events where play.kind == .sack && play.contactFumble == nil {
