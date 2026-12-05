@@ -235,11 +235,15 @@ public extension Career {
 extension Prospect {
     /// Prior and sampling variances are on the same 25–99 scouting scale.
     /// Only the skills actually measured in a visit can shift this prior.
+    /// The staff's read before any film, from its scouting director. A sharper director's read errs less and is
+    /// trusted more against the tape (#424); the default is the league's ordinary director.
     func initialRoleReading(_ role: PlayerRole, observer: Int, professionalReps: Int = 0,
-                            measurements: [ScoutedRating] = []) -> CollegeAssignment.Reading {
-        let base = Double(Evaluation.grade(athlete, observer: observer, evidence: professionalReps))
+                            measurements: [ScoutedRating] = [], scoutQuality: Int = 65) -> CollegeAssignment.Reading {
+        let base = Double(Evaluation.grade(athlete, observer: observer, evidence: professionalReps, scoutQuality: scoutQuality))
         let read = roleRead(role, base: base, measurements: measurements)
-        let deviation = 7.5 - 2.8 * read.measured
+        let sharpness = Evaluation.observationMargin(evidence: professionalReps, scoutQuality: scoutQuality)
+            / Evaluation.observationMargin(evidence: professionalReps, scoutQuality: 65)
+        let deviation = (7.5 - 2.8 * read.measured) * sharpness
         return .init(center: read.center, variance: deviation * deviation)
     }
 
