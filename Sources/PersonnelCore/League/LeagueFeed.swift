@@ -50,7 +50,6 @@ public extension Career {
             }
         }
 
-        let archive = playerHistory ?? [:]
         let closed = Set(history.map(\.year))
         var decorated = Set((honors ?? []).flatMap(\.recipients).map(\.player))
         for roll in honorRolls ?? [] { decorated.formUnion(roll.firstTeam.map(\.player)) }
@@ -63,7 +62,7 @@ public extension Career {
             }
         }
         for player in retirees ?? [] where player.year + 1 >= fromYear {
-            let seasons = archive[player.id]?.filter { $0.line.snaps > 0 }.count ?? 0
+            let seasons = priorSeasons(player.id).filter { $0.line.snaps > 0 }.count
             guard seasons >= 8 || decorated.contains(player.id) else { continue }
             let name = player.athlete.name
             let summary = seasons > 0 ? "\(name) retired after \(seasons) recorded \(seasons == 1 ? "season" : "seasons")." : "\(name) retired."
@@ -72,7 +71,7 @@ public extension Career {
                 year: player.year + 1, phase: .retention, week: 0, playerID: player.id, clubID: player.clubID))
         }
 
-        headlines += productionHeadlines(archive: archive, closed: closed, fromYear: fromYear)
+        headlines += productionHeadlines(closed: closed, fromYear: fromYear)
         return Array(headlines.sorted {
             if $0.year != $1.year { return $0.year > $1.year }
             if $0.dateOrder != $1.dateOrder { return $0.dateOrder > $1.dateOrder }
@@ -80,26 +79,28 @@ public extension Career {
         }.prefix(30))
     }
 
-    private func productionHeadlines(archive: [Int: [PlayerSeason]], closed: Set<Int>, fromYear: Int) -> [LeagueHeadline] {
+    private func productionHeadlines(closed: Set<Int>, fromYear: Int) -> [LeagueHeadline] {
         let categories: [(RecordCategory, Double)] = [(.passYards, 25_000), (.rushYards, 5_000),
             (.receivingYards, 5_000), (.sacks, 50), (.interceptions, 25)]
-        let chronologies = archive.mapValues { $0.sorted { $0.year < $1.year } }
+        typealias Leader = (player: Int, name: String?, club: Int, value: Double)
+        var leaders = Array(repeating: [Int: Leader](), count: categories.count)
         var headlines: [LeagueHeadline] = []
-        for (category, milestone) in categories {
-            var best: [Int: (player: Int, season: PlayerSeason, value: Double)] = [:]
-            for (player, history) in chronologies {
-                var careerTotal = 0.0
-                for season in history where closed.contains(season.year) {
+        forEachPlayerHistory { player, history in
+            var careerTotals = Array(repeating: 0.0, count: categories.count)
+            for season in history.sorted(by: { $0.year < $1.year }) where closed.contains(season.year) {
+                for index in categories.indices {
+                    let (category, milestone) = categories[index]
                     let value = category.value(season.line)
-                    if value > 0, let first = best[season.year] {
-                        if value > first.value || (value == first.value && player < first.player) {
-                            best[season.year] = (player, season, value)
+                    if value > 0 {
+                        let leads = leaders[index][season.year].map {
+                            value > $0.value || (value == $0.value && player < $0.player)
+                        } ?? true
+                        if leads {
+                            leaders[index][season.year] = (player, season.name, season.club, value)
                         }
-                    } else if value > 0 {
-                        best[season.year] = (player, season, value)
                     }
-                    let crossed = careerTotal < milestone && careerTotal + value >= milestone
-                    careerTotal += value
+                    let crossed = careerTotals[index] < milestone && careerTotals[index] + value >= milestone
+                    careerTotals[index] += value
                     if crossed, season.year >= fromYear, let name = season.name {
                         headlines.append(LeagueHeadline(id: "milestone-\(category.rawValue)-\(player)", kind: .milestone,
                             summary: "\(name) reached \(Int(milestone).formatted()) career \(category.rawValue.lowercased()).",
@@ -107,13 +108,17 @@ public extension Career {
                     }
                 }
             }
+        }
+        for index in categories.indices {
+            let category = categories[index].0
+            let best = leaders[index]
             var previousRecord: Double?
             for season in best.keys.sorted() {
                 guard let pick = best[season], pick.value > (previousRecord ?? 0) else { continue }
-                if previousRecord != nil, season >= fromYear, let name = pick.season.name {
+                if previousRecord != nil, season >= fromYear, let name = pick.name {
                     headlines.append(LeagueHeadline(id: "record-\(category.rawValue)-\(season)", kind: .record,
                         summary: "\(name) set the season record for \(category.rawValue.lowercased()) with \(category.format(pick.value)).",
-                        year: season, phase: .review, week: 0, playerID: pick.player, clubID: pick.season.club))
+                        year: season, phase: .review, week: 0, playerID: pick.player, clubID: pick.club))
                 }
                 previousRecord = pick.value
             }

@@ -216,7 +216,7 @@ public extension Prospect {
 public extension Career {
     func rookieWorkload(for prospect: Prospect) -> String? {
         guard let draftYear = prospect.collegeClassYear ?? prospect.selectionProjection?.year else { return nil }
-        let completed = playerHistory?[prospect.id]?.first { $0.year == draftYear }
+        let completed = filedSeasons(for: prospect.id)?.first { $0.year == draftYear }
         guard completed != nil || (year == draftYear && week > 1) else { return nil }
         let line = completed?.line ?? statistics[prospect.id] ?? PlayerLine()
         let reps = DevelopmentWork.assignment(prospect.athlete.position, line)
