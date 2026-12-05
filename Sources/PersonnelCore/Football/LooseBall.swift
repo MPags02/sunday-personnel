@@ -49,6 +49,8 @@ struct ScrambleRun {
 
 struct PassContactFacts {
     var rushes: [PocketRush] = []
+    /// Where the passer intended to set, before his rush reaction moved the sack.
+    var sackSetDepth: Double?
     /// How far the receiver ran upfield after beating the first defender.
     var missedTackleGap: Int?
     var catchRun: CatchRun?
@@ -214,7 +216,8 @@ enum LooseBall {
         switch event.kind {
         case .sack:
             addPocket(event, group: group, facts: facts, forcer: forcer, tacklers: tacklers, draws: draws, assuming: a,
-                      place: place, turn: { drawn(a.turn, .turn, $0) }, run: run, add: { add($0, defense: $1, $2, $3) })
+                      place: place, turn: { drawn(a.turn, .turn, $0) }, run: run,
+                      add: { add($0, defense: $1, $2, $3) }, locate: locate)
         case .completion:
             guard let pass = event.pass else { break }
             if let gap = facts.missedTackleGap, let missed = defense(pass.catchPursuit?.beatenDefenderID) {
@@ -358,7 +361,8 @@ enum LooseBall {
     private static func addPocket(_ event: PlayEvent, group: Formation, facts: PassContactFacts, forcer: Athlete,
                                   tacklers: [Athlete], draws: Draws, assuming a: Assumptions, place: (Int) -> Double,
                                   turn: (Int) -> Double, run: (Double, Athlete) -> Double,
-                                  add: (Athlete?, Bool, Role, Double) -> Void) {
+                                  add: (Athlete?, Bool, Role, Double) -> Void,
+                                  locate: (Athlete?, Bool, Role, Approach, FieldPoint) -> Void) {
         guard let pass = event.pass, let strip = sackStrip(event, facts: facts, forcer: forcer, draws: draws, assuming: a)?.strip
         else { return }
         let depth = Double(abs(event.yards))
@@ -397,16 +401,24 @@ enum LooseBall {
             }
         }
 
-        // The other linemen's slots put them in the pocket. Their exact positions are not recorded.
+        // Players with a charted duel already entered the race. Place the rest in their pass-set slots.
         guard pass.screen == nil else { return }
-        for (slots, unit, onDefense) in [(Array(2...6), group.offense, false), (Array(0...3), group.defense, true)] {
-            for slot in slots where unit.indices.contains(slot) {
+        let set = facts.sackSetDepth ?? depth
+        let front = min(set, PocketMovement.frontDepth(setDepth: set))
+        let ball = contact(event, facts: facts)
+        let offensiveWidths = [-3.4, -1.65, 0.0, 1.65, 3.4]
+        let defensiveWidths = [3.65, 1.3, -1.3, -3.65]
+        for (slots, widths, unit, onDefense) in
+            [(Array(2...6), offensiveWidths, group.offense, false), (Array(0...3), defensiveWidths, group.defense, true)] {
+            for (slot, width) in zip(slots, widths) where unit.indices.contains(slot) {
                 let player = unit[slot]
                 guard player.id != missedPickup else { continue }
                 let outside = slot == slots.first || slot == slots.last
-                let nearest = Passing.lastStep(lane: outside ? .edge : .interior, quarterback: group.passer)
-                let reach = nearest + max(0, run(depth, player) - nearest) * place(player.id)
-                add(player, onDefense, onDefense ? .otherRusher : .otherBlocker, reach + (onDefense ? 0 : turn(player.id)))
+                // The tackles set a yard deeper. A defender in the same lane is on the line side of his blocker.
+                let behindLine = front + (outside ? 1 : 0) - (onDefense ? reach : 0)
+                let origin = FieldPoint(depth: -behindLine, width: width)
+                let delay = !onDefense && ball.depth < origin.depth ? turn(player.id) : 0
+                locate(player, onDefense, onDefense ? .otherRusher : .otherBlocker, .run(from: origin, delay: delay), ball)
             }
         }
     }

@@ -82,7 +82,8 @@ final class LooseBallTests: XCTestCase {
             if screen { event.pass?.screen = .perimeter }
             let facts = PassContactFacts(rushes: [PocketRush(rusher: edge, lastStep: 0.33, contact: 2.3),
                                                   PocketRush(rusher: tackle, lastStep: 0.20, contact: tackleAt),
-                                                  PocketRush(rusher: blitzer, lastStep: 0.20, contact: blitzerAt)])
+                                                  PocketRush(rusher: blitzer, lastStep: 0.20, contact: blitzerAt)],
+                                         sackSetDepth: 6.8)
             let made = LooseBall.contenders(event, group: group, carrier: group.passer, tacklers: [edge], forcer: edge,
                                             facts: facts, draws: .init(key: 9), assuming: fixed)
             XCTAssertEqual(made.count, Set(made.map(\.player.id)).count)
@@ -112,6 +113,14 @@ final class LooseBallTests: XCTestCase {
         for player in group.offense[7...] { XCTAssertNil(blocked[player.id]) }
         for player in group.defense[5...] { XCTAssertNil(blocked[player.id]) }
         for player in group.offense[2...6] + group.defense[0...3] { XCTAssertNotNil(blocked[player.id]) }
+        // A loose ball in the center's own lane is closer than the same ball outside the guard.
+        let center = try XCTUnwrap(blocked[group.offense[4].id])
+        XCTAssertEqual(center.role, .otherBlocker)
+        XCTAssertEqual(center.arrival(at: FieldPoint(depth: -3.4, width: 0)), 0, accuracy: 1e-9)
+        XCTAssertGreaterThan(center.arrival(at: FieldPoint(depth: -3.4, width: 2.5)), 0)
+        let rightTackle = try XCTUnwrap(blocked[group.offense[6].id])
+        XCTAssertGreaterThan(rightTackle.arrival(at: FieldPoint(depth: -4.4, width: -3.4)),
+                             rightTackle.arrival(at: FieldPoint(depth: -4.4, width: 3.4)))
         let screen = pool(tackleAt: 9, blitzerAt: 2.4, screen: true)
         XCTAssertEqual(Set(screen.keys), Set([group.passer, edge, tackle, blitzer, beaten, engaged].map(\.id)))
     }
