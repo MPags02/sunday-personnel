@@ -31,3 +31,17 @@ On the #427 projection, 16 of the 27 apparent arrivals from the generic landmark
 Gamebook help on the refit and contact projection was 8.84% at 20–29 air yards and 7.87% at 30+. With #427 it was 9.93% and 9.04% respectively. Both bands remain above the earlier NFL comparison. A generic fallback would credit defenders from starting positions that do not match their assignments.
 
 [Review `063ca825`](https://github.com/MPags02/sunday-personnel/commit/063ca825b0e718b4735d1106184190358ec97ec8) tests the target’s bracket safety on the #427 projection. The safety can join a deep wrap from the catch position calculated by the existing bracket pursuit model. The original first tackler retains primary credit, and a safety already pursuing as the original marker enters only once. The [paired check](https://github.com/MPags02/sunday-personnel/actions/runs/47525469397) reuses the same four game schedules and runs the bracket and unchanged pressure cases. Off-route defenders still need independently modeled paths before their assistance can be evaluated.
+
+## Pursuit from the target’s bracket
+
+A [matched replay](https://github.com/MPags02/sunday-personnel/actions/runs/47525469397) ran 1,088 games per arm on the pressure refit, the contact changes and the #427 shell adjustment. The [candidate](https://github.com/MPags02/sunday-personnel/commit/063ca825b0e718b4735d1106184190358ec97ec8) lets the safety assigned to the target’s bracket pursue after the catch from its existing bracket position. A normal route safety keeps precedence. The candidate adds no generic pursuit fallback.
+
+| Measure | Control | Candidate |
+| --- | ---: | ---: |
+| Held catches without a normal route safety | 294 | 294 |
+| Safety assists on those catches | 0 | 3 |
+| Safety assists among the 494 held catches with a normal route safety | 127 | 127 |
+| Gamebook assist rate on tackled 20–29-yard completions | 80 / 806 (9.93%) | 83 / 806 (10.30%) |
+| Gamebook assist rate on tackled 30+-yard completions | 32 / 354 (9.04%) | 32 / 354 (9.04%) |
+
+The bracket-position tests and existing pressure-reference tests passed. The three new assists were on 20–29-yard completions. The candidate leaves safeties on other routes in their existing roles. It has no observed effect at 30+ yards, and the gamebook assist rates remain above the NFL comparison of 6.97% and 4.97% in the two respective depth bands. Hold the candidate for a decision on the desired deep-assist rate after #394 and #427 land.
