@@ -80,7 +80,9 @@ final class FrontStuntTests: XCTestCase {
             var match = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
                                          seed: 9_000 &+ UInt64(fixture.id))
             for play in match.finish().events {
-                guard let pass = play.pass, let stunt = pass.stunt, let lane = pass.rushLane, pass.blitz?.arrivedFirst != true
+                // The twist is run by the near front; a far edge who got home first (#20) is not part of it.
+                guard let pass = play.pass, let stunt = pass.stunt, let lane = pass.rushLane, pass.blitz?.arrivedFirst != true,
+                      pass.farEdgeLed != true
                 else { continue }
                 seen += 1
                 // The looper and crasher are the two charted front rushers, in their new lanes.
