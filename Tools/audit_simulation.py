@@ -1692,16 +1692,25 @@ def record_scramble_arrival(totals, play):
 
 
 def pushed_out(play):
-    """A held receiver driven out of bounds: his first tackler's solo stop, as NFL stat crews score it."""
-    chart = play.get("tackle") or {}
-    return (play["kind"] == "completion" and play.get("ranOutOfBounds") and not (play.get("pass") or {}).get("catchPursuit")
-            and chart.get("assistID") is None and chart.get("shared") is None)
+    """Recognize the recorded solo stop in film from before the completion boundary chart."""
+    chart, passing = play.get("tackle") or {}, play.get("pass")
+    return (play["kind"] == "completion" and play.get("ranOutOfBounds") and passing is not None
+            and not passing.get("catchPursuit") and chart.get("assistID") is None and chart.get("shared") is None)
 
 
 def recorded_tackle_credits(play):
     chart = play.get("tackle")
     kind = play["kind"]
     stop = (play.get("runRead") or {}).get("openStop")
+    boundary = play.get("completionBoundary")
+    if boundary is not None:
+        defender = boundary.get("forcedBy")
+        distance = boundary.get("catchDistanceTenths")
+        if (kind != "completion" or not play.get("ranOutOfBounds") or play.get("points") or play.get("contactFumble")
+                or type(distance) is not int or distance < 0 or (defender is None) != (chart is None)
+                or (chart and (chart.get("playerID") != defender or chart.get("assistID") is not None
+                               or chart.get("shared") is not None))):
+            raise ValueError(f"Sideline catch disagrees with its recorded finish at play {play['id']}")
     if stop is not None:
         unit = play.get("defensiveUnit", [])
         defender, steering = stop.get("defenderID"), stop.get("redirectedBy")
@@ -1725,7 +1734,7 @@ def recorded_tackle_credits(play):
     if (kind not in {"run", "scramble", "completion", "sack", "punt", "interception"}
             or (play.get("points") and not play.get("contactFumble"))
             or (kind == "interception" and pick is None)
-            or (play.get("ranOutOfBounds") and stop is None and not pushed_out(play))
+            or (play.get("ranOutOfBounds") and stop is None and boundary is None and not pushed_out(play))
             or (play.get("readOption") or {}).get("slid")):
         raise ValueError(f"Tackle on a play that ended without a stop at play {play['id']}")
     first, helper = chart["playerID"], chart.get("assistID")
