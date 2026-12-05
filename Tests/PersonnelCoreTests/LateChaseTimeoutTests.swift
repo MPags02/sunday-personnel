@@ -28,13 +28,14 @@ final class LateChaseTimeoutTests: XCTestCase {
 
     func testPlayedGamesSpendLateDefensiveTimeoutsOnlyWhileTheChaseIsAlive() throws {
         let clubs = Career(seed: 64511).clubs
-        var oneScore = 0, longShots = 0
+        var oneScore = 0, longShots = 0, closingKneels = 0
         for fixture in 0..<200 {
             let home = fixture % 32, away = (home + 1 + fixture / 32 % 31) % 32
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 64_511_500 &+ UInt64(fixture))
             let book = game.finish()
             var homePoints = 0, awayPoints = 0
             for (index, play) in book.events.enumerated() {
+                if play.quarter == 4 && play.kind == .kneel { closingKneels += 1 }
                 defer {
                     if play.scoringTeam == book.homeID { homePoints += play.points }
                     else if play.scoringTeam == book.awayID { awayPoints += play.points }
@@ -56,5 +57,7 @@ final class LateChaseTimeoutTests: XCTestCase {
         XCTAssertGreaterThan(oneScore, 0)
         // Before #432 longer shots stopped the clock about as often as one-score games did.
         XCTAssertLessThan(longShots, oneScore)
+        // A leader still kneels out a game the defense has stopped chasing, timeouts or not (NFL about 1.2 a game).
+        XCTAssertGreaterThan(closingKneels, 200 * 3 / 4)
     }
 }
