@@ -158,10 +158,10 @@ func regularSeason(seed: UInt64, offset: Int, career: Career) -> Season {
 
     let all = RecordVolumeAudit.byTeam
     let kicker = lines.max { ($0.value.fieldGoals, -$0.key) < ($1.value.fieldGoals, -$1.key) }?.key
-    let kickerLeaderClub = split.max {
-        let first = kicker.flatMap { id in $0.value[id]?.fieldGoalAttempts } ?? 0
-        let second = kicker.flatMap { id in $1.value[id]?.fieldGoalAttempts } ?? 0
-        return (first, -$0.key) < (second, -$1.key)
+    let kickerLeaderClub = split.max { first, second in
+        let firstAttempts = kicker.flatMap { first.value[$0]?.fieldGoalAttempts } ?? 0
+        let secondAttempts = kicker.flatMap { second.value[$0]?.fieldGoalAttempts } ?? 0
+        return (firstAttempts, -first.key) < (secondAttempts, -second.key)
     }?.key
     var kickingSituations: [String: KickBand] = [:]
     for team in all.values {
