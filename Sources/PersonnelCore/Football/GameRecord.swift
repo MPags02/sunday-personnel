@@ -161,25 +161,25 @@ public struct PressureReference: Codable, Equatable {
 
     // Per 100 assignments. Within each route depth: a four-man rush, a five-man rush, then both with an edge chip.
     // Rates are the league's first charted pressures on the same calls (the first rusher within reach of the
-    // passer, #242), measured on the current engine across six league calendars (#292). An underneath first
+    // passer, #242), measured on the current engine across twelve league calendars (#292). An underneath first
     // read off a quick game's three-step drop leaves sooner, so it has its own underneath rates.
-    private static let edgeRates = [12, 8, 8, 6, 26, 18, 17, 13]
-    private static let interiorRates = [16, 12, 15, 14, 26, 21, 27, 22]
-    private static let edgeThreeStepRates = [14, 8, 10, 9]
-    private static let interiorThreeStepRates = [31, 16, 31, 25]
+    private static let edgeRates = [10, 7, 4, 4, 22, 16, 11, 9]
+    private static let interiorRates = [18, 12, 18, 14, 32, 23, 32, 23]
+    private static let edgeThreeStepRates = [5, 3, 3, 2]
+    private static let interiorThreeStepRates = [34, 16, 32, 26]
     private static let historicalRates = [10, 18, 5, 11, 41, 49, 28, 41]
 
     // When the back helps inside, the edge gets a solo rush on the same dropback.
-    private static let edgeWithInsideHelp = [6, 7, 17, 12]
-    private static let interiorWithInsideHelp = [17, 12, 27, 21]
+    private static let edgeWithInsideHelp = [6, 3, 11, 8]
+    private static let interiorWithInsideHelp = [18, 14, 35, 27]
     // Off a three-step drop, pooled over four- and five-man rushes: too few five-man sets to measure apart.
-    private static let edgeWithInsideHelpThreeStep = [11, 11]
+    private static let edgeWithInsideHelpThreeStep = [2, 2]
     private static let interiorWithInsideHelpThreeStep = [30, 30]
 
     // A rusher no one blocked: interior then edge, each underneath then deep; off a three-step drop,
     // interior then edge underneath. Measured first pressures.
-    private static let unblockedRates = [21, 51, 5, 23]
-    private static let unblockedThreeStepRates = [16, 1]
+    private static let unblockedRates = [20, 53, 7, 22]
+    private static let unblockedThreeStepRates = [13, 1]
 
     /// `manPressure` means a fifth rusher came. Before #66 every five-man rush was a Pressure man call.
     /// `threeStep` is an underneath first read off a quick game's three-step drop (#256).
