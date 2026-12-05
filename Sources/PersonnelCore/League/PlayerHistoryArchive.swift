@@ -20,7 +20,7 @@ struct FiledPlayerSeasons: Codable, Equatable {
         lastNamedPosition = named?.position
     }
 
-    func contains(_ season: Int) -> Bool { firstYear...lastYear ~= season }
+    func contains(_ season: Int) -> Bool { firstYear <= season && season <= lastYear }
 
     func read() -> [PlayerSeason]? {
         try? PropertyListDecoder().decode([PlayerSeason].self, from: data)

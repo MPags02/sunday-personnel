@@ -92,8 +92,10 @@ public extension Career {
                     let (category, milestone) = categories[index]
                     let value = category.value(season.line)
                     if value > 0 {
-                        let first = leaders[index][season.year]
-                        if first == nil || value > first!.value || (value == first!.value && player < first!.player) {
+                        let leads = leaders[index][season.year].map {
+                            value > $0.value || (value == $0.value && player < $0.player)
+                        } ?? true
+                        if leads {
                             leaders[index][season.year] = (player, season.name, season.club, value)
                         }
                     }
