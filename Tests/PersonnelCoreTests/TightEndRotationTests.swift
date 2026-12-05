@@ -18,6 +18,11 @@ final class TightEndRotationTests: XCTestCase {
         XCTAssertEqual(roster.tightEnds(for: 1, wear: [ids[0]: 0.72, ids[1]: 0.67, ids[2]: 0.67]).map(\.id), [ids[0]],
                        "A reserve nearly as worn does not relieve him.")
         XCTAssertEqual(roster.club.players, team.players, "Rotation never reorders the depth chart.")
+        var gm = team
+        gm.plan.gmLineup = true
+        XCTAssertEqual(try AvailableRoster(gm).tightEnds(for: 1, wear: [ids[0]: 1.2]).map(\.id), [ids[0]],
+                       "The human GM's starting tight end is never sat.")
+        XCTAssertEqual(try AvailableRoster(gm).tightEnds(for: 2, wear: [ids[0]: 1.2, ids[1]: 1.2]).map(\.id), [ids[0], ids[1]])
 
         // A starter far better than his reserve plays on until he is much more worn.
         for i in team.players.indices where ids.dropFirst().contains(team.players[i].id) {
