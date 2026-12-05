@@ -54,23 +54,22 @@ public extension Career {
 
     /// This summer's holdout, as the GM's screens show it. Nil when the player has not held out.
     func holdoutStatus(of player: Int) -> HoldoutStatus? {
-        guard let m = market, let record = m.holdouts?.players[player],
-              m.holdouts?.year == (m.phase.preparesNextSeason ? year + 1 : year) else { return nil }
+        guard let m = market, let holdouts = m.holdouts, let record = holdouts.players[player],
+              holdouts.year == (m.phase.preparesNextSeason ? year + 1 : year) else { return nil }
+        let games = record.exhibitionsMissed
+        let missed = games == 1 ? "1 preseason game" : "\(games) preseason games"
         if isHoldingOut(player) {
-            let missed = record.exhibitionsMissed == 1 ? "1 preseason game" : "\(record.exhibitionsMissed) preseason games"
-            return HoldoutStatus(active: true, text: "Holding out of camp for a new contract · his agent wants about \(contractDollars(record.ask))/yr"
-                                 + (record.exhibitionsMissed > 0 ? " · missed \(missed)" : ""))
+            let ask = "Holding out of camp for a new contract · his agent wants about \(contractDollars(record.ask))/yr"
+            return HoldoutStatus(active: true, text: games > 0 ? ask + " · missed " + missed : ask)
         }
         let onClub = clubs.indices.contains(record.club) && clubs[record.club].players.contains { $0.id == player }
-        let missed = record.exhibitionsMissed == 1 ? "1 preseason game" : "\(record.exhibitionsMissed) preseason games"
+        let text: String?
         switch record.ended {
-        case .extended?:
-            return HoldoutStatus(active: false, text: "Ended his camp holdout with an extension" + (record.exhibitionsMissed > 0 ? " after missing \(missed)" : ""))
-        case .reported?:
-            return HoldoutStatus(active: false, text: "Reported for the opener after a camp holdout · missed \(missed)")
-        case nil:
-            return onClub ? nil : HoldoutStatus(active: false, text: "His camp holdout ended when he changed clubs")
+        case .extended?: text = "Ended his camp holdout with an extension" + (games > 0 ? " after missing " + missed : "")
+        case .reported?: text = "Reported for the opener after a camp holdout · missed " + missed
+        case nil: text = onClub ? nil : "His camp holdout ended when he changed clubs"
         }
+        return text.map { HoldoutStatus(active: false, text: $0) }
     }
 
     /// The summer's holdouts that are still going, as (player, club).
