@@ -241,6 +241,50 @@ public enum HonorBallot {
     }
 }
 
+/// The season awards, chosen from the All-Pro ballot's production scores alone. No rating enters them.
+struct AwardBallot {
+    let mostValuable, defender, offensiveRookie, defensiveRookie: HonorSelection?
+
+    /// Each player's score at his position against that position's lowest first-team score, so a dominant corner and
+    /// a dominant pass rusher compare on the same footing.
+    static func dominance(_ pick: HonorSelection, scored: [HonorSlot: [HonorSelection]]) -> Double? {
+        guard let bar = scored[pick.slot]?.prefix(pick.slot.allProSpots).last?.score, bar > 0 else { return nil }
+        return pick.score / bar
+    }
+
+    init(lines: [HonorBallotLine], standings: [TeamStanding], rookies: Set<Int>) {
+        let scored = HonorBallot.scores(lines)
+        let record = Dictionary(uniqueKeysWithValues: standings.map { row -> (Int, Double) in
+            let games = row.wins + row.losses + row.ties
+            return (row.id, games == 0 ? 0.5 : (Double(row.wins) + 0.5 * Double(row.ties)) / Double(games))
+        })
+        func best(_ slots: [HonorSlot], value: (HonorSelection) -> Double?) -> HonorSelection? {
+            var leader: (pick: HonorSelection, value: Double)?
+            for slot in slots {
+                for pick in scored[slot] ?? [] {
+                    guard let measure = value(pick) else { continue }
+                    if let current = leader, current.value > measure || (current.value == measure && current.pick.player < pick.player) {
+                        continue
+                    }
+                    leader = (pick, measure)
+                }
+            }
+            return leader?.pick
+        }
+        // Offensive scores are all yards of value over a routine play, so they compare directly. The most valuable
+        // player's production is weighed by what his club won with it.
+        mostValuable = best([.qb, .rb, .wr, .te]) { pick in pick.score > 0 ? pick.score * (record[pick.club] ?? 0.5) : nil }
+        defender = best([.edge, .dt, .lb, .cb, .s]) { Self.dominance($0, scored: scored) }
+        // As with the NFL's rookie awards, linemen on offense are honored on the All-Pro ballot, not here.
+        offensiveRookie = best([.qb, .rb, .wr, .te]) { pick in
+            rookies.contains(pick.player) ? Self.dominance(pick, scored: scored) : nil
+        }
+        defensiveRookie = best([.edge, .dt, .lb, .cb, .s]) { pick in
+            rookies.contains(pick.player) ? Self.dominance(pick, scored: scored) : nil
+        }
+    }
+}
+
 public extension Career {
     /// The season's ballot, read from archived season lines. A season without a recorded position is left off.
     func honorBallot(year season: Int) -> [HonorBallotLine] {
