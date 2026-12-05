@@ -10,8 +10,10 @@ public struct PassingProjection: Equatable {
 
     public var readings: [String] {
         func number(_ value: Double) -> String { String(format: "%.1f", value) }
-        return [number(netYards), lowYards == highYards ? "—" : "\(number(lowYards))–\(number(highYards))",
-                number(deepRate), number(sackRate), number(pickRate), "\(number(scrambleRate)) / \(yardsPerScramble.map(number) ?? "—")",
+        let low = number(lowYards), high = number(highYards)
+        let scenarios = low == high ? low : "\(low)–\(high)"
+        return [number(netYards), scenarios,
+                number(deepRate), number(sackRate), number(pickRate), "\(number(scrambleRate)) / \(yardsPerScramble.map(number) ?? "n/a")",
                 "\(number(insidePressureRate)) / \(number(edgePressureRate))",
                 "\(number(secondTargetRate)) / \(number(latePressureRate))"]
     }

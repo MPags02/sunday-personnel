@@ -36,6 +36,20 @@ final class PassingProjectionTests: XCTestCase {
         XCTAssertEqual(room.startingProjection()?.name, career.clubs[club].depth(at: .qb).first?.name)
     }
 
+    func testReadingsShowOneScoutingValueAndIdentifyUnavailableScrambleYards() throws {
+        let measures = PassingProjection.measures
+        let range = try XCTUnwrap(measures.firstIndex(of: "Skill scenarios · net yards"))
+        let scrambles = try XCTUnwrap(measures.firstIndex(of: "Scrambles / 100 dropbacks · yards per scramble"))
+        for (high, expected) in [(7.12, "7.1"), (7.14, "7.1"), (8.21, "7.1–8.2")] {
+            let projection = PassingProjection(name: "Quarterback", scouting: "Staff practice estimate", netYards: 7.12,
+                deepRate: 25, sackRate: 6, pickRate: 2, scrambleRate: 0, yardsPerScramble: nil,
+                lowYards: 7.12, highYards: high, insidePressureRate: 12, edgePressureRate: 21,
+                secondTargetRate: 13, latePressureRate: 7)
+            XCTAssertEqual(projection.readings[range], expected)
+            XCTAssertEqual(projection.readings[scrambles], "0.0 / n/a")
+        }
+    }
+
     func testHealthyProtectionAndVacanciesAffectTheReport() throws {
         var career = Career(seed: 17551)
         let club = career.openings[0], file = try XCTUnwrap(career.draft?.board.first { $0.athlete.position == .qb })
