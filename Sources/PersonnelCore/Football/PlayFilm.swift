@@ -304,6 +304,9 @@ public extension PlayEvent {
                     }
                 }
                 if let stop = runRead?.openStop {
+                    if stop.recoveredToTackle == true {
+                        film.chart.append(FilmFact(label: "Recovered to tackle", value: name(stop.defenderID)))
+                    }
                     if let id = stop.redirectedBy, id != firstRunContact?.defenderID {
                         let cut = FilmFact(label: "Forced cut", value: name(id))
                         if focus == .runSupport && runSupportID == id { film.credits.append(cut) } else { film.chart.append(cut) }
@@ -340,6 +343,10 @@ public extension PlayEvent {
                 else { film.result = kick }
                 film.credits = [player("Returner", returnerID), player("Punt coverage", puntStopID ?? puntChart?.returnTacklerID)].compactMap { $0 }
                 if let chase = puntChart?.pursuit, let fact = player("Beat first gunner", chase.beatenGunnerID) {
+                    film.chart.append(fact)
+                }
+                if let chase = puntChart?.pursuit, chase.recoveredToTackle == true,
+                   let fact = player("Recovered to tackle", chase.tacklerID) {
                     film.chart.append(fact)
                 }
                 if let chart = kickoffPlacement {
@@ -574,6 +581,9 @@ public extension PlayEvent {
             if pick.finish == .momentum { film.result += " · momentum to end zone" }
             func mark(_ own: Int) -> String { own < 0 ? "\(-own) yd deep" : own == 0 ? "Goal line" : yardLine(own) }
             film.chart.append(FilmFact(label: "Intercepted at", value: mark(pick.fieldedAt)))
+            if pick.recoveredToTackle == true, let fact = player("Recovered to tackle", pick.pursuerID) {
+                film.chart.append(fact)
+            }
             let start = pick.returnFrom ?? pick.fieldedAt
             if start != pick.fieldedAt { film.chart.append(FilmFact(label: "Momentum ended", value: mark(start))) }
             if pick.finish == .touchback || pick.finish == .momentum {
