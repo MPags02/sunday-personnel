@@ -71,6 +71,22 @@ class ProtectionAccountingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             joining_pressures({**play, "pass": {k: v for k, v in film.items() if k != "oppositeInterior"}})
 
+    def test_a_free_rusher_who_forced_the_play_leads_a_charted_pressure(self):
+        # From #446 the first free rusher who forced the passer's hand is the charted pressure, whoever was nearest.
+        film = {"pressured": True, "forcedPressure": True, "result": "thrownAway", "pressureTime": 2.2, "actionTime": 2.5,
+                "proximity": {"time": 1.9, "lane": "Interior", "rusherID": 72},
+                "otherRush": {"blockerID": 3, "rusherID": 72},
+                "additionalPressures": [{"rusherID": 72, "arrival": 2.4}]}
+        play = {"id": 22, "pass": film, "rusherID": 51, "defensiveUnit": [51, 72, 12]}
+        self.assertTrue(charted_pressure(film))
+        self.assertEqual(charted_first_rusher(play), 51)
+        self.assertEqual(joining_pressures(play), film["additionalPressures"])
+        # A free rusher whose threat changed nothing is not a pressure, even within reach.
+        self.assertFalse(charted_pressure({**film, "forcedPressure": False}))
+        # Earlier rusher arrivals than the first free threat cannot join it.
+        with self.assertRaises(ValueError):
+            joining_pressures({**play, "pass": {**film, "additionalPressures": [{"rusherID": 72, "arrival": 2.0}]}})
+
     def test_the_first_rusher_within_reach_leads_a_charted_pressure(self):
         # An engaged rusher drove his blocker into the pocket before anyone came free.
         film = {"pressured": False, "result": "caught", "pressureTime": 3.4, "actionTime": 2.9,
