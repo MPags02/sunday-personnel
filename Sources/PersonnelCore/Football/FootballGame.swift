@@ -628,9 +628,22 @@ public struct FootballGame {
         }
         if matchup.screen == nil {
             var slideDraw = RandomSource(seed: random.state ^ 0xc1e5792b8222591d)
-            matchup.lineSupport = group.lineSupport(for: inside, blitz: blitzer,
-                                                     staffInside: event.pressureResponse == .protectInside, draw: &slideDraw)
-            if matchup.lineSupport == nil, let secondDuel = matchup.secondInterior, inside.blocker.id != group.offense[4].id {
+            let staffInside = event.pressureResponse == .protectInside
+            if blitzer == nil, let secondDuel = matchup.secondInterior, inside.blocker.id != group.offense[4].id {
+                // On a four-man rush the protection call sends the free center to the guard facing the bigger threat,
+                // as the offensive staff reads the two defensive tackles (#430).
+                if group.plannedSecondInteriorMatchup.advantage > group.plannedInteriorMatchup(overCenter: false).advantage {
+                    matchup.secondLineSupport = group.lineSupport(for: secondDuel, blitz: blitzer, staffInside: staffInside,
+                                                                  mirrored: true, called: true, draw: &slideDraw)
+                } else {
+                    matchup.lineSupport = group.lineSupport(for: inside, blitz: blitzer, staffInside: staffInside,
+                                                             called: true, draw: &slideDraw)
+                }
+            } else {
+                matchup.lineSupport = group.lineSupport(for: inside, blitz: blitzer, staffInside: staffInside, draw: &slideDraw)
+            }
+            if matchup.lineSupport == nil, matchup.secondLineSupport == nil, blitzer != nil,
+               let secondDuel = matchup.secondInterior, inside.blocker.id != group.offense[4].id {
                 // The center, free between two covered guards, can help the other side instead (#430).
                 matchup.secondLineSupport = group.lineSupport(for: secondDuel, blitz: blitzer,
                                                               staffInside: event.pressureResponse == .protectInside,
