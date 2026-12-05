@@ -136,6 +136,7 @@ public extension Career {
             archive.awards[award.mvp, default: (0, 0, 0)].mvp += 1
             archive.awards[award.defender, default: (0, 0, 0)].defender += 1
             if award.rookie >= 0 { archive.awards[award.rookie, default: (0, 0, 0)].rookie += 1 }
+            if let rookie = award.defensiveRookie, rookie >= 0 { archive.awards[rookie, default: (0, 0, 0)].rookie += 1 }
         }
         return archive
     }
