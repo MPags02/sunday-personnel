@@ -30,6 +30,8 @@ public struct FootballGame {
     private(set) var wear: [Int: Double] = [:]
     private var backfieldWork: [Int: BackfieldWorkload] = [:]
     private var seriesBackID: Int?
+    /// A lead back his staff has sat down for the rest of a decided game, by side.
+    private var restingBack: [Int?] = [nil, nil]
     private var recentRushes: [[Int?]] = [[], []]
     private var recentDropbacks: [[PlayEvent]] = [[], []]
     public private(set) var record: GameRecord
@@ -188,17 +190,21 @@ public struct FootballGame {
             let heavyShare = strength.twoTightEndRate(quarter: quarter, seconds: seconds, margin: margin,
                                                       down: down, distance: distance, spot: spot)
             let heavy = random.unit() < heavyShare
+            let drive = openingDriveSnap
             let relief = quarterbacks[side].passer(in: attackers, openingDrive: openingDriveSnap, quarter: quarter,
                 seconds: seconds, margin: margin, chasingTimeouts: timeouts[margin > 0 ? 1-side : side],
                 seed: random.state, event: &event)
             openingDriveSnap = false
+            if drive { restBackfield(attackers, margin: margin) }
             if seriesBackID == nil || !(attackers.byPosition[.rb] ?? []).contains(where: { $0.id == seriesBackID }) {
                 var assignment = RandomSource(seed: random.state ^ 0xb5be8993b6147e6b)
-                seriesBackID = attackers.backToStartSeries(wear: wear, work: backfieldWork, draw: assignment.unit())
+                seriesBackID = attackers.backToStartSeries(wear: wear, work: backfieldWork, draw: assignment.unit(),
+                                                           resting: restingBack[side])
             }
             let seriesLoad = seriesBackID.flatMap { backfieldWork[$0]?.floor } ?? 0
             let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear, quarterback: relief,
-                                                    continuingBack: seriesBackID, sustainedWork: seriesLoad)
+                                                    continuingBack: seriesBackID, sustainedWork: seriesLoad,
+                                                    restingBack: restingBack[side])
             let offense = heavy ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
             let package = defensivePlan.package(against: offense, quarter: quarter, seconds: seconds, margin: margin,
                                                 down: down, distance: distance, spot: spot, draw: nickelDraw)
@@ -1708,6 +1714,22 @@ public struct FootballGame {
         let field = spot == 50 ? "midfield" : (spot < 50 ? "its own \(spot)" : "the opponent's \(100 - spot)-yard line")
         event.detail = "Trailing by \(deficit) with \(timeLeft) \(timeLeft == 1 ? "timeout" : "timeouts"), \(team.name) declared an onside kick. \(kicker.name) kicked and \(recoverer.name) \(bounce). \(rosters[side].club.name) took over at \(field)."
         seconds = max(0, seconds - random.integer(1...3))
+    }
+
+    /// At the start of a drive in a decided fourth quarter, a staff can sit its lead back for the rest of the game,
+    /// by the same margin-and-clock pattern that decides when it sends in its backup quarterback (#359). He returns
+    /// if the game tightens to two scores or reaches overtime. The draw comes from its own stream.
+    private mutating func restBackfield(_ attackers: AvailableRoster, margin: Int) {
+        guard let backs = attackers.byPosition[.rb], backs.count >= 2, let lead = backs.first else { return }
+        if restingBack[side] == lead.id {
+            if quarter > 4 || abs(margin) <= 16 { restingBack[side] = nil }
+            return
+        }
+        guard quarter == 4, abs(margin) >= 17 else { return }
+        let chance = attackers.club.plan.reliefChance(margin: margin, seconds: seconds,
+            chasingTimeouts: timeouts[margin > 0 ? 1 - side : side], starter: lead, reserve: backs[1])
+        var sideline = RandomSource(seed: random.state ^ 0x2f8b1d6c94e37a05)
+        if sideline.unit() < chance { restingBack[side] = lead.id }
     }
 
     private mutating func resetSeries(at yard: Int) {

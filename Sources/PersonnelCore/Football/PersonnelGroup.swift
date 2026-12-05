@@ -55,8 +55,8 @@ struct AvailableRoster {
     }
 
     func unit(_ slots: [Position], wear: [Int: Double], wideouts: [Athlete]? = nil,
-              assigned: [Int: Athlete]? = nil, reservesFirst: Bool = false) -> [Athlete] {
-        var used = Set(assigned?.values.map(\.id) ?? []), result: [Athlete] = [], vacancies: [Int] = []
+              assigned: [Int: Athlete]? = nil, reservesFirst: Bool = false, resting: Set<Int> = []) -> [Athlete] {
+        var used = Set(assigned?.values.map(\.id) ?? []).union(resting), result: [Athlete] = [], vacancies: [Int] = []
         var receiverIndex = 0
         // Preserve every natural-position assignment before borrowing cover for other jobs.
         for (slot, position) in slots.enumerated() {
@@ -100,8 +100,9 @@ struct AvailableRoster {
         return result
     }
 
-    func backToStartSeries(wear: [Int: Double], work: [Int: BackfieldWorkload], draw: Double) -> Int? {
-        guard let backs=byPosition[.rb], let lead=backs.first else { return nil }
+    /// A `resting` back sits out, and the next backs on the depth chart share the series as the top two would.
+    func backToStartSeries(wear: [Int: Double], work: [Int: BackfieldWorkload], draw: Double, resting: Int? = nil) -> Int? {
+        guard let backs=byPosition[.rb]?.filter({ $0.id != resting }), let lead=backs.first else { return nil }
         guard let relief=backs.dropFirst().first, work[lead.id] != nil || work[relief.id] != nil else { return lead.id }
         let difference=Double(lead.grade-relief.grade)
         let fatigue=wear[lead.id,default:0]-wear[relief.id,default:0]
@@ -110,10 +111,10 @@ struct AvailableRoster {
     }
 
     func offensiveUnit(twoEnds: Bool, wear: [Int: Double], quarterback: Athlete? = nil, continuingBack: Int? = nil,
-                       sustainedWork: Double = 0) -> [Athlete] {
+                       sustainedWork: Double = 0, restingBack: Int? = nil) -> [Athlete] {
         let slots = ScrimmagePersonnel(twoTightEnds: twoEnds, nickel: false).offenseSlots
         var assigned = quarterback.map { [0: $0] } ?? [:]
-        if let continuingBack, let backs = byPosition[.rb],
+        if let continuingBack, let backs = byPosition[.rb]?.filter({ $0.id != restingBack }),
            let runner = backs.first(where: { $0.id == continuingBack }),
            let alternate = backs.first(where: { $0.id != continuingBack }) {
             // Re-evaluate a back between drives. Within his series the staff can leave him
@@ -126,7 +127,7 @@ struct AvailableRoster {
             }
         }
         return unit(slots, wear: wear, wideouts: receivers(for: twoEnds ? 2 : 3, wear: wear),
-                    assigned: assigned)
+                    assigned: assigned, resting: restingBack.map { [$0] } ?? [])
     }
 
     func defensiveUnit(personnel: ScrimmagePersonnel, against offense: [Athlete], wear: [Int: Double],
