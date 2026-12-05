@@ -49,8 +49,9 @@ final class OffensivePersonnelSituationTests: XCTestCase {
         for attack in [Attack.spread, .protected] {
             for index in 0...1 { clubs[index].plan.offense = attack }
             var samples: [String: (heavy: Int, total: Int)] = [:]
-            // Sixty games: at twenty, an engine change moved the protected short-yardage share across its margin by sampling alone.
-            for seed in 1...60 {
+            // Ninety games: at twenty and again at sixty, an engine change moved the protected short-yardage share across its
+            // margin by sampling alone.
+            for seed in 1...90 {
                 var match = try FootballGame(home: clubs[0], away: clubs[1], seed: UInt64(seed))
                 for play in match.finish().events {
                     guard let personnel = play.personnel, play.quarter <= 4, play.spot < 95, play.offensiveUnit.count == 11,
