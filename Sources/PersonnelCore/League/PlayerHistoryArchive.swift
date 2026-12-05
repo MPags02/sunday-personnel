@@ -86,11 +86,6 @@ struct FiledPlayerSeasons: Codable, Equatable {
         }
     }
 
-    mutating func file(_ id: Int) {
-        guard let rows = active?[id], let entry = FiledPlayerSeasons(rows) else { return }
-        filed[id] = entry
-        active?[id] = nil
-    }
 }
 
 extension KeyedDecodingContainer {
@@ -112,13 +107,24 @@ extension Career {
         historyArchive.visit(in: year, visit)
     }
 
-    mutating func fileRetiredPlayerHistories() {
+    /// Returns the decoded rows that were filed so a later save can identify the same legacy input.
+    @discardableResult
+    mutating func fileRetiredPlayerHistories(
+        reusing archivedFile: (Int, [PlayerSeason]) -> FiledPlayerSeasons? = { _, _ in nil }
+    ) -> [Int: [PlayerSeason]] {
         var archive = historyArchive
         let candidates = (retirees ?? []).lazy.filter { archive.active?[$0.id] != nil }.map(\.id)
         let ids = Set(candidates)
-        guard !ids.isEmpty else { return }
+        guard !ids.isEmpty else { return [:] }
         let active = currentPersonnel()
-        for id in ids.sorted() where active[id] == nil { archive.file(id) }
+        var filedRows: [Int: [PlayerSeason]] = [:]
+        for id in ids.sorted() where active[id] == nil {
+            guard let rows = archive.active?[id], let entry = archivedFile(id, rows) ?? FiledPlayerSeasons(rows) else { continue }
+            archive.filed[id] = entry
+            archive.active?[id] = nil
+            filedRows[id] = rows
+        }
         historyArchive = archive
+        return filedRows
     }
 }
