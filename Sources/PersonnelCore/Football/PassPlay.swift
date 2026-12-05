@@ -1291,11 +1291,20 @@ public enum Passing {
             else {
                 // The throw will remain incomplete. Even outside a clean receiver's window,
                 // a marker who got to the ball first can earn the breakup.
-                if miss.result == .incomplete, miss.breakupByID == nil, ball >= openWindow, let arrival,
-                   FieldCatchPoint.recoversOffTargetThrow(arrival, receiver: catcher, geometry: geometry,
-                       quarterback: qb, miss: (ball - openWindow) / (1 - openWindow), seed: seed) {
-                    miss.breakupByID = arrival.defender.id
-                    miss.breakupContact = .ball
+                if miss.result == .incomplete, miss.breakupByID == nil, ball >= openWindow {
+                    let error = (ball - openWindow) / (1 - openWindow)
+                    if let arrival, FieldCatchPoint.recoversOffTargetThrow(arrival, receiver: catcher, geometry: geometry,
+                                                                          quarterback: qb, miss: error, seed: seed) {
+                        miss.breakupByID = arrival.defender.id
+                        miss.breakupContact = .ball
+                    } else if matchup.screen == nil, let help = matchup.catchHelp, !help.pursuers.isEmpty {
+                        let spot = FieldCatchPoint.offTargetBall(geometry: geometry, quarterback: qb, miss: error, seed: seed)
+                        if let defender = help.defenderAtOffTargetBall(receiver: catcher, geometry: geometry, flight: travel,
+                                                                      miss: spot, yardsToGoal: matchup.yardsToGoal, seed: seed) {
+                            miss.breakupByID = defender
+                            miss.breakupContact = .ball
+                        }
+                    }
                 }
                 return miss
             }
