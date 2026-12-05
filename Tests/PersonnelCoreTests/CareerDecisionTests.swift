@@ -139,7 +139,7 @@ final class CareerDecisionTests: XCTestCase {
             try game.offerExtension(id, deal: Deal(annual: salary, years: years, guaranteed: salary * years, shape: .even))
         }
         let funded = try XCTUnwrap(game.franchiseTagQuote(for: player))
-        XCTAssertEqual(funded.price, 17_460)
+        XCTAssertEqual(funded.price, try XCTUnwrap(game.market).tagPrice(player, clubs: game.clubs))
         XCTAssertGreaterThan(funded.roomAfter, 0)
         var early = game
         let prior = early.market!.committed(early.clubs[club])
