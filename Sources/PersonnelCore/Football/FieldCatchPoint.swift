@@ -19,6 +19,9 @@ extension Formation {
 struct RouteSupport {
     let defender: Athlete
     let acrossField: Bool
+    /// The only high safety left, playing the deep middle: the other is in the box, rushing or rotating
+    /// down, or the shell rotates to one deep safety after the snap (#427).
+    var middle = false
 }
 
 struct RouteSupportAssignments {
@@ -27,7 +30,13 @@ struct RouteSupportAssignments {
 
 extension Formation {
     func supportBehindRoutes(duties: CoverageDuties, second: SecondRoute, boxSafety: Bool, rushing: Int?,
-                             bracket: ReceiverBracket? = nil) -> RouteSupportAssignments {
+                             bracket: ReceiverBracket? = nil, shell: Coverage? = nil) -> RouteSupportAssignments {
+        // Both high safeties stay deep unless one is in the box, rushing or rotating down. A disguised
+        // shell shows two and rotates to one deep middle safety at the snap.
+        let highSafeties = [9, 10].filter { index in
+            !(boxSafety && index == 9) && defense[index].id != rushing && defense[index].id != duties.rotatingID
+        }
+        let middle = highSafeties.count < 2 || shell == .disguise
         func safety(for receiver: Athlete, coveredBy defender: Athlete, carrying firstRoute: Int? = nil) -> RouteSupport? {
             if let bracket, bracket.receiver.id == receiver.id {
                 return RouteSupport(defender: bracket.safety, acrossField: false)
@@ -40,7 +49,7 @@ extension Formation {
                 if boxSafety && index == 9 { continue }
                 if player.id == defender.id || player.id == rushing || player.id == firstRoute || player.id == duties.rotatingID { continue }
                 if player.id == duties.short.id || player.id == duties.outlet.id || player.id == second.defender.id { continue }
-                return RouteSupport(defender: player, acrossField: index != near)
+                return RouteSupport(defender: player, acrossField: index != near, middle: middle)
             }
             return nil
         }
@@ -199,6 +208,46 @@ enum FieldCatchPoint {
         return (max(1, Int(back.rounded())), touched, marker?.relativeToBall(short: back, across: across))
     }
 
+    /// Where the supporting safety lines up and how he drops, from his deep responsibility in the shell (#427).
+    /// Depth is from the line, width inside the receiver's catch landmark, and drop speed in yards a second.
+    /// A deep middle safety starts over the ball and bails to the middle of the field; one rotating there
+    /// from a disguised two-deep look is already moving at the snap. A half-field safety on the receiver's
+    /// side aligns between the hash and the numbers, and in quarters he pedals while he reads the inside
+    /// receiver. The far half-field safety is across the field.
+    static func supportAlignment(_ support: RouteSupport, alignment: ReceiverAlignment?, shell: Coverage,
+                                 draw: inout RandomSource) -> (start: Double, dropSpeed: Double, width: Double) {
+        let start: Double, dropSpeed: Double, width: Double
+        if support.middle {
+            start = 12 + 4 * draw.unit()
+            dropSpeed = shell == .disguise ? 2.0 + 2.0 * draw.unit() : 0.8 + 1.7 * draw.unit()
+            let u = draw.unit()
+            switch alignment {
+            case .slot: width = 5 + 5 * u
+            case .attached: width = 1.5 + 3 * u
+            default: width = 11 + 6 * u
+            }
+        } else if support.acrossField {
+            start = 10 + 4 * draw.unit()
+            dropSpeed = 1.0 + 2.0 * draw.unit()
+            let u = draw.unit()
+            switch alignment {
+            case .slot: width = 13 + 6 * u
+            case .attached: width = 9 + 5 * u
+            default: width = 20 + 7 * u
+            }
+        } else {
+            start = (shell == .press ? 11 : 10) + 4 * draw.unit()
+            dropSpeed = shell == .quarters ? 0.6 + 1.6 * draw.unit() : 1.0 + 2.2 * draw.unit()
+            let u = draw.unit()
+            switch alignment {
+            case .slot: width = 0.5 + 4.5 * u
+            case .attached: width = 0.5 + 4 * u
+            default: width = 5 + 6 * u
+            }
+        }
+        return (start, dropSpeed, width)
+    }
+
     /// How long before the ball leaves a deep safety breaks on it. He keys the quarterback at the top of his
     /// drop and the route's stem, and the more aware he is the sooner he trusts the read.
     static func deepBreak(_ safety: Athlete) -> Double {
@@ -212,11 +261,7 @@ enum FieldCatchPoint {
     static func deepSupport(_ support: RouteSupport, alignment: ReceiverAlignment?, shell: Coverage,
                             release: Double, seed: UInt64, goal: Int? = nil) -> ReceptionPursuer {
         var spot = RandomSource(seed: seed ^ 0x5d3a91c7e2b4f608)
-        let inside = alignment == .slot || alignment == .attached
-        let startingDepth = (shell == .press ? 10.5 : 7.5) + spot.unit() * 8.5
-        let dropSpeed = 0.35 + 4 * spot.unit()
-        let width = support.acrossField ? 11.5 + spot.unit() * 12
-            : (inside ? 0.6 + spot.unit() * 14 : 1.3 + spot.unit() * 21)
+        let (startingDepth, dropSpeed, width) = supportAlignment(support, alignment: alignment, shell: shell, draw: &spot)
         // He cannot break before the snap.
         let lead = min(release, deepBreak(support.defender))
         let drop = max(0, release - lead - 0.35) * dropSpeed
@@ -239,9 +284,9 @@ enum FieldCatchPoint {
     static func highSupport(_ support: RouteSupport, alignment: ReceiverAlignment?, shell: Coverage,
                             release: Double, seed: UInt64, goal: Int? = nil) -> ReceptionPursuer {
         var path = RandomSource(seed: seed ^ 0x63e5616b9ef67abb)
-        let inside = alignment == .slot || alignment == .attached
-        let startingDepth = (shell == .press ? 10.5 : 7.5) + path.unit() * 8.5
-        var dropSpeed = 0.35 + 4 * path.unit()
+        let alignedAt = supportAlignment(support, alignment: alignment, shell: shell, draw: &path)
+        let startingDepth = alignedAt.start, width = alignedAt.width
+        var dropSpeed = alignedAt.dropSpeed
         let drop = max(0, release - 0.35) * dropSpeed
         var landmark = startingDepth + drop
         if let goal {
@@ -249,8 +294,6 @@ enum FieldCatchPoint {
             landmark = held.depth
             if held.settled { dropSpeed = 0 }
         }
-        let width = support.acrossField ? 11.5 + path.unit() * 12
-            : (inside ? 0.6 + path.unit() * 14 : 1.3 + path.unit() * 21)
         // A safety carrying another route may still be drifting across or away from
         // this spot. He must turn and build speed before he can close the window.
         let lateralSpeed = (path.unit() - 0.5) * 8
