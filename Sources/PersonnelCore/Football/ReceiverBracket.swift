@@ -14,7 +14,7 @@ struct ReceiverBracket {
         var draw = RandomSource(seed: seed ^ 0xfc7c97be35499d13)
         let scan = min(0.16, max(-0.18, (release - 2.1) * 0.16))
         let recognition = chance(0.66 + (passer.skills.awareness - 70) * 0.009 + scan - (pressured ? 0.18 : 0))
-        return draw.unit() < recognition && draw.unit() > passer.style.risk
+        return draw.unit() < recognition && draw.unit() > passer.style.coveredThrowWillingness
     }
 
     func inThrowingLane(for target: Athlete, airYards: Int, readTime: Double, seed: UInt64) -> Bool {
