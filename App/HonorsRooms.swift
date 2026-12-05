@@ -17,7 +17,7 @@ struct HonoreeLink<Label: View>: View {
                     ForEach(game.priorSeasons(player).reversed()) { season in
                         Text(game.seasonStatLines(season, at: season.position).joined(separator: "\n"))
                     }
-                }.navigationTitle("Career file")
+                }.navigationTitle("Career file").navigationBarTitleDisplayMode(.inline)
             } label: { label() }
         }
     }
@@ -37,7 +37,7 @@ struct HonorSeasonsRoom: View {
                 NavigationLink(String(season)) { SeasonHonorsRoom(game: game, year: season) }
                     .accessibilityIdentifier("honor-season-\(season)")
             }
-        }.navigationTitle("All-Pro and Pro Bowl")
+        }.navigationTitle("All-Pro and Pro Bowl").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -71,7 +71,7 @@ struct SeasonHonorsRoom: View {
                     }
                 }
             }
-        }.navigationTitle("\(String(year)) honors")
+        }.navigationTitle("\(String(year)) honors").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -99,7 +99,7 @@ struct HallOfFameRoom: View {
                     }
                 }
             }
-        }.navigationTitle("Hall of Fame")
+        }.navigationTitle("Hall of Fame").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -117,7 +117,7 @@ private struct HallOfFameVoteRoom: View {
                     Text(member.resume.summary).font(.caption).foregroundStyle(.secondary)
                 }
             }
-        }.navigationTitle("\(String(vote.year)) vote")
+        }.navigationTitle("\(String(vote.year)) vote").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -170,7 +170,7 @@ struct RecordBookRoom: View {
                     }
                 }
             }
-        }.navigationTitle(club.map { "\(clubName(game, $0)) records" } ?? "Record book")
+        }.navigationTitle(club.map { "\(clubName(game, $0)) records" } ?? "Record book").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -184,7 +184,7 @@ struct ClubHistoryIndex: View {
                     LabeledContent(team.name, value: "\(game.clubChampionships(team.id).count) titles")
                 }
             }
-        }.navigationTitle("Club histories")
+        }.navigationTitle("Club histories").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -236,7 +236,7 @@ struct ClubHistoryRoom: View {
                     }
                 }
             }
-        }.navigationTitle("\(game.clubs[club].name) history")
+        }.navigationTitle("\(game.clubs[club].name) history").navigationBarTitleDisplayMode(.inline)
     }
 }
 
