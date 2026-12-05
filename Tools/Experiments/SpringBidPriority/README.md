@@ -28,6 +28,21 @@ In seed `31812`, the earlier engine's 10 first bids went to three punters. One p
 
 The `openingPunterDemandBySeed` rows group first funded bids by target and show who signed him in the opening round. They also track open starting jobs and terms for each group of bidders. This shows how repeat interest in a few highly rated players and competition for the same contract can raise first-bid counts. The exact #261 release comparison still needs to separate that pattern from any recurring position-wide preference.
 
+## Public release verification
+
+The [matched replay](https://github.com/MPags02/sunday-personnel/actions/runs/47458908055) tracks all six spring rounds on twelve calendars per arm. The control is public `9fdf1b76`. The released engine is public `08aff9f7`, which contains #261 and #303. The six historical seeds match the earlier study. The six held-out seeds were used only for this verification.
+
+| Engine | Seeds | Rival club-springs | First punter bids | First punter signings | First back bids | First back signings | Productive backs available | Productive backs unsigned |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before b111 | historic | 187 | 4 | 4 | 4 | 13 | 6 | 0 |
+| Before b111 | held-out | 186 | 14 | 10 | 2 | 8 | 9 | 0 |
+| Public b111 | historic | 187 | 4 | 4 | 4 | 13 | 6 | 0 |
+| Public b111 | held-out | 186 | 14 | 10 | 2 | 7 | 9 | 0 |
+
+On the published engine, 18 of 373 clubs planned and funded a punter first (4.8%), and 14 clubs signed a punter first (3.8%). Eleven of those 18 opening bidders already had a starter. Interest clustered around particular players. In seed 31812, four clubs led with the same punter and one of them had a vacancy. Across the twelve springs, only three clubs that led with a punter also had a funded opening bid on a back. In those comparisons the offered punter deals were about $3.2M annually while the back offers were around $11M to $12M. The sample can illustrate differences in available players and bids, and it has too few same-club comparisons for a position-wide explanation.
+
+All 15 healthy opening-market backs who rushed for at least 1,000 yards in the preceding season signed, including five who were a club's first signing. The pre-release comparison already had the same 18 first punter bids, 14 first punter signings, and all 15 productive backs signed. The current ranking and cap dispatch allocate openings across positions. The historical issue's 69% pattern predates the current dispatch code. No further weights were changed for this verification. [Compact results](public-release-results.json)
+
 ## Reproduce
 
 ```sh
