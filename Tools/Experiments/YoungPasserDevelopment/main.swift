@@ -6,6 +6,8 @@ struct Passer: Encodable {
     let rookie: Bool
     let draftRound: Int?
     let openingOverall: Int?
+    let openingClub: Int?
+    let openingDepth: Int?
     let closingOverall: Int
     let afterAnnualOverall: Int?
     let clubs: [Int]
@@ -31,7 +33,7 @@ func quarterbacks(_ career: Career) -> [Int: Athlete] {
 }
 
 func passerLines(_ career: Career, opening: [Int: Athlete], lastSeen: [Int: Athlete],
-                 afterAnnual: [Int: Athlete]) -> [Passer] {
+                 openingDepth: [Int: (club: Int, slot: Int)], afterAnnual: [Int: Athlete]) -> [Passer] {
     let splits = career.teamStatistics ?? [:]
     let lost = career.statistics.filter { $0.value.attempts >= 200 && lastSeen[$0.key] == nil }
     precondition(lost.isEmpty, "Every qualified passer must have a roster identity")
@@ -44,7 +46,8 @@ func passerLines(_ career: Career, opening: [Int: Athlete], lastSeen: [Int: Athl
         let college = career.draftArchive?[id]
         return Passer(id: id, age: athlete.age, rookie: college?.collegeClassYear == career.year,
                       draftRound: college?.draftSlot.map { ($0 - 1) / 32 + 1 },
-                      openingOverall: opening[id]?.grade, closingOverall: athlete.grade,
+                      openingOverall: opening[id]?.grade, openingClub: openingDepth[id]?.club,
+                      openingDepth: openingDepth[id]?.slot, closingOverall: athlete.grade,
                       afterAnnualOverall: afterAnnual[id]?.grade, clubs: clubs,
                       attempts: line.attempts, completions: line.completions,
                       passingYards: line.passYards, passingTD: line.passTD,
@@ -64,6 +67,12 @@ func run(seed: UInt64, seasons: Int) throws {
 
     for offset in 0..<seasons {
         let opening = quarterbacks(career)
+        var openingDepth: [Int: (club: Int, slot: Int)] = [:]
+        for club in career.clubs {
+            for (index, passer) in club.depth(at: .qb).enumerated() {
+                openingDepth[passer.id] = (club.id, index + 1)
+            }
+        }
         var lastSeen = opening
         var step = "regular season"
         do {
@@ -83,7 +92,7 @@ func run(seed: UInt64, seasons: Int) throws {
                 step = "retention and annual development"
                 try career.openRetention()
             }
-            let passers = passerLines(finished, opening: opening, lastSeen: lastSeen,
+            let passers = passerLines(finished, opening: opening, lastSeen: lastSeen, openingDepth: openingDepth,
                                       afterAnnual: next ? quarterbacks(career) : [:])
             let season = Season(seed: seed, offset: offset, year: year, games: games, passers: passers)
             print(String(decoding: try encoder.encode(season), as: UTF8.self))
