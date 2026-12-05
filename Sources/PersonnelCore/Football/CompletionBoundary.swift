@@ -23,8 +23,15 @@ struct CompletionBoundary: Codable, Equatable {
         // An approaching defender can carry the runner sideways at that stop.
         let travel = speed * run.afterCatch
         let forward = Double(max(0, run.yardsAfterCatch))
+        let turn = path.unit()
+        let underneath = chance((run.catchPoint.depth + 2) / 10)
         let lateralRoom = sqrt(max(0, travel * travel - forward * forward))
-        let lane = (0.45 + 0.55 * path.unit()) * lateralRoom
+        let straightRun = (0.45 + 0.55 * turn) * lateralRoom
+        // Cutting outside on a route adds sideways travel for the same upfield gain. A quick catch in the
+        // backfield has less outward momentum than a receiver who has already run into his break.
+        let lateralShare = min(0.94, 0.68 + 0.22 * turn + 0.13 * routeTurn + 0.12 * clockPressure)
+        let diagonalRun = travel * lateralShare / sqrt(1 - lateralShare * lateralShare)
+        let lane = straightRun + (diagonalRun - straightRun) * underneath
         let contact = tackler == nil ? 0 : leverage == .trailing ? 1.1 : 2.1
         guard distance <= lane + contact else { return nil }
         return Self(catchDistanceTenths: Int((distance * 10).rounded()), forcedBy: tackler)
