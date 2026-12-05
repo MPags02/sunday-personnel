@@ -80,6 +80,15 @@ public struct PuntRelease: Codable, Equatable {
     /// The space the returner can expect once he has the ball, before any blocking.
     var returnSpace: Double { first.margin - Self.secureAndTurn }
 
+    /// The space a return actually has from a catch `toBoundary` yards from the nearer sideline. With the
+    /// first gunner `margin` yards away, the returner can use about that much field to either side; the
+    /// sideline takes away whatever lies beyond it, so near the boundary only the field side is open (#264).
+    func returnSpace(toBoundary room: Double) -> Double {
+        let margin = first.margin
+        guard margin > room else { return margin - Self.secureAndTurn }
+        return (margin + max(0, room)) / 2 - Self.secureAndTurn
+    }
+
     func shouldSignal(at receivingYard: Int, risk: Double) -> Bool {
         // A marginal opening at the 10 is worth less than securing a clean possession.
         // Inside the 5 the returner has already passed up the option of letting it bounce.
