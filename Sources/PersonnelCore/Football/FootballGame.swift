@@ -1460,11 +1460,12 @@ public struct FootballGame {
             gain = finish.yards
             event.puntChart?.pursuit = finish.chart
             tackler = coverage.first { $0.id == finish.chart.tacklerID }
-            // He beat the first gunner, and the cover man too if the punter made the stop.
-            nearby = PuntReturnStrip.Nearby(missed: [(gunner, Double(gain - firstGain))])
-            if tackler?.id == next.pursuer.id { nearby.shed = next.blocker }
-            else { nearby.missed.append((next.pursuer, Double(gain - finish.coverContact))) }
-            slope = next.heading * finish.slope
+            let missedGunner: [(Athlete, Double)] = tackler?.id == gunner.id ? [] : [(gunner, Double(gain - firstGain))]
+            nearby = PuntReturnStrip.Nearby(missed: missedGunner)
+            if tackler?.id == next.pursuer.id {
+                if finish.chart.recoveredToTackle != true { nearby.shed = next.blocker }
+            } else if gain > finish.coverContact { nearby.missed.append((next.pursuer, Double(gain - finish.coverContact))) }
+            slope = next.heading * (gain < finish.coverContact ? outwardSlope : finish.slope)
             let across = next.heading * (outwardSlope * Double(min(gain, finish.coverContact) - firstGain)
                 + finish.slope * Double(max(0, gain - finish.coverContact)))
             width = min(26.17, max(-26.17, next.escapeWidth + across))
