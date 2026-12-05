@@ -1557,7 +1557,8 @@ public struct FootballGame {
             let result = kick.play(random: &random)
             event.kickoffPlacement = result.chart
             if let fielding = result.chart.fieldedAt, let yards = result.yards {
-                finishKickReturn(specialist, from: fielding, yards: yards, safety: false, event: &event)
+                finishKickReturn(specialist, from: fielding, yards: yards, safety: false,
+                                 blockers: returning, coverage: coverage, kickerID: kicker.id, event: &event)
             } else if let award = result.chart.awardedSpot {
                 event.spot = award
                 switch result.chart.finish {
@@ -1582,13 +1583,15 @@ public struct FootballGame {
                 let blocks = returning.reduce(0.0) { $0 + $1.skills.technique } / 11
                 let pursuit = coverage.reduce(0.0) { $0 + $1.skills.speed } / 11
                 let gain = min(100 - start, max(0, random.integer(10...25) + Int((specialist.skills.speed - 55) / 6 + (blocks - pursuit) / 4) + (big ? random.integer(35...85) : 0)))
-                finishKickReturn(specialist, from: start, yards: gain, safety: true, event: &event)
+                finishKickReturn(specialist, from: start, yards: gain, safety: true,
+                                 blockers: returning, coverage: coverage, kickerID: kicker.id, event: &event)
             }
         }
         event.twoMinuteWarningClock = Self.twoMinuteWarning(quarter: quarter, playoff: playoff, before: event.seconds,
                                                             atWhistle: seconds, nextSnap: seconds)
         finishTouchdown(&event, at: seconds)
         if event.points > 0 { event.scoringSeconds = seconds }
+        event.finishTackleChart()
         checkKickInjury(specialist: kicker, kickingSide: kickingSide, event: &event)
         record.append(event)
         if quarter >= 5 && overtimePossessions.count == 2 && record.homePoints != record.awayPoints { record.final = true }
@@ -1596,8 +1599,16 @@ public struct FootballGame {
         return event
     }
 
-    private mutating func finishKickReturn(_ returner: Athlete, from start: Int, yards: Int, safety: Bool, event: inout PlayEvent) {
+    private mutating func finishKickReturn(_ returner: Athlete, from start: Int, yards: Int, safety: Bool,
+                                           blockers: [Athlete], coverage: [Athlete], kickerID: Int, event: inout PlayEvent) {
         event.spot = start
+        if start + yards < 100, let stop = KickoffCoverage.stop(returner: returner, coverage: coverage, blockers: blockers,
+                                                                 kickerID: kickerID, yards: yards,
+                                                                 seed: random.state ^ UInt64(event.id)) {
+            // Read from the game's state without drawing from it, so the return itself is unchanged.
+            event.kickoffTacklerID = stop.tacklerID
+            event.kickoffAssistID = stop.assistID
+        }
         event.returnerID = returner.id
         event.returnYards = yards
         chargeReturnWork(to: returner, yards: yards)
