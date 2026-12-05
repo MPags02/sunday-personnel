@@ -325,9 +325,10 @@ public extension Career {
                 let destination = p.age <= 25 && (deal?.years ?? 0) > 0 ? "Subject to waivers." : "Would enter free agency."
                 note = "\(cover) \(destination)"
             }
+            let releaseCharge = (market?.releaseCharges(for: p.id).first ?? 0) + (market?.remainingBonus(for: p.id) ?? 0)
             return CampPlayer(athlete: p, decision: decision, protected: campProtected?.contains(p.id) == true && club == userClub,
                               role: role, rosterNote: note, evidence: evidence, previousWork: previousWork, capHit: deal?.current ?? 0,
-                              releaseCharge: market?.releaseCharges(for: p.id).first ?? 0, projectedRank: rank)
+                              releaseCharge: releaseCharge, projectedRank: rank)
         }
         var changes: [CampRosterChange] = []
         if club == userClub, campProtected?.isEmpty == false {
