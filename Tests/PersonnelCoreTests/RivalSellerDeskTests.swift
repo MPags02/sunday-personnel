@@ -1,0 +1,76 @@
+import XCTest
+@testable import PersonnelCore
+
+/// Rivals that are losing, rebuilding or out of cap room list veterans and take picks for them (#367).
+final class RivalSellerDeskTests: XCTestCase {
+    func testLosingRivalsSellInSeasonAndTheGMNeverDoes() throws {
+        var career = Career(seed: 918)
+        let user = career.openings[0]
+        try career.acceptJob(user)
+        while career.week < 6 { try career.advanceWeek() }
+        XCTAssertEqual(career.market?.phase, .season)
+        XCTAssertNil(career.rivalSaleReason(for: user))
+        for id in career.clubs.indices where id != user {
+            let record = career.regularSeasonRecord(of: id)
+            XCTAssertGreaterThanOrEqual(record.games, 4)
+            let losing = record.wins * 5 <= record.games * 2
+            XCTAssertEqual(career.rivalSaleReason(for: id), losing ? .outOfContention : nil)
+            guard losing else { continue }
+            let listed = career.rivalSaleCandidates(for: id, reason: .outOfContention)
+            let market = try XCTUnwrap(career.market)
+            for player in listed {
+                let deal = try XCTUnwrap(market.contracts[player.id])
+                XCTAssertTrue(player.age >= 29 || (deal.years == 1 && player.age >= 26), "Only veterans and expiring deals are listed.")
+                XCTAssertEqual(player.weeksOut, 0)
+            }
+        }
+    }
+
+    func testASellerAsksLessOnlyForAListedVeteran() throws {
+        var career = Career(seed: 918)
+        let user = career.openings[0]
+        try career.acceptJob(user)
+        while career.week < 6 { try career.advanceWeek() }
+        let seller = try XCTUnwrap(career.clubs.indices.first { id in
+            career.rivalSaleReason(for: id) != nil && !career.rivalSaleCandidates(for: id, reason: .outOfContention).isEmpty
+        })
+        let listed = Set(career.rivalSaleCandidates(for: seller, reason: .outOfContention).map(\.id))
+        let veteran = try XCTUnwrap(career.clubs[seller].players.first { listed.contains($0.id) })
+        let buyer = try XCTUnwrap(career.clubs.indices.first { $0 != seller && $0 != user })
+        let pick = try XCTUnwrap(career.availablePicks(buyer).first)
+        let sale = TradeProposal(id: 1, buyer: buyer, seller: seller, offered: TradeAssets(picks: [pick.id]),
+                                 wanted: TradeAssets(players: [veteran.id]), year: career.year, week: career.week)
+        XCTAssertEqual(career.saleAskingShare(sale), RivalSaleReason.outOfContention.askingShare)
+
+        if let kept = career.clubs[seller].players.first(where: { !listed.contains($0.id) }) {
+            var other = sale
+            other.wanted = TradeAssets(players: [kept.id])
+            XCTAssertEqual(career.saleAskingShare(other), 1)
+        }
+        var withPick = sale
+        withPick.wanted.picks = [try XCTUnwrap(career.availablePicks(seller).first).id]
+        XCTAssertEqual(career.saleAskingShare(withPick), 1, "A package that also asks for a pick pays full price.")
+    }
+
+    func testRebuildingRivalsListInTheOffseasonAndTheDeskDrawsNoRandomNumbers() throws {
+        var career = Career(seed: 918)
+        let user = career.openings[0]
+        try career.acceptJob(user)
+        while !career.seasonEnded { try career.advanceWeek() }
+        try career.openRetention()
+        try career.openFreeAgency()
+        let market = try XCTUnwrap(career.market)
+        XCTAssertEqual(market.phase, .freeAgency)
+        for id in career.clubs.indices where id != user {
+            let short = career.signingRoom(market, club: career.clubs[id], signing: .k) < 0
+            let expected: RivalSaleReason? = short ? .capRelief : career.offices[id].targetWins <= 7 ? .rebuilding : nil
+            XCTAssertEqual(career.rivalSaleReason(for: id), expected)
+        }
+        let before = career.random
+        career.runSellerDesk()
+        XCTAssertEqual(career.random, before)
+        for club in career.clubs { XCTAssertLessThanOrEqual(club.players.count, 90) }
+        let ledger = try XCTUnwrap(career.market)
+        for club in career.clubs { XCTAssertGreaterThanOrEqual(ledger.capRoom(for: club), 0) }
+    }
+}
