@@ -1,0 +1,326 @@
+[
+  {
+    "checkpoint": 1,
+    "careerBytes": 6031415,
+    "format": 3,
+    "archiveOnlyEstimatedBytes": {
+      "lz4-raw": 4858179,
+      "zlib-1": 4588426,
+      "zlib-6": 4483154
+    },
+    "groups": {
+      "playerPages": {
+        "lz4-raw": {
+          "decodeSeconds": 0.0002927230000295822,
+          "effectiveBytes": 493062,
+          "encodeSeconds": 0.0014033710000376232,
+          "packedBytes": 493030,
+          "rawBytes": 870640
+        },
+        "zlib-1": {
+          "decodeSeconds": 0.003106134000063321,
+          "effectiveBytes": 402695,
+          "encodeSeconds": 0.010443158000043695,
+          "packedBytes": 402663,
+          "rawBytes": 870640
+        },
+        "zlib-6": {
+          "decodeSeconds": 0.002762635999943086,
+          "effectiveBytes": 366589,
+          "encodeSeconds": 0.022194274000071346,
+          "packedBytes": 366557,
+          "rawBytes": 870640
+        }
+      },
+      "vault": {
+        "lz4-raw": {
+          "decodeSeconds": 0.00051957499999844,
+          "effectiveBytes": 1061270,
+          "encodeSeconds": 0.004206028999988121,
+          "packedBytes": 1061262,
+          "rawBytes": 1856928
+        },
+        "zlib-1": {
+          "decodeSeconds": 0.006665356999974392,
+          "effectiveBytes": 881884,
+          "encodeSeconds": 0.02235366599995814,
+          "packedBytes": 881876,
+          "rawBytes": 1856928
+        },
+        "zlib-6": {
+          "decodeSeconds": 0.006553908999990199,
+          "effectiveBytes": 812718,
+          "encodeSeconds": 0.04678698500003975,
+          "packedBytes": 812710,
+          "rawBytes": 1856928
+        }
+      },
+      "wholeFile": {
+        "lz4-raw": {
+          "decodeSeconds": 0.005606826999951409,
+          "effectiveBytes": 3228440,
+          "encodeSeconds": 0.014604510000026494,
+          "packedBytes": 3228432,
+          "rawBytes": 6031415
+        },
+        "zlib-1": {
+          "decodeSeconds": 0.021478842999954395,
+          "effectiveBytes": 2676292,
+          "encodeSeconds": 0.07176321600002211,
+          "packedBytes": 2676284,
+          "rawBytes": 6031415
+        },
+        "zlib-6": {
+          "decodeSeconds": 0.019137973999932,
+          "effectiveBytes": 2445286,
+          "encodeSeconds": 0.1768042339999738,
+          "packedBytes": 2445278,
+          "rawBytes": 6031415
+        }
+      }
+    }
+  },
+  {
+    "checkpoint": 5,
+    "careerBytes": 18835972,
+    "format": 3,
+    "archiveOnlyEstimatedBytes": {
+      "lz4-raw": 11786319,
+      "zlib-1": 10369692,
+      "zlib-6": 9772709
+    },
+    "groups": {
+      "playerPages": {
+        "lz4-raw": {
+          "decodeSeconds": 0.0011632800000143106,
+          "effectiveBytes": 2089271,
+          "encodeSeconds": 0.006026710999890383,
+          "packedBytes": 2089239,
+          "rawBytes": 4065886
+        },
+        "zlib-1": {
+          "decodeSeconds": 0.013399958999912087,
+          "effectiveBytes": 1726703,
+          "encodeSeconds": 0.045395912999993016,
+          "packedBytes": 1726671,
+          "rawBytes": 4065886
+        },
+        "zlib-6": {
+          "decodeSeconds": 0.01180840199992872,
+          "effectiveBytes": 1555375,
+          "encodeSeconds": 0.10286703999986457,
+          "packedBytes": 1555343,
+          "rawBytes": 4065886
+        }
+      },
+      "vault": {
+        "lz4-raw": {
+          "decodeSeconds": 0.011447556999996777,
+          "effectiveBytes": 6166363,
+          "encodeSeconds": 0.027191660000084994,
+          "packedBytes": 6166355,
+          "rawBytes": 11239401
+        },
+        "zlib-1": {
+          "decodeSeconds": 0.04301766699995824,
+          "effectiveBytes": 5112304,
+          "encodeSeconds": 0.13352691499994762,
+          "packedBytes": 5112296,
+          "rawBytes": 11239401
+        },
+        "zlib-6": {
+          "decodeSeconds": 0.03356917199994314,
+          "effectiveBytes": 4686649,
+          "encodeSeconds": 0.29847583499997654,
+          "packedBytes": 4686641,
+          "rawBytes": 11239401
+        }
+      },
+      "wholeFile": {
+        "lz4-raw": {
+          "decodeSeconds": 0.01889344500000334,
+          "effectiveBytes": 10081001,
+          "encodeSeconds": 0.043304309999939505,
+          "packedBytes": 10080993,
+          "rawBytes": 18835972
+        },
+        "zlib-1": {
+          "decodeSeconds": 0.06675830000006044,
+          "effectiveBytes": 8356737,
+          "encodeSeconds": 0.2157952129999785,
+          "packedBytes": 8356729,
+          "rawBytes": 18835972
+        },
+        "zlib-6": {
+          "decodeSeconds": 0.05493997100006709,
+          "effectiveBytes": 7625271,
+          "encodeSeconds": 0.5129445029999715,
+          "packedBytes": 7625263,
+          "rawBytes": 18835972
+        }
+      }
+    }
+  },
+  {
+    "checkpoint": 10,
+    "careerBytes": 39326216,
+    "format": 3,
+    "archiveOnlyEstimatedBytes": {
+      "lz4-raw": 21709348,
+      "zlib-1": 18408745,
+      "zlib-6": 17088393
+    },
+    "groups": {
+      "playerPages": {
+        "lz4-raw": {
+          "decodeSeconds": 0.003205337000167674,
+          "effectiveBytes": 4705210,
+          "encodeSeconds": 0.018316480999828855,
+          "packedBytes": 4705178,
+          "rawBytes": 11584383
+        },
+        "zlib-1": {
+          "decodeSeconds": 0.032388255000000754,
+          "effectiveBytes": 3946187,
+          "encodeSeconds": 0.11008410999988882,
+          "packedBytes": 3946155,
+          "rawBytes": 11584383
+        },
+        "zlib-6": {
+          "decodeSeconds": 0.028305703999990328,
+          "effectiveBytes": 3369562,
+          "encodeSeconds": 0.41559918700011167,
+          "packedBytes": 3369530,
+          "rawBytes": 11584383
+        }
+      },
+      "vault": {
+        "lz4-raw": {
+          "decodeSeconds": 0.014588554999932057,
+          "effectiveBytes": 12907118,
+          "encodeSeconds": 0.04516257900002074,
+          "packedBytes": 12907110,
+          "rawBytes": 23644813
+        },
+        "zlib-1": {
+          "decodeSeconds": 0.08411787199997889,
+          "effectiveBytes": 10365538,
+          "encodeSeconds": 0.26470982099999674,
+          "packedBytes": 10365530,
+          "rawBytes": 23644813
+        },
+        "zlib-6": {
+          "decodeSeconds": 0.08048499999995329,
+          "effectiveBytes": 9621811,
+          "encodeSeconds": 0.683474341999954,
+          "packedBytes": 9621803,
+          "rawBytes": 23644813
+        }
+      },
+      "wholeFile": {
+        "lz4-raw": {
+          "decodeSeconds": 0.04749240000001009,
+          "effectiveBytes": 19726161,
+          "encodeSeconds": 0.09781797499999811,
+          "packedBytes": 19726153,
+          "rawBytes": 39326216
+        },
+        "zlib-1": {
+          "decodeSeconds": 0.14354903100002048,
+          "effectiveBytes": 16056676,
+          "encodeSeconds": 0.4316348189998962,
+          "packedBytes": 16056668,
+          "rawBytes": 39326216
+        },
+        "zlib-6": {
+          "decodeSeconds": 0.12177910900004463,
+          "effectiveBytes": 14585374,
+          "encodeSeconds": 1.2095479309999746,
+          "packedBytes": 14585366,
+          "rawBytes": 39326216
+        }
+      }
+    }
+  },
+  {
+    "checkpoint": 15,
+    "careerBytes": 58215437,
+    "format": 3,
+    "archiveOnlyEstimatedBytes": {
+      "lz4-raw": 31083291,
+      "zlib-1": 26134057,
+      "zlib-6": 24112007
+    },
+    "groups": {
+      "playerPages": {
+        "lz4-raw": {
+          "decodeSeconds": 0.004857354999899144,
+          "effectiveBytes": 7048740,
+          "encodeSeconds": 0.027747810000050777,
+          "packedBytes": 7048708,
+          "rawBytes": 17507254
+        },
+        "zlib-1": {
+          "decodeSeconds": 0.04804110999987188,
+          "effectiveBytes": 5922847,
+          "encodeSeconds": 0.1650237690000722,
+          "packedBytes": 5922815,
+          "rawBytes": 17507254
+        },
+        "zlib-6": {
+          "decodeSeconds": 0.04207921800013992,
+          "effectiveBytes": 5051695,
+          "encodeSeconds": 0.6037606429998732,
+          "packedBytes": 5051663,
+          "rawBytes": 17507254
+        }
+      },
+      "vault": {
+        "lz4-raw": {
+          "decodeSeconds": 0.04404611100005695,
+          "effectiveBytes": 19544280,
+          "encodeSeconds": 0.09181888399996296,
+          "packedBytes": 19544272,
+          "rawBytes": 36217912
+        },
+        "zlib-1": {
+          "decodeSeconds": 0.13683141599994997,
+          "effectiveBytes": 15720939,
+          "encodeSeconds": 0.40820009900005516,
+          "packedBytes": 15720931,
+          "rawBytes": 36217912
+        },
+        "zlib-6": {
+          "decodeSeconds": 0.11671891899993625,
+          "effectiveBytes": 14570041,
+          "encodeSeconds": 1.0275360309999542,
+          "packedBytes": 14570033,
+          "rawBytes": 36217912
+        }
+      },
+      "wholeFile": {
+        "lz4-raw": {
+          "decodeSeconds": 0.07020464800007176,
+          "effectiveBytes": 28880098,
+          "encodeSeconds": 0.14902213699997446,
+          "packedBytes": 28880090,
+          "rawBytes": 58215437
+        },
+        "zlib-1": {
+          "decodeSeconds": 0.21107505000009041,
+          "effectiveBytes": 23521310,
+          "encodeSeconds": 0.6249830780000138,
+          "packedBytes": 23521302,
+          "rawBytes": 58215437
+        },
+        "zlib-6": {
+          "decodeSeconds": 0.18769285700000182,
+          "effectiveBytes": 21338300,
+          "encodeSeconds": 1.7668294509999214,
+          "packedBytes": 21338292,
+          "rawBytes": 58215437
+        }
+      }
+    }
+  }
+]
