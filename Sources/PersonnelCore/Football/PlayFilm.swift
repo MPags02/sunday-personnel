@@ -465,6 +465,11 @@ public extension PlayEvent {
         } else if let blocker = declinedHoldingOn {
             film.chart.append(FilmFact(label: "Penalty declined", value: "Offensive holding · \(name(blocker))"))
         }
+        if let foul = offensivePassFoul {
+            let offender = "\(foul.kind.call) · \(name(foul.offenderID))"
+            let opponent = foul.opponentID.map { " vs. \(name($0))" } ?? ""
+            film.chart.append(FilmFact(label: foul.declined ? "Penalty declined" : "Penalty", value: offender + opponent))
+        }
         if let foul = defensiveFoul {
             film.chart.append(FilmFact(label: foul.declined ? "Penalty declined" : "Flag",
                                       value: "\(foul.kind.rawValue) · \(name(foul.playerID))"))
