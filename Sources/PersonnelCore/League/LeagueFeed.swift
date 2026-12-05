@@ -4,6 +4,7 @@ public struct LeagueHeadline: Identifiable, Equatable {
     public enum Kind: String, Codable {
         case holdout = "Holdout", retirement = "Retirement", milestone = "Milestone"
         case record = "League record", contract = "Contract", honors = "Honors"
+        case coachingChange = "Coaching change"
     }
 
     public let id: String
