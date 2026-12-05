@@ -34,7 +34,7 @@ struct ActiveSalarySchedule: Codable, Equatable {
 
     func earned(through week: Int) -> Int {
         let from = revision?.fromWeek ?? firstWeek
-        let length = max(1, regularSeasonWeeks - from)
+        let length = max(1, regularSeasonWeeks - from + 1)
         let weeks = min(length, max(0, week - from + 1))
         return payableSalary * weeks / length
     }

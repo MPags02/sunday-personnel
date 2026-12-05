@@ -69,6 +69,35 @@ final class ContractRestructureTests: XCTestCase {
         XCTAssertEqual(closing.remainingBonus(for: player.id), 2_668)
     }
 
+    func testConversionUsesAllRemainingSalaryWeeksInShortSeason() throws {
+        var career = Career(seed: 918, rules: LeagueRules(regularSeasonGames: 8))
+        let club = try XCTUnwrap(career.openings.first)
+        try career.acceptJob(club)
+        let player = try XCTUnwrap(career.clubs[club].players.first).id
+        let clubs = career.clubs
+        let seasonWeeks = career.regularSeasonWeeks
+        var deal = try Deal(annual: 18_000, years: 3, guaranteed: 4_000, shape: .even)
+        deal.proration = nil
+        career.market?.contracts[player] = deal
+        career.market?.recordActiveWeek(4, clubs: clubs, regularSeasonWeeks: seasonWeeks)
+        career.week = 5
+
+        XCTAssertEqual(career.market?.contracts[player]?.current, 9_000)
+        let quote = try career.restructureQuote(for: player, amount: 6_000)
+        XCTAssertEqual(quote.roomCreated, 4_000)
+        try career.restructure(player, amount: 6_000)
+
+        var restored = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(career))
+        restored.market?.recordActiveWeek(5, clubs: clubs, regularSeasonWeeks: seasonWeeks)
+        XCTAssertEqual(restored.market?.activePayroll?.earnedByClub[club]?[player], 9_750)
+        restored.market?.recordActiveWeek(8, clubs: clubs, regularSeasonWeeks: seasonWeeks)
+        XCTAssertEqual(restored.market?.activePayroll?.earnedByClub[club]?[player], 12_000)
+        XCTAssertEqual(restored.market?.contracts[player]?.current, 0)
+        XCTAssertEqual(restored.market?.remainingBonus(for: player), 6_000)
+        restored.week = restored.firstPlayoffWeek
+        XCTAssertEqual(restored.contractRestructureLimit(player), 0)
+    }
+
     func testTradeAndReleaseAccelerateOnlyThePayingClubsRemainingBonus() throws {
         var (career, club, player) = try careerWithVeteran()
         try career.restructure(player.id, amount: 6_000)
