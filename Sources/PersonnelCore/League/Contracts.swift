@@ -292,6 +292,20 @@ public enum Evaluation {
         return cheapest
     }
 
+    /// What a player under contract asks of his own club before he can reach the market: the appeal of his agent's
+    /// market price, plus the usual 2%, on the terms a club's retention offer opens with (two seasons from age 30,
+    /// otherwise three, half guaranteed). Talks with his own club are exclusive, so nothing bids the price up as free
+    /// agency does; the role, security and next-contract credit of an offer still trade off against each other, but
+    /// they no longer let the club pay him well below what the market would (rivals' retention offers never did).
+    static func exclusiveReservation(for player: Athlete, club: GameClub, value: Valuation) -> Double {
+        let premium = Double(value.estimate) * 1.02
+        let annual = max(750, Int(premium.rounded()))
+        let years = player.age >= 30 ? 2 : 3
+        guard value.undraftedOffer == nil,
+              let market = try? Deal(annual: annual, years: years, guaranteed: annual * years / 2, shape: .even) else { return premium }
+        return max(premium, appeal(of: market, to: player, club: club, value: value))
+    }
+
     /// The agent prices the structure he wants using the same decision he will make
     /// when presented with it. Other clubs can still outbid a free-agent counter.
     static func counter(to offer: Deal, player: Athlete, club: GameClub, value: Valuation,
