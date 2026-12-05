@@ -116,4 +116,95 @@ final class ClosingRunFitTests: XCTestCase {
         }
         XCTAssertGreaterThan(freeCorners, blockedCorners)
     }
+
+    func testTrailingBoxDefenderEndsAHeldWrapOnlyOnceHeIsFree() throws {
+        let clubs = Career(seed: 10862).clubs
+        let group = Formation(attackers: try AvailableRoster(clubs[19]), defenders: try AvailableRoster(clubs[3]),
+                              nickel: false, heavy: false, targetDraw: 0.4, leftEdge: true,
+                              offensiveWear: [:], defensiveWear: [:])
+        let box = (0...6).map { group.defense[$0] }
+        var helped = 0, blockedLater = 0
+        for i in 0..<300 {
+            let seed = UInt64(i) &* 0x9e3779b97f4a7c15
+            var random = RandomSource(seed: seed)
+            let track: RunFitArrival.Track = i % 3 == 0 ? .inside : i % 3 == 1 ? .outside : .cutback
+            let fit = RunFitArrival(in: group, track: track, space: 0.6, safetyDown: false, scraping: nil, draw: &random)
+            let contact = 1.0 + Double(i % 4), travel = 2.0 + Double(i % 5) * 0.8, pressed = i.isMultiple(of: 2)
+            let others = box.filter { $0.id != fit.defender.id }
+            func held(shed: Int?) -> [RunBlock] {
+                others.enumerated().map { RunBlock(blockerID: group.offense[2 + $0.offset % 5].id, defenderID: $0.element.id,
+                                                   kind: .edge, contactTenths: 3, shedTenths: shed) }
+            }
+            func trailer(_ blocks: [RunBlock], travel: Double = travel) -> (player: Athlete, depth: Double, shared: Bool)? {
+                fit.trailingFit(in: group, at: contact, soloTravel: travel, blocks: blocks, safetyDown: false,
+                                pressed: pressed, tired: 0, seed: seed)
+            }
+            // Nobody gets off his block: the first tackler finishes alone.
+            XCTAssertNil(trailer(held(shed: nil)))
+            XCTAssertNil(trailer([], travel: 0.3))
+            XCTAssertNil(fit.trailingFit(in: group, at: -0.5, soloTravel: travel, blocks: [], safetyDown: false,
+                                         pressed: pressed, tired: 0, seed: seed))
+            guard let free = trailer([]) else { continue }
+            helped += 1
+            XCTAssertTrue(others.contains { $0.id == free.player.id })
+            XCTAssertGreaterThanOrEqual(free.depth, contact)
+            XCTAssertLessThanOrEqual(free.depth, contact + travel - 0.399)
+            // The same helper who has to beat a block first gets there later, so the runner goes at least as far.
+            // (A slower first helper can be a different, weaker man, so only the same helper is compared.)
+            if let early = trailer(held(shed: 8)) {
+                if early.player.id == free.player.id { XCTAssertGreaterThanOrEqual(early.depth, free.depth - 1e-9) }
+                let late = trailer(held(shed: 25))
+                if let late, late.player.id == early.player.id {
+                    XCTAssertGreaterThanOrEqual(late.depth, early.depth - 1e-9)
+                }
+                blockedLater += late.map { $0.depth > early.depth + 0.05 } ?? true ? 1 : 0
+            } else {
+                XCTAssertNil(trailer(held(shed: 25)))
+            }
+        }
+        XCTAssertGreaterThan(helped, 100)
+        XCTAssertGreaterThan(blockedLater, 20)
+    }
+
+    func testHelperDrivesWithHisOwnStrengthWhateverTheRunnersPower() throws {
+        let clubs = Career(seed: 10862).clubs
+        let players = clubs[3].players
+        var runner = try XCTUnwrap(clubs[19].players.first { $0.position == .rb })
+        var tackler = try XCTUnwrap(players.first { $0.position == .lb })
+        let helper = try XCTUnwrap(players.first { $0.position == .dt })
+        runner.skills.power = 60
+        tackler.skills.power = 60
+        let weak = try XCTUnwrap(HeldRunDrive(soloTravel: 3, entrySpeed: 6, runner: runner, tackler: tackler, tired: 0))
+        runner.skills.power = 85
+        tackler.skills.power = 85
+        let strong = try XCTUnwrap(HeldRunDrive(soloTravel: 3, entrySpeed: 6, runner: runner, tackler: tackler, tired: 0))
+        // Same grip and travel: the runner's power has already been spent on the first tackler.
+        XCTAssertEqual(weak.pace, strong.pace, accuracy: 1e-12)
+        for time in [0.0, 0.1, 0.25] {
+            let a = try XCTUnwrap(weak.stopped(at: time, by: helper, leverage: 0.8))
+            let b = try XCTUnwrap(strong.stopped(at: time, by: helper, leverage: 0.8))
+            XCTAssertEqual(a, b, accuracy: 1e-12)
+            XCTAssertEqual(weak.share(at: time, by: helper, leverage: 0.8), strong.share(at: time, by: helper, leverage: 0.8),
+                           accuracy: 1e-12)
+        }
+    }
+
+    func testLiveTrailingHelpComesFromADefenderWhoGotOffHisBlock() throws {
+        let clubs = Career(seed: 64513).clubs
+        var assisted = 0
+        for (index, pairing) in [(3, 17), (8, 22), (12, 29), (25, 6)].enumerated() {
+            var game = try FootballGame(home: clubs[pairing.0], away: clubs[pairing.1], seed: 4_100 + UInt64(index))
+            while !game.record.final { _ = game.advance() }
+            for play in game.record.events where play.kind == .run && play.runBlocks != nil {
+                guard let tackle = play.tackle, let helper = tackle.assistID,
+                      play.runRead?.firstContact?.escaped == false else { continue }
+                assisted += 1
+                let blocks = play.runBlocks ?? []
+                let engaged = blocks.filter { ($0.climbTenths != nil ? $0.climbsTo : $0.defenderID) == helper && $0.contactTenths != nil }
+                XCTAssertFalse(engaged.contains { $0.shedTenths == nil }, "A defender still blocked cannot help finish the run.")
+                XCTAssertNotEqual(helper, tackle.playerID)
+            }
+        }
+        XCTAssertGreaterThan(assisted, 20)
+    }
 }
