@@ -25,7 +25,7 @@ def upgrade_funding(rivals, path, shortfalls):
     return outcomes
 
 
-def collect(row, counts, annual_asks, positions, shortfalls):
+def collect(row, counts, annual_asks, positions, shortfalls, isolated_upgrade_cases):
     club_ids = {club["club"] for club in row["clubs"]}
     if club_ids != set(range(32)):
         raise ValueError("A snapshot must contain all 32 clubs.")
@@ -73,6 +73,9 @@ def collect(row, counts, annual_asks, positions, shortfalls):
             observations["startingRoleUnlockedByReserve"] = (
                 not observations["fitsDirectlyWithStartingRole"] and observations["startingRoleAfterReserveFits"]
             )
+            observations["startingRoleCapShortAfterReserveCheck"] = (
+                observations["startingRoleCapShort"] and not observations["startingRoleAfterReserveFits"]
+            )
         if row.get("upgradeFundingTracked"):
             funding = upgrade_funding(rivals, "sameRoomUpgrade", shortfalls)
             observations["upgradeFundingTracked"] = 1
@@ -103,6 +106,29 @@ def collect(row, counts, annual_asks, positions, shortfalls):
                 observations["presentInDirectRivalUpgradeSearch"] = direct_searches > 0
                 observations["presentInReleaseRivalUpgradeSearch"] = all_searches > direct_searches
                 observations["signingsWithoutRelease"] = observations["signed"] and not observations["signingsWithRelease"]
+                all_upgrade_paths = funding + openings
+                cap_only_options = all_upgrade_paths[True, False]
+                no_funded_path = cap_only_options > 0 and all_upgrade_paths[True, True] == 0
+                observations["upgradeCapOnlyPlayerWeeksEitherPath"] = cap_only_options > 0
+                observations["upgradeCapOnlyWithoutFundedPath"] = no_funded_path
+                observations["upgradeCapOnlyWithoutFundedPathOrPlannerShortlist"] = no_funded_path and all_searches == 0
+                if no_funded_path:
+                    affected = []
+                    for offer in rivals:
+                        for path in ("sameRoomUpgrade", "openRosterUpgrade"):
+                            quote = offer.get(path)
+                            if quote is None or not fits(quote, "requiredAnnual", "clubAnnualValue"):
+                                continue
+                            if not fits(quote, "bookedSalary", "signingRoom"):
+                                affected.append({
+                                    "club": offer["club"], "path": path,
+                                    "shortfall": quote["bookedSalary"] - quote["signingRoom"],
+                                })
+                    isolated_upgrade_cases.append({
+                        "seed": row["seed"], "week": row["week"], "player": veteran["id"],
+                        "position": veteran["position"], "shortlistEntries": all_searches,
+                        "signed": observations["signed"], "affectedQuotes": affected,
+                    })
         counts.update(observations)
         positions[veteran["position"]].update(observations)
     categories = sum(counts[key] for key in ("noOneYearQuote", "capShortEveryRival", "fitsOneOrMoreRivals"))
@@ -121,6 +147,7 @@ def main():
     shortfalls = defaultdict(list)
     counts, counts_by_week, counts_by_position = Counter(), defaultdict(Counter), defaultdict(Counter)
     players = set()
+    isolated_upgrade_cases = []
     with args.snapshots.open(encoding="utf-8") as stream:
         for line in stream:
             row = json.loads(line)
@@ -132,7 +159,7 @@ def main():
             clubs_per_week[week].extend(club_room)
             room.extend(club_room)
             players.update((seed, player["id"]) for player in row["veterans"])
-            collect(row, counts_by_week[week], annual_asks[week], counts_by_position, shortfalls)
+            collect(row, counts_by_week[week], annual_asks[week], counts_by_position, shortfalls, isolated_upgrade_cases)
     if not seen or any(weeks != set(range(1, 19)) for weeks in seen.values()):
         raise ValueError("A complete regular season is required for every seed.")
     by_schedule = defaultdict(Counter)
@@ -149,6 +176,7 @@ def main():
         "rivalWeeksBelowOneMillion": sum(value < 1000 for value in room),
         "rivalWeeksOverCap": sum(value < 0 for value in room),
         "allVeteranWeeks": counts,
+        "isolatedUpgradeCapCases": isolated_upgrade_cases,
         "positions": counts_by_position,
         "byUpgradeSchedule": by_schedule,
         "weeks": {
