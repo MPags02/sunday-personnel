@@ -17,6 +17,14 @@ jobs:
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
+      - name: Make Python available in the Swift container
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v python3 >/dev/null; then
+            apt-get update
+            apt-get install -y --no-install-recommends python3
+          fi
       - name: Replay the same 272 games at three linebacker skill profiles
         shell: bash
         run: |
