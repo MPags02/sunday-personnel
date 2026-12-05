@@ -19,7 +19,7 @@ enum SpecialTeamsUnit {
 
 extension AvailableRoster {
     func specialTeams(_ duty: SpecialTeamsUnit, specialist: Athlete? = nil, partner: Athlete? = nil,
-                      wear: [Int: Double] = [:]) -> [Athlete] {
+                      wear: [Int: Double] = [:], ordinaryKickoff: Bool = true) -> [Athlete] {
         var assigned: [Int: Athlete] = [:]
         if let specialist { assigned[0] = specialist }
         if duty == .kickProtection {
@@ -90,6 +90,9 @@ extension AvailableRoster {
             assigned[10] = blocker
         }
         var players = unit(duty.slots, wear: [:], assigned: assigned, reservesFirst: traveling)
+        if duty == .kickoffCoverage && ordinaryKickoff {
+            fillKickoffCoverageLanes(in: &players, wear: wear)
+        }
         // The coordinator teaches the unit's blocks, releases, lanes and leverage. The kicker,
         // punter and deep returners bring their own craft to the play.
         let lift = club.plan.specialTeamsTechnique
@@ -100,6 +103,29 @@ extension AvailableRoster {
             }
         }
         return players
+    }
+
+    private func fillKickoffCoverageLanes(in lineup: inout [Athlete], wear: [Int: Double]) {
+        // The last three lanes are open to mobile reserves from either side of the ball.
+        // Keep the kicker and the first seven coverage assignments in their usual lanes.
+        let lanes = 8..<11
+        let assigned = Set(lineup.prefix(lanes.lowerBound).map(\.id))
+        let positions: [Position] = [.rb, .wr, .te, .edge, .lb, .s]
+        let reserves = positions.flatMap { position in
+            (byPosition[position] ?? []).dropFirst(position.startingJobs(in: club.plan))
+        }.filter { !assigned.contains($0.id) }
+        let choices = reserves.map { player in
+            let skills = player.skills
+            let workload = 6 * (club.plan.scrimmageLoad?[player.id] ?? 0) + 8 * wear[player.id, default: 0]
+            let score = 0.45 * skills.speed + 0.35 * skills.technique + 0.20 * skills.awareness - workload
+            return (player: player, score: score)
+        }.sorted { a, b in
+            a.score == b.score ? a.player.id < b.player.id : a.score > b.score
+        }
+        let winners = choices.prefix(lanes.count).map(\.player)
+        let chosen = Set(winners.map(\.id))
+        let cover = lineup[lanes].filter { !chosen.contains($0.id) }
+        lineup.replaceSubrange(lanes, with: (winners + cover).prefix(lanes.count))
     }
 }
 
