@@ -63,6 +63,14 @@ struct Placekicking {
         return 1 / (1 + exp(-aim)) / (1 + exp(-carry))
     }
 
+    /// How far a specialist's leg alone takes a kick with room to spare, before his accuracy is counted.
+    var legLine: Int { 49 + Int(power / 6.5) }
+
+    /// Staff can trust a kick well inside the player's leg while being more selective at its edge. The make chance
+    /// already carries his accuracy, so the credit reads how far inside his leg's line the kick is, not his practiced
+    /// range, which is itself built from that make chance (#402).
+    func kickTrust(at distance: Int) -> Double { min(0.11, max(0, Double(legLine - distance - 2)) * 0.014) }
+
     /// The make chance a staff wants before it sends its kicker out in an ordinary situation: a kick it expects to make
     /// about three times in five. Coaches set the practiced line in warmups at the distance they trust (#402).
     static let trustedMake = 0.60
@@ -175,7 +183,7 @@ struct Placekicking {
                                    seconds: Int, margin: Int, draw: Double) -> Bool {
         guard distance >= 48 else { return true }
         let fieldAtRisk = Double(distance - 10) - puntStart
-        let rangeInHand = min(0.11, max(0, Double(range - distance - 2)) * 0.014)
+        let rangeInHand = kickTrust(at: distance)
         let minimumMake = 0.549 + 0.0037 * fieldAtRisk - rangeInHand
         let closingKick = quarter == 4 && (-3 ... -1).contains(margin) && seconds < 360
             ? min(1, Double(360 - seconds) / 240) * 1.1 : 0
