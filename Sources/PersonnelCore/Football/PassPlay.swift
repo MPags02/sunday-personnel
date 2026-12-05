@@ -1060,16 +1060,30 @@ public enum Passing {
                                             releaseLead: lead, yardsToGoal: matchup.yardsToGoal, shell: matchup.shell, approach: approach,
                                             rally: rally, seed: seed)
             let metFirst = run.rallied ?? firstTackler
+            var safetyStop: Int?
             if let tackler = run.tackler {
                 // The high safety is placed for an unbracketed route: at his landmark on an intermediate
                 // one, and where the catch point left him on a deep one.
                 let held = tackler == metFirst.id && run.pursuit == nil
                 let landmark = targetBracket == nil ? safety : nil
-                let assist = held ? matchup.catchHelp?.helper(receiver: catcher, primary: metFirst, geometry: geometry,
-                    flight: travel, yardsAfterCatch: run.yards,
-                    safety: landmark, alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed,
-                    yardsToGoal: matchup.yardsToGoal, deep: longThrow || air >= 20, catchPace: approach?.upfieldPace) : nil
-                onTackle(TackleCredit(playerID: tackler, assistID: assist?.id, shared: assist?.shared))
+                let deepCatch = longThrow || air >= 20
+                if held, deepCatch, let landmark, let help = matchup.catchHelp,
+                   let met = help.safetyMeetsFirst(receiver: catcher, primary: metFirst, geometry: geometry, flight: travel,
+                       yardsAfterCatch: run.yards, safety: landmark, alignment: routeAlignment, shell: matchup.shell,
+                       release: actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal, catchPace: approach?.upfieldPace) {
+                    // The deep safety got to him before his marker did, so he makes the stop where they met.
+                    let assist = help.helper(receiver: catcher, primary: landmark.defender, geometry: geometry,
+                        flight: travel, yardsAfterCatch: met, safety: nil, alignment: routeAlignment, shell: matchup.shell,
+                        release: actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal, catchPace: approach?.upfieldPace)
+                    onTackle(TackleCredit(playerID: landmark.defender.id, assistID: assist?.id, shared: assist?.shared))
+                    safetyStop = met
+                } else {
+                    let assist = held ? matchup.catchHelp?.helper(receiver: catcher, primary: metFirst, geometry: geometry,
+                        flight: travel, yardsAfterCatch: run.yards,
+                        safety: landmark, alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed,
+                        yardsToGoal: matchup.yardsToGoal, deep: deepCatch, catchPace: approach?.upfieldPace) : nil
+                    onTackle(TackleCredit(playerID: tackler, assistID: assist?.id, shared: assist?.shared))
+                }
             } else if let beaten = run.pursuit?.beatenDefenderID, let gap = run.missedGap, air + run.yards < matchup.yardsToGoal,
                       let finisher = matchup.openFieldChase?.finisher(receiver: catcher,
                           excluded: Set([beaten, firstTackler.id, metFirst.id, safety?.defender.id].compactMap { $0 }),
@@ -1079,7 +1093,7 @@ public enum Passing {
                 onTackle(TackleCredit(playerID: finisher.id))
             }
             catchLeverage = approach?.leverage
-            afterCatch = run.yards
+            afterCatch = safetyStop ?? run.yards
             catchPursuit = run.pursuit
             missedGap = run.missedGap
         } else {

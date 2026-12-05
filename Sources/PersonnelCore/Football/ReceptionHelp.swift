@@ -25,6 +25,23 @@ struct ReceptionPursuer {
                  : max(0.13, 0.29 - (player.skills.awareness - 65) * 0.004)
     }
 
+    /// Where he is when the ball arrives after driving at the catch point for `flight` seconds, still moving
+    /// toward it. He committed to the ball, so after the catch he has to read the receiver again from there.
+    func committed(toWidth targetWidth: Double, depth targetDepth: Double, flight: Double) -> Self {
+        let remaining = distanceAtArrival(width: targetWidth, depth: targetDepth, flight: flight)
+        let across = targetWidth - width, ahead = targetDepth - depth
+        let gap = max(0.01, hypot(across, ahead))
+        let (unitAcross, unitAhead) = (across / gap, ahead / gap)
+        let running = max(0, flight - since)
+        let toward = (depthSpeed * ahead + lateralSpeed * across) / gap
+        let driving = max(0, running - Self.reaction(defender, fromHigh: fromHigh))
+        let acceleration = fromHigh ? 5.2 + (defender.skills.speed - 68) * 0.030 : 5.0 + (defender.skills.speed - 65) * 0.037
+        let topSpeed = fromHigh ? 7.7 + (defender.skills.speed - 68) * 0.045 : 8.4 + (defender.skills.speed - 65) * 0.035
+        let speed = driving > 0 ? min(topSpeed, max(0, toward) + acceleration * driving) : toward
+        return Self(defender: defender, width: targetWidth - remaining * unitAcross, depth: targetDepth - remaining * unitAhead,
+                    lateralSpeed: speed * unitAcross, depthSpeed: speed * unitAhead, fromHigh: fromHigh, since: flight, until: until)
+    }
+
     /// How far from the target spot he still is after running toward it for `flight` seconds.
     func distanceAtArrival(width targetWidth: Double, depth targetDepth: Double, flight: Double) -> Double {
         let flight = max(0, flight - since)
@@ -73,6 +90,7 @@ struct ReceptionHelpAssignments {
             // On a deep throw the safety's spot is where the catch point left him as the ball arrived.
             candidates.append(FieldCatchPoint.deepSupport(safety, alignment: alignment, shell: shell,
                                                           release: release, seed: seed, goal: yardsToGoal)
+                .committed(toWidth: 0, depth: Double(geometry.airYards), flight: flight)
                 .atReceiver(width: geometry.lateralDistance, sign: sign))
         } else if let safety {
             candidates.append(Self.safetyLandmark(safety, catchWidth: geometry.lateralDistance, sign: sign, alignment: alignment,
@@ -82,6 +100,34 @@ struct ReceptionHelpAssignments {
         guard let held = Self.held(receiver: receiver, primary: primary, flight: flight, yardsAfterCatch: yardsAfterCatch,
                                    catchPace: catchPace, path: &path) else { return nil }
         return Self.earliest(of: candidates, primary: primary, held: held, width: width, depth: Double(geometry.airYards))
+    }
+
+    /// A deep safety who reaches the receiver before his marker does makes the tackle himself (#392). He comes
+    /// from the same spot that decided the catch point and that help on the tackle uses. Returns the yards past
+    /// the catch where he meets the receiver, or nil when the marker gets there first.
+    func safetyMeetsFirst(receiver: Athlete, primary: Athlete, geometry: ThrowGeometry, flight: Double, yardsAfterCatch: Int,
+                          safety: RouteSupport, alignment: ReceiverAlignment?, shell: Coverage, release: Double, seed: UInt64,
+                          yardsToGoal: Int? = nil, catchPace: Double? = nil) -> Int? {
+        guard yardsAfterCatch > 0 else { return nil }
+        // The same draws as the help on this catch, so the receiver runs the same way in both.
+        var path = RandomSource(seed: seed ^ 0x7b61d082c61b528f)
+        let left = receiver.id == backID ? path.unit() < 0.5 : leftReceivers.contains(receiver.id)
+        let sign = left ? -1.0 : 1.0
+        guard let held = Self.held(receiver: receiver, primary: primary, flight: flight, yardsAfterCatch: yardsAfterCatch,
+                                   catchPace: catchPace, path: &path), held.before > 0 else { return nil }
+        let spot = FieldCatchPoint.deepSupport(safety, alignment: alignment, shell: shell, release: release, seed: seed, goal: yardsToGoal)
+            .committed(toWidth: 0, depth: Double(geometry.airYards), flight: flight)
+            .atReceiver(width: geometry.lateralDistance, sign: sign)
+        let pace = held.before / max(0.01, held.atContact - flight)
+        var yards = 0.0
+        while yards < held.before {
+            if spot.distanceAtArrival(width: geometry.lateralDistance * sign, depth: Double(geometry.airYards) + yards,
+                                      flight: flight + yards / pace) <= 1 {
+                return Int(yards.rounded(.down))
+            }
+            yards += 0.5
+        }
+        return nil
     }
 
     /// A receiver held by his first tackler: how far he drives before he is down, and when and
