@@ -779,8 +779,21 @@ final class CareerFlowTests: XCTestCase {
         leaders.tap()
         let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'league-leader-'")).firstMatch
         assertVisibleWithoutScrolling(first, in: app)
-        first.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["league-leader-total"].waitForExistence(timeout: 10))
+        let passingLeader = first.identifier
+        let search = app.searchFields["Find a leader"]
+        if !search.isHittable { app.swipeDown() }
+        tap(search, app: app)
+        search.typeText("NoSuchLeader443")
+        XCTAssertTrue(app.descendants(matching: .any)["leaders-no-results"].waitForExistence(timeout: 10))
+        tap(app.buttons["Cancel"], app: app)
+        XCTAssertTrue(app.buttons[passingLeader].waitForExistence(timeout: 10))
+
+        tap(app.buttons["leader-statistic"], app: app)
+        tap(app.buttons["Rushing yards"], app: app)
+        tap(first, app: app)
+        let total = app.descendants(matching: .any)["league-leader-total"]
+        XCTAssertTrue(total.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Rushing yards"].exists || total.label.contains("Rushing yards"))
     }
 
     func testStartACareerAndHireFromTheJobBoard() throws {
