@@ -1233,6 +1233,83 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertGreaterThan(large.order, normal.order * 1.2)
     }
 
+    func testSharedProjectionLabelsFitAtBothTextSizes() throws {
+        let largeText = ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue]
+        for arguments in [[], largeText] {
+            let app = try launch(fixture: "week1-650", arguments: arguments)
+            selectTab("Personnel", in: app)
+            tapTrailingPartOfRow(app.buttons["open-draft-board"], in: app)
+            XCTAssertTrue(app.navigationBars["Draft board"].waitForExistence(timeout: 20))
+            tap(app.buttons["search-draft-board"], app: app)
+            let search = app.textFields["prospect-query"]
+            XCTAssertTrue(search.waitForExistence(timeout: 10))
+            search.tap()
+            search.typeText("Diego Stokes")
+            let passer = app.buttons["prospect-3027000"]
+            XCTAssertTrue(passer.waitForExistence(timeout: 15), "The week-one fixture includes Diego Stokes.")
+            tap(passer, app: app)
+            XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 15))
+            tap(app.buttons["project-passer"], app: app)
+            XCTAssertTrue(app.buttons["passing-comparator"].waitForExistence(timeout: 35))
+
+            if arguments.isEmpty {
+                let measures = app.descendants(matching: .any)
+                let net = measures["passing-measure-0"], scenarios = measures["passing-measure-1"]
+                XCTAssertTrue(scenarios.waitForExistence(timeout: 15))
+                let netReading = try XCTUnwrap(net.value as? String)
+                let scenarioReading = try XCTUnwrap(scenarios.value as? String)
+                let starterNet = try XCTUnwrap(netReading.components(separatedBy: ", ").last)
+                let starterRange = try XCTUnwrap(scenarioReading.components(separatedBy: ", ").last)
+                XCTAssertTrue(starterRange.hasSuffix(" None"))
+                let netValue = try XCTUnwrap(starterNet.split(separator: " ").last)
+                XCTAssertNotNil(Double(netValue))
+                revealBetweenBars(top: scenarios, bottom: scenarios, in: app)
+                XCTAssertTrue(scenarios.isHittable)
+                capture("No range and known quarterback projection", in: app)
+            } else {
+                let scenarios = app.staticTexts["Skill scenarios · net yards"]
+                revealBetweenBars(top: scenarios, bottom: scenarios, in: app)
+                XCTAssertTrue(scenarios.waitForExistence(timeout: 15) && scenarios.isHittable)
+                let none = app.staticTexts.matching(NSPredicate(format: "label == 'None' OR label ENDSWITH ', None'")).firstMatch
+                XCTAssertTrue(none.waitForExistence(timeout: 10))
+                revealBetweenBars(top: scenarios, bottom: none, in: app)
+                XCTAssertTrue(scenarios.isHittable && none.isHittable)
+                capture("Quarterback projection at accessibility text size", in: app)
+            }
+            app.terminate()
+        }
+    }
+
+    func testSharedMissingOfferTermsFitAtAccessibilityTextSize() throws {
+        let app = try launch(fixture: "shared-labels-bidding", arguments: [
+            "-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue
+        ])
+        selectTab("Office", in: app)
+        tap(app.buttons["Last bidding round"], app: app)
+        XCTAssertTrue(app.navigationBars["Bidding results"].waitForExistence(timeout: 15))
+        let legacy = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'market-result-'")).firstMatch
+        tap(legacy, app: app)
+        let card = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS[c] 'Offered per year' AND label CONTAINS[c] 'None'"
+        )).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 15) && card.isHittable)
+        capture("No offer terms at accessibility text size", in: app)
+    }
+
+    func testSharedLegacyInterceptionFilmFitsAtAccessibilityTextSize() throws {
+        let app = try launch(fixture: "shared-labels-film", arguments: [
+            "-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue
+        ])
+        selectTab("Game day", in: app)
+        XCTAssertTrue(app.navigationBars["Game film"].waitForExistence(timeout: 15))
+        let interception = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS 'Turnover. Interception' AND NOT (label CONTAINS 'yard return')"
+        )).firstMatch
+        for _ in 0..<8 where !interception.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(interception.waitForExistence(timeout: 10) && interception.isHittable)
+        capture("Interception with uncharted return distance", in: app)
+    }
+
     func testOpenLeagueFeedAndFollowSeasonHonors() throws {
         let app = try launch(fixture: "week1-918-first")
         let feed = app.buttons["League feed"]
