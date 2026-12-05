@@ -49,9 +49,10 @@ final class CampDepthReadTests: XCTestCase {
             let returns = Dictionary(uniqueKeysWithValues: club.players.map { ($0.id, game.campReturnMerit($0, for: club, ledger: ledger)) })
             let reads = Dictionary(uniqueKeysWithValues: club.players.map { ($0.id, game.staffSkills(of: $0, for: id)) })
             let staff = Dictionary(uniqueKeysWithValues: club.players.map { ($0.id, game.staffGrade(of: $0, for: id)) })
-            var withRead = try CampDepth(club: club, film: film, protected: [], returnMerit: returns, reads: reads, assessments: staff)
+            var withRead = try CampDepth(club: club, film: film, protected: [], returnMerit: returns, reads: reads, assessments: staff,
+                                         pairsTightEnds: true)
             let kept = try withRead.affordableRoster(for: club, ledger: ledger, protected: [])
-            var blind = try CampDepth(club: club, film: film, protected: [], returnMerit: returns, reads: reads)
+            var blind = try CampDepth(club: club, film: film, protected: [], returnMerit: returns, reads: reads, pairsTightEnds: true)
             if try blind.affordableRoster(for: club, ledger: ledger, protected: []) != kept { blindDiffers += 1 }
             var trial = game
             try trial.completeCampRoster(for: id)
