@@ -19,7 +19,7 @@ enum SpecialTeamsUnit {
 
 extension AvailableRoster {
     func specialTeams(_ duty: SpecialTeamsUnit, specialist: Athlete? = nil, partner: Athlete? = nil,
-                      wear: [Int: Double] = [:]) -> [Athlete] {
+                      wear: [Int: Double] = [:], ordinaryKickoff: Bool = true) -> [Athlete] {
         var assigned: [Int: Athlete] = [:]
         if let specialist { assigned[0] = specialist }
         if duty == .kickProtection {
@@ -90,6 +90,9 @@ extension AvailableRoster {
             assigned[10] = blocker
         }
         var players = unit(duty.slots, wear: [:], assigned: assigned, reservesFirst: traveling)
+        if duty == .kickoffCoverage && ordinaryKickoff {
+            fillKickoffCoverageLanes(in: &players, wear: wear)
+        }
         // The coordinator teaches the unit's blocks, releases, lanes and leverage. The kicker,
         // punter and deep returners bring their own craft to the play.
         let lift = club.plan.specialTeamsTechnique
@@ -100,6 +103,42 @@ extension AvailableRoster {
             }
         }
         return players
+    }
+
+    private func fillKickoffCoverageLanes(in lineup: inout [Athlete], wear: [Int: Double]) {
+        // The last three lanes are open to mobile reserves from either side of the ball.
+        // Keep the kicker and the first seven coverage assignments in their usual lanes.
+        let lanes = 8..<11
+        let assigned = Set(lineup.prefix(lanes.lowerBound).map(\.id))
+        let positions: [Position] = [.rb, .wr, .te, .edge, .lb, .s]
+        let reserves = positions.flatMap { position in
+            (byPosition[position] ?? []).dropFirst(position.startingJobs(in: club.plan))
+        }.filter { !assigned.contains($0.id) }
+        var choices: [(player: Athlete, score: Double)] = reserves.map { player in
+            let skills = player.skills
+            let pursuit = 0.30 * skills.speed + 0.15 * skills.awareness
+            let blockShedding = 0.30 * skills.technique + 0.25 * skills.power
+            let scrimmageLoad = club.plan.scrimmageLoad?[player.id] ?? 0.0
+            let workload = 6 * scrimmageLoad + 8 * wear[player.id, default: 0.0]
+            return (player, pursuit + blockShedding - workload)
+        }
+        var winners: [Athlete] = []
+        for _ in lanes {
+            guard let best = choices.indices.max(by: { lhs, rhs in
+                let a = choices[lhs], b = choices[rhs]
+                return a.score == b.score ? a.player.id > b.player.id : a.score < b.score
+            }) else { break }
+            let winner = choices.remove(at: best).player
+            winners.append(winner)
+            // Preserve a mix of pursuit and contact skills across the three jobs, with room for two
+            // reserves from one room when their coverage advantage is clear.
+            for index in choices.indices where choices[index].player.position == winner.position {
+                choices[index].score -= 4
+            }
+        }
+        let chosen = Set(winners.map(\.id))
+        let cover: [Athlete] = lineup[lanes].filter { !chosen.contains($0.id) }
+        lineup.replaceSubrange(lanes, with: (winners + cover).prefix(lanes.count))
     }
 }
 
