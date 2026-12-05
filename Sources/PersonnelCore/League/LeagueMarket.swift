@@ -739,7 +739,8 @@ public extension Career {
                          returnJob: extra > 0 ? job : nil,
                          provingYear: unsigned ? seasonAsk != nil : extensionMarket == nil && market?.contracts[p.id] == nil
                             && market?.phase.preparesNextSeason == true && (market?.askStage ?? 0) >= 2,
-                         situation: includesReport ? contractSituation(of: p, club: team.id, estimate: estimate) : nil)
+                         situation: includesReport ? contractSituation(of: p, club: team.id, estimate: estimate,
+                                                                       expectedRole: value.expectedRole) : nil)
     }
 
     mutating func release(_ playerID: Int) throws {

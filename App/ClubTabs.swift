@@ -817,6 +817,13 @@ struct AthleteCard: View {
                 Text(career.contractPriorities(of: athlete).summary).font(.subheadline)
             }.accessibilityElement(children: .combine)
                 .accessibilityIdentifier("player-priorities")
+            if let morale = career.morale(of: athlete) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Morale").font(.caption).foregroundStyle(.secondary)
+                    Text(morale.summary).font(.subheadline)
+                }.accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("player-morale")
+            }
             if let holdout = career.holdoutStatus(of: athlete.id) {
                 Text(holdout.text).font(.subheadline).accessibilityIdentifier("player-holdout")
             }

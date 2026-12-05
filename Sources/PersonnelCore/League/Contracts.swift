@@ -226,9 +226,11 @@ struct OfferAppeal {
     var receiving: ReceivingOutlook?
     /// The club's results weighed by his winning priority, and his loyalty to his own club (#272).
     var winning = 0.0, loyalty = 0.0
+    /// How he feels about his own club right now (#417). Zero at any other club.
+    var morale = 0.0
     // An earlier return to free agency can earn a discount up to the pay on offer.
     var nextContract: Double { min(pay, futureOpportunity) }
-    var total: Double { pay + security + role + nextContract + winning + loyalty }
+    var total: Double { pay + security + role + nextContract + winning + loyalty + morale }
 
     static func earlyMarketWeight(years: Int) -> Double { Double(max(0, 3 - years)) * 0.17 }
 
@@ -770,6 +772,7 @@ public enum Evaluation {
         if let context = value.situation {
             appeal.winning = context.winningValue(estimate: value.estimate)
             appeal.loyalty = context.loyaltyValue(estimate: value.estimate)
+            appeal.morale = context.moraleValue(estimate: value.estimate)
         }
         return appeal
     }
