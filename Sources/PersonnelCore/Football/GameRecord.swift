@@ -163,22 +163,22 @@ public struct PressureReference: Codable, Equatable {
     // Rates are the league's first charted pressures on the same calls (the first rusher within reach of the
     // passer, #242), measured on the current engine across six league calendars (#292). An underneath first
     // read off a quick game's three-step drop leaves sooner, so it has its own underneath rates.
-    private static let edgeRates = [10, 6, 5, 4, 29, 18, 19, 11]
-    private static let interiorRates = [14, 9, 12, 12, 32, 24, 34, 24]
+    private static let edgeRates = [10, 6, 5, 4, 29, 18, 18, 11]
+    private static let interiorRates = [14, 9, 13, 11, 32, 24, 35, 24]
     private static let edgeThreeStepRates = [8, 4, 5, 4]
-    private static let interiorThreeStepRates = [22, 9, 20, 15]
+    private static let interiorThreeStepRates = [22, 10, 20, 15]
     private static let historicalRates = [10, 18, 5, 11, 41, 49, 28, 41]
 
     // When the back helps inside, the edge gets a solo rush on the same dropback.
-    private static let edgeWithInsideHelp = [7, 6, 23, 17]
-    private static let interiorWithInsideHelp = [10, 11, 28, 22]
+    private static let edgeWithInsideHelp = [6, 5, 24, 16]
+    private static let interiorWithInsideHelp = [12, 11, 29, 22]
     // Off a three-step drop, pooled over four- and five-man rushes: too few five-man sets to measure apart.
-    private static let edgeWithInsideHelpThreeStep = [6, 6]
-    private static let interiorWithInsideHelpThreeStep = [16, 16]
+    private static let edgeWithInsideHelpThreeStep = [7, 7]
+    private static let interiorWithInsideHelpThreeStep = [15, 15]
 
     // A rusher no one blocked: interior then edge, each underneath then deep; off a three-step drop,
     // interior then edge underneath. Measured first pressures.
-    private static let unblockedRates = [20, 67, 6, 34]
+    private static let unblockedRates = [21, 68, 6, 39]
     private static let unblockedThreeStepRates = [11, 1]
 
     /// `manPressure` means a fifth rusher came. Before #66 every five-man rush was a Pressure man call.
