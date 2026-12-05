@@ -137,6 +137,19 @@ public struct LeagueMarket: Codable, Equatable {
         }
     }
 
+    /// The period an unsigned veteran's ask has reached when training camp opens.
+    static let campStage = springMarketRounds + 2
+    /// Backup pay: what an experienced veteran takes for a depth seat, the NFL veteran minimum. For four to six accrued
+    /// seasons it is about 1.4 times the league minimum ($1.17M against $840K in 2025). A veteran still unsigned in camp
+    /// lowers his ask to it before the last camp recruitment round, and in season on to the minimum salary (#410, #197).
+    static let backupPay = minimumSalary * 7 / 5
+
+    /// How far through camp a veteran unsigned since camp opened has lowered his ask toward backup pay: an even step
+    /// after each exhibition, reaching it after the next to last one, so the final camp recruitment round can fund him.
+    static func campAskFall(exhibitionsPlayed: Int) -> Double {
+        min(1, Double(max(0, exhibitionsPlayed)) / Double(max(1, MedicalCalendar.exhibitions - 1)))
+    }
+
     /// The share of his own estimate an agent asks for after `stage` periods without a contract.
     static func askShare(stage: Int) -> Double {
         0.91 - Double(min(stage, seasonOpeningStage)) * 0.07
@@ -145,13 +158,18 @@ public struct LeagueMarket: Codable, Equatable {
     func acceptanceTarget(for value: Valuation) -> Double {
         let unsigned = phase == .season ? value.seasonAsk : nil
         let stage = max(askStage, unsigned?.round ?? 0)
-        let target = Double(value.estimate) * Self.askShare(stage: stage)
+        var target = Double(value.estimate) * Self.askShare(stage: stage)
+        let backup = Double(Self.backupPay)
+        // In camp the ask falls in even dollar steps from the camp ask to backup pay, never rising to it (#410).
+        if phase == .camp, let fall = value.campAskFall, target > backup { target -= (target - backup) * fall }
+        // Camp ends with every unsigned veteran at backup pay at most.
+        if let unsigned, unsigned.round >= Self.campStage { target = min(target, backup) }
         let minimum = Double(Self.minimumSalary)
         guard let unsigned, target > minimum else { return target }
         // A veteran unsigned since spring opens the season where the spring rounds, draft and camp left his ask. A player
-        // released at camp keeps his camp ask, and one released in season his fresh ask. Each lowers it by the same amount
-        // every week from that start, so the minimum salary meets it by the final regular-season week (#197). Each spring
-        // starts a fresh ask.
+        // released at camp keeps where camp left his ask, and one released in season his fresh ask. Each lowers it by the
+        // same amount every week from that start, so the minimum salary meets it by the final regular-season week (#197).
+        // Each spring starts a fresh ask.
         let span = max(1, Self.finalRegularWeek - unsigned.fromWeek)
         let elapsed = Double(min(max(0, unsigned.week - unsigned.fromWeek), span)) / Double(span)
         return target - (target - minimum) * elapsed
@@ -716,13 +734,17 @@ public extension Career {
         let extra = job?.annual(cap: market?.cap ?? LeagueMarket.standardCap, durability: durability) ?? 0
         if includesReport, extra > 0, let job { notes += " Projected return job · " + job.label + "." }
         let estimate = (reference?.pay ?? asking) + extra
-        return Valuation(estimate: estimate, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
-                         fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
-                         unsignedSpringRound: springRound, seasonAsk: seasonAsk,
-                         returnJob: extra > 0 ? job : nil,
-                         provingYear: unsigned ? seasonAsk != nil : extensionMarket == nil && market?.contracts[p.id] == nil
-                            && market?.phase.preparesNextSeason == true && (market?.askStage ?? 0) >= 2,
-                         situation: includesReport ? contractSituation(of: p, club: team.id, estimate: estimate) : nil)
+        var priced = Valuation(estimate: estimate, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
+                               fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
+                               unsignedSpringRound: springRound, seasonAsk: seasonAsk,
+                               returnJob: extra > 0 ? job : nil,
+                               provingYear: unsigned ? seasonAsk != nil : extensionMarket == nil && market?.contracts[p.id] == nil
+                                  && market?.phase.preparesNextSeason == true && (market?.askStage ?? 0) >= 2,
+                               situation: includesReport ? contractSituation(of: p, club: team.id, estimate: estimate) : nil)
+        if market?.phase == .camp, extensionMarket == nil, market?.contracts[p.id] == nil {
+            priced.campAskFall = LeagueMarket.campAskFall(exhibitionsPlayed: completedPreseasonGames)
+        }
+        return priced
     }
 
     mutating func release(_ playerID: Int) throws {

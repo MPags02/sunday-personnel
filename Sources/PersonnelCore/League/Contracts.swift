@@ -193,6 +193,8 @@ public struct Valuation: Equatable {
     var unsignedSpringRound: Int?
     /// An unsigned veteran's in-season ask (#197). Never saved.
     var seasonAsk: SeasonAsk?
+    /// How far an unsigned veteran's camp ask has fallen toward backup pay, from 0 when camp opens to 1 (#410). Never saved.
+    var campAskFall: Double?
     /// The signed incumbent the coach would start ahead of this free agent. Display only.
     public internal(set) var preferredIncumbent: Athlete?
     public var coachPrefers: String? { preferredIncumbent?.name }
