@@ -669,7 +669,7 @@ public extension Career {
 
     private func extensionReservation(for player: Athlete, club: GameClub, value: Valuation, market: LeagueMarket)
         -> (target: Double, tender: Deal?) {
-        let marketTarget = Double(value.estimate) * 1.02
+        let marketTarget = Evaluation.exclusiveReservation(for: player, club: club, value: value)
         guard market.phase == .retention, market.taggedPlayers?[club.id] == player.id,
               let tender = market.contracts[player.id] else { return (marketTarget, nil) }
         let keepTender = Evaluation.appeal(of: tender, to: player, club: club, value: value)
