@@ -20,3 +20,18 @@ Holding reaction awareness at 75 removed most of the increase in the selected pl
 ## Follow-up arms
 
 The front's aggregate pursuit calculation uses the inside linebacker's awareness before the simulator assigns the fitter. It affects ordinary lanes, option blocking, short-yardage calls and two-point runs. The next pair holds that one input at 75, then holds it at 75 alongside the previous two calculations. The third arm holds the backfield handoff trigger at 75 and leaves the front's aggregate calculation and the two earlier inputs intact. All arms use the same fixture set and the same two upgrade profiles. These comparisons use temporary engine files.
+
+## Aggregate pursuit and the existing box-duel patch
+
+| Engine arm | Awareness-only change in opponent YPC | Elite change in opponent YPC | Awareness-only first contacts added per 100 carries |
+| --- | ---: | ---: | ---: |
+| Backfield handoff trigger held at 75 | -0.440 | -0.685 | 3.22 |
+| Aggregate pursuit input held at 75 | -0.016 | -0.276 | 5.09 |
+| Aggregate pursuit, contact depth and landmark reaction held at 75 | -0.040 | -0.285 | 0.77 |
+| Queued b125 box duels | -0.014 | -0.391 | 4.26 |
+
+Holding the inside linebacker's awareness at 75 in aggregate pursuit removed about 0.43 yards per carry of the released 0.45-yard awareness effect. First-contact gains persisted. The interval for the awareness-only yards-per-carry effect was −0.118 to +0.079. Holding only the backfield handoff trigger at 75 left the result close to the released engine. [Three additional controlled arms](https://github.com/MPags02/sunday-personnel/actions/runs/47481268845)
+
+Claude's queued b125 patch already replaces the aggregate estimate for ordinary handoffs with playable box duels. On the projected tree the awareness-only effect dropped to −0.014 yards per carry (interval −0.126 to +0.093), and the upgraded linebacker still added 4.26 first contacts per 100 carries. The elite boost still reduced opposing carries by 0.391 yards each. [Projected b125 replay](https://github.com/MPags02/sunday-personnel/actions/runs/47481395164)
+
+Check the effect after b125 lands. The remaining elite impact, tight-end target allocation and running-back carries are still open under #327.
