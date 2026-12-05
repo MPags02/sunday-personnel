@@ -102,14 +102,14 @@ extension Career {
         var released: Athlete?
         if let id {
             guard let index = remaining.players.firstIndex(where: { $0.id == id }),
-                  let deal = ledger.contracts[id] else { throw DealError.replacementUnavailable }
+                  ledger.contracts[id] != nil else { throw DealError.replacementUnavailable }
             let outgoing = remaining.players.remove(at: index)
             released = outgoing
             if outgoing.weeksOut == 0 && (outgoing.position != incoming.position || incoming.weeksOut > 0) {
                 let healthy = remaining.players.filter { $0.position == outgoing.position && $0.weeksOut == 0 }.count
                 guard healthy >= outgoing.position.startingJobs(in: club.plan) else { throw DealError.replacementUnavailable }
             }
-            charges = deal.releaseCharges + (ledger.extensions[id]?.releaseCharges ?? [])
+            charges = ledger.releaseCharges(for: id)
         }
         guard remaining.players.count < limit else { throw DealError.fullRoster }
         return SigningOpening(club: remaining, releaseCharges: charges, released: released)
