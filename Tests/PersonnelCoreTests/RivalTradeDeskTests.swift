@@ -60,7 +60,7 @@ final class RivalTradeDeskTests: XCTestCase {
     func testIncomingCallSurvivesGameFreeAgencyAndReloadBeforeAcceptance() throws {
         // The first sampled league where the short club calls the GM about one of his tackles.
         var found: (Career, Int, Int, TradeProposal)?
-        for sample in 1...24 where found == nil {
+        for sample in 1...96 where found == nil {
             var (league, user, rival) = try shortAtTackle(sample)
             try league.advanceWeek()
             if let call = league.tradeInbox?.first(where: { $0.buyer == rival && $0.seller == user && $0.reason != nil }) {
