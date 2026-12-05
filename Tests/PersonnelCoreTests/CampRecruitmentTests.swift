@@ -22,6 +22,28 @@ final class CampRecruitmentTests: XCTestCase {
         return (game, prospects.map(\.athlete), veterans)
     }
 
+    func testRivalsBringAVeteranToCampWhoWouldWinALastRosterPlace() throws {
+        var (game, _, _) = try camp()
+        // A healthy veteran at a deep position, good enough to beat the man holding any club's last place there (#410).
+        let prospects = Set(game.draft?.board.map(\.id) ?? [])
+        var veteran = try XCTUnwrap(game.clubs.first { $0.id != game.userClub }?.players.first { $0.position == .wr && !prospects.contains($0.id) })
+        veteran.age = 28
+        veteran.weeksOut = 0
+        veteran.skills = Skills(power: 82, speed: 82, technique: 82, awareness: 82, hands: 82, stamina: 82)
+        for index in game.clubs.indices { game.clubs[index].players.removeAll { $0.id == veteran.id } }
+        game.market?.contracts[veteran.id] = nil
+        game.market?.freeAgents.removeAll { $0.id == veteran.id }
+        game.market?.freeAgents.append(veteran)
+        try game.settleCampRecruitment(before: 1)
+        let signing = try XCTUnwrap(game.market?.signings?[veteran.id], "no club brought the veteran to camp")
+        XCTAssertNotEqual(signing.club, game.userClub)
+        let deal = try XCTUnwrap(game.market?.contracts[veteran.id])
+        // He comes to compete: one season, little guaranteed.
+        XCTAssertEqual(deal.years, 1)
+        XCTAssertLessThanOrEqual(deal.guaranteed, deal.originalAnnual / 10)
+        XCTAssertTrue(game.clubs[signing.club].players.contains { $0.id == veteran.id })
+    }
+
     func testNormalUserBidCanWinAContestedCampContractBeforeTheFirstExhibition() throws {
         var (game, rookies, _) = try camp()
         let user = try XCTUnwrap(game.userClub), rookie = rookies[0]
@@ -68,7 +90,8 @@ final class CampRecruitmentTests: XCTestCase {
         try game.makeOffer(to: rookie.id, deal: terms)
         try game.settleCampRecruitment(before: 1)
         XCTAssertEqual(game.market?.signings?[rookie.id]?.club, user)
-        XCTAssertTrue(game.market!.freeAgents.contains { $0.id == veteran.id })
+        // A rival may bring the veteran to camp (#410); the GM's rookie bid never signs him.
+        XCTAssertNotEqual(game.market?.signings?[veteran.id]?.club, user)
         XCTAssertEqual(game.campRecruitingNotice, "Rival bids before exhibition 2")
         XCTAssertNil(game.evaluation(of: rookie, for: user).undraftedOffer)
         try game.release(rookie.id)
