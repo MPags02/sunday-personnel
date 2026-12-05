@@ -1,4 +1,4 @@
-name: Compare red-zone scoring at the queued short-yardage release
+name: Compare red-zone scoring after the held b125c batch
 on:
   workflow_dispatch:
 permissions:
@@ -14,12 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: before-short-yardage
-            revision: f8c946f41dcbb6133daf7dd72770d611a9e42cac
           - arm: short-yardage
-            revision: 6badb6b97947a4047509f039c32cb401387f422c
+            revision: d965a2cb879fd4a6e66ef12b9690aebdd09e914c
           - arm: marker-deflection
-            revision: bff928a4337fe499c565877e2a595166911ffdf6
+            revision: 0c07fd4c7027faba2a832d219eda2e12e4946b09
     steps:
       - uses: actions/checkout@v4
       - name: Measure red-zone possessions and compressed-field passing
@@ -66,9 +64,9 @@ jobs:
       matrix:
         include:
           - label: short-yardage control
-            revision: 6badb6b97947a4047509f039c32cb401387f422c
+            revision: d965a2cb879fd4a6e66ef12b9690aebdd09e914c
           - label: marker deflection
-            revision: bff928a4337fe499c565877e2a595166911ffdf6
+            revision: 0c07fd4c7027faba2a832d219eda2e12e4946b09
     env:
       SOURCE: ${{ matrix.revision }}
     steps:
