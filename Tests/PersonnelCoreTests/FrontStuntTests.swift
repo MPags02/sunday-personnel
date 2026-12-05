@@ -76,7 +76,7 @@ final class FrontStuntTests: XCTestCase {
     func testLiveTwistsAgreeWithTheChartedRushers() throws {
         let league = Career(seed: 41_827)
         var seen = 0
-        for fixture in league.schedule.prefix(8) {
+        for fixture in league.schedule.prefix(16) {
             var match = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
                                          seed: 9_000 &+ UInt64(fixture.id))
             for play in match.finish().events {
