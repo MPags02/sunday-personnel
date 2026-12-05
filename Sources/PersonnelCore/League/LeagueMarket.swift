@@ -661,7 +661,7 @@ public extension Career {
             if let previousWork { notes += " " + previousWork }
             if let currentWork { notes += " " + currentWork }
             if (current?.snaps ?? 0) == 0 {
-                if let last = playerHistory?[p.id]?.last(where: { $0.line.snaps > 0 }) {
+                if let last = filedSeasons(for: p.id)?.last(where: { $0.line.snaps > 0 }) {
                     if last.year != value.earlierFilmYear { notes += " Most recent game snaps on file came in \(last.year)." }
                 } else if evidence.snaps == 0 {
                     notes += " No regular-season snaps on file."
