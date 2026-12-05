@@ -27,7 +27,7 @@ struct QuarterbackFitRoom: View {
                         HStack {
                             PlayerHeadshot(athlete: prospect.athlete, career: career, affiliation: prospect.school)
                             VStack(alignment: .leading) {
-                                MarketLineText(line: prospect.marketLine(observer: club))
+                                MarketLineText(line: career.draftMarketLine(for: prospect, observer: club))
                                 Text(prospect.school).font(.caption).foregroundStyle(.secondary)
                             }
                         }
@@ -39,7 +39,7 @@ struct QuarterbackFitRoom: View {
                             }
                             Picker("Compare with", selection: $comparison) {
                                 Text(room.starterName.map { "\($0) · QB1" } ?? "Open QB job").tag(nil as Int?)
-                                ForEach(candidates) { Text($0.marketLine(observer: club).text).tag(Optional($0.id)) }
+                                ForEach(candidates) { Text(career.draftMarketLine(for: $0, observer: club).text).tag(Optional($0.id)) }
                             }.accessibilityIdentifier("passing-comparator")
                         }
                     }
@@ -96,13 +96,15 @@ struct QuarterbackFitRoom: View {
         .task {
             guard environment == nil else { return }
             let room = career.passingEnvironment(for: club)
-            first = room.projection(for: prospect)
+            first = room.projection(for: prospect, scoutedOverall: career.draftScoutingEstimate(of: prospect, observer: club))
             second = room.startingProjection()
             environment = room
         }
         .onChange(of: comparison) { _, id in
             guard let room = environment else { return }
-            second = candidates.first { $0.id == id }.flatMap { room.projection(for: $0) } ?? room.startingProjection()
+            second = candidates.first { $0.id == id }.flatMap { file in
+                room.projection(for: file, scoutedOverall: career.draftScoutingEstimate(of: file, observer: club))
+            } ?? room.startingProjection()
         }
     }
 }
