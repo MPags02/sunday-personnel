@@ -271,6 +271,8 @@ public struct PassMatchup {
     public var edgeWidth = 0.5
     /// Seconds the line's pass set trails the snap, as on a road silent count (#374).
     var snapDelay = 0.0
+    /// Crowd volume on this snap for a visiting offense, from 0 (none) to 1 (#374).
+    var crowdVolume = 0.0
     public var verticalReadAdjustment = 0.0
     var backReadAlignment: BackReadAlignment?
     public var safetyInRunSupport = false
@@ -400,7 +402,8 @@ public enum Passing {
         let neutral = 0.59 + (routeSkills.technique - 70) * 0.013 + (routeSkills.speed - 70) * speedWeight
             - (deep && matchup.shell == .quarters ? 0.12 : 0) - max(0, Double(20 - matchup.yardsToGoal) / 20) * 0.21
         let separation = chance(neutral + (70 - cover.technique) * 0.013 + (70 - cover.speed) * speedWeight
-                                + matchup.coverageLearning * 0.009)
+                                + matchup.coverageLearning * 0.009
+                                - CrowdNoise.readLoss(volume: matchup.crowdVolume, passer: qb, receiver: route.receiver))
         let lead = pressure >= ready ? separation - draw.unit() : 0
         let routeDepth = planned?.depth ?? ReceivingPlay.targetDepth(qb: qb, deep: deep, backRelease: false, draw: depthDraw)
         let targetDepth = ReceivingPlay.inboundsTarget(routeDepth, goal: matchup.yardsToGoal, seed: seed)
@@ -484,7 +487,8 @@ public enum Passing {
         let baseSeparation = neutralSeparation + (70 - cover) * 0.009
             + cornerGamble * (deep ? (matchup.shell == .quarters ? 0.06 : 0.23) : -0.18)
         let safetyStep = deep && matchup.safetyInRunSupport ? 0.14 : 0.0
-        let separation = chance(baseSeparation + safetyStep + (hot ? HotAnswer.laneBonus(matchup.duties) : 0))
+        let separation = chance(baseSeparation + safetyStep + (hot ? HotAnswer.laneBonus(matchup.duties) : 0)
+            - CrowdNoise.readLoss(volume: matchup.crowdVolume, passer: qb, receiver: receiver))
         let firstDepth = hot ? HotAnswer.depth(draw: gain) : primary?.depth ?? marker?.depth ?? ReceivingPlay.targetDepth(qb: qb, deep: deep,
             backRelease: matchup.backReadAlignment == .backfield && !deep, draw: gain)
         let targetDepth = ReceivingPlay.inboundsTarget(firstDepth, goal: matchup.yardsToGoal, seed: seed)
