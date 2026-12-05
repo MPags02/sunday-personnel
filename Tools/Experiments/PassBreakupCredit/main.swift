@@ -1,40 +1,4 @@
 import Foundation
-import XCTest
-
-#if BREAKUP_CANDIDATE
-if ProcessInfo.processInfo.environment["BREAKUP_TESTS"] == "1" {
-    XCTMain([
-        testCase([
-            ("testTrackingAndPlacementDecideWhetherTheMarkerCanTouchTheBall", MarkerBreakupTests.testTrackingAndPlacementDecideWhetherTheMarkerCanTouchTheBall),
-            ("testTheMarkersPositionDecidesWhichMissesHeCanReach", MarkerBreakupTests.testTheMarkersPositionDecidesWhichMissesHeCanReach),
-            ("testAMarkerWhoReachedAnOpenReadCanBreakUpACatchableBall", MarkerBreakupTests.testAMarkerWhoReachedAnOpenReadCanBreakUpACatchableBall),
-        ]),
-        testCase([
-            ("testTheNearSafetyCanPlayTheBallWhileTheOriginalReceiverAssignmentStaysVisible", CatchPointCreditTests.testTheNearSafetyCanPlayTheBallWhileTheOriginalReceiverAssignmentStaysVisible),
-            ("testArrivingSafetyUsesHisOwnTechniqueAndHandsOnAnAlreadyIncompleteThrow", CatchPointCreditTests.testArrivingSafetyUsesHisOwnTechniqueAndHandsOnAnAlreadyIncompleteThrow),
-        ]),
-        testCase([
-            ("testHandsDecideAReachedChanceWithoutOpeningTheRouteOrMovingItsThrow", InterceptionOpportunityTests.testHandsDecideAReachedChanceWithoutOpeningTheRouteOrMovingItsThrow),
-        ]),
-        testCase([
-            ("testTheReceiverAndHisMarkerPlayTheSameShortBall", UnderthrownDeepBallTests.testTheReceiverAndHisMarkerPlayTheSameShortBall),
-            ("testTheReceiversStopCountsInTheRaceToTheBall", UnderthrownDeepBallTests.testTheReceiversStopCountsInTheRaceToTheBall),
-            ("testTheReceiversAwarenessAndTechniqueDecideHowOftenHeGetsBack", UnderthrownDeepBallTests.testTheReceiversAwarenessAndTechniqueDecideHowOftenHeGetsBack),
-            ("testAnAdjustedThrowIsAnOpenDeepRouteChartedWhereItWasCaught", UnderthrownDeepBallTests.testAnAdjustedThrowIsAnOpenDeepRouteChartedWhereItWasCaught),
-        ]),
-        testCase([
-            ("testPressureCoverageAndBreakupsFollowTheActualThrow", PlayFilmTests.testPressureCoverageAndBreakupsFollowTheActualThrow),
-        ]),
-        testCase([
-            ("testTacklesMatchTheFirstPressureReferenceOnComparableCalls", TacklePressureReferenceTests.testTacklesMatchTheFirstPressureReferenceOnComparableCalls),
-        ]),
-        testCase([
-            ("testUnblockedRushersMeetTheirOwnFirstPressureExpectation", UnblockedRushReferenceTests.testUnblockedRushersMeetTheirOwnFirstPressureExpectation),
-            ("testThreeStepDropsMeetTheirOwnFirstPressureRate", UnblockedRushReferenceTests.testThreeStepDropsMeetTheirOwnFirstPressureRate),
-        ]),
-    ])
-}
-#endif
 
 func outcomeDigest(_ record: GameRecord) -> UInt64 {
     var digest: UInt64 = 14_695_981_039_346_656_037
@@ -47,7 +11,7 @@ func outcomeDigest(_ record: GameRecord) -> UInt64 {
             .map { String($0 ?? -1) }.joined(separator: ",")
         let outcome = field.map(String.init).joined(separator: ",")
         let pass = play.pass?.result.rawValue ?? ""
-        let line = "\(outcome)|\(players)|\(play.kind.rawValue)|\(pass)|\(play.detail)\n"
+        let line = "\(outcome)|\(players)|\(play.kind.rawValue)|\(pass)\n"
         for byte in line.utf8 { digest = (digest ^ UInt64(byte)) &* 1_099_511_628_211 }
     }
     return digest
@@ -56,6 +20,7 @@ func outcomeDigest(_ record: GameRecord) -> UInt64 {
 let destination = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 var tape = [String]()
 var credits = [String]()
+var droppedCatches = [String]()
 var incompletions = 0, throwaways = 0, drops = 0, interceptions = 0
 var positions = [Position: Int]()
 var depthBands = [String: Int]()
@@ -75,7 +40,10 @@ for careerSeed in [39_067, 64_513] as [UInt64] {
             if play.kind == .incompletion {
                 incompletions += 1
                 if play.pass?.result == .thrownAway { throwaways += 1 }
-                if play.pass?.drop == true { drops += 1 }
+                if play.pass?.drop == true {
+                    drops += 1
+                    droppedCatches.append("\(fixtureKey)\t\(play.id)")
+                }
             }
             guard let pass = play.pass, let player = pass.breakupByID else { continue }
             precondition(play.kind == .incompletion && pass.result == .incomplete && pass.drop != true)
@@ -98,6 +66,8 @@ for careerSeed in [39_067, 64_513] as [UInt64] {
 }
 try (tape.joined(separator: "\n") + "\n").write(to: destination.appendingPathComponent("tape.tsv"), atomically: true, encoding: .utf8)
 try (credits.joined(separator: "\n") + "\n").write(to: destination.appendingPathComponent("credits.tsv"), atomically: true, encoding: .utf8)
+try (droppedCatches.joined(separator: "\n") + "\n").write(
+    to: destination.appendingPathComponent("drops.tsv"), atomically: true, encoding: .utf8)
 let teamGames = Double(tape.count * 2)
 print("Games \(tape.count), team-games \(tape.count * 2), incompletions \(incompletions), throwaways \(throwaways), drops \(drops), interceptions \(interceptions)")
 print(String(format: "Breakups %d, %.3f per team-game, %.2f%% of incompletions; defended passes %.3f per team-game",

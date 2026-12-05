@@ -1,78 +1,51 @@
-name: Check game
+name: Measure contested-catch attribution on the same games
 on:
   workflow_dispatch:
 permissions:
   contents: read
-
 jobs:
   replay:
-    name: Pass breakup credit (${{ matrix.arm }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arm: control
-            revision: 08aff9f71932f8c20203a8a424c221ebe0c8a1ec
-          - arm: candidate
-            revision: a5ee0bafa71fde0174de9d558fd73c754e6ee5dc
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - name: Run same-seed game replay and focused checks
+      - name: Compare game outcomes, breakup credit and receiver drops
         shell: bash
         env:
-          ARM: ${{ matrix.arm }}
-          REVISION: ${{ matrix.revision }}
+          CONTROL: 2ae6c1eb9c19220327db126cd46c3fd9ad25e5d9
+          CANDIDATE: 301304ccc7ebb500f4a319975d69c3587cba4043
         run: |
           set -euo pipefail
-          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
-          mkdir "$RUNNER_TEMP/engine" "$RUNNER_TEMP/breakups"
-          git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
-          flags=()
-          files=()
-          if [[ "$ARM" == candidate ]]; then
-            flags=(-D BREAKUP_CANDIDATE)
-            for suite in MarkerBreakupTests CatchPointCreditTests InterceptionOpportunityTests UnderthrownDeepBallTests PlayFilmTests TacklePressureReferenceTests UnblockedRushReferenceTests; do
-              source="$RUNNER_TEMP/$suite.swift"
-              git -c safe.directory="$GITHUB_WORKSPACE" show "$REVISION:Tests/PersonnelCoreTests/$suite.swift" | sed '/@testable import PersonnelCore/d' > "$source"
-              files+=("$source")
-            done
-          fi
-          swiftc -O -whole-module-optimization -swift-version 5 \
-            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
-            "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
-            "${files[@]}" "${flags[@]}" Tools/Experiments/PassBreakupCredit/main.swift -o "$RUNNER_TEMP/replay"
-          if [[ "$ARM" == candidate ]]; then BREAKUP_TESTS=1 "$RUNNER_TEMP/replay"; fi
-          "$RUNNER_TEMP/replay" "$RUNNER_TEMP/breakups" | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: breakups-${{ matrix.arm }}
-          path: ${{ runner.temp }}/breakups
-          retention-days: 1
-  compare:
-    name: Verify game outcomes and find attribution changes
-    runs-on: ubuntu-latest
-    needs: replay
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: breakups-*
-      - name: Compare same-seed games and credits
-        shell: bash
-        run: |
-          set -euo pipefail
-          diff -u breakups-control/tape.tsv breakups-candidate/tape.tsv
-          comm -23 <(sort breakups-control/credits.tsv) <(sort breakups-candidate/credits.tsv) > removed.tsv
-          comm -13 <(sort breakups-control/credits.tsv) <(sort breakups-candidate/credits.tsv) > added.tsv
+          export LC_ALL=C
+          root="$RUNNER_TEMP/paired"
+          mkdir -p "$root"/{control,candidate,engine}
+          run_arm() {
+            local arm="$1" revision="$2"
+            git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$revision"
+            git -c safe.directory="$GITHUB_WORKSPACE" archive "$revision" Sources/PersonnelCore | tar -x -C "$root/engine"
+            swiftc -O -whole-module-optimization -swift-version 5 \
+              "$root"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
+              Tools/Experiments/PassBreakupCredit/main.swift -o "$root/replay"
+            echo "$arm" | tee -a "$GITHUB_STEP_SUMMARY"
+            "$root/replay" "$root/$arm" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          run_arm control "$CONTROL"
+          run_arm candidate "$CANDIDATE"
+          cd "$root"
+          diff -u control/tape.tsv candidate/tape.tsv
+          comm -23 <(sort control/credits.tsv) <(sort candidate/credits.tsv) > removed.tsv
+          comm -13 <(sort control/credits.tsv) <(sort candidate/credits.tsv) > added.tsv
+          comm -23 <(sort control/drops.tsv) <(sort candidate/drops.tsv) > dislodged.tsv
+          comm -13 <(sort control/drops.tsv) <(sort candidate/drops.tsv) > added-drops.tsv
           test ! -s removed.tsv
           test -s added.tsv
+          test ! -s added-drops.tsv
+          diff -u dislodged.tsv <(cut -f1-6 added.tsv)
+          awk -F '\t' '$10 != "receiver" { exit 1 }' added.tsv
           {
-            echo "Identical play outcomes, yardage, clocks, possession, score and narration across $(wc -l < breakups-control/tape.tsv) games."
-            echo "Preserved every previous credit and added $(wc -l < added.tsv) credits."
-            echo "New credits by position and depth (air yards):"
+            echo "Same scores, yards, possession, clock and outcomes in $(wc -l < control/tape.tsv) games."
+            echo "All earlier credits stayed. Exactly $(wc -l < added.tsv) prior receiver drops became credited breakups."
+            echo "New contact credits by position and air yards:"
             cut -f8,9 added.tsv | sort | uniq -c
-            echo "First six new credits (career, fixture, home, away, game seed, play, defender, position, air yards, contact):"
-            head -n 6 added.tsv
           } | tee -a "$GITHUB_STEP_SUMMARY"
