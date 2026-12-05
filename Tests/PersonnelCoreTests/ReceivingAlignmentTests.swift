@@ -57,7 +57,8 @@ final class ReceivingAlignmentTests: XCTestCase {
         XCTAssertEqual(career.receivingAlignmentRows(for: receiver, season: career.year), ["Slot · 1/1 caught · 9 yd"])
         XCTAssertEqual(history.first { $0.title == "\(career.year - 1) · \(career.clubs[1].name)" }?.rows, outside.receivingAlignmentRows)
         XCTAssertEqual(history.first { $0.title == "\(career.year - 1) · \(career.clubs[2].name)" }?.rows, slot.receivingAlignmentRows)
-        career.playerHistory?[receiver]?.append(PlayerSeason(year: career.year, club: 2, line: slot))
+        let current = PlayerSeason(year: career.year, club: 2, line: slot)
+        career.playerHistory?[receiver]?.append(current)
         XCTAssertEqual(career.receivingAlignmentFile(for: receiver).first?.rows, history.first?.rows)
         career.playerHistory = [receiver: [PlayerSeason(year: career.year - 2, club: 1, line: old)]]
         career.statistics = [:]
