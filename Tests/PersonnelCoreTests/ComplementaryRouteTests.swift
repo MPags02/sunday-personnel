@@ -91,11 +91,16 @@ final class ComplementaryRouteTests: XCTestCase {
                 guard next.targeted else { continue }
                 XCTAssertEqual(next.receiverID, play.targetID)
                 XCTAssertEqual(next.defenderID, play.targetDefender)
-                if [9, 10].contains(play.offensiveUnit.firstIndex(of: next.receiverID) ?? -1) {
-                    kinds.insert(try XCTUnwrap(people[next.receiverID]).position)
+                let slot = play.offensiveUnit.firstIndex(of: next.receiverID) ?? -1
+                if [9, 10].contains(slot) {
+                    let position = try XCTUnwrap(people[next.receiverID]).position
+                    kinds.insert(position)
+                    // A back in slot 10 is only the lead back of 21 or 22 personnel, a late flat option (#420).
+                    if position == .rb { XCTAssertEqual(play.personnel?.leadBackSlot, slot) }
                 }
             }
         }
-        XCTAssertEqual(kinds, [.te, .wr])
+        XCTAssertTrue(kinds.isSuperset(of: [.te, .wr]))
+        XCTAssertTrue(kinds.isSubset(of: [.te, .wr, .rb]))
     }
 }
