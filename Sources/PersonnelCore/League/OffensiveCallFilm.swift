@@ -14,7 +14,8 @@ struct OffensiveCallFilm: Codable, Equatable {
     /// Last season's calls, which still count for a little before the new season builds its own film.
     var prior: [Int: Count]?
 
-    /// Down and distance groups a defensive staff charts, each split by whether two tight ends were on the field.
+    /// Down and distance groups a defensive staff charts, each split by whether two receivers were on the field: two tight
+    /// ends, or a second back in 21 personnel (#420).
     static func situation(down: Int, distance: Int, twoTightEnds: Bool) -> Int {
         let group: Int
         switch down {
@@ -39,7 +40,7 @@ struct OffensiveCallFilm: Codable, Equatable {
         case .fumble: pass = play.pass != nil
         default: return nil
         }
-        return (pass, situation(down: play.down, distance: play.toGo, twoTightEnds: personnel.twoTightEnds))
+        return (pass, situation(down: play.down, distance: play.toGo, twoTightEnds: personnel.twoReceivers))
     }
 
     func count(_ situation: Int) -> Count {

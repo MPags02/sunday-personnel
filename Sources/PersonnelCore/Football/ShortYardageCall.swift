@@ -11,7 +11,7 @@ struct ShortYardageCall {
         guard (3...4).contains(down), (1...2).contains(distance), spot < 99 else { return nil }
         let lastDown = down == 4
         let oneYard = distance == 1
-        let heavy = group.personnel.twoTightEnds
+        let heavy = group.personnel.twoReceivers
         let alignment: Double
         if oneYard { alignment = heavy ? (lastDown ? 0.82 : 0.75) : (lastDown ? 0.59 : 0.47) }
         else { alignment = heavy ? (lastDown ? 0.37 : 0.39) : (lastDown ? 0.13 : 0.10) }

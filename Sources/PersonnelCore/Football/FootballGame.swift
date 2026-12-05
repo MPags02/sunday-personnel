@@ -197,9 +197,17 @@ public struct FootballGame {
                 seriesBackID = attackers.backToStartSeries(wear: wear, work: backfieldWork, draw: assignment.unit())
             }
             let seriesLoad = seriesBackID.flatMap { backfieldWork[$0]?.floor } ?? 0
+            // Without two tight ends the caller may send in a second back (#420), on a stream of its own.
+            var groupingDraw = RandomSource(seed: random.state ^ 0x9e3779b97f4a7c15)
+            let seriesBack = (attackers.byPosition[.rb] ?? []).first { $0.id == seriesBackID }
+            let backShare = heavy ? 0 : strength.secondBackRate(quarter: quarter, seconds: seconds,
+                margin: margin, down: down, distance: distance, spot: spot,
+                leadFit: attackers.secondBackFit(besides: seriesBack))
+            let twoBacks = !heavy && groupingDraw.unit() < backShare
             let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear, quarterback: relief,
-                                                    continuingBack: seriesBackID, sustainedWork: seriesLoad)
-            let offense = heavy ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
+                                                    continuingBack: seriesBackID, sustainedWork: seriesLoad,
+                                                    secondBack: twoBacks)
+            let offense = heavy || twoBacks ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
             let package = defensivePlan.package(against: offense, quarter: quarter, seconds: seconds, margin: margin,
                                                 down: down, distance: distance, spot: spot, draw: nickelDraw)
             var dimeStream = RandomSource(seed: random.state ^ 0x3c6ef372fe94f82b)
@@ -211,7 +219,7 @@ public struct FootballGame {
                                   passingFront: passingFront, dimeDraw: dimeStream.unit(),
                                   frontLoad: FrontSnapPlan.recentLoad(defending: defenders.club.id,
                                                                       in: record.events.suffix(40)),
-                                  frontDraw: dimeStream.unit())
+                                  frontDraw: dimeStream.unit(), secondBack: twoBacks)
             event.personnel = group.personnel
             event.offensiveUnit = group.offense.map(\.id)
             event.defensiveUnit = group.defense.map(\.id)
@@ -237,9 +245,14 @@ public struct FootballGame {
                                                  down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side],
                                                  shortCall: shortCall, withinKickRange: withinRange, spot: spot)
             // The coordinator calls the play and its personnel together. A short-yardage call already weighs the group.
-            let passRate = shortCall == nil
+            let personnelRate = shortCall == nil
                 ? strength.personnelPassRate(situationRate, heavy: heavy, heavyShare: heavyShare, ends: attackers.byPosition[.te] ?? [])
                 : situationRate
+            let leadBack = group.personnel.leadBackSlot.map { group.offense[$0] }
+            let passRate = shortCall == nil && !heavy
+                ? strength.secondBackPassRate(personnelRate, twoBacks: leadBack != nil, share: backShare,
+                                              end: group.offense[9], lead: leadBack ?? attackers.secondBack(besides: group.back))
+                : personnelRate
             var frontRunBlock: RushAssignment?
             carryFumbled = false
             if kneel {
@@ -947,7 +960,8 @@ public struct FootballGame {
                                                   optionGive: event.readOption != nil, draw: fitDraw.unit(), backside: backside,
                                                   chasedMotion: event.receiverMotion?.edgeFollowed == true)
             let arrival = RunFitArrival(in: group, track: track, space: space, safetyDown: safetyDown,
-                                        scraping: event.readOption?.scrapeID, draw: &fitDraw)
+                                        scraping: event.readOption?.scrapeID,
+                                        lead: event.runBlocks?.first { $0.kind == .lead }, draw: &fitDraw)
             func matchup(_ defender: Athlete) -> LinebackerRunFit {
                 LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power,
                                  defender: defender.skills)

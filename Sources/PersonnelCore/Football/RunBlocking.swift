@@ -16,6 +16,8 @@ public struct RunBlock: Codable, Equatable {
         case cutoff
         /// A brief hit on an end on the way to a second-level defender.
         case chip
+        /// A second back in 21 personnel leading the ball carrier through the hole onto a second-level defender (#420).
+        case lead
     }
     public let blockerID, defenderID: Int
     public let kind: Kind
@@ -87,6 +89,11 @@ enum RunBlocking {
         } else {
             block(group.tackle, group.edge, .edge)
         }
+        // A lead back in 21 personnel takes the playside second-level defender the front side left, ahead of any
+        // backside puller (#420).
+        if !optionGive, let slot = group.personnel.leadBackSlot, let target = nextLevel() {
+            block(offense[slot], target, .lead)
+        }
         // The backside.
         if zone {
             block(backsideGuard, backsideTackleDefender, .cutoff)
@@ -114,6 +121,8 @@ enum RunBlocking {
     /// Where a box player lines up, yards off the ball and yards across from the center (positive to the offense's right).
     static func alignment(of player: Athlete, in group: Formation, safetyDown: Bool) -> FieldPoint? {
         if let slot = group.offense.firstIndex(where: { $0.id == player.id }) {
+            // A lead back sets up behind the quarterback, in front of the ball carrier.
+            if slot == group.personnel.leadBackSlot { return FieldPoint(depth: -4.2, width: 0) }
             let widths: [Int: Double] = [2: -4.4, 3: -2.2, 4: 0, 5: 2.2, 6: 4.4, 9: -6.6, 10: 6.6]
             return widths[slot].map { FieldPoint(depth: -0.6, width: $0) }
         }
@@ -172,7 +181,7 @@ enum RunBlocking {
                 (contact, shed) = (up.contact, up.shed)
                 secondLevel = block.climbsTo.flatMap(player) ?? defender
             } else {
-                let level = block.kind == .climb || block.kind == .pull
+                let level = block.kind == .climb || block.kind == .pull || block.kind == .lead
                 guard let reached = reach(blocker, defender, start: block.kind == .pull ? 0.6 : level ? 0.35 : 0.25) else { return timed }
                 contact = reached
                 var draw = stream(blocker)

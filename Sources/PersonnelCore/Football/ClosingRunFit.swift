@@ -139,7 +139,7 @@ extension RunFitArrival {
         let atFirst = path.time(at: first)
         guard let drive = HeldRunDrive(soloTravel: soloTravel, entrySpeed: path.runnerSpeed / hypot(1, slope),
                                        runner: group.back, tackler: defender, tired: tired) else { return nil }
-        let firstSlot = group.personnel.nickel && !group.personnel.twoTightEnds ? 6 : 7
+        let firstSlot = group.personnel.nickel && !group.personnel.twoReceivers ? 6 : 7
         var winner: (player: Athlete, depth: Double, time: Double, shared: Bool)?
         for slot in firstSlot...10 {
             if safetyDown && slot == 9 { continue }

@@ -1333,7 +1333,7 @@ def after_two_minute_warning(quarter, seconds, playoff):
     return ends_half and seconds <= 120
 
 
-RUN_BLOCK_KINDS = {"edge", "combo", "climb", "pull", "cutoff", "chip"}
+RUN_BLOCK_KINDS = {"edge", "combo", "climb", "pull", "cutoff", "chip", "lead"}
 
 
 def check_run_blocks(game):

@@ -61,7 +61,7 @@ private struct RunChaser {
             let s = body.skills
             let sustain = (blocker.power - s.power) * 0.012 + (blocker.technique - s.technique) * 0.016
             read = max(1.15, 2.40 + sustain + (roll.unit() - 0.5) * 1.25 + (73 - s.awareness) * 0.011)
-            across = side * (group.personnel.twoTightEnds ? 3.3 + roll.unit() * 2.5 : 4.6 + roll.unit() * 4)
+            across = side * (group.personnel.twoReceivers ? 3.3 + roll.unit() * 2.5 : 4.6 + roll.unit() * 4)
         }
         let opened = lineTime - read
         let near = across * flow >= 0

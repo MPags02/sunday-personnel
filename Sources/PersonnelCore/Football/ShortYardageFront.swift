@@ -25,7 +25,7 @@ public struct ShortYardageFront: Codable, Equatable {
         self.yardsToGoal = yardsToGoal
         self.shortDown = shortDown
         let compression = yardsToGoal <= 10 ? 1 / Double(max(1, yardsToGoal)) : 0
-        let base = 0.44 + compression * 0.13 + (group.personnel.twoTightEnds ? 0.10 : 0)
+        let base = 0.44 + compression * 0.13 + (group.personnel.twoReceivers ? 0.10 : 0)
             + (group.personnel.nickel ? -0.03 : 0.05) + (plan.defense == .press ? 0.05 : 0)
         var gains = 0
         for play in recent where play.offenseID == offenseID && (play.firstDown || (play.scoringTeam == offenseID && play.points >= 6)) {

@@ -31,7 +31,7 @@ extension RunFitArrival {
         guard fittedDepth > start else { return nil }
         let path = RunSupportTrack(fit: self, runner: group.back, pressed: pressed, seed: seed)
         // The heavy formation has no third receiver stalk assignment on this run.
-        let firstSlot = group.personnel.nickel && !group.personnel.twoTightEnds ? 6 : 7
+        let firstSlot = group.personnel.nickel && !group.personnel.twoReceivers ? 6 : 7
         var winner: (contact: SupportRunContact, time: Double)?
         for slot in firstSlot...10 {
             if safetyDown && slot == 9 { continue }

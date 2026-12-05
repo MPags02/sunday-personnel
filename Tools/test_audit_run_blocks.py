@@ -69,3 +69,15 @@ class RunBlockAuditTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LeadBlockAuditTests(unittest.TestCase):
+    def test_a_lead_back_charts_one_second_level_block(self):
+        play = {"events": [{"id": 5, "kind": "run", "handoffConcept": "Downhill", "carrierID": 28, "passerID": 11,
+                            "offensiveUnit": [11, 28, 70, 71, 72, 44], "defensiveUnit": [91, 92, 52, 54],
+                            "runBlocks": [{"blockerID": 70, "defenderID": 91, "kind": "edge"},
+                                          {"blockerID": 44, "defenderID": 52, "kind": "lead", "contactTenths": 11}]}]}
+        check_run_blocks(play)
+        play["events"][0]["runBlocks"].append({"blockerID": 72, "defenderID": 52, "kind": "climb"})
+        with self.assertRaisesRegex(ValueError, "two run blocks"):
+            check_run_blocks(play)

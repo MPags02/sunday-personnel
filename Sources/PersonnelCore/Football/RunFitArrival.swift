@@ -10,6 +10,8 @@ struct RunFitArrival {
     let linebackerAssignment: Bool
     let trackWidth: Double
     let fitWidth, fitDepth: Double
+    /// The second-level defender a lead back stayed on, so the next fitter met the runner instead (#420).
+    var leadHeld: Int?
 
     static func runnerTrack(in group: Formation, zone: Bool, read: RunRead, front: ShortYardageFront?,
                             optionGive: Bool, draw: Double, backside: BacksideRunBlock.Decision? = nil,
@@ -35,30 +37,38 @@ struct RunFitArrival {
     }
 
     init(in group: Formation, track: Track, space: Double, safetyDown: Bool, scraping: Int?,
-         landmarkWidth: Double? = nil, draw: inout RandomSource) {
+         landmarkWidth: Double? = nil, lead: RunBlock? = nil, draw: inout RandomSource) {
         self.track = track
         let side = Self.playSide(group)
         let width = Self.landmark(track, unit: draw.unit())
         let landmark = (landmarkWidth ?? width) * side
         trackWidth = landmark
         let depth = 1.0 + min(1, max(0, space)) * 3.0
-        var earliest = Double.infinity, winner = group.defense[4]
-        var chosenWidth = 0.0, chosenDepth = 0.0
+        var arrivals: [(player: Athlete, time: Double, width: Double, depth: Double)] = []
         func fit(_ player: Athlete, width: Double, depth start: Double) {
             guard player.id != scraping else { return }
             let ground = hypot(width - landmark, start - depth)
             let reaction = 0.22 + (75 - player.skills.awareness) * 0.006 + draw.unit() * 0.22
-            let arrival = reaction + ground / (3.6 + player.skills.speed * 0.034)
-            if arrival < earliest {
-                earliest = arrival
-                winner = player
-                chosenWidth = width
-                chosenDepth = start
-            }
+            arrivals.append((player, reaction + ground / (3.6 + player.skills.speed * 0.034), width, start))
         }
         for fitter in Self.fitters(in: group, safetyDown: safetyDown) {
             fit(group.defense[fitter.slot], width: fitter.width, depth: fitter.depth)
         }
+        // The first defender to arrive wins the fit, as before, unless the lead back is on him and holds him; then the
+        // next one meets the runner. The duel has its own stream, so no other draw moves.
+        var order = arrivals.enumerated().sorted { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) }.map(\.element)
+        if track != .cutback, let lead, order.count > 1, order[0].player.id == lead.defenderID,
+           let back = group.offense.first(where: { $0.id == lead.blockerID }) {
+            var duel = RandomSource(seed: draw.state ^ 0x2545f4914f6cdd1d)
+            let shed = order[0].player.skills.power * 0.40 + order[0].player.skills.technique * 0.35
+                + order[0].player.skills.awareness * 0.25
+            if duel.unit() < chance(0.55 + (back.leadBlock - shed) * 0.025) {
+                leadHeld = order[0].player.id
+                order.removeFirst()
+            }
+        }
+        let winner = order.first?.player ?? group.defense[4]
+        let chosenWidth = order.first?.width ?? 0, chosenDepth = order.first?.depth ?? 0
         defender = winner
         linebackerAssignment = !safetyDown || winner.id != group.defense[9].id
         fitWidth = chosenWidth

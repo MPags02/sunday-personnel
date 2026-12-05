@@ -110,8 +110,10 @@ struct AvailableRoster {
     }
 
     func offensiveUnit(twoEnds: Bool, wear: [Int: Double], quarterback: Athlete? = nil, continuingBack: Int? = nil,
-                       sustainedWork: Double = 0) -> [Athlete] {
-        let slots = ScrimmagePersonnel(twoTightEnds: twoEnds, nickel: false).offenseSlots
+                       sustainedWork: Double = 0, secondBack: Bool = false) -> [Athlete] {
+        var personnel = ScrimmagePersonnel(twoTightEnds: twoEnds, nickel: false)
+        if secondBack && !twoEnds { personnel.secondBack = true }
+        let slots = personnel.offenseSlots
         var assigned = quarterback.map { [0: $0] } ?? [:]
         if let continuingBack, let backs = byPosition[.rb],
            let runner = backs.first(where: { $0.id == continuingBack }),
@@ -126,7 +128,13 @@ struct AvailableRoster {
             }
         }
         for (slot, end) in zip(twoEnds ? [9, 10] : [9], tightEnds(for: twoEnds ? 2 : 1, wear: wear)) { assigned[slot] = end }
-        return unit(slots, wear: wear, wideouts: receivers(for: twoEnds ? 2 : 3, wear: wear),
+        if personnel.secondBack == true {
+            // The ball carrier is chosen first, from the series and the depth chart; the lead back is another back.
+            let carrier = assigned[1] ?? firstAvailable(.rb, excluding: Set(assigned.values.map(\.id)), wear: wear)
+            if let carrier { assigned[1] = carrier }
+            if let lead = self.secondBack(besides: carrier) { assigned[10] = lead }
+        }
+        return unit(slots, wear: wear, wideouts: receivers(for: twoEnds ? 2 : (secondBack ? 2 : 3), wear: wear),
                     assigned: assigned)
     }
 
@@ -353,7 +361,8 @@ extension StaffPlan {
         // Only the goal line compresses the field. A short distance elsewhere still leaves the whole field to cover (#252).
         let goalLine = spot >= 95
         let eligibles = offense.suffix(4)
-        let twoTightEnds = eligibles.filter({ $0.position == .te }).count >= 2
+        // Two receivers: two tight ends, or a second back in 21 personnel (#420).
+        let twoTightEnds = eligibles.filter({ $0.position == .te }).count >= 2 || offense[10].position == .rb
         // On a long down the staff weighs the opponent's film: an offense that throws there more than the league
         // throws on first down draws more of the sub package, one that keeps running draws less (#259).
         let tendency = longPassingDown ? opponentPassingDowns?[OffensiveCallFilm.situation(down: down, distance: distance,
@@ -431,14 +440,23 @@ struct ScrimmagePersonnel: Codable, Equatable {
     var outsideTackle: InteriorEdgeSide?
     var emergencyPlayers: [Int]?
     var underCenter: Bool?
+    /// 21 personnel (#420): a second back in the third receiver's place. Absent from older gamebooks.
+    var secondBack: Bool?
 
     private static let offenseBase: [Position] = [.qb,.rb,.ot,.og,.c,.og,.ot,.wr,.wr,.te]
     private static let twoEndOffense = offenseBase + [.te]
     private static let threeWideOffense = offenseBase + [.wr]
+    private static let twoBackOffense = offenseBase + [.rb]
     private static let baseDefense: [Position] = [.edge,.dt,.dt,.edge,.lb,.lb,.lb,.cb,.cb,.s,.s]
     private static let nickelDefense: [Position] = [.edge,.dt,.dt,.edge,.lb,.lb,.cb,.cb,.cb,.s,.s]
 
-    var offenseSlots: [Position] { twoTightEnds ? Self.twoEndOffense : Self.threeWideOffense }
+    var offenseSlots: [Position] {
+        twoTightEnds ? Self.twoEndOffense : secondBack == true ? Self.twoBackOffense : Self.threeWideOffense
+    }
+    /// Two receivers: 12 or 21 personnel, the heavier groups a defense answers with its base unit.
+    var twoReceivers: Bool { twoTightEnds || secondBack == true }
+    /// The offense slot of a back leading the ball carrier, in 21 personnel.
+    var leadBackSlot: Int? { secondBack == true && !twoTightEnds ? 10 : nil }
     var defenseSlots: [Position] {
         var slots = nickel ? Self.nickelDefense : Self.baseDefense
         if nickel, let dimeBack { slots[5] = dimeBack }
@@ -582,7 +600,7 @@ struct Formation {
         for (slot, frequency) in alignments {
             let start = previous
             previous += frequency
-            guard (personnel.offenseSlots[slot] == .te) == attached else { continue }
+            guard (personnel.offenseSlots[slot] == .te) == attached, personnel.offenseSlots[slot] != .rb else { continue }
             ticket += max(0, min(frequency, receiverDraw - start))
             share += frequency
             // The coordinator weighs the opposing marker through his staff's film read.
@@ -630,9 +648,11 @@ struct Formation {
     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
          targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double],
          selectedOffense: [Athlete]? = nil, requestDime: Bool = false, passingFront: Bool = false,
-         dimeDraw: Double = 0, frontLoad: [Int: Double] = [:], frontDraw: Double? = nil) {
+         dimeDraw: Double = 0, frontLoad: [Int: Double] = [:], frontDraw: Double? = nil, secondBack: Bool = false) {
         var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
-        let offense = selectedOffense ?? attackers.offensiveUnit(twoEnds: heavy, wear: offensiveWear)
+        if secondBack && !heavy { personnel.secondBack = true }
+        let offense = selectedOffense ?? attackers.offensiveUnit(twoEnds: heavy, wear: offensiveWear,
+                                                                 secondBack: personnel.secondBack == true)
         var defense = defenders.defensiveUnit(personnel: personnel, against: offense, wear: defensiveWear,
                                                frontLoad: frontLoad)
         if requestDime && nickel, let sixth = defenders.dimeBack(behind: defense, against: offense, wear: defensiveWear,
@@ -655,13 +675,15 @@ struct Formation {
         self.personnel = personnel
         self.offense = offense
         self.defense = defense
-        receiverDraw = targetDraw
+        receiverDraw = personnel.leadBackSlot == nil ? targetDraw : targetDraw * 0.76
         attackerRead = attackers.club.plan.opponentRead
         passer = offense[0]
         back = offense[1]
-        let outside = targetDraw < 0.31 ? 7 : 8
+        // A lead back in 21 personnel runs no designed first-read route; his share of first reads goes to the others.
+        let draw = personnel.leadBackSlot == nil ? targetDraw : targetDraw * 0.76
+        let outside = draw < 0.31 ? 7 : 8
         let receiverIndex: Int
-        switch targetDraw {
+        switch draw {
         case 0..<0.56: receiverIndex = outside
         case 0.56..<0.76: receiverIndex = 9
         default: receiverIndex = 10
