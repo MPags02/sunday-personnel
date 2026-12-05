@@ -89,7 +89,19 @@ public struct CareerDisk {
     public func shelfOverview(for id: UUID) throws -> ShelfOverview {
         try session.lock.withLock {
             if let overview = matchingSummary(for: id)?.overview { return overview }
-            return ShelfOverview(try snapshot(id).career)
+            let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]
+            let before = try? url(id, "career").resourceValues(forKeys: keys)
+            let saved = try snapshot(id)
+            let overview = ShelfOverview(saved.career)
+            // Older saves earn a cache entry after a validated read. If the primary changed
+            // during the read, or the shelf had to use the backup, leave the cache alone.
+            if !saved.fromBackup, let before, let date = before.contentModificationDate,
+               before.fileSize == saved.data.count,
+               let after = try? url(id, "career").resourceValues(forKeys: keys),
+               after.fileSize == before.fileSize, after.contentModificationDate == date {
+                writeSummary(overview, for: saved.career, size: saved.data.count, modified: date)
+            }
+            return overview
         }
     }
 
@@ -290,10 +302,15 @@ public struct CareerDisk {
         session.validBytes = data
         session.history = history
         if let values = try? current.resourceValues(forKeys: [.contentModificationDateKey]), let date = values.contentModificationDate {
-            let overview = ShelfOverview(career)
-            let summary = SaveSummary(id: career.id, label: overview.title, size: data.count, modified: date,
-                                      usesPersonnelYear: true, settings: career.creationSettings, overview: overview)
-            if let cached = try? PropertyListEncoder().encode(summary) { try? cached.write(to: url(career.id, "summary"), options: .atomic) }
+            writeSummary(ShelfOverview(career), for: career, size: data.count, modified: date)
+        }
+    }
+
+    private func writeSummary(_ overview: ShelfOverview, for career: Career, size: Int, modified: Date) {
+        let summary = SaveSummary(id: career.id, label: overview.title, size: size, modified: modified,
+                                  usesPersonnelYear: true, settings: career.creationSettings, overview: overview)
+        if let cached = try? PropertyListEncoder().encode(summary) {
+            try? cached.write(to: url(career.id, "summary"), options: .atomic)
         }
     }
 
