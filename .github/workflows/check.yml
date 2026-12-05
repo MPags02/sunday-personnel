@@ -10,9 +10,9 @@ jobs:
       matrix:
         include:
           - release: tight-end release held
-            ref: 8853696923efa0c568425cfadab517856eb82e96
+            ref: 11886f36c5ed089623058ff9817bfcff12e124de
           - release: tight-end release landed
-            ref: 4071999d3eaf6a6db31bca6773d198e11a727dae
+            ref: 3a7db23daa49d8370821a432527b906788d6f720
     name: ${{ matrix.release }}
     runs-on: ubuntu-latest
     container: swift:6.2-noble
@@ -30,5 +30,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4071999d3eaf6a6db31bca6773d198e11a727dae
+          ref: 3a7db23daa49d8370821a432527b906788d6f720
       - run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
