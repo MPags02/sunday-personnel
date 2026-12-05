@@ -15,12 +15,12 @@ struct FrontSnapPlan {
         return min(0.95, max(0.45, 0.55 + 0.02 * gap + conditioning))
     }
 
-    /// Each front player's share of the club's recent defensive snaps, from the game's own record.
+    /// Recent snap shares for the line and linebackers, from the game's own record.
     static func recentLoad(defending club: Int, in events: ArraySlice<PlayEvent>) -> [Int: Double] {
         var counted = 0, snaps: [Int: Int] = [:]
         for event in events.reversed() where event.offenseID != club && event.defensiveUnit.count == 11
             && event.personnel != nil {
-            for id in event.defensiveUnit[0...3] { snaps[id, default: 0] += 1 }
+            for id in event.defensiveUnit.prefix(7) { snaps[id, default: 0] += 1 }
             counted += 1
             if counted == window { break }
         }
