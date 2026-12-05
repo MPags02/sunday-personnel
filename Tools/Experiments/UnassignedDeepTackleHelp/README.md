@@ -16,3 +16,18 @@ The generic chase landmark would have supplied 19 assists on the released engine
 | NFL, 2022–25 | 6.97% (105/1506) | 4.97% (29/583) |
 
 The NFL comparison covers 2022–25 regular-season completions with a credited defensive tackle, excluding touchdowns and tries. A defensive assisted-tackle player ID or tackle-with-assist player ID counts as help. Both engine revisions already produce more deep help than this reference despite the group with no route safety. Any future change to post-release pursuit by assigned defenders should be checked together with #354, #392 and #394. [nflverse play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp)
+
+## Refit and shell landmark follow-up
+
+The [updated role trace](https://github.com/MPags02/sunday-personnel/actions/runs/47524512091) replayed 1,088 matched games per engine. It uses the real first-contact wrap, including the clean-wrap adjustment, and records eligible held routes even when the helper solver found no candidate. A credited, non-scoring deep completion without a fumble qualifies for the gamebook comparison.
+
+| Engine | Held tackles with no route safety | Box safety down | Actual assists | At least one safety classified free | A free safety could reach | Any generic safety landmark could reach |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Refit and contact | 286 | 23 | 0 | 27 | 1 | 25 |
+| Refit, contact and #427 | 294 | 32 | 0 | 33 | 0 | 27 |
+
+On the #427 projection, 16 of the 27 apparent arrivals from the generic landmarks were the target’s own bracket safety. Another eight were a different receiver’s bracket safety, two were the target marker, and one was the first route’s marker. All 32 box-safety-down catches lacked a free safety in the observed chase list. The coverage label and the box safety’s actual assignment describe different parts of the call.
+
+Gamebook help on the refit and contact projection was 8.84% at 20–29 air yards and 7.87% at 30+. With #427 it was 9.93% and 9.04% respectively. Both bands remain above the earlier NFL comparison. A generic fallback would credit defenders from starting positions that do not match their assignments.
+
+[Review `063ca825`](https://github.com/MPags02/sunday-personnel/commit/063ca825b0e718b4735d1106184190358ec97ec8) tests the target’s bracket safety on the #427 projection. The safety can join a deep wrap from the catch position calculated by the existing bracket pursuit model. The original first tackler retains primary credit, and a safety already pursuing as the original marker enters only once. The [paired check](https://github.com/MPags02/sunday-personnel/actions/runs/47525469397) reuses the same four game schedules and runs the bracket and unchanged pressure cases. Off-route defenders still need independently modeled paths before their assistance can be evaluated.
