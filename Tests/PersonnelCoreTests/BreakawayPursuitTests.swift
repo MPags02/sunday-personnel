@@ -110,12 +110,17 @@ final class BreakawayPursuitTests: XCTestCase {
             invalid.finishTackleChart()
             XCTAssertNil(invalid.tackle)
         }
-        // A held receiver driven out is his tackler's solo stop, as NFL stat crews score it.
         var pushedOut = run
         pushedOut.kind = .completion
+        pushedOut.completionBoundary = CompletionBoundary(catchDistanceTenths: 12, forcedBy: 22)
         pushedOut.tackle = TackleCredit(playerID: 22, assistID: 17)
         pushedOut.finishTackleChart()
         XCTAssertEqual(pushedOut.tackle, TackleCredit(playerID: 22))
+
+        var voluntaryExit = pushedOut
+        voluntaryExit.completionBoundary = CompletionBoundary(catchDistanceTenths: 12, forcedBy: nil)
+        voluntaryExit.finishTackleChart()
+        XCTAssertNil(voluntaryExit.tackle)
         var score = run
         score.points = 6
         score.finishTackleChart()
