@@ -1,5 +1,4 @@
 import Foundation
-@testable import PersonnelCore
 
 struct ClubCap: Encodable {
     let club, roster, cap, committed, room: Int
@@ -128,30 +127,56 @@ func measure(_ career: Career, seed: UInt64, gm: Int) throws -> Snapshot {
                     minimumBookedSalary: minimum.current, clubs: clubs, veterans: veterans)
 }
 
-let arguments = CommandLine.arguments.dropFirst()
-guard !arguments.isEmpty, arguments.allSatisfy({ UInt64($0) != nil }) else {
-    fputs("Usage: in-season-cap-room SEED [SEED ...] > weeks.jsonl\n", stderr)
-    exit(2)
+
+struct Result: Encodable {
+    let week: Int
+    let scheduledReview, lostStarterReview: Bool
+    let capShortfall, relief: Int
+    let shortlistedBefore, shortlistedAfter: Int
+    let signedBefore, signedAfter: Bool
 }
+
+let seed: UInt64 = 31913
+let team = 0, player = 1053
+var career = try Career.firstAppointment(seed: seed)
+guard let gm = career.openings.first else { throw CareerError.noVacancy }
+try career.acceptJob(gm)
+let observedShortfalls = [16: 250, 17: 168]
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.sortedKeys]
-let output = FileHandle.standardOutput
-for seed in arguments.compactMap(UInt64.init) {
-    var career = try Career.firstAppointment(seed: seed)
-    guard let gm = career.openings.first else { throw CareerError.noVacancy }
-    try career.acceptJob(gm)
-    for week in 1...18 {
-        precondition(career.week == week)
-        var snapshot = try measure(career, seed: seed, gm: gm)
+
+for week in 1...17 {
+    precondition(career.week == week)
+    guard let knownShortfall = observedShortfalls[week] else {
         try career.advanceWeek()
-        for index in snapshot.veterans.indices {
-            let player = snapshot.veterans[index].id
-            guard let report = career.market?.signings?[player], report.year == snapshot.year, report.week == week else { continue }
-            snapshot.veterans[index].signedWith = report.club
-            snapshot.veterans[index].signedAnnual = report.terms.originalAnnual
-            snapshot.veterans[index].releaseForSigning = report.releasedPlayerID
-        }
-        output.write(try encoder.encode(snapshot))
-        output.write(Data([10]))
+        continue
     }
+    func funding(_ state: Career) throws -> (Veteran, UpgradeFunding) {
+        let measured = try measure(state, seed: seed, gm: gm)
+        guard let veteran = measured.veterans.first(where: { $0.id == player }),
+              let quote = veteran.rivals.first(where: { $0.club == team })?.openRosterUpgrade else {
+            fatalError("The observed punter upgrade is absent in this snapshot")
+        }
+        return (veteran, quote)
+    }
+    let (before, quoteBefore) = try funding(career)
+    let scheduledReview = career.scheduledUpgradeReview
+    let lostStarterReview = career.lostStarterReviews[team]?.contains(.p) == true
+    let gap = quoteBefore.bookedSalary - quoteBefore.signingRoom
+    precondition(gap == knownShortfall && quoteBefore.requiredAnnual <= quoteBefore.clubAnnualValue)
+    var funded = career
+    let relief = gap + 50
+    funded.market?.addRoomForAudit(relief, club: team)
+    let (after, quoteAfter) = try funding(funded)
+    precondition(quoteAfter.bookedSalary <= quoteAfter.signingRoom)
+    precondition(quoteBefore.requiredAnnual == quoteAfter.requiredAnnual)
+    try career.advanceWeek()
+    try funded.advanceWeek()
+    let signedBefore = career.market?.signings?[player]?.week == week
+    let signedAfter = funded.market?.signings?[player]?.week == week
+    let result = Result(week: week, scheduledReview: scheduledReview, lostStarterReview: lostStarterReview,
+                        capShortfall: gap, relief: relief,
+                        shortlistedBefore: before.rivalUpgradeSearches, shortlistedAfter: after.rivalUpgradeSearches,
+                        signedBefore: signedBefore, signedAfter: signedAfter)
+    print(String(decoding: try encoder.encode(result), as: UTF8.self))
 }
