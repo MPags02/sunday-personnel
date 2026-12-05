@@ -14,8 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - arm: control
+            revision: e35b125f451f1aa32f46ba59d8dc5647a5a2ceba
           - arm: candidate
-            revision: c329e01e2836b91fbb79d6f341259d849b975667
+            revision: 2041bef40c9f7f30f2c4867f117a2eba6861c21d
     steps:
       - uses: actions/checkout@v4
       - name: Check enforcement and measure offensive foul attribution
