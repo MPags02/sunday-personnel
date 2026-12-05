@@ -620,11 +620,23 @@ public struct FootballGame {
             matchup.farEdge = ProtectionDuel(lane: .edge, blocker: farSide.blocker, rusher: farSide.rusher,
                                              protection: farSide.protection - 9 * learning, rush: farSide.rush)
         }
+        let secondSide = group.secondInteriorMatchup
+        if matchup.screen == nil, blitzer?.blocker?.id != secondSide.blocker.id {
+            // The opposite guard blocks the other defensive tackle on every called dropback, unless he has a blitzer (#430).
+            matchup.secondInterior = ProtectionDuel(lane: .interior, blocker: secondSide.blocker, rusher: secondSide.rusher,
+                                                    protection: secondSide.protection - 9 * learning, rush: secondSide.rush)
+        }
         if matchup.screen == nil {
             var slideDraw = RandomSource(seed: random.state ^ 0xc1e5792b8222591d)
             matchup.lineSupport = group.lineSupport(for: inside, blitz: blitzer,
                                                      staffInside: event.pressureResponse == .protectInside, draw: &slideDraw)
-            if matchup.lineSupport == nil {
+            if matchup.lineSupport == nil, let secondDuel = matchup.secondInterior, inside.blocker.id != group.offense[4].id {
+                // The center, free between two covered guards, can help the other side instead (#430).
+                matchup.secondLineSupport = group.lineSupport(for: secondDuel, blitz: blitzer,
+                                                              staffInside: event.pressureResponse == .protectInside,
+                                                              mirrored: true, draw: &slideDraw)
+            }
+            if matchup.lineSupport == nil && matchup.secondLineSupport == nil {
                 // The free man who is not needed inside slides out with the help, unless a back is chipping that edge.
                 matchup.edgeSupport = group.edgeSupport(for: outside, inside: inside, blitz: blitzer,
                                                         staffInside: event.pressureResponse == .protectInside,
@@ -682,13 +694,19 @@ public struct FootballGame {
         })
         let farLed = pass.farEdgeLed == true
         let leadingEdge = farLed ? farSide : outside
-        let firstDuel = pass.rushLane == .interior ? inside : leadingEdge
-        let opposite = pass.rushLane == .interior ? leadingEdge : inside
+        let secondLed = pass.secondInteriorLed == true
+        let leadingInside = secondLed ? secondSide : inside
+        let firstDuel = pass.rushLane == .interior ? leadingInside : leadingEdge
+        let opposite = pass.rushLane == .interior ? leadingEdge : leadingInside
         pass.otherRush = RushAssignment(blockerID: opposite.blocker.id, rusherID: opposite.rusher.id)
         pass.stunt = stunt?.chart
         if pass.farEdge != nil {
             let trailing = farLed ? outside : farSide
             pass.oppositeEdge = RushAssignment(blockerID: trailing.blocker.id, rusherID: trailing.rusher.id)
+        }
+        if pass.secondInterior != nil {
+            let trailing = secondLed ? inside : secondSide
+            pass.oppositeInterior = RushAssignment(blockerID: trailing.blocker.id, rusherID: trailing.rusher.id)
         }
         let firstRusher: Athlete
         if pass.blitz?.arrivedFirst == true, let blitzer {
