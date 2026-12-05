@@ -689,6 +689,7 @@ public extension Career {
             let schemeRoles = Dictionary(uniqueKeysWithValues: Position.allCases.map { ($0, PlayerRole.preferred(at: $0, in: club.plan)) })
             let fundedQuarterbacks = draftQuarterbackRoom(on: depth[.qb] ?? [], for: club, selected: board.selected, scout: evaluator)
             let floor = draftJobFloors(for: club, depth: depth, quarterbacks: fundedQuarterbacks)
+            let pairing = tightEndPairing(for: club, room: depth[.te] ?? [])
             let pool = board.board.filter { $0.teamID == nil }
             var best: (id: Int, score: Double)?
             for p in pool {
@@ -697,8 +698,13 @@ public extension Career {
                 let report = reports[p.id] ?? p.rivalDraftEstimate(for: role, club: owner, scout: evaluator)
                 let estimated = report.midpoint
                 let later = laterGrades[pos]?.first { $0.id != p.id }?.grade
-                let roleValue = DraftCapital.competition(grade: estimated, at: pos, seats: pos.startingJobs(in: club.plan),
+                var roleValue = DraftCapital.competition(grade: estimated, at: pos, seats: pos.startingJobs(in: club.plan),
                                                         incumbent: floor[pos] ?? 43, veteran: veteran[pos], later: later)
+                if pos == .te, let pairing {
+                    // A second end can win the partner job beside the lead end even when he would not start ahead of him.
+                    let partnerFit = p.rivalDraftEstimate(for: pairing.partner, club: owner, scout: evaluator).midpoint
+                    roleValue = max(roleValue, pairing.draftValue(fit: partnerFit))
+                }
                 let reserveCompetition = pos == .qb ? DraftCapital.quarterbackReserveCompetition(report, rankedRoom: fundedQuarterbacks) : 0
                 // A club values the room it thinks a prospect has to grow, never his hidden ceiling.
                 let upside = potentialRead(of: p.athlete, current: estimated, seasons: 0, observer: owner,
