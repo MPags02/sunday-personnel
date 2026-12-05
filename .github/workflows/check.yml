@@ -1,26 +1,20 @@
-name: Young passer development comparison
+name: Passer spread and carryover across the current quarterback stack
 on:
   workflow_dispatch:
-    inputs:
-      replay_run:
-        description: Use career artifacts from this earlier run instead of replaying the engines
-        required: false
-        type: string
 permissions:
   contents: read
   actions: read
 
 jobs:
   nfl:
-    name: NFL adjacent quarterback seasons
+    name: NFL passer dispersion and adjacent-season carryover
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - run: PYTHONPATH=Tools python3 Tools/Experiments/YoungPasserDevelopment/compare.py
+      - run: PYTHONPATH=Tools python3 Tools/Experiments/YoungPasserDevelopment/carryover.py
 
   career:
-    if: ${{ inputs.replay_run == '' }}
     name: ${{ matrix.arm.name }} · careers ${{ matrix.shard.label }}
     runs-on: ubuntu-latest
     container: swift:6.2-noble
@@ -30,11 +24,9 @@ jobs:
       matrix:
         arm:
           - name: released
-            revision: 6f214b46b91bacb3447cc0729e20d26c45aeda05
-          - name: projected-251
-            revision: ff22fc393d19cd07f796f545d8fc9adb879bb0a5
-          - name: projected-251-331
-            revision: ffddd2ce66a6479f7e163dc6e6b3a7b49d7ed871
+            revision: 0204941eaf595966d4aab1b58143547236e28bcd
+          - name: released-356
+            revision: ae478dea50a5f20716bb7140afdb2b9b8819a2f7
         shard:
           - label: first
             seeds: '39011 39013'
@@ -71,26 +63,31 @@ jobs:
           if-no-files-found: error
 
   summarize:
-    name: Reconcile each complete arm
+    Compare quarterback spread and carryover on the matched careers
     runs-on: ubuntu-latest
     needs: career
-    if: ${{ !cancelled() && (needs.career.result == 'success' || inputs.replay_run != '') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: ${{ runner.temp }}/young-passers
           github-token: ${{ github.token }}
-          run-id: ${{ inputs.replay_run || github.run_id }}
       - name: Match the same passer in adjacent seasons
         shell: bash
         run: |
           set -euo pipefail
-          for arm in released projected-251 projected-251-331; do
+          mkdir -p "$RUNNER_TEMP/summary"
+          for arm in released released-356; do
             echo "$arm"
             files=()
             for shard in first second third; do
               files+=("$RUNNER_TEMP/young-passers/young-passers-$arm-$shard/"*.jsonl)
             done
-            PYTHONPATH=Tools python3 Tools/Experiments/YoungPasserDevelopment/compare.py "${files[@]}"
+            PYTHONPATH=Tools python3 Tools/Experiments/YoungPasserDevelopment/carryover.py "${files[@]}" | tee "$RUNNER_TEMP/summary/$arm.json"
           done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: passer-spread-summary
+          path: ${{ runner.temp }}/summary
+          retention-days: 3
+          if-no-files-found: error
