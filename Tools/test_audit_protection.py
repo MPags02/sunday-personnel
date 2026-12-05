@@ -86,6 +86,16 @@ class ProtectionAccountingTests(unittest.TestCase):
         self.assertTrue(charted_pressure({**older, "pressured": True}))
         self.assertEqual(charted_first_rusher({**play, "pass": older}), 51)
 
+    def test_the_trailing_edge_can_join_a_pressure_from_the_far_side(self):
+        film = {"pressured": True, "result": "incomplete", "pressureTime": 2.0, "actionTime": 2.4,
+                "otherRush": {"rusherID": 61}, "farEdge": {"rusherID": 51}, "farEdgeLed": True,
+                "oppositeEdge": {"rusherID": 72}, "additionalPressures": [{"rusherID": 72, "arrival": 2.3}]}
+        play = {"id": 20, "pass": film, "rusherID": 51, "defensiveUnit": [51, 72, 61, 12]}
+        self.assertEqual(joining_pressures(play), film["additionalPressures"])
+        older = {key: value for key, value in film.items() if key != "oppositeEdge"}
+        with self.assertRaises(ValueError):
+            joining_pressures({**play, "pass": older})
+
     def test_team_sack_changes_require_the_same_club_in_consecutive_seasons(self):
         report = team_sack_history({(2027, 5): 96, (2028, 5): 13, (2030, 5): 58, (2028, 8): 28})
         self.assertEqual(report["stat"], "sacks_taken")
