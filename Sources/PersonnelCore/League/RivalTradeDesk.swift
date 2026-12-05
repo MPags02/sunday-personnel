@@ -126,12 +126,8 @@ extension Career {
                 guard cost <= budget else { continue }
                 var proposal = TradeProposal(id: 0, buyer: buyer.id, seller: target.club, offered: offered, wanted: wanted, year: year, week: week)
                 guard (try? assess(proposal))?.acceptable == true else { continue }
-                if let before = saleFloorRoom(buyer.id) {
-                    // In the offseason the buyer must still fund its rookies and a legal 53 without camp cuts (#366).
-                    var after = self
-                    after.transferAssets(proposal)
-                    guard let room = after.saleFloorRoom(buyer.id), room >= min(0, before) else { continue }
-                }
+                // In the offseason both clubs must still fund their rookies and a legal 53 without camp cuts (#366).
+                guard offseasonFloorsHold(after: proposal) else { continue }
                 proposal.reason = need.reason
                 return proposal
             }
@@ -164,5 +160,16 @@ extension Career {
             deals += 1
             if deals >= 8 { break }
         }
+    }
+
+    /// In the offseason, a trade may not leave either club less able to fund its rookie class and a legal 53 from the
+    /// room it has, without counting on camp cuts. A pick taken in a trade brings its rookie's salary with it. Always
+    /// true in season, when the trade's own cap check is the limit.
+    func offseasonFloorsHold(after proposal: TradeProposal) -> Bool {
+        guard let buyerBefore = saleFloorRoom(proposal.buyer), let sellerBefore = saleFloorRoom(proposal.seller) else { return true }
+        var after = self
+        after.transferAssets(proposal)
+        guard let buyerAfter = after.saleFloorRoom(proposal.buyer), let sellerAfter = after.saleFloorRoom(proposal.seller) else { return false }
+        return buyerAfter >= min(0, buyerBefore) && sellerAfter >= min(0, sellerBefore)
     }
 }
