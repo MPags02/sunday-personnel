@@ -261,6 +261,7 @@ public struct Career: Codable, Equatable, Identifiable {
         if rivalVacancy || dueForUpgradeReview || market?.offers.isEmpty == false { try resolveMarketRound(settlingWaivers: false) }
         try finishPracticeInvitations(practice)
         reviewRivalQuarterbackRooms()
+        if (7...14).contains(week) { reviewRivalHeadCoachesInSeason() }
         var changedTeachers: [Int: Int] = [:]
         if week <= 18 {
             market?.recordTrainingWeek(year: year, clubs: clubs)
