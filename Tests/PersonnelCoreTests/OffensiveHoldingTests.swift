@@ -91,6 +91,7 @@ final class OffensiveHoldingTests: XCTestCase {
         let blocker = try XCTUnwrap(play.blockerID), rusher = try XCTUnwrap(play.rusherID)
         pass.otherRush = nil
         pass.oppositeEdge = nil
+        pass.oppositeInterior = nil
         pass.screenBlock = nil
         pass.blitz = nil
         pass.pickup = ProtectionPickup(playerID: blocker, madeContact: false, boughtRelease: false,
