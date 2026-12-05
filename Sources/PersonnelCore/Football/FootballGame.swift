@@ -350,7 +350,7 @@ public struct FootballGame {
             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
             // A carrier chasing the clock heads for the sideline instead of extra yards. A defense that expects
             // it keeps leverage outside, so a better-prepared staff holds more of these plays in bounds.
-            let exitChance = Self.needsSideline(quarter: quarter, seconds: seconds, margin: margin)
+            let exitChance = Self.needsSideline(quarter: quarter, seconds: seconds, margin: margin, playoff: playoff)
                 ? 0.62 - 0.24 * (defenders.club.plan.defensiveAdaptation ?? 0.5) : 0.12
             // The draw is taken on the same plays as before, so later plays keep their random numbers.
             let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < exitChance && event.pass?.scrambleSlide != true
@@ -362,7 +362,8 @@ public struct FootballGame {
             if outOfBounds { event.ranOutOfBounds = true }
             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
             if !(outOfBounds || looseOut) || !sidelineStopsClock {
-                let clockManager = trailing || quarter == 2 ? side : 1 - side
+                let chasing = trailing || Self.tiedOvertimeChase(quarter: quarter, margin: margin, playoff: playoff)
+                let clockManager = chasing || quarter == 2 ? side : 1 - side
                 let atWhistle = max(0, seconds - elapsed)
                 let nextKicker = event.injuredID == kicker.id ? Placekicking(rosters[side].placekicker) : placekicking
                 let puntingBeforeHalf = quarter == 2 && seconds <= 120 && down == 4 && lineToGain - spot >= 3 && spot <= 45
@@ -390,7 +391,7 @@ public struct FootballGame {
                     timeouts[side] -= 1
                     event.timeoutTeam = rosters[side].club.id
                     event.timeoutClock = stopAt
-                } else if lateHalf && timeouts[clockManager] > 0 && (trailing || margin > 0 || quarter == 2) {
+                } else if lateHalf && timeouts[clockManager] > 0 && (chasing || margin > 0 || quarter == 2) {
                     if atWhistle > 0 {
                         timeouts[clockManager] -= 1
                         event.timeoutTeam = rosters[clockManager].club.id
@@ -407,7 +408,7 @@ public struct FootballGame {
                         } else {
                             elapsed += lineup
                         }
-                    } else if lateHalf && trailing { elapsed += random.integer(7...14) }
+                    } else if lateHalf && chasing { elapsed += random.integer(7...14) }
                     else if outOfBounds || looseOut { elapsed += random.integer(15...25) }
                     else if quarter >= 4 && margin > 0 && seconds <= 300 { elapsed += random.integer(35...40) }
                     else { elapsed += random.integer(29...38) }
@@ -519,7 +520,7 @@ public struct FootballGame {
         var group = formation
         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
         let scoreMargin = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
-        group.callFirstRoute(for: attack, sideline: Self.needsSideline(quarter: quarter, seconds: seconds, margin: scoreMargin))
+        group.callFirstRoute(for: attack, sideline: Self.needsSideline(quarter: quarter, seconds: seconds, margin: scoreMargin, playoff: playoff))
         group.callBackfieldRoute(for: attack, draw: &concept)
         var assignment = RandomSource(seed: random.state ^ 0xc248d3b708ef53a9)
         // With everyone released, the coordinator installs both reads before choosing the safety valve.
@@ -1675,8 +1676,14 @@ public struct FootballGame {
 extension FootballGame {
     /// The offense has to stop the clock with the play itself: the final two minutes of the first half,
     /// or of the fourth quarter or overtime when it is trailing. A run that ends out of bounds stops the clock here.
-    static func needsSideline(quarter: Int, seconds: Int, margin: Int) -> Bool {
-        seconds <= 120 && (quarter == 2 || (quarter >= 4 && margin < 0))
+    static func needsSideline(quarter: Int, seconds: Int, margin: Int, playoff: Bool = false) -> Bool {
+        seconds <= 120 && (quarter == 2 || (quarter >= 4 && margin < 0) || tiedOvertimeChase(quarter: quarter, margin: margin, playoff: playoff))
+    }
+
+    /// A regular-season overtime ends in a tie when its period runs out, so the club with the ball in a tied game is
+    /// racing the clock as a trailing club is at the end of the fourth quarter (#375). A postseason period never ends a game.
+    static func tiedOvertimeChase(quarter: Int, margin: Int, playoff: Bool) -> Bool {
+        quarter >= 5 && !playoff && margin == 0
     }
 }
 

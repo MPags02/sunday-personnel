@@ -10,6 +10,36 @@ final class SidelineClockTests: XCTestCase {
         XCTAssertFalse(FootballGame.needsSideline(quarter: 4, seconds: 95, margin: 0))
         XCTAssertFalse(FootballGame.needsSideline(quarter: 4, seconds: 95, margin: 4))
         XCTAssertFalse(FootballGame.needsSideline(quarter: 3, seconds: 60, margin: -10))
+        // A tied regular-season overtime ends in a tie when the period runs out, so the offense races the clock (#375).
+        XCTAssertTrue(FootballGame.needsSideline(quarter: 5, seconds: 90, margin: 0))
+        XCTAssertFalse(FootballGame.needsSideline(quarter: 5, seconds: 90, margin: 0, playoff: true))
+        XCTAssertFalse(FootballGame.needsSideline(quarter: 5, seconds: 121, margin: 0))
+        XCTAssertFalse(FootballGame.needsSideline(quarter: 5, seconds: 90, margin: 3))
+    }
+
+    /// Late in a tied regular-season overtime the offense hurries to the line and stops the clock instead of letting
+    /// the period run out between snaps (#375).
+    func testATiedOvertimeOffenseRacesTheClock() throws {
+        let clubs = Career(seed: 64511).clubs
+        var gaps: [Int] = [], timeoutsUsed = 0
+        for offset in 0..<120 {
+            let home = (3 + offset * 7) % 32, away = (home + 1 + offset % 29) % 32
+            var game = try FootballGame(home: clubs[home], away: clubs[away], seed: UInt64(37_500 + offset),
+                                        regulationQuarter: 5, seconds: 110, homeDriveAt: 30, homeTimeouts: 2, awayTimeouts: 2)
+            let record = game.finish()
+            // The home club's opening series, while the game is still tied.
+            let tied = record.events.prefix { $0.points == 0 }
+            let snaps = tied.filter { $0.quarter == 5 && [.run, .completion, .scramble, .sack].contains($0.kind) }
+            for (play, next) in zip(snaps, snaps.dropFirst()) where play.offenseID == record.homeID && next.offenseID == record.homeID
+                && play.ranOutOfBounds != true && play.timeoutTeam == nil && play.twoMinuteWarningClock == nil && play.injuredID == nil {
+                gaps.append(play.seconds - next.seconds)
+            }
+            timeoutsUsed += record.events.filter { $0.quarter == 5 && $0.timeoutTeam == record.homeID }.count
+        }
+        XCTAssertGreaterThan(gaps.count, 40)
+        let mean = Double(gaps.reduce(0, +)) / Double(gaps.count)
+        XCTAssertLessThan(mean, 22, "Ordinary snaps run about 30 seconds apart.")
+        XCTAssertGreaterThan(timeoutsUsed, 0)
     }
 
     /// A carrier on the perimeter heads out of bounds far more often when his offense has to stop the clock.
