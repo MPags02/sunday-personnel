@@ -31,7 +31,7 @@ extension PassMatchup {
     /// The first pressure remains the QB's decision event. Another named duel may reach the
     /// passer before the ball leaves or the tackle begins. A contain lane left behind by
     /// an escaping quarterback cannot earn a second pressure at the old pocket landmark.
-    func additionalPressures(first: Int?, edge: Double, inside: Double, extra: Double, until end: Double,
+    func additionalPressures(first: Int?, edge: Double, inside: Double, extra: Double, far: Double = .infinity, until end: Double,
                              sackFinish: SackFinish? = nil) -> [RushPressure]? {
         guard let front = rushPersonnel, let first else { return nil }
         var arrivals: [RushPressure] = []
@@ -45,6 +45,7 @@ extension PassMatchup {
         consider(front.edge.id, edge)
         if interiorRush != nil { consider(front.inside.id, inside) }
         if let blitz { consider(blitz.rusher.id, extra) }
+        if let farEdge, far.isFinite { consider(farEdge.rusher.id, far) }
         return arrivals.isEmpty ? nil : arrivals.sorted { ($0.arrival, $0.rusherID) < ($1.arrival, $1.rusherID) }
     }
 }
@@ -61,7 +62,7 @@ extension PlayEvent {
     var chartedPressureDuel: (blockerID: Int?, rusherID: Int)? {
         guard let pass, let first = chartedPressureRusherID else { return nil }
         if first == rusherID { return (blockerID, first) }
-        if let duel = [pass.otherRush, pass.blitz?.displaced].compactMap({ $0 }).first(where: { $0.rusherID == first }) {
+        if let duel = [pass.otherRush, pass.oppositeEdge, pass.blitz?.displaced].compactMap({ $0 }).first(where: { $0.rusherID == first }) {
             return (duel.blockerID, first)
         }
         if let blitz = pass.blitz, blitz.rusherID == first { return (blitz.blockerID, first) }
@@ -71,7 +72,8 @@ extension PlayEvent {
     var additionalPressureParticipants: [RushPressure] {
         guard let pass, pass.chartedPressure, let extra = pass.additionalPressures else { return [] }
         let first = chartedPressureRusherID
-        let named = [rusherID, pass.otherRush?.rusherID, pass.blitz?.rusherID, pass.blitz?.displaced?.rusherID]
+        let named = [rusherID, pass.otherRush?.rusherID, pass.blitz?.rusherID, pass.blitz?.displaced?.rusherID,
+                     pass.oppositeEdge?.rusherID]
         return extra.filter { $0.rusherID != first && named.contains($0.rusherID) && defensiveUnit.contains($0.rusherID) }
     }
 }
