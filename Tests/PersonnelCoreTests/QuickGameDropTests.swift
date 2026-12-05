@@ -44,9 +44,16 @@ final class QuickGameDropTests: XCTestCase {
             if usual.result == .sacked { usualSacks += 1 }
             guard !quick.lookedDeep, !usual.lookedDeep else { continue }
             compared += 1
-            // The shorter drop saves its time unless the route itself has not reached its break yet.
-            XCTAssertGreaterThanOrEqual(quick.routeTime, ThrowGeometry.threeStepWindow(usual.routeTime, quarterback: qb) - 1e-9, "seed \(seed)")
-            XCTAssertLessThanOrEqual(quick.routeTime, usual.routeTime, "seed \(seed)")
+            // The shorter drop saves its time and no more: a quick route, now a short one (3-7 yards), never leaves
+            // before its own route clock less the drop time saved.
+            var draws = RandomSource(seed: seed)
+            _ = draws.unit(); _ = draws.unit()
+            let ordinary = Passing.routeWindow(wr, deep: false, timing: draws.unit())
+            XCTAssertGreaterThanOrEqual(quick.routeTime, ThrowGeometry.threeStepWindow(ordinary, quarterback: qb) - 1e-9, "seed \(seed)")
+            // Against a route at least as deep, the quick one is never later. A one- or two-yard flat can beat a hitch.
+            if let short = quick.targetAirYards, let long = usual.targetAirYards, short <= long {
+                XCTAssertLessThanOrEqual(quick.routeTime, usual.routeTime, "seed \(seed)")
+            }
             if quick.routeTime < usual.routeTime { sooner += 1 }
             if let depth = quick.sackDepth { quickDepth.append(depth) }
             if let depth = usual.sackDepth { usualDepth.append(depth) }
