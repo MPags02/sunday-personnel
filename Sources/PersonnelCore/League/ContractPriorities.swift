@@ -82,6 +82,8 @@ struct ContractSituation: Equatable {
     let standing: Double
     /// How heavily the soft factors count against pay. A money-first player discounts them.
     let weight: Double
+    /// How he feels about this club right now (#417). Nil at any club but his own.
+    var morale: PlayerMorale? = nil
 
     static let winningShare = 0.10
     static let loyaltyShare = 0.08
@@ -92,6 +94,11 @@ struct ContractSituation: Equatable {
 
     func loyaltyValue(estimate: Int) -> Double {
         Double(estimate) * Self.loyaltyShare * loyalty * weight
+    }
+
+    /// A happy player leans toward staying with his club and an unhappy one away from it (#417).
+    func moraleValue(estimate: Int) -> Double {
+        Double(estimate) * Career.moraleShare * (morale?.score ?? 0) * weight
     }
 }
 
@@ -145,7 +152,8 @@ public extension Career {
         let role = (value.expectedRole - 0.65) * 0.12 * preferences.opportunity
         let underpaid = currentPay.map { max(0, Double(estimate - $0) / Double(estimate)) } ?? 0
         let pay = -underpaid * 0.06
-        let lean = winning + loyalty + role + pay
+        let morale = (situation?.moraleValue(estimate: estimate) ?? 0) / Double(estimate)
+        let lean = winning + loyalty + role + pay + morale
 
         var factors: [(weight: Double, text: String, change: String)] = []
         factors.append((winning, winning >= 0 ? "Club results: he likes the club's chances to win"
@@ -158,6 +166,13 @@ public extension Career {
         }
         if loyalty > 0.005 {
             factors.append((loyalty, "Loyalty: he wants to stay with the club", "a fair offer keeps him"))
+        }
+        if let feeling = situation?.morale, abs(morale) >= 0.004 {
+            let why = feeling.reasons.first.map { " (\($0))" } ?? ""
+            factors.append((morale, "Morale: \(feeling.level.label.lowercased()) here" + why,
+                            feeling.role < -0.15 ? "a clear starting job would change his mind"
+                                : feeling.pay < -0.2 ? "a raise in line with his production would change his mind"
+                                : "a winning season would change his mind"))
         }
         let ranked = factors.filter { abs($0.weight) >= 0.004 }.sorted { abs($0.weight) > abs($1.weight) }
         let outlook: ResignOutlook = lean >= 0.035 ? .likely : lean <= -0.015 ? .unlikely : .open
@@ -174,7 +189,7 @@ public extension Career {
 
     /// What the agent weighs about this club beyond the money. A player's loyalty counts only at his own club, and
     /// it fades when his pay has fallen well behind what his play is worth.
-    internal func contractSituation(of player: Athlete, club: Int, estimate: Int) -> ContractSituation {
+    internal func contractSituation(of player: Athlete, club: Int, estimate: Int, expectedRole: Double = 0.8) -> ContractSituation {
         let preferences = PlayerPreferences(player)
         let base = ContractTemperament.base(of: player.id)
         let winning = ContractTemperament.winning(base: base.winning, age: player.age, titles: titlesWon(by: player.id))
@@ -187,7 +202,8 @@ public extension Career {
             }
         }
         return ContractSituation(winning: winning, loyalty: loyalty, standing: clubStanding(club),
-                                 weight: 1.15 - 0.5 * preferences.ambition)
+                                 weight: 1.15 - 0.5 * preferences.ambition,
+                                 morale: playerMorale(of: player, club: club, estimate: estimate, expectedRole: expectedRole))
     }
 
     /// The club's results last season as a player sees them, pulled toward average. A champion stands a little higher.
@@ -225,6 +241,7 @@ extension Career {
         return min(0.75, max(0.40, 0.57 + 2.5 * (read.lean - Self.typicalResignLean)))
     }
 
-    /// The lean of a typical expiring starter, so the league's overall retention rate stays where it was.
-    static let typicalResignLean = 0.019
+    /// The lean of a typical expiring starter, so the league's overall retention rate stays where it was. Morale
+    /// (#417) moved the typical expiring player's lean down by about 0.0045.
+    static let typicalResignLean = 0.0145
 }
