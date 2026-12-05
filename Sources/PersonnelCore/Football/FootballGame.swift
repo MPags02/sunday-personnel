@@ -285,21 +285,30 @@ public struct FootballGame {
                     let backedUpQuick = response == nil && strength.offense != .quick
                         && backedUpDraw.unit() < BackedUpCall.quickGameShare(spot: spot, down: down, distance: distance)
                     let attack = response == .quickRelease || backedUpQuick ? Attack.quick : strength.offense
+                    // The back may flex out to an empty set (#420), on its own stream. Without a protection call or a
+                    // lead back. The defense sees five receivers and sends extra rushers less often.
+                    var emptyDraw = RandomSource(seed: random.state ^ 0x8f1bbcdcca62c1d6)
+                    let empty = response == nil && !backedUpQuick && group.personnel.leadBackSlot == nil
+                        && group.back.position == .rb
+                        && emptyDraw.unit() < strength.emptyRate(quarter: quarter, seconds: seconds, margin: margin,
+                                                                 down: down, distance: distance, spot: spot)
+                    if empty { event.personnel?.emptyBackfield = true }
                     let lean = CoverageCall.situationLean(down: down, distance: distance)
                     let pressureRate = CoverageCall.leaned(defensivePlan.baseBlitzRate, by: lean.blitz)
+                        * (empty ? EmptyBackfield.blitzLean : 1)
                     let blitz = random.unit() < chance(pressureRate)
                     // The coverage is its own call behind the rush (#66), drawn from its own stream.
                     var coverageDraw = RandomSource(seed: random.state ^ 0x5f3a9c2e7d41b866)
                     let shell = CoverageCall.shell(scheme: defensivePlan.defense, fiveRushers: blitz, draw: coverageDraw.unit(),
                                                    lean: lean.man)
                     let usualHelp = random.unit() < strength.protectionShare(for: attack)
-                    let help = response.map { $0 != .quickRelease } ?? usualHelp
+                    let help = !empty && (response.map { $0 != .quickRelease } ?? usualHelp)
                     let learning = 1 - (strength.offensiveFamiliarity ?? 1)
                     let defensiveLearning = 1 - (defensivePlan.defensiveFamiliarity ?? 1)
                     resolvePass(group, attack: attack, shell: shell, fiveRushers: blitz, help: help, learning: learning,
                                 defensiveLearning: defensiveLearning, safetyDown: safetyDown,
                                 quickCall: backedUpQuick, overloadShare: Blitz.overloadShare(staff: defensivePlan.defense),
-                                event: &event)
+                                empty: empty, event: &event)
                 }
             } else {
                 event.attack = strength.offense
@@ -554,12 +563,14 @@ public struct FootballGame {
 
     private mutating func resolvePass(_ formation: Formation, attack: Attack, shell: Coverage, fiveRushers: Bool, help: Bool,
                                       learning: Double, defensiveLearning: Double, safetyDown: Bool,
-                                      quickCall: Bool = false, overloadShare: Double = 0, event: inout PlayEvent) {
+                                      quickCall: Bool = false, overloadShare: Double = 0, empty: Bool = false,
+                                      event: inout PlayEvent) {
         var group = formation
         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
         let scoreMargin = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
         group.callFirstRoute(for: attack, sideline: Self.needsSideline(quarter: quarter, seconds: seconds, margin: scoreMargin))
         group.callBackfieldRoute(for: attack, draw: &concept)
+        if empty { group.flexBackOut() }
         var assignment = RandomSource(seed: random.state ^ 0xc248d3b708ef53a9)
         // With everyone released, the coordinator installs both reads before choosing the safety valve.
         // In protection calls the back or end who stays in has to be reserved first.
@@ -644,7 +655,7 @@ public struct FootballGame {
             primary: matchup.backReadAlignment == nil ? firstSplit : nil, secondary: secondSplit)
         matchup.primaryAlignment = firstSplit ?? .attached
         matchup.secondAlignment = secondSplit ?? .attached
-        matchup.outletAlignment = group.routeAlignment(for: outlet) ?? .attached
+        matchup.outletAlignment = empty && outlet.id == group.back.id ? .slot : group.routeAlignment(for: outlet) ?? .attached
         let bracket = group.bracketReceiver(duties: duties, second: second, boxSafety: safetyDown, rushing: blitzer?.rusher.id,
                                             shell: shell, plan: rosters[1 - side].club.plan, recent: recentDropbacks[side], seed: random.state)
         matchup.bracket = bracket

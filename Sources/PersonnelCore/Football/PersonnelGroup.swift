@@ -446,6 +446,8 @@ struct ScrimmagePersonnel: Codable, Equatable {
     /// 13 or 22 personnel (#420): with two tight ends, a third tight end in the right outside receiver's place, on the
     /// wing. With a second back as well (22) the back takes the second tight end's place. Absent from older gamebooks.
     var wingEnd: Bool?
+    /// An empty backfield (#420): the back flexed out of the backfield before a called pass. Absent from older gamebooks.
+    var emptyBackfield: Bool?
 
     private static let offenseBase: [Position] = [.qb,.rb,.ot,.og,.c,.og,.ot,.wr,.wr,.te]
     private static let twoEndOffense = offenseBase + [.te]
@@ -641,6 +643,13 @@ struct Formation {
                 return
             }
         }
+    }
+
+    /// In an empty set the back lines up as a slot receiver, so a route of his is a flexed route (#420).
+    mutating func flexBackOut() {
+        guard target.id == back.id else { return }
+        backReadAlignment = .slot
+        corner = defense[6]
     }
 
     mutating func callBackfieldRoute(for attack: Attack, draw: inout RandomSource) {
