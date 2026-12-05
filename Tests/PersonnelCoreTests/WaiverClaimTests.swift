@@ -46,7 +46,7 @@ final class WaiverClaimTests: XCTestCase {
         XCTAssertFalse(game.clubs[club].players.contains { $0.id == outgoing.id || $0.id == pool[1].id })
         let after = try XCTUnwrap(game.market)
         XCTAssertEqual(after.extensions[w.id], w.agreedExtension)
-        XCTAssertEqual(after.dead[club], [750, 50, 1_000])
+        XCTAssertEqual(after.dead[club], [800, 0, 1_000])
         XCTAssertTrue(after.reserves?.waivers.contains { $0.id == outgoing.id } == true)
         XCTAssertTrue(after.freeAgents.contains { $0.id == pool[1].id })
         XCTAssertEqual(room, (0..<3).map { after.cap - after.committed(game.clubs[club], year: $0) })
@@ -71,7 +71,10 @@ final class WaiverClaimTests: XCTestCase {
         var w = try XCTUnwrap(game.market?.reserves?.waivers.first { $0.id == pool[0].id })
         let short = try Deal(annual: 750, years: 1, guaranteed: 750, shape: .even)
         w = WaiverPlayer(athlete: w.athlete, formerClub: w.formerClub, contract: short, claims: [])
-        game.market?.contracts[outgoing.id] = try Deal(annual: 1_000, years: 4, guaranteed: 1_500, shape: .even)
+        // A saved deal without a signing bonus still spreads its guarantee over the next two seasons.
+        var spread = try Deal(annual: 1_000, years: 4, guaranteed: 1_500, shape: .even)
+        spread.proration = nil
+        game.market?.contracts[outgoing.id] = spread
         game.market?.extensions[outgoing.id] = nil
         XCTAssertEqual(try game.waiverRoom(w, for: club, releasing: outgoing.id).count, 2)
         game.market?.extensions[outgoing.id] = short
@@ -155,6 +158,6 @@ final class WaiverClaimTests: XCTestCase {
         XCTAssertEqual(game.clubs[rival].players.count, 53)
         XCTAssertEqual(game.clubs[rival].depth(at: .s).first?.id, pool[0].id)
         XCTAssertEqual(eligible.intersection(old.subtracting(game.clubs[rival].players.map(\.id))).count, 1)
-        XCTAssertEqual(game.market?.dead[former], zip(balances, [750, 50, 1000]).map { $0 - $1 })
+        XCTAssertEqual(game.market?.dead[former], zip(balances, [800, 0, 1000]).map { $0 - $1 })
     }
 }
