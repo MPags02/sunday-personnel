@@ -25,6 +25,8 @@ struct RushProximity {
         let free: Double
         let near: Double
         let order: Int
+        /// Yards a second the engaged block moves toward the passer. Nil for a rusher no one blocked.
+        var pace: Double? = nil
     }
 
     let lanes: [Lane]
@@ -33,14 +35,17 @@ struct RushProximity {
     /// depth: 1.5 yards inside, 2.5 at the tackle's vertical set. The pair then moves toward the passer at a
     /// pace that the same rush-against-protection edge as the block duration speeds up or slows down, on the
     /// same duel sensitivity (#321).
-    static func pushed(lane: RushLane, width: Double, setDepth: Double, rusher: Athlete, protection: Double,
-                       rush: Double, free: Double, passer: PocketMovement, draw: Double) -> Double? {
+    static func pace(protection: Double, rush: Double, draw: Double) -> Double {
+        pushPace * exp((rush - protection) * Passing.duelSensitivity) * (2.0 / 3.0 + draw * 2.0 / 3.0)
+    }
+
+    static func pushed(lane: RushLane, width: Double, setDepth: Double, rusher: Athlete, pace: Double,
+                       free: Double, passer: PocketMovement) -> Double? {
         let blockDepth = lane == .interior ? 1.5 : 2.5
         let path = hypot(width, setDepth + stance)
         guard setDepth > blockDepth, path > 0 else { return nil }
         let share = (blockDepth + stance) / (setDepth + stance)
         var x = width * (1 - share), y = blockDepth
-        let pace = pushPace * exp((rush - protection) * Passing.duelSensitivity) * (2.0 / 3.0 + draw * 2.0 / 3.0)
         let step = 0.02
         var time = 0.14 + RushApproach.runTime(path * share, rusher)
         while time < free {
@@ -61,4 +66,5 @@ struct RushProximity {
     }
 
     func near(_ rusherID: Int) -> Double? { lanes.first { $0.rusherID == rusherID }?.near }
+    func pace(_ rusherID: Int) -> Double? { lanes.first { $0.rusherID == rusherID }?.pace }
 }
