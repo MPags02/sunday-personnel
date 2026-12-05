@@ -71,8 +71,8 @@ struct ReceptionHelpAssignments {
         var candidates = pursuers
         if let safety, deep {
             // On a deep throw the safety's spot is where the catch point left him as the ball arrived.
-            candidates.append(FieldCatchPoint.deepSupport(safety, alignment: alignment, shell: shell, air: geometry.airYards,
-                                                          release: release, travel: flight, seed: seed, goal: yardsToGoal)
+            candidates.append(FieldCatchPoint.deepSupport(safety, alignment: alignment, shell: shell,
+                                                          release: release, seed: seed, goal: yardsToGoal)
                 .atReceiver(width: geometry.lateralDistance, sign: sign))
         } else if let safety {
             candidates.append(Self.safetyLandmark(safety, catchWidth: geometry.lateralDistance, sign: sign, alignment: alignment,
