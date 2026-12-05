@@ -36,9 +36,11 @@ struct HeldRunDrive {
         return soloTravel - withHelp >= 0.4 ? withHelp : nil
     }
 
-    /// How hard a second defender who joins the wrap drives the runner back.
+    /// How hard a second defender who joins the wrap drives the runner back. The runner's power already set how far
+    /// he carries the first tackler (his grip and his solo travel), so the helper's drive is his own, against an
+    /// ordinary 65 power and technique.
     private func force(of second: Athlete, leverage: Double) -> Double {
-        let drive = max(1.0, 3.8 + (second.skills.power + second.skills.technique - 2 * runner.skills.power) * 0.045)
+        let drive = max(1.0, 3.8 + (second.skills.power + second.skills.technique - 130) * 0.045)
         return drive * (0.65 + 0.35 * leverage)
     }
 
@@ -127,6 +129,59 @@ extension RunFitArrival {
         let leverage = min(1, abs(side) / max(1, hypot(fitWidth - trackWidth, fitDepth - fittedDepth)))
         guard let stopped = drive.stopped(at: join, by: defender, leverage: leverage) else { return nil }
         return (first.depth + stopped, drive.equal(at: join, by: defender, leverage: leverage))
+    }
+
+    /// The first fitter has the runner wrapped up. Each other box defender comes from where he lined up, once his
+    /// blocker loses him (his timed shed) or, with nobody on him, once he reads the run, and drives at the wrap as it
+    /// moves. The first one there ends the carry with the first tackler. A defender still blocked never arrives.
+    func trailingFit(in group: Formation, at contact: Double, soloTravel: Double, blocks: [RunBlock],
+                     safetyDown: Bool, pressed: Bool, tired: Double, seed: UInt64)
+        -> (player: Athlete, depth: Double, shared: Bool)? {
+        guard contact >= 0, soloTravel > 0.4 else { return nil }
+        let path = RunSupportTrack(fit: self, runner: group.back, pressed: pressed, seed: seed)
+        guard let drive = HeldRunDrive(soloTravel: soloTravel, entrySpeed: path.runnerSpeed / hypot(1, slope),
+                                       runner: group.back, tackler: defender, tired: tired) else { return nil }
+        let atContact = path.time(at: contact)
+        var winner: (player: Athlete, depth: Double, time: Double, shared: Bool)?
+        for slot in Array(0...6) + (safetyDown ? [9] : []) {
+            let player = group.defense[slot]
+            guard player.id != defender.id,
+                  let start = RunBlocking.alignment(of: player, in: group, safetyDown: safetyDown) else { continue }
+            // A climber's times are with the linebacker he climbs to; everyone else's with the man he is charted on.
+            let engaged = blocks.filter { ($0.climbTenths != nil ? $0.climbsTo : $0.defenderID) == player.id
+                && $0.contactTenths != nil }
+            guard !engaged.contains(where: { $0.shedTenths == nil }) else { continue }
+            let read = 0.33 + (75 - player.skills.awareness) * 0.006
+            let free = engaged.compactMap { $0.shedTenths.map { Double($0) / 10 + 0.12 } }.reduce(read, max)
+            let speed = 3.6 + player.skills.speed * 0.034
+            let plant = max(0.07, 0.15 + (72 - player.skills.technique) * 0.0025)
+            let side = start.width - trackWidth - slope * start.depth
+            func approach(at time: Double) -> (arrival: Double, width: Double, mark: Double) {
+                let mark = contact + drive.traveled(at: time), width = path.width(at: mark)
+                return (free + hypot(start.width - width, start.depth - mark) / speed + plant, width, mark)
+            }
+            var time = 0.0
+            while time < drive.untilDown {
+                if approach(at: time).arrival <= atContact + time {
+                    var low = max(0, time - 0.10), high = time
+                    if time > 0 {
+                        for _ in 0..<5 {
+                            let middle = (low + high) / 2
+                            if approach(at: middle).arrival <= atContact + middle { high = middle } else { low = middle }
+                        }
+                    }
+                    if let prior = winner, prior.time <= high { break }
+                    let impact = approach(at: high)
+                    let leverage = min(1, abs(side) / max(1, hypot(start.width - impact.width, start.depth - impact.mark)))
+                    if let yards = drive.stopped(at: high, by: player, leverage: leverage) {
+                        winner = (player, contact + yards, high, drive.equal(at: high, by: player, leverage: leverage))
+                    }
+                    break
+                }
+                time += 0.10
+            }
+        }
+        return winner.map { ($0.player, $0.depth, $0.shared) }
     }
 
     /// The box fitted first. An outside player must clear his assignment and
