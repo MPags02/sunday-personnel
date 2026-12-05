@@ -47,25 +47,35 @@ final class RushLastStepTests: XCTestCase {
     }
 
     func testAnEdgeRusherNeedsMoreThanAThirdOfASecondFromHisThreat() throws {
-        // An edge rusher threatens from outside the passer, so the ground to cover is never under 2.5 yards. Most
-        // shed a block first and start slowly; the old even pace reached every one of them in about 0.33 s.
+        // An edge rusher threatens from outside the passer, so the ground to cover is never under 2.5 yards. One
+        // who shed a block starts from its pace; one who won cleanly is still running. The old even pace reached
+        // every one of them in about 0.33 s.
         let league = Career(seed: 64531)
         var players: [Int: Athlete] = [:]
         for club in league.clubs { for player in club.players { players[player.id] = player } }
-        var gaps: [Double] = []
+        var shed: [Double] = [], all = 0
         for fixture in league.schedule where fixture.week <= 8 {
             var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
                                         seed: 64531 &* 1000 &+ UInt64(fixture.id))
+            var calls: [Int: (PassMatchup, UInt64)] = [:]
+            game.observePass = { _, id, look, seed in calls[id] = (look, seed) }
             for event in game.finish().events {
                 guard let pass = event.pass, pass.result == .sacked, pass.rushLane == .edge, pass.blitz == nil,
                       pass.scrambleLane == nil, let finish = pass.sackFinish, finish.firstID == event.rusherID,
-                      let end = players[finish.firstID] else { continue }
+                      let end = players[finish.firstID], let (look, seed) = calls[event.id] else { continue }
                 let gap = finish.firstContact - max(0.65, pass.pressureTime)
+                // Every one of them: never faster than he can run.
                 XCTAssertGreaterThanOrEqual(gap, RushApproach.time(toCover: 2.5, from: RushApproach.topSpeed(end), end) - 1e-6)
-                gaps.append(gap)
+                all += 1
+                var facts = PassContactFacts()
+                _ = Passing.resolve(look, seed: seed, onContact: { facts = $0 }, onTackle: { _ in })
+                let entry = try XCTUnwrap(facts.rushes.first { $0.rusher.id == end.id }?.entry)
+                if entry < RushApproach.topSpeed(end) / 2 { shed.append(gap) }
             }
         }
-        XCTAssertGreaterThan(gaps.count, 50)
-        XCTAssertGreaterThan(gaps.sorted()[gaps.count / 2], 0.5)
+        XCTAssertGreaterThan(all, 50)
+        XCTAssertGreaterThan(shed.count, 20)
+        // A rusher who shed a block needs more than half a second on the median.
+        XCTAssertGreaterThan(shed.sorted()[shed.count / 2], 0.5)
     }
 }
