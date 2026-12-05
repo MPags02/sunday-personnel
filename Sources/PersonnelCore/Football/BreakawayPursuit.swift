@@ -6,6 +6,7 @@ struct OpenRunStop: Codable, Equatable {
     let forcedOut: Bool
     /// Closed a forward lane and sent the runner to the defender who completed the stop.
     let redirectedBy: Int?
+    var recoveredToTackle: Bool?
 }
 
 private struct GroundPoint {
@@ -24,7 +25,9 @@ private struct GroundPoint {
 private struct RunChaser {
     let player: Athlete
     var location, velocity: GroundPoint
-    let releaseTime, topSpeed, acceleration, lookAhead, wrapDraw: Double
+    let releaseTime, topSpeed, acceleration, lookAhead: Double
+    var wrapDraw: Double
+    var misses = 0
     var outOfPlayUntil: Double = 0
 
     init(
@@ -195,7 +198,9 @@ enum BreakawayPursuit {
 
         func stopped(_ mark: Double, by defenderID: Int, forcedOut: Bool) -> Finish {
             let redirect = time - lastCutTime < 1.15 && steeringDefender != defenderID ? steeringDefender : nil
-            let stop = OpenRunStop(defenderID: defenderID, forcedOut: forcedOut, redirectedBy: redirect)
+            let recovered = !forcedOut && defenders.contains { $0.player.id == defenderID && $0.misses > 0 }
+            let stop = OpenRunStop(defenderID: defenderID, forcedOut: forcedOut, redirectedBy: redirect,
+                                   recoveredToTackle: recovered ? true : nil)
             let gain = min(toGoal - 1, Int(mark.rounded()))
             return Finish(yards: gain, firstContact: first, stop: stop)
         }
@@ -274,7 +279,7 @@ enum BreakawayPursuit {
                 guard clearedPrimary, point.downfield >= 4.5,
                     time >= max(defenders[i].releaseTime, defenders[i].outOfPlayUntil)
                 else { continue }
-                if defenders[i].player.id == beatenSafetyID
+                if defenders[i].player.id == beatenSafetyID && defenders[i].misses == 0
                     && (steeringDefender == nil || steeringDefender == beatenSafetyID || time - lastCutTime > 1.15)
                 {
                     continue
@@ -339,8 +344,12 @@ enum BreakawayPursuit {
                     }
                     return stopped(gain, by: chaser.player.id, forcedOut: false)
                 }
-                defenders[i].outOfPlayUntil = time + 4.5
+                let recovery = TackleRecovery(chaser.player, seed: seed, miss: chaser.misses + 1)
+                defenders[i].misses += 1
+                defenders[i].outOfPlayUntil = time + step * hit.at + recovery.delay
+                // Keep the stumble's momentum through the contact instead of snapping the defender backward.
                 defenders[i].velocity = defenders[i].velocity * 0.28
+                defenders[i].wrapDraw = recovery.wrap
                 pace = pace * 0.83
             }
             if edgeFraction < endFraction && edgeFraction <= 1 {
