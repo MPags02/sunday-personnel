@@ -610,6 +610,7 @@ struct PlayerReports: Encodable {
                 outlook?.append("Rushing · \(rushing.text)")
             }
             outlook?.append("Contract priorities · " + g.contractPriorities(of: player).summary)
+            if let morale = g.morale(of: player) { outlook?.append("Morale · " + morale.summary) }
             if let holdout = g.holdoutStatus(of: player.id) { outlook?.append("Holdout · " + holdout.text) }
         }
         let alignment = g.receivingAlignmentFile(for: player.id)
