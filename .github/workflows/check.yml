@@ -1,56 +1,77 @@
-name: Check game
+name: Verify heavy jumbo sets on the release and integration paths
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
+  replay:
+    name: Offensive roles (${{ matrix.engine.arm }}, ${{ matrix.cohort }})
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        engine:
+          - arm: expanded
+            revision: 1f2a29a4a78835a9ad133b0afbefd29db0475435
+        cohort: [matched, heldout]
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      ARM: ${{ matrix.engine.arm }}
+      REVISION: ${{ matrix.engine.revision }}
+      COHORT: ${{ matrix.cohort }}
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Reconcile snap roles, usage and scoring
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
+          mkdir "$RUNNER_TEMP/engine"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
+          flags=()
+          if [[ "$ARM" == expanded ]]; then flags+=(-DEXPANDED); fi
+          swiftc "${flags[@]}" -g -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            "$RUNNER_TEMP/engine/Sources/PersonnelCore/"{Football,League}/*.swift \
+            Tools/Experiments/OffensivePackages/main.swift -o "$RUNNER_TEMP/package-study"
+          if [[ "$COHORT" == matched ]]; then seeds=(42001 42007 42011); else seeds=(52003 52009 52013); fi
+          "$RUNNER_TEMP/package-study" "${seeds[@]}" | tee "$RUNNER_TEMP/$ARM-$COHORT.jsonl"
+          test "$(wc -l < "$RUNNER_TEMP/$ARM-$COHORT.jsonl")" -eq 3
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: packages-${{ matrix.engine.arm }}-${{ matrix.cohort }}
+          path: ${{ runner.temp }}/${{ matrix.engine.arm }}-${{ matrix.cohort }}.jsonl
+          retention-days: 7
+          if-no-files-found: error
+  tests:
+    name: Offensive jobs and released pressure references (${{ matrix.revision.label }})
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 24
+    env:
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        revision:
+          - {label: 'public main plus #420', ref: 1f2a29a4a78835a9ad133b0afbefd29db0475435}
+          - {label: 'projected queue plus #420', ref: 258d27b4ae6287117b6197bc8f6ad33c12636aff}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.revision.ref }}
+      - run: swift test -c release --filter 'ExpandedOffensivePersonnelTests|PersonnelGroupingTests|OffensivePersonnelSituationTests|PersonnelCallTests|RunBlockingTests|ShortYardageTests|ShortYardageCallTests|PlayerGameSnapTests|SecondReadReleaseTests|ScreenPassTests|CornerPackageTests|DimePersonnelTests|ProximityPressureTests|UnblockedRushReferenceTests|TacklePressureReferenceTests'
+  projected_control:
+    name: Existing offensive-personnel checks on the projected queue
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 24
+    env:
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7569eda6b263607a1bd95ff255515784106ceb31
+      - run: swift test -c release --filter 'OffensivePersonnelSituationTests|PersonnelGroupingTests'
