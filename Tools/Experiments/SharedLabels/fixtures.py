@@ -11,7 +11,7 @@ def read(name):
 
 def write(name, save):
     encoded = plistlib.dumps(save, fmt=plistlib.FMT_BINARY, sort_keys=False)
-    (fixtures / (name + ".career.lzma")).write_bytes(lzma.compress(encoded, format=lzma.FORMAT_ALONE))
+    (fixtures / (name + ".career.lzma")).write_bytes(lzma.compress(encoded, format=lzma.FORMAT_XZ, check=lzma.CHECK_NONE))
 
 
 # Exercise a legacy round entry without either an offer or a signing.
