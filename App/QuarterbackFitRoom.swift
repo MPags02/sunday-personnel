@@ -27,7 +27,7 @@ struct QuarterbackFitRoom: View {
                         HStack {
                             PlayerHeadshot(athlete: prospect.athlete, career: career, affiliation: prospect.school)
                             VStack(alignment: .leading) {
-                                MarketLineText(line: prospect.marketLine(observer: club))
+                                MarketLineText(line: career.marketLine(for: prospect, observer: club))
                                 Text(prospect.school).font(.caption).foregroundStyle(.secondary)
                             }
                         }
@@ -39,7 +39,7 @@ struct QuarterbackFitRoom: View {
                             }
                             Picker("Compare with", selection: $comparison) {
                                 Text(room.starterName.map { "\($0) · QB1" } ?? "Open QB job").tag(nil as Int?)
-                                ForEach(candidates) { Text($0.marketLine(observer: club).text).tag(Optional($0.id)) }
+                                ForEach(candidates) { Text(career.marketLine(for: $0, observer: club).text).tag(Optional($0.id)) }
                             }.accessibilityIdentifier("passing-comparator")
                         }
                     }

@@ -6,8 +6,15 @@ struct CareerOptions: View {
         Form {
             NavigationLink("Game guide") { GameGuide() }
             Section("Owner") {
-                Toggle("Guaranteed job security", isOn: Binding(get: { store.career?.staffOffice?.secureJob ?? false },
-                    set: { flag in store.edit { $0.staffOffice?.secureJob = flag } }))
+                if let career = store.career {
+                    LabeledContent("Difficulty", value: career.effectiveSettings.difficulty.name)
+                    if career.effectiveSettings.sandbox {
+                        LabeledContent("Job security", value: "Guaranteed in Sandbox")
+                    } else {
+                        Toggle("Guaranteed job security", isOn: Binding(get: { store.career?.isJobSecure ?? false },
+                            set: { flag in store.edit { $0.staffOffice?.secureJob = flag } }))
+                    }
+                }
             }
             Section("Stop a multiweek sim for") {
                 option("Starting player injury", \.starterInjury)
