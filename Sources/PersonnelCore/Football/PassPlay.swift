@@ -177,9 +177,14 @@ public struct PassEvidence: Codable, Equatable {
     var chartEnd: Double { result == .scrambled && pressured ? pressureTime : actionTime }
     /// Pressure as the charts count it: a rusher within reach before the play's end. Older tape counts
     /// the first rusher to come free.
-    public var chartedPressure: Bool { proximity.map { $0.time <= chartEnd } ?? pressured }
-    public var chartedPressureTime: Double { proximity?.time ?? pressureTime }
-    public var chartedRushLane: RushLane? { proximity?.lane ?? rushLane }
+    /// Pressure as the charts count it (#446, PFF-style): a rusher who came free and forced the sack, the scramble,
+    /// the throwaway or a throw under pressure. Tape filed between #242 and #446 counts the first rusher within
+    /// reach; older tape the first rusher to come free.
+    public var chartedPressure: Bool { forcedPressure ?? proximity.map { $0.time <= chartEnd } ?? pressured }
+    public var chartedPressureTime: Double { forcedPressure != nil ? pressureTime : proximity?.time ?? pressureTime }
+    public var chartedRushLane: RushLane? { forcedPressure != nil ? rushLane : proximity?.lane ?? rushLane }
+    /// A free rusher forced the passer's hand (#446). Nil on tape filed before #446.
+    public var forcedPressure: Bool?
     public var otherRush: RushAssignment?
     /// The end and tackle on the charted side exchanged lanes after the snap (#310).
     public var stunt: StuntChart?
@@ -862,16 +867,19 @@ public enum Passing {
                 if call.overload { play.blitz?.overload = true }
             }
             if let proximity, let first = proximity.first {
+                // Who was first within reach stays on the film; it no longer decides the charted pressure (#446).
                 play.proximity = ProximityPressure(time: first.near, lane: first.lane, rusherID: first.rusherID)
-                if play.chartedPressure, let front = matchup.rushPersonnel {
-                    // Every other rusher charted within reach before the play's end also pressured him.
+            }
+            if matchup.rushPersonnel != nil {
+                // A free rusher forced the passer's hand: the sack, the scramble, the throwaway or a throw under pressure.
+                play.forcedPressure = pressured && (result == .sacked || result == .scrambled || result == .thrownAway
+                    || play.releasedUnderPressure == true || play.pressureAction != nil)
+                let freeFirst = extraFirst ? matchup.blitz?.rusher : (interiorFirst ? insideRusher : edgeRusher)
+                if play.forcedPressure == true {
+                    // Every other rusher who came free before the play's end also pressured him.
                     play.additionalPressures = matchup.additionalPressures(
-                        first: first.rusherID, edge: proximity.near(front.edge.id) ?? .infinity,
-                        inside: matchup.interiorRush == nil ? .infinity : proximity.near(front.inside.id) ?? .infinity,
-                        extra: matchup.blitz.flatMap { proximity.near($0.rusher.id) } ?? .infinity,
-                        far: matchup.farEdge.flatMap { proximity.near($0.rusher.id) } ?? .infinity,
-                        second: matchup.secondInterior.flatMap { proximity.near($0.rusher.id) } ?? .infinity,
-                        until: play.chartEnd, sackFinish: finish)
+                        first: freeFirst?.id, edge: protectedEdge, inside: matchup.interiorRush == nil ? .infinity : protectedInside,
+                        extra: extra, far: far, second: secondInside, until: play.chartEnd, sackFinish: finish)
                 }
             }
             if deep && assigned?.position == .s { play.deepSafetyID = assigned?.id }

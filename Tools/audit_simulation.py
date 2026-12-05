@@ -1489,8 +1489,11 @@ def chart_end(film):
 
 
 def charted_pressure(film):
-    """The charts count a rusher within reach of the passer before the play ends. Older tape has no
-    proximity chart and counts the first rusher to come free."""
+    """From #446 the charts count a free rusher who forced the sack, scramble, throwaway or a throw under
+    pressure. Tape filed between #242 and #446 counts a rusher within reach of the passer before the play
+    ends; older tape counts the first rusher to come free."""
+    if film.get("forcedPressure") is not None:
+        return bool(film["forcedPressure"])
     proximity = film.get("proximity")
     if proximity is None:
         return bool(film.get("pressured"))
@@ -1501,11 +1504,15 @@ def charted_pressure(film):
 
 
 def charted_onset(film):
+    if film.get("forcedPressure") is not None:
+        return film.get("pressureTime")
     proximity = film.get("proximity")
     return proximity["time"] if proximity is not None else film.get("pressureTime")
 
 
 def charted_first_rusher(play):
+    if (play.get("pass") or {}).get("forcedPressure") is not None:
+        return play.get("rusherID")
     proximity = (play.get("pass") or {}).get("proximity")
     return proximity["rusherID"] if proximity is not None else play.get("rusherID")
 
@@ -1524,7 +1531,7 @@ def joining_pressures(play):
     blitz = film.get("blitz") or {}
     duels = [film.get("otherRush") or {}, film.get("oppositeEdge") or {}, film.get("oppositeInterior") or {}, blitz, blitz.get("displaced") or {}]
     assignments = {duel["rusherID"] for duel in duels if "rusherID" in duel}
-    if film.get("proximity") is not None and play.get("rusherID") is not None:
+    if film.get("forcedPressure") is None and film.get("proximity") is not None and play.get("rusherID") is not None:
         # The first rusher to come free can join a pressure another rusher began.
         assignments.add(play["rusherID"])
     seen = {first}
