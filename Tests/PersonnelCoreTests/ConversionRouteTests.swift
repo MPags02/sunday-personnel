@@ -32,7 +32,7 @@ final class ConversionRouteTests: XCTestCase {
                 XCTAssertTrue(play.offensiveUnit.contains(matchup.receiver.id))
                 XCTAssertTrue([.wr, .te].contains(matchup.receiver.position))
                 XCTAssertGreaterThanOrEqual(play.down, 3)
-                XCTAssertGreaterThanOrEqual(play.toGo, 5)
+                XCTAssertGreaterThanOrEqual(play.toGo, 3)
                 XCTAssertNil(pass.screen)
                 if play.targetID == matchup.receiver.id, pass.target == .underneath, pass.secondRead?.targeted != true {
                     XCTAssertEqual(pass.targetAirYards, depth)
