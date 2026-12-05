@@ -37,11 +37,13 @@ enum ReceivingPlay {
         return (depth, breakTime + stem / max(4, stride))
     }
 
-    static func outletDepth(receiver: Athlete, release: Double, draw: Double) -> Int {
+    static func outletDepth(receiver: Athlete, release: Double, draw: Double, afterChip: Double? = nil) -> Int {
         // A back starts behind the QB. An attached end can turn upfield sooner.
-        let start = receiver.position == .rb ? -5.0 : -2.0
+        // After an edge chip he leaves from the rusher's spot once the chip ends (#3): a back from the
+        // tackle's outside hip, an end from the line, so a quick checkdown is still short of the sticks.
+        let start = afterChip == nil ? (receiver.position == .rb ? -5.0 : -2.0) : (receiver.position == .rb ? -2.5 : -1.0)
         let pace = 1.8 + max(0, receiver.skills.speed - 45) * 0.018
-        let travelTime = max(0.0, release - 1.25)
+        let travelTime = max(0.0, release - (afterChip ?? 1.25))
         let depthAtRelease = start + travelTime * pace
         let targetDepth = depthAtRelease + draw * 6.0 - 1.5
         return Int(targetDepth.rounded())
