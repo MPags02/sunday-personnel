@@ -36,6 +36,11 @@ extension CampHoldout {
     static let minimumMoney = 0.55
     /// Most underpaid stars still report: a holdout costs fines and goodwill.
     static let resolve = 0.35
+
+    /// How his morale beyond pay moves the chance he holds out (#417): from 0.4x when he is happy to 1.8x when not.
+    static func moraleFactor(_ morale: PlayerMorale?) -> Double {
+        min(1.8, max(0.4, 1 - 1.2 * (morale?.beyondPay ?? 0)))
+    }
 }
 
 extension LeagueMarket {
@@ -100,8 +105,11 @@ public extension Career {
                 let money = PlayerPreferences(p).ambition
                 guard money >= CampHoldout.minimumMoney else { continue }
                 let urgency = min(1, Double(gap) / 15_000)
+                // Pay is already the reason. A star who likes his role and his club's chances reports more often; one
+                // who is losing or stuck behind a lesser player stays away more often (#417).
+                let mood = CampHoldout.moraleFactor(value.situation?.morale)
                 var draw = RandomSource(seed: seasonSeed ^ (UInt64(bitPattern: Int64(p.id)) &* 0xd6e8_feb8_6659_fd93))
-                guard draw.unit() < CampHoldout.resolve * money * money * money * urgency else { continue }
+                guard draw.unit() < CampHoldout.resolve * money * money * money * urgency * mood else { continue }
                 record.players[p.id] = CampHoldout(club: club.id, salary: deal.current, ask: value.estimate, exhibitionsMissed: 0)
                 m.appendNews("\(p.name) is holding out of \(club.name)'s camp for a new contract.", clubs: [club.id], players: [p.id])
             }
