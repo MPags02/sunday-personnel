@@ -84,9 +84,12 @@ final class CompletedTackleTests: XCTestCase {
                     XCTAssertEqual(credit.playerID, stop.defenderID)
                     XCTAssertEqual(play.ranOutOfBounds == true, stop.forcedOut)
                     if stop.forcedOut { XCTAssertNil(credit.assistID) }
+                } else if let first = play.firstRunContact, !first.escaped {
+                    XCTAssertEqual(first.defenderID, credit.playerID)
                 } else {
-                    XCTAssertEqual(play.firstRunContact?.defenderID, credit.playerID)
-                    XCTAssertEqual(play.firstRunContact?.escaped, false)
+                    // A runner who broke the first tackle, or got into the open, was finished by someone else (#373).
+                    XCTAssertNotEqual(play.firstRunContact?.defenderID, credit.playerID)
+                    if play.firstRunContact?.escaped == true { seen.insert("escaped first contact") }
                 }
                 seen.insert("run")
             case .scramble: seen.insert("scramble")
