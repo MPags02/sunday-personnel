@@ -1,4 +1,4 @@
-name: Review contract restructures against the active signing-bonus release
+name: Review contract restructures with the corrected shared release quote
 on:
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         shell: bash
         env:
           RELEASED: aa60c8720f1240b38e0c8fe17ec327a1fbdbd115
-          PROJECTED: 14da92625e16f8f584f3fe2a2acd4b8c2964ed6c
+          PROJECTED: 01780428693dc98d84272786a61f84ac954032fb
         run: |
           set -euo pipefail
           for revision in "$RELEASED" "$PROJECTED"; do
@@ -44,7 +44,7 @@ jobs:
     container: swift:6.2-noble
     timeout-minutes: 30
     env:
-      SOURCE: 14da92625e16f8f584f3fe2a2acd4b8c2964ed6c
+      SOURCE: 01780428693dc98d84272786a61f84ac954032fb
     steps:
       - uses: actions/checkout@v4
       - name: Verify the compatible release and bonus rules
@@ -65,7 +65,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8cbb78e0612494d401d7cb3eedd580262b3831da
+          ref: 622bbe8a6458d478d4c74770f93c3adbf8814eea
       - name: Prepare iPhone Simulator
         shell: bash
         run: |
