@@ -1225,6 +1225,26 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertGreaterThan(large.order, normal.order * 1.2)
     }
 
+    func testOpenRivalCoachFiringFromTheLeagueFeed() throws {
+        let app = try launch(fixture: "coaching-firing-918", arguments: largeTextArguments)
+        let feed = app.buttons["League feed"]
+        for _ in 0..<6 where !feed.isHittable { app.swipeUp(velocity: .slow) }
+        tap(feed, app: app)
+        XCTAssertTrue(app.navigationBars["League feed"].waitForExistence(timeout: 15))
+
+        let change = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+                                                       "league-feed-wire-", "fired head coach")).firstMatch
+        XCTAssertTrue(change.waitForExistence(timeout: 20))
+        XCTAssertTrue(change.label.contains("Week 7"))
+        XCTAssertTrue(change.label.contains("interim head coach"))
+        tap(change, app: app)
+
+        let title = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "· Interim head coach ·")).firstMatch
+        for _ in 0..<6 where !title.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(title.waitForExistence(timeout: 20))
+        XCTAssertTrue(title.isHittable)
+    }
+
     func testOpenLeagueFeedAndFollowSeasonHonors() throws {
         let app = try launch(fixture: "week1-918-first")
         let feed = app.buttons["League feed"]

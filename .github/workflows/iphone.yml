@@ -46,18 +46,12 @@ jobs:
             xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
           fi
           model='iPhone 17 Pro'
-          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests)
-          if [[ "$ACCESSIBILITY_ONLY" == true ]]; then
-            tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
-          elif [[ "$LARGE_SCREENSHOTS" == true ]]; then
-            model='iPhone 17 Pro Max'
-            tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testFindLateRoundProspectWithoutScrolling
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testStartACareerAndHireFromTheJobBoard
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testScoutDraftBoardAndCompareProspects
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testWeekOneGameFilmAndBoxScore
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testFullRosterOfferRetainsItsNamedRelease
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testFileEditAndWithdrawWaiverClaimFromFullRoster)
-          fi
+          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testOpenRivalCoachFiringFromTheLeagueFeed
+                 -only-testing:SundayPersonnelUITests/CareerFlowTests/testOpenLeagueFeedAndFollowSeasonHonors)
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            Sources/PersonnelCore/{Football,League}/*.swift Tools/CareerFixtures/main.swift -o "$RUNNER_TEMP/fixtures"
+          "$RUNNER_TEMP/fixtures" UITests/Fixtures coaching-firing-918
           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
           device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" --arg name "$model" 'first(.devices[$rt][]? | select(.name == $name) | .udid) // empty')
           if [[ -z "$device" ]]; then

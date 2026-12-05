@@ -33,6 +33,25 @@ func hired(seed: UInt64, id: UUID, job: (Career) throws -> Int = { firstJob($0) 
 }
 
 let recipes: [Recipe] = [
+    Recipe(name: "coaching-firing-918", id: "5D0E0401-0000-4000-8000-000000000918",
+           summary: "A pressured rival fires his head coach in Week 7.") { id in
+        var career = Career(seed: 918, id: id)
+        let user = career.openings[0]
+        try career.acceptJob(user)
+        while career.week < 7 { try career.advanceWeek() }
+        let rival = (user + 5) % career.clubs.count
+        for index in career.schedule.indices where career.schedule[index].played && career.schedule[index].includes(rival) {
+            let home = career.schedule[index].home == rival
+            career.schedule[index].homeScore = home ? 3 : 24
+            career.schedule[index].awayScore = home ? 24 : 3
+        }
+        career.staffOffice?.pressure[rival] = max(1, career.offices[rival].patience - 1)
+        try career.advanceWeek()
+        guard career.leagueFeed.contains(where: { $0.kind == .coachingChange && $0.clubID == rival && $0.week == 7 }) else {
+            throw FixtureError.missing("The rival coach firing did not reach the league feed.")
+        }
+        return career
+    },
     Recipe(name: "week1-31", id: "5D0E0001-0000-4000-8000-000000000031",
            summary: "Seed 31, first offer accepted, week 1.") { try hired(seed: 31, id: $0) },
     Recipe(name: "week1-650", id: "5D0E0001-0000-4000-8000-000000000650",
