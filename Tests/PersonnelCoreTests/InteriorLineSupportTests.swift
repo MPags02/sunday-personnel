@@ -78,15 +78,9 @@ final class InteriorLineSupportTests: XCTestCase {
                 XCTAssertEqual(snap.players[support.blockerID]?.film?.assignments?.lineHelpReceived, 1)
                 XCTAssertEqual(snap.players[support.helperID]?.film?.passBlocks ?? 0, 0)
                 XCTAssertEqual(snap.players[support.blockerID]?.film?.passBlocks, 1)
-                // Inside help leaves the opposite guard and rusher uncharted. When the free guard slides out to the near
-                // tackle instead (#20), the "opposite" pair is the charted center and inside rusher, who keep their duel.
-                if match.edgeSupport == nil {
-                    XCTAssertEqual(snap.players[support.oppositeGuardID]?.film?.passBlocks ?? 0, 0)
-                    XCTAssertEqual(snap.players[support.oppositeRusherID]?.film?.rushOpportunities ?? 0, 0)
-                } else {
-                    XCTAssertEqual(snap.players[support.oppositeGuardID]?.film?.passBlocks, 1)
-                    XCTAssertEqual(snap.players[support.oppositeRusherID]?.film?.rushOpportunities, 1)
-                }
+                // The blocker and rusher in the other gap still chart their own matchup.
+                XCTAssertEqual(snap.players[support.oppositeGuardID]?.film?.passBlocks, 1)
+                XCTAssertEqual(snap.players[support.oppositeRusherID]?.film?.rushOpportunities, 1)
                 if legal == 1 {
                     let encoder = JSONEncoder()
                     let data = try encoder.encode(event)
