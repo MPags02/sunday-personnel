@@ -38,7 +38,8 @@ final class BackedUpCallTests: XCTestCase {
     func testBackedUpDropbacksAreQuickGameWithoutAVerticalShot() throws {
         let clubs = Career(seed: 24_517).clubs
         var backed = 0, backedQuick = 0, open = 0, openQuick = 0
-        for index in 0..<192 {
+        // 288 games: backed-up first and second downs are rare, and 192 games fell just short of the sample.
+        for index in 0..<288 {
             let home = clubs[index % 32], away = clubs[(index + 11) % 32]
             var game = try FootballGame(home: home, away: away, seed: UInt64(64_031 + index))
             var calls = [Int: PassMatchup]()
