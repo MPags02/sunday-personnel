@@ -1,4 +1,4 @@
-name: Trace fourth-down opportunities behind high-volume kickers
+name: Review long field-goal decisions and their effect on record leaders
 on:
   workflow_dispatch:
 permissions:
@@ -14,7 +14,7 @@ jobs:
       matrix:
         cohort: [first, second]
     env:
-      REVISION: 61a51fde29f35fe335004b5001af257e19d35708
+      REVISION: 8484e4970245fe408fc87283d6ae67ed1af931e0
       COHORT: ${{ matrix.cohort }}
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
@@ -34,16 +34,15 @@ jobs:
             Tools/Experiments/SeasonRecordVolume/main.swift -o "$RUNNER_TEMP/kick-opportunities"
           if [[ "$COHORT" == first ]]; then seeds=(64511 64512); else seeds=(64513 64514); fi
           "$RUNNER_TEMP/kick-opportunities" "${seeds[@]}"
-  nfl:
-    name: NFL kick selection and top teams (2021–2025)
+  core:
+    name: Fourth-down decisions, final kicks and unchanged pressure references
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    container: swift:6.2-noble
+    timeout-minutes: 24
+    env:
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - shell: bash
-        run: |
-          set -euo pipefail
-          for year in {2021..2025}; do
-            curl -fsSL --retry 2 "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_${year}.csv.gz" -o "$RUNNER_TEMP/pbp-${year}.csv.gz"
-          done
-          python3 Tools/Experiments/SeasonRecordVolume/kick_choices.py "$RUNNER_TEMP"
+        with:
+          ref: 8484e4970245fe408fc87283d6ae67ed1af931e0
+      - run: swift test -c release --filter 'EmergencyPlacekickTests|FourthDown|FieldGoalClockTests|HalftimeKickTests|BlockedFieldGoalTests|UnblockedRushReferenceTests|TacklePressureReferenceTests'
