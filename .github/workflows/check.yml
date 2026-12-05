@@ -1,37 +1,53 @@
-name: Compare tackled passing gains with the queued receiving changes
-on:
-  workflow_dispatch:
+name: Verify the queued deep-catch patch after the current contact and shell changes
+on: workflow_dispatch
 permissions:
   contents: read
 jobs:
   replay:
-    name: "Matched completion replay (${{ matrix.arm.label }})"
+    name: ${{ matrix.arm.name }} · tackled receiving comparison
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 24
+    timeout-minutes: 18
     strategy:
       fail-fast: false
       matrix:
         arm:
-          - label: before 385
-            revision: a68ac09a4d2a0ac656d5e7892cf700c154e7c10e
-          - label: with 385 and 434
-            revision: bfdc00f0bcc54613df8becb56c0c06db5a2fc4e6
+          - name: contact and shell
+            revision: c59b269967111c77d0216a30d849b9a43c50f174
+          - name: contact and shell with 385
+            revision: 55e1260f3bb1d9a6e0ecd26515c087f512d44192
     env:
       REVISION: ${{ matrix.arm.revision }}
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Measure yards after the catch across the same 1,088 games
-        shell: bash
+      - shell: bash
         run: |
           set -euo pipefail
           git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
           mkdir "$RUNNER_TEMP/engine"
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
           cp Tools/Experiments/DeepYardsAfterCatch/tackled.swift "$RUNNER_TEMP/engine/main.swift"
-          swiftc -g -O -whole-module-optimization -swift-version 5 \
+          swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$RUNNER_TEMP/engine/Sources/PersonnelCore/"{Football,League}/*.swift \
-            "$RUNNER_TEMP/engine/main.swift" -o "$RUNNER_TEMP/completion-study"
-          "$RUNNER_TEMP/completion-study" 38511 38531 43513 43523
+            "$RUNNER_TEMP/engine/main.swift" -o "$RUNNER_TEMP/replay"
+          "$RUNNER_TEMP/replay" 38511 38531 43513 43523
+  tests:
+    name: Both receiving regressions and the existing pressure references
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 20
+    env:
+      REVISION: 55e1260f3bb1d9a6e0ecd26515c087f512d44192
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          set -euo pipefail
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
+          mkdir "$RUNNER_TEMP/review"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Package.swift Sources Tests | tar -x -C "$RUNNER_TEMP/review"
+          cd "$RUNNER_TEMP/review"
+          swift test -c release --filter 'RouteCatchRunTests|ReceptionHelpTests|CatchPointCreditTests|UnblockedRushReferenceTests|TacklePressureReferenceTests'
