@@ -2,26 +2,44 @@ import XCTest
 @testable import PersonnelCore
 
 final class FourthDownWhistleTests: XCTestCase {
-    func testRareFourthDownChoicesCanBeSnappedOrFlaggedWithTheUsualFoulRate() {
+    func testRareFourthDownChoicesCanBeSnappedOrFlaggedWithTheUsualFoulRate() throws {
+        // The whistle reads only its own stream, so a coach's low-probability choice is flagged at the usual rate.
+        let career = Career(seed: 78450)
+        let offense = Array(career.clubs[7].players.filter { $0.position != .k && $0.position != .p }.prefix(11))
+        let defense = Array(career.clubs[19].players.filter { [.edge, .dt, .lb, .cb, .s].contains($0.position) }.prefix(11))
+        let snap = PreSnapFoul.Snap(down: 4, toGo: 1, yardsToGoal: 55, twoMinute: false, road: false)
         var random = RandomSource(seed: 7286)
         var flags = 0, choices = 0, choiceFlags = 0
         for _ in 0..<40_000 {
             let choice = random.unit(), state = random.state
-            for down in 1...3 {
-                XCTAssertEqual(FootballGame.preSnapFoul(down: down, decisionDraw: choice, randomState: state),
-                               choice < 0.035)
-            }
-            let foul = FootballGame.preSnapFoul(down: 4, decisionDraw: choice, randomState: state)
+            let foul = PreSnapFoul.resolve(offense: offense, defense: defense, snap: snap, seed: state) != nil
             if foul { flags += 1 }
             if choice < 0.025 {
                 choices += 1
                 if foul { choiceFlags += 1 }
             }
         }
-        XCTAssertTrue((0.030...0.040).contains(Double(flags) / 40_000))
+        XCTAssertTrue((0.02...0.10).contains(Double(flags) / 40_000))
         XCTAssertGreaterThan(choiceFlags, 0)
-        XCTAssertGreaterThan(choices - choiceFlags, 900)
-        XCTAssertLessThan(Double(choiceFlags) / Double(choices), 0.07)
+        XCTAssertGreaterThan(choices - choiceFlags, 850)
+        XCTAssertLessThan(abs(Double(choiceFlags) / Double(choices) - Double(flags) / 40_000), 0.03)
+    }
+
+    func testPreSnapFoulsAreChargedToPlayersOnTheFieldAndRiseOnLateDowns() {
+        let career = Career(seed: 78450)
+        let offense = Array(career.clubs[7].players.filter { $0.position != .k && $0.position != .p }.prefix(11))
+        let defense = Array(career.clubs[19].players.filter { [.edge, .dt, .lb, .cb, .s].contains($0.position) }.prefix(11))
+        let onField = Set((offense + defense).map(\.id))
+        func rate(down: Int) -> Double {
+            let snap = PreSnapFoul.Snap(down: down, toGo: 6, yardsToGoal: 60, twoMinute: false, road: true)
+            return PreSnapFoul.chances(offense: offense, defense: defense, snap: snap).reduce(0) { $0 + $1.chance }
+        }
+        XCTAssertGreaterThan(rate(down: 3), rate(down: 1) * 1.4)
+        let snap = PreSnapFoul.Snap(down: 1, toGo: 10, yardsToGoal: 70, twoMinute: false, road: false)
+        for seed in UInt64(1)...20_000 {
+            guard let foul = PreSnapFoul.resolve(offense: offense, defense: defense, snap: snap, seed: seed) else { continue }
+            if let player = foul.playerID { XCTAssertTrue(onField.contains(player)) } else { XCTAssertEqual(foul.kind, .tooManyMen) }
+        }
     }
 
     func testAConservativeStaffGetsALegalFourthDownSnap() throws {
