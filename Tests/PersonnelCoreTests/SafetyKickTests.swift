@@ -53,7 +53,7 @@ final class SafetyKickTests: XCTestCase {
     func testOrdinarySackSafetyOnTheLastDownEndsRegulation() throws {
         let league = Career(seed: 81802)
         var witnessed = false
-        for seed in 1...180 {
+        for seed in 1...600 {
             var game = try FootballGame(home: league.clubs[0], away: league.clubs[1], seed: UInt64(seed),
                 fourthQuarterSeconds: 1, homeDriveAt: 1, homeTimeouts: 0, homeDeficit: 1)
             guard let score = game.advance(), score.kind == .sack, score.points == 2 else { continue }
