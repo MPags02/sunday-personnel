@@ -12,6 +12,10 @@ enum ReceiverAlignment {
 extension Formation {
     func routeAlignment(for receiver: Athlete) -> ReceiverAlignment? {
         guard let slot = offense.firstIndex(where: { $0.id == receiver.id }) else { return nil }
+        if personnel.emptyBackfield == true && slot == 1 { return .slot }
+        if slot == 8 && !personnel.boundaryReceiver(at: slot) {
+            return .slot
+        }
         return ReceiverAlignment(slot: slot, assignment: personnel.offenseSlots[slot])
     }
 }
