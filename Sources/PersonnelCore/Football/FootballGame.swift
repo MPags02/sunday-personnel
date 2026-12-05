@@ -614,6 +614,12 @@ public struct FootballGame {
             var slideDraw = RandomSource(seed: random.state ^ 0xc1e5792b8222591d)
             matchup.lineSupport = group.lineSupport(for: inside, blitz: blitzer,
                                                      staffInside: event.pressureResponse == .protectInside, draw: &slideDraw)
+            if matchup.lineSupport == nil {
+                // The free man who is not needed inside slides out with the help, unless a back is chipping that edge.
+                matchup.edgeSupport = group.edgeSupport(for: outside, inside: inside, blitz: blitzer,
+                                                        staffInside: event.pressureResponse == .protectInside,
+                                                        backOnEdge: help && matchup.frontHelpLane == .edge, draw: &slideDraw)
+            }
         }
         matchup.backReadAlignment = group.backReadAlignment
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
