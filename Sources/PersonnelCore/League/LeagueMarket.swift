@@ -544,36 +544,65 @@ public extension Career {
         contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: nil)
     }
 
-    /// Draft affordability needs the same final club quote as the contract card.
-    /// Building an outlook and explanatory notes does not affect that quote.
-    internal func draftVeteranPrice(of player: Athlete, for club: Int) -> Int {
-        contractAssessment(of: player, for: club, releasing: nil, extensionMarket: nil, scout: club, includesReport: false).estimate
+    /// Reuse the club's opening-day roster while pricing the current pool of draft alternatives.
+    internal func draftVeteranPrices(for club: Int) -> (Athlete) -> Int {
+        let roster = contractRoster(for: club, releasing: nil, extensionMarket: nil, playerID: nil)
+        let depth = Dictionary(grouping: roster.team.players, by: \.position)
+        let grades = roster.team.players.reduce(into: [Int: Int]()) { grades, player in
+            grades[player.id] = staffGrade(of: player, for: club)
+        }
+        return { player in
+            contractAssessment(of: player, on: roster, extensionMarket: nil, scout: club,
+                               projectedDepth: depth[player.position] ?? [], includesReport: false,
+                               depthRead: { grades[$0.id] ?? staffGrade(of: $0, for: club) }).estimate
+        }
     }
 
-    private func contractAssessment(of p: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?,
-                                    workload: Double? = nil, includesReport: Bool = true) -> Valuation {
+    private struct ContractRoster {
+        let team: GameClub
+        let weeks: Int
+        let recovery: Int
+    }
+
+    private func contractAssessment(of player: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?,
+                                    workload: Double? = nil) -> Valuation {
+        let roster = contractRoster(for: club, releasing: releasing, extensionMarket: extensionMarket, playerID: player.id)
+        return contractAssessment(of: player, on: roster, extensionMarket: extensionMarket, scout: scout, workload: workload)
+    }
+
+    private func contractRoster(for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, playerID: Int?) -> ContractRoster {
         var team = clubs[club].includingInjuredReserve(market?.reserves) { staffGrade(of: $0, for: club) }
         if let releasing { team.players.removeAll { $0.id == releasing } }
         var weeks = market?.phase == .season ? max(1, (week > 18 ? 23 : 19) - week) : 18
         var contractOffset = 0
-        if let ledger = extensionMarket {
-            let replacesTag = ledger.phase == .retention && ledger.taggedPlayers?[club] == p.id
-            let offset = replacesTag ? 0 : (ledger.contracts[p.id]?.years ?? 0)
+        if let ledger = extensionMarket, let playerID {
+            let replacesTag = ledger.phase == .retention && ledger.taggedPlayers?[club] == playerID
+            let offset = replacesTag ? 0 : (ledger.contracts[playerID]?.years ?? 0)
             team.players.removeAll { player in
                 let signed = (ledger.contracts[player.id]?.years ?? 0) + (ledger.extensions[player.id]?.years ?? 0)
-                return player.id != p.id && signed <= offset
+                return player.id != playerID && signed <= offset
             }
             contractOffset = offset
             if offset > 0 { weeks = 18 }
         }
         let recovery = MedicalCalendar.beforeContract(phase: market?.phase ?? .season, week: week,
                                                      played: completedPreseasonGames, offset: contractOffset)
-        var atStart = p
         if recovery > 0 {
             for i in team.players.indices where team.players[i].weeksOut > 0 {
                 team.players[i].weeksOut = max(0, team.players[i].weeksOut - recovery)
             }
-            atStart.weeksOut = max(0, p.weeksOut - recovery)
+        }
+        return ContractRoster(team: team, weeks: weeks, recovery: recovery)
+    }
+
+    private func contractAssessment(of p: Athlete, on roster: ContractRoster, extensionMarket: LeagueMarket?, scout: Int?,
+                                    workload: Double? = nil, projectedDepth: [Athlete]? = nil, includesReport: Bool = true,
+                                    depthRead: ((Athlete) -> Int)? = nil) -> Valuation {
+        let team = roster.team
+        let weeks = roster.weeks
+        var atStart = p
+        if roster.recovery > 0 {
+            atStart.weeksOut = max(0, p.weeksOut - roster.recovery)
         }
         let evidence = recentContractFilm(p.id)
         let read = personnelRead(of: p, by: scout)
@@ -583,12 +612,14 @@ public extension Career {
             priorFilm.suffix(3).contains { $0.line.rushUsage?.runs[.optionKeep] != nil })
         let running = hasDesignedRuns ? QuarterbackRunContext(passer: atStart, club: team, film: recentContractFilm) : nil
         let value = Evaluation.value(atStart, to: team, line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
-                                     priorSeasons: priorFilm, lastFullSeason: lastFullSeason, weeksRemaining: weeks,
+                                     projectedDepth: projectedDepth, priorSeasons: priorFilm,
+                                     lastFullSeason: lastFullSeason, weeksRemaining: weeks,
                                      quarterbackRuns: running, assessedGrade: read.grade,
                                      depthObserver: scout ?? Evaluation.independentObserver, workload: workload,
                                      skillRead: read.skills,
                                      outlookClub: includesReport && [.wr, .te].contains(p.position) ? passingView(of: team, for: scout) : nil,
-                                     includesReceivingOutlook: includesReport, depthRead: { overallRead(of: $0, by: scout) })
+                                     includesReceivingOutlook: includesReport,
+                                     depthRead: depthRead ?? { overallRead(of: $0, by: scout) })
         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
            let offer = RookieScale.undraftedOffer(for: value) {
             return Valuation(estimate: offer.originalAnnual, projectedGrade: value.projectedGrade,
