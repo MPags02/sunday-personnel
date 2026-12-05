@@ -74,6 +74,9 @@ extension PlayEvent {
         // A loose ball can be carried into an end zone after the tackle that knocked it out.
         guard points == 0 || contactFumble != nil, readOption?.slid != true, pass?.scrambleSlide != true else { return false }
         if ranOutOfBounds == true {
+            if kind == .completion, let defender = completionBoundary?.forcedBy, defensiveUnit.contains(defender) {
+                return tackle.map { $0.playerID == defender && $0.assistID == nil } ?? true
+            }
             guard kind == .run, readOption == nil, shortYardage == nil, sneak == nil,
                   let stop = runRead?.openStop, stop.forcedOut, defensiveUnit.contains(stop.defenderID) else { return false }
             return tackle.map { $0.playerID == stop.defenderID && $0.assistID == nil } ?? true
@@ -99,7 +102,9 @@ extension PlayEvent {
         if ranOutOfBounds == true {
             // A potential stopping angle did not end the play when the runner left the field.
             pass?.scrambleTacklerID = nil
-            if let pursuit = pass?.catchPursuit, pursuit.supportTacklerID != nil {
+            let pushOut = kind == .completion ? completionBoundary?.forcedBy : nil
+            if let pushOut { tackle = TackleCredit(playerID: pushOut) }
+            if let pursuit = pass?.catchPursuit, let helper = pursuit.supportTacklerID, helper != pushOut {
                 pass?.catchPursuit = pursuit.beatenDefenderID.map { CatchPursuit(beatenDefenderID: $0, supportTacklerID: nil) }
             }
         }

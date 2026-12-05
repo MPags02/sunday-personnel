@@ -33,7 +33,9 @@ final class ScreenPassTests: XCTestCase {
                 let chart = reopened.film(name: String.init).chart
                 XCTAssertTrue(chart.contains(FilmFact(label: "Missed tackle", value: String(missed))))
                 if let support = pursuit.supportTacklerID {
-                    XCTAssertTrue(chart.contains(FilmFact(label: "Pursuit tackle", value: String(support))))
+                    let finish = reopened.ranOutOfBounds == true ? "Pushed out by" : "Pursuit tackle"
+                    if reopened.ranOutOfBounds == true { XCTAssertEqual(reopened.completionBoundary?.forcedBy, support) }
+                    XCTAssertTrue(chart.contains(FilmFact(label: finish, value: String(support))))
                 }
             }
         }
