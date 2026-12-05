@@ -192,7 +192,8 @@ public extension Career {
             return draft.quote(at: index)
         }
         guard let slot = draft.settledSlot(for: pick) else { return nil }
-        return DraftPickQuote(slot: slot, round: pick.round, annual: RookieScale.annual(slot: slot))
+        let annual = RookieScale.annual(slot: slot, cap: market?.cap ?? LeagueMarket.standardCap)
+        return DraftPickQuote(slot: slot, round: pick.round, annual: annual)
     }
 
     func pickLabel(_ pick: PickRight) -> String {
@@ -393,7 +394,7 @@ public extension Career {
             }
             if draft.order.isEmpty {
                 for pick in pickRights ?? [] where pick.owner == club || received.picks.contains(pick.id) {
-                    if let slot = draft.settledSlot(for: pick) { include(pick, salary: RookieScale.annual(slot: slot)) }
+                    if let slot = draft.settledSlot(for: pick) { include(pick, salary: RookieScale.annual(slot: slot, cap: m.cap)) }
                 }
             } else {
                 for index in draft.order.indices.dropFirst(draft.cursor) {
