@@ -296,18 +296,19 @@ extension Career {
                 let salary = cutHere ? LeagueMarket.minimumSalary : min(spending, capacity, ask)
                 guard salary >= 750 else { continue }
                 var deal = try value.undraftedOffer ?? Deal(annual: salary, years: term, guaranteed: salary * term * guarantee / 100, shape: .even)
-                if spring, p.age >= 30, proposedYears > 2, let incumbent, let limits = funding[p.position],
-                   let alternative = RivalMarketSearch.veteranStartingTerms(short: deal, years: proposedYears,
-                        guaranteePercent: guarantee, player: p, club: club, incumbent: incumbent, value: value,
-                        agent: agentEvaluation(of: p, for: id), room: limits, market: m),
-                   scoutedContractValue(of: p, for: id).coachPrefers == nil {
-                    deal = alternative
-                }
                 var priorityGain = 0.0
                 var negotiation: String?
                 if let incumbent, let limits = funding[p.position] {
+                    let agent = agentEvaluation(of: p, for: id)
+                    if p.age >= 30, proposedYears > 2,
+                       let alternative = RivalMarketSearch.veteranStartingTerms(short: deal, years: proposedYears,
+                            guaranteePercent: guarantee, player: p, club: club, incumbent: incumbent, value: value,
+                            agent: agent, room: limits, market: m),
+                       scoutedContractValue(of: p, for: id).coachPrefers == nil {
+                        deal = alternative
+                    }
                     (deal, priorityGain, negotiation) = RivalMarketSearch.startingOffer(deal, player: p, club: club, gradeOfIncumbent: incumbent,
-                                                                         value: value, agent: agentEvaluation(of: p, for: id), funding: limits, market: m)
+                                                                         value: value, agent: agent, funding: limits, market: m)
                 }
                 let fraction = min(1, Double(deal.originalAnnual) / Double(value.estimate))
                 let score: Double
