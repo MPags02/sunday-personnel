@@ -206,7 +206,9 @@ final class RouteCatchRunTests: XCTestCase {
                         XCTAssertNotEqual(stopped, event.runSupportID)
                     }
                     XCTAssertLessThan(event.yards, 100 - event.spot)
-                    XCTAssertTrue(chart.contains(FilmFact(label: "Pursuit tackle", value: "Player \(stopped)")))
+                    let finish = event.ranOutOfBounds == true ? "Pushed out by" : "Pursuit tackle"
+                    if event.ranOutOfBounds == true { XCTAssertEqual(event.completionBoundary?.forcedBy, stopped) }
+                    XCTAssertTrue(chart.contains(FilmFact(label: finish, value: "Player \(stopped)")))
                     pursuitStops += 1
                 }
                 if !restoredOne {

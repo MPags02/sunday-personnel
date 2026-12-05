@@ -7,14 +7,12 @@ final class CompletedTackleTests: XCTestCase {
     private func reconcile(_ book: GameRecord, seen: inout Set<String>) throws -> [Int: TackleLine] {
         var observed = [Int: TackleLine]()
         for play in book.events {
-            // A held receiver driven out is his tackler's solo stop; one who outran his chase to the sideline is not.
-            let pushedOut = play.kind == .completion && play.ranOutOfBounds == true && play.pass?.catchPursuit == nil
-            if pushedOut {
-                XCTAssertNil(play.tackle?.assistID)
-                XCTAssertNil(play.tackle?.shared)
-                if play.tackle != nil { seen.insert("pushed out") }
+            let pushOut = play.completionBoundary?.forcedBy
+            let unforcedExit = play.ranOutOfBounds == true && play.runRead?.openStop?.forcedOut != true && pushOut == nil
+            if let pushOut {
+                XCTAssertEqual(play.tackle, TackleCredit(playerID: pushOut))
+                seen.insert("pushed out")
             }
-            let unforcedExit = play.ranOutOfBounds == true && play.runRead?.openStop?.forcedOut != true && !pushedOut
             // A loose ball can be carried into an end zone after the tackle that knocked it out (#35).
             let excluded = (play.points > 0 && play.contactFumble == nil) || unforcedExit || play.readOption?.slid == true ||
                 [.fumble, .kneel, .incompletion, .kickoff, .offensivePenalty, .defensivePenalty].contains(play.kind)
