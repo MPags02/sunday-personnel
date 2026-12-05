@@ -43,7 +43,7 @@ struct CutdownRoom: View {
                                     let line = career.preseasonStatistics?[item.id]
                                     let kickSummary = item.athlete.position == .k && ((line?.fieldGoalAttempts ?? 0) > 0 || (line?.kickScoring?.extraPointAttempts ?? 0) > 0)
                                         ? line?.headline(at: .k) : nil
-                                    DisclosureGroup {
+                                    RowDisclosure(headerIdentifier: "cutdown-\(item.previousWork == nil ? "player" : "worked")-\(item.id)") {
                                         // Current exhibition kicking leads, then last season's work, then the decision.
                                         if item.athlete.position == .k { Text(item.evidence) }
                                         if let previousWork = item.previousWork {
@@ -73,7 +73,7 @@ struct CutdownRoom: View {
                                                 Text("\(item.positionLabel) · \(item.protected ? "Protected" : (kickSummary ?? item.role))").font(.caption)
                                             }
                                         }
-                                    }.accessibilityIdentifier("cutdown-\(item.previousWork == nil ? "player" : "worked")-\(item.id)")
+                                    }
                                 }
                             }
                         }
