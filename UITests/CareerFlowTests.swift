@@ -1323,11 +1323,11 @@ final class CareerFlowTests: XCTestCase {
         tap(feed, app: app)
         XCTAssertTrue(app.navigationBars["League feed"].waitForExistence(timeout: 15))
 
-        let change = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@ AND label MATCHES %@",
-                                                       "league-feed-wire-", "fired head coach",
-                                                       "(?s).*after a 0-[0-9]+-1 start\\..*")).firstMatch
-        XCTAssertTrue(change.waitForExistence(timeout: 20))
-        XCTAssertTrue(change.label.contains("Week 7"))
+        let change = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@ AND label CONTAINS %@",
+                                                       "league-feed-wire-", "fired head coach", "Week 7")).firstMatch
+        for _ in 0..<6 where !change.exists { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(change.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertNotNil(change.label.range(of: "after a 0–[0-9]+–1 start", options: .regularExpression))
         XCTAssertTrue(change.label.contains("interim head coach"))
         tap(change, app: app)
 
