@@ -280,7 +280,14 @@ final class CareerTests: XCTestCase {
 
     func testCompletedSeasonsSaveOnceAndReloadExactly() throws {
         struct Packed: Codable {
-            struct Dynasty: Codable { var live: Data; var pages: [Data]; var players: Int; var vault: Data? }
+            struct Dynasty: Codable {
+                struct RetiredHistory: Codable { let payload: Data; let checksum: UInt64 }
+                var live: Data
+                var pages: [Data]
+                var players: Int
+                var vault: Data?
+                var retiredHistory: RetiredHistory?
+            }
             var version: Int
             var dynasty: Dynasty
         }
@@ -295,7 +302,7 @@ final class CareerTests: XCTestCase {
         let file = dir.appendingPathComponent(game.id.uuidString).appendingPathExtension("career")
         let decoder = PropertyListDecoder()
         let first = try decoder.decode(Packed.self, from: Data(contentsOf: file))
-        XCTAssertEqual(first.version, 3)
+        XCTAssertEqual(first.version, first.dynasty.retiredHistory == nil ? 3 : 4)
         let vault = try XCTUnwrap(first.dynasty.vault)
         XCTAssertEqual(try CareerDisk(directory: dir).load(game.id), game)
 
