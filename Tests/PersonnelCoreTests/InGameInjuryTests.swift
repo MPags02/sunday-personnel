@@ -112,7 +112,10 @@ final class InGameInjuryTests: XCTestCase {
         career.injuriesByPlayer = [id: [.init(year: career.year, week: 22, club: user, expectedWeeks: 36,
                                              preseason: false, followUp: follow)]]
         func check(_ weeks: Int, _ beforeOpening: Int) throws {
-            let p = try XCTUnwrap(career.clubs[user].players.first { $0.id == id })
+            let active = career.clubs[user].players.first { $0.id == id }
+            let injured = career.market?.reserves?.injured[user]?.first { $0.id == id }
+            if career.userClub == user { XCTAssertNotNil(active, "The GM kept this player on his active roster.") }
+            let p = try XCTUnwrap(active ?? injured, "The club still has this player at \(career.calendarPeriod).")
             XCTAssertEqual(p.weeksOut, weeks)
             let phase = try XCTUnwrap(career.market?.phase)
             XCTAssertEqual(MedicalCalendar.beforeContract(phase: phase, week: career.week,

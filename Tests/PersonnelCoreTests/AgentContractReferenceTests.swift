@@ -6,12 +6,23 @@ final class AgentContractReferenceTests: XCTestCase {
         var career = Career(seed: 19674)
         let club = career.openings[1]
         try career.acceptJob(club)
+        career.staffOffice?.secureJob = true
         while !career.seasonEnded { try career.advanceWeek() }
         try career.openRetention()
         try career.openFreeAgency()
+        // The league can hire the public finalists during spring. Supply a distinct
+        // director for this comparison so both bids still use the same settled spring market.
+        var office = try XCTUnwrap(career.staffOffice)
+        var candidate = try XCTUnwrap(career.staffMember(.scouting, club: club))
+        candidate.id = office.nextID
+        office.nextID += 1
+        candidate.specialty = .ot
+        candidate.evaluation = candidate.evaluation < 75 ? 90 : 50
+        office.candidates.append(candidate)
+        career.staffOffice = office
         let original = career
-        let candidate = try XCTUnwrap(career.staffOffice?.candidates.first { $0.role == .scouting && $0.specialty == .ot })
         try career.hire(candidate.id, for: .scouting)
+        career.random = original.random
         XCTAssertNotEqual(original.staffMember(.scouting, club: club)?.id, career.staffMember(.scouting, club: club)?.id)
         let terms = try Deal(annual: 2_350, years: 2, guaranteed: 2_350, shape: .even)
         // A free agent whose club estimate moves with the new director, who can receive this offer, and whose agent
