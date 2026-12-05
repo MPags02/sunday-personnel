@@ -5,6 +5,8 @@ struct PocketRush {
     let rusher: Athlete
     /// The step from threatening the throw to touching the passer, and when he would touch him.
     let lastStep, contact: Double
+    /// His speed toward the passer as he threatened: running from a clean trip, or a shed block's pace. Charts nothing.
+    var entry: Double? = nil
 }
 
 /// A spot measured from the line of scrimmage: yards downfield and yards across the field from the snap.
