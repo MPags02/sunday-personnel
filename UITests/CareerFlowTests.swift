@@ -302,7 +302,12 @@ final class CareerFlowTests: XCTestCase {
             XCTAssertTrue(player.waitForExistence(timeout: 10))
         }
         tap(player, app: app)
-        assertVisibleWithoutScrolling(app.textFields["annual-offer"], in: app)
+        let priority = app.descendants(matching: .any).matching(identifier: "contract-agent-priority").firstMatch
+        assertVisibleWithoutScrolling(priority, in: app)
+        XCTAssertTrue(["An early return to market", "Guaranteed pay", "Pay for the projected role"].contains(priority.value as? String ?? ""))
+        let salary = app.textFields["annual-offer"]
+        assertVisibleWithoutScrolling(salary, in: app)
+        XCTAssertLessThan(priority.frame.maxY, salary.frame.minY)
         assertVisibleWithoutScrolling(app.buttons["Submit offer"], in: app)
         capture("Free agent card", in: app)
         let openingRoom = app.descendants(matching: .any).matching(identifier: "contract-room-2026").firstMatch
