@@ -1,0 +1,98 @@
+{
+  "participation2023": {
+    "10": {
+      "fiveDefensiveBacks": 232,
+      "scrimmageSnaps": 286,
+      "twoCornersThreeSafeties": 55
+    },
+    "11": {
+      "fiveDefensiveBacks": 17287,
+      "scrimmageSnaps": 21581,
+      "twoCornersThreeSafeties": 2791
+    },
+    "12": {
+      "fiveDefensiveBacks": 3125,
+      "scrimmageSnaps": 6857,
+      "twoCornersThreeSafeties": 1066
+    },
+    "13": {
+      "fiveDefensiveBacks": 182,
+      "scrimmageSnaps": 1142,
+      "twoCornersThreeSafeties": 89
+    },
+    "14": {
+      "scrimmageSnaps": 5
+    },
+    "20": {
+      "fiveDefensiveBacks": 145,
+      "scrimmageSnaps": 217,
+      "twoCornersThreeSafeties": 25
+    },
+    "21": {
+      "fiveDefensiveBacks": 916,
+      "scrimmageSnaps": 2495,
+      "twoCornersThreeSafeties": 375
+    },
+    "22": {
+      "fiveDefensiveBacks": 111,
+      "scrimmageSnaps": 509,
+      "twoCornersThreeSafeties": 47
+    },
+    "23": {
+      "fiveDefensiveBacks": 2,
+      "scrimmageSnaps": 49,
+      "twoCornersThreeSafeties": 1
+    },
+    "30": {
+      "fiveDefensiveBacks": 3,
+      "scrimmageSnaps": 6,
+      "twoCornersThreeSafeties": 1
+    },
+    "31": {
+      "fiveDefensiveBacks": 3,
+      "scrimmageSnaps": 8,
+      "twoCornersThreeSafeties": 2
+    },
+    "00": {
+      "scrimmageSnaps": 1
+    },
+    "01": {
+      "fiveDefensiveBacks": 144,
+      "scrimmageSnaps": 182,
+      "twoCornersThreeSafeties": 18
+    },
+    "02": {
+      "fiveDefensiveBacks": 82,
+      "scrimmageSnaps": 143,
+      "twoCornersThreeSafeties": 9
+    },
+    "03": {
+      "fiveDefensiveBacks": 4,
+      "scrimmageSnaps": 6,
+      "twoCornersThreeSafeties": 1
+    },
+    "excluded": {
+      "missingParticipation": 0,
+      "nonElevenOrUnknownParticipation": 25,
+      "unknownPersonnel": 324
+    }
+  },
+  "rankShares": {
+    "2023": {
+      "cornerThirdShareSum": 327.06000000000023,
+      "cornerTopTwoSharesSum": 1015.8600000000012,
+      "genericDBRows": 0,
+      "safetyThirdShareSum": 153.99,
+      "safetyTopTwoSharesSum": 1021.7100000000011,
+      "teamGames": 544
+    },
+    "2024": {
+      "cornerThirdShareSum": 307.58,
+      "cornerTopTwoSharesSum": 1003.5100000000014,
+      "genericDBRows": 15,
+      "safetyThirdShareSum": 155.77000000000018,
+      "safetyTopTwoSharesSum": 1003.2100000000002,
+      "teamGames": 544
+    }
+  }
+}
