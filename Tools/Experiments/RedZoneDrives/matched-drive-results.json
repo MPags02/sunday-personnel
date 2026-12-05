@@ -1,0 +1,931 @@
+{
+  "run": 47468105403,
+  "simulation": {
+    "red-zone-control": {
+      "1": {
+        "pass": {
+          "11–20": {
+            "airYardsOnCatch": 23296,
+            "completions": 4722,
+            "contestedTargets": 1468,
+            "dropbacks": 7982,
+            "endZoneCompletions": 316,
+            "endZoneTargets": 768,
+            "openTargets": 5673,
+            "pressured": 2388,
+            "sacks": 412,
+            "scores": 872,
+            "scrambles": 227,
+            "throwaways": 202,
+            "throwsAtTarget": 7141,
+            "turnovers": 192,
+            "yardsOnCatch": 42808
+          },
+          "1–5": {
+            "airYardsOnCatch": 3170,
+            "completions": 1734,
+            "contestedTargets": 752,
+            "dropbacks": 3062,
+            "endZoneCompletions": 1069,
+            "endZoneTargets": 1861,
+            "openTargets": 2048,
+            "pressured": 683,
+            "sacks": 106,
+            "scores": 1514,
+            "scrambles": 53,
+            "throwaways": 103,
+            "throwsAtTarget": 2800,
+            "turnovers": 74,
+            "yardsOnCatch": 5044
+          },
+          "21–35": {
+            "airYardsOnCatch": 51042,
+            "completions": 9090,
+            "contestedTargets": 2407,
+            "dropbacks": 15524,
+            "endZoneCompletions": 250,
+            "endZoneTargets": 754,
+            "openTargets": 11243,
+            "pressured": 5157,
+            "sacks": 1020,
+            "scores": 658,
+            "scrambles": 448,
+            "throwaways": 406,
+            "throwsAtTarget": 13650,
+            "turnovers": 315,
+            "yardsOnCatch": 97512
+          },
+          "6–10": {
+            "airYardsOnCatch": 8067,
+            "completions": 2151,
+            "contestedTargets": 815,
+            "dropbacks": 3661,
+            "endZoneCompletions": 644,
+            "endZoneTargets": 1183,
+            "openTargets": 2535,
+            "pressured": 839,
+            "sacks": 124,
+            "scores": 1117,
+            "scrambles": 55,
+            "throwaways": 132,
+            "throwsAtTarget": 3350,
+            "turnovers": 73,
+            "yardsOnCatch": 13399
+          }
+        },
+        "totals": {
+          "games": 1632,
+          "offensiveTouchdowns": 7029,
+          "points": 66840,
+          "possessions": 35060,
+          "reachedRedZone": 9676,
+          "redZoneTouchdowns": 5634,
+          "snappedInRedZone": 9383,
+          "touchdownsAfterRedZoneSnap": 5618
+        },
+        "touchdownPlays": {
+          "completion": 3468,
+          "run": 2098,
+          "scramble": 68
+        }
+      },
+      "2": {
+        "pass": {
+          "11–20": {
+            "airYardsOnCatch": 24900,
+            "completions": 5038,
+            "contestedTargets": 1515,
+            "dropbacks": 8385,
+            "endZoneCompletions": 380,
+            "endZoneTargets": 868,
+            "openTargets": 6015,
+            "pressured": 2518,
+            "sacks": 412,
+            "scores": 948,
+            "scrambles": 224,
+            "throwaways": 219,
+            "throwsAtTarget": 7530,
+            "turnovers": 165,
+            "yardsOnCatch": 45559
+          },
+          "1–5": {
+            "airYardsOnCatch": 3338,
+            "completions": 1919,
+            "contestedTargets": 843,
+            "dropbacks": 3292,
+            "endZoneCompletions": 1202,
+            "endZoneTargets": 2022,
+            "openTargets": 2180,
+            "pressured": 680,
+            "sacks": 99,
+            "scores": 1672,
+            "scrambles": 62,
+            "throwaways": 108,
+            "throwsAtTarget": 3023,
+            "turnovers": 76,
+            "yardsOnCatch": 5464
+          },
+          "21–35": {
+            "airYardsOnCatch": 54146,
+            "completions": 9605,
+            "contestedTargets": 2488,
+            "dropbacks": 15933,
+            "endZoneCompletions": 242,
+            "endZoneTargets": 778,
+            "openTargets": 11683,
+            "pressured": 5167,
+            "sacks": 880,
+            "scores": 658,
+            "scrambles": 481,
+            "throwaways": 401,
+            "throwsAtTarget": 14171,
+            "turnovers": 322,
+            "yardsOnCatch": 102713
+          },
+          "6–10": {
+            "airYardsOnCatch": 8491,
+            "completions": 2181,
+            "contestedTargets": 790,
+            "dropbacks": 3591,
+            "endZoneCompletions": 680,
+            "endZoneTargets": 1180,
+            "openTargets": 2541,
+            "pressured": 795,
+            "sacks": 94,
+            "scores": 1142,
+            "scrambles": 74,
+            "throwaways": 92,
+            "throwsAtTarget": 3331,
+            "turnovers": 73,
+            "yardsOnCatch": 13853
+          }
+        },
+        "totals": {
+          "games": 1632,
+          "offensiveTouchdowns": 7408,
+          "points": 69956,
+          "possessions": 34192,
+          "reachedRedZone": 9969,
+          "redZoneTouchdowns": 5980,
+          "snappedInRedZone": 9717,
+          "touchdownsAfterRedZoneSnap": 5964
+        },
+        "touchdownPlays": {
+          "completion": 3725,
+          "run": 2168,
+          "scramble": 87
+        }
+      },
+      "3": {
+        "pass": {
+          "11–20": {
+            "airYardsOnCatch": 26054,
+            "completions": 5346,
+            "contestedTargets": 1490,
+            "dropbacks": 8644,
+            "endZoneCompletions": 422,
+            "endZoneTargets": 953,
+            "openTargets": 6332,
+            "pressured": 2592,
+            "sacks": 378,
+            "scores": 1004,
+            "scrambles": 215,
+            "throwaways": 229,
+            "throwsAtTarget": 7822,
+            "turnovers": 173,
+            "yardsOnCatch": 48168
+          },
+          "1–5": {
+            "airYardsOnCatch": 3733,
+            "completions": 2030,
+            "contestedTargets": 910,
+            "dropbacks": 3417,
+            "endZoneCompletions": 1249,
+            "endZoneTargets": 2092,
+            "openTargets": 2257,
+            "pressured": 679,
+            "sacks": 86,
+            "scores": 1727,
+            "scrambles": 57,
+            "throwaways": 107,
+            "throwsAtTarget": 3167,
+            "turnovers": 78,
+            "yardsOnCatch": 5731
+          },
+          "21–35": {
+            "airYardsOnCatch": 59055,
+            "completions": 10076,
+            "contestedTargets": 2355,
+            "dropbacks": 16195,
+            "endZoneCompletions": 294,
+            "endZoneTargets": 858,
+            "openTargets": 12118,
+            "pressured": 5108,
+            "sacks": 776,
+            "scores": 766,
+            "scrambles": 465,
+            "throwaways": 481,
+            "throwsAtTarget": 14473,
+            "turnovers": 293,
+            "yardsOnCatch": 109387
+          },
+          "6–10": {
+            "airYardsOnCatch": 9544,
+            "completions": 2425,
+            "contestedTargets": 840,
+            "dropbacks": 3868,
+            "endZoneCompletions": 738,
+            "endZoneTargets": 1236,
+            "openTargets": 2749,
+            "pressured": 827,
+            "sacks": 97,
+            "scores": 1262,
+            "scrambles": 85,
+            "throwaways": 97,
+            "throwsAtTarget": 3589,
+            "turnovers": 79,
+            "yardsOnCatch": 15269
+          }
+        },
+        "totals": {
+          "games": 1632,
+          "offensiveTouchdowns": 7778,
+          "points": 72442,
+          "possessions": 33580,
+          "reachedRedZone": 10205,
+          "redZoneTouchdowns": 6318,
+          "snappedInRedZone": 9949,
+          "touchdownsAfterRedZoneSnap": 6295
+        },
+        "touchdownPlays": {
+          "completion": 3970,
+          "run": 2284,
+          "scramble": 64
+        }
+      },
+      "4": {
+        "pass": {
+          "11–20": {
+            "airYardsOnCatch": 27421,
+            "completions": 5489,
+            "contestedTargets": 1461,
+            "dropbacks": 8707,
+            "endZoneCompletions": 401,
+            "endZoneTargets": 930,
+            "openTargets": 6456,
+            "pressured": 2541,
+            "sacks": 356,
+            "scores": 1016,
+            "scrambles": 203,
+            "throwaways": 231,
+            "throwsAtTarget": 7917,
+            "turnovers": 157,
+            "yardsOnCatch": 49080
+          },
+          "1–5": {
+            "airYardsOnCatch": 3825,
+            "completions": 2110,
+            "contestedTargets": 888,
+            "dropbacks": 3459,
+            "endZoneCompletions": 1286,
+            "endZoneTargets": 2090,
+            "openTargets": 2297,
+            "pressured": 694,
+            "sacks": 76,
+            "scores": 1810,
+            "scrambles": 80,
+            "throwaways": 118,
+            "throwsAtTarget": 3185,
+            "turnovers": 76,
+            "yardsOnCatch": 5999
+          },
+          "21–35": {
+            "airYardsOnCatch": 58449,
+            "completions": 10323,
+            "contestedTargets": 2403,
+            "dropbacks": 16451,
+            "endZoneCompletions": 283,
+            "endZoneTargets": 865,
+            "openTargets": 12427,
+            "pressured": 5051,
+            "sacks": 725,
+            "scores": 732,
+            "scrambles": 446,
+            "throwaways": 450,
+            "throwsAtTarget": 14830,
+            "turnovers": 338,
+            "yardsOnCatch": 109716
+          },
+          "6–10": {
+            "airYardsOnCatch": 9797,
+            "completions": 2489,
+            "contestedTargets": 849,
+            "dropbacks": 3981,
+            "endZoneCompletions": 782,
+            "endZoneTargets": 1297,
+            "openTargets": 2848,
+            "pressured": 806,
+            "sacks": 86,
+            "scores": 1294,
+            "scrambles": 75,
+            "throwaways": 123,
+            "throwsAtTarget": 3697,
+            "turnovers": 83,
+            "yardsOnCatch": 15811
+          }
+        },
+        "totals": {
+          "games": 1632,
+          "offensiveTouchdowns": 7809,
+          "points": 72959,
+          "possessions": 33219,
+          "reachedRedZone": 10318,
+          "redZoneTouchdowns": 6352,
+          "snappedInRedZone": 10063,
+          "touchdownsAfterRedZoneSnap": 6336
+        },
+        "touchdownPlays": {
+          "completion": 4070,
+          "run": 2199,
+          "scramble": 83
+        }
+      }
+    },
+    "red-zone-short-yardage": {
+      "1": {
+        "pass": {
+          "11–20": {
+            "airYardsOnCatch": 22191,
+            "completions": 4614,
+            "contestedTargets": 1443,
+            "dropbacks": 7911,
+            "endZoneCompletions": 314,
+            "endZoneTargets": 792,
+            "openTargets": 5611,
+            "pressured": 2394,
+            "sacks": 437,
+            "scores": 851,
+            "scrambles": 213,
+            "throwaways": 207,
+            "throwsAtTarget": 7054,
+            "turnovers": 176,
+            "yardsOnCatch": 41453
+          },
+          "1–5": {
+            "airYardsOnCatch": 3078,
+            "completions": 1824,
+            "contestedTargets": 806,
+            "dropbacks": 3116,
+            "endZoneCompletions": 1117,
+            "endZoneTargets": 1910,
+            "openTargets": 2068,
+            "pressured": 691,
+            "sacks": 84,
+            "scores": 1576,
+            "scrambles": 53,
+            "throwaways": 105,
+            "throwsAtTarget": 2874,
+            "turnovers": 89,
+            "yardsOnCatch": 5194
+          },
+          "21–35": {
+            "airYardsOnCatch": 49605,
+            "completions": 9020,
+            "contestedTargets": 2425,
+            "dropbacks": 15366,
+            "endZoneCompletions": 190,
+            "endZoneTargets": 663,
+            "openTargets": 11191,
+            "pressured": 5040,
+            "sacks": 960,
+            "scores": 544,
+            "scrambles": 417,
+            "throwaways": 373,
+            "throwsAtTarget": 13616,
+            "turnovers": 322,
+            "yardsOnCatch": 95211
+          },
+          "6–10": {
+            "airYardsOnCatch": 7750,
+            "completions": 1987,
+            "contestedTargets": 752,
+            "dropbacks": 3349,
+            "endZoneCompletions": 593,
+            "endZoneTargets": 1011,
+            "openTargets": 2300,
+            "pressured": 790,
+            "sacks": 125,
+            "scores": 1066,
+            "scrambles": 82,
+            "throwaways": 90,
+            "throwsAtTarget": 3052,
+            "turnovers": 81,
+            "yardsOnCatch": 12736
+          }
+        },
+        "totals": {
+          "games": 1632,
+          "offensiveTouchdowns": 6866,
+          "points": 65579,
+          "possessions": 35209,
+          "reachedRedZone": 9546,
+          "redZoneTouchdowns": 5603,
+          "snappedInRedZone": 9266,
+          "touchdownsAfterRedZoneSnap": 5588
+        },
+        "touchdownPlays": {
+          "completion": 3437,
+          "run": 2075,
+          "scramble": 91
+        }
+      },
+      "2": {
+        "pass": {
+          "11–20": {
+            "airYardsOnCatch": 24778,
+            "completions": 5017,
+            "contestedTargets": 1459,
+            "dropbacks": 8265,
+            "endZoneCompletions": 371,
+            "endZoneTargets": 829,
+            "openTargets": 5930,
+            "pressured": 2523,
+            "sacks": 439,
+            "scores": 976,
+            "scrambles": 226,
+            "throwaways": 211,
+            "throwsAtTarget": 7389,
+            "turnovers": 171,
+            "yardsOnCatch": 44987
+          },
+          "1–5": {
+            "airYardsOnCatch": 3659,
+            "completions": 1940,
+            "contestedTargets": 837,
+            "dropbacks": 3344,
+            "endZoneCompletions": 1217,
+            "endZoneTargets": 2069,
+            "openTargets": 2251,
+            "pressured": 697,
+            "sacks": 99,
+            "scores": 1683,
+            "scrambles": 56,
+            "throwaways": 101,
+            "throwsAtTarget": 3088,
+            "turnovers": 82,
+            "yardsOnCatch": 5613
+          },
+          "21–35": {
+            "airYardsOnCatch": 54319,
+            "completions": 9533,
+            "contestedTargets": 2368,
+            "dropbacks": 15938,
+            "endZoneCompletions": 249,
+            "endZoneTargets": 788,
+            "openTargets": 11725,
+            "pressured": 5172,
+            "sacks": 940,
+            "scores": 652,
+            "scrambles": 495,
+            "throwaways": 410,
+            "throwsAtTarget": 14093,
+            "turnovers": 346,
+            "yardsOnCatch": 101851
+          },
+          "6–10": {
+            "airYardsOnCatch": 8703,
+            "completions": 2293,
+            "contestedTargets": 874,
+            "dropbacks": 3829,
+            "endZoneCompletions": 659,
+            "endZoneTargets": 1172,
+            "openTargets": 2641,
+            "pressured": 860,
+            "sacks": 116,
+            "scores": 1154,
+            "scrambles": 94,
+            "throwaways": 104,
+            "throwsAtTarget": 3515,
+            "turnovers": 88,
+            "yardsOnCatch": 14383
+          }
+        },
+        "totals": {
+          "games": 1632,
+          "offensiveTouchdowns": 7334,
+          "points": 69295,
+          "possessions": 34158,
+          "reachedRedZone": 9882,
+          "redZoneTouchdowns": 5967,
+          "snappedInRedZone": 9644,
+          "touchdownsAfterRedZoneSnap": 5955
+        },
+        "touchdownPlays": {
+          "completion": 3768,
+          "run": 2117,
+          "scramble": 82
+        }
+      },
+      "3": {
+        "pass": {
+          "11–20": {
+            "airYardsOnCatch": 26403,
+            "completions": 5212,
+            "contestedTargets": 1532,
+            "dropbacks": 8464,
+            "endZoneCompletions": 385,
+            "endZoneTargets": 858,
+            "openTargets": 6118,
+            "pressured": 2437,
+            "sacks": 361,
+            "scores": 947,
+            "scrambles": 233,
+            "throwaways": 220,
+            "throwsAtTarget": 7650,
+            "turnovers": 165,
+            "yardsOnCatch": 46805
+          },
+          "1–5": {
+            "airYardsOnCatch": 3617,
+            "completions": 2023,
+            "contestedTargets": 836,
+            "dropbacks": 3410,
+            "endZoneCompletions": 1270,
+            "endZoneTargets": 2108,
+            "openTargets": 2318,
+            "pressured": 650,
+            "sacks": 73,
+            "scores": 1753,
+            "scrambles": 70,
+            "throwaways": 113,
+            "throwsAtTarget": 3154,
+            "turnovers": 77,
+            "yardsOnCatch": 5722
+          },
+          "21–35": {
+            "airYardsOnCatch": 57368,
+            "completions": 10131,
+            "contestedTargets": 2407,
+            "dropbacks": 16225,
+            "endZoneCompletions": 263,
+            "endZoneTargets": 811,
+            "openTargets": 12199,
+            "pressured": 4973,
+            "sacks": 750,
+            "scores": 685,
+            "scrambles": 421,
+            "throwaways": 448,
+            "throwsAtTarget": 14606,
+            "turnovers": 337,
+            "yardsOnCatch": 107329
+          },
+          "6–10": {
+            "airYardsOnCatch": 9476,
+            "completions": 2466,
+            "contestedTargets": 914,
+            "dropbacks": 3975,
+            "endZoneCompletions": 750,
+            "endZoneTargets": 1239,
+            "openTargets": 2759,
+            "pressured": 828,
+            "sacks": 90,
+            "scores": 1268,
+            "scrambles": 88,
+            "throwaways": 124,
+            "throwsAtTarget": 3673,
+            "turnovers": 83,
+            "yardsOnCatch": 15404
+          }
+        },
+        "totals": {
+          "games": 1632,
+          "offensiveTouchdowns": 7693,
+          "points": 71782,
+          "possessions": 33242,
+          "reachedRedZone": 10201,
+          "redZoneTouchdowns": 6247,
+          "snappedInRedZone": 9926,
+          "touchdownsAfterRedZoneSnap": 6233
+        },
+        "touchdownPlays": {
+          "completion": 3916,
+          "run": 2240,
+          "scramble": 91
+        }
+      },
+      "4": {
+        "pass": {
+          "11–20": {
+            "airYardsOnCatch": 27706,
+            "completions": 5463,
+            "contestedTargets": 1535,
+            "dropbacks": 8697,
+            "endZoneCompletions": 445,
+            "endZoneTargets": 929,
+            "openTargets": 6363,
+            "pressured": 2471,
+            "sacks": 325,
+            "scores": 990,
+            "scrambles": 245,
+            "throwaways": 229,
+            "throwsAtTarget": 7898,
+            "turnovers": 158,
+            "yardsOnCatch": 49241
+          },
+          "1–5": {
+            "airYardsOnCatch": 3773,
+            "completions": 2132,
+            "contestedTargets": 921,
+            "dropbacks": 3544,
+            "endZoneCompletions": 1319,
+            "endZoneTargets": 2168,
+            "openTargets": 2361,
+            "pressured": 678,
+            "sacks": 88,
+            "scores": 1834,
+            "scrambles": 59,
+            "throwaways": 115,
+            "throwsAtTarget": 3282,
+            "turnovers": 76,
+            "yardsOnCatch": 6007
+          },
+          "21–35": {
+            "airYardsOnCatch": 57686,
+            "completions": 10155,
+            "contestedTargets": 2414,
+            "dropbacks": 16035,
+            "endZoneCompletions": 240,
+            "endZoneTargets": 773,
+            "openTargets": 12030,
+            "pressured": 4836,
+            "sacks": 686,
+            "scores": 690,
+            "scrambles": 456,
+            "throwaways": 449,
+            "throwsAtTarget": 14444,
+            "turnovers": 309,
+            "yardsOnCatch": 107319
+          },
+          "6–10": {
+            "airYardsOnCatch": 9311,
+            "completions": 2490,
+            "contestedTargets": 853,
+            "dropbacks": 3906,
+            "endZoneCompletions": 736,
+            "endZoneTargets": 1256,
+            "openTargets": 2792,
+            "pressured": 746,
+            "sacks": 85,
+            "scores": 1244,
+            "scrambles": 72,
+            "throwaways": 104,
+            "throwsAtTarget": 3645,
+            "turnovers": 74,
+            "yardsOnCatch": 15571
+          }
+        },
+        "totals": {
+          "games": 1632,
+          "offensiveTouchdowns": 7720,
+          "points": 72383,
+          "possessions": 33033,
+          "reachedRedZone": 10209,
+          "redZoneTouchdowns": 6320,
+          "snappedInRedZone": 9930,
+          "touchdownsAfterRedZoneSnap": 6302
+        },
+        "touchdownPlays": {
+          "completion": 4032,
+          "run": 2214,
+          "scramble": 74
+        }
+      }
+    }
+  },
+  "nfl": {
+    "2021": {
+      "games": 272,
+      "pass": {
+        "11–20": {
+          "completions": 889,
+          "dropbacks": 1638,
+          "endZoneCompletions": 106,
+          "endZoneTargets": 346,
+          "passingTD": 197,
+          "sacks": 93,
+          "scores": 203,
+          "throwsAtTarget": 1465
+        },
+        "1–5": {
+          "completions": 312,
+          "dropbacks": 639,
+          "endZoneCompletions": 192,
+          "endZoneTargets": 414,
+          "passingTD": 264,
+          "sacks": 22,
+          "scores": 281,
+          "throwsAtTarget": 590
+        },
+        "21–35": {
+          "completions": 1556,
+          "dropbacks": 2717,
+          "endZoneCompletions": 40,
+          "endZoneTargets": 175,
+          "passingTD": 106,
+          "sacks": 151,
+          "scores": 108,
+          "throwsAtTarget": 2441
+        },
+        "6–10": {
+          "completions": 300,
+          "dropbacks": 650,
+          "endZoneCompletions": 92,
+          "endZoneTargets": 263,
+          "passingTD": 152,
+          "sacks": 43,
+          "scores": 165,
+          "throwsAtTarget": 568
+        }
+      },
+      "possessions": 5878,
+      "reachedRedZone": 1873,
+      "sha256": "82e8e33c8572d7551a7cb01478c0b728ceb6ee86c5d0ae1a6658611702bf3f67",
+      "snappedInRedZone": 1819,
+      "touchdownPlays": {
+        "completion": 622,
+        "other": 3,
+        "run": 416,
+        "scramble": 35
+      },
+      "touchdownsAfterRedZoneSnap": 1070
+    },
+    "2022": {
+      "games": 271,
+      "pass": {
+        "11–20": {
+          "completions": 752,
+          "dropbacks": 1453,
+          "endZoneCompletions": 91,
+          "endZoneTargets": 314,
+          "passingTD": 159,
+          "sacks": 87,
+          "scores": 163,
+          "throwsAtTarget": 1290
+        },
+        "1–5": {
+          "completions": 261,
+          "dropbacks": 570,
+          "endZoneCompletions": 157,
+          "endZoneTargets": 357,
+          "passingTD": 218,
+          "sacks": 30,
+          "scores": 238,
+          "throwsAtTarget": 510
+        },
+        "21–35": {
+          "completions": 1494,
+          "dropbacks": 2604,
+          "endZoneCompletions": 44,
+          "endZoneTargets": 168,
+          "passingTD": 117,
+          "sacks": 151,
+          "scores": 118,
+          "throwsAtTarget": 2337
+        },
+        "6–10": {
+          "completions": 299,
+          "dropbacks": 632,
+          "endZoneCompletions": 86,
+          "endZoneTargets": 263,
+          "passingTD": 154,
+          "sacks": 34,
+          "scores": 157,
+          "throwsAtTarget": 576
+        }
+      },
+      "possessions": 5918,
+      "reachedRedZone": 1758,
+      "sha256": "22a11c660d79125406a31ebf1af83d2df58fe32ca9b1ddc13a8582bf3daa1488",
+      "snappedInRedZone": 1699,
+      "touchdownPlays": {
+        "completion": 543,
+        "other": 1,
+        "run": 400,
+        "scramble": 27
+      },
+      "touchdownsAfterRedZoneSnap": 963
+    },
+    "2023": {
+      "games": 272,
+      "pass": {
+        "11–20": {
+          "completions": 752,
+          "dropbacks": 1407,
+          "endZoneCompletions": 95,
+          "endZoneTargets": 305,
+          "passingTD": 156,
+          "sacks": 93,
+          "scores": 163,
+          "throwsAtTarget": 1229
+        },
+        "1–5": {
+          "completions": 262,
+          "dropbacks": 543,
+          "endZoneCompletions": 159,
+          "endZoneTargets": 349,
+          "passingTD": 215,
+          "sacks": 24,
+          "scores": 226,
+          "throwsAtTarget": 497
+        },
+        "21–35": {
+          "completions": 1528,
+          "dropbacks": 2633,
+          "endZoneCompletions": 47,
+          "endZoneTargets": 165,
+          "passingTD": 117,
+          "sacks": 164,
+          "scores": 119,
+          "throwsAtTarget": 2333
+        },
+        "6–10": {
+          "completions": 279,
+          "dropbacks": 652,
+          "endZoneCompletions": 99,
+          "endZoneTargets": 292,
+          "passingTD": 147,
+          "sacks": 47,
+          "scores": 156,
+          "throwsAtTarget": 567
+        }
+      },
+      "possessions": 6023,
+      "reachedRedZone": 1763,
+      "sha256": "05c0db35e6e7276f11b4e8495dac0c4a08a1dbc1890b4ce3b840761e3ce7f553",
+      "snappedInRedZone": 1714,
+      "touchdownPlays": {
+        "completion": 526,
+        "other": 1,
+        "run": 397,
+        "scramble": 27
+      },
+      "touchdownsAfterRedZoneSnap": 946
+    },
+    "2024": {
+      "games": 272,
+      "pass": {
+        "11–20": {
+          "completions": 838,
+          "dropbacks": 1532,
+          "endZoneCompletions": 111,
+          "endZoneTargets": 357,
+          "passingTD": 178,
+          "sacks": 84,
+          "scores": 183,
+          "throwsAtTarget": 1350
+        },
+        "1–5": {
+          "completions": 265,
+          "dropbacks": 579,
+          "endZoneCompletions": 194,
+          "endZoneTargets": 410,
+          "passingTD": 231,
+          "sacks": 37,
+          "scores": 248,
+          "throwsAtTarget": 515
+        },
+        "21–35": {
+          "completions": 1594,
+          "dropbacks": 2740,
+          "endZoneCompletions": 51,
+          "endZoneTargets": 185,
+          "passingTD": 115,
+          "sacks": 171,
+          "scores": 118,
+          "throwsAtTarget": 2442
+        },
+        "6–10": {
+          "completions": 301,
+          "dropbacks": 643,
+          "endZoneCompletions": 103,
+          "endZoneTargets": 282,
+          "passingTD": 168,
+          "sacks": 49,
+          "scores": 179,
+          "throwsAtTarget": 566
+        }
+      },
+      "possessions": 5829,
+      "reachedRedZone": 1847,
+      "sha256": "323fe04d88243977fafb83749d797cf5aa742cd4056e24b1de9d3215db286b13",
+      "snappedInRedZone": 1793,
+      "touchdownPlays": {
+        "completion": 594,
+        "other": 3,
+        "run": 411,
+        "scramble": 33
+      },
+      "touchdownsAfterRedZoneSnap": 1033
+    }
+  }
+}
