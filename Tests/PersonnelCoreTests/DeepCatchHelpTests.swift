@@ -221,7 +221,7 @@ final class DeepCatchHelpTests: XCTestCase {
                 .helper(receiver: receiver, primary: corner, geometry: catchPoint, flight: 1.4, yardsAfterCatch: yards,
                         safety: nil, alignment: .outside, shell: .quarters, release: 2.6, seed: seed, catchPace: pace) != nil
         }
-        let inStride = 6.25 + (receiver.skills.speed - 68) * 0.040
+        let inStride = OpenFieldChase.topSpeed(receiver)
         var stopped = 0, running = 0, besideStopped = 0, besideRunning = 0
         for seed in UInt64(0)..<300 {
             for yards in 1...6 {
