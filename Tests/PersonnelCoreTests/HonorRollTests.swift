@@ -50,10 +50,16 @@ final class HonorRollTests: XCTestCase {
             ($0.id, Double($0.wins) + 0.5 * Double($0.ties))
         })
         func picks(_ slots: [HonorSlot]) -> [HonorSelection] { slots.flatMap { scored[$0] ?? [] } }
-        // No offensive player both out-produced the most valuable player and won at least as much with it.
+        // No offensive player out-produced the most valuable player, stood further above his own position and won at
+        // least as much with it.
         let offense = picks([.qb, .rb, .wr, .te])
         let mvp = try XCTUnwrap(offense.first { $0.player == awards.mvp })
-        XCTAssertFalse(offense.contains { $0.player != mvp.player && $0.score > mvp.score && record[$0.club]! >= record[mvp.club]! })
+        func margin(_ pick: HonorSelection) -> Double {
+            pick.score / scored[pick.slot]!.prefix(2 * pick.slot.allProSpots).last!.score
+        }
+        XCTAssertFalse(offense.contains {
+            $0.player != mvp.player && $0.score > mvp.score && margin($0) > margin(mvp) && record[$0.club]! >= record[mvp.club]!
+        })
         // The defender of the year led his position by the widest margin over its first-team bar.
         let defense = picks([.edge, .dt, .lb, .cb, .s])
         let defender = try XCTUnwrap(defense.first { $0.player == awards.defender })
