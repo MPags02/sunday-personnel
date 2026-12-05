@@ -324,7 +324,8 @@ public extension PlayEvent {
                 else if let bounce = puntChart?.bounce { film.result = bounce.downedBy == nil ? "Punt · rolled dead" : "Punt · downed" }
                 else if puntFairCatch != nil || detail.localizedCaseInsensitiveContains("fair catch") { film.result = "\(kick) · fair catch" }
                 else { film.result = kick }
-                film.credits = [player("Returner", returnerID), player("Punt coverage", puntStopID ?? puntChart?.returnTacklerID)].compactMap { $0 }
+                film.credits = [player("Returner", returnerID), player("Punt coverage", puntStopID ?? puntChart?.returnTacklerID),
+                                player("Kickoff coverage", kickoffTacklerID), player("Kickoff coverage assist", kickoffAssistID)].compactMap { $0 }
                 if let chase = puntChart?.pursuit, let fact = player("Beat first gunner", chase.beatenGunnerID) {
                     film.chart.append(fact)
                 }
