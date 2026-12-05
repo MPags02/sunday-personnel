@@ -61,6 +61,16 @@ class ProtectionAccountingTests(unittest.TestCase):
                 joining_pressures({**play, "pass": {**film, **change}})
         self.assertEqual(joining_pressures({"id": 19, "pass": {"pressured": True}}), [])
 
+    def test_the_trailing_interior_rusher_can_join_a_pressure(self):
+        # With both defensive tackles charted (#430), the one who trailed is a named duel that can join.
+        film = {"pressured": True, "result": "caught", "pressureTime": 1.83, "actionTime": 1.97,
+                "oppositeInterior": {"blockerID": 14, "rusherID": 73},
+                "additionalPressures": [{"rusherID": 73, "arrival": 1.9}]}
+        play = {"id": 21, "pass": film, "rusherID": 51, "defensiveUnit": [51, 73, 12]}
+        self.assertEqual(joining_pressures(play), film["additionalPressures"])
+        with self.assertRaises(ValueError):
+            joining_pressures({**play, "pass": {k: v for k, v in film.items() if k != "oppositeInterior"}})
+
     def test_the_first_rusher_within_reach_leads_a_charted_pressure(self):
         # An engaged rusher drove his blocker into the pocket before anyone came free.
         film = {"pressured": False, "result": "caught", "pressureTime": 3.4, "actionTime": 2.9,
