@@ -186,7 +186,9 @@ final class FootballGameTests: XCTestCase {
                         XCTAssertTrue(film.credits.contains(FilmFact(label: "Pressure", value: String(rusher))))
                         // A rusher can reach the passer while still engaged after the chip bought the read its time.
                         let result = chip.boughtRelease ? "bought time" : "contact"
-                        XCTAssertTrue(film.credits.contains(FilmFact(label: "Pickup", value: "\(chip.playerID) vs. \(assigned.rusherID) · \(result)")))
+                        // A helper who chipped and released into his route is filmed under that call (#3).
+                        let label = chip.releasedAt == nil ? "Pickup" : "Chip and release"
+                        XCTAssertTrue(film.credits.contains(FilmFact(label: label, value: "\(chip.playerID) vs. \(assigned.rusherID) · \(result)")))
                     }
                     if chip.boughtRelease && insideFirst { savedInsideFirst += 1 }
                 }

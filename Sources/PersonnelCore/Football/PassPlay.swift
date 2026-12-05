@@ -91,6 +91,8 @@ public struct ProtectionPickup: Codable, Equatable {
     let expectedContact: Int
     var opponentID: Int?
     var lane: RushLane?
+    /// When a helper called to chip and release left the rusher for his route, if the play lasted that long (#3).
+    public var releasedAt: Double?
 
     static func contactChance(advantage: Double) -> Double { chance(0.76 + advantage * 0.009) }
 }
@@ -651,8 +653,10 @@ public enum Passing {
         let contacted = maxProtect && pickup.unit() < ProtectionPickup.contactChance(advantage: matchupEdge)
         let helpTime = contacted ? min(0.95, max(0.12, 0.56 + matchupEdge * 0.013)) : 0
         /// A helper who chipped his rusher releases into the flat once the chip is done (#246). A held-in back who
-        /// never touched anyone stays in, so a max-protection call keeps no outlet until then.
-        func outletAvailable(at time: Double) -> Bool { !maxProtect || (contacted && time >= 1.35 + helpTime) }
+        /// never touched anyone stays in, so a max-protection call keeps no outlet until then. Only an edge chip is
+        /// called as chip and release (#3): a helper sliding inside or picking up a blitzer keeps his man all play.
+        let chipRelease: Double? = maxProtect && contacted && !picksUpBlitz && !helpsInside ? 1.35 + helpTime : nil
+        func outletAvailable(at time: Double) -> Bool { !maxProtect || chipRelease.map { time >= $0 } == true }
         let overload = blitz && matchup.blitz == nil ? 0.33 : 0
         let edgeTime = rushArrival(protection: matchup.protection, rush: matchup.rush, draw: protectionDraw)
             - overload - (matchup.edgeWidth - 0.5) * 0.40
@@ -943,6 +947,7 @@ public enum Passing {
                                                boughtRelease: contacted && !pressured && max(0.65, min(inside, edge, third)) <= plannedRelease,
                                                expectedContact: Int((neutral * 100).rounded()),
                                                lane: picksUpBlitz ? matchup.blitz?.lane : matchup.frontHelpLane)
+                if let chipRelease, actionTime >= chipRelease { play.pickup?.releasedAt = chipRelease }
             }
             let defender: String
             switch assigned?.position {
@@ -1123,7 +1128,8 @@ public enum Passing {
         let backRelease = matchup.backReadAlignment == .backfield && !outlet && !longThrow && secondTarget == nil
         let routeYards: Int
         if let screenDepth { routeYards = screenDepth }
-        else if outlet { routeYards = ReceivingPlay.outletDepth(receiver: matchup.outlet, release: actionTime, draw: gain) }
+        else if outlet { routeYards = ReceivingPlay.outletDepth(receiver: matchup.outlet, release: actionTime, draw: gain,
+                                                                afterChip: chipRelease) }
         else if let called = secondTarget == nil ? primary : secondary { routeYards = called.depth }
         else if secondTarget == nil, let marker { routeYards = marker.depth }
         else if secondTarget == nil, hot, !outlet, !longThrow { routeYards = HotAnswer.depth(draw: gain) }
