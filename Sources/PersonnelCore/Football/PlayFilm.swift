@@ -37,6 +37,8 @@ public extension PlayEvent {
         if let id = pass.pickup?.opponentID { return id }
         // The chip goes to the near edge, who trails when the far edge got home first (#20).
         if pass.farEdgeLed == true { return pass.oppositeEdge?.rusherID }
+        // An inside chip goes to the first defensive tackle, who trails when the second got home first (#430).
+        if pass.pickup?.lane == .interior, pass.secondInteriorLed == true, pass.rushLane == .interior { return pass.oppositeInterior?.rusherID }
         return pass.rushLane == .interior ? pass.otherRush?.rusherID : rusherID
     }
 
