@@ -45,8 +45,9 @@ struct RunCounts {
     var handoffs = 0, handoffConversions = 0, options = 0, optionConversions = 0
 
     mutating func add(_ play: PlayEvent) {
-        let touchdown = play.points == 6 && play.scoringTeam == play.offenseID
-        let conversion = touchdown || play.firstDown
+        let score = play.points >= 6 && play.scoringTeam == play.offenseID
+        let conversion = score || play.firstDown
+        let touchdown = score && play.contactFumble == nil
         carries += 1
         converted += conversion ? 1 : 0
         touchdowns += touchdown ? 1 : 0
@@ -77,7 +78,11 @@ struct RunCounts {
 }
 
 func designedRun(_ play: PlayEvent) -> Bool {
-    (play.kind == .run || play.kind == .fumble) && play.pass == nil && play.attack != nil && play.carrierID != nil
+    guard let type = play.rushingType, play.carrierID != nil else { return false }
+    switch type {
+    case .optionKeep, .optionGive, .handoff, .sneak: return true
+    case .scramble, .kneel: return false
+    }
 }
 
 let seedList: [UInt64] = [14031, 41059, 56117, 81097, 95173, 110183, 131071, 159503]
