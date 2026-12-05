@@ -413,7 +413,7 @@ private struct TradeHub: View {
                 }
             }
         }
-        .navigationTitle("Trade desk")
+        .navigationTitle("Trade desk").navigationBarTitleDisplayMode(.inline)
         .task(id: store.career?.tradeBoardKey ?? 0) {
             guard let game = store.career, game.tradeWindowOpen else { return }
             let asked = game.tradeBoardKey, observer = club

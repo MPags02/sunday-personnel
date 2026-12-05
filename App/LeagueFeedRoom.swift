@@ -52,7 +52,7 @@ struct LeagueFeedRoom: View {
                 ContentUnavailableView("No league headlines yet", systemImage: "newspaper")
             }
         }
-        .navigationTitle("League feed")
+        .navigationTitle("League feed").navigationBarTitleDisplayMode(.inline)
     }
 
     private func row(_ headline: LeagueHeadline) -> some View {

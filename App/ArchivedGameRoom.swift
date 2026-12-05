@@ -213,7 +213,7 @@ struct ArchivedGameRoom: View {
                   !Task.isCancelled else { return }
             loaded = (request, content)
         }
-        .navigationTitle("Key plays")
+        .navigationTitle("Key plays").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -362,7 +362,7 @@ struct ArchivedPlayerGameRoom: View {
                         let name = game.filmNameLookup()
                         List(allowed) { play in
                             FilmRow(play: play, club: game.clubs[play.offenseID].name, film: play.film(name: name, focus: .sacks))
-                        }.navigationTitle("Sacks allowed")
+                        }.navigationTitle("Sacks allowed").navigationBarTitleDisplayMode(.inline)
                     }
                 }
             }

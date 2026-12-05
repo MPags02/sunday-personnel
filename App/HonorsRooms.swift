@@ -37,7 +37,7 @@ private struct HonoreeFileRoom: View {
                     ForEach(seasons.reversed()) { season in
                         Text(game.seasonStatLines(season, at: season.position).joined(separator: "\n"))
                     }
-                }.navigationTitle("Career file")
+                }.navigationTitle("Career file").navigationBarTitleDisplayMode(.inline)
             case nil:
                 ProgressView("Loading career file…")
             }
@@ -66,7 +66,7 @@ private struct HonorSeasonsRoom: View {
                 NavigationLink(String(season)) { SeasonHonorsRoom(game: game, year: season) }
                     .accessibilityIdentifier("honor-season-\(season)")
             }
-        }.navigationTitle("All-Pro and Pro Bowl")
+        }.navigationTitle("All-Pro and Pro Bowl").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -111,7 +111,7 @@ struct SeasonHonorsRoom: View {
             guard !Task.isCancelled else { return }
             ballot = (year, roll)
         }
-        .navigationTitle("\(String(year)) honors")
+        .navigationTitle("\(String(year)) honors").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -139,7 +139,7 @@ struct HallOfFameRoom: View {
                     }
                 }
             }
-        }.navigationTitle("Hall of Fame")
+        }.navigationTitle("Hall of Fame").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -157,7 +157,7 @@ private struct HallOfFameVoteRoom: View {
                     Text(member.resume.summary).font(.caption).foregroundStyle(.secondary)
                 }
             }
-        }.navigationTitle("\(String(vote.year)) vote")
+        }.navigationTitle("\(String(vote.year)) vote").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -313,7 +313,7 @@ struct RecordBookRoom: View {
                   !Task.isCancelled else { return }
             gameResults = (gameRequest, records)
         }
-        .navigationTitle(club.map { "\(clubName(game, $0)) records" } ?? "Record book")
+        .navigationTitle(club.map { "\(clubName(game, $0)) records" } ?? "Record book").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -328,7 +328,7 @@ struct ClubHistoryIndex: View {
                 }
             }
             .accessibilityIdentifier("club-history-\(team.id)")
-        }.navigationTitle("Club histories")
+        }.navigationTitle("Club histories").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -398,7 +398,7 @@ struct ClubHistoryRoom: View {
                   !Task.isCancelled else { return }
             loadedLeaders = (request, leaders)
         }
-        .navigationTitle("\(game.clubs[club].name) history")
+        .navigationTitle("\(game.clubs[club].name) history").navigationBarTitleDisplayMode(.inline)
     }
 }
 

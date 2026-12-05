@@ -90,7 +90,7 @@ struct BroadcastRoom: View {
                     }
                 }
             }
-            .navigationTitle("Broadcast")
+            .navigationTitle("Broadcast").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Close") { dismiss() } }
         }
     }

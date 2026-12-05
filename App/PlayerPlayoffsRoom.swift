@@ -71,7 +71,7 @@ struct PlayerPlayoffsRoom: View {
                         let position = row.player.position ?? athlete.position
                         Text(row.player.line.headline(at: position)).bold()
                         ForEach(Array(row.player.line.supportingFacts(at: position).enumerated()), id: \.offset) { _, fact in Text(fact) }
-                    }.navigationTitle(athlete.name)
+                    }.navigationTitle(athlete.name).navigationBarTitleDisplayMode(.inline)
                 } label: {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("\(String(row.year)) · \(Career.weekName(row.week))").font(.caption).foregroundStyle(.secondary)

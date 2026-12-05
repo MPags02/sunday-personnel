@@ -58,7 +58,7 @@ struct ClubReportRoom: View {
                 ProgressView("Loading club report…")
             }
         }
-        .navigationTitle(career.clubs[club].name)
+        .navigationTitle(career.clubs[club].name).navigationBarTitleDisplayMode(.inline)
         .task(id: request) {
             guard loaded?.request != request,
                   let sections = await LeagueHistoryReader.shared.clubReport(in: career, club: club),
