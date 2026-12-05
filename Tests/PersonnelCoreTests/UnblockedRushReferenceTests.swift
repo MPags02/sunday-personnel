@@ -82,10 +82,16 @@ final class UnblockedRushReferenceTests: XCTestCase {
                     // Both rush assignments file a set, as the gamebook does; only one rusher can be first.
                     // The charts credit the first rusher within reach of the passer (#242).
                     let first = event.chartedPressureRusherID
-                    var lanes = [(lane, first != nil && first == event.rusherID)]
-                    if let other = pass.otherRush { lanes.append((lane == .interior ? .edge : .interior, first == other.rusherID)) }
-                    for (rushLane, pressured) in lanes {
-                        let reference = PressureReference(deep: false, helped: helped, manPressure: false, pressured: pressured,
+                    // Both edge duels file a set (#20), and the far tackle never has the back's help.
+                    let far = pass.farEdge?.rusherID
+                    var lanes = [(lane, first != nil && first == event.rusherID, event.rusherID)]
+                    if let other = pass.otherRush {
+                        lanes.append((lane == .interior ? .edge : .interior, first == other.rusherID, other.rusherID))
+                    }
+                    if let trailing = pass.oppositeEdge { lanes.append((.edge, first == trailing.rusherID, trailing.rusherID)) }
+                    for (rushLane, pressured, rusher) in lanes {
+                        let reference = PressureReference(deep: false, helped: rusher != nil && rusher == far ? false : helped,
+                                                          manPressure: false, pressured: pressured,
                                                           lane: rushLane, helpLane: pass.pickup?.lane ?? .edge, threeStep: threeStep)
                         if threeStep {
                             quick = (quick.sets + 1, quick.first + reference.pressures, quick.expected + reference.expected)
