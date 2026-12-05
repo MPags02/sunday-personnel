@@ -1,4 +1,4 @@
-name: Measure who plays kickoff coverage
+name: Check the #413 coverage lineups with #403 tackle credit
 on:
   workflow_dispatch:
 permissions:
@@ -9,10 +9,10 @@ jobs:
       fail-fast: false
       matrix:
         engine:
-          - label: public
-            sha: 49f918b3c4cd5ce65b76d867c9929c28bf0b4fe0
-          - label: reserve-competition
-            sha: 1e142acb756717f3fbfefb48851ac8f204cf4ee7
+          - label: kickoff-credit
+            sha: c48c507d36b53482b52f248009edf672334ae08a
+          - label: credit-with-reserves
+            sha: 1c860843929290de6431a9601f50af657d59506e
         cohort: [matched, heldout]
     name: Coverage lineup (${{ matrix.engine.label }}, ${{ matrix.cohort }})
     runs-on: ubuntu-latest
@@ -53,11 +53,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1e142acb756717f3fbfefb48851ac8f204cf4ee7
+          ref: 1c860843929290de6431a9601f50af657d59506e
       - name: Test lineup depth, special-teams duties and the released pressure references
         shell: bash
         env:
           SWIFT_DETERMINISTIC_HASHING: '1'
         run: |
           set -euo pipefail
-          swift test -c release --filter 'SpecialTeamsPersonnelTests|PersonnelGroupingTests|KickingCornerTests|OrdinaryKickoffTests|OnsideKickTests|SafetyKickTests|SpecialTeamsCoachingTests|UnblockedRushReferenceTests|TacklePressureReferenceTests'
+          swift test -c release --filter 'SpecialTeamsPersonnelTests|PersonnelGroupingTests|KickingCornerTests|CompletedTackleTests|EqualTackleTests|OrdinaryKickoffTests|OnsideKickTests|SafetyKickTests|SpecialTeamsCoachingTests|UnblockedRushReferenceTests|TacklePressureReferenceTests'

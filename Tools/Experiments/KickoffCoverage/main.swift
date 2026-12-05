@@ -9,6 +9,7 @@ struct Sample: Encodable {
     var atLeast40Yards = 0
     var touchdowns = 0
     var tackleCounts: [String: Int] = [:]
+    var assistCounts: [String: Int] = [:]
     var positionCounts: [String: Int] = [:]
     var backsPerReturn: [String: Int] = [:]
     var kickoffFinishes: [String: Int] = [:]
@@ -32,9 +33,17 @@ struct Sample: Encodable {
         precondition(spots.count == 11)
         for spot in spots { positionCounts[spot.rawValue, default: 0] += 1 }
         backsPerReturn[String(spots.filter { $0 == .rb }.count), default: 0] += 1
-        if let defender = play.tackle?.playerID {
-            precondition(play.defensiveUnit.contains(defender))
-            if let position = positions[defender] { tackleCounts[position.rawValue, default: 0] += 1 }
+        let reachedEndZone = placement.fieldedAt.map { $0 + gain == 100 } ?? false
+        if reachedEndZone {
+            precondition(play.tackle == nil)
+        } else {
+            guard let credit = play.tackle else { fatalError("An ordinary kickoff return lacks a credited stop") }
+            precondition(play.defensiveUnit.contains(credit.playerID))
+            if let position = positions[credit.playerID] { tackleCounts[position.rawValue, default: 0] += 1 }
+            if let assist = credit.assistID {
+                precondition(assist != credit.playerID && play.defensiveUnit.contains(assist))
+                if let position = positions[assist] { assistCounts[position.rawValue, default: 0] += 1 }
+            }
         }
     }
 }
