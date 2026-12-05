@@ -405,7 +405,13 @@ final class ReserveTests: XCTestCase {
     }
 
     func testRivalFundsASecondVacancyOnlyWhenBothSpotsCanBeFilled() throws {
-        var game = Career(seed: 919)
+        for rules in [.standard, LeagueRules(activeRoster: 46), LeagueRules(activeRoster: 55)] {
+            try checkRivalVacancyFunding(rules: rules)
+        }
+    }
+
+    private func checkRivalVacancyFunding(rules: LeagueRules) throws {
+        var game = Career(seed: 919, rules: rules)
         let user = try XCTUnwrap(game.openings.first)
         try game.acceptJob(user)
         let rival = try XCTUnwrap(game.clubs.indices.first { $0 != user })
@@ -414,7 +420,7 @@ final class ReserveTests: XCTestCase {
         try game.release(released.id, from: rival)
         let index = try XCTUnwrap(game.clubs[rival].players.firstIndex { $0.id == injured.id })
         game.clubs[rival].players[index].weeksOut = 6
-        XCTAssertEqual(game.clubs[rival].players.count, 52)
+        XCTAssertEqual(game.clubs[rival].players.count, rules.activeRoster - 1)
         let originalGM = game.clubs[user]
         let ledger = try XCTUnwrap(game.market)
         let room = ledger.capRoom(for: game.clubs[rival])
@@ -431,7 +437,7 @@ final class ReserveTests: XCTestCase {
             scenario.market = budget
             _ = try scenario.prepareRivalRosters()
             let placed = scenario.market?.reserves?.injured[rival]?.contains { $0.id == injured.id } == true
-            XCTAssertEqual(placed, expectedPlacement)
+            XCTAssertEqual(placed, expectedPlacement, "Roster limit: \(rules.activeRoster), cap room: \(available)")
             XCTAssertEqual(scenario.clubs[user], originalGM)
             XCTAssertEqual(scenario.market?.capRoom(for: scenario.clubs[rival]), available)
         }
