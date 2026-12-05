@@ -157,12 +157,22 @@ final class PersonnelGroupingTests: XCTestCase {
             let index = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.id == p.id })
             game.clubs[club].players[index].weeksOut = 4
         }
+        let reserve = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .te && $0.weeksOut == 0 })
+        game.market?.freeAgents.removeAll { $0.id == reserve.id }
+        var lists = game.market?.reserves ?? ReserveLists()
+        lists.practice[club, default: []].append(reserve)
+        game.market?.reserves = lists
+        game.market?.contracts[reserve.id] = Deal(developmental: .practice, week: game.week)
+
         for attack in [Attack.spread, .protected] {
             var sample = game
             sample.clubs[club].plan.offense = attack
             _ = try sample.prepareRivalRosters()
             let moved = sample.market?.reserves?.injured[club]?.filter { $0.position == .te } ?? []
-            XCTAssertEqual(moved.count, attack == .protected ? 1 : 0)
+            // Both staffs can fund IR for the same long absences. Only the two-tight-end staff needs the promotion.
+            XCTAssertEqual(Set(moved.map(\.id)), Set(group.dropFirst().map(\.id)))
+            XCTAssertEqual(sample.clubs[club].players.contains { $0.id == reserve.id }, attack == .protected)
+            XCTAssertEqual(sample.market?.reserves?.practice[club]?.contains { $0.id == reserve.id } == true, attack == .spread)
             XCTAssertEqual(sample.clubs[gm].players, original)
         }
     }
