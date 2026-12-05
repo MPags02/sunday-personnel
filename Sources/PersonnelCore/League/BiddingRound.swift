@@ -31,7 +31,7 @@ public struct SpringMarketEntry: Codable, Equatable, Identifiable {
 
     public func card(in career: Career, year: Int, observer: Int, showBid: Bool) -> PlayerCardFace {
         let terms = signing?.terms ?? (showBid ? bid?.terms : nil)
-        let salary = terms.map { String(format: "$%.2fM", Double($0.originalAnnual) / 1_000) } ?? "—"
+        let salary = terms.map { String(format: "$%.2fM", Double($0.originalAnnual) / 1_000) } ?? "None"
         let filed = rangeObserver == observer ? filedRange : nil
         let grade = filed ?? career.proScoutingReport(for: player, observer: observer).range
         return PlayerCardFace(player, career: career.id, affiliation: signing.map { career.clubs[$0.club].name } ?? "Free agent",
