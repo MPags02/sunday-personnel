@@ -24,7 +24,7 @@ struct DraftFilterMenu<Choices: View>: View {
                 HStack {
                     Text(value).fixedSize(horizontal: false, vertical: true)
                     Image(systemName: "chevron.up.chevron.down").font(.caption).accessibilityHidden(true)
-                }.foregroundStyle(.secondary)
+                }.foregroundStyle(Color.secondary)
             }.font(.body)
         }
         .accessibilityLabel(title)
