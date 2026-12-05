@@ -179,7 +179,8 @@ enum FieldCatchPoint {
     /// On an underthrown deep ball the receiver can slow his stride while it is still in the air. The miss is
     /// sampled outside his catch radius on the bearing the contest uses, and his marker plays the same ball.
     static func adjustToShortThrow(geometry: ThrowGeometry, flight: Double, quarterback: Athlete, receiver: Athlete,
-                                   marker: Arrival?, miss: Double, seed: UInt64) -> (short: Int, touched: Bool, atBall: Arrival?)? {
+                                   marker: Arrival?, miss: Double, seed: UInt64,
+                                   onReceiverAtBall: (FieldPoint) -> Void = { _ in }) -> (short: Int, touched: Bool, atBall: Arrival?)? {
         var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
         let bearing = 2 * Double.pi * draw.unit()
         let scatter = geometry.length * geometry.angularScatter(technique: quarterback.skills.technique)
@@ -196,6 +197,7 @@ enum FieldCatchPoint {
             $0.markerTrackedBall && reachesBallFirst($0.position, defender: $0.defender, receiver: receiver,
                                                      short: back, across: across, receiverBack: receiverBack)
         } ?? false
+        onReceiverAtBall(FieldPoint(depth: back - receiverBack, width: -across))
         return (max(1, Int(back.rounded())), touched, marker?.relativeToBall(short: back, across: across))
     }
 

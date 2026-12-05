@@ -545,6 +545,7 @@ public enum Passing {
     }
 
     static func resolve(_ matchup: PassMatchup, seed: UInt64, onContact: (PassContactFacts) -> Void = { _ in },
+                        onInterference: ((DefensivePassInterference) -> Void)? = nil,
                         onTackle: (TackleCredit) -> Void) -> PassEvidence {
         var random = RandomSource(seed: seed)
         let preference = random.unit()
@@ -1173,6 +1174,58 @@ public enum Passing {
         let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
         let placementFactor = geometry.placementFactor(technique: qb.skills.technique)
         let completion = chance((base + windowEffect - penalty) * placementFactor)
+        let openWindow = chance((base + (outlet ? 0.035 : 0.14) - penalty) * placementFactor)
+        let cleanWindow = max(completion, openWindow)
+        var reachableWithoutContact = ball < cleanWindow
+        var receiverContact: Athlete?
+        var ballPlayedBy: Int?
+        var receiverAfterComeback: FieldPoint?
+        defer {
+            if let onInterference, matchup.screen == nil, reachableWithoutContact {
+                let receiverFromBall: FieldPoint
+                var defendersFromBall: [FieldCatchPoint.Arrival] = []
+                if let receiverAfterComeback {
+                    receiverFromBall = receiverAfterComeback
+                    if let arrival { defendersFromBall.append(arrival) }
+                } else {
+                    let offset = FieldCatchPoint.ballOffset(placement: ball / cleanWindow, seed: seed)
+                    receiverFromBall = FieldPoint(depth: offset.short, width: -offset.across)
+                    if let arrival {
+                        defendersFromBall.append(arrival.relativeToBall(short: offset.short, across: offset.across))
+                    }
+                }
+                // A defender can pin the receiver's arm while the throw is in flight and have already
+                // shed the contact by the time the ball arrives. Use his charted separation across the flight.
+                let flightContact: DefensivePassInterference.FlightContact?
+                if receiverAfterComeback == nil, let targetMarker, !outlet, air > 1 {
+                    let leverage = FieldCatchPoint.markerLeverage(receiver: catcher, defender: targetMarker, shell: matchup.shell,
+                                                                air: air, vertical: longThrow, lead: lead, seed: seed)
+                    func atDistance(_ distance: Double) -> RouteCatchRun.MarkerPosition {
+                        .atRoute(receiver: catcher, defender: targetMarker, distance: distance, vertical: longThrow,
+                                 air: air, shell: matchup.shell, lead: lead, seed: seed)
+                    }
+                    let start = atDistance(leverage.initial), finish = atDistance(leverage.room)
+                    flightContact = DefensivePassInterference.FlightContact(defender: targetMarker,
+                        start: FieldPoint(depth: start.forward, width: start.lateral),
+                        finish: FieldPoint(depth: finish.forward, width: finish.lateral), watchesBall: leverage.sawFlight)
+                    // The assigned marker can restrict the receiver while the safety plays the ball.
+                    if let arrival, arrival.defender.id != targetMarker.id {
+                        let marker = FieldCatchPoint.Arrival(defender: targetMarker, distance: leverage.room,
+                            markerTrackedBall: leverage.sawFlight && leverage.room < leverage.initial, position: finish)
+                        defendersFromBall.append(marker.relativeToBall(short: receiverFromBall.depth, across: -receiverFromBall.width))
+                    }
+                } else {
+                    flightContact = nil
+                }
+                var whistle = RandomSource(seed: seed ^ 0x1f19b42adf1c7b09)
+                if let call = DefensivePassInterference.atCatchPoint(receiver: catcher, defendersFromBall: defendersFromBall,
+                    receiverFromBall: receiverFromBall, receiverContact: receiverContact, airYards: air, flight: travel,
+                    reachable: reachableWithoutContact, ballPlayedBy: ballPlayedBy, draw: whistle.unit(),
+                    flightContact: flightContact) {
+                    onInterference(call)
+                }
+            }
+        }
         func markerPick(_ defender: Athlete) -> InterceptionStart {
             InterceptionStart.chart(receiver: catcher, marker: defender, shell: matchup.shell, air: air, vertical: longThrow,
                 lead: lead, placement: ball / completion, pattern: (secondTarget == nil ? primary : secondary)?.pattern,
@@ -1239,6 +1292,7 @@ public enum Passing {
                     var play = outcome(caught ? .intercepted : .incomplete, 0)
                     play.catchable = false
                     play.interceptionAttemptID = arrival.defender.id
+                    ballPlayedBy = !caught || arrival.markerTrackedBall ? arrival.defender.id : nil
                     if caught {
                         play.interceptionStart = markerPick(arrival.defender)
                         interceptedAt()
@@ -1258,7 +1312,6 @@ public enum Passing {
             if miss.result == .intercepted { interceptedAt() }
             // Only a reachable, otherwise catchable throw can become a breakup. A tight
             // window can also force a miss without the defender contacting ball or receiver.
-            let openWindow = chance((base + (outlet ? 0.035 : 0.14) - penalty) * placementFactor)
             let openDropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022)
             if miss.result == .incomplete && !catchWindow && ball < openWindow && catchDraw >= openDropRate,
                let defender = catchDefender ?? (outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned)) {
@@ -1268,10 +1321,12 @@ public enum Passing {
                 if contest.unit() < reach {
                     miss.breakupByID = defender.id
                     miss.breakupContact = contest.unit() < chance(0.58 + (defender.skills.hands - 65) * 0.006) ? .ball : .receiver
+                    if miss.breakupContact == .ball { ballPlayedBy = defender.id }
+                    else { receiverContact = defender }
                 } else if let arrival,
                           FieldCatchPoint.recoversToBall(arrival, receiver: catcher, placement: ball / openWindow, seed: seed) {
-                    // The ball was inside an open receiver's catch window. Credit the marker
-                    // only when he tracked the ball and physically reached it first.
+                    // Contact at arrival earns the breakup. It cannot erase a restriction earlier in flight.
+                    ballPlayedBy = arrival.defender.id
                     miss.breakupByID = arrival.defender.id
                     miss.breakupContact = .ball
                 }
@@ -1280,7 +1335,8 @@ public enum Passing {
             guard miss.result == .incomplete, miss.breakupByID == nil, canAdjustToUnderthrow,
                   let marker = targetMarker,
                   let reach = FieldCatchPoint.adjustToShortThrow(geometry: geometry, flight: travel, quarterback: qb,
-                      receiver: catcher, marker: arrival, miss: (ball - completion) / (1 - completion), seed: seed)
+                      receiver: catcher, marker: arrival, miss: (ball - completion) / (1 - completion),
+                      seed: seed, onReceiverAtBall: { receiverAfterComeback = $0 })
             else { return miss }
             air -= reach.short
             targetAirYards = air
@@ -1288,7 +1344,9 @@ public enum Passing {
             (geometry, travel) = catchPoint(air)
             cameBackYards = reach.short
             arrival = reach.atBall
+            reachableWithoutContact = true
             if reach.touched {
+                ballPlayedBy = reach.atBall?.defender.id ?? marker.id
                 // The defender at the catch point, his marker or the safety who reached it, was watching the same
                 // ball and gets a hand on it first.
                 var defended = outcome(.incomplete, 0)
@@ -1312,6 +1370,7 @@ public enum Passing {
         }
         if !adjustedToShortThrow, catchWindow, let arrival, arrival.defender.id == targetMarker?.id,
            FieldCatchPoint.recoversToBall(arrival, receiver: catcher, placement: ball / completion, seed: seed) {
+            ballPlayedBy = arrival.defender.id
             var defended = outcome(.incomplete, 0)
             defended.catchable = false
             defended.breakupByID = arrival.defender.id
@@ -1321,6 +1380,7 @@ public enum Passing {
         // On a ball the receiver came back for, the defender who reached it has already had his chance at it.
         if !adjustedToShortThrow, let arrival, arrival.defender.id == support?.defender.id,
            let result = FieldCatchPoint.challenge(arrival, receiver: catcher, quarterback: qb, placement: ball / completion, seed: seed) {
+            ballPlayedBy = arrival.defender.id
             var defended = outcome(result, 0)
             defended.catchable = false
             if result == .incomplete {

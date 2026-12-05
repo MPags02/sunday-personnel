@@ -452,6 +452,16 @@ public extension PlayEvent {
                 if film.result.isEmpty { film.result = kind.rawValue.capitalized }
             }
         }
+        if let call = defensivePassInterference {
+            let pair = "\(name(call.defenderID)) on \(name(call.receiverID))"
+            if kind == .defensivePenalty {
+                let action = call.restrictedDuringFlight == true ? " · Restricted in flight" : ""
+                film.chart.append(FilmFact(label: "Catch-point foul", value: "\(pair) · \(call.airYards) yd downfield" + action))
+                film.chart.append(FilmFact(label: "First down at", value: yardLine(spot + yards)))
+            } else {
+                film.chart.append(FilmFact(label: "Penalty declined", value: "Pass interference · " + pair))
+            }
+        }
         if let call = offensiveHolding {
             let declined = kind != .offensivePenalty
             if let block = call.block {
