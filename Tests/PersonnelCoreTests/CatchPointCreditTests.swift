@@ -16,7 +16,7 @@ final class CatchPointCreditTests: XCTestCase {
             (16, 29, 84139760), (2, 7, 84100962), (30, 12, 84101278),
             (15, 14, 84311279), (26, 27, 84311578),
         ]
-        let more: [(home: Int, away: Int, seed: UInt64)] = (0..<6000).map { (n: Int) -> (home: Int, away: Int, seed: UInt64) in
+        let more: [(home: Int, away: Int, seed: UInt64)] = (0..<24000).map { (n: Int) -> (home: Int, away: Int, seed: UInt64) in
             (home: n % 32, away: (n * 7 + 5) % 32, seed: 84_300_000 + UInt64(n))
         }
         let drives = filed + more
@@ -51,6 +51,8 @@ final class CatchPointCreditTests: XCTestCase {
             // Help at the catch point can decide whether an open deep receiver comes back for a short ball,
             // which moves the charted depth and the result together. Those snaps cannot isolate the help.
             if single.cameBackYards != pass.cameBackYards { continue }
+            // Nor can a snap on which the help changes whether the target is open before the catch.
+            if single.targetOpen != pass.targetOpen { continue }
             if single.result != pass.result {
                 XCTAssertEqual(single.result, .caught)
                 XCTAssertTrue(single.catchable == true)
@@ -138,8 +140,11 @@ final class CatchPointCreditTests: XCTestCase {
                   // His skill decides it: a weak-handed, poor-technique safety could not play the ball, a skilled one could.
                   trial(matchup, ball: ball, help: help, deep: pass.target == .downfield, markerHands: 35,
                         technique: 40, hands: 35)?.breakupContact == nil,
+                  // and only good hands let a skilled one play the ball itself rather than the receiver.
                   trial(matchup, ball: ball, help: help, deep: pass.target == .downfield, markerHands: 35,
-                        technique: 95, hands: 95)?.breakupContact != nil else { continue }
+                        technique: 95, hands: 35)?.breakupContact == .receiver,
+                  trial(matchup, ball: ball, help: help, deep: pass.target == .downfield, markerHands: 35,
+                        technique: 95, hands: 95)?.breakupContact == .ball else { continue }
             found = (event, pass, matchup, ball, help)
             }
         }
