@@ -267,9 +267,18 @@ enum DevelopmentWork {
         let luck = random.unit()
         // With a ceiling, age lowers the ceiling itself (see `Aging`). Older saves keep the earlier decline until they have one.
         let decline = ceiling == nil ? Double(max(0, player.age - 27 - laterPeak / 2)) * (0.12 + luck * 0.35) : 0
-        var aging = Aging.skillLosses(age: player.age, position: pos, luck: luck)
+        var aging = Aging.skillLosses(age: player.age, position: pos, luck: luck, longevity: Aging.longevity(of: player))
         if !physicalAging { for skill in CampWork.physicalSkills { aging[keyPath: skill.key] = 0 } }
         var agedCeiling = ceiling
+        // Coaching and the role his scheme gives him set how much of his ceiling he can reach here (#331).
+        let reachQuality: Double? = player.ceilingAllowsForSituation != true ? nil : ceiling.map { top in
+            let snapshot = player
+            let fitIn: (StaffPlan) -> Double = {
+                DevelopmentReach.fit(of: snapshot, ceiling: top, in: PlayerRole.preferred(at: pos, in: $0))
+            }
+            let fit = instruction?.gameWorkAverage(at: pos) { staff in staff.plan.map(fitIn) ?? 0.5 } ?? plan.map(fitIn) ?? 0.5
+            return DevelopmentReach.quality(coaching: DevelopmentReach.coachingQuality(teaching: teaching), fit: fit)
+        }
         let reads = (workload * 1.5 + random.unit() * (1 - 0.8 * shareAway)) * practiceAccess
         let receiverWork = pos == .wr ? ReceiverGroundWork(season) : nil
         let carries = pos == .rb ? season.rushes : receiverWork?.handoffs ?? 0
@@ -277,7 +286,9 @@ enum DevelopmentWork {
         let blockingPractice = min(1, Double(receiverWork?.blocks ?? 0) / 180) * teaching * preparation * practiceAccess
         let conditioning = min(1, Double(fieldReps + teams) / 500)
         let individualConditioning = (preparation * practiceAccess - 0.7) * 2 * shareAway
-        let physicalLoss = pos == .rb ? BackfieldDevelopment(player).physicalLoss : 0
+        // With a ceiling, age lowers the ceiling itself, the back's included (see `Aging`). The earlier backfield wear
+        // applies only until he has one, as `decline` does, so a back is not aged twice.
+        let physicalLoss = pos == .rb && ceiling == nil ? BackfieldDevelopment(player).physicalLoss : 0
         let changes: [(PersonnelSkill, Double)] = [
             (.technique, practice - decline), (.awareness, reads),
             (.power, practice * 0.4 - decline - 0.30 * physicalLoss + blockingPractice),
@@ -314,10 +325,11 @@ enum DevelopmentWork {
                 let mentored = mentor * Self.mentorShare(skill)
                 let rate = Self.growthRate(age: player.age, position: pos, workload: workload, teaching: teaching,
                                            preparation: preparation, practiceAccess: practiceAccess, shareAway: shareAway, mentor: mentored)
-                next += max(0, top - current) * min(0.45, rate * fit)
-                // Never past the ceiling. A skill already above it after an injury does not grow,
-                // and age takes its toll on it as it does on the ceiling.
-                next = min(next, max(top, current - loss))
+                let reach = top - (reachQuality.map { DevelopmentReach.shortfall(skill, ceiling: top, position: pos, quality: $0) } ?? 0)
+                next += max(0, reach - current) * min(0.45, rate * fit)
+                // Never past what he can reach here, and never past the ceiling. A skill already above it after an injury
+                // or a move does not grow, and age takes its toll on it as it does on the ceiling.
+                next = min(next, max(reach, current - loss))
             }
             player.skills[keyPath: skill.key] = min(99, max(min(before[keyPath: skill.key], floor), next))
         }

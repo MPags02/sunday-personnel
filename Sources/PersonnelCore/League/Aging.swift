@@ -32,18 +32,38 @@ enum Aging {
         (.speed, 1.4), (.power, 1.0), (.stamina, 1.0), (.hands, 0.5), (.technique, 0.5), (.awareness, 0.25)
     ]
 
-    /// The expected overall loss this offseason before the year's luck.
-    static func expectedLoss(age: Int, position: Position) -> Double {
+    /// A player's own constitution, fixed for his career: 0 ages early and fast, 1 ages late and slowly.
+    /// It comes from a hash of who he is, so it never touches a random stream and stays the same every season.
+    static func longevity(of player: Athlete) -> Double {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in "\(player.id)|\(player.name)".utf8 { hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01b3 }
+        var mix = RandomSource(seed: hash ^ 0x2a5b_7e91_c3d4_0f68)
+        return mix.unit()
+    }
+
+    /// Most players age close to their position's norm and some a year early. About one in ten starts
+    /// three or four years late and declines more slowly: the back or tight end still great at 32 or 33.
+    static func onsetShift(longevity: Double) -> Int {
+        Int((-1 + 5 * pow(longevity, 3)).rounded())
+    }
+
+    static func slopeFactor(longevity: Double) -> Double {
+        1.25 - 0.6 * longevity
+    }
+
+    /// The expected overall loss this offseason before the year's luck. Without a longevity, the position's norm.
+    static func expectedLoss(age: Int, position: Position, longevity: Double? = nil) -> Double {
         let profile = profile(position)
-        guard age >= profile.onset else { return 0 }
-        return profile.slope * Double(age - profile.onset + 1)
+        let onset = profile.onset + (longevity.map(onsetShift) ?? 0)
+        guard age >= onset else { return 0 }
+        return profile.slope * (longevity.map(slopeFactor) ?? 1) * Double(age - onset + 1)
     }
 
     /// Per-skill ceiling losses for this offseason. `luck` is a uniform draw: most years are ordinary,
     /// some veterans barely slip and others fall off sharply, so a rare great player still plays well into his thirties.
-    static func skillLosses(age: Int, position: Position, luck: Double) -> Skills {
+    static func skillLosses(age: Int, position: Position, luck: Double, longevity: Double? = nil) -> Skills {
         var losses = Skills(power: 0, speed: 0, technique: 0, awareness: 0, hands: 0, stamina: 0)
-        let overall = expectedLoss(age: age, position: position) * (0.25 + 1.5 * luck)
+        let overall = expectedLoss(age: age, position: position, longevity: longevity) * (0.25 + 1.5 * luck)
         guard overall > 0 else { return losses }
         var unit = Skills(power: 0, speed: 0, technique: 0, awareness: 0, hands: 0, stamina: 0)
         for (skill, share) in skillShare { unit[keyPath: skill.key] = share }

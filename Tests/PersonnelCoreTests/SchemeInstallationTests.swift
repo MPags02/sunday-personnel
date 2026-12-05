@@ -28,17 +28,24 @@ final class SchemeInstallationTests: XCTestCase {
     }
 
     func testOffenseAndDefenseEachRecoverTheirPracticedSchemeUnderTheActualCaller() throws {
-        var game = Career(seed: 76122)
-        let club = game.openings[0]
-        try game.acceptJob(club)
-        let originalHead = try XCTUnwrap(game.staffMember(.head, club: club))
-        let originalDC = try XCTUnwrap(game.staffMember(.defense, club: club))
-        let candidates = try XCTUnwrap(game.staffOffice?.candidates)
-        let head = try XCTUnwrap(candidates.first {
-            guard $0.role == .head, let offer = game.previewStaffHire(.available($0.id, as: .head)) else { return false }
-            return offer.canHire && offer.caller.attack != originalHead.attack
-        })
-        let dc = try XCTUnwrap(candidates.first { $0.role == .defense && $0.defense != originalDC.defense })
+        // The first league whose candidates include a hirable head coach with another offense and a coordinator with another defense.
+        var found: (Career, Int, StaffMember, StaffMember, StaffMember, StaffMember)?
+        for seed: UInt64 in 76122...76161 where found == nil {
+            var start = Career(seed: seed)
+            let club = start.openings[0]
+            try start.acceptJob(club)
+            // The original head coach calls the offense himself, so his return restores the scheme he practiced.
+            guard let originalHead = start.staffMember(.head, club: club), originalHead.callsOffense,
+                  let originalDC = start.staffMember(.defense, club: club),
+                  let candidates = start.staffOffice?.candidates else { continue }
+            let head = candidates.first {
+                guard $0.role == .head, let offer = start.previewStaffHire(.available($0.id, as: .head)) else { return false }
+                return offer.canHire && offer.caller.attack != originalHead.attack
+            }
+            let dc = candidates.first { $0.role == .defense && $0.defense != originalDC.defense }
+            if let head, let dc { found = (start, club, originalHead, originalDC, head, dc) }
+        }
+        var (game, club, originalHead, originalDC, head, dc) = try XCTUnwrap(found)
         game.clubs[club].plan.offensiveFamiliarity = 0.75
         try game.hire(head.id, for: .head)
         try game.hire(dc.id, for: .defense)
@@ -47,7 +54,7 @@ final class SchemeInstallationTests: XCTestCase {
         XCTAssertEqual(game.clubs[club].plan.defensiveFamiliarity ?? 1, 1)
         let returnHead = StaffHireRoute.available(originalHead.id, as: .head)
         let original = try XCTUnwrap(game.previewStaffHire(returnHead))
-        XCTAssertTrue(original.summary.contains { $0.contains("returning scheme, 75% familiar") && $0.contains(originalHead.name) })
+        XCTAssertTrue(original.summary.contains { $0.contains("returning scheme, 75% familiar") && $0.contains(originalHead.name) }, "\(original.summary)")
         try game.fillStaffJob(returnHead)
         XCTAssertEqual(game.clubs[club].plan.offensiveFamiliarity, 0.75)
         XCTAssertEqual(game.clubs[club].plan.defensiveFamiliarity ?? 1, 1)
