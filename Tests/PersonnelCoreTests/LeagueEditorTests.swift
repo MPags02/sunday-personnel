@@ -27,7 +27,7 @@ final class LeagueEditorTests: XCTestCase {
         XCTAssertEqual(career.activeRosterLimit, limit, file: file, line: line)
         for club in career.clubs {
             XCTAssertEqual(club.players.count, limit, club.name, file: file, line: line)
-            XCTAssertLessThanOrEqual(market.committed(club), market.cap, club.name, file: file, line: line)
+            XCTAssertGreaterThanOrEqual(market.capRoom(for: club), 0, "\(club.name) committed \(market.committed(club)) of \(market.adjustedCap(for: club.id))", file: file, line: line)
             for position in Position.allCases {
                 XCTAssertGreaterThanOrEqual(club.depth(at: position).count, position.minimumRosterDepth, "\(club.name) \(position)", file: file, line: line)
             }
