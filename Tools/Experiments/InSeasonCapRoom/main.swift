@@ -53,11 +53,7 @@ func measure(_ career: Career, seed: UInt64, gm: Int) throws -> Snapshot {
     guard let market = career.market, market.phase == .season else { throw DealError.wrongPhase }
     let clubs = career.clubs.map { club in
         let payroll = market.committed(club)
-        #if ADJUSTED_CAP
         let room = market.capRoom(for: club)
-        #else
-        let room = market.cap - payroll
-        #endif
         return ClubCap(club: club.id, roster: club.players.count, cap: payroll + room, committed: payroll, room: room)
     }
     let candidates = market.freeAgents.compactMap { player -> (Athlete, Int)? in
