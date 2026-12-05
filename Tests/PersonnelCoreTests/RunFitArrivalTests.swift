@@ -35,7 +35,7 @@ final class RunFitArrivalTests: XCTestCase {
         let press = RunRead(space: 0.45, zone: true, back: base.back, draw: 0)
         XCTAssertEqual(RunFitArrival.runnerTrack(in: base, zone: true, read: press, front: nil, optionGive: false, draw: 0), .cutback)
         XCTAssertEqual(RunFitArrival.runnerTrack(in: base, zone: true, read: press, front: nil, optionGive: true, draw: 0), .inside)
-        var front = ShortYardageFront(yardsToGoal: 2, shortDown: true, group: base, plan: defense.plan,
+        var front = ShortYardageFront(yardsToGoal: 2, down: 3, distance: 2, group: base, plan: defense.plan,
                                       recent: [], offenseID: offense.club.id, draw: 0)
         front.assign(in: base, zone: true, option: nil, draw: 0)
         XCTAssertEqual(RunFitArrival.runnerTrack(in: base, zone: true, read: press, front: front, optionGive: false, draw: 0), .outside)
