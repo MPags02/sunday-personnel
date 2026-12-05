@@ -33,9 +33,11 @@ struct InteriorSupportContact: Codable, Equatable {
 }
 
 extension Formation {
-    func lineSupport(for primary: ProtectionDuel, blitz: Blitz?, staffInside: Bool,
+    /// `mirrored` helps the second defensive tackle's duel with the opposite guard (#430): the same scan, from
+    /// the other side of the center.
+    func lineSupport(for primary: ProtectionDuel, blitz: Blitz?, staffInside: Bool, mirrored: Bool = false,
                      draw: inout RandomSource) -> InteriorLineSupport? {
-        let nearLeft = tackle.id == offense[2].id
+        let nearLeft = (tackle.id == offense[2].id) != mirrored
         let nearGuard = offense[nearLeft ? 3 : 5], oppositeGuard = offense[nearLeft ? 5 : 3], center = offense[4]
         let oppositeRusher = defense[nearLeft ? 1 : 2]
         let overCenter = primary.blocker.id == center.id
