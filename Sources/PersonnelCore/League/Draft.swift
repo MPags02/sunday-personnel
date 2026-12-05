@@ -568,14 +568,14 @@ public extension Career {
             draft?.board[i].openQuestion = note(openQuestion)
             let prospect = office.board[i]
             let role = prospect.evaluationRole(in: clubs[club].plan)
-            let grade = prospect.scoutingEstimate(observer: club, role: role)
+            let grade = draftScoutingEstimate(of: prospect, observer: club, role: role)
             draft?.board[i].selectionProjection = DraftRoleProjection(year: office.year, low: grade.low, high: grade.high, role: role.name)
             let read = prospect.scoutingBrief(for: role, observer: club)
             draft?.board[i].selectionProjection?.takeaway = read.takeaway
             draft?.board[i].selectionProjection?.takeawaySource = read.source
             if prospect.athlete.position == .qb {
                 let room = passingEnvironment(for: club)
-                if let read = room.projection(for: prospect) {
+                if let read = room.projection(for: prospect, scoutedOverall: draftScoutingEstimate(of: prospect, observer: club)) {
                     let notes = room.notes.prefix(2).joined(separator: " ")
                     let decisions = String(format: "%.1f second-read throws · %.1f late pressures", read.secondTargetRate, read.latePressureRate)
                     draft?.board[i].selectionProjection?.passingOutlook = "Draft-night passing outlook · \(read.readings[1]) net yards per passing play"
