@@ -158,8 +158,8 @@ struct Placekicking {
                                    seconds: Int, margin: Int, draw: Double) -> Bool {
         guard distance >= 48 else { return true }
         let fieldAtRisk = Double(distance - 10) - puntStart
-        let rangeInHand = min(0.11, max(0, Double(range - distance - 2)) * 0.014)
-        let minimumMake = 0.549 + 0.0037 * fieldAtRisk - rangeInHand
+        // The kicker's leg already determines whether the kick is available and how likely it is to carry.
+        let minimumMake = 0.549 + 0.0037 * fieldAtRisk
         let closingKick = quarter == 4 && (-3 ... -1).contains(margin) && seconds < 360
             ? min(1, Double(360 - seconds) / 240) * 1.1 : 0
         let kick = (make - minimumMake) * 6 + closingKick

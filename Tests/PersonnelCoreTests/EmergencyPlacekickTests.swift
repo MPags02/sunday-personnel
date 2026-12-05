@@ -50,6 +50,25 @@ final class EmergencyPlacekickTests: XCTestCase {
         XCTAssertEqual(call(strong, 81, 10, 0.5), .kick)
     }
 
+    func testReachableLongKickStillHasToBeatTheFieldPositionPunt() throws {
+        let team = league.clubs[0]
+        let offense = try AvailableRoster(team)
+        let defense = try AvailableRoster(league.clubs[1])
+        var kicker = try XCTUnwrap(team.depth(at: .k).first)
+        kicker.skills.technique = 94
+        kicker.skills.power = 99
+        let ability = Placekicking(kicker)
+        let spot = 58
+        XCTAssertGreaterThanOrEqual(ability.range, 117 - spot)
+
+        let ordinary = ability.longFourthDown(spot: spot, toGo: 12, quarter: 2, seconds: 450,
+            scoreMargin: 0, offense: offense, defense: defense, staff: team.plan, draw: 1)
+        let tyingOpportunity = ability.longFourthDown(spot: spot, toGo: 12, quarter: 4, seconds: 120,
+            scoreMargin: -2, offense: offense, defense: defense, staff: team.plan, draw: 1)
+        XCTAssertEqual(ordinary, .punt)
+        XCTAssertEqual(tyingOpportunity, .kick)
+    }
+
     func testFourthDownWillingnessRespondsToStaffAndTimeLeftForAnotherDrive() throws {
         let team = league.clubs[0]
         let attackers = try AvailableRoster(team)
