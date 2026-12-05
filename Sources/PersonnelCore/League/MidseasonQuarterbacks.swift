@@ -17,10 +17,10 @@ extension PlayerLine {
 }
 
 extension Career {
-    /// One midseason review, after signings and before the next opponent. A new starter needs
-    /// enough local film of his own before the staff has grounds to reopen the competition.
+    /// A weekly review from Week 5 through Week 17, after signings and before the next opponent (#356). A new
+    /// starter needs enough local film of his own before the staff has grounds to reopen the competition.
     mutating func reviewRivalQuarterbackRooms() {
-        guard week == 9, let local = teamStatistics, let recorded = leagueGameStats else { return }
+        guard (5...17).contains(week), let local = teamStatistics, let recorded = leagueGameStats else { return }
         let work = recorded.filter { $0.year == year && $0.week < week }.flatMap { $0.quarterbackWork() }
         let byClub = Dictionary(grouping: work, by: \.club)
         let byOpponent = Dictionary(grouping: work, by: \.opponent)
@@ -38,7 +38,8 @@ extension Career {
                 plays += fixture.plays
                 gap += fixture.yards - reference * fixture.plays
             }
-            guard plays >= 140, gap / plays < -0.6 else { continue }
+            let film = gap / plays
+            guard plays >= 140, film < -0.6 else { continue }
             let practice = passingEnvironment(for: club.id)
             guard let current = practice.rosterProjection(for: incumbent.id) else { continue }
             let upcoming = schedule.first { $0.week >= week && $0.includes(club.id) && !$0.played }
@@ -46,7 +47,10 @@ extension Career {
             let edge = opponent.flatMap { clubs[$0].depth(at: .edge).first { $0.weeksOut == 0 } }
             let back = club.depth(at: .rb).first { $0.weeksOut == 0 }
             var winner: (Athlete, PassingProjection)?
-            var bestEdge = 1.0
+            // The incumbent's film counts against him in yards per play, the practice comparison's own unit: each
+            // yard he trails other offenses beyond the 0.6 threshold lowers the practice edge a reserve needs (#356).
+            // The staff knows its own players exactly, so it never promotes a reserve who practices worse.
+            var bestEdge = max(0, 1.0 + (film + 0.6))
             for reserve in room.dropFirst() where reserve.weeksOut == 0 {
                 var missingRun = 0.0
                 if let back, let edge {
@@ -62,7 +66,7 @@ extension Career {
             }
             guard let (passer, read) = winner else { continue }
             clubs[club.id].move(passer.id, to: 0)
-            let reason = String(format: "Staff film · %.1f adjusted yards per QB play behind other teams against the same defenses.", -gap / plays)
+            let reason = String(format: "Staff film · %.1f adjusted yards per QB play behind other teams against the same defenses.", -film)
             market?.appendNews("\(club.name) promoted \(passer.name) over \(incumbent.name) at QB. \(reason) Same practice calls · " +
                 read.campComparison(with: current), clubs: [club.id], players: [passer.id, incumbent.id])
         }
