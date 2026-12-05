@@ -1,0 +1,960 @@
+{
+  "releasedAndBlockPositions": {
+    "run": 47493251552,
+    "arms": {
+      "released": {
+        "matched": {
+          "artifactDigest": "sha256:29460a84a518244d701f9d3f6a0b79e60ef37fe84bc166934aa859955e1e9896",
+          "games": 1088,
+          "points": 46157,
+          "sacks": 4792,
+          "sackFumbles": 637,
+          "noRecovery": 0,
+          "recoveredByOriginalCarrier": 90,
+          "recoveries": {
+            "defense": {
+              "DB": 18,
+              "DL": 365,
+              "LB": 63
+            },
+            "offense": {
+              "OL": 95,
+              "QB": 90,
+              "skill": 6
+            }
+          },
+          "totalRecovered": 637,
+          "offenseRecoveryShare": 0.29984301412872844,
+          "offensiveLinemanRecoveryShare": 0.14913657770800628,
+          "leagues": [
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11396,
+              "recoveredByOriginalCarrier": 15,
+              "recoveries": {
+                "defense": {
+                  "DB": 6,
+                  "DL": 95,
+                  "LB": 15
+                },
+                "offense": {
+                  "OL": 26,
+                  "QB": 15
+                }
+              },
+              "sackFumbles": 157,
+              "sacks": 1238,
+              "seed": 41101
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 10758,
+              "recoveredByOriginalCarrier": 20,
+              "recoveries": {
+                "defense": {
+                  "DB": 5,
+                  "DL": 108,
+                  "LB": 18
+                },
+                "offense": {
+                  "OL": 26,
+                  "QB": 20,
+                  "skill": 4
+                }
+              },
+              "sackFumbles": 181,
+              "sacks": 1338,
+              "seed": 41119
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11580,
+              "recoveredByOriginalCarrier": 24,
+              "recoveries": {
+                "defense": {
+                  "DB": 3,
+                  "DL": 76,
+                  "LB": 19
+                },
+                "offense": {
+                  "OL": 24,
+                  "QB": 24,
+                  "skill": 1
+                }
+              },
+              "sackFumbles": 147,
+              "sacks": 1153,
+              "seed": 41127
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 12423,
+              "recoveredByOriginalCarrier": 31,
+              "recoveries": {
+                "defense": {
+                  "DB": 4,
+                  "DL": 86,
+                  "LB": 11
+                },
+                "offense": {
+                  "OL": 19,
+                  "QB": 31,
+                  "skill": 1
+                }
+              },
+              "sackFumbles": 152,
+              "sacks": 1063,
+              "seed": 41131
+            }
+          ]
+        },
+        "heldout": {
+          "artifactDigest": "sha256:b4d83bd59d14ff928b973a3ed72b8538e9219887aed6bc16a229cbd9229deecf",
+          "games": 1088,
+          "points": 45863,
+          "sacks": 5074,
+          "sackFumbles": 616,
+          "noRecovery": 0,
+          "recoveredByOriginalCarrier": 70,
+          "recoveries": {
+            "defense": {
+              "DB": 21,
+              "DL": 366,
+              "LB": 61
+            },
+            "offense": {
+              "OL": 94,
+              "QB": 70,
+              "skill": 4
+            }
+          },
+          "totalRecovered": 616,
+          "offenseRecoveryShare": 0.2727272727272727,
+          "offensiveLinemanRecoveryShare": 0.1525974025974026,
+          "leagues": [
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11448,
+              "recoveredByOriginalCarrier": 11,
+              "recoveries": {
+                "defense": {
+                  "DB": 4,
+                  "DL": 89,
+                  "LB": 15
+                },
+                "offense": {
+                  "OL": 25,
+                  "QB": 11
+                }
+              },
+              "sackFumbles": 144,
+              "sacks": 1281,
+              "seed": 51101
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11097,
+              "recoveredByOriginalCarrier": 15,
+              "recoveries": {
+                "defense": {
+                  "DB": 8,
+                  "DL": 83,
+                  "LB": 21
+                },
+                "offense": {
+                  "OL": 25,
+                  "QB": 15
+                }
+              },
+              "sackFumbles": 152,
+              "sacks": 1270,
+              "seed": 51119
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 12378,
+              "recoveredByOriginalCarrier": 23,
+              "recoveries": {
+                "defense": {
+                  "DB": 4,
+                  "DL": 89,
+                  "LB": 12
+                },
+                "offense": {
+                  "OL": 24,
+                  "QB": 23
+                }
+              },
+              "sackFumbles": 152,
+              "sacks": 1126,
+              "seed": 51127
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 10940,
+              "recoveredByOriginalCarrier": 21,
+              "recoveries": {
+                "defense": {
+                  "DB": 5,
+                  "DL": 105,
+                  "LB": 13
+                },
+                "offense": {
+                  "OL": 20,
+                  "QB": 21,
+                  "skill": 4
+                }
+              },
+              "sackFumbles": 168,
+              "sacks": 1397,
+              "seed": 51131
+            }
+          ]
+        },
+        "all": {
+          "games": 2176,
+          "points": 92020,
+          "sacks": 9866,
+          "sackFumbles": 1253,
+          "noRecovery": 0,
+          "recoveredByOriginalCarrier": 160,
+          "recoveries": {
+            "defense": {
+              "DB": 39,
+              "DL": 731,
+              "LB": 124
+            },
+            "offense": {
+              "OL": 189,
+              "QB": 160,
+              "skill": 10
+            }
+          },
+          "totalRecovered": 1253,
+          "offenseRecoveryShare": 0.286512370311253,
+          "offensiveLinemanRecoveryShare": 0.15083798882681565
+        }
+      },
+      "pocket-positions": {
+        "matched": {
+          "artifactDigest": "sha256:8b53e5b7c3b7ae80cc4c739e25c26e6819c794caaa1512f51612c0097f98d985",
+          "games": 1088,
+          "points": 46405,
+          "sacks": 4786,
+          "sackFumbles": 628,
+          "noRecovery": 0,
+          "recoveredByOriginalCarrier": 108,
+          "recoveries": {
+            "defense": {
+              "DB": 20,
+              "DL": 415,
+              "LB": 73
+            },
+            "offense": {
+              "OL": 12,
+              "QB": 108
+            }
+          },
+          "totalRecovered": 628,
+          "offenseRecoveryShare": 0.1910828025477707,
+          "offensiveLinemanRecoveryShare": 0.01910828025477707,
+          "leagues": [
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11498,
+              "recoveredByOriginalCarrier": 27,
+              "recoveries": {
+                "defense": {
+                  "DB": 5,
+                  "DL": 105,
+                  "LB": 18
+                },
+                "offense": {
+                  "OL": 1,
+                  "QB": 27
+                }
+              },
+              "sackFumbles": 156,
+              "sacks": 1245,
+              "seed": 41101
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 10886,
+              "recoveredByOriginalCarrier": 24,
+              "recoveries": {
+                "defense": {
+                  "DB": 8,
+                  "DL": 123,
+                  "LB": 19
+                },
+                "offense": {
+                  "OL": 2,
+                  "QB": 24
+                }
+              },
+              "sackFumbles": 176,
+              "sacks": 1334,
+              "seed": 41119
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11606,
+              "recoveredByOriginalCarrier": 31,
+              "recoveries": {
+                "defense": {
+                  "DB": 3,
+                  "DL": 84,
+                  "LB": 21
+                },
+                "offense": {
+                  "OL": 4,
+                  "QB": 31
+                }
+              },
+              "sackFumbles": 143,
+              "sacks": 1149,
+              "seed": 41127
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 12415,
+              "recoveredByOriginalCarrier": 26,
+              "recoveries": {
+                "defense": {
+                  "DB": 4,
+                  "DL": 103,
+                  "LB": 15
+                },
+                "offense": {
+                  "OL": 5,
+                  "QB": 26
+                }
+              },
+              "sackFumbles": 153,
+              "sacks": 1058,
+              "seed": 41131
+            }
+          ]
+        },
+        "heldout": {
+          "artifactDigest": "sha256:b166f3194931eed68c7bf1abc7dc2f950366083bddf16b2c02fa725c50bde652",
+          "games": 1088,
+          "points": 46026,
+          "sacks": 5071,
+          "sackFumbles": 605,
+          "noRecovery": 0,
+          "recoveredByOriginalCarrier": 92,
+          "recoveries": {
+            "defense": {
+              "DB": 18,
+              "DL": 414,
+              "LB": 66
+            },
+            "offense": {
+              "OL": 15,
+              "QB": 92
+            }
+          },
+          "totalRecovered": 605,
+          "offenseRecoveryShare": 0.1768595041322314,
+          "offensiveLinemanRecoveryShare": 0.024793388429752067,
+          "leagues": [
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11401,
+              "recoveredByOriginalCarrier": 13,
+              "recoveries": {
+                "defense": {
+                  "DB": 4,
+                  "DL": 108,
+                  "LB": 19
+                },
+                "offense": {
+                  "OL": 2,
+                  "QB": 13
+                }
+              },
+              "sackFumbles": 146,
+              "sacks": 1276,
+              "seed": 51101
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11046,
+              "recoveredByOriginalCarrier": 25,
+              "recoveries": {
+                "defense": {
+                  "DB": 7,
+                  "DL": 88,
+                  "LB": 21
+                },
+                "offense": {
+                  "OL": 4,
+                  "QB": 25
+                }
+              },
+              "sackFumbles": 145,
+              "sacks": 1266,
+              "seed": 51119
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 12487,
+              "recoveredByOriginalCarrier": 29,
+              "recoveries": {
+                "defense": {
+                  "DB": 3,
+                  "DL": 101,
+                  "LB": 12
+                },
+                "offense": {
+                  "OL": 5,
+                  "QB": 29
+                }
+              },
+              "sackFumbles": 150,
+              "sacks": 1121,
+              "seed": 51127
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11092,
+              "recoveredByOriginalCarrier": 25,
+              "recoveries": {
+                "defense": {
+                  "DB": 4,
+                  "DL": 117,
+                  "LB": 14
+                },
+                "offense": {
+                  "OL": 4,
+                  "QB": 25
+                }
+              },
+              "sackFumbles": 164,
+              "sacks": 1408,
+              "seed": 51131
+            }
+          ]
+        },
+        "all": {
+          "games": 2176,
+          "points": 92431,
+          "sacks": 9857,
+          "sackFumbles": 1233,
+          "noRecovery": 0,
+          "recoveredByOriginalCarrier": 200,
+          "recoveries": {
+            "defense": {
+              "DB": 38,
+              "DL": 829,
+              "LB": 139
+            },
+            "offense": {
+              "OL": 27,
+              "QB": 200
+            }
+          },
+          "totalRecovered": 1233,
+          "offenseRecoveryShare": 0.1841038118410381,
+          "offensiveLinemanRecoveryShare": 0.021897810218978103
+        }
+      }
+    }
+  },
+  "pocketFront": {
+    "run": 47493522859,
+    "arms": {
+      "pocket-front": {
+        "matched": {
+          "artifactDigest": "sha256:66df5890abbcd3253e1d786ada8d962e9e2d550e87af6587843253a17c65304e",
+          "games": 1088,
+          "points": 46361,
+          "sacks": 4794,
+          "sackFumbles": 625,
+          "noRecovery": 0,
+          "recoveredByOriginalCarrier": 107,
+          "recoveries": {
+            "defense": {
+              "DB": 19,
+              "DL": 416,
+              "LB": 73
+            },
+            "offense": {
+              "OL": 10,
+              "QB": 107
+            }
+          },
+          "totalRecovered": 625,
+          "offenseRecoveryShare": 0.1872,
+          "offensiveLinemanRecoveryShare": 0.016,
+          "leagues": [
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11515,
+              "recoveredByOriginalCarrier": 26,
+              "recoveries": {
+                "defense": {
+                  "DB": 5,
+                  "DL": 105,
+                  "LB": 18
+                },
+                "offense": {
+                  "OL": 1,
+                  "QB": 26
+                }
+              },
+              "sackFumbles": 155,
+              "sacks": 1244,
+              "seed": 41101
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 10847,
+              "recoveredByOriginalCarrier": 23,
+              "recoveries": {
+                "defense": {
+                  "DB": 7,
+                  "DL": 121,
+                  "LB": 19
+                },
+                "offense": {
+                  "OL": 2,
+                  "QB": 23
+                }
+              },
+              "sackFumbles": 172,
+              "sacks": 1336,
+              "seed": 41119
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11610,
+              "recoveredByOriginalCarrier": 32,
+              "recoveries": {
+                "defense": {
+                  "DB": 3,
+                  "DL": 85,
+                  "LB": 21
+                },
+                "offense": {
+                  "OL": 3,
+                  "QB": 32
+                }
+              },
+              "sackFumbles": 144,
+              "sacks": 1152,
+              "seed": 41127
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 12389,
+              "recoveredByOriginalCarrier": 26,
+              "recoveries": {
+                "defense": {
+                  "DB": 4,
+                  "DL": 105,
+                  "LB": 15
+                },
+                "offense": {
+                  "OL": 4,
+                  "QB": 26
+                }
+              },
+              "sackFumbles": 154,
+              "sacks": 1062,
+              "seed": 41131
+            }
+          ]
+        },
+        "heldout": {
+          "artifactDigest": "sha256:b8cba61bd3c776defcc97fdb3b0e684b18f5883c1e205ba3930aa92e8270b5e0",
+          "games": 1088,
+          "points": 45996,
+          "sacks": 5064,
+          "sackFumbles": 603,
+          "noRecovery": 0,
+          "recoveredByOriginalCarrier": 89,
+          "recoveries": {
+            "defense": {
+              "DB": 18,
+              "DL": 409,
+              "LB": 67
+            },
+            "offense": {
+              "OL": 20,
+              "QB": 89
+            }
+          },
+          "totalRecovered": 603,
+          "offenseRecoveryShare": 0.18076285240464346,
+          "offensiveLinemanRecoveryShare": 0.03316749585406302,
+          "leagues": [
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11386,
+              "recoveredByOriginalCarrier": 13,
+              "recoveries": {
+                "defense": {
+                  "DB": 4,
+                  "DL": 105,
+                  "LB": 19
+                },
+                "offense": {
+                  "OL": 3,
+                  "QB": 13
+                }
+              },
+              "sackFumbles": 144,
+              "sacks": 1273,
+              "seed": 51101
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11042,
+              "recoveredByOriginalCarrier": 24,
+              "recoveries": {
+                "defense": {
+                  "DB": 7,
+                  "DL": 87,
+                  "LB": 22
+                },
+                "offense": {
+                  "OL": 6,
+                  "QB": 24
+                }
+              },
+              "sackFumbles": 146,
+              "sacks": 1266,
+              "seed": 51119
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 12487,
+              "recoveredByOriginalCarrier": 28,
+              "recoveries": {
+                "defense": {
+                  "DB": 3,
+                  "DL": 104,
+                  "LB": 12
+                },
+                "offense": {
+                  "OL": 4,
+                  "QB": 28
+                }
+              },
+              "sackFumbles": 151,
+              "sacks": 1120,
+              "seed": 51127
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11081,
+              "recoveredByOriginalCarrier": 24,
+              "recoveries": {
+                "defense": {
+                  "DB": 4,
+                  "DL": 113,
+                  "LB": 14
+                },
+                "offense": {
+                  "OL": 7,
+                  "QB": 24
+                }
+              },
+              "sackFumbles": 162,
+              "sacks": 1405,
+              "seed": 51131
+            }
+          ]
+        },
+        "all": {
+          "games": 2176,
+          "points": 92357,
+          "sacks": 9858,
+          "sackFumbles": 1228,
+          "noRecovery": 0,
+          "recoveredByOriginalCarrier": 196,
+          "recoveries": {
+            "defense": {
+              "DB": 37,
+              "DL": 825,
+              "LB": 140
+            },
+            "offense": {
+              "OL": 30,
+              "QB": 196
+            }
+          },
+          "totalRecovered": 1228,
+          "offenseRecoveryShare": 0.18403908794788273,
+          "offensiveLinemanRecoveryShare": 0.024429967426710098
+        }
+      }
+    }
+  },
+  "recordedWrap": {
+    "run": 47494200188,
+    "arms": {
+      "sack-wrap": {
+        "matched": {
+          "artifactDigest": "sha256:7dd839936e7baa5f770d99605fd5a82f38ad61c693c8017274065b49e6fc34c1",
+          "games": 1088,
+          "points": 46172,
+          "sacks": 4800,
+          "sackFumbles": 627,
+          "noRecovery": 0,
+          "recoveredByOriginalCarrier": 153,
+          "recoveries": {
+            "defense": {
+              "DB": 18,
+              "DL": 373,
+              "LB": 66
+            },
+            "offense": {
+              "OL": 17,
+              "QB": 153
+            }
+          },
+          "totalRecovered": 627,
+          "offenseRecoveryShare": 0.2711323763955343,
+          "offensiveLinemanRecoveryShare": 0.02711323763955343,
+          "leagues": [
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11388,
+              "recoveredByOriginalCarrier": 38,
+              "recoveries": {
+                "defense": {
+                  "DB": 4,
+                  "DL": 88,
+                  "LB": 16
+                },
+                "offense": {
+                  "OL": 6,
+                  "QB": 38
+                }
+              },
+              "sackFumbles": 152,
+              "sacks": 1245,
+              "seed": 41101
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 10753,
+              "recoveredByOriginalCarrier": 35,
+              "recoveries": {
+                "defense": {
+                  "DB": 7,
+                  "DL": 115,
+                  "LB": 18
+                },
+                "offense": {
+                  "OL": 3,
+                  "QB": 35
+                }
+              },
+              "sackFumbles": 178,
+              "sacks": 1334,
+              "seed": 41119
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11595,
+              "recoveredByOriginalCarrier": 42,
+              "recoveries": {
+                "defense": {
+                  "DB": 2,
+                  "DL": 78,
+                  "LB": 18
+                },
+                "offense": {
+                  "OL": 3,
+                  "QB": 42
+                }
+              },
+              "sackFumbles": 143,
+              "sacks": 1155,
+              "seed": 41127
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 12436,
+              "recoveredByOriginalCarrier": 38,
+              "recoveries": {
+                "defense": {
+                  "DB": 5,
+                  "DL": 92,
+                  "LB": 14
+                },
+                "offense": {
+                  "OL": 5,
+                  "QB": 38
+                }
+              },
+              "sackFumbles": 154,
+              "sacks": 1066,
+              "seed": 41131
+            }
+          ]
+        },
+        "heldout": {
+          "artifactDigest": "sha256:ea39b4f5445f8fce0242382182d1baff358a861ba879f86ebd403e4eafc6aff6",
+          "games": 1088,
+          "points": 45893,
+          "sacks": 5052,
+          "sackFumbles": 619,
+          "noRecovery": 0,
+          "recoveredByOriginalCarrier": 130,
+          "recoveries": {
+            "defense": {
+              "DB": 16,
+              "DL": 388,
+              "LB": 57
+            },
+            "offense": {
+              "OL": 28,
+              "QB": 130
+            }
+          },
+          "totalRecovered": 619,
+          "offenseRecoveryShare": 0.2552504038772213,
+          "offensiveLinemanRecoveryShare": 0.045234248788368334,
+          "leagues": [
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11408,
+              "recoveredByOriginalCarrier": 26,
+              "recoveries": {
+                "defense": {
+                  "DB": 3,
+                  "DL": 99,
+                  "LB": 16
+                },
+                "offense": {
+                  "OL": 7,
+                  "QB": 26
+                }
+              },
+              "sackFumbles": 151,
+              "sacks": 1267,
+              "seed": 51101
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 11063,
+              "recoveredByOriginalCarrier": 33,
+              "recoveries": {
+                "defense": {
+                  "DB": 6,
+                  "DL": 84,
+                  "LB": 18
+                },
+                "offense": {
+                  "OL": 6,
+                  "QB": 33
+                }
+              },
+              "sackFumbles": 147,
+              "sacks": 1266,
+              "seed": 51119
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 12433,
+              "recoveredByOriginalCarrier": 37,
+              "recoveries": {
+                "defense": {
+                  "DB": 3,
+                  "DL": 99,
+                  "LB": 11
+                },
+                "offense": {
+                  "OL": 6,
+                  "QB": 37
+                }
+              },
+              "sackFumbles": 156,
+              "sacks": 1124,
+              "seed": 51127
+            },
+            {
+              "games": 272,
+              "noRecovery": 0,
+              "points": 10989,
+              "recoveredByOriginalCarrier": 34,
+              "recoveries": {
+                "defense": {
+                  "DB": 4,
+                  "DL": 106,
+                  "LB": 12
+                },
+                "offense": {
+                  "OL": 9,
+                  "QB": 34
+                }
+              },
+              "sackFumbles": 165,
+              "sacks": 1395,
+              "seed": 51131
+            }
+          ]
+        },
+        "all": {
+          "games": 2176,
+          "points": 92065,
+          "sacks": 9852,
+          "sackFumbles": 1246,
+          "noRecovery": 0,
+          "recoveredByOriginalCarrier": 283,
+          "recoveries": {
+            "defense": {
+              "DB": 34,
+              "DL": 761,
+              "LB": 123
+            },
+            "offense": {
+              "OL": 45,
+              "QB": 283
+            }
+          },
+          "totalRecovered": 1246,
+          "offenseRecoveryShare": 0.26324237560192615,
+          "offensiveLinemanRecoveryShare": 0.036115569823434994
+        }
+      }
+    }
+  }
+}
