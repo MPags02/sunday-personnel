@@ -16,7 +16,7 @@ jobs:
         shell: bash
         env:
           RELEASED: aa60c8720f1240b38e0c8fe17ec327a1fbdbd115
-          PROJECTED: 8af56b49f6b8af196d70ef6689ba788a9f2dbe9f
+          PROJECTED: 778d5e15de33a07e04fbaf2859d85e1a5f0214a5
         run: |
           set -euo pipefail
           for revision in "$RELEASED" "$PROJECTED"; do
