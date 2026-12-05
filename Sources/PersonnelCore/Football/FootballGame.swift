@@ -921,6 +921,7 @@ public struct FootballGame {
         let zone = group.runConcept == .wideZone
         let back = group.back
         var jointFinish: (spot: Double, credit: TackleCredit)?
+        var chaseCredit: TackleCredit?
         let offense = rosters[side].club.plan
         if chooseSneak(group, front: event.shortYardage, inPlaceOfPass: false, event: &event) { return }
         event.handoffConcept = group.runConcept
@@ -1109,7 +1110,7 @@ public struct FootballGame {
             }
             var defender = arrival.defender, fit = matchup(defender)
             let stride = random.unit(), escapeDraw = timing.unit(), angle = timing.unit()
-            var wrap = fit.carryThroughContact(space: space, stride: stride, angle: angle, tired: tired)
+            var wrap = (neutral: 1.8, gained: fit.carryAfterContact(space: space, stride: stride, angle: angle, tired: tired))
             var contactDepth = fit.contactDepth(space: space, stride: stride, timingGain: timingGain, neutralCarry: wrap.neutral)
                 - (event.shortYardage?.contactDepthCost ?? 0)
             let fittedDepth = contactDepth
@@ -1121,7 +1122,7 @@ public struct FootballGame {
                 defender = intercept.player
                 contactDepth = intercept.depth
                 fit = matchup(defender)
-                wrap = fit.carryThroughContact(space: space, stride: stride, angle: angle, tired: tired)
+                wrap.gained = fit.carryAfterContact(space: space, stride: stride, angle: angle, tired: tired)
             }
             let escaped = escapeDraw < fit.escapeChance(space: space, zone: zone, tired: tired)
             if !escaped {
@@ -1147,7 +1148,30 @@ public struct FootballGame {
                     }
                 }
             }
-            yards = contactDepth + wrap.gained + (escaped ? 4 + 7 * stride * stride : 0)
+            // A back who slips the first tackler runs on until the next pursuer reaches him (#380). Each pursuer
+            // either finishes the run with his own wrap or is slipped in turn; past the last one the back is in
+            // the open field. Drawn on its own stream from this play's seed.
+            var afterEscape = 0.0
+            var chaseTackle: TackleCredit?
+            if escaped {
+                var chase = RandomSource(seed: timing.state ^ 0x2545f4914f6cdd1d)
+                let pursuers = [group.defense[9], group.defense[10]].filter { $0.id != defender.id }
+                var finished = false
+                for (index, pursuer) in pursuers.enumerated() {
+                    afterEscape += 1.5 + Double(index) * 2 + chase.unit() * 4
+                    let next = matchup(pursuer)
+                    if chase.unit() < next.escapeChance(space: space, zone: zone, tired: tired) { continue }
+                    afterEscape += next.carryThroughContact(space: space, stride: chase.unit(), angle: chase.unit(), tired: tired).gained
+                    chaseTackle = TackleCredit(playerID: pursuer.id)
+                    finished = true
+                    break
+                }
+                if !finished, let last = pursuers.last {
+                    afterEscape += RunFrontContact.openField(back: back, safety: last, stride: chase.unit()).yards
+                }
+            }
+            yards = contactDepth + wrap.gained + afterEscape
+            chaseCredit = chaseTackle
             if Int(contactDepth.rounded()) < 100 - spot {
                 let mark = Int(contactDepth.rounded())
                 read.firstContact = RunRead.Contact(defenderID: defender.id, escaped: escaped, yardsFromLine: mark >= -spot ? mark : nil)
@@ -1169,6 +1193,7 @@ public struct FootballGame {
         event.carrierID = back.id
         event.yards = Int(yards.rounded())
         finishCarry(back, event: &event)
+        if let chaseCredit { event.tackle = chaseCredit }
         if let jointFinish {
             event.yards = Int(jointFinish.spot.rounded())
             event.tackle = jointFinish.credit
