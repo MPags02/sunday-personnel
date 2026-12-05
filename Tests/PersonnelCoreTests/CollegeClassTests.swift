@@ -131,14 +131,48 @@ final class CollegeClassTests: XCTestCase {
         XCTAssertTrue(tackle.scoutingAssignments.isEmpty)
     }
 
+    func testEveryClubReadsTheSameCollegeShowingRatherThanTheTruth() throws {
+        var rng = RandomSource(seed: 4_417)
+        let office = DraftOffice(year: 2029, random: &rng)
+        // The gap is shared, so the league's average read follows what the prospect showed in college (#343).
+        let misread = office.board.filter { p in
+            guard let shown = p.collegeShowing else { return false }
+            return abs(shown.grade(at: p.athlete.position) - Double(p.athlete.grade)) >= 6
+        }
+        XCTAssertGreaterThan(misread.count, office.board.count / 10)
+        for p in misread {
+            let average = Double((0..<32).map { p.scoutingEstimate(observer: $0).midpoint }.reduce(0, +)) / 32
+            let shown = p.scoutedAthlete.skills.grade(at: p.athlete.position)
+            XCTAssertLessThan(abs(average - shown), abs(average - Double(p.athlete.grade)), "prospect \(p.id)")
+        }
+    }
+
+    func testProDayProspectsDeepenTheClassWithoutAddingTopTalent() throws {
+        var core: [Int] = [], proDay: [Int] = [], topProDay = 0, top = 0
+        for year in 2030..<2042 {
+            var random = RandomSource(seed: UInt64(year) * 7_919)
+            let prospects = CollegeClass.generate(year: year, random: &random)
+            XCTAssertEqual(prospects.count, CollegeClass.trackedProspects)
+            for (i, p) in prospects.enumerated() { (i < CollegeClass.coreProspects ? { core.append(p.athlete.grade) } : { proDay.append(p.athlete.grade) })() }
+            // The 32 best players in the class are a first round's worth of talent.
+            let best = prospects.indices.sorted { prospects[$0].athlete.grade > prospects[$1].athlete.grade }.prefix(32)
+            top += best.count
+            topProDay += best.filter { $0 >= CollegeClass.coreProspects }.count
+        }
+        let mean = { (grades: [Int]) in Double(grades.reduce(0, +)) / Double(grades.count) }
+        // The combine passed them over (#343): they come from the lower half of the class.
+        XCTAssertLessThan(mean(proDay), mean(core) - 3)
+        XCTAssertLessThan(Double(topProDay) / Double(top), 0.05)
+    }
+
     func testClassesVaryInSupplyAndSchoolContextAndReproduceFromSeed() throws {
         var counts = Set<Int>(), early = Set<Int>()
         for seed: UInt64 in [31, 418, 731, 901, 1157] {
             var rng = RandomSource(seed: seed), copy = rng
             let office = DraftOffice(year: 2029, random: &rng)
             XCTAssertEqual(office, DraftOffice(year: 2029, random: &copy))
-            XCTAssertEqual(office.board.count, 272)
-            XCTAssertEqual(Set(office.board.map(\.id)).count, 272)
+            XCTAssertEqual(office.board.count, CollegeClass.trackedProspects)
+            XCTAssertEqual(Set(office.board.map(\.id)).count, CollegeClass.trackedProspects)
             XCTAssertEqual(office.remainingSupply.values.reduce(0) { $0 + $1.early }, 96)
             let tackles = try XCTUnwrap(office.remainingSupply[.ot])
             counts.insert(tackles.total)

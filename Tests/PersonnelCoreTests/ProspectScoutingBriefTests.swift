@@ -189,7 +189,9 @@ final class ProspectScoutingBriefTests: XCTestCase {
         let club = 2
         try game.acceptJob(club)
         let role = PlayerRole.options(at: .ot)[0]
-        let id = try XCTUnwrap(game.draft?.board.first { $0.athlete.name == "Russell Dennis" }).id
+        // The tackle whose college play showed the strongest anchor (#343: reads start from the college showing).
+        let id = try XCTUnwrap(game.draft?.board.filter { $0.athlete.position == .ot }
+            .max { ($0.scoutedAthlete.skills.power, $1.id) < ($1.scoutedAthlete.skills.power, $0.id) }).id
         try game.scout(id, method: .film, roleName: role.name)
         let untested = try XCTUnwrap(game.draft?.board.first { $0.id == id })
         XCTAssertFalse(untested.scoutingBrief(for: role, observer: club).source.contains("Position workout"))
