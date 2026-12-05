@@ -52,6 +52,9 @@ enum ReceivingPlay {
         min(100, max(0, line + airYards))
     }
 
+    /// A hitch, slant or quick out off a three-step drop: three to seven yards.
+    static func quickRouteDepth(draw: Double) -> Int { 3 + Int(draw * 5) }
+
     static func targetDepth(qb: Athlete, deep: Bool, backRelease: Bool, draw: Double) -> Int {
         if backRelease { return -3 + Int(draw * 10) }
         if !deep { return 1 + Int(draw * 12) }
