@@ -370,7 +370,12 @@ public struct LeagueMarket: Codable, Equatable {
 
     mutating func chargeRelease(_ deal: Deal, club: Int, offset: Int = 0) {
         var amounts = dead[club] ?? []
-        let charges = Array(repeating: 0, count: offset) + deal.releaseCharges
+        var charges = Array(repeating: 0, count: offset) + deal.releaseCharges
+        if offset > 0 && deal.remainingProration > 0 {
+            // An agreed extension's bonus was paid when it was signed, so it speeds up onto this year's cap too.
+            charges[offset] -= deal.remainingProration
+            charges[0] += deal.remainingProration
+        }
         while amounts.count < charges.count { amounts.append(0) }
         for year in charges.indices { amounts[year] += charges[year] }
         dead[club] = amounts

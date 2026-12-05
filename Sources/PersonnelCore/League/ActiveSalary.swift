@@ -62,6 +62,7 @@ extension Deal {
             result.activeSalary = ActiveSalarySchedule(seasonRate: rate, bookedSalary: cash,
                                                        bookedGuarantee: guaranteed, firstWeek: week,
                                                        regularSeasonWeeks: regularSeasonWeeks)
+            result.fitProration()
             return result
         }
         let remaining = rate - rate * (week - 1) / regularSeasonWeeks
@@ -73,6 +74,7 @@ extension Deal {
             let now = min(rate, guaranteed)
             result.guaranteed = now - now * (week - 1) / regularSeasonWeeks + max(0, guaranteed - now)
         }
+        result.fitProration()
         result.activeSalary = ActiveSalarySchedule(seasonRate: rate, bookedSalary: remaining,
                                                   bookedGuarantee: result.guaranteed, firstWeek: week,
                                                   regularSeasonWeeks: regularSeasonWeeks)
@@ -108,8 +110,14 @@ extension Deal {
                                                             regularSeasonWeeks: regularSeasonWeeks)
         activeSalary = schedule
         let earned = max(0, schedule.earned(through: week) - (schedule.bookedSalary - current))
+        // The season's bonus share is charged as the season is played, like its salary.
+        if var shares = proration, let share = shares.first, share > 0, current > 0 {
+            shares[0] = share - share * earned / current
+            proration = shares
+        }
         salaries[0] -= earned
         guaranteed = max(0, guaranteed - earned)
+        fitProration()
         return earned
     }
 
@@ -117,6 +125,8 @@ extension Deal {
         if self == signed { return true }
         var restored = atSigning
         if signed.activeSalary == nil { restored.activeSalary = nil }
+        // Weekly pay also charges the season's bonus share, so the share left is not part of the signed terms.
+        restored.proration = signed.proration
         return restored == signed
     }
 }
@@ -124,9 +134,11 @@ extension Deal {
 extension LeagueMarket {
     func releaseImpact(_ player: Int) -> String? {
         guard let terms = contracts[player] else { return nil }
-        let saved = terms.current - (terms.releaseCharges.first ?? 0)
+        let saved = terms.current - (terms.releaseCharges.first ?? 0) - (extensions[player]?.remainingProration ?? 0)
         let guaranteed = terms.guaranteed + (extensions[player]?.guaranteed ?? 0)
-        return "Cap room freed now · \(contractDollars(saved))\nRemaining guarantees · \(contractDollars(guaranteed))"
+        let bonus = terms.remainingProration + (extensions[player]?.remainingProration ?? 0)
+        let unpaid = bonus > 0 ? "\nUnpaid signing bonus charged now · \(contractDollars(bonus))" : ""
+        return "Cap room freed now · \(contractDollars(saved))\nRemaining guarantees · \(contractDollars(guaranteed))" + unpaid
     }
 
     mutating func payPostseasonSigning(_ player: Int, club: Int, week: Int, regularSeasonWeeks: Int) {
