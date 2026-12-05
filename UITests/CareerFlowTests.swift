@@ -727,10 +727,12 @@ final class CareerFlowTests: XCTestCase {
         let search = app.searchFields["Find a leader"]
         if !search.isHittable { app.swipeDown() }
         tap(search, app: app)
-        search.typeText("NoSuchLeader443")
+        let missingName = "NoSuchLeader443"
+        search.typeText(missingName)
         XCTAssertTrue(app.descendants(matching: .any)["leaders-no-results"].waitForExistence(timeout: 10))
-        tap(app.buttons["Cancel"], app: app)
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: missingName.count))
         XCTAssertTrue(app.buttons[passingLeader].waitForExistence(timeout: 10))
+        search.typeText("\n")
 
         tap(app.buttons["leader-statistic"], app: app)
         tap(app.buttons["Rushing yards"], app: app)
@@ -1098,6 +1100,13 @@ final class CareerFlowTests: XCTestCase {
         // The league plays a full season before the GM is hired, and that work counts toward the career total.
         XCTAssertEqual(try chartedBlocks(counts), try chartedBlocks(firstWeek) + chartedBlocks(previous.label),
                        "\(counts) | \(firstWeek) | \(previous.label)")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(season, app: app)
+        tap(app.buttons["player-game-log-2026"], app: app)
+        let game = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'player-game-log-entry-'")).firstMatch
+        XCTAssertTrue(game.waitForExistence(timeout: 15))
+        XCTAssertTrue(game.isHittable)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["WR"], app: app)
