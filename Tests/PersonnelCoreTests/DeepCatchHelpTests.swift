@@ -7,27 +7,35 @@ import XCTest
 final class DeepCatchHelpTests: XCTestCase {
     private func roster() -> [Athlete] { Career(seed: 64513).clubs.flatMap(\.players) }
 
-    /// His spot as the ball arrives is exactly as far from the receiver as the catch point measured.
+    /// His spot as the ball arrives is never nearer the receiver than the catch point measured, and exactly
+    /// that far when the catch point's draw, not his own landmark, placed him.
     func testTheDeepSafetyStandsWhereTheCatchPointLeftHim() throws {
         let players = roster()
         let safety = try XCTUnwrap(players.first { $0.position == .s })
         let receiver = try XCTUnwrap(players.first { $0.position == .wr })
         let corner = try XCTUnwrap(players.first { $0.position == .cb })
         var compared = 0
-        for seed in UInt64(0)..<600 {
+        for seed in UInt64(0)..<3000 {
             let support = RouteSupport(defender: safety, acrossField: seed % 3 == 0)
             let air = 20 + Int(seed % 21)
             let travel = 0.9 + Double(seed % 5) * 0.2
+            let release = 1.6 + Double(seed % 7) * 0.2
             let spot = FieldCatchPoint.deepSupport(support, alignment: .outside, shell: .quarters, air: air,
-                                                   release: 2.6, travel: travel, seed: seed, goal: 70)
-            // Before the catch he is not yet anywhere: his spot is measured as the ball arrives.
-            XCTAssertEqual(spot.since, travel)
+                                                   release: release, travel: travel, seed: seed, goal: 70)
             let room = spot.distanceAtArrival(width: 0, depth: Double(air), flight: travel)
-            XCTAssertEqual(room, hypot(spot.width, spot.depth - Double(air)), accuracy: 1e-9)
+            let closed = spot.since > 0
+            if closed {
+                // He has closed on the catch: his spot is measured as the ball arrives.
+                XCTAssertEqual(spot.since, travel)
+                XCTAssertEqual(room, hypot(spot.width, spot.depth - Double(air)), accuracy: 1e-9)
+            }
             guard let arrival = FieldCatchPoint.arrival(receiver: receiver, defender: corner, support: support, shell: .quarters,
                                                         alignment: .outside, air: air, goal: 70, vertical: true, lead: 0.8,
-                                                        releaseTime: 2.6, travel: travel, seed: seed),
+                                                        releaseTime: release, travel: travel, seed: seed),
                   arrival.defender.id == safety.id else { continue }
+            // Never nearer than the catch point measured, and exactly there when its draw placed him.
+            XCTAssertGreaterThanOrEqual(room, arrival.distance - 1e-9)
+            guard closed else { continue }
             XCTAssertEqual(room, arrival.distance, accuracy: 1e-9)
             compared += 1
         }
@@ -215,7 +223,7 @@ final class DeepCatchHelpTests: XCTestCase {
     /// as in the NFL. Only credit is measured; every play is the play the game ran.
     func testHelpOnLiveCatchesFallsWithDepth() throws {
         var short = (tackled: 0, helped: 0), deep = (tackled: 0, helped: 0)
-        for career in [64511, 64512, 64513, 64514] as [UInt64] {
+        for career in [64511, 64512, 64513, 64514, 64515, 64516] as [UInt64] {
             let clubs = Career(seed: career).clubs
             for fixture in 0..<136 {
                 let home = fixture % 32, away = (home + 1 + fixture / 32 % 31) % 32
