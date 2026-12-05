@@ -8,14 +8,19 @@ struct Placekicking {
     let extraPoint: Double
     private let technique: Double
     private let power: Double
+    /// The stadium's effect on a kick's aim, on the logistic scale (#438). Zero is the league's usual air.
+    private let elements: Double
 
-    init(_ player: Athlete) {
+    init(_ player: Athlete, roof: StadiumRoof? = nil) {
         technique = player.skills.technique
         power = player.skills.power
+        let elements = roof?.kickAim ?? 0
+        self.elements = elements
         if player.position == .k {
             experience = .specialist
             range = 49 + Int(player.skills.power / 6.5)
-            extraPoint = chance(0.94 + (technique - 65) * 0.002)
+            let base = chance(0.94 + (technique - 65) * 0.002)
+            extraPoint = elements == 0 ? base : 1 / (1 + exp(-(log(base / (1 - base)) + elements)))
             return
         }
 
@@ -28,16 +33,16 @@ struct Placekicking {
         let background = profile.unit(), touch = profile.unit(), leg = (player.skills.power - 65) / 10
         if player.position == .p && background < 0.10 {
             experience = .dualSpecialist
-            extraPoint = 0.82 + 0.08 * touch
+            extraPoint = 0.82 + 0.08 * touch + elements * 0.04
             range = Int(48 + touch * 5 + leg)
         } else if background < (player.position == .p ? 0.60 : 0.008) {
             experience = .practiced
-            extraPoint = 0.56 + 0.18 * touch
+            extraPoint = 0.56 + 0.18 * touch + elements * 0.04
             range = Int(35 + touch * 8 + leg)
         } else {
             experience = .emergency
             let punter = player.position == .p
-            extraPoint = (punter ? 0.32 : 0.13) + 0.19 * touch
+            extraPoint = (punter ? 0.32 : 0.13) + 0.19 * touch + elements * 0.04
             range = Int((punter ? 29 : 21) + touch * 7 + leg)
         }
     }
@@ -50,7 +55,7 @@ struct Placekicking {
             // Aim and carry are separate. Near this kicker's practiced range, a straight ball can still fall short.
             let yards = Double(distance)
             let aim = 2.76 - 0.125 * (yards - 35) + 0.059 * max(0, yards - 46)
-                + 0.055 * max(0, 32 - yards) + (technique - 76) * 0.034
+                + 0.055 * max(0, 32 - yards) + (technique - 76) * 0.034 + elements
             let carry = (55 + power / 6.5 - yards) / 4.2
             return 1 / (1 + exp(-aim)) / (1 + exp(-carry))
         }

@@ -291,6 +291,8 @@ public struct PassMatchup {
     var conversionDistance: Int?
     var primaryAlignment, secondAlignment, outletAlignment: ReceiverAlignment?
     var coverageLearning = 0.0
+    /// How far the stadium's air moves a thrown ball, relative to the league's usual (#438).
+    var throwScatter = 1.0
 
     public init(quarterback: Athlete, receiver: Athlete, outlet: Athlete, protection: Double,
                 rush: Double, coverage: Double, attack: Attack, shell: Coverage, yardsToGoal: Int = 100, holdsOutlet: Bool? = nil) {
@@ -878,7 +880,7 @@ public enum Passing {
         }
         let base = placement(qb, deep: longThrow, outlet: outlet || matchup.screen != nil, airYards: air)
         let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
-        let placementFactor = geometry.placementFactor(technique: qb.skills.technique)
+        let placementFactor = geometry.placementFactor(technique: qb.skills.technique, elements: matchup.throwScatter)
         let completion = chance((base + windowEffect - penalty) * placementFactor)
         func markerPick(_ defender: Athlete) -> InterceptionStart {
             InterceptionStart.chart(receiver: catcher, marker: defender, shell: matchup.shell, air: air, vertical: longThrow,
@@ -979,7 +981,7 @@ public enum Passing {
                   [.wr, .te].contains(catcher.position), let marker = targetMarker,
                   arrival == nil || arrival?.defender.id == marker.id,
                   let reach = FieldCatchPoint.adjustToShortThrow(geometry: geometry, flight: travel, quarterback: qb,
-                      receiver: catcher, marker: arrival, miss: (ball - completion) / (1 - completion), seed: seed)
+                      receiver: catcher, marker: arrival, miss: (ball - completion) / (1 - completion), elements: matchup.throwScatter, seed: seed)
             else { return miss }
             air -= reach.short
             targetAirYards = air
