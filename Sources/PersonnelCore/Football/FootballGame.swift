@@ -107,18 +107,22 @@ public struct FootballGame {
         let finalSnapKick = placekicking.finalSnapKick(distance: kickDistance, quarter: quarter, seconds: seconds,
                                                        margin: margin, playoff: playoff)
         let last = record.events.last
-        let closingKick = quarter == 4 && (-3 ... -1).contains(margin) && withinRange && timeouts[side] == 0
-        let spikeWindow = seconds <= 15 || (seconds <= 23 && margin > -3 && placekicking.accuracy(from: kickDistance) >= 0.75)
-        let halftimeKick = quarter == 2 && withinRange && timeouts[side] == 0
-        let halftimeSpike = seconds <= 15 || (down < 3 && seconds <= 23 && spot < 92)
-        let hurriedOffense = halftimeKick && clockRunning && down < 4
-        let spike = ((closingKick && spikeWindow && seconds >= 2) || (halftimeKick && halftimeSpike)) && clockRunning && down < 4
-            && last?.offenseID == attackers.club.id && last?.injuredID == nil && last?.offensiveUnit.count == 11
-        let readyToKick = (closingKick || (halftimeKick && seconds <= 11))
-            && last?.spike == true && last?.offenseID == attackers.club.id
+        let settingUpLateKick = withinRange && timeouts[side] == 0
+            && (quarter == 2 || (quarter == 4 && (-3...0).contains(margin)))
+        let hurriedOffense = quarter == 2 && settingUpLateKick && clockRunning && down < 4
+        let spike = clockRunning && last?.offenseID == attackers.club.id && last?.injuredID == nil
+            && last?.offensiveUnit.count == 11
+            && Self.shouldSpike(quarter: quarter, seconds: seconds, margin: margin, down: down, spot: spot,
+                                timeouts: timeouts[side], settingUpKick: settingUpLateKick,
+                                reliableKick: settingUpLateKick && placekicking.accuracy(from: kickDistance) >= 0.75)
+        let afterSpike = last?.spike == true && last?.offenseID == attackers.club.id
+        let readyToKick = settingUpLateKick && afterSpike
         clockRunning = false
-        let firstOfTwo = strength.kickBeforeLastPossession(quarter: quarter, seconds: seconds, margin: margin,
-            down: down, toGo: distance, spot: spot, timeouts: timeouts[side], kicker: kicker, draw: draw)
+        // A two-score team that spent a down to save its last seconds needs to try for the longer score first.
+        let lastChanceTouchdown = afterSpike && margin < -3 && quarter == 4 && seconds <= 18
+        let firstOfTwo = lastChanceTouchdown ? false
+            : strength.kickBeforeLastPossession(quarter: quarter, seconds: seconds, margin: margin,
+                down: down, toGo: distance, spot: spot, timeouts: timeouts[side], kicker: kicker, draw: draw)
         let mustScoreTD = strength.needsTouchdownOnThisDrive(quarter: quarter, seconds: seconds, margin: margin,
                                                             down: down, toGo: distance, timeouts: timeouts[side])
         // A punt or an insufficient field goal on the overtime reply ends the game.
@@ -423,7 +427,8 @@ public struct FootballGame {
                     }
                 } else {
                     clockRunning = true
-                    if quarter == 2 && seconds <= 47 && timeouts[side] == 0 && 117 - spot <= kickRange
+                    let hurryingToKick = quarter == 2 || (quarter == 4 && margin == 0)
+                    if hurryingToKick && seconds <= 47 && timeouts[side] == 0 && 117 - spot <= kickRange
                         && event.injuredID == nil && [.completion, .run, .scramble, .sack].contains(event.kind) {
                         // The same unit can get set sooner than the kick team. A long gain leaves the line farther behind.
                         let lineup = random.integer(6...10) + min(12, max(0, event.yards) / 3)
@@ -1851,6 +1856,21 @@ public struct FootballGame {
 }
 
 extension FootballGame {
+    /// The previous unit is set with the clock running. A spike costs this down and one second.
+    static func shouldSpike(quarter: Int, seconds: Int, margin: Int, down: Int, spot: Int, timeouts: Int,
+                            settingUpKick: Bool, reliableKick: Bool) -> Bool {
+        guard timeouts == 0, seconds >= 2, down < 4 else { return false }
+        if quarter == 2 { return settingUpKick && seconds <= 10 }
+        guard quarter == 4, margin <= 0 else { return false }
+        if settingUpKick {
+            return seconds <= 15 || (seconds <= 23 && margin > -3 && reliableKick)
+        }
+        // In a two-score game the offense can still try for a touchdown before asking for an onside recovery.
+        // On third down, save time only if there is a credible final throw and little time to run two plays.
+        guard (-16 ... -1).contains(margin), spot >= 50 else { return false }
+        return down < 3 ? seconds <= 28 : seconds <= 15 && spot >= 55
+    }
+
     /// The offense has to stop the clock with the play itself: the final two minutes of the first half,
     /// or of the fourth quarter or overtime when it is trailing. A run that ends out of bounds stops the clock here.
     static func needsSideline(quarter: Int, seconds: Int, margin: Int) -> Bool {
