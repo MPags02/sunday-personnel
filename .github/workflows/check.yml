@@ -15,9 +15,9 @@ jobs:
       matrix:
         include:
           - arm: public-main
-            revision: 31757bfc45767350f0e91fcd1dffbc19677556d5
+            revision: 6be19ece3eba8e5887218bd010135c84a8ce37be
           - arm: projected-safety-help
-            revision: af45c1a5b2b65ddddd4874d5255b0c94183614eb
+            revision: e79593ed40e7742f3cbf193661e933bd556b5a18
     steps:
       - uses: actions/checkout@v4
       - name: Measure actual YAC and first-contact geometry on six matched careers
