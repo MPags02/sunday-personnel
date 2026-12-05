@@ -1,11 +1,11 @@
-name: Measure the queued long-kick changes before adding a second decision patch
+name: Measure queued quarterback and receiver rotations before tuning record volume
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   opportunities:
-    name: "${{ matrix.arm.label }} — field-goal opportunities (${{ matrix.cohort }})"
+    name: "${{ matrix.arm.label }} — season record volume (${{ matrix.cohort }})"
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 30
@@ -13,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         arm:
-          - label: released
-            revision: 6f214b46b91bacb3447cc0729e20d26c45aeda05
-          - label: queued 402
-            revision: 0a4734efec607cb929a67c4fd9ba75e30bce55ad
+          - label: quarterback review after queued 402
+            revision: a05eb94ff636d1e0e16673a8ce96571c169fe1af
+          - label: quarterback and receiver rotations after queued 402
+            revision: 947318795685016141d0522bf21882c1ff144fa2
         cohort: [first, second]
     env:
       REVISION: ${{ matrix.arm.revision }}
@@ -38,4 +38,10 @@ jobs:
             "$RUNNER_TEMP/engine/Sources/PersonnelCore/"{Football,League}/*.swift \
             Tools/Experiments/SeasonRecordVolume/main.swift -o "$RUNNER_TEMP/kick-opportunities"
           if [[ "$COHORT" == first ]]; then seeds=(64511 64512); else seeds=(64513 64514); fi
-          "$RUNNER_TEMP/kick-opportunities" "${seeds[@]}"
+          "$RUNNER_TEMP/kick-opportunities" "${seeds[@]}" | python3 -c '
+          import json, sys
+          for line in sys.stdin:
+              row = json.loads(line)
+              keep = ("seed", "offset", "games", "leaders", "league", "recordsExceeded")
+              print(json.dumps({key: row[key] for key in keep}, separators=(",", ":")))
+          '
