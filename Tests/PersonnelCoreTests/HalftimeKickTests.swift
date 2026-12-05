@@ -38,7 +38,8 @@ final class HalftimeKickTests: XCTestCase {
                     XCTAssertEqual(play.defensiveUnit, previous.defensiveUnit)
                     XCTAssertEqual(play.passerID, previous.offensiveUnit.first)
                     XCTAssertNil(play.targetID)
-                    XCTAssertGreaterThanOrEqual(previous.seconds - play.seconds, 10)
+                    // The shortest snap-to-spike gap: a 3-second play plus the quickest 6-second lineup.
+                    XCTAssertGreaterThanOrEqual(previous.seconds - play.seconds, 9)
                     let restored = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(play))
                     XCTAssertEqual(restored.film(name: String.init).result, "Spike · clock stopped")
                     continue
