@@ -7,6 +7,7 @@ struct SundayPersonnelApp: App {
     var body: some Scene {
         WindowGroup {
             CareerHome().environmentObject(store).tint(Color("PitchAccent"))
+                .disclosureGroupStyle(RowDisclosureStyle())
                 .preferredColorScheme(appearance.colorScheme)
         }
     }
