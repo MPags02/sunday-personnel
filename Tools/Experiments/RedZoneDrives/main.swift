@@ -90,12 +90,33 @@ struct PassingInsideField: Encodable {
     }
 }
 
+
+struct EndZoneWindow: Encodable {
+    var targets = 0, completions = 0, open = 0, covered = 0, ungraded = 0
+    var catchable = 0, defenderAtCatchPoint = 0, brokenUp = 0
+    var interceptions = 0, pressured = 0
+
+    mutating func add(_ play: PlayEvent, pass: PassEvidence) {
+        targets += 1
+        if play.kind == .completion { completions += 1 }
+        if pass.targetOpen == true { open += 1 }
+        else if pass.targetOpen == false { covered += 1 }
+        else { ungraded += 1 }
+        if pass.catchable == true { catchable += 1 }
+        if pass.catchPointDefenderID != nil { defenderAtCatchPoint += 1 }
+        if pass.breakupByID != nil { brokenUp += 1 }
+        if pass.result == .intercepted { interceptions += 1 }
+        if pass.chartedPressure { pressured += 1 }
+    }
+}
+
 struct SeasonRedZone: Encodable {
     var games = 0, points = 0, possessions = 0, offensiveTouchdowns = 0
     var reachedRedZone = 0, snappedInRedZone = 0, redZoneTouchdowns = 0
     var touchdownsAfterRedZoneSnap = 0
     var outcomes = [String: Int](), touchdownPlays = [String: Int]()
     var pass = [String: PassingInsideField]()
+    var endZoneWindow = [String: EndZoneWindow]()
 }
 
 enum RedZoneReplay {
@@ -128,6 +149,12 @@ enum RedZoneReplay {
             default: band = "21–35"
             }
             report.pass[band, default: .init()].add(play, pass: pass)
+            let toGoal = 100 - play.spot
+            if let air = pass.targetAirYards, play.targetID != nil, air >= toGoal {
+                let depth = air - toGoal < 5 ? "front five" : "back five"
+                let flight = air < 6 ? "under six air yards" : "six or more air yards"
+                report.endZoneWindow["\(band) · \(depth) · \(flight)", default: .init()].add(play, pass: pass)
+            }
         }
     }
 }
