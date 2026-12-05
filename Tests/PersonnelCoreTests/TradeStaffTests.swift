@@ -164,7 +164,7 @@ final class TradeStaffTests: XCTestCase {
                                  offered: TradeAssets(picks: [earlier.id]), wanted: TradeAssets(picks: [later.id]),
                                  year: game.year, week: game.week)
         XCTAssertTrue(try game.assess(swap).acceptable)
-        XCTAssertEqual(game.tradeImpact(swap, for: user), ["Next turn #49 · 1 pick before you", "\(year) unsigned rookie salaries · $1.53M → $1.50M"])
+        XCTAssertEqual(game.tradeImpact(swap, for: user), ["Next turn #49 · 1 pick before you", "\(year) unsigned rookie salaries · $2.07M → $1.96M"])
         var reverse = swap
         reverse.buyer = rival
         reverse.seller = user

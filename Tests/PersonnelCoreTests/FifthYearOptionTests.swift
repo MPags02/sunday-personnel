@@ -71,7 +71,8 @@ final class FifthYearOptionTests: XCTestCase {
 
     func testLegacyRookieCanDeclineAndMissingSnapsStayUncharted() throws {
         var (career, _, player) = try qualifyingCareer()
-        career.market?.contracts[player.id]?.fifthYearDraftClass = nil
+        let earlierSalary = RookieScale.previousAnnual(slot: 18)
+        career.market?.contracts[player.id] = try Deal(annual: earlierSalary, years: 1, guaranteed: 0, shape: .even)
         career.rookieOptionSnaps = nil
         career.honorRolls = nil
         XCTAssertNil(career.fifthYearDecision(for: player.id))
