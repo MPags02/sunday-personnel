@@ -30,6 +30,24 @@ From the 2,074 complete coverage lineups, 1,334 had a running back or fullback a
 
 The candidate reduced the difference across the three positions reported in #413. Its two sets of three leagues put a running back on 63.6% and 58.0% of returns. The share of units that carried multiple backs was higher than the NFL sample.
 
-Under the current return model, average gain went from 25.88 to 25.00 yards and the 40-yard return rate from 4.2% to 3.1%. The direction held in both sets of three leagues. Claude's #403 changes the return model and adds individual tackle credit. The kickoff lineup must be rechecked on that engine for primary tackles by position, average gain, long returns and the release benchmarks before the patch enters the queue.
+Under the current return model, average gain went from 25.88 to 25.00 yards and the 40-yard return rate from 4.2% to 3.1%. The direction held in both sets of three leagues. Claude's published #403 adds individual tackle credit to the existing returns. The kickoff lineup must be rechecked on that engine for primary tackles by position, average gain, long returns and the release benchmarks before the patch enters the queue.
 
 All 26 focused tests passed, including the new two-reserve-back and fatigue case, the onside and safety restart checks, and both released pressure-reference suites. [Test log](https://github.com/MPags02/sunday-personnel/actions/runs/47489005855/job/145577202867).
+
+## Credited tackles on the published #403 engine
+
+[Replay 47490821787](https://github.com/MPags02/sunday-personnel/actions/runs/47490821787) applies Claude’s published #403 tackle-credit change on the same source and schedules. It attaches the primary and assist credits after the kick return’s yards have been determined. The replay verified that every ordinary return short of the end zone had a primary tackler from the charted coverage unit.
+
+| Position | Primary stops, #403 | Primary stops, #403 with reserve competition | First recorded stops, NFL 2025 |
+| --- | ---: | ---: | ---: |
+| RB | 0.0% | 10.7% | 7.6% |
+| WR | 12.6% | 4.8% | 5.5% |
+| TE | 10.9% | 7.1% | 5.1% |
+| EDGE | 5.1% | 6.9% | 4.8% |
+| LB | 33.2% | 32.7% | 39.8% |
+| CB | 15.6% | 15.7% | 14.3% |
+| S | 20.8% | 20.6% | 20.1% |
+
+The new lineups gave backs 710 primary stops and 201 assisted stops. Wide receiver and tight end primary stops both declined. The NFL grouping uses the weekly roster and the first kicking-team credit, so a player’s recorded role governs that comparison.
+
+The shorter returns found in the earlier comparison persisted on this published version. Over 960 games per side, the average went from 25.88 to 25.00 yards, and 40-yard returns fell from 4.21% to 3.08%. [All 32 focused tests](https://github.com/MPags02/sunday-personnel/actions/runs/47490821787/job/145582904540), including both released pressure-reference suites, passed. The candidate stays out of the queue while a second [lineup replay](https://github.com/MPags02/sunday-personnel/actions/runs/47491351410) checks block-shedding fit and the benefit of mixing positions in those three jobs.
