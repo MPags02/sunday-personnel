@@ -181,3 +181,43 @@ extension PlayEvent {
         tackle = TackleCredit(playerID: credit.playerID, assistID: helper, shared: draw.unit() < 0.55)
     }
 }
+
+extension PlayEvent {
+    /// How likely each kind of defender is to bring down a runner who broke the first tackle or got into the open,
+    /// by the yards the run gained. The farther he got, the more the stop falls to the secondary.
+    static func runFinisherWeight(_ position: Position, yards: Int) -> Double {
+        switch position {
+        case .edge, .dt: return yards < 10 ? 0.35 : yards < 20 ? 0.1 : 0.05
+        case .lb: return yards < 10 ? 1.0 : yards < 20 ? 0.5 : 0.3
+        case .s: return yards < 10 ? 1.1 : 1.5
+        case .cb: return yards < 10 ? 0.8 : yards < 20 ? 1.2 : 1.4
+        default: return 0
+        }
+    }
+
+    /// A run that ended in the field of play was stopped by someone, even when the play resolved the runner's gain
+    /// past (or without) a first contact. Credit the defender who finished it. This is box-score crediting only:
+    /// it runs after the play has been resolved, draws from its own stream and never touches the result.
+    mutating func creditRunFinisher(positions: [Int: Position], seed: UInt64) {
+        guard kind == .run, tackle == nil, tackleEligible, points == 0, contactFumble == nil, ranOutOfBounds != true,
+              offensiveHolding == nil else { return }
+        // The defender the runner ran through is the one who did not make the stop.
+        let beaten = firstRunContact.flatMap { $0.escaped ? $0.defenderID : nil }
+        let candidates: [(id: Int, weight: Double)] = defensiveUnit.compactMap { id in
+            guard id != beaten, let position = positions[id] else { return nil }
+            var weight = Self.runFinisherWeight(position, yards: yards)
+            if id == runSupportID { weight *= 1.5 }
+            return weight > 0 ? (id, weight) : nil
+        }
+        let total = candidates.reduce(0) { $0 + $1.weight }
+        guard total > 0 else { return }
+        var draw = RandomSource(seed: seed)
+        var pick = draw.unit() * total
+        var finisher = candidates[candidates.count - 1].id
+        for candidate in candidates {
+            pick -= candidate.weight
+            if pick < 0 { finisher = candidate.id; break }
+        }
+        tackle = TackleCredit(playerID: finisher)
+    }
+}
