@@ -1,0 +1,509 @@
+{
+  "bySeed": {
+    "385013": {
+      "control": {
+        "assist": 36,
+        "atLeastFive": 239,
+        "atLeastTen": 131,
+        "atLeastTwenty": 47,
+        "catches": 609,
+        "noAdvance": 130,
+        "scoredOnAirYards": 0,
+        "scoring": 46,
+        "tackled": 468,
+        "yardsAfterCatch": 3751
+      },
+      "markerRun": {
+        "assist": 44,
+        "atLeastFive": 301,
+        "atLeastTen": 207,
+        "atLeastTwenty": 80,
+        "catches": 578,
+        "noAdvance": 83,
+        "scoredOnAirYards": 0,
+        "scoring": 65,
+        "tackled": 426,
+        "yardsAfterCatch": 5044
+      }
+    },
+    "385031": {
+      "control": {
+        "assist": 46,
+        "atLeastFive": 195,
+        "atLeastTen": 93,
+        "atLeastTwenty": 30,
+        "catches": 570,
+        "noAdvance": 115,
+        "scoredOnAirYards": 0,
+        "scoring": 36,
+        "tackled": 454,
+        "yardsAfterCatch": 3023
+      },
+      "markerRun": {
+        "assist": 35,
+        "atLeastFive": 281,
+        "atLeastTen": 188,
+        "atLeastTwenty": 66,
+        "catches": 584,
+        "noAdvance": 120,
+        "scoredOnAirYards": 0,
+        "scoring": 67,
+        "tackled": 438,
+        "yardsAfterCatch": 4556
+      }
+    },
+    "385057": {
+      "control": {
+        "assist": 35,
+        "atLeastFive": 241,
+        "atLeastTen": 139,
+        "atLeastTwenty": 53,
+        "catches": 706,
+        "noAdvance": 153,
+        "scoredOnAirYards": 0,
+        "scoring": 51,
+        "tackled": 545,
+        "yardsAfterCatch": 4035
+      },
+      "markerRun": {
+        "assist": 44,
+        "atLeastFive": 343,
+        "atLeastTen": 224,
+        "atLeastTwenty": 74,
+        "catches": 737,
+        "noAdvance": 145,
+        "scoredOnAirYards": 0,
+        "scoring": 88,
+        "tackled": 562,
+        "yardsAfterCatch": 5488
+      }
+    },
+    "385079": {
+      "control": {
+        "assist": 31,
+        "atLeastFive": 225,
+        "atLeastTen": 134,
+        "atLeastTwenty": 44,
+        "catches": 615,
+        "noAdvance": 107,
+        "scoredOnAirYards": 0,
+        "scoring": 33,
+        "tackled": 467,
+        "yardsAfterCatch": 3739
+      },
+      "markerRun": {
+        "assist": 49,
+        "atLeastFive": 374,
+        "atLeastTen": 264,
+        "atLeastTwenty": 108,
+        "catches": 656,
+        "noAdvance": 104,
+        "scoredOnAirYards": 0,
+        "scoring": 87,
+        "tackled": 463,
+        "yardsAfterCatch": 6309
+      }
+    },
+    "385103": {
+      "control": {
+        "assist": 32,
+        "atLeastFive": 240,
+        "atLeastTen": 123,
+        "atLeastTwenty": 46,
+        "catches": 616,
+        "noAdvance": 111,
+        "scoredOnAirYards": 0,
+        "scoring": 44,
+        "tackled": 478,
+        "yardsAfterCatch": 3778
+      },
+      "markerRun": {
+        "assist": 48,
+        "atLeastFive": 317,
+        "atLeastTen": 214,
+        "atLeastTwenty": 82,
+        "catches": 586,
+        "noAdvance": 108,
+        "scoredOnAirYards": 0,
+        "scoring": 62,
+        "tackled": 431,
+        "yardsAfterCatch": 5093
+      }
+    },
+    "385127": {
+      "control": {
+        "assist": 39,
+        "atLeastFive": 229,
+        "atLeastTen": 113,
+        "atLeastTwenty": 43,
+        "catches": 676,
+        "noAdvance": 139,
+        "scoredOnAirYards": 0,
+        "scoring": 36,
+        "tackled": 538,
+        "yardsAfterCatch": 3660
+      },
+      "markerRun": {
+        "assist": 50,
+        "atLeastFive": 407,
+        "atLeastTen": 262,
+        "atLeastTwenty": 98,
+        "catches": 780,
+        "noAdvance": 155,
+        "scoredOnAirYards": 0,
+        "scoring": 89,
+        "tackled": 583,
+        "yardsAfterCatch": 6452
+      }
+    }
+  },
+  "calendarSeeds": [
+    385013,
+    385031,
+    385057,
+    385079,
+    385103,
+    385127
+  ],
+  "control": {
+    "0-4": {
+      "assist": 15716,
+      "atLeastFive": 39628,
+      "atLeastTen": 12188,
+      "atLeastTwenty": 3207,
+      "catches": 98532,
+      "noAdvance": 16126,
+      "scoredOnAirYards": 1255,
+      "scoring": 4266,
+      "tackled": 87160,
+      "yardsAfterCatch": 497843
+    },
+    "0-4 | room 10+": {
+      "assist": 15260,
+      "atLeastFive": 38333,
+      "atLeastTen": 12188,
+      "atLeastTwenty": 3207,
+      "catches": 90915,
+      "noAdvance": 13452,
+      "scoredOnAirYards": 0,
+      "scoring": 1213,
+      "tackled": 82963,
+      "yardsAfterCatch": 481416
+    },
+    "10-14": {
+      "assist": 7641,
+      "atLeastFive": 12059,
+      "atLeastTen": 3334,
+      "atLeastTwenty": 954,
+      "catches": 42352,
+      "noAdvance": 15568,
+      "scoredOnAirYards": 3158,
+      "scoring": 4258,
+      "tackled": 34280,
+      "yardsAfterCatch": 152850
+    },
+    "10-14 | room 10+": {
+      "assist": 7358,
+      "atLeastFive": 11549,
+      "atLeastTen": 3334,
+      "atLeastTwenty": 954,
+      "catches": 36296,
+      "noAdvance": 11337,
+      "scoredOnAirYards": 0,
+      "scoring": 507,
+      "tackled": 32181,
+      "yardsAfterCatch": 146726
+    },
+    "15-19": {
+      "assist": 969,
+      "atLeastFive": 2231,
+      "atLeastTen": 677,
+      "atLeastTwenty": 217,
+      "catches": 7264,
+      "noAdvance": 2492,
+      "scoredOnAirYards": 536,
+      "scoring": 869,
+      "tackled": 5564,
+      "yardsAfterCatch": 29220
+    },
+    "15-19 | room 10+": {
+      "assist": 928,
+      "atLeastFive": 2121,
+      "atLeastTen": 677,
+      "atLeastTwenty": 217,
+      "catches": 6157,
+      "noAdvance": 1786,
+      "scoredOnAirYards": 0,
+      "scoring": 142,
+      "tackled": 5211,
+      "yardsAfterCatch": 27910
+    },
+    "20-29": {
+      "assist": 1224,
+      "atLeastFive": 3716,
+      "atLeastTen": 1899,
+      "atLeastTwenty": 685,
+      "catches": 12325,
+      "noAdvance": 3464,
+      "scoredOnAirYards": 1427,
+      "scoring": 2342,
+      "tackled": 8492,
+      "yardsAfterCatch": 61007
+    },
+    "20-29 | room 10+": {
+      "assist": 1149,
+      "atLeastFive": 3523,
+      "atLeastTen": 1899,
+      "atLeastTwenty": 685,
+      "catches": 9835,
+      "noAdvance": 1819,
+      "scoredOnAirYards": 0,
+      "scoring": 491,
+      "tackled": 7904,
+      "yardsAfterCatch": 58324
+    },
+    "30+": {
+      "assist": 237,
+      "atLeastFive": 1500,
+      "atLeastTen": 733,
+      "atLeastTwenty": 263,
+      "catches": 5382,
+      "noAdvance": 1798,
+      "scoredOnAirYards": 931,
+      "scoring": 1433,
+      "tackled": 3305,
+      "yardsAfterCatch": 23791
+    },
+    "30+ | room 10+": {
+      "assist": 219,
+      "atLeastFive": 1369,
+      "atLeastTen": 733,
+      "atLeastTwenty": 263,
+      "catches": 3792,
+      "noAdvance": 755,
+      "scoredOnAirYards": 0,
+      "scoring": 246,
+      "tackled": 2950,
+      "yardsAfterCatch": 21986
+    },
+    "5-9": {
+      "assist": 14504,
+      "atLeastFive": 25451,
+      "atLeastTen": 7034,
+      "atLeastTwenty": 1856,
+      "catches": 78656,
+      "noAdvance": 19102,
+      "scoredOnAirYards": 3956,
+      "scoring": 5983,
+      "tackled": 66451,
+      "yardsAfterCatch": 326041
+    },
+    "5-9 | room 10+": {
+      "assist": 14024,
+      "atLeastFive": 24631,
+      "atLeastTen": 7034,
+      "atLeastTwenty": 1856,
+      "catches": 69418,
+      "noAdvance": 13712,
+      "scoredOnAirYards": 0,
+      "scoring": 923,
+      "tackled": 62626,
+      "yardsAfterCatch": 314262
+    },
+    "behind line": {
+      "assist": 10991,
+      "atLeastFive": 33346,
+      "atLeastTen": 17188,
+      "atLeastTwenty": 2267,
+      "catches": 44370,
+      "noAdvance": 2341,
+      "scoredOnAirYards": 0,
+      "scoring": 1759,
+      "tackled": 39499,
+      "yardsAfterCatch": 388727
+    },
+    "behind line | room 10+": {
+      "assist": 10940,
+      "atLeastFive": 32430,
+      "atLeastTen": 17188,
+      "atLeastTwenty": 2267,
+      "catches": 42870,
+      "noAdvance": 2252,
+      "scoredOnAirYards": 0,
+      "scoring": 764,
+      "tackled": 39031,
+      "yardsAfterCatch": 381189
+    }
+  },
+  "gamesPerArm": 6528,
+  "markerRun": {
+    "0-4": {
+      "assist": 15541,
+      "atLeastFive": 39434,
+      "atLeastTen": 12350,
+      "atLeastTwenty": 3202,
+      "catches": 97771,
+      "noAdvance": 15962,
+      "scoredOnAirYards": 1200,
+      "scoring": 4175,
+      "tackled": 86415,
+      "yardsAfterCatch": 494336
+    },
+    "0-4 | room 10+": {
+      "assist": 15085,
+      "atLeastFive": 38170,
+      "atLeastTen": 12350,
+      "atLeastTwenty": 3202,
+      "catches": 90357,
+      "noAdvance": 13367,
+      "scoredOnAirYards": 0,
+      "scoring": 1180,
+      "tackled": 82345,
+      "yardsAfterCatch": 478496
+    },
+    "10-14": {
+      "assist": 7627,
+      "atLeastFive": 12123,
+      "atLeastTen": 3345,
+      "atLeastTwenty": 978,
+      "catches": 42462,
+      "noAdvance": 15800,
+      "scoredOnAirYards": 3103,
+      "scoring": 4190,
+      "tackled": 34301,
+      "yardsAfterCatch": 152266
+    },
+    "10-14 | room 10+": {
+      "assist": 7334,
+      "atLeastFive": 11644,
+      "atLeastTen": 3345,
+      "atLeastTwenty": 978,
+      "catches": 36534,
+      "noAdvance": 11639,
+      "scoredOnAirYards": 0,
+      "scoring": 511,
+      "tackled": 32236,
+      "yardsAfterCatch": 146449
+    },
+    "15-19": {
+      "assist": 968,
+      "atLeastFive": 2306,
+      "atLeastTen": 736,
+      "atLeastTwenty": 231,
+      "catches": 7554,
+      "noAdvance": 2470,
+      "scoredOnAirYards": 486,
+      "scoring": 837,
+      "tackled": 5840,
+      "yardsAfterCatch": 30709
+    },
+    "15-19 | room 10+": {
+      "assist": 923,
+      "atLeastFive": 2195,
+      "atLeastTen": 736,
+      "atLeastTwenty": 231,
+      "catches": 6455,
+      "noAdvance": 1808,
+      "scoredOnAirYards": 0,
+      "scoring": 141,
+      "tackled": 5474,
+      "yardsAfterCatch": 29306
+    },
+    "20-29": {
+      "assist": 1271,
+      "atLeastFive": 3889,
+      "atLeastTen": 1968,
+      "atLeastTwenty": 716,
+      "catches": 12809,
+      "noAdvance": 3581,
+      "scoredOnAirYards": 1543,
+      "scoring": 2533,
+      "tackled": 8694,
+      "yardsAfterCatch": 63554
+    },
+    "20-29 | room 10+": {
+      "assist": 1207,
+      "atLeastFive": 3656,
+      "atLeastTen": 1968,
+      "atLeastTwenty": 716,
+      "catches": 10134,
+      "noAdvance": 1827,
+      "scoredOnAirYards": 0,
+      "scoring": 530,
+      "tackled": 8098,
+      "yardsAfterCatch": 60560
+    },
+    "30+": {
+      "assist": 279,
+      "atLeastFive": 2230,
+      "atLeastTen": 1359,
+      "atLeastTwenty": 508,
+      "catches": 5545,
+      "noAdvance": 1813,
+      "scoredOnAirYards": 964,
+      "scoring": 1756,
+      "tackled": 3189,
+      "yardsAfterCatch": 35123
+    },
+    "30+ | room 10+": {
+      "assist": 270,
+      "atLeastFive": 2023,
+      "atLeastTen": 1359,
+      "atLeastTwenty": 508,
+      "catches": 3921,
+      "noAdvance": 715,
+      "scoredOnAirYards": 0,
+      "scoring": 458,
+      "tackled": 2903,
+      "yardsAfterCatch": 32942
+    },
+    "5-9": {
+      "assist": 14475,
+      "atLeastFive": 25406,
+      "atLeastTen": 6994,
+      "atLeastTwenty": 1890,
+      "catches": 78585,
+      "noAdvance": 19527,
+      "scoredOnAirYards": 4094,
+      "scoring": 6136,
+      "tackled": 66111,
+      "yardsAfterCatch": 325829
+    },
+    "5-9 | room 10+": {
+      "assist": 13982,
+      "atLeastFive": 24627,
+      "atLeastTen": 6994,
+      "atLeastTwenty": 1890,
+      "catches": 69177,
+      "noAdvance": 13904,
+      "scoredOnAirYards": 0,
+      "scoring": 953,
+      "tackled": 62237,
+      "yardsAfterCatch": 314461
+    },
+    "behind line": {
+      "assist": 10882,
+      "atLeastFive": 33024,
+      "atLeastTen": 16907,
+      "atLeastTwenty": 2266,
+      "catches": 43870,
+      "noAdvance": 2178,
+      "scoredOnAirYards": 0,
+      "scoring": 1767,
+      "tackled": 39084,
+      "yardsAfterCatch": 384423
+    },
+    "behind line | room 10+": {
+      "assist": 10831,
+      "atLeastFive": 32123,
+      "atLeastTen": 16907,
+      "atLeastTwenty": 2266,
+      "catches": 42331,
+      "noAdvance": 2109,
+      "scoredOnAirYards": 0,
+      "scoring": 775,
+      "tackled": 38569,
+      "yardsAfterCatch": 376785
+    }
+  }
+}
