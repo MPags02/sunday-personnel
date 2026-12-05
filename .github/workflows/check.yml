@@ -1,7 +1,14 @@
 name: Young passer development comparison
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      replay_run:
+        description: Use career artifacts from this earlier run instead of replaying the engines
+        required: false
+        type: string
 permissions:
   contents: read
+  actions: read
 
 jobs:
   nfl:
@@ -13,6 +20,7 @@ jobs:
       - run: PYTHONPATH=Tools python3 Tools/Experiments/YoungPasserDevelopment/compare.py
 
   career:
+    if: ${{ inputs.replay_run == '' }}
     name: ${{ matrix.arm.name }} · careers ${{ matrix.shard.label }}
     runs-on: ubuntu-latest
     container: swift:6.2-noble
@@ -66,17 +74,23 @@ jobs:
     name: Reconcile each complete arm
     runs-on: ubuntu-latest
     needs: career
+    if: ${{ !cancelled() && (needs.career.result == 'success' || inputs.replay_run != '') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: ${{ runner.temp }}/young-passers
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.replay_run || github.run_id }}
       - name: Match the same passer in adjacent seasons
         shell: bash
         run: |
           set -euo pipefail
           for arm in released projected-251 projected-251-331; do
             echo "$arm"
-            PYTHONPATH=Tools python3 Tools/Experiments/YoungPasserDevelopment/compare.py \
-              "$RUNNER_TEMP"/young-passers/young-passers-"$arm"-*/*.jsonl
+            files=()
+            for shard in first second third; do
+              files+=("$RUNNER_TEMP/young-passers/young-passers-$arm-$shard/"*.jsonl)
+            done
+            PYTHONPATH=Tools python3 Tools/Experiments/YoungPasserDevelopment/compare.py "${files[@]}"
           done

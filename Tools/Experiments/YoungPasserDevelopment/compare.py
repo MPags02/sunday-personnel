@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from compare_nfl_quarterback_careers import rows
 
 
+ATTEMPT_THRESHOLDS = (100, 200, 350)
 AGE_BANDS = [(22, 24), (25, 27), (28, 30), (31, 33), (34, 36)]
 SEEDS = {39011, 39013, 39017, 39019, 39023, 39029}
 SEASONS = 9
@@ -63,7 +64,8 @@ def adjacent(records, season_years, age_advance=0):
 
 
 def engine(paths):
-    qual, covered, season_years = {}, set(), set()
+    by_threshold = {threshold: {} for threshold in ATTEMPT_THRESHOLDS}
+    qual, covered, season_years = by_threshold[200], set(), set()
     categories, rounds = defaultdict(list), Counter()
     grade_changes = defaultdict(lambda: defaultdict(list))
     games = 0
@@ -83,15 +85,19 @@ def engine(paths):
                     grade_changes[band]["during_season"].append(end - start)
                     grade_changes[band]["after_annual_work"].append(annual - end)
                     grade_changes[band]["total"].append(annual - start)
-                if row["attempts"] < 200:
+                if row["attempts"] < min(ATTEMPT_THRESHOLDS):
                     continue
                 key = seed, row["id"], year
-                if key in qual or not row["clubs"]:
+                if key in by_threshold[min(ATTEMPT_THRESHOLDS)] or not row["clubs"]:
                     raise ValueError(f"Duplicate or clubless qualified passer {key}")
                 efficiency = any_a(row["attempts"], row["passingYards"], row["passingTD"],
                                    row["interceptions"], row["sacks"], row["sackYards"])
-                qual[key] = {"age": row["age"], "any_a": efficiency, "clubs": row["clubs"]}
-                if offset:
+                latter = {"age": row["age"], "any_a": efficiency, "clubs": row["clubs"],
+                          "attempts": row["attempts"], "openingOverall": start}
+                for threshold, cohorts in by_threshold.items():
+                    if row["attempts"] >= threshold:
+                        cohorts[key] = latter
+                if offset and row["attempts"] >= 200:
                     category = "rookie" if row["rookie"] else "veteran"
                     categories[category].append(efficiency)
                     if row["rookie"]:
@@ -101,6 +107,8 @@ def engine(paths):
         raise ValueError(f"Unexpected career seasons. Missing {expected-covered}. Extra {covered-expected}")
     return {"games": games, "qualified_player_seasons": len(qual), "age_bands": adjacent(qual, season_years, age_advance=1),
             "age_bands_by_prior_age": adjacent(qual, season_years),
+            "young_qualification_sensitivity": {threshold: adjacent(cohort, season_years, age_advance=1)["22-24"]
+                                                for threshold, cohort in by_threshold.items()},
             "rookie_veteran": {key: distribution(values) for key, values in categories.items()},
             "rookie_draft_rounds": dict(rounds),
             "qualifying_rookies_per_nonopening_season": round(len(categories["rookie"]) / (len(SEEDS) * (SEASONS - 1)), 4),
