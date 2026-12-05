@@ -31,10 +31,13 @@ observe = """        var alternatePath = path
                 path: &alternatePath) : nil
             let uncappedWinner = uncapped.flatMap { Self.earliest(of: candidates, primary: primary, held: $0, width: width, depth: depth)?.id }
             let landmark = safety.flatMap { support in candidates.last { $0.defender.id == support.defender.id } }
-            let distance = landmark.map { hypot($0.width - width, $0.depth - depth) }
+            let distance = landmark?.distanceAtArrival(width: width, depth: depth, flight: flight)
+            let startGap = landmark.map { hypot($0.width - width, $0.depth - depth) }
+            let contactGap = landmark?.distanceAtArrival(width: width, depth: depth + held.before, flight: held.atContact)
             ReceptionDepthAudit.record(HoldObservation(duration: held.drive.untilDown,
                 uncappedDuration: uncapped?.drive.untilDown ?? held.drive.untilDown, square: contact?.square,
-                pace: contact?.pace, safetyGap: distance, usedDeepGeometry: deep, assist: winner?.id,
+                pace: contact?.pace, safetyGap: distance, safetyStartGap: startGap, safetyContactGap: contactGap,
+                usedDeepGeometry: deep, assist: winner?.id,
                 assistWithoutCap: uncapped == nil ? winner?.id : uncappedWinner,
                 supportingSafety: safety?.defender.id))
         }

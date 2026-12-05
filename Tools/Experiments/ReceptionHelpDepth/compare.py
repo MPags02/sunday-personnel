@@ -70,7 +70,9 @@ if __name__ == "__main__":
                                "help_pct": round(100 * rate(bands, band), 3),
                                "withHold": counts["withHold"], "supported": counts["supported"],
                                "mean_hold": round(counts["heldSeconds"] / counts["withHold"], 3) if counts["withHold"] else None,
-                               "mean_safety_gap": round(counts["safetyYards"] / counts["supported"], 3) if counts["supported"] else None,
+                               "mean_gap_at_catch": round(counts["safetyYards"] / counts["supported"], 3) if counts["supported"] else None,
+                               "mean_start_gap": round(counts["safetyStartYards"] / counts["supported"], 3) if counts["supported"] else None,
+                               "mean_gap_at_wrap": round(counts["safetyContactYards"] / counts["supported"], 3) if counts["supported"] else None,
                                "uncapped_extra": counts["uncappedAssists"] - counts["controlledAssists"]}
                         for band, counts in bands.items()}
         compact[arm]["contrasts"] = intervals

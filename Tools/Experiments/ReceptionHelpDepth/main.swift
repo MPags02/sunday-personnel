@@ -6,6 +6,8 @@ struct HoldObservation {
     let square: Double?
     let pace: Double?
     let safetyGap: Double?
+    let safetyStartGap: Double?
+    let safetyContactGap: Double?
     let usedDeepGeometry: Bool
     let assist: Int?
     let assistWithoutCap: Int?
@@ -28,6 +30,8 @@ struct Counts: Encodable {
     var heldSeconds = 0.0
     var uncappedSeconds = 0.0
     var safetyYards = 0.0
+    var safetyStartYards = 0.0
+    var safetyContactYards = 0.0
     var square = 0.0
     var pace = 0.0
 
@@ -49,9 +53,12 @@ struct Counts: Encodable {
         if hold.duration < hold.uncappedDuration - 0.000001 { capShortened += 1 }
         if hold.assist != nil { controlledAssists += 1 }
         if hold.assistWithoutCap != nil { uncappedAssists += 1 }
-        if let gap = hold.safetyGap, let safety = hold.supportingSafety {
+        if let gap = hold.safetyGap, let start = hold.safetyStartGap, let contact = hold.safetyContactGap,
+           let safety = hold.supportingSafety {
             supported += 1
             safetyYards += gap
+            safetyStartYards += start
+            safetyContactYards += contact
             if hold.usedDeepGeometry { deepGeometry += 1 }
             if tackle.assistID == safety { supportingAssists += 1 }
         }
