@@ -44,7 +44,12 @@ final class RivalPickTradeTests: XCTestCase {
         game.draft?.order = try XCTUnwrap(game.pickRights).filter { $0.year == year }.sorted {
             ($0.round, $0.original) < ($1.round, $1.original)
         }
-        let buyer = 0, seller = 1
+        // Any club holding next year's seventh can call any other club holding next year's first.
+        let clubs = game.clubs.indices
+        let buyer = try XCTUnwrap(clubs.first { club in game.availablePicks(club).contains { $0.year == year && $0.round == 7 } })
+        let seller = try XCTUnwrap(clubs.first { club in
+            club != buyer && game.availablePicks(club).contains { $0.year == year && $0.round == 1 }
+        })
         let cheap = try Deal(annual: 1_000, years: 1, guaranteed: 1_000, shape: .even)
         for athlete in game.clubs[buyer].players { game.market?.contracts[athlete.id] = cheap }
         let first = try XCTUnwrap(game.availablePicks(seller).first { $0.year == year && $0.round == 1 })
