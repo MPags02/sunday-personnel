@@ -29,12 +29,10 @@ jobs:
             if [[ "$arm" == candidate ]]; then revision="$REVIEW"; fi
             git archive "$revision" Sources/PersonnelCore | tar -x -C "$bench/$arm"
             swiftc -O -whole-module-optimization -swift-version 5 \
-              -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
               "$bench/$arm/Sources/PersonnelCore/"{Football,League}/*.swift \
               Tools/Experiments/NativeCareerArchive/main.swift -o "$bench/$arm/check"
           done
           swiftc -O -whole-module-optimization -swift-version 5 \
-            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$bench/baseline/Sources/PersonnelCore/"{Football,League}/*.swift \
             "$bench/scenario/main.swift" -o "$bench/scenario/create"
           "$bench/scenario/create" 15 64511 "$bench/reference"
