@@ -63,7 +63,7 @@ func possessions(_ game: GameRecord) -> [Possession] {
 struct PassingInsideField: Encodable {
     var dropbacks = 0, throwsAtTarget = 0, contestedTargets = 0, openTargets = 0
     var pressured = 0, completions = 0, sacks = 0, turnovers = 0, throwaways = 0, scrambles = 0
-    var scores = 0, endZoneTargets = 0, endZoneCompletions = 0
+    var scores = 0, endZoneTargets = 0, endZoneCompletions = 0, endZoneInterceptions = 0
     var yardsOnCatch = 0, airYardsOnCatch = 0
 
     mutating func add(_ play: PlayEvent, pass: PassEvidence) {
@@ -77,7 +77,10 @@ struct PassingInsideField: Encodable {
         if let air = pass.targetAirYards, play.targetID != nil {
             throwsAtTarget += 1
             let reachesEndZone = air >= 100 - play.spot
-            if reachesEndZone { endZoneTargets += 1 }
+            if reachesEndZone {
+                endZoneTargets += 1
+                if pass.result == .intercepted { endZoneInterceptions += 1 }
+            }
             if pass.targetOpen == true { openTargets += 1 }
             if pass.targetOpen == false { contestedTargets += 1 }
             if play.kind == .completion {

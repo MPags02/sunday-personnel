@@ -53,12 +53,14 @@ def measure(year):
             stats = passing[band]
             stats["dropbacks"] += 1
             stats["sacks"] += p["sack"] == "1"
+            stats["interceptions"] += p["interception"] == "1"
             stats["scores"] += touchdown
             stats["passingTD"] += touchdown and p["pass_touchdown"] == "1"
             if p["air_yards"] not in MISSING and p["pass_attempt"] == "1":
                 stats["throwsAtTarget"] += 1
                 endpoint = float(p["air_yards"]) >= y
                 stats["endZoneTargets"] += endpoint
+                stats["endZoneInterceptions"] += endpoint and p["interception"] == "1"
                 stats["endZoneCompletions"] += endpoint and p["complete_pass"] == "1"
                 stats["completions"] += p["complete_pass"] == "1"
     assert len(games) == (271 if year == 2022 else 272), (year,len(games))
@@ -73,7 +75,6 @@ def measure(year):
         "pass": passing,
     }
 
-if __name__ == "__main__":
-    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as work:
-        result = dict(work.map(measure, range(2021, 2025)))
-    print(json.dumps(result, sort_keys=True))
+with concurrent.futures.ThreadPoolExecutor(max_workers=2) as work:
+    result = dict(work.map(measure, range(2021, 2025)))
+print(json.dumps(result, sort_keys=True))

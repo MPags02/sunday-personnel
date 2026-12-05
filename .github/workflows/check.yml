@@ -15,9 +15,9 @@ jobs:
       matrix:
         include:
           - arm: control
-            revision: e35b125f451f1aa32f46ba59d8dc5647a5a2ceba
-          - arm: short-yardage
             revision: 1f6dd9cf8d20e0cc015fa8bfa4d1c3076c2e54ae
+          - arm: marker-deflection
+            revision: 0d27bffdcd8ce10a56580f116ff2d66b8a359da6
     steps:
       - uses: actions/checkout@v4
       - name: Measure red-zone possessions and compressed-field passing
@@ -55,19 +55,19 @@ jobs:
           retention-days: 14
 
   release_reference:
-    name: Short-yardage and released pressure references
+    name: Passing film and released pressure references
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 25
     env:
-      SOURCE: 1f6dd9cf8d20e0cc015fa8bfa4d1c3076c2e54ae
+      SOURCE: 0d27bffdcd8ce10a56580f116ff2d66b8a359da6
     steps:
       - uses: actions/checkout@v4
-      - name: Run the unchanged pressure references and short-yardage tests
+      - name: Run the unchanged pressure references and passing film regressions
         shell: bash
         run: |
           set -euo pipefail
           git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$SOURCE"
           git -c safe.directory="$GITHUB_WORKSPACE" worktree add --detach "$RUNNER_TEMP/test-source" FETCH_HEAD
           cd "$RUNNER_TEMP/test-source"
-          swift test -j 3 --filter 'ShortYardageTests|ShortYardageCallTests|HandoffConceptTests|QuarterbackSneakTests|RunFitArrivalTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+          swift test -j 3 --filter 'PassingTests|PlayFilmTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'

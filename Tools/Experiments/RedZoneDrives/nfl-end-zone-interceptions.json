@@ -1,0 +1,258 @@
+{
+  "2021": {
+    "games": 272,
+    "pass": {
+      "11–20": {
+        "completions": 889,
+        "dropbacks": 1638,
+        "endZoneCompletions": 106,
+        "endZoneInterceptions": 15,
+        "endZoneTargets": 346,
+        "interceptions": 29,
+        "passingTD": 197,
+        "sacks": 93,
+        "scores": 203,
+        "throwsAtTarget": 1465
+      },
+      "1–5": {
+        "completions": 312,
+        "dropbacks": 639,
+        "endZoneCompletions": 192,
+        "endZoneInterceptions": 8,
+        "endZoneTargets": 414,
+        "interceptions": 11,
+        "passingTD": 264,
+        "sacks": 22,
+        "scores": 281,
+        "throwsAtTarget": 590
+      },
+      "21–35": {
+        "completions": 1556,
+        "dropbacks": 2717,
+        "endZoneCompletions": 40,
+        "endZoneInterceptions": 7,
+        "endZoneTargets": 175,
+        "interceptions": 44,
+        "passingTD": 106,
+        "sacks": 151,
+        "scores": 108,
+        "throwsAtTarget": 2441
+      },
+      "6–10": {
+        "completions": 300,
+        "dropbacks": 650,
+        "endZoneCompletions": 92,
+        "endZoneInterceptions": 10,
+        "endZoneTargets": 263,
+        "interceptions": 16,
+        "passingTD": 152,
+        "sacks": 43,
+        "scores": 165,
+        "throwsAtTarget": 568
+      }
+    },
+    "possessions": 5878,
+    "reachedRedZone": 1873,
+    "sha256": "82e8e33c8572d7551a7cb01478c0b728ceb6ee86c5d0ae1a6658611702bf3f67",
+    "snappedInRedZone": 1819,
+    "touchdownPlays": {
+      "completion": 622,
+      "other": 3,
+      "run": 416,
+      "scramble": 35
+    },
+    "touchdownsAfterRedZoneSnap": 1070
+  },
+  "2022": {
+    "games": 271,
+    "pass": {
+      "11–20": {
+        "completions": 752,
+        "dropbacks": 1453,
+        "endZoneCompletions": 91,
+        "endZoneInterceptions": 8,
+        "endZoneTargets": 314,
+        "interceptions": 18,
+        "passingTD": 159,
+        "sacks": 87,
+        "scores": 163,
+        "throwsAtTarget": 1290
+      },
+      "1–5": {
+        "completions": 261,
+        "dropbacks": 570,
+        "endZoneCompletions": 157,
+        "endZoneInterceptions": 8,
+        "endZoneTargets": 357,
+        "interceptions": 12,
+        "passingTD": 218,
+        "sacks": 30,
+        "scores": 238,
+        "throwsAtTarget": 510
+      },
+      "21–35": {
+        "completions": 1494,
+        "dropbacks": 2604,
+        "endZoneCompletions": 44,
+        "endZoneInterceptions": 13,
+        "endZoneTargets": 168,
+        "interceptions": 53,
+        "passingTD": 117,
+        "sacks": 151,
+        "scores": 118,
+        "throwsAtTarget": 2337
+      },
+      "6–10": {
+        "completions": 299,
+        "dropbacks": 632,
+        "endZoneCompletions": 86,
+        "endZoneInterceptions": 15,
+        "endZoneTargets": 263,
+        "interceptions": 17,
+        "passingTD": 154,
+        "sacks": 34,
+        "scores": 157,
+        "throwsAtTarget": 576
+      }
+    },
+    "possessions": 5918,
+    "reachedRedZone": 1758,
+    "sha256": "22a11c660d79125406a31ebf1af83d2df58fe32ca9b1ddc13a8582bf3daa1488",
+    "snappedInRedZone": 1699,
+    "touchdownPlays": {
+      "completion": 543,
+      "other": 1,
+      "run": 400,
+      "scramble": 27
+    },
+    "touchdownsAfterRedZoneSnap": 963
+  },
+  "2023": {
+    "games": 272,
+    "pass": {
+      "11–20": {
+        "completions": 752,
+        "dropbacks": 1407,
+        "endZoneCompletions": 95,
+        "endZoneInterceptions": 15,
+        "endZoneTargets": 305,
+        "interceptions": 36,
+        "passingTD": 156,
+        "sacks": 93,
+        "scores": 163,
+        "throwsAtTarget": 1229
+      },
+      "1–5": {
+        "completions": 262,
+        "dropbacks": 543,
+        "endZoneCompletions": 159,
+        "endZoneInterceptions": 4,
+        "endZoneTargets": 349,
+        "interceptions": 7,
+        "passingTD": 215,
+        "sacks": 24,
+        "scores": 226,
+        "throwsAtTarget": 497
+      },
+      "21–35": {
+        "completions": 1528,
+        "dropbacks": 2633,
+        "endZoneCompletions": 47,
+        "endZoneInterceptions": 5,
+        "endZoneTargets": 165,
+        "interceptions": 50,
+        "passingTD": 117,
+        "sacks": 164,
+        "scores": 119,
+        "throwsAtTarget": 2333
+      },
+      "6–10": {
+        "completions": 279,
+        "dropbacks": 652,
+        "endZoneCompletions": 99,
+        "endZoneInterceptions": 7,
+        "endZoneTargets": 292,
+        "interceptions": 12,
+        "passingTD": 147,
+        "sacks": 47,
+        "scores": 156,
+        "throwsAtTarget": 567
+      }
+    },
+    "possessions": 6023,
+    "reachedRedZone": 1763,
+    "sha256": "05c0db35e6e7276f11b4e8495dac0c4a08a1dbc1890b4ce3b840761e3ce7f553",
+    "snappedInRedZone": 1714,
+    "touchdownPlays": {
+      "completion": 526,
+      "other": 1,
+      "run": 397,
+      "scramble": 27
+    },
+    "touchdownsAfterRedZoneSnap": 946
+  },
+  "2024": {
+    "games": 272,
+    "pass": {
+      "11–20": {
+        "completions": 838,
+        "dropbacks": 1532,
+        "endZoneCompletions": 111,
+        "endZoneInterceptions": 18,
+        "endZoneTargets": 357,
+        "interceptions": 32,
+        "passingTD": 178,
+        "sacks": 84,
+        "scores": 183,
+        "throwsAtTarget": 1350
+      },
+      "1–5": {
+        "completions": 265,
+        "dropbacks": 579,
+        "endZoneCompletions": 194,
+        "endZoneInterceptions": 10,
+        "endZoneTargets": 410,
+        "interceptions": 13,
+        "passingTD": 231,
+        "sacks": 37,
+        "scores": 248,
+        "throwsAtTarget": 515
+      },
+      "21–35": {
+        "completions": 1594,
+        "dropbacks": 2740,
+        "endZoneCompletions": 51,
+        "endZoneInterceptions": 7,
+        "endZoneTargets": 185,
+        "interceptions": 47,
+        "passingTD": 115,
+        "sacks": 171,
+        "scores": 118,
+        "throwsAtTarget": 2442
+      },
+      "6–10": {
+        "completions": 301,
+        "dropbacks": 643,
+        "endZoneCompletions": 103,
+        "endZoneInterceptions": 8,
+        "endZoneTargets": 282,
+        "interceptions": 11,
+        "passingTD": 168,
+        "sacks": 49,
+        "scores": 179,
+        "throwsAtTarget": 566
+      }
+    },
+    "possessions": 5829,
+    "reachedRedZone": 1847,
+    "sha256": "323fe04d88243977fafb83749d797cf5aa742cd4056e24b1de9d3215db286b13",
+    "snappedInRedZone": 1793,
+    "touchdownPlays": {
+      "completion": 594,
+      "other": 3,
+      "run": 411,
+      "scramble": 33
+    },
+    "touchdownsAfterRedZoneSnap": 1033
+  }
+}
