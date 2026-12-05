@@ -35,8 +35,11 @@ jobs:
           bench="$(mktemp -d "$RUNNER_TEMP/save-signature.XXXXXX")"
           trap 'rm -rf -- "$bench"' EXIT
           cp Tools/Experiments/SaveSessionSignature.swift "$bench/main.swift"
-          git fetch --no-tags --depth=1 origin "$BASELINE" "$REVIEW" "$RANKING_FIX"
-          git show --format= "$RANKING_FIX" > "$bench/ranking.patch"
+          git fetch --no-tags --depth=1 origin "$BASELINE" "$REVIEW"
+          git fetch --no-tags --depth=2 origin "$RANKING_FIX"
+          git diff "$RANKING_FIX^" "$RANKING_FIX" -- \
+            Sources/PersonnelCore/League/{DraftCapital,ReserveLists}.swift > "$bench/ranking.patch"
+          test -s "$bench/ranking.patch"
           for variant in before after; do
             revision="$BASELINE"
             if [[ "$variant" == after ]]; then revision="$REVIEW"; fi
