@@ -285,6 +285,8 @@ public struct PassMatchup {
     /// The other tackle's duel with the other edge, resolved on its own clock.
     var farEdge: ProtectionDuel?
     var lineSupport: InteriorLineSupport?
+    /// The free guard sliding out to the near tackle when the help goes that way.
+    var edgeSupport: InteriorLineSupport?
     var frontHelpLane: RushLane = .edge
     var interiorShade: Bool?
     var rushPersonnel: (edge: Athlete, inside: Athlete)?
@@ -571,6 +573,13 @@ public enum Passing {
                     lineContact = contact.fact
                     inside += contact.delay
                 }
+            }
+        }
+        if let help = matchup.edgeSupport, lineContact == nil {
+            let duration = rushEngagement(protection: matchup.protection, rush: matchup.rush, draw: protectionDraw)
+            if let contact = help.engage(duration: duration, seed: seed ^ 0x8f1bbcdcbb67ae85) {
+                lineContact = contact.fact
+                edge += contact.delay
             }
         }
         let depth = ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: firstRelease, seed: seed,
