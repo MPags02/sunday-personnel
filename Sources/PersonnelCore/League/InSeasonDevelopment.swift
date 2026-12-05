@@ -28,6 +28,8 @@ enum InSeasonDevelopment {
         let teaching = Double((coach?.teaching ?? 65) + (coach?.specialty == pos ? 7 : 0)) / 65
         let practiceAccess = player.weeksOut > 0 ? 0.55 : 1.0
         let role = PlayerRole.preferred(at: pos, in: plan)
+        let reachQuality = player.ceilingAllowsForSituation != true ? 1 : DevelopmentReach.quality(coaching: DevelopmentReach.coachingQuality(teaching: teaching),
+                                                    fit: DevelopmentReach.fit(of: player, ceiling: ceiling, in: role))
         let fade = week >= 12 ? Aging.skillLosses(age: player.age + 1, position: pos, luck: 0.5, longevity: Aging.longevity(of: player)) : Skills.zero
         for skill in PersonnelSkill.allSkills {
             let fit = 0.8 + 0.4 * role.filmWeight(for: skill.key)
@@ -35,7 +37,8 @@ enum InSeasonDevelopment {
                                                   preparation: CampWork.ordinaryPreparation, practiceAccess: practiceAccess,
                                                   shareAway: 0, mentor: mentor * DevelopmentWork.mentorShare(skill))
             let current = player.skills[keyPath: skill.key]
-            let room = max(0, ceiling[keyPath: skill.key] - current)
+            let top = ceiling[keyPath: skill.key]
+            let room = max(0, top - DevelopmentReach.shortfall(skill, ceiling: top, position: pos, quality: reachQuality) - current)
             let gain = room * min(0.45, rate * fit) * seasonShare / Double(checkpoints.count)
             let loss = CampWork.physicalSkills.contains(skill) ? fade[keyPath: skill.key] * fadeShare / 2 : 0
             change[keyPath: skill.key] = gain - loss
