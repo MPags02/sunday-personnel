@@ -1689,6 +1689,14 @@ def recorded_tackle_credits(play):
     chart = play.get("tackle")
     kind = play["kind"]
     stop = (play.get("runRead") or {}).get("openStop")
+    boundary = play.get("completionBoundary")
+    if boundary is not None:
+        defender = boundary.get("forcedBy")
+        distance = boundary.get("catchDistanceTenths")
+        if (kind != "completion" or not play.get("ranOutOfBounds") or play.get("points") or play.get("contactFumble")
+                or type(distance) is not int or distance < 0 or (defender is None) != (chart is None)
+                or (chart and (chart.get("playerID") != defender or chart.get("assistID") is not None))):
+            raise ValueError(f"Sideline catch disagrees with its recorded finish at play {play['id']}")
     if stop is not None:
         unit = play.get("defensiveUnit", [])
         defender, steering = stop.get("defenderID"), stop.get("redirectedBy")
@@ -1712,7 +1720,7 @@ def recorded_tackle_credits(play):
     if (kind not in {"run", "scramble", "completion", "sack", "punt", "interception", "kickoff"}
             or (play.get("points") and not play.get("contactFumble"))
             or (kind == "interception" and pick is None)
-            or (play.get("ranOutOfBounds") and stop is None) or (play.get("readOption") or {}).get("slid")):
+            or (play.get("ranOutOfBounds") and stop is None and boundary is None) or (play.get("readOption") or {}).get("slid")):
         raise ValueError(f"Tackle on a play that ended without a stop at play {play['id']}")
     first, helper = chart["playerID"], chart.get("assistID")
     unit = play.get("offensiveUnit" if kind in {"punt", "interception"} else "defensiveUnit", [])

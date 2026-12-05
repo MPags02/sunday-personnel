@@ -68,11 +68,12 @@ final class ScreenReleaseFrontTests: XCTestCase {
                 XCTAssertNotEqual(recovery.rusherID, play.rusherID)
                 XCTAssertNotEqual(recovery.rusherID, pass.otherRush?.rusherID)
                 if let id = recovery.centerID { XCTAssertTrue(play.offensiveUnit.contains(id)) }
-                if play.points != 0 || play.ranOutOfBounds == true {
+                if play.points != 0 {
                     XCTAssertNil(play.tackle)
                     continue
                 }
                 XCTAssertEqual(play.tackle, TackleCredit(playerID: recovery.rusherID))
+                if play.ranOutOfBounds == true { XCTAssertEqual(play.completionBoundary?.forcedBy, recovery.rusherID) }
                 XCTAssertGreaterThan(book.players[recovery.rusherID]?.recordedTackles?.solo ?? 0, 0)
                 let data = try JSONEncoder().encode(play)
                 let restored = try JSONDecoder().decode(PlayEvent.self, from: data)
