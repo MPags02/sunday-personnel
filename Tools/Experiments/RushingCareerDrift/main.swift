@@ -42,6 +42,7 @@ struct SeasonReport: Encodable {
     var seasonGrowth = [String: SkillTotals]()
     var offseasonGrowth = [String: SkillTotals]()
     var arrivals = [String: SkillTotals]()
+    var newDraftClass = [String: SkillTotals]()
     var departed = [String: SkillTotals]()
 }
 
@@ -49,6 +50,7 @@ enum RushingCareerAudit {
     static var report = SeasonReport()
     static var origin = Set<Int>()
     static var drafted = Set<Int>()
+    static var undrafted = Set<Int>()
 
     static func group(_ position: Position) -> String? {
         switch position {
@@ -60,6 +62,7 @@ enum RushingCareerAudit {
     static func cohort(_ player: Athlete) -> String {
         if origin.contains(player.id) { return "opening roster" }
         if drafted.contains(player.id) { return "later draft" }
+        if undrafted.contains(player.id) { return "undrafted rookie pool" }
         return "other arrival"
     }
 
@@ -102,7 +105,10 @@ enum RushingCareerAudit {
                 for (rank, player) in depth.enumerated() {
                     result[role, default: .init()].add(player.skills)
                     result["\(role) · \(cohort(player))", default: .init()].add(player.skills)
-                    if rank < starters { result["starting \(role)", default: .init()].add(player.skills) }
+                    if rank < starters {
+                        result["starting \(role)", default: .init()].add(player.skills)
+                        result["starting \(role) · \(cohort(player))", default: .init()].add(player.skills)
+                    }
                 }
             }
         }
@@ -150,6 +156,7 @@ for seed in CommandLine.arguments.dropFirst().compactMap(UInt64.init) {
     career.staffOffice?.secureJob = true
     RushingCareerAudit.origin = Set(rosterByID(career).keys)
     RushingCareerAudit.drafted = []
+    RushingCareerAudit.undrafted = []
     for season in 1...6 {
         let before = rosterByID(career)
         RushingCareerAudit.report = SeasonReport()
@@ -172,9 +179,27 @@ for seed in CommandLine.arguments.dropFirst().compactMap(UInt64.init) {
                 }) else { fatalError("The user has a draft pick with no eligible player") }
                 try career.chooseProspect(player.id)
             }
-            RushingCareerAudit.drafted.formUnion(career.draftArchive?.values.filter { $0.draftSlot != nil }.map(\.athlete.id) ?? [])
+            let selected = career.draft?.selected ?? []
+            precondition(!selected.isEmpty)
+            for prospect in selected {
+                guard let role = RushingCareerAudit.group(prospect.athlete.position) else { continue }
+                RushingCareerAudit.report.newDraftClass[role, default: .init()].add(prospect.athlete.skills)
+                if let slot = prospect.draftSlot, slot <= 96 {
+                    RushingCareerAudit.report.newDraftClass["\(role) · first three rounds", default: .init()]
+                        .add(prospect.athlete.skills)
+                }
+            }
             try career.completeCampRoster(for: user)
             try career.startNextSeason()
+            let archive = career.draftArchive ?? [:]
+            precondition(selected.allSatisfy { archive[$0.id]?.draftSlot != nil })
+            for entry in archive.values {
+                if entry.draftSlot != nil {
+                    RushingCareerAudit.drafted.insert(entry.athlete.id)
+                } else {
+                    RushingCareerAudit.undrafted.insert(entry.athlete.id)
+                }
+            }
             let turnover = RushingCareerAudit.changes(from: retained, to: rosterByID(career))
             RushingCareerAudit.report.arrivals = turnover.arrivals
             RushingCareerAudit.report.departed = turnover.departed
