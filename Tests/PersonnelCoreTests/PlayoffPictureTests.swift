@@ -2,6 +2,28 @@ import XCTest
 @testable import PersonnelCore
 
 final class PlayoffPictureTests: XCTestCase {
+    func testCustomCalendarControlsThePlayoffRaceAndFinal() throws {
+        for weeks in [4, 24] {
+            let schedule = CalendarMaker.regularSeason(year: 2028, finish: Array(0..<32), gamesPerClub: weeks)
+            let played = schedule.map { fixture in
+                Fixture(id: fixture.id, week: fixture.week, home: fixture.home, away: fixture.away, homeScore: 24, awayScore: 10)
+            }
+            let race = PlayoffPicture(schedule: Array(played.dropLast()) + [try XCTUnwrap(schedule.last)],
+                                      conference: 0, regularSeasonWeeks: weeks)
+            XCTAssertEqual(race.title, "Playoff race")
+
+            let field = PlayoffPicture(schedule: played, conference: 0, regularSeasonWeeks: weeks)
+            let contender = try XCTUnwrap(field.seeds.first)
+            let bye = field.status(for: contender, entering: weeks + 1) { "Club \($0)" }
+            XCTAssertTrue(bye.contains("Wild-card bye"))
+            let final = Fixture(id: played.count, week: weeks + 4, home: contender, away: 16, homeScore: 24, awayScore: 10)
+            let completed = PlayoffPicture(schedule: played + [final], conference: 0, regularSeasonWeeks: weeks)
+            XCTAssertEqual(completed.title, "Playoff field")
+            XCTAssertEqual(completed.record(for: contender), field.record(for: contender))
+            XCTAssertEqual(completed.status(for: contender, entering: weeks + 5) { "Club \($0)" }, "#1 · League champion")
+        }
+    }
+
     func testDivisionClinchHonorsTheDecidedSeriesAndKeepsOpenTiebreaksProjected() {
         func picture(series: [Int], rematch: Bool = false, third: Bool = false) -> PlayoffPicture {
             var games: [Fixture] = []

@@ -5,10 +5,13 @@ import Foundation
 public struct LeagueRules: Codable, Equatable {
     public var salaryCap: Int
     public var activeRoster: Int
+    var customGameCount: Int?
 
-    public init(salaryCap: Int = LeagueMarket.standardCap, activeRoster: Int = LeagueMarket.standardActiveRoster) {
+    public init(salaryCap: Int = LeagueMarket.standardCap, activeRoster: Int = LeagueMarket.standardActiveRoster,
+                regularSeasonGames: Int = Self.standardGameCount) {
         self.salaryCap = salaryCap
         self.activeRoster = activeRoster
+        customGameCount = regularSeasonGames == Self.standardGameCount ? nil : regularSeasonGames
     }
 
     public static let standard = LeagueRules()
@@ -17,6 +20,16 @@ public struct LeagueRules: Codable, Equatable {
     public static let capStep = 5_000
     /// Every club needs its minimum depth at each position (42 players), and generated rosters start at 53.
     public static let activeRosterRange = 46...55
+    public static let standardGameCount = 17
+    public static let standardSeasonWeeks = 18
+    public static let scheduleRange = 4...34
+
+    public var regularSeasonGames: Int {
+        get { customGameCount ?? Self.standardGameCount }
+        set { customGameCount = newValue == Self.standardGameCount ? nil : newValue }
+    }
+
+    public var regularSeasonWeeks: Int { customGameCount ?? Self.standardSeasonWeeks }
 
     public var isStandard: Bool { self == .standard }
 
@@ -24,7 +37,8 @@ public struct LeagueRules: Codable, Equatable {
     public var clamped: LeagueRules {
         let cap = min(Self.capRange.upperBound, max(Self.capRange.lowerBound, salaryCap))
         return LeagueRules(salaryCap: (cap + Self.capStep / 2) / Self.capStep * Self.capStep,
-                           activeRoster: min(Self.activeRosterRange.upperBound, max(Self.activeRosterRange.lowerBound, activeRoster)))
+                           activeRoster: min(Self.activeRosterRange.upperBound, max(Self.activeRosterRange.lowerBound, activeRoster)),
+                           regularSeasonGames: min(Self.scheduleRange.upperBound, max(Self.scheduleRange.lowerBound, regularSeasonGames)))
     }
 
     /// The differences from a standard league, for the career shelf and options.
@@ -33,6 +47,7 @@ public struct LeagueRules: Codable, Equatable {
         var parts: [String] = []
         if salaryCap != LeagueMarket.standardCap { parts.append("\(capLabel) cap") }
         if activeRoster != LeagueMarket.standardActiveRoster { parts.append("\(activeRoster)-player rosters") }
+        if regularSeasonGames != Self.standardGameCount { parts.append("\(regularSeasonGames)-game seasons") }
         return "Custom league: " + parts.joined(separator: " · ")
     }
 
@@ -42,9 +57,10 @@ public struct LeagueRules: Codable, Equatable {
 }
 
 extension Career {
-    /// The rules this league was built with. Older saves recorded their cap; their roster limit is the standard 53.
+    /// The rules this league was built with, using standard limits for fields older saves omit.
     public var leagueRules: LeagueRules {
-        LeagueRules(salaryCap: market?.cap ?? LeagueMarket.standardCap, activeRoster: activeRosterLimit)
+        LeagueRules(salaryCap: market?.cap ?? LeagueMarket.standardCap, activeRoster: activeRosterLimit,
+                    regularSeasonGames: regularSeasonGames)
     }
 
     public var isCustomLeague: Bool { !leagueRules.isStandard }

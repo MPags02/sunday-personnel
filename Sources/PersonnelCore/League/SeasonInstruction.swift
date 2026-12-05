@@ -183,7 +183,7 @@ extension Career {
     mutating func prepareSeasonInstruction() {
         guard (market?.phase == .season || market?.phase == .review), seasonInstruction?.year != year else { return }
         var record = SeasonInstruction(year: year)
-        record.earlierWeeks = max(0, min(18, week - 1))
+        record.earlierWeeks = max(0, min(regularSeasonWeeks, week - 1))
         if record.earlierWeeks > 0 {
             let changes = (staffOffice?.appointments ?? []).filter { $0.year == year }
             record.earlierStaff = clubs.map { team in
