@@ -170,10 +170,10 @@ final class ContactFumbleTests: XCTestCase {
                 let carrier = play.kind == .completion ? play.targetID : play.kind == .sack ? play.passerID : play.carrierID
                 XCTAssertEqual(loose.carrierID, carrier)
                 if loose.forcedBy == nil {
-                    // Only a designed runner with no recorded tackler can lose the ball on his own.
-                    XCTAssertEqual(play.kind, .run)
+                    // Only a designed runner with no recorded tackler, or a quarterback who loses the snap, can lose the ball on his own.
+                    XCTAssertTrue(play.kind == .run || play.kind == .abortedSnap)
                     XCTAssertNil(play.tackle)
-                    seen.insert("run unforced")
+                    if play.kind == .run { seen.insert("run unforced") }
                 }
                 let forcer = loose.forcedBy ?? -1
                 if loose.forcedBy != nil { XCTAssertTrue(play.defensiveUnit.contains(forcer)) }

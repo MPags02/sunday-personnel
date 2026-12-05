@@ -106,6 +106,18 @@ class FumbleAuditTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside the participating units"):
             record_scrimmage_fumbles({}, {"players": box, "events": [run]})
 
+    def test_a_quarterback_who_loses_the_snap_fumbles_unforced(self):
+        snap = {"id": 8, "kind": "abortedSnap", "offensiveUnit": [11, 28], "defensiveUnit": [91, 52],
+                "contactFumble": {"carrierID": 11, "recoveredBy": 52, "lost": True, "travel": 0, "advance": 0}}
+        box = {"11": {"contactFumbles": {"fumbles": 1, "lost": 1}}, "52": {"contactFumbles": {"opponentRecoveries": 1}}}
+        ledger = {}
+        record_scrimmage_fumbles(ledger, {"players": box, "events": [snap]})
+        self.assertEqual(ledger["aborted_snap"], {"opportunities": 1, "fumbles": 1, "opponent_recovery": 1})
+        snap["contactFumble"]["forcedBy"] = 91
+        box["91"] = {"contactFumbles": {"forced": 1}}
+        with self.assertRaisesRegex(ValueError, "outside the participating units"):
+            record_scrimmage_fumbles({}, {"players": box, "events": [snap]})
+
     def test_an_interceptors_fumble_reconciles_with_the_clubs_swapped(self):
         pick = {"id": 8, "kind": "interception", "offensiveUnit": [11, 82, 70], "defensiveUnit": [24, 52], "points": 6,
                 "contactFumble": {"carrierID": 24, "forcedBy": 70, "recoveredBy": 82, "lost": True, "travel": -1, "advance": 40}}

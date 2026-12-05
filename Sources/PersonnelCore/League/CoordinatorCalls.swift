@@ -12,7 +12,7 @@ struct DefensiveCalls: Codable, Equatable {
     mutating func record(_ play: PlayEvent) {
         guard let package = play.personnel, play.spike != true else { return }
         switch play.kind {
-        case .run, .scramble, .sack, .completion, .incompletion, .interception, .fumble: break
+        case .run, .scramble, .sack, .completion, .incompletion, .interception, .fumble, .abortedSnap: break
         default: return
         }
         snaps += 1
