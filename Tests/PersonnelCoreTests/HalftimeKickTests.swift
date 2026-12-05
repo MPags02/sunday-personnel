@@ -54,7 +54,9 @@ final class HalftimeKickTests: XCTestCase {
                           previous.ranOutOfBounds != true {
                     kicksWithoutSpike += 1
                     XCTAssertEqual(play.spot, nextSpot(after: previous))
-                    XCTAssertGreaterThanOrEqual(previous.seconds - play.seconds, 18)
+                    // The kick team needs the same unit's shortest lineup (6 s) plus 8 s to switch units, after a
+                    // play of at least a second. 18 held only while no short keep led into a 6-second lineup.
+                    XCTAssertGreaterThanOrEqual(previous.seconds - play.seconds, 15)
                     XCTAssertEqual(play.offensiveUnit.count, 11)
                     XCTAssertNotEqual(play.offensiveUnit, previous.offensiveUnit)
                 }
