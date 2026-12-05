@@ -1,0 +1,157 @@
+import Foundation
+
+/// How a camp holdout ended (#272).
+enum HoldoutEnd: String, Codable, Equatable {
+    case extended, reported
+}
+
+/// A starter who stayed away from camp because his pay fell far behind his play (#272).
+struct CampHoldout: Codable, Equatable {
+    let club: Int
+    /// This season's salary when he held out, and what his agent says he is worth per year.
+    let salary, ask: Int
+    /// Preseason games he missed. #267's camp step can read this as missed preparation.
+    var exhibitionsMissed: Int
+    var ended: HoldoutEnd?
+}
+
+/// The holdouts of one summer's camp. Older saves have none.
+struct CampHoldouts: Codable, Equatable {
+    /// The season the camp leads into.
+    let year: Int
+    var players: [Int: CampHoldout]
+}
+
+/// What the GM's screens show about a holdout.
+public struct HoldoutStatus: Equatable {
+    public let active: Bool
+    public let text: String
+}
+
+extension CampHoldout {
+    static let minimumGap = 8_000
+    static let maximumPayShare = 0.5
+    static let starterSnaps = 600
+    /// Only a player whose Money priority is High or Very high holds out.
+    static let minimumMoney = 0.55
+    /// Most underpaid stars still report: a holdout costs fines and goodwill.
+    static let resolve = 0.35
+}
+
+extension LeagueMarket {
+    /// The player is holding out of camp right now.
+    func isHoldingOut(_ player: Int) -> Bool {
+        phase == .camp && holdouts?.players[player].map { $0.ended == nil } == true
+    }
+}
+
+public extension Career {
+    /// The player is holding out of this summer's camp.
+    func isHoldingOut(_ player: Int) -> Bool {
+        guard let m = market, m.isHoldingOut(player), let record = m.holdouts?.players[player] else { return false }
+        return clubs.indices.contains(record.club) && clubs[record.club].players.contains { $0.id == player }
+    }
+
+    /// This summer's holdout, as the GM's screens show it. Nil when the player has not held out.
+    func holdoutStatus(of player: Int) -> HoldoutStatus? {
+        guard let m = market, let record = m.holdouts?.players[player],
+              m.holdouts?.year == (m.phase.preparesNextSeason ? year + 1 : year) else { return nil }
+        if isHoldingOut(player) {
+            let missed = record.exhibitionsMissed == 1 ? "1 preseason game" : "\(record.exhibitionsMissed) preseason games"
+            return HoldoutStatus(active: true, text: "Holding out of camp for a new contract · his agent wants about \(contractDollars(record.ask))/yr"
+                                 + (record.exhibitionsMissed > 0 ? " · missed \(missed)" : ""))
+        }
+        let onClub = clubs.indices.contains(record.club) && clubs[record.club].players.contains { $0.id == player }
+        let missed = record.exhibitionsMissed == 1 ? "1 preseason game" : "\(record.exhibitionsMissed) preseason games"
+        switch record.ended {
+        case .extended?:
+            return HoldoutStatus(active: false, text: "Ended his camp holdout with an extension" + (record.exhibitionsMissed > 0 ? " after missing \(missed)" : ""))
+        case .reported?:
+            return HoldoutStatus(active: false, text: "Reported for the opener after a camp holdout · missed \(missed)")
+        case nil:
+            return onClub ? nil : HoldoutStatus(active: false, text: "His camp holdout ended when he changed clubs")
+        }
+    }
+
+    /// The summer's holdouts that are still going, as (player, club).
+    internal var activeHoldouts: [(player: Int, club: Int)] {
+        guard let m = market, m.phase == .camp, let record = m.holdouts else { return [] }
+        return record.players.keys.sorted().compactMap { id in
+            isHoldingOut(id) ? (id, record.players[id]!.club) : nil
+        }
+    }
+
+    /// When camp opens, a starter whose production far outruns his pay, with two or more seasons left on his deal,
+    /// may hold out. How strongly he chases money decides it. The draw comes from a stream seeded by the league,
+    /// the season and the player, never from a shared stream.
+    internal mutating func openCampHoldouts() {
+        guard var m = market, m.phase == .camp else { return }
+        let season = year + 1
+        var record = CampHoldouts(year: season, players: [:])
+        let seasonSeed = leagueSeed ^ 0x3c6e_f372_fe94_f82b ^ (UInt64(season) &* 0x9e37_79b9_7f4a_7c15)
+        for club in clubs {
+            for p in club.players where ![.k, .p].contains(p.position) && p.weeksOut == 0 {
+                guard let deal = m.contracts[p.id], deal.years >= 2, deal.developmentalPay == nil,
+                      m.extensions[p.id] == nil, (m.lastSeason[p.id]?.snaps ?? 0) >= CampHoldout.starterSnaps else { continue }
+                // His agent prices him from public film, the same read he takes into any negotiation.
+                let value = agentEvaluation(of: p, for: club.id)
+                let gap = value.estimate - deal.current
+                guard value.expectedRole >= 0.8, gap >= CampHoldout.minimumGap,
+                      Double(deal.current) <= CampHoldout.maximumPayShare * Double(value.estimate) else { continue }
+                let money = PlayerPreferences(p).ambition
+                guard money >= CampHoldout.minimumMoney else { continue }
+                let urgency = min(1, Double(gap) / 15_000)
+                var draw = RandomSource(seed: seasonSeed ^ (UInt64(bitPattern: Int64(p.id)) &* 0xd6e8_feb8_6659_fd93))
+                guard draw.unit() < CampHoldout.resolve * money * money * money * urgency else { continue }
+                record.players[p.id] = CampHoldout(club: club.id, salary: deal.current, ask: value.estimate, exhibitionsMissed: 0)
+                m.appendNews("\(p.name) is holding out of \(club.name)'s camp for a new contract.", clubs: [club.id], players: [p.id])
+            }
+        }
+        m.holdouts = record.players.isEmpty ? nil : record
+        market = m
+    }
+
+    /// A rival answers a holdout after the first preseason game with its own true read of its player: it extends him if
+    /// it values him at his ask and can fund the deal, or it waits for him to report.
+    internal mutating func answerRivalHoldouts() {
+        for (player, club) in activeHoldouts where club != userClub {
+            guard var m = market, let p = clubs[club].players.first(where: { $0.id == player }) else { continue }
+            let own = evaluation(of: p, for: club, extensionMarket: m)
+            let personal = agentEvaluation(of: p, for: club, extensionMarket: m)
+            guard own.expectedRole >= 0.8, own.estimate >= personal.estimate * 95 / 100 else { continue }
+            let threshold = Double(personal.estimate) * 1.02
+            let years = p.age >= 30 ? 3 : 4
+            let annual = max(750, personal.estimate / 50 * 50)
+            guard let opening = try? Deal(annual: annual, years: years, guaranteed: annual * years / 2, shape: .even) else { continue }
+            let terms = Evaluation.appeal(of: opening, to: p, club: clubs[club], value: personal) >= threshold ? opening
+                : Evaluation.counter(to: opening, player: p, club: clubs[club], value: personal, target: threshold, cap: m.cap)?.terms
+            guard let terms else { continue }
+            // Price the room with his current deal torn up, as the new one replaces it.
+            var ledger = m
+            ledger.contracts[p.id] = nil
+            let room = (0..<terms.years).map { signingRoom(ledger, club: clubs[club], signing: p.position, offset: $0) }
+            guard let funded = Evaluation.fundedRetentionTerms(terms, player: p, club: clubs[club], value: personal, target: threshold,
+                                                               maximumAnnual: own.estimate * 110 / 100, room: room) else { continue }
+            m.contracts[p.id] = funded
+            m.holdouts?.players[player]?.ended = .extended
+            m.appendNews("\(p.name) ended his holdout with \(clubs[club].name) · \(funded.marketSummary).", clubs: [club], players: [p.id])
+            market = m
+        }
+    }
+
+    /// Players still holding out report for the opener.
+    internal mutating func reportHoldoutsForOpener() {
+        for (player, club) in activeHoldouts {
+            guard let p = clubs[club].players.first(where: { $0.id == player }) else { continue }
+            market?.holdouts?.players[player]?.ended = .reported
+            market?.appendNews("\(p.name) ended his holdout and reported to \(clubs[club].name) for the opener.", clubs: [club], players: [player])
+        }
+    }
+
+    /// Camp teams leave holdouts out of the preseason game, and each one is charged with the missed game.
+    internal mutating func chargeMissedExhibition() -> Set<Int> {
+        let absent = activeHoldouts.map(\.player)
+        for id in absent { market?.holdouts?.players[id]?.exhibitionsMissed += 1 }
+        return Set(absent)
+    }
+}
