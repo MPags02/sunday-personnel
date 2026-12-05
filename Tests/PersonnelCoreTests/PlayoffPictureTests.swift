@@ -123,9 +123,11 @@ final class PlayoffPictureTests: XCTestCase {
         var games = [game(0, 0, 1, 20, 17), game(1, 0, 4, 7, 35), game(2, 1, 5, 35, 7)]
         var field = PlayoffPicture(schedule: games, conference: 0)
         XCTAssertEqual(field.tieNote(for: 1, name: name), "Division · Club 0 ahead of Club 1 on head-to-head.")
-        // Club 2 also finishes 1–1 but never played either. The three-way group goes to differential.
+        // Club 2 also finishes 1–1 but never played either, so head-to-head cannot apply to the
+        // three-way group. Club 0's division win puts it first; Club 2 has no division games.
         games += [game(3, 2, 6, 28, 7), game(4, 2, 7, 7, 14)]
         field = PlayoffPicture(schedule: games, conference: 0)
-        XCTAssertEqual(field.tieNote(for: 2, name: name), "Division · Club 1 ahead of Club 2 on point differential.")
+        XCTAssertEqual(field.tieNote(for: 2, name: name), "Division · Club 0 ahead of Club 2 on division record.")
+        XCTAssertEqual(field.tieNote(for: 1, name: name), "Division · Club 2 ahead of Club 1 on division record.")
     }
 }

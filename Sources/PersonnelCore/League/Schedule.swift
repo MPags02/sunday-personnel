@@ -128,24 +128,142 @@ public enum Standings {
         return Dictionary(uniqueKeysWithValues: headToHead.map { ($0.id, $0.points) })
     }
 
-    public static func ranked(_ group: [TeamStanding]) -> [TeamStanding] {
+    /// Orders clubs by record. Ties inside one division or one conference follow the NFL
+    /// division and wild-card procedures; `table` supplies the opponents' records for strength
+    /// of victory and schedule. Standings saved without opponent records skip the steps that
+    /// need them, and a league-wide group keeps head-to-head, then points.
+    public static func ranked(_ group: [TeamStanding], table: [TeamStanding]? = nil) -> [TeamStanding] {
+        rankedWithReasons(group, table: table).map(\.standing)
+    }
+
+    /// The same order as `ranked`, with the step that placed each club ahead of the tied clubs
+    /// still below it (nil when it was not tied, or was the last of its tie).
+    public static func rankedWithReasons(_ group: [TeamStanding], table: [TeamStanding]? = nil) -> [(standing: TeamStanding, reason: Tiebreak?)] {
+        let lookup = Dictionary((table ?? group).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let groups = Dictionary(grouping: group, by: \.percentage)
-        return groups.keys.sorted(by: >).flatMap { percentage -> [TeamStanding] in
-            let tied = groups[percentage]!
-            let tiePoints = comparableHeadToHead(tied)
-            return tied.sorted {
-                if let tiePoints, tiePoints[$0.id] != tiePoints[$1.id] { return tiePoints[$0.id]! > tiePoints[$1.id]! }
-                if $0.differential != $1.differential { return $0.differential > $1.differential }
-                if $0.pointsFor != $1.pointsFor { return $0.pointsFor > $1.pointsFor }
-                return $0.id < $1.id
+        return groups.keys.sorted(by: >).flatMap { percentage -> [(standing: TeamStanding, reason: Tiebreak?)] in
+            var rest = groups[percentage]!
+            guard rest.count > 1 else { return rest.map { ($0, nil) } }
+            guard Set(rest.map { $0.id / 16 }).count == 1 else { return legacyOrder(rest).map { ($0, nil) } }
+            var order: [(standing: TeamStanding, reason: Tiebreak?)] = []
+            while rest.count > 1 {
+                let (club, reason) = bestOfTie(rest, lookup: lookup)
+                order.append((club, reason))
+                rest.removeAll { $0.id == club.id }
             }
+            return order + rest.map { ($0, nil) }
+        }
+    }
+
+    /// The steps of the NFL tiebreaking procedures that the saved standings can answer.
+    public enum Tiebreak: String {
+        case headToHead = "head-to-head"
+        case divisionRecord = "division record"
+        case commonGames = "record in common games"
+        case conferenceRecord = "conference record"
+        case strengthOfVictory = "strength of victory"
+        case strengthOfSchedule = "strength of schedule"
+        case differential = "point differential"
+        case pointsScored = "points scored"
+        case clubOrder = "league club order"
+    }
+
+    static func legacyOrder(_ tied: [TeamStanding]) -> [TeamStanding] {
+        let tiePoints = comparableHeadToHead(tied)
+        return tied.sorted {
+            if let tiePoints, tiePoints[$0.id] != tiePoints[$1.id] { return tiePoints[$0.id]! > tiePoints[$1.id]! }
+            if $0.differential != $1.differential { return $0.differential > $1.differential }
+            if $0.pointsFor != $1.pointsFor { return $0.pointsFor > $1.pointsFor }
+            return $0.id < $1.id
+        }
+    }
+
+    /// Picks the top club of a tie in one conference. Clubs from one division use the division
+    /// procedure. Otherwise each division first keeps only its best club, then the wild-card
+    /// procedure runs. Whenever a step separates some clubs but not one, the rest start over.
+    static func bestOfTie(_ tied: [TeamStanding], lookup: [Int: TeamStanding]) -> (TeamStanding, Tiebreak?) {
+        guard tied.count > 1 else { return (tied[0], nil) }
+        let sameDivision = Set(tied.map { $0.id / 4 }).count == 1
+        var pool = tied
+        if !sameDivision {
+            let divisions = Dictionary(grouping: tied, by: { $0.id / 4 })
+            if divisions.values.contains(where: { $0.count > 1 }) {
+                pool = divisions.keys.sorted().map { bestOfTie(divisions[$0]!, lookup: lookup).0 }
+            }
+        }
+        let steps: [Tiebreak] = sameDivision
+            ? [.headToHead, .divisionRecord, .commonGames, .conferenceRecord, .strengthOfVictory, .strengthOfSchedule, .differential, .pointsScored]
+            : [.headToHead, .conferenceRecord, .commonGames, .strengthOfVictory, .strengthOfSchedule, .differential, .pointsScored]
+        for step in steps {
+            guard let values = tiebreakValues(step, pool, division: sameDivision, lookup: lookup) else { continue }
+            let best = pool.map { values[$0.id]! }.max()!
+            let leaders = pool.filter { values[$0.id]! == best }
+            if leaders.count == 1 { return (leaders[0], step) }
+            if leaders.count < pool.count { return (bestOfTie(leaders, lookup: lookup).0, step) }
+        }
+        return (pool.min { $0.id < $1.id }!, .clubOrder)
+    }
+
+    /// Each club's value for one step, higher is better; nil when the step cannot apply.
+    static func tiebreakValues(_ step: Tiebreak, _ pool: [TeamStanding], division: Bool, lookup: [Int: TeamStanding]) -> [Int: Double]? {
+        func record(_ row: TeamStanding, _ include: (Int) -> Bool) -> (points: Int, games: Int) {
+            (row.against ?? [:]).filter { include($0.key) }.values.reduce((0, 0)) { ($0.0 + $1.points, $0.1 + $1.games) }
+        }
+        // A club with no games in the group sits at .500 rather than below a club that lost them.
+        func share(_ value: (points: Int, games: Int)) -> Double { value.games == 0 ? 0.5 : Double(value.points) / Double(2 * value.games) }
+        guard pool.allSatisfy({ $0.against != nil }) || step == .differential || step == .pointsScored else { return nil }
+        let members = Set(pool.map(\.id))
+        switch step {
+        case .headToHead:
+            if division || pool.count == 2 {
+                return comparableHeadToHead(pool).map { $0.mapValues(Double.init) }
+            }
+            // Three or more wild-card clubs: only a club that swept, or was swept by, every other counts.
+            let values = Dictionary(uniqueKeysWithValues: pool.map { row -> (Int, Double) in
+                let series = members.subtracting([row.id]).map { row.against?[$0] ?? OpponentRecord() }
+                if series.allSatisfy({ $0.games > 0 && $0.points == 2 * $0.games }) { return (row.id, 1) }
+                if series.allSatisfy({ $0.games > 0 && $0.points == 0 }) { return (row.id, -1) }
+                return (row.id, 0)
+            })
+            return Set(values.values).count > 1 ? values : nil
+        case .divisionRecord:
+            return Dictionary(uniqueKeysWithValues: pool.map { row in (row.id, share(record(row) { $0 / 4 == row.id / 4 })) })
+        case .conferenceRecord:
+            return Dictionary(uniqueKeysWithValues: pool.map { row in (row.id, share(record(row) { $0 / 16 == row.id / 16 })) })
+        case .commonGames:
+            let common = pool.map { Set(($0.against ?? [:]).filter { $0.value.games > 0 }.keys) }
+                .reduce(Set(0..<32)) { $0.intersection($1) }.subtracting(members)
+            guard !common.isEmpty else { return nil }
+            let records = pool.map { ($0.id, record($0) { common.contains($0) }) }
+            if !division && records.contains(where: { $0.1.games < 4 }) { return nil }
+            return Dictionary(uniqueKeysWithValues: records.map { ($0.0, share($0.1)) })
+        case .strengthOfVictory, .strengthOfSchedule:
+            var values: [Int: Double] = [:]
+            for row in pool {
+                var points = 0.0, games = 0.0
+                for (opponent, series) in row.against ?? [:] {
+                    guard let other = lookup[opponent] else { return nil }
+                    // A win counts the beaten club's record once, a tie half.
+                    let weight = step == .strengthOfVictory ? Double(series.points) / 2 : Double(series.games)
+                    points += weight * Double(other.recordPoints)
+                    games += weight * Double(2 * (other.wins + other.losses + other.ties))
+                }
+                values[row.id] = games > 0 ? points / games : 0
+            }
+            return values
+        case .differential:
+            return Dictionary(uniqueKeysWithValues: pool.map { ($0.id, Double($0.differential)) })
+        case .pointsScored:
+            return Dictionary(uniqueKeysWithValues: pool.map { ($0.id, Double($0.pointsFor)) })
+        case .clubOrder:
+            return nil
         }
     }
 
     public static func seeds(_ table: [TeamStanding], conference: Int) -> [Int] {
         let teams = table.filter { $0.id / 16 == conference }
-        let winners = (0..<4).map { division in ranked(teams.filter { $0.id / 4 % 4 == division })[0] }
+        let winners = (0..<4).map { division in ranked(teams.filter { $0.id / 4 % 4 == division }, table: table)[0] }
         let leaders = Set(winners.map(\.id))
-        return ranked(winners).map(\.id) + ranked(teams.filter { !leaders.contains($0.id) }).prefix(3).map(\.id)
+        return ranked(winners, table: table).map(\.id) + ranked(teams.filter { !leaders.contains($0.id) }, table: table).prefix(3).map(\.id)
     }
 }
