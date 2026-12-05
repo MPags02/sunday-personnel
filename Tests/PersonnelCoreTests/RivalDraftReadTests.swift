@@ -33,4 +33,28 @@ final class RivalDraftReadTests: XCTestCase {
             XCTAssertEqual(list.map(\.grade), list.map(\.grade).sorted(by: >))
         }
     }
+
+    /// A sharper scouting director's college read errs less, and a weaker one's more, across a whole class (#424).
+    /// The read before any film carries the director's quality, so a good director is not pulled back onto the
+    /// same noisy tape every club sees.
+    func testASharperScoutingDirectorReadsTheClassMoreClosely() throws {
+        var game = Career(seed: 33_803)
+        try game.acceptJob(game.openings[0])
+        let board = try XCTUnwrap(game.draft)
+        let club = game.clubs[try XCTUnwrap(game.clubs.indices.first { $0 != game.userClub })]
+        var sharp = try XCTUnwrap(game.staffMember(.scouting, club: club.id))
+        var weak = sharp
+        sharp.evaluation = 93
+        weak.evaluation = 46
+        var sharpError = 0, weakError = 0, compared = 0
+        for prospect in board.board.prefix(260) where prospect.teamID == nil {
+            let role = PlayerRole.preferred(at: prospect.athlete.position, in: club.plan)
+            sharpError += abs(prospect.rivalDraftEstimate(for: role, club: club.id, scout: sharp).midpoint - prospect.athlete.grade)
+            weakError += abs(prospect.rivalDraftEstimate(for: role, club: club.id, scout: weak).midpoint - prospect.athlete.grade)
+            compared += 1
+        }
+        XCTAssertGreaterThan(compared, 200)
+        // Across a class the gap is about a point and a half a prospect; require at least half a point.
+        XCTAssertLessThan(Double(sharpError) + 0.5 * Double(compared), Double(weakError))
+    }
 }
