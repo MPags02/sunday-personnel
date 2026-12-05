@@ -72,7 +72,7 @@ struct PersonnelRoom: View {
                     }
                 }
             }
-        }.navigationTitle("Personnel")
+        }.tabTitle("Personnel")
     }
 }
 
@@ -111,7 +111,7 @@ struct ExpiringContractsRoom: View {
                     }
                 }
             } else { Text("Retention has ended.") }
-        }.navigationTitle("Expiring contracts")
+        }.roomTitle("Expiring contracts")
     }
 }
 
@@ -159,7 +159,7 @@ struct PayrollRoom: View {
                     }
                 }
             }
-        }.navigationTitle("Payroll")
+        }.roomTitle("Payroll")
     }
 }
 
@@ -327,7 +327,7 @@ struct FreeAgentsRoom: View {
                 }
             }
         }
-        .navigationTitle("Free agents")
+        .roomTitle("Free agents")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -393,7 +393,7 @@ struct DealEditor: View {
                                 }
                             } label: {
                                 LabeledContent("Scouting report", value: value.roleIncludingReturns)
-                            }.accessibilityIdentifier("free-agent-scout-report")
+                            }.disclosureGroupStyle(RowDisclosureStyle()).accessibilityIdentifier("free-agent-scout-report")
                             ForEach(career.closerLookLines(for: player, observer: club), id: \.self) { Text($0) }
                             if [.freeAgency, .camp].contains(market.phase) && market.freeAgents.contains(where: { $0.id == player.id }) {
                                 let remaining = career.closerLooksRemaining(for: club)
@@ -417,7 +417,7 @@ struct DealEditor: View {
                         if let read = career.receiverValuationRead(for: player, club: club, value: value) {
                             DisclosureGroup("Receiver valuation") {
                                 ForEach(read.lines, id: \.self) { Text($0) }
-                            }
+                            }.disclosureGroupStyle(RowDisclosureStyle())
                         }
                     }
                     Section("Offer") {
@@ -493,7 +493,7 @@ struct DealEditor: View {
                             }
                             Text(value.fit)
                             Text(value.evidence).foregroundStyle(.secondary)
-                        }
+                        }.disclosureGroupStyle(RowDisclosureStyle())
                     }
                     Section("Agent’s view") {
                         if extending { LabeledContent("Projected job", value: value.roleIncludingReturns) }
@@ -927,7 +927,7 @@ struct DraftRoom: View {
                                 }
                             }
                             Spacer()
-                            Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary).accessibilityHidden(true)
+                            RowChevron()
                         }.contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("prospect-\(p.id)")
