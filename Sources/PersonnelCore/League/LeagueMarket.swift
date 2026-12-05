@@ -467,7 +467,7 @@ public extension Career {
         let openSeats = 53 - ranks.count - 1 - rookieCount
         let minimum = ledger.phase == .season && offset == 0 && (2...18).contains(week) ? 750 - 750 * (week - 1) / 18 : 750
         let replacements = max(openSeats, positionVacancies) * minimum
-        return ledger.capRoom(for: club, year: offset) - replacements - pool
+        return ledger.capRoom(for: club, year: offset) - replacements - pool - rivalCapCushion(for: club, signing: position, in: ledger)
     }
 
     /// Cap room a club keeps through the rest of the current draft: its committed pay, the rookies it signs with the
