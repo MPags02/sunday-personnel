@@ -1,0 +1,64 @@
+{
+  "seasons": {
+    "2022": {
+      "20–29": {
+        "completions": 397,
+        "tackled": 355,
+        "assisted": 19
+      },
+      "30+": {
+        "completions": 174,
+        "tackled": 164,
+        "assisted": 7
+      }
+    },
+    "2023": {
+      "20–29": {
+        "completions": 451,
+        "tackled": 402,
+        "assisted": 28
+      },
+      "30+": {
+        "completions": 156,
+        "tackled": 144,
+        "assisted": 6
+      }
+    },
+    "2024": {
+      "20–29": {
+        "completions": 393,
+        "tackled": 362,
+        "assisted": 32
+      },
+      "30+": {
+        "completions": 144,
+        "tackled": 138,
+        "assisted": 8
+      }
+    },
+    "2025": {
+      "30+": {
+        "completions": 153,
+        "tackled": 137,
+        "assisted": 8
+      },
+      "20–29": {
+        "completions": 412,
+        "tackled": 387,
+        "assisted": 26
+      }
+    }
+  },
+  "total": {
+    "20–29": {
+      "completions": 1653,
+      "tackled": 1506,
+      "assisted": 105
+    },
+    "30+": {
+      "completions": 627,
+      "tackled": 583,
+      "assisted": 29
+    }
+  }
+}

@@ -1,0 +1,1027 @@
+{
+  "run": 47494841696,
+  "arms": {
+    "released": {
+      "artifactDigest": "sha256:9126a826ee1015858cff8ba4729b258b4d85d99546d059409cca275d8a1c09cf",
+      "games": 1088,
+      "gamebook": {
+        "20–29": {
+          "assisted": 144,
+          "tackled": 1091
+        },
+        "30+": {
+          "assisted": 48,
+          "tackled": 407
+        }
+      },
+      "held": {
+        "20–29 | box safety back | no route safety": {
+          "catches": 247,
+          "withChaseSafety": 200,
+          "withFreeSafety": 0,
+          "wouldHelpFromAnyLandmark": 18,
+          "wouldHelpFromFreeLandmark": 0,
+          "allRoles": {
+            "another receiver's bracket": 46,
+            "first route's marker": 15,
+            "primary tackler": 163
+          },
+          "earliestRole": {
+            "another receiver's bracket": 16,
+            "first route's marker": 2
+          }
+        },
+        "20–29 | box safety back | route safety": {
+          "catches": 640,
+          "withChaseSafety": 0,
+          "withFreeSafety": 0,
+          "wouldHelpFromAnyLandmark": 0,
+          "wouldHelpFromFreeLandmark": 0,
+          "allRoles": {},
+          "earliestRole": {}
+        },
+        "20–29 | box safety down | no route safety": {
+          "catches": 31,
+          "withChaseSafety": 17,
+          "withFreeSafety": 0,
+          "wouldHelpFromAnyLandmark": 0,
+          "wouldHelpFromFreeLandmark": 0,
+          "allRoles": {
+            "another receiver's bracket": 6,
+            "primary tackler": 11
+          },
+          "earliestRole": {}
+        },
+        "20–29 | box safety down | route safety": {
+          "catches": 38,
+          "withChaseSafety": 0,
+          "withFreeSafety": 0,
+          "wouldHelpFromAnyLandmark": 0,
+          "wouldHelpFromFreeLandmark": 0,
+          "allRoles": {},
+          "earliestRole": {}
+        },
+        "30+ | box safety back | no route safety": {
+          "catches": 79,
+          "withChaseSafety": 58,
+          "withFreeSafety": 0,
+          "wouldHelpFromAnyLandmark": 1,
+          "wouldHelpFromFreeLandmark": 0,
+          "allRoles": {
+            "another receiver's bracket": 13,
+            "primary tackler": 52,
+            "first route's marker": 3
+          },
+          "earliestRole": {
+            "another receiver's bracket": 1
+          }
+        },
+        "30+ | box safety back | route safety": {
+          "catches": 269,
+          "withChaseSafety": 0,
+          "withFreeSafety": 0,
+          "wouldHelpFromAnyLandmark": 0,
+          "wouldHelpFromFreeLandmark": 0,
+          "allRoles": {},
+          "earliestRole": {}
+        },
+        "30+ | box safety down | no route safety": {
+          "catches": 11,
+          "withChaseSafety": 6,
+          "withFreeSafety": 0,
+          "wouldHelpFromAnyLandmark": 0,
+          "wouldHelpFromFreeLandmark": 0,
+          "allRoles": {
+            "another receiver's bracket": 2,
+            "primary tackler": 4
+          },
+          "earliestRole": {}
+        },
+        "30+ | box safety down | route safety": {
+          "catches": 13,
+          "withChaseSafety": 0,
+          "withFreeSafety": 0,
+          "wouldHelpFromAnyLandmark": 0,
+          "wouldHelpFromFreeLandmark": 0,
+          "allRoles": {},
+          "earliestRole": {}
+        }
+      },
+      "leagues": [
+        {
+          "gamebook": {
+            "20–29": {
+              "assisted": 42,
+              "tackled": 294
+            },
+            "30+": {
+              "assisted": 12,
+              "tackled": 105
+            }
+          },
+          "games": 272,
+          "held": {
+            "20–29 | box safety back | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 12,
+                "first route's marker": 3,
+                "primary tackler": 40
+              },
+              "catches": 59,
+              "earliestRole": {
+                "another receiver's bracket": 4
+              },
+              "withChaseSafety": 47,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 4,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety back | route safety": {
+              "allRoles": {},
+              "catches": 182,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety down | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 1,
+                "primary tackler": 3
+              },
+              "catches": 8,
+              "earliestRole": {},
+              "withChaseSafety": 4,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety down | route safety": {
+              "allRoles": {},
+              "catches": 10,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety back | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 4,
+                "primary tackler": 12
+              },
+              "catches": 18,
+              "earliestRole": {},
+              "withChaseSafety": 12,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety back | route safety": {
+              "allRoles": {},
+              "catches": 64,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety down | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 1,
+                "primary tackler": 1
+              },
+              "catches": 4,
+              "earliestRole": {},
+              "withChaseSafety": 2,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety down | route safety": {
+              "allRoles": {},
+              "catches": 9,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            }
+          },
+          "seed": 41801
+        },
+        {
+          "gamebook": {
+            "20–29": {
+              "assisted": 23,
+              "tackled": 256
+            },
+            "30+": {
+              "assisted": 12,
+              "tackled": 103
+            }
+          },
+          "games": 272,
+          "held": {
+            "20–29 | box safety back | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 14,
+                "first route's marker": 5,
+                "primary tackler": 45
+              },
+              "catches": 69,
+              "earliestRole": {
+                "another receiver's bracket": 8,
+                "first route's marker": 1
+              },
+              "withChaseSafety": 58,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 9,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety back | route safety": {
+              "allRoles": {},
+              "catches": 135,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety down | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 1,
+                "primary tackler": 2
+              },
+              "catches": 7,
+              "earliestRole": {},
+              "withChaseSafety": 3,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety down | route safety": {
+              "allRoles": {},
+              "catches": 7,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety back | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 1,
+                "first route's marker": 1,
+                "primary tackler": 12
+              },
+              "catches": 19,
+              "earliestRole": {},
+              "withChaseSafety": 13,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety back | route safety": {
+              "allRoles": {},
+              "catches": 72,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety down | no route safety": {
+              "allRoles": {
+                "primary tackler": 2
+              },
+              "catches": 2,
+              "earliestRole": {},
+              "withChaseSafety": 2,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety down | route safety": {
+              "allRoles": {},
+              "catches": 1,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            }
+          },
+          "seed": 41819
+        },
+        {
+          "gamebook": {
+            "20–29": {
+              "assisted": 42,
+              "tackled": 282
+            },
+            "30+": {
+              "assisted": 8,
+              "tackled": 114
+            }
+          },
+          "games": 272,
+          "held": {
+            "20–29 | box safety back | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 13,
+                "first route's marker": 3,
+                "primary tackler": 46
+              },
+              "catches": 67,
+              "earliestRole": {
+                "another receiver's bracket": 3,
+                "first route's marker": 1
+              },
+              "withChaseSafety": 56,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 4,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety back | route safety": {
+              "allRoles": {},
+              "catches": 159,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety down | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 1,
+                "primary tackler": 3
+              },
+              "catches": 6,
+              "earliestRole": {},
+              "withChaseSafety": 4,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety down | route safety": {
+              "allRoles": {},
+              "catches": 13,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety back | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 6,
+                "first route's marker": 1,
+                "primary tackler": 15
+              },
+              "catches": 27,
+              "earliestRole": {
+                "another receiver's bracket": 1
+              },
+              "withChaseSafety": 19,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 1,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety back | route safety": {
+              "allRoles": {},
+              "catches": 72,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety down | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 1,
+                "primary tackler": 1
+              },
+              "catches": 3,
+              "earliestRole": {},
+              "withChaseSafety": 2,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety down | route safety": {
+              "allRoles": {},
+              "catches": 2,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            }
+          },
+          "seed": 41827
+        },
+        {
+          "gamebook": {
+            "20–29": {
+              "assisted": 37,
+              "tackled": 259
+            },
+            "30+": {
+              "assisted": 16,
+              "tackled": 85
+            }
+          },
+          "games": 272,
+          "held": {
+            "20–29 | box safety back | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 7,
+                "first route's marker": 4,
+                "primary tackler": 32
+              },
+              "catches": 52,
+              "earliestRole": {
+                "another receiver's bracket": 1
+              },
+              "withChaseSafety": 39,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 1,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety back | route safety": {
+              "allRoles": {},
+              "catches": 164,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety down | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 3,
+                "primary tackler": 3
+              },
+              "catches": 10,
+              "earliestRole": {},
+              "withChaseSafety": 6,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety down | route safety": {
+              "allRoles": {},
+              "catches": 8,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety back | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 2,
+                "first route's marker": 1,
+                "primary tackler": 13
+              },
+              "catches": 15,
+              "earliestRole": {},
+              "withChaseSafety": 14,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety back | route safety": {
+              "allRoles": {},
+              "catches": 61,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety down | no route safety": {
+              "allRoles": {},
+              "catches": 2,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety down | route safety": {
+              "allRoles": {},
+              "catches": 1,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            }
+          },
+          "seed": 41831
+        }
+      ]
+    },
+    "projected-392-394": {
+      "artifactDigest": "sha256:6fc935c4a0ce2ad2700ba53b28af90b01e42f3beca5d4bf3abe794389609229b",
+      "games": 1088,
+      "gamebook": {
+        "20–29": {
+          "assisted": 158,
+          "tackled": 968
+        },
+        "30+": {
+          "assisted": 48,
+          "tackled": 379
+        }
+      },
+      "held": {
+        "20–29 | box safety back | no route safety": {
+          "catches": 262,
+          "withChaseSafety": 214,
+          "withFreeSafety": 0,
+          "wouldHelpFromAnyLandmark": 14,
+          "wouldHelpFromFreeLandmark": 0,
+          "allRoles": {
+            "another receiver's bracket": 49,
+            "first route's marker": 9,
+            "primary tackler": 181
+          },
+          "earliestRole": {
+            "another receiver's bracket": 12,
+            "first route's marker": 2
+          }
+        },
+        "20–29 | box safety back | route safety": {
+          "catches": 543,
+          "withChaseSafety": 0,
+          "withFreeSafety": 0,
+          "wouldHelpFromAnyLandmark": 0,
+          "wouldHelpFromFreeLandmark": 0,
+          "allRoles": {},
+          "earliestRole": {}
+        },
+        "20–29 | box safety down | no route safety": {
+          "catches": 29,
+          "withChaseSafety": 16,
+          "withFreeSafety": 0,
+          "wouldHelpFromAnyLandmark": 0,
+          "wouldHelpFromFreeLandmark": 0,
+          "allRoles": {
+            "another receiver's bracket": 1,
+            "primary tackler": 15
+          },
+          "earliestRole": {}
+        },
+        "20–29 | box safety down | route safety": {
+          "catches": 39,
+          "withChaseSafety": 0,
+          "withFreeSafety": 0,
+          "wouldHelpFromAnyLandmark": 0,
+          "wouldHelpFromFreeLandmark": 0,
+          "allRoles": {},
+          "earliestRole": {}
+        },
+        "30+ | box safety back | no route safety": {
+          "catches": 83,
+          "withChaseSafety": 67,
+          "withFreeSafety": 0,
+          "wouldHelpFromAnyLandmark": 1,
+          "wouldHelpFromFreeLandmark": 0,
+          "allRoles": {
+            "another receiver's bracket": 17,
+            "primary tackler": 55,
+            "first route's marker": 3
+          },
+          "earliestRole": {
+            "another receiver's bracket": 1
+          }
+        },
+        "30+ | box safety back | route safety": {
+          "catches": 241,
+          "withChaseSafety": 0,
+          "withFreeSafety": 0,
+          "wouldHelpFromAnyLandmark": 0,
+          "wouldHelpFromFreeLandmark": 0,
+          "allRoles": {},
+          "earliestRole": {}
+        },
+        "30+ | box safety down | no route safety": {
+          "catches": 9,
+          "withChaseSafety": 6,
+          "withFreeSafety": 0,
+          "wouldHelpFromAnyLandmark": 0,
+          "wouldHelpFromFreeLandmark": 0,
+          "allRoles": {
+            "primary tackler": 5,
+            "another receiver's bracket": 1
+          },
+          "earliestRole": {}
+        },
+        "30+ | box safety down | route safety": {
+          "catches": 10,
+          "withChaseSafety": 0,
+          "withFreeSafety": 0,
+          "wouldHelpFromAnyLandmark": 0,
+          "wouldHelpFromFreeLandmark": 0,
+          "allRoles": {},
+          "earliestRole": {}
+        }
+      },
+      "leagues": [
+        {
+          "gamebook": {
+            "20–29": {
+              "assisted": 45,
+              "tackled": 258
+            },
+            "30+": {
+              "assisted": 11,
+              "tackled": 101
+            }
+          },
+          "games": 272,
+          "held": {
+            "20–29 | box safety back | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 8,
+                "first route's marker": 1,
+                "primary tackler": 48
+              },
+              "catches": 59,
+              "earliestRole": {},
+              "withChaseSafety": 53,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety back | route safety": {
+              "allRoles": {},
+              "catches": 148,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety down | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 1,
+                "primary tackler": 6
+              },
+              "catches": 13,
+              "earliestRole": {},
+              "withChaseSafety": 7,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety down | route safety": {
+              "allRoles": {},
+              "catches": 22,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety back | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 4,
+                "primary tackler": 15
+              },
+              "catches": 22,
+              "earliestRole": {},
+              "withChaseSafety": 16,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety back | route safety": {
+              "allRoles": {},
+              "catches": 61,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety down | no route safety": {
+              "allRoles": {
+                "primary tackler": 3
+              },
+              "catches": 5,
+              "earliestRole": {},
+              "withChaseSafety": 3,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety down | route safety": {
+              "allRoles": {},
+              "catches": 5,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            }
+          },
+          "seed": 41801
+        },
+        {
+          "gamebook": {
+            "20–29": {
+              "assisted": 28,
+              "tackled": 228
+            },
+            "30+": {
+              "assisted": 15,
+              "tackled": 93
+            }
+          },
+          "games": 272,
+          "held": {
+            "20–29 | box safety back | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 15,
+                "first route's marker": 5,
+                "primary tackler": 40
+              },
+              "catches": 67,
+              "earliestRole": {
+                "another receiver's bracket": 3,
+                "first route's marker": 1
+              },
+              "withChaseSafety": 53,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 4,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety back | route safety": {
+              "allRoles": {},
+              "catches": 119,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety down | no route safety": {
+              "allRoles": {
+                "primary tackler": 6
+              },
+              "catches": 9,
+              "earliestRole": {},
+              "withChaseSafety": 6,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety down | route safety": {
+              "allRoles": {},
+              "catches": 5,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety back | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 2,
+                "primary tackler": 14
+              },
+              "catches": 19,
+              "earliestRole": {},
+              "withChaseSafety": 16,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety back | route safety": {
+              "allRoles": {},
+              "catches": 58,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety down | no route safety": {
+              "allRoles": {
+                "primary tackler": 1
+              },
+              "catches": 1,
+              "earliestRole": {},
+              "withChaseSafety": 1,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety down | route safety": {
+              "allRoles": {},
+              "catches": 4,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            }
+          },
+          "seed": 41819
+        },
+        {
+          "gamebook": {
+            "20–29": {
+              "assisted": 41,
+              "tackled": 245
+            },
+            "30+": {
+              "assisted": 11,
+              "tackled": 100
+            }
+          },
+          "games": 272,
+          "held": {
+            "20–29 | box safety back | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 13,
+                "first route's marker": 2,
+                "primary tackler": 47
+              },
+              "catches": 72,
+              "earliestRole": {
+                "another receiver's bracket": 2
+              },
+              "withChaseSafety": 56,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 2,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety back | route safety": {
+              "allRoles": {},
+              "catches": 136,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety down | no route safety": {
+              "allRoles": {
+                "primary tackler": 2
+              },
+              "catches": 4,
+              "earliestRole": {},
+              "withChaseSafety": 2,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety down | route safety": {
+              "allRoles": {},
+              "catches": 6,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety back | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 8,
+                "first route's marker": 3,
+                "primary tackler": 16
+              },
+              "catches": 26,
+              "earliestRole": {
+                "another receiver's bracket": 1
+              },
+              "withChaseSafety": 23,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 1,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety back | route safety": {
+              "allRoles": {},
+              "catches": 63,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety down | route safety": {
+              "allRoles": {},
+              "catches": 1,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            }
+          },
+          "seed": 41827
+        },
+        {
+          "gamebook": {
+            "20–29": {
+              "assisted": 44,
+              "tackled": 237
+            },
+            "30+": {
+              "assisted": 11,
+              "tackled": 85
+            }
+          },
+          "games": 272,
+          "held": {
+            "20–29 | box safety back | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 13,
+                "first route's marker": 1,
+                "primary tackler": 46
+              },
+              "catches": 64,
+              "earliestRole": {
+                "another receiver's bracket": 7,
+                "first route's marker": 1
+              },
+              "withChaseSafety": 52,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 8,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety back | route safety": {
+              "allRoles": {},
+              "catches": 140,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety down | no route safety": {
+              "allRoles": {
+                "primary tackler": 1
+              },
+              "catches": 3,
+              "earliestRole": {},
+              "withChaseSafety": 1,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "20–29 | box safety down | route safety": {
+              "allRoles": {},
+              "catches": 6,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety back | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 3,
+                "primary tackler": 10
+              },
+              "catches": 16,
+              "earliestRole": {},
+              "withChaseSafety": 12,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety back | route safety": {
+              "allRoles": {},
+              "catches": 59,
+              "earliestRole": {},
+              "withChaseSafety": 0,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            },
+            "30+ | box safety down | no route safety": {
+              "allRoles": {
+                "another receiver's bracket": 1,
+                "primary tackler": 1
+              },
+              "catches": 3,
+              "earliestRole": {},
+              "withChaseSafety": 2,
+              "withFreeSafety": 0,
+              "wouldHelpFromAnyLandmark": 0,
+              "wouldHelpFromFreeLandmark": 0
+            }
+          },
+          "seed": 41831
+        }
+      ]
+    }
+  }
+}
