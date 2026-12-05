@@ -221,8 +221,10 @@ extension Career {
             guard club.players.count + max(0, wanted.count - sent.count) < limit else { continue }
             let incoming = wanted.reduce(0) { $0 + (m.contracts[$1.id]?.current ?? 0) }
             let outgoing = sent.reduce(0) { $0 + (m.contracts[$1]?.current ?? 0) }
+            // The cap reserve (#348) comes out of the room planned for depth. A man who would start here may still be paid from it.
+            let fullRoom = annualOfferRoom(m.capRoom(for: club) - max(0, incoming - outgoing))
             let room = annualOfferRoom(m.capRoom(for: club) - max(0, incoming - outgoing) - rivalCapCushion(for: club, in: m))
-            guard room >= 750 else { continue }
+            guard fullRoom >= 750 else { continue }
             let budget = max(750, room / (spring ? 3 : 2))
             let healthy = Dictionary(grouping: club.players.filter { $0.weeksOut == 0 }, by: \.position)
             let picks = spring ? availablePicks(id).filter { $0.year == draft?.year && $0.round <= 3 }.count : 0
@@ -280,7 +282,7 @@ extension Career {
                     if depth.count >= p.position.rosterSize && rosterGrade <= depth[p.position.rosterSize - 1] && pairGain < 5 { continue }
                     let starter = depth.count < seats || value.projectedGrade > depth[seats - 1]
                     if starter {
-                        spending = max(budget, room / max(2, vacantStarters))
+                        spending = max(budget, fullRoom / max(2, vacantStarters))
                     } else if ask <= 1_200 || depth.count >= p.position.minimumRosterDepth {
                         term = min(term, 2)
                         guarantee /= 2
