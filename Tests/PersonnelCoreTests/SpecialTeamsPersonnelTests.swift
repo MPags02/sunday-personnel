@@ -56,6 +56,7 @@ final class SpecialTeamsPersonnelTests: XCTestCase {
             default: ability = 55
             }
             club.players[index].skills.speed = ability
+            club.players[index].skills.power = ability
             club.players[index].skills.technique = ability
             club.players[index].skills.awareness = ability
         }
@@ -63,7 +64,7 @@ final class SpecialTeamsPersonnelTests: XCTestCase {
         let kicker = roster.specialist(.k)
         let first = roster.specialTeams(.kickoffCoverage, specialist: kicker)
         XCTAssertEqual(first.first?.id, kicker.id)
-        XCTAssertEqual(first.suffix(3).map(\.id), [backs[1].id, backs[2].id, receiver.id])
+        XCTAssertEqual(first.suffix(3).map(\.id), [backs[1].id, receiver.id, backs[2].id])
         XCTAssertEqual(Set(first.map(\.id)).count, 11)
         XCTAssertFalse(first.contains { $0.id == backs[0].id })
 

@@ -116,16 +116,26 @@ extension AvailableRoster {
         }.filter { !assigned.contains($0.id) }
         var choices: [(player: Athlete, score: Double)] = reserves.map { player in
             let skills = player.skills
-            let movement = 0.45 * skills.speed
-            let tackling = 0.35 * skills.technique + 0.20 * skills.awareness
+            let pursuit = 0.30 * skills.speed + 0.15 * skills.awareness
+            let blockShedding = 0.30 * skills.technique + 0.25 * skills.power
             let scrimmageLoad = club.plan.scrimmageLoad?[player.id] ?? 0.0
             let workload = 6 * scrimmageLoad + 8 * wear[player.id, default: 0.0]
-            return (player, movement + tackling - workload)
+            return (player, pursuit + blockShedding - workload)
         }
-        choices.sort { a, b in
-            a.score == b.score ? a.player.id < b.player.id : a.score > b.score
+        var winners: [Athlete] = []
+        for _ in lanes {
+            guard let best = choices.indices.max(by: { lhs, rhs in
+                let a = choices[lhs], b = choices[rhs]
+                return a.score == b.score ? a.player.id > b.player.id : a.score < b.score
+            }) else { break }
+            let winner = choices.remove(at: best).player
+            winners.append(winner)
+            // Preserve a mix of pursuit and contact skills across the three jobs, with room for two
+            // reserves from one room when their coverage advantage is clear.
+            for index in choices.indices where choices[index].player.position == winner.position {
+                choices[index].score -= 4
+            }
         }
-        let winners: [Athlete] = choices.prefix(lanes.count).map { $0.player }
         let chosen = Set(winners.map(\.id))
         let cover: [Athlete] = lineup[lanes].filter { !chosen.contains($0.id) }
         lineup.replaceSubrange(lanes, with: (winners + cover).prefix(lanes.count))
