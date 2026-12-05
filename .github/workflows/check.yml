@@ -1,4 +1,4 @@
-name: Locate missing deep tackle support after the shell adjustment
+name: Check deep help from the target bracket's catch position
 on:
   workflow_dispatch:
 permissions:
@@ -13,10 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         engine:
-          - arm: refit-contact
-            revision: e3a63cdfeea476818fbd8b60656aff2a65621c14
-          - arm: refit-contact-shell
-            revision: 5ce6282e90df23917549911c152c8a39a9f4a233
+          - arm: target-bracket-pursuit
+            revision: 063ca825b0e718b4735d1106184190358ec97ec8
         cohort: [matched]
     env:
       ARM: ${{ matrix.engine.arm }}
@@ -48,3 +46,15 @@ jobs:
           path: ${{ runner.temp }}/${{ matrix.engine.arm }}-${{ matrix.cohort }}.jsonl
           retention-days: 3
           if-no-files-found: error
+
+
+  reference:
+    name: Bracket position and unchanged pressure references
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 063ca825b0e718b4735d1106184190358ec97ec8
+      - run: swift test -c release --filter 'ReceiverBracketTests|UnblockedRushReferenceTests|TacklePressureReferenceTests'

@@ -3,7 +3,7 @@ import sys
 
 source = pathlib.Path(sys.argv[1])
 text = source.read_text()
-before = """                    marker: chasingMarker, contact: heldContact) : nil
+before = """                    marker: chasingMarker, contact: heldContact, bracketPursuer: bracketPursuer) : nil
                 onTackle(TackleCredit(playerID: tackler, assistID: assist?.id, shared: assist?.shared))
 """
 additional = """                if held, air >= 20, run.yards > 0 {
