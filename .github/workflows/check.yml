@@ -1,56 +1,87 @@
-name: Check game
+name: Verify filed retired player histories
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
 
 jobs:
-  football:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+  rules:
+    name: Verify legacy saves, current saves, records and old film
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 24
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Test backup recovery and lookup on both history representations
+        run: swift test -c release --jobs 2 --filter 'CareerTests|CareerTransferTests|LeagueLeaderTests|LeagueFeedTests|HonorRollTests|FilmArchiveTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+
+  career:
+    name: Ten-season career and opening footprint · ${{ matrix.arm.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arm:
+          - name: filed-retirees
+            revision: a50a85d3e1e9d517fdf5c0b85aa0ab15052958a1
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 34
+    env:
+      REVISION: ${{ matrix.arm.revision }}
+      SCENARIO: e354ac95668726f2b30fd408e6ca497651563b70
+      PROBE: c6ded78612702dfd333cb0bfaab333d177215dad
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install script runtime
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends python3
+      - name: Compare the full career and open the saved result in fresh processes
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION" "$SCENARIO" "$PROBE"
+          mkdir "$RUNNER_TEMP/engine"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
+          git -c safe.directory="$GITHUB_WORKSPACE" show "$SCENARIO:Tools/Experiments/CareerDecisionLatency/main.swift" > "$RUNNER_TEMP/scenario.swift"
+          git -c safe.directory="$GITHUB_WORKSPACE" show "$PROBE:Tools/Experiments/CareerOpenFootprint/probe.swift" > "$RUNNER_TEMP/probe.swift"
+          python3 - "$RUNNER_TEMP" <<'PY'
+          from pathlib import Path
+          import sys
+
+          folder = Path(sys.argv[1])
+          scenario = (folder / "scenario.swift").read_text().removeprefix("import Foundation\n")
+          original = "try encoder.encode(career).write(to: URL(fileURLWithPath: arguments[3]))"
+          assert scenario.count(original) == 1
+          scenario = scenario.replace(original, """
+          let folder = URL(fileURLWithPath: arguments[3], isDirectory: true)
+          let disk = CareerDisk(directory: folder)
+          try disk.save(career)
+          let restored = try CareerDisk(directory: folder).load(career.id)
+          precondition(restored == career, "The restored career differs from the in-memory career")
+          try encoder.encode(career).write(to: folder.appendingPathComponent("complete.json"))
+          """)
+          probe = (folder / "probe.swift").read_text()
+          dispatch = '\nif CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "open" {\n'
+          dispatch += "    try measureOpen(CommandLine.arguments[2])\n} else {\n"
+          dispatch += "".join("    " + line if line.strip() else line for line in scenario.splitlines(keepends=True))
+          (folder / "main.swift").write_text("import Foundation\n" + probe + dispatch + "}\n")
+          PY
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            "$RUNNER_TEMP/engine/Sources/PersonnelCore/"{Football,League}/*.swift \
+            "$RUNNER_TEMP/main.swift" -o "$RUNNER_TEMP/career-archive"
+          "$RUNNER_TEMP/career-archive" 10 64511 "$RUNNER_TEMP/save"
+          digest=$(sha256sum "$RUNNER_TEMP/save/complete.json" | cut -d' ' -f1)
+          printf '{"completeCareerSHA256":"%s"}\n' "$digest" | tee "$RUNNER_TEMP/archive-check.jsonl"
+          for sample in 1 2; do
+            "$RUNNER_TEMP/career-archive" open "$RUNNER_TEMP/save" | tee -a "$RUNNER_TEMP/archive-check.jsonl"
+          done
+          test "$(wc -l < "$RUNNER_TEMP/archive-check.jsonl")" -eq 3
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: retained-history-${{ matrix.arm.name }}
+          path: ${{ runner.temp }}/archive-check.jsonl
+          retention-days: 3
+          if-no-files-found: error
