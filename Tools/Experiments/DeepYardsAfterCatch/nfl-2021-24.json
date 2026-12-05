@@ -1,0 +1,586 @@
+{
+  "2021": {
+    "catches": {
+      "0-4": {
+        "atLeastFive": 1564,
+        "atLeastTen": 566,
+        "atLeastTwenty": 96,
+        "catches": 3825,
+        "noAdvance": 732,
+        "scoredOnAirYards": 150,
+        "scoring": 270,
+        "yardsAfterCatch": 18674
+      },
+      "0-4 | room 10+": {
+        "atLeastFive": 1523,
+        "atLeastTen": 566,
+        "atLeastTwenty": 96,
+        "catches": 3449,
+        "noAdvance": 535,
+        "scoredOnAirYards": 0,
+        "scoring": 32,
+        "yardsAfterCatch": 18140
+      },
+      "10-14": {
+        "atLeastFive": 307,
+        "atLeastTen": 115,
+        "atLeastTwenty": 25,
+        "catches": 1282,
+        "noAdvance": 538,
+        "scoredOnAirYards": 72,
+        "scoring": 100,
+        "yardsAfterCatch": 4110
+      },
+      "10-14 | room 10+": {
+        "atLeastFive": 300,
+        "atLeastTen": 115,
+        "atLeastTwenty": 25,
+        "catches": 1154,
+        "noAdvance": 444,
+        "scoredOnAirYards": 0,
+        "scoring": 12,
+        "yardsAfterCatch": 4011
+      },
+      "15-19": {
+        "atLeastFive": 230,
+        "atLeastTen": 96,
+        "atLeastTwenty": 26,
+        "catches": 744,
+        "noAdvance": 255,
+        "scoredOnAirYards": 38,
+        "scoring": 68,
+        "yardsAfterCatch": 3192
+      },
+      "15-19 | room 10+": {
+        "atLeastFive": 216,
+        "atLeastTen": 96,
+        "atLeastTwenty": 26,
+        "catches": 661,
+        "noAdvance": 208,
+        "scoredOnAirYards": 0,
+        "scoring": 10,
+        "yardsAfterCatch": 3058
+      },
+      "20-29": {
+        "atLeastFive": 165,
+        "atLeastTen": 82,
+        "atLeastTwenty": 30,
+        "catches": 544,
+        "noAdvance": 155,
+        "scoredOnAirYards": 44,
+        "scoring": 82,
+        "yardsAfterCatch": 2788
+      },
+      "20-29 | room 10+": {
+        "atLeastFive": 156,
+        "atLeastTen": 82,
+        "atLeastTwenty": 30,
+        "catches": 452,
+        "noAdvance": 97,
+        "scoredOnAirYards": 0,
+        "scoring": 17,
+        "yardsAfterCatch": 2679
+      },
+      "30+": {
+        "atLeastFive": 110,
+        "atLeastTen": 65,
+        "atLeastTwenty": 21,
+        "catches": 252,
+        "noAdvance": 63,
+        "scoredOnAirYards": 21,
+        "scoring": 84,
+        "yardsAfterCatch": 1725
+      },
+      "30+ | room 10+": {
+        "atLeastFive": 97,
+        "atLeastTen": 65,
+        "atLeastTwenty": 21,
+        "catches": 185,
+        "noAdvance": 34,
+        "scoredOnAirYards": 0,
+        "scoring": 35,
+        "yardsAfterCatch": 1589
+      },
+      "5-9": {
+        "atLeastFive": 751,
+        "atLeastTen": 242,
+        "atLeastTwenty": 50,
+        "catches": 2981,
+        "noAdvance": 972,
+        "scoredOnAirYards": 118,
+        "scoring": 179,
+        "yardsAfterCatch": 10053
+      },
+      "5-9 | room 10+": {
+        "atLeastFive": 724,
+        "atLeastTen": 242,
+        "atLeastTwenty": 50,
+        "catches": 2719,
+        "noAdvance": 820,
+        "scoredOnAirYards": 0,
+        "scoring": 20,
+        "yardsAfterCatch": 9717
+      },
+      "behind line": {
+        "atLeastFive": 1851,
+        "atLeastTen": 921,
+        "atLeastTwenty": 172,
+        "catches": 2492,
+        "noAdvance": 146,
+        "scoredOnAirYards": 0,
+        "scoring": 56,
+        "yardsAfterCatch": 22457
+      },
+      "behind line | room 10+": {
+        "atLeastFive": 1826,
+        "atLeastTen": 921,
+        "atLeastTwenty": 172,
+        "catches": 2439,
+        "noAdvance": 142,
+        "scoredOnAirYards": 0,
+        "scoring": 36,
+        "yardsAfterCatch": 22236
+      }
+    },
+    "sha256": "82e8e33c8572d7551a7cb01478c0b728ceb6ee86c5d0ae1a6658611702bf3f67",
+    "skipped": 1
+  },
+  "2022": {
+    "catches": {
+      "0-4": {
+        "atLeastFive": 1486,
+        "atLeastTen": 486,
+        "atLeastTwenty": 82,
+        "catches": 3577,
+        "noAdvance": 746,
+        "scoredOnAirYards": 134,
+        "scoring": 236,
+        "yardsAfterCatch": 17260
+      },
+      "0-4 | room 10+": {
+        "atLeastFive": 1452,
+        "atLeastTen": 486,
+        "atLeastTwenty": 82,
+        "catches": 3257,
+        "noAdvance": 578,
+        "scoredOnAirYards": 0,
+        "scoring": 29,
+        "yardsAfterCatch": 16815
+      },
+      "10-14": {
+        "atLeastFive": 321,
+        "atLeastTen": 134,
+        "atLeastTwenty": 36,
+        "catches": 1288,
+        "noAdvance": 508,
+        "scoredOnAirYards": 52,
+        "scoring": 79,
+        "yardsAfterCatch": 4601
+      },
+      "10-14 | room 10+": {
+        "atLeastFive": 315,
+        "atLeastTen": 134,
+        "atLeastTwenty": 36,
+        "catches": 1185,
+        "noAdvance": 436,
+        "scoredOnAirYards": 0,
+        "scoring": 17,
+        "yardsAfterCatch": 4529
+      },
+      "15-19": {
+        "atLeastFive": 235,
+        "atLeastTen": 115,
+        "atLeastTwenty": 37,
+        "catches": 808,
+        "noAdvance": 309,
+        "scoredOnAirYards": 43,
+        "scoring": 68,
+        "yardsAfterCatch": 3376
+      },
+      "15-19 | room 10+": {
+        "atLeastFive": 230,
+        "atLeastTen": 115,
+        "atLeastTwenty": 37,
+        "catches": 728,
+        "noAdvance": 253,
+        "scoredOnAirYards": 0,
+        "scoring": 11,
+        "yardsAfterCatch": 3312
+      },
+      "20-29": {
+        "atLeastFive": 143,
+        "atLeastTen": 67,
+        "atLeastTwenty": 24,
+        "catches": 490,
+        "noAdvance": 152,
+        "scoredOnAirYards": 43,
+        "scoring": 93,
+        "yardsAfterCatch": 2266
+      },
+      "20-29 | room 10+": {
+        "atLeastFive": 138,
+        "atLeastTen": 67,
+        "atLeastTwenty": 24,
+        "catches": 401,
+        "noAdvance": 102,
+        "scoredOnAirYards": 0,
+        "scoring": 21,
+        "yardsAfterCatch": 2151
+      },
+      "30+": {
+        "atLeastFive": 94,
+        "atLeastTen": 46,
+        "atLeastTwenty": 19,
+        "catches": 242,
+        "noAdvance": 63,
+        "scoredOnAirYards": 19,
+        "scoring": 68,
+        "yardsAfterCatch": 1482
+      },
+      "30+ | room 10+": {
+        "atLeastFive": 83,
+        "atLeastTen": 46,
+        "atLeastTwenty": 19,
+        "catches": 184,
+        "noAdvance": 37,
+        "scoredOnAirYards": 0,
+        "scoring": 23,
+        "yardsAfterCatch": 1363
+      },
+      "5-9": {
+        "atLeastFive": 701,
+        "atLeastTen": 213,
+        "atLeastTwenty": 43,
+        "catches": 2788,
+        "noAdvance": 942,
+        "scoredOnAirYards": 97,
+        "scoring": 153,
+        "yardsAfterCatch": 9136
+      },
+      "5-9 | room 10+": {
+        "atLeastFive": 678,
+        "atLeastTen": 213,
+        "atLeastTwenty": 43,
+        "catches": 2558,
+        "noAdvance": 803,
+        "scoredOnAirYards": 0,
+        "scoring": 17,
+        "yardsAfterCatch": 8841
+      },
+      "behind line": {
+        "atLeastFive": 1791,
+        "atLeastTen": 864,
+        "atLeastTwenty": 146,
+        "catches": 2412,
+        "noAdvance": 138,
+        "scoredOnAirYards": 0,
+        "scoring": 53,
+        "yardsAfterCatch": 21235
+      },
+      "behind line | room 10+": {
+        "atLeastFive": 1768,
+        "atLeastTen": 864,
+        "atLeastTwenty": 146,
+        "catches": 2366,
+        "noAdvance": 137,
+        "scoredOnAirYards": 0,
+        "scoring": 31,
+        "yardsAfterCatch": 21014
+      }
+    },
+    "sha256": "22a11c660d79125406a31ebf1af83d2df58fe32ca9b1ddc13a8582bf3daa1488",
+    "skipped": 0
+  },
+  "2023": {
+    "catches": {
+      "0-4": {
+        "atLeastFive": 1370,
+        "atLeastTen": 457,
+        "atLeastTwenty": 93,
+        "catches": 3482,
+        "noAdvance": 760,
+        "scoredOnAirYards": 133,
+        "scoring": 224,
+        "yardsAfterCatch": 16370
+      },
+      "0-4 | room 10+": {
+        "atLeastFive": 1347,
+        "atLeastTen": 457,
+        "atLeastTwenty": 93,
+        "catches": 3187,
+        "noAdvance": 588,
+        "scoredOnAirYards": 0,
+        "scoring": 25,
+        "yardsAfterCatch": 16011
+      },
+      "10-14": {
+        "atLeastFive": 291,
+        "atLeastTen": 124,
+        "atLeastTwenty": 35,
+        "catches": 1175,
+        "noAdvance": 499,
+        "scoredOnAirYards": 54,
+        "scoring": 79,
+        "yardsAfterCatch": 4176
+      },
+      "10-14 | room 10+": {
+        "atLeastFive": 285,
+        "atLeastTen": 124,
+        "atLeastTwenty": 35,
+        "catches": 1083,
+        "noAdvance": 431,
+        "scoredOnAirYards": 0,
+        "scoring": 16,
+        "yardsAfterCatch": 4103
+      },
+      "15-19": {
+        "atLeastFive": 248,
+        "atLeastTen": 111,
+        "atLeastTwenty": 33,
+        "catches": 837,
+        "noAdvance": 311,
+        "scoredOnAirYards": 50,
+        "scoring": 83,
+        "yardsAfterCatch": 3515
+      },
+      "15-19 | room 10+": {
+        "atLeastFive": 238,
+        "atLeastTen": 111,
+        "atLeastTwenty": 33,
+        "catches": 749,
+        "noAdvance": 250,
+        "scoredOnAirYards": 0,
+        "scoring": 19,
+        "yardsAfterCatch": 3410
+      },
+      "20-29": {
+        "atLeastFive": 194,
+        "atLeastTen": 93,
+        "atLeastTwenty": 47,
+        "catches": 533,
+        "noAdvance": 151,
+        "scoredOnAirYards": 38,
+        "scoring": 82,
+        "yardsAfterCatch": 3204
+      },
+      "20-29 | room 10+": {
+        "atLeastFive": 185,
+        "atLeastTen": 93,
+        "atLeastTwenty": 47,
+        "catches": 445,
+        "noAdvance": 103,
+        "scoredOnAirYards": 0,
+        "scoring": 19,
+        "yardsAfterCatch": 3081
+      },
+      "30+": {
+        "atLeastFive": 89,
+        "atLeastTen": 55,
+        "atLeastTwenty": 25,
+        "catches": 235,
+        "noAdvance": 74,
+        "scoredOnAirYards": 26,
+        "scoring": 79,
+        "yardsAfterCatch": 1574
+      },
+      "30+ | room 10+": {
+        "atLeastFive": 83,
+        "atLeastTen": 55,
+        "atLeastTwenty": 25,
+        "catches": 171,
+        "noAdvance": 40,
+        "scoredOnAirYards": 0,
+        "scoring": 30,
+        "yardsAfterCatch": 1495
+      },
+      "5-9": {
+        "atLeastFive": 714,
+        "atLeastTen": 216,
+        "atLeastTwenty": 50,
+        "catches": 2890,
+        "noAdvance": 1008,
+        "scoredOnAirYards": 109,
+        "scoring": 154,
+        "yardsAfterCatch": 9352
+      },
+      "5-9 | room 10+": {
+        "atLeastFive": 691,
+        "atLeastTen": 216,
+        "atLeastTwenty": 50,
+        "catches": 2675,
+        "noAdvance": 869,
+        "scoredOnAirYards": 0,
+        "scoring": 20,
+        "yardsAfterCatch": 9095
+      },
+      "behind line": {
+        "atLeastFive": 1973,
+        "atLeastTen": 951,
+        "atLeastTwenty": 167,
+        "catches": 2656,
+        "noAdvance": 156,
+        "scoredOnAirYards": 0,
+        "scoring": 53,
+        "yardsAfterCatch": 23420
+      },
+      "behind line | room 10+": {
+        "atLeastFive": 1949,
+        "atLeastTen": 951,
+        "atLeastTwenty": 167,
+        "catches": 2601,
+        "noAdvance": 148,
+        "scoredOnAirYards": 0,
+        "scoring": 39,
+        "yardsAfterCatch": 23209
+      }
+    },
+    "sha256": "05c0db35e6e7276f11b4e8495dac0c4a08a1dbc1890b4ce3b840761e3ce7f553",
+    "skipped": 0
+  },
+  "2024": {
+    "catches": {
+      "0-4": {
+        "atLeastFive": 1343,
+        "atLeastTen": 504,
+        "atLeastTwenty": 96,
+        "catches": 3479,
+        "noAdvance": 771,
+        "scoredOnAirYards": 158,
+        "scoring": 240,
+        "yardsAfterCatch": 16514
+      },
+      "0-4 | room 10+": {
+        "atLeastFive": 1310,
+        "atLeastTen": 504,
+        "atLeastTwenty": 96,
+        "catches": 3182,
+        "noAdvance": 587,
+        "scoredOnAirYards": 0,
+        "scoring": 25,
+        "yardsAfterCatch": 16142
+      },
+      "10-14": {
+        "atLeastFive": 283,
+        "atLeastTen": 114,
+        "atLeastTwenty": 32,
+        "catches": 1168,
+        "noAdvance": 490,
+        "scoredOnAirYards": 76,
+        "scoring": 93,
+        "yardsAfterCatch": 3950
+      },
+      "10-14 | room 10+": {
+        "atLeastFive": 281,
+        "atLeastTen": 114,
+        "atLeastTwenty": 32,
+        "catches": 1045,
+        "noAdvance": 395,
+        "scoredOnAirYards": 0,
+        "scoring": 9,
+        "yardsAfterCatch": 3878
+      },
+      "15-19": {
+        "atLeastFive": 244,
+        "atLeastTen": 109,
+        "atLeastTwenty": 30,
+        "catches": 857,
+        "noAdvance": 308,
+        "scoredOnAirYards": 45,
+        "scoring": 74,
+        "yardsAfterCatch": 3487
+      },
+      "15-19 | room 10+": {
+        "atLeastFive": 239,
+        "atLeastTen": 109,
+        "atLeastTwenty": 30,
+        "catches": 780,
+        "noAdvance": 253,
+        "scoredOnAirYards": 0,
+        "scoring": 17,
+        "yardsAfterCatch": 3430
+      },
+      "20-29": {
+        "atLeastFive": 156,
+        "atLeastTen": 71,
+        "atLeastTwenty": 29,
+        "catches": 487,
+        "noAdvance": 143,
+        "scoredOnAirYards": 46,
+        "scoring": 94,
+        "yardsAfterCatch": 2571
+      },
+      "20-29 | room 10+": {
+        "atLeastFive": 146,
+        "atLeastTen": 71,
+        "atLeastTwenty": 29,
+        "catches": 398,
+        "noAdvance": 92,
+        "scoredOnAirYards": 0,
+        "scoring": 25,
+        "yardsAfterCatch": 2452
+      },
+      "30+": {
+        "atLeastFive": 88,
+        "atLeastTen": 47,
+        "atLeastTwenty": 22,
+        "catches": 219,
+        "noAdvance": 62,
+        "scoredOnAirYards": 24,
+        "scoring": 75,
+        "yardsAfterCatch": 1464
+      },
+      "30+ | room 10+": {
+        "atLeastFive": 78,
+        "atLeastTen": 47,
+        "atLeastTwenty": 22,
+        "catches": 146,
+        "noAdvance": 29,
+        "scoredOnAirYards": 0,
+        "scoring": 23,
+        "yardsAfterCatch": 1330
+      },
+      "5-9": {
+        "atLeastFive": 716,
+        "atLeastTen": 221,
+        "atLeastTwenty": 45,
+        "catches": 2861,
+        "noAdvance": 964,
+        "scoredOnAirYards": 121,
+        "scoring": 174,
+        "yardsAfterCatch": 9398
+      },
+      "5-9 | room 10+": {
+        "atLeastFive": 699,
+        "atLeastTen": 221,
+        "atLeastTwenty": 45,
+        "catches": 2609,
+        "noAdvance": 806,
+        "scoredOnAirYards": 0,
+        "scoring": 22,
+        "yardsAfterCatch": 9121
+      },
+      "behind line": {
+        "atLeastFive": 1948,
+        "atLeastTen": 1047,
+        "atLeastTwenty": 198,
+        "catches": 2558,
+        "noAdvance": 130,
+        "scoredOnAirYards": 0,
+        "scoring": 59,
+        "yardsAfterCatch": 24263
+      },
+      "behind line | room 10+": {
+        "atLeastFive": 1931,
+        "atLeastTen": 1047,
+        "atLeastTwenty": 198,
+        "catches": 2518,
+        "noAdvance": 123,
+        "scoredOnAirYards": 0,
+        "scoring": 48,
+        "yardsAfterCatch": 24099
+      }
+    },
+    "sha256": "323fe04d88243977fafb83749d797cf5aa742cd4056e24b1de9d3215db286b13",
+    "skipped": 0
+  }
+}
