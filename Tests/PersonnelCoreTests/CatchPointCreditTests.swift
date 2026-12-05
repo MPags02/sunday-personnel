@@ -15,7 +15,7 @@ final class CatchPointCreditTests: XCTestCase {
             (7, 19, 84100295), (6, 21, 84100390), (12, 6, 84110604),
             (16, 29, 84139760), (2, 7, 84100962), (30, 12, 84101278),
         ]
-        let more: [(home: Int, away: Int, seed: UInt64)] = (0..<1500).map { (n: Int) -> (home: Int, away: Int, seed: UInt64) in
+        let more: [(home: Int, away: Int, seed: UInt64)] = (0..<6000).map { (n: Int) -> (home: Int, away: Int, seed: UInt64) in
             (home: n % 32, away: (n * 7 + 5) % 32, seed: 84_300_000 + UInt64(n))
         }
         let drives = filed + more
@@ -42,8 +42,10 @@ final class CatchPointCreditTests: XCTestCase {
             var unassisted = saved.0
             unassisted.routeSupport = nil
             let single = Passing.resolve(unassisted, seed: saved.1)
-            XCTAssertEqual(single.actionTime, pass.actionTime)
             XCTAssertEqual(single.pressureTime, pass.pressureTime)
+            // The quarterback reads a deep safety who will reach the catch (#394), so without him he can throw
+            // a different read at a different time. Those snaps cannot isolate help at the catch point.
+            if single.actionTime != pass.actionTime { continue }
             // Help at the catch point can decide whether an open deep receiver comes back for a short ball,
             // which moves the charted depth and the result together. Those snaps cannot isolate the help.
             if single.cameBackYards != pass.cameBackYards { continue }
