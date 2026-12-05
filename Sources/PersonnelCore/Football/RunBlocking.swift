@@ -128,7 +128,10 @@ enum RunBlocking {
     /// When each blocker reaches his man and when the man gets off, from the same line duel the front uses, each on the
     /// blocker's own stream. Where the run recorded the outcome (a defender who beat his block to the runner, a climbing
     /// block that sealed or did not), the record follows the run.
-    static func time(_ blocks: [RunBlock], in group: Formation, read: RunRead?, safetyDown: Bool, zone: Bool, seed: UInt64) -> [RunBlock] {
+    /// With `expected`, every reaction and read is the middle of its range: the blocks as the players' skills and the
+    /// scheme's timing make them, without the snap's luck.
+    static func time(_ blocks: [RunBlock], in group: Formation, read: RunRead?, safetyDown: Bool, zone: Bool, seed: UInt64,
+                     expected: Bool = false) -> [RunBlock] {
         let players = group.offense + group.defense
         func player(_ id: Int) -> Athlete? { players.first { $0.id == id } }
         func spot(_ athlete: Athlete) -> FieldPoint? { alignment(of: athlete, in: group, safetyDown: safetyDown) }
@@ -156,7 +159,7 @@ enum RunBlocking {
             guard let blocker = player(block.blockerID), let onLine = player(block.defenderID), let target = block.climbsTo.flatMap(player),
                   let first = reach(blocker, onLine, start: 0.25), let from = spot(onLine), let to = spot(target) else { return nil }
             var draw = stream(blocker)
-            let reaction = draw.unit(), read = draw.unit()
+            let reaction = expected ? 0.5 : draw.unit(), read = expected ? 0.5 : draw.unit()
             let leave = block.kind == .chip ? first + 0.3 + read * 0.3
                 : max(first + 0.4, HandoffGapRead.trigger(target, unit: read))
             let contact = leave + max(0, from.distance(to: to) - LooseBall.reach) / speed(blocker)
@@ -177,7 +180,7 @@ enum RunBlocking {
                 contact = reached
                 var draw = stream(blocker)
                 let edge = block.kind == .edge || level
-                let own = anchor(blocker, edge: edge), against = rush(defender, edge: edge), reaction = draw.unit()
+                let own = anchor(blocker, edge: edge), against = rush(defender, edge: edge), reaction = expected ? 0.5 : draw.unit()
                 shed = contact + hold(own, against, reaction: reaction)
                 // A double team: the pair holds him together until the partner leaves, then the anchor is alone.
                 if block.kind == .combo, let partner = blocks.first(where: { $0.defenderID == block.defenderID && $0.climbsTo != nil
@@ -202,5 +205,51 @@ enum RunBlocking {
             if let value = shed, value <= 6 { timed.shedTenths = max(timed.contactTenths ?? 0, Int((value * 10).rounded())) }
             return timed
         }
+    }
+
+    /// How much the line's room moves per unit of the expected duel balance, and the balance the league's lines and fronts
+    /// reach on average. Measured once on 31,724 handoffs (three seasons): the balance averaged -0.212 with a spread of 0.320
+    /// across handoffs, against 0.083 for the line-against-pursuit term it replaces, so 0.26 keeps the line's share of the
+    /// lane's spread where it was. Not tuned to league totals.
+    static let laneScale = 0.26
+    static let laneAnchor = -0.212
+
+    /// The balance of the box duels when the runner reaches the line, from -1 (every defender free) to +1 (every block holds),
+    /// weighted toward the runner's track: full weight within a yard and a half, half within three and a half, a little beyond.
+    /// A block holds by how long it lasts past the moment the runner passes it, up to a second either way. Defenders the call
+    /// leaves alone on purpose are the runner's to read and do not count; any other box defender nobody blocks counts as lost.
+    static func laneTerm(_ blocks: [RunBlock], unblocked: [Int], in group: Formation, safetyDown: Bool, approach: HandoffApproach) -> Double {
+        let side = RunFitArrival.playSide(group)
+        let track = approach.width * side
+        let stride = max(2, approach.stride)
+        let atLine = approach.time + approach.depth / max(0.5, approach.upfield(pressed: false))
+        func weight(_ width: Double) -> Double {
+            let off = abs(width - track)
+            return off < 1.5 ? 1 : off < 3.5 ? 0.5 : 0.15
+        }
+        let players = group.offense + group.defense
+        func spot(_ id: Int) -> FieldPoint? { players.first { $0.id == id }.flatMap { alignment(of: $0, in: group, safetyDown: safetyDown) } }
+        var total = 0.0, weights = 0.0
+        func add(_ width: Double, _ margin: Double) { let w = weight(width); total += w * margin; weights += w }
+        var accounted = Set(unblocked)
+        // A double team counts once for the lineman it holds and once for the climb.
+        var counted = Set<Int>()
+        for block in blocks {
+            let target = block.climbsTo ?? block.defenderID
+            accounted.insert(block.defenderID)
+            if let up = block.climbsTo { accounted.insert(up) }
+            guard let point = spot(target) else { continue }
+            let passes = atLine + max(0, abs(point.width - track) - 1) / stride
+            let margin = block.shedTenths.map { max(-1, min(1, Double($0) / 10 - passes)) } ?? 1
+            if block.climbsTo == nil, block.kind == .combo, counted.contains(block.defenderID) { continue }
+            if block.climbsTo == nil { counted.insert(block.defenderID) }
+            add(point.width, margin)
+        }
+        let box = group.defense[0...3].map(\.id)
+            + RunFitArrival.fitters(in: group, safetyDown: safetyDown).filter { group.defense.indices.contains($0.slot) }.map { group.defense[$0.slot].id }
+        for id in box where !accounted.contains(id) {
+            if let point = spot(id) { add(point.width, -1) }
+        }
+        return weights > 0 ? total / weights : 0
     }
 }
