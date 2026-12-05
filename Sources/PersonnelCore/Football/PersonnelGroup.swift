@@ -132,7 +132,9 @@ struct AvailableRoster {
     func defensiveUnit(personnel: ScrimmagePersonnel, against offense: [Athlete], wear: [Int: Double],
                        frontLoad: [Int: Double] = [:]) -> [Athlete] {
         let slots = personnel.defenseSlots
-        let front = rotatedFront(wear: wear, load: frontLoad).filter { slots[$0.key] == $0.value.position }
+        var front = rotatedFront(wear: wear, load: frontLoad).filter { slots[$0.key] == $0.value.position }
+        let linebackers = linebackerRelief(for: slots, wear: wear, load: frontLoad)
+        front.merge(linebackers) { current, _ in current }
         var defense = unit(slots, wear: wear, assigned: front)
         guard personnel.nickel else { return defense }
         // The depth chart supplies the same two outside corners as the base defense.
