@@ -601,6 +601,7 @@ struct Formation {
         // The depth chart also supplies the assigned alignment for an emergency replacement.
         guard let originalSlot = offense.firstIndex(where: { $0.id == target.id }) else { return }
         let attached = personnel.offenseSlots[originalSlot] == .te
+        let deepShare = attached ? Passing.downfieldShare(passer, attack: attack, adjustment: 0) : 0
         var previous = 0.0, ticket = 0.0, share = 0.0
         var choices = [(slot: Int, weight: Double)]()
         for (slot, frequency) in alignments {
@@ -612,6 +613,12 @@ struct Formation {
             // The coordinator weighs the opposing marker through his staff's film read.
             let marker = offenseRead(defense[personnel.coverSlot(forReceiver: slot)])
             let receiver = offense[slot]
+            if attached {
+                let short = expectedRouteWindow(for: receiver, against: marker)
+                let deep = expectedRouteWindow(for: receiver, against: marker, deep: true)
+                choices.append((slot, frequency * (short + (deep - short) * deepShare)))
+                continue
+            }
             let route = receiver.skills.hands * 0.28 + receiver.skills.speed * speedWeight
                 + receiver.skills.technique * (0.72 - speedWeight)
             let coverage = marker.speed * speedWeight + marker.awareness * 0.28
@@ -632,6 +639,12 @@ struct Formation {
         }
     }
 
+    private func expectedRouteWindow(for receiver: Athlete, against marker: Skills, deep: Bool = false) -> Double {
+        let cover = CoverageDuties.grade(marker, in: .quarters)
+        let separation = Passing.ordinaryRouteSeparation(receiver.skills, deep: deep)
+        return chance(separation + (70 - cover) * 0.009)
+    }
+
     mutating func callBackfieldRoute(for attack: Attack, draw: inout RandomSource) {
         let base: Double, slotShare: Double
         switch attack {
@@ -641,9 +654,7 @@ struct Formation {
         case .protected: (base, slotShare) = (0.055, 0.12)
         }
         func shortWindow(for receiver: Athlete, against marker: Athlete) -> Double {
-            let cover = CoverageDuties.grade(offenseRead(marker), in: .quarters)
-            let separation = Passing.ordinaryRouteSeparation(receiver.skills, deep: false)
-            return chance(separation + (70 - cover) * 0.009)
+            expectedRouteWindow(for: receiver, against: offenseRead(marker))
         }
         // Compare the likely short windows before the defense rotates.
         let backfieldWindow = shortWindow(for: back, against: defense[4])
