@@ -54,6 +54,48 @@ public struct CoachOfRecord: Codable, Equatable {
     public let name: String
 }
 
+public enum CareerDifficulty: String, Codable, CaseIterable, Sendable {
+    case relaxed, standard, challenging
+
+    public var name: String { rawValue.capitalized }
+
+    public var summary: String {
+        switch self {
+        case .relaxed: return "Narrower scouting ranges and more time to meet owner targets."
+        case .standard: return "Standard scouting ranges and owner review horizons."
+        case .challenging: return "Wider scouting ranges and less time to meet owner targets."
+        }
+    }
+
+    var scoutingRangeScale: Double {
+        switch self {
+        case .relaxed: return 0.75
+        case .standard: return 1
+        case .challenging: return 1.5
+        }
+    }
+
+    func reviewHorizon(_ seasons: Int) -> Int {
+        switch self {
+        case .relaxed: return seasons + 1
+        case .standard: return seasons
+        case .challenging: return max(1, seasons - 1)
+        }
+    }
+}
+
+public struct CareerSettings: Codable, Equatable, Sendable {
+    public var difficulty: CareerDifficulty
+    public var sandbox: Bool
+
+    public init(difficulty: CareerDifficulty = .standard, sandbox: Bool = false) {
+        self.difficulty = difficulty
+        self.sandbox = sandbox
+    }
+
+    public var label: String { sandbox ? "\(difficulty.name) · Sandbox" : difficulty.name }
+}
+
 public struct Career: Codable, Equatable, Identifiable {
     public var id: UUID
     public var clubs: [GameClub]
@@ -115,7 +157,24 @@ public struct Career: Codable, Equatable, Identifiable {
     /// The GM's latest in-season development update. Older saves have none.
     public var developmentUpdate: DevelopmentUpdate?
     public var random: RandomSource
+    public private(set) var creationSettings: CareerSettings?
+    public var effectiveSettings: CareerSettings { creationSettings ?? CareerSettings() }
+    public var isJobSecure: Bool { effectiveSettings.sandbox || staffOffice?.secureJob == true }
     public var seasonEnded: Bool { week > 22 }
+
+    /// The horizon a human GM would have if hired by this owner.
+    public func humanReviewHorizon(for club: Int) -> Int {
+        effectiveSettings.difficulty.reviewHorizon(offices[club].patience)
+    }
+
+    func reviewHorizon(for club: Int) -> Int {
+        club == userClub ? humanReviewHorizon(for: club) : offices[club].patience
+    }
+
+    func scoutingRangeScale(for observer: Int?) -> Double {
+        guard let observer, observer == userClub else { return 1 }
+        return effectiveSettings.difficulty.scoutingRangeScale
+    }
 
     public static let names = [
         "Lake City Herons", "Iron Harbor Riveters", "Cedar Falls Elk", "Fox River Pilots",
@@ -128,8 +187,9 @@ public struct Career: Codable, Equatable, Identifiable {
         "Golden Gate Seals", "Pacific Point Terns", "Redwood City Lynx", "Channel Bay Otters"
     ]
 
-    public init(seed: UInt64, year: Int = 2026, id: UUID = UUID()) {
+    public init(seed: UInt64, year: Int = 2026, id: UUID = UUID(), settings: CareerSettings? = nil) {
         self.id = id
+        creationSettings = settings
         self.year = year
         developmentSeed = seed
         var rng = RandomSource(seed: seed)
@@ -181,7 +241,8 @@ public struct Career: Codable, Equatable, Identifiable {
     }
 
     /// Builds the league the GM will inherit. Clubs manage their own rosters through the preceding cutdown.
-    public static func firstAppointment(seed: UInt64, year: Int = 2026, id: UUID = UUID()) throws -> Career {
+    public static func firstAppointment(seed: UInt64, year: Int = 2026, id: UUID = UUID(),
+                                        settings: CareerSettings = CareerSettings()) throws -> Career {
         var league = Career(seed: seed, year: year - 1, id: id)
         // These incumbents plan to leave after their final offseason, regardless of their team's finish.
         let succession = zip(league.openings, [
@@ -209,6 +270,7 @@ public struct Career: Codable, Equatable, Identifiable {
             let last = (tier + 1) * ranked.count / 3 - 1
             return ranked[league.random.integer(first...last)]
         }
+        league.creationSettings = settings
         return league
     }
 
