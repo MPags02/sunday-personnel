@@ -25,6 +25,7 @@ digests = {row["finalCareerSHA256"] for rows in samples.values() for row in rows
 assert len(digests) == 1, digests
 assert set(samples) == {"baseline", "snapshot"}, samples
 assert all(len(rows) == 4 for rows in samples.values()), samples
+assert len({row["pickCount"] for rows in samples.values() for row in rows}) == 1, samples
 result = {"openingCareerSHA256": digest(directory / "opening.json"), "variants": {
     name: {"medianTotalSeconds": median(row["seconds"] for row in rows), "trials": rows}
     for name, rows in samples.items()

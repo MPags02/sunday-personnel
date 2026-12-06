@@ -24,7 +24,11 @@ func draftPicks(for career: inout Career) throws -> [Double] {
         guard let choice = career.draft?.board.filter({ $0.teamID == nil }).min(by: {
             ($0.publicRank ?? Int.max, $0.id) < ($1.publicRank ?? Int.max, $1.id)
         }) else { preconditionFailure("No prospect on the board") }
-        picks.append(try elapsed { try career.chooseProspect(choice.id) })
+        let cursor = career.draft?.cursor
+        picks.append(try elapsed { try autoreleasepool { try career.chooseProspect(choice.id) } })
+        guard career.market?.phase != .draft || career.draft?.cursor != cursor else {
+            preconditionFailure("The requested prospect did not advance the draft")
+        }
     }
     return picks
 }
@@ -43,7 +47,7 @@ if arguments.count == 4 && arguments[1] == "resume" {
 
 guard arguments.count == 4, let seasons = Int(arguments[1]), seasons > 0,
       let seed = UInt64(arguments[2]) else {
-    fputs("Usage: career-latency SEASONS SEED SNAPSHOT\n", stderr)
+    fputs("Usage: career-latency SEASONS SEED CHECKPOINT_DIRECTORY\n", stderr)
     exit(2)
 }
 let encoder = JSONEncoder()
@@ -59,7 +63,7 @@ for season in 1...seasons {
     var weeks: [Double] = []
     while !career.seasonEnded {
         let regularSeason = career.week <= 18
-        let duration = try elapsed { try career.advanceWeek() }
+        let duration = try elapsed { try autoreleasepool { try career.advanceWeek() } }
         if regularSeason { weeks.append(duration) }
     }
     let retention = try elapsed {
@@ -72,13 +76,16 @@ for season in 1...seasons {
     }
     let freeAgents = career.market?.freeAgents.count ?? 0
     let draft = try elapsed { try career.beginDraft() }
-    if season == seasons {
+    if season == 1 || season == seasons {
         guard career.market?.phase == .draft else { fatalError("Expected a live draft") }
-        try encoder.encode(career).write(to: URL(fileURLWithPath: arguments[3]))
-        exit(0)
+        let checkpoint = URL(fileURLWithPath: arguments[3], isDirectory: true)
+            .appendingPathComponent("year-\(season).json")
+        try autoreleasepool { try encoder.encode(career).write(to: checkpoint) }
+        if season == seasons { exit(0) }
     }
     let picks = try draftPicks(for: &career)
     let camp = try elapsed {
+        try career.finishPreseason()
         try career.completeCampRoster(for: club)
         try career.startNextSeason()
     }
