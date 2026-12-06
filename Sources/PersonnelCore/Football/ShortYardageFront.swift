@@ -51,7 +51,7 @@ public struct ShortYardageFront: Codable, Equatable {
         track = outside ? .outside : .inside
         guard option?.kept != true else { return }
         if outside {
-            blockerID = group.tackle.id
+            blockerID = group.runEdgeBlocker.id
             defenderID = end.id
         } else {
             let left = end.id == group.defense[3].id
@@ -69,7 +69,7 @@ public struct ShortYardageFront: Codable, Equatable {
     /// Replace the usual whole-line average with the block at the runner's track.
     func lane(in group: Formation) -> Double {
         if track == .outside {
-            let tackle = group.tackle.skills, end = group.edge.skills
+            let tackle = group.runEdgeBlocker.skills, end = group.edge.skills
             let reach = tackle.speed * 0.45 + tackle.technique * 0.55
             let contain = end.power * 0.55 + end.speed * 0.45
             return (reach - contain) * 0.008 + (group.back.skills.speed - end.speed) * 0.002
