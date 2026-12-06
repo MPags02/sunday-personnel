@@ -964,7 +964,7 @@ struct LeagueRoom: View {
                 let teams = table.filter { $0.id / 4 == conference * 4 + division }
                 Section(["North", "East", "South", "West"][division]) {
                     if showsTable { tableHeader }
-                    ForEach(Standings.ranked(teams)) { row in
+                    ForEach(Standings.ranked(teams, table: table)) { row in
                         NavigationLink {
                             ClubReportRoom(career: career, club: row.id)
                         } label: {
