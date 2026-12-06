@@ -10,6 +10,19 @@ final class PassExpectationTests: XCTestCase {
         XCTAssertEqual(PassExpectation.lean(nil), 0)
     }
 
+    func testTheCoverageSquatFadesWhenTheSticksAreFarAway() {
+        let thirdAndFour = PassExpectation.coverageLean(PassExpectation.rate(down: 3, distance: 4), distance: 4)
+        let thirdAndEight = PassExpectation.coverageLean(PassExpectation.rate(down: 3, distance: 8), distance: 8)
+        let thirdAndFifteen = PassExpectation.coverageLean(PassExpectation.rate(down: 3, distance: 15), distance: 15)
+        XCTAssertGreaterThan(thirdAndFour, 0.2)
+        XCTAssertLessThan(thirdAndEight, PassExpectation.lean(PassExpectation.rate(down: 3, distance: 8)))
+        XCTAssertEqual(thirdAndFifteen, 0)
+        // Leaning toward the run is not faded: first and ten still loosens the coverage.
+        let firstAndTen = PassExpectation.rate(down: 1, distance: 10)
+        XCTAssertEqual(PassExpectation.coverageLean(firstAndTen, distance: 10), PassExpectation.lean(firstAndTen))
+        XCTAssertLessThan(PassExpectation.lean(firstAndTen), 0)
+    }
+
     func testCoverageAndRushPlayTheSameThrowHarderWhenThePassIsExpected() throws {
         let clubs = Career(seed: 64511).clubs
         var matchups: [(PassMatchup, UInt64)] = []
