@@ -1387,6 +1387,24 @@ public enum Passing {
             }
             return defended
         }
+        if !adjustedToShortThrow, !outlet, matchup.screen == nil, (1...10).contains(matchup.yardsToGoal),
+           air >= matchup.yardsToGoal, let marker = targetMarker {
+            // Open the extra short-window contest only after the normal interception and drop decisions.
+            let endZoneArrival = arrival ?? FieldCatchPoint.arrival(receiver: catcher, defender: marker, support: support,
+                shell: matchup.shell, alignment: routeAlignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow,
+                lead: lead, releaseTime: actionTime, travel: travel, seed: seed, bracket: targetBracket,
+                includeShortEndZoneMarker: true)
+            if let endZoneArrival, endZoneArrival.defender.id == marker.id, endZoneArrival.position.forward > 0.30,
+               FieldCatchPoint.challenge(endZoneArrival, receiver: catcher, quarterback: qb,
+                                         placement: ball / completion, seed: seed) != nil {
+                arrival = endZoneArrival
+                var defended = outcome(.incomplete, 0)
+                defended.catchable = false
+                defended.breakupByID = endZoneArrival.defender.id
+                defended.breakupContact = .ball
+                return defended
+            }
+        }
         let block = matchup.screen?.block(receiver: catcher, seed: seed)
         let afterCatch: Int
         var catchPursuit: CatchPursuit?
