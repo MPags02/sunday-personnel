@@ -1284,31 +1284,6 @@ private struct TradeContractTable: View {
             guard let deal = market.contracts[player.id] else { return nil }
             let years = deal.years + (market.extensions[player.id]?.years ?? 0)
             let guaranteed = deal.guaranteed + (market.extensions[player.id]?.guaranteed ?? 0)
-            return ["\(way) · \(player.name)", money(deal.current), String(years), money(guaranteed)]
-        }
-    }
-
-    var body: some View {
-        if let market = game.market {
-            let contracts = rows(market, sending, owner: club, way: "Out") + rows(market, receiving, owner: partner, way: "In")
-            if !contracts.isEmpty {
-                FigureTable(columns: ["Contract", "Cap hit", "Yrs", "Guar."], rows: contracts)
-            }
-        }
-    }
-}
-
-/// Each player in a proposal with his cap hit, years and guaranteed money.
-private struct TradeContractTable: View {
-    let game: Career
-    let club, partner: Int
-    let sending, receiving: TradeAssets
-
-    private func rows(_ market: LeagueMarket, _ assets: TradeAssets, owner: Int, way: String) -> [[String]] {
-        game.clubs[owner].players.filter { assets.players.contains($0.id) }.compactMap { player -> [String]? in
-            guard let deal = market.contracts[player.id] else { return nil }
-            let years = deal.years + (market.extensions[player.id]?.years ?? 0)
-            let guaranteed = deal.guaranteed + (market.extensions[player.id]?.guaranteed ?? 0)
             return ["\(way) · \(player.position.rawValue) \(player.name)", money(deal.current), String(years), money(guaranteed)]
         }
     }
