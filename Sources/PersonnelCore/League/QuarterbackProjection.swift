@@ -204,10 +204,10 @@ public extension Career {
         let targets = tackles + interior + receivers
         let current = teamStatistics?[club] ?? [:]
         let currentFilm = targets.contains { (current[$0.id]?.film?.passBlocks ?? 0) + (current[$0.id]?.film?.firstReads ?? 0) > 0 }
-        let filmYear = currentFilm ? year : targets.compactMap { playerHistory?[$0.id]?.last?.year }.max()
+        let filmYear = currentFilm ? year : targets.compactMap { filedSeasons(for: $0.id)?.last?.year }.max()
         func film(_ player: Athlete) -> FilmCounts? {
             if currentFilm { return current[player.id]?.film }
-            guard let last = playerHistory?[player.id]?.last, last.year == filmYear else { return nil }
+            guard let last = filedSeasons(for: player.id)?.last, last.year == filmYear else { return nil }
             if let splits = last.splits { return splits[club]?.film }
             return last.club == club ? last.line.film : nil
         }
