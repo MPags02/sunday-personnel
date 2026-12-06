@@ -265,6 +265,13 @@ case "support":
     precondition(earlier.count == 4 && latest.count == earlier.count)
     let comparison = try zip(earlier, latest).map { try replaySupportingScoring($0, $1, engine: release) }
     try write(comparison, to: arguments[5])
+case "acquisitions":
+    precondition(arguments.count == 6, "Use acquisitions RELEASE EARLIER.json LATEST.json RESULTS.json")
+    let earlier = try input([WeeklyScoringSeason].self, at: arguments[3])
+    let latest = try input([WeeklyScoringSeason].self, at: arguments[4])
+    precondition(earlier.count == 4 && latest.count == earlier.count)
+    let comparison = try zip(earlier, latest).map { try replayReceiverAcquisitions($0, $1, engine: release) }
+    try write(comparison, to: arguments[5])
 default:
     fatalError("Unknown comparison command")
 }

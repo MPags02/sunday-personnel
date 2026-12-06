@@ -1,53 +1,75 @@
-name: Trace receiver roster changes on the matched opening calendars
+name: Measure the observed receiver acquisitions on matched kickoff rosters
 on:
   workflow_dispatch:
 permissions:
   contents: read
 
 jobs:
-  trace:
-    name: Trace receiver roster transitions on ${{ matrix.engine }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - engine: earlier
-            revision: 48907726eeafd46ae039365bce77662596c9b5c1
-          - engine: latest
-            revision: 10686853c0b4808125685fc0cd4dc210e2f0aa9d
+  compare:
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
-      ENGINE: ${{ matrix.engine }}
-      REVISION: ${{ matrix.revision }}
+      EARLIER: 48907726eeafd46ae039365bce77662596c9b5c1
+      LATEST: 10686853c0b4808125685fc0cd4dc210e2f0aa9d
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Build the observer and reconcile the recorded fixtures
+      - name: Replay the observed acquisitions on both engines
         shell: bash
         run: |
           set -euo pipefail
-          ulimit -c 0
           experiments=Tools/Experiments/ScoringAcrossTheLeague
-          scratch="$(mktemp -d "$RUNNER_TEMP/receiver-roster.XXXXXX")"
+          scratch="$(mktemp -d "$RUNNER_TEMP/weekly-scoring.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
-          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
-          git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$scratch"
-          career="$scratch/Sources/PersonnelCore/League/Career.swift"
-          awk -f "$experiments/receiver-roster-instrument.awk" "$career" > "$career.audit"
-          mv "$career.audit" "$career"
-          cp "$experiments/receiver-roster-trace.swift" "$scratch/main.swift"
-          swiftc -O -whole-module-optimization -swift-version 5 \
-            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
-            "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" -o "$scratch/replay"
-          mkdir -p receiver-rosters
-          "$scratch/replay" "$ENGINE" "$experiments/frozen-offense-input.json" \
-            "$experiments/receiver-roster-controls.json" "receiver-rosters/$ENGINE.json"
-          test -s "receiver-rosters/$ENGINE.json"
+          sed -e '/^@testable import PersonnelCore$/d' -e '/^let args = CommandLine.arguments/,$d' \
+            "$experiments/frozen-offense-replay.swift" > "$scratch/main.swift"
+          cat "$experiments/weekly-offense-replay.swift" "$experiments/weekly-supporting-rosters.swift" \
+            "$experiments/weekly-receiver-acquisitions.swift" >> "$scratch/main.swift"
+          build_engine() {
+            local name="$1" revision="$2" directory="$scratch/$1" career
+            mkdir "$directory"
+            git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$revision"
+            git -c safe.directory="$GITHUB_WORKSPACE" archive "$revision" Sources/PersonnelCore | tar -x -C "$directory"
+            career="$directory/Sources/PersonnelCore/League/Career.swift"
+            awk '
+              /var match = try FootballGame\(home: home.team, away: away.team,/ {
+                print "            let scoringGameSeed = random.next()"
+                print
+                if (getline != 1 || $0 !~ /seed: random.next\(\), playoff: week > 18\)/) exit 2
+                sub(/random.next\(\)/, "scoringGameSeed")
+                print
+                seed_hook++
+                next
+              }
+              /game.playedFixture = .scheduled\(year: year, week: fixture.week, fixture: fixture.id\)/ {
+                print
+                print "            ScoringInputsAudit.record(fixture: fixture, home: home.team, away: away.team, seed: scoringGameSeed, final: game)"
+                result_hook++
+                next
+              }
+              { print }
+              END { if (seed_hook != 1 || result_hook != 1) exit 1 }
+            ' "$career" > "$career.audit"
+            mv "$career.audit" "$career"
+            swiftc -g -O -whole-module-optimization -swift-version 5 \
+              -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+              "$directory/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" \
+              -o "$directory/replay"
+            "$directory/replay" capture "$name" "$experiments/frozen-offense-input.json" "$scratch/$name.json"
+          }
+          ulimit -c 0
+          build_engine earlier "$EARLIER"
+          build_engine latest "$LATEST"
+          mkdir -p weekly-scoring-results
+          for engine in earlier latest; do
+            "$scratch/$engine/replay" acquisitions "$engine" "$scratch/earlier.json" "$scratch/latest.json" \
+              "weekly-scoring-results/$engine.json"
+            test -s "weekly-scoring-results/$engine.json"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: receiver-rosters-${{ matrix.engine }}
-          path: receiver-rosters/
+          name: weekly-receiver-acquisition-scoring
+          path: weekly-scoring-results/
           retention-days: 2
           if-no-files-found: error
