@@ -34,9 +34,16 @@ let exported = try disk.export(legacy.id)
 let document = try PropertyListSerialization.propertyList(from: exported.data, format: nil)
 let transfer = CareerDisk(directory: directory.appendingPathComponent("Imported"))
 let reopened = try transfer.install(transfer.previewImport(exported.data))
+let chart = reopened.receivingAlignmentFile(for: 2913)
 guard (document as? [String: Any])?["version"] as? Int == 8,
       !exported.fromBackup, reopened == legacy, !reopened.historyArchive.filed.isEmpty,
       reopened.statSeasons == legacy.statSeasons,
+      chart.first(where: { $0.title == "2025" })?.rows == [
+          "Outside · 124/176 caught · 1329 yd", "Slot · 26/42 caught · 253 yd"
+      ],
+      chart.first(where: { $0.title == "2025 · Channel Bay Otters" })?.rows == [
+          "Outside · 119/169 caught · 1206 yd", "Slot · 22/33 caught · 198 yd"
+      ],
       reopened.historyArchive.filed[250]?.contains(2025) == true,
       reopened.historyArchive.filed[309]?.contains(2025) == true,
       reopened.receivingAlignmentRows(for: 309, season: 2025) == [
