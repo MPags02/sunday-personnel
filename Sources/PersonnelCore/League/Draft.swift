@@ -741,6 +741,7 @@ public extension Career {
         market?.freeAgents.append(contentsOf: board.board.filter { $0.teamID == nil }.map(\.athlete))
         market?.phase = .camp
         runTrainingCamp()
+        runSellerDesk()
         recoverMedicalTime(weeks: MedicalCalendar.toCamp, ending: "Summer \(year + 1) · before camp")
         openCampHoldouts()
     }
