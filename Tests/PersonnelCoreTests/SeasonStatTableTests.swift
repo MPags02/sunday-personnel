@@ -122,4 +122,24 @@ final class SeasonStatTableTests: XCTestCase {
         XCTAssertEqual(StatGroup.groups(for: .wr, lines: [line]), [.receiving, .rushing])
         XCTAssertEqual(StatGroup.groups(for: .qb, lines: [line]), [.rushing, .receiving])
     }
+
+    func testTeamLeadersComeFromThatClubsGamesAndSkipEmptyCategories() throws {
+        var career = Career(seed: 39457)
+        let year = career.year
+        let ours = career.clubs[0].depth(at: .rb)[0], theirs = career.clubs[1].depth(at: .rb)[0]
+        career.playerHistory = nil
+        career.teamStatistics = nil
+        var big = PlayerLine(), small = PlayerLine()
+        big.rushes = 200; big.rushYards = 1_000; big.snaps = 500
+        small.rushes = 60; small.rushYards = 250; small.snaps = 200
+        career.statistics = [theirs.id: big, ours.id: small]
+        let league = career.statLeaders(season: year)
+        let rushing = try XCTUnwrap(league.first { $0.category.column == .rushYards })
+        XCTAssertEqual(rushing.rows.map(\.id), [theirs.id, ours.id])
+        XCTAssertNil(league.first { $0.category.column == .passYards })
+        XCTAssertNil(league.first { $0.category.column == .rushTouchdowns })
+        let team = career.statLeaders(season: year, club: 0)
+        XCTAssertEqual(team.first { $0.category.column == .rushYards }?.rows.map(\.id), [ours.id])
+        XCTAssertTrue(StatLeaderCategory.all.allSatisfy { $0.group.columns.contains($0.column) && !$0.column.isRate })
+    }
 }
