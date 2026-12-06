@@ -231,8 +231,18 @@ private struct InterviewBrief: View {
                 let starters = Position.allCases.flatMap { team.depth(at: $0).prefix($0.startingJobs(in: team.plan)) }
                 let expiring = starters.filter { (market.contracts[$0.id]?.years ?? 0) <= 1 && market.extensions[$0.id] == nil }
                     .sorted { career.staffGrade(of: $0, for: club) > career.staffGrade(of: $1, for: club) }
-                Section("Roster decisions") {
-                    ForEach(career.interviewQuestions(for: club), id: \.self) { Text($0) }
+                Section("Roster outlook") {
+                    // Nothing is decided at the interview. These are the first calls the job would hand the GM.
+                    Text("What this staff expects the new GM to face first, by its scouting read. You make these calls after you accept.")
+                        .font(.subheadline)
+                        .accessibilityIdentifier("roster-outlook-intro")
+                    ForEach(career.interviewBrief(for: club), id: \.self) { question in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(question.headline).font(.headline)
+                            Text(question.detail)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
                     if let top = starters.max(by: { career.staffGrade(of: $0, for: club) < career.staffGrade(of: $1, for: club) }) {
                         Text("The staff's highest-rated starter is \(career.marketLine(for: top, observer: club).text), age \(top.age).")
                     }
