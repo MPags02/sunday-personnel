@@ -1,4 +1,4 @@
-name: Check the current defensive personnel Mac queue slot
+name: Recheck defensive nickel usage after the actual Mac cap reserve batch
 on:
   workflow_dispatch:
 permissions:
@@ -14,9 +14,9 @@ jobs:
       matrix:
         engine:
           - arm: released
-            revision: fa0e3bffbe1b257d4f67f41f744bef19456e32a3
+            revision: 229363b4b024868aeee78acb91fd05b51e27ca1d
           - arm: big-nickel
-            revision: cd55c928cc14ae9307f80818fcb0974dd557decc
+            revision: 23c1c6e8e40753652d2a56a946f8b40ff0258b94
         cohort: [matched, heldout]
     env:
       ARM: ${{ matrix.engine.arm }}
@@ -58,5 +58,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: cd55c928cc14ae9307f80818fcb0974dd557decc
+          ref: 23c1c6e8e40753652d2a56a946f8b40ff0258b94
       - run: swift test -c release --filter 'CornerPackageTests|DimePersonnelTests|BlitzTests|PersonnelGroupingTests|CoverageCallTests|FrontRotationTests|CoordinatorCallRecordTests|TryPassWindowTests|ProximityPressureTests|UnblockedRushReferenceTests|TacklePressureReferenceTests|ClosingRunFitTests'
