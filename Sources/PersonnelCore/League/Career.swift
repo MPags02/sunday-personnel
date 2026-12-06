@@ -237,7 +237,7 @@ public struct Career: Codable, Equatable, Identifiable {
     }
 
     static func divisionFinish(_ table: [TeamStanding]) -> [Int] {
-        (0..<8).flatMap { division in Standings.ranked(table.filter { $0.id / 4 == division }).map(\.id) }
+        (0..<8).flatMap { division in Standings.ranked(table.filter { $0.id / 4 == division }, table: table).map(\.id) }
     }
 
     /// Builds the league the GM will inherit. Clubs manage their own rosters through the preceding cutdown.
