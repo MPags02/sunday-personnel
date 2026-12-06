@@ -61,6 +61,11 @@ struct BiddingRoundRoom: View {
                         NavigationLink("Review offer terms") { DealEditor(player: entry.player, club: club, extending: false) }
                     }
                 }
+                // The agent's reasons for this round's answer, in his own figures (#468).
+                if ours, let answer = (currentRoundCareer ?? career).offerAnswer(for: entry.id),
+                   answer.phase == .freeAgency, answer.round == round.number, answer.leagueYear == round.year {
+                    OfferAnswerSections(answer: answer)
+                }
             }.navigationTitle(entry.player.name).navigationBarTitleDisplayMode(.inline)
         } label: {
             HStack {

@@ -351,6 +351,39 @@ final class CareerFlowTests: XCTestCase {
         capture("Receiver offer outlook", in: app)
     }
 
+    func testInSeasonOfferIsAnsweredWithAVerdictAndTheAgentsFigures() throws {
+        // The club with the most cap room, so an offer at the staff's valuation fits after a release.
+        let app = try launch(fixture: "week1-918")
+        selectTab("Personnel", in: app)
+        tap(app.buttons["Free agents"], app: app)
+        let agents = app.buttons.matching(NSPredicate(format: "identifier MATCHES %@", "free-agent-[0-9]+"))
+        let player = agents.element(boundBy: 1)
+        XCTAssertTrue(player.waitForExistence(timeout: 10))
+        tap(player, app: app)
+        tap(app.buttons["make-offer"], app: app)
+        XCTAssertTrue(app.textFields["annual-offer"].waitForExistence(timeout: 10))
+        let release = app.buttons["conditional-release"]
+        for _ in 0..<8 where !release.exists || !release.isHittable { app.swipeUp() }
+        tap(release, app: app)
+        let receiver = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'WR'")).firstMatch
+        XCTAssertTrue(receiver.waitForExistence(timeout: 10))
+        tap(receiver, app: app)
+        XCTAssertTrue(app.buttons["Submit offer"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Submit offer"].isEnabled, "Choose a player whose offer fits the club's cap room.")
+        app.buttons["Submit offer"].tap()
+        // In season the GM can ask for the answer without playing the week (#468).
+        assertVisibleWithoutScrolling(app.buttons["offer-answer-now"], in: app)
+        app.buttons["offer-answer-now"].tap()
+        awaitIdle(app)
+        let verdict = app.descendants(matching: .any).matching(identifier: "offer-answer-verdict").firstMatch
+        for _ in 0..<8 where !verdict.exists { app.swipeDown() }
+        XCTAssertTrue(verdict.waitForExistence(timeout: 10), "Every offer gets a yes or a no.")
+        let answer = verdict.value as? String ?? ""
+        XCTAssertTrue(["Yes", "No", "Not yet", "Not sent"].contains { answer.hasPrefix($0 + ", ") }, answer)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Your offer · '")).firstMatch.exists)
+        capture("Offer answer", in: app)
+    }
+
     func testBroadcastBoxScoreWaitsForEachPlay() throws {
         let app = try launch(fixture: "week1-72431")
         tapTrailingPartOfRow(app.buttons["Watch this game"], in: app)
