@@ -50,6 +50,7 @@ final class FootballGameTests: XCTestCase {
         home.plan.extraProtection = 0.10
         away.plan.extraProtection = 0.15
         var afterLongDrive = 0
+        var emptyResponses = 0
         var responses: Set<String> = []
         for seed in 1...48 {
             var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
@@ -65,6 +66,10 @@ final class FootballGameTests: XCTestCase {
                 if let call = event.pressureResponse {
                     responses.insert(call.rawValue)
                     XCTAssertEqual(event.extraBlocker, call != .quickRelease)
+                    if event.emptyBackfield {
+                        emptyResponses += 1
+                        XCTAssertEqual(call, .quickRelease)
+                    }
                     if call == .quickRelease {
                         XCTAssertEqual(event.attack, .quick)
                     } else if let pass = event.pass {
@@ -94,6 +99,7 @@ final class FootballGameTests: XCTestCase {
         }
         XCTAssertEqual(responses, Set([PressureResponse.quickRelease, .protectInside, .protectEdge].map(\.rawValue)))
         XCTAssertGreaterThan(afterLongDrive, 0)
+        XCTAssertGreaterThan(emptyResponses, 0)
     }
 
     func testProtectionShareRespectsCoachPreferencesAndLegacySchemeDefaults() {

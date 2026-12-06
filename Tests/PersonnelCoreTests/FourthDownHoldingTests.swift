@@ -5,11 +5,14 @@ final class FourthDownHoldingTests: XCTestCase {
     func testDefenseKeepsTheFourthDownStopOrAcceptsToEraseTheConversion() throws {
         let clubs = Career(seed: 75211).clubs
         let home = clubs[3], away = clubs[4]
+        var running = home
+        running.plan.offense = .zone
         var passes = 0, otherStops = 0, accepted = 0, deadBall = 0
-        for n in 0..<1_200 {
-            var game = try FootballGame(home: home, away: away, seed: UInt64(72000 + n),
+        for n in 0..<2_400 {
+            let short = n.isMultiple(of: 2)
+            var game = try FootballGame(home: short ? running : home, away: away, seed: UInt64(72000 + n),
                 fourthQuarterSeconds: 66, homeDriveAt: 66, homeTimeouts: 1,
-                homeDeficit: 7, homeDown: 4, yardsToGo: n.isMultiple(of: 2) ? 2 : 9)
+                homeDeficit: 7, homeDown: 4, yardsToGo: short ? 2 : 9)
             let play = try XCTUnwrap(game.advance())
             if let blocker = play.declinedHoldingOn {
                 XCTAssertTrue(play.offensiveUnit.contains(blocker))
@@ -42,6 +45,7 @@ final class FourthDownHoldingTests: XCTestCase {
                 XCTAssertNil(play.carrierID)
                 if play.detail.hasPrefix("Holding") { accepted += 1 } else { deadBall += 1 }
             }
+            if n >= 1_199, passes > 0, otherStops > 0, accepted > 0, deadBall > 0 { break }
         }
         XCTAssertGreaterThan(passes, 0)
         XCTAssertGreaterThan(otherStops, 0)
