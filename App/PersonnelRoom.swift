@@ -1114,7 +1114,8 @@ struct DraftRoom: View {
                 }
                     .sorted {
                         if order == .publicBoard { return ($0.publicRank ?? $0.id) < ($1.publicRank ?? $1.id) }
-                        let a = $0.scoutingEstimate(observer: club, role: projectionRole($0)), b = $1.scoutingEstimate(observer: club, role: projectionRole($1))
+                        let a = career.prospectEstimate(for: $0, observer: club, role: projectionRole($0))
+                        let b = career.prospectEstimate(for: $1, observer: club, role: projectionRole($1))
                         if order == .confidence && a.uncertainty != b.uncertainty { return a.uncertainty < b.uncertainty }
                         return a.midpoint == b.midpoint ? $0.id < $1.id : a.midpoint > b.midpoint
                     }
