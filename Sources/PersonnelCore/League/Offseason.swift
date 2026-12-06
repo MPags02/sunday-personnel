@@ -286,11 +286,10 @@ public extension Career {
             let reads = Dictionary(uniqueKeysWithValues: listed.map { ($0.id, id == userClub ? $0.grade : staffGrade(of: $0, for: id)) })
             let expiring = listed.sorted { reads[$0.id]! == reads[$1.id]! ? $0.id < $1.id : reads[$0.id]! > reads[$1.id]! }
             for p in expiring {
-                let value = evaluation(of: p, for: id, extensionMarket: m)
-                let room = signingRoom(m, club: clubs[id], signing: p.position)
+                let value = id == userClub ? nil : evaluation(of: p, for: id, extensionMarket: m)
                 var retained = false
                 // How willing the player is to stay sets how often talks get going (#272). One draw either way.
-                if id != userClub && value.expectedRole > 0.54 && random.unit() < rivalRetentionChance(for: p, club: id, market: m) {
+                if let value, value.expectedRole > 0.54 && random.unit() < rivalRetentionChance(for: p, club: id, market: m) {
                     let years = p.age >= 30 ? 2 : 3
                     let salary = max(750, value.estimate * random.integer(97...112) / 100)
                     let funding = (0..<years).map { signingRoom(m, club: clubs[id], signing: p.position, offset: $0) }
@@ -308,18 +307,22 @@ public extension Career {
                     }
                     if let terms, let funded = Evaluation.fundedRetentionTerms(terms, player: p, club: clubs[id],
                         value: personal, target: threshold, maximumAnnual: salary * 110 / 100,
-                        room: (0..<terms.years).map { signingRoom(m, club: clubs[id], signing: p.position, offset: $0) }) {
+                        room: (0..<terms.years).map { offset in
+                            if offset < funding.count { return funding[offset] }
+                            return signingRoom(m, club: clubs[id], signing: p.position, offset: offset)
+                        }) {
                         m.contracts[p.id] = funded
                         m.appendNews("\(clubs[id].name) retained \(p.name) · \(funded.marketSummary).", clubs: [id], players: [p.id],
                                      headline: m.contractHeadline(for: funded))
                         retained = true
                     }
                 }
-                if !retained && id != userClub && reads[p.id]! >= 86 && !m.tagged.contains(id) {
+                if let value, !retained && reads[p.id]! >= 86 && !m.tagged.contains(id) {
                     let tag = m.tagPrice(p, clubs: clubs)
                     let urgency = Double(max(0, min(5, offices[id].targetWins - 6))) * 0.03
                     let limit = Int(Double(value.estimate) * (1 + 0.15 * value.expectedRole + urgency))
-                    if tag <= room && tag <= limit && value.expectedRole >= 0.6 {
+                    if tag <= limit && value.expectedRole >= 0.6
+                        && tag <= signingRoom(m, club: clubs[id], signing: p.position) {
                         if let ordinary = agreedYearBeforeTag(for: p, club: id, value: value, tag: tag, market: m) {
                             m.contracts[p.id] = ordinary
                             m.appendNews("\(clubs[id].name) retained \(p.name) · \(ordinary.marketSummary).", clubs: [id], players: [p.id],
