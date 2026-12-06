@@ -1,11 +1,22 @@
 import SwiftUI
 
 struct ClubReportRoom: View {
+    private struct Request: Equatable {
+        let career: UUID
+        let club, year, week: Int
+        let phase: LeaguePhase?
+        let transactions: Int
+    }
+
     let career: Career
     let club: Int
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var loaded: (request: Request, sections: [ClubReportSection])?
 
     var body: some View {
+        let request = Request(career: career.id, club: club, year: career.year, week: career.week,
+                              phase: career.market?.phase, transactions: career.market?.transactionCount(in: career.personnelYear) ?? 0)
+        let sections = loaded.flatMap { $0.request == request ? $0.sections : nil }
         let standing = Standings.table(career.schedule)[club]
         List {
             Section(ClubIdentity.all[club].colorNames) { ClubKits(club: ClubIdentity.all[club]) }
@@ -37,12 +48,30 @@ struct ClubReportRoom: View {
             if !career.history.isEmpty {
                 NavigationLink("Club history") { ClubHistoryRoom(game: career, club: club) }
             }
-            // The tiles above carry the roster and cap figures.
-            ForEach(career.clubReport(club).filter { $0.title != "Roster and cap" }) { section in
-                Section(section.title) {
-                    ForEach(Array(section.lines.enumerated()), id: \.offset) { _, line in Text(line) }
+            if let sections {
+                ForEach(sections) { section in
+                    Section(section.title) {
+                        ForEach(Array(section.lines.enumerated()), id: \.offset) { _, line in Text(line) }
+                    }
                 }
+            } else {
+                ProgressView("Loading club report…")
             }
-        }.navigationTitle(career.clubs[club].name)
+        }
+        .navigationTitle(career.clubs[club].name)
+        .task(id: request) {
+            guard loaded?.request != request,
+                  let sections = await LeagueHistoryReader.shared.clubReport(in: career, club: club),
+                  !Task.isCancelled else { return }
+            loaded = (request, sections)
+        }
+    }
+}
+
+private extension LeagueHistoryReader {
+    func clubReport(in career: Career, club: Int) -> [ClubReportSection]? {
+        guard !Task.isCancelled else { return nil }
+        // Roster and cap already appear in the summary above the report.
+        return career.clubReport(club).filter { $0.title != "Roster and cap" }
     }
 }
