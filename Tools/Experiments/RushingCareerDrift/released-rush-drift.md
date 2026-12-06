@@ -37,3 +37,19 @@ Across the five transitions, the speed of the active running-back roster fell 6.
 Each same-player contribution sums rating changes for player IDs matched at the same position, divided by the destination roster size for that transition. The in-season remainder comes from changes in roster composition. The offseason remainder includes both roster changes and development after retention.
 
 The released seasonal preview uses the position's default aging profile. Claude already has a #251 change that uses the player's own longevity in that preview. The next stage is the [paired trait study](https://github.com/MPags02/sunday-personnel/actions/runs/47598746587), which restores the measured shifts on copies of the same games and checks every unchanged control against the replay. [Existing longevity review](https://github.com/MPags02/sunday-personnel/commit/fdf40c229)
+
+## Paired season-six fixtures
+
+Every arm used the actual week, rosters, game seed and opponents from 2,176 season-six fixtures. The control exactly reproduced the original eight careers' season-six designed-run counts, yards, stuffs and long runs. For each separate arm, a copy of the roster receives that career's measured season-one to season-six skill shift in reverse. The original game alone advances the career. Totals for handoffs here include option gives. [Paired hosted results](https://github.com/MPags02/sunday-personnel/actions/runs/47598746587)
+
+| Intervention | Designed yards per carry | Change from control | Handoff yards per carry | Stuffed designed runs | Careers with higher designed YPC |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Released control | 3.871 | 0.000 | 3.831 | 21.09% | — |
+| Restore running-back speed | 4.006 | 0.136 | 3.970 | 20.56% | 8 of 8 |
+| Restore linebacker awareness | 3.932 | 0.061 | 3.887 | 20.62% | 8 of 8 |
+| Restore linebacker technique | 3.902 | 0.031 | 3.864 | 20.93% | 6 of 8 |
+| Restore offensive-line power | 3.898 | 0.028 | 3.858 | 20.78% | 7 of 8 |
+| Restore edge and tackle power, technique and awareness | 3.890 | 0.020 | 3.850 | 20.49% | 5 of 8 |
+| Apply all five changes | 4.171 | 0.301 | 4.142 | 18.88% | 8 of 8 |
+
+Running-back speed had the largest effect among the individual changes. Restoring it recovered 0.136 yards per designed carry, with gains from 0.043 to 0.235 in all eight careers. Linebacker awareness recovered 0.061, compared with 0.299 in the older study before the run-front changes. Changing the skills can also change lineup choices and play outcomes inside a game. That is part of the measured response, and the individual effects need not add up. This supports checking how the running-back speed loss occurs before choosing an engine adjustment. Claude's existing individual-longevity preview remains the relevant aging dependency.
