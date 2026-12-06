@@ -1,5 +1,31 @@
 import Foundation
 
+struct RivalDraftAlternatives {
+    typealias Candidate = (id: Int, grade: Int)
+
+    private var best: Candidate?
+    private var runnerUp: Candidate?
+
+    mutating func add(_ candidate: Candidate) {
+        if Self.ranksAhead(candidate, of: best) {
+            runnerUp = best
+            best = candidate
+        } else if Self.ranksAhead(candidate, of: runnerUp) {
+            runnerUp = candidate
+        }
+    }
+
+    func best(excluding id: Int) -> Candidate? {
+        best?.id == id ? runnerUp : best
+    }
+
+    private static func ranksAhead(_ candidate: Candidate, of incumbent: Candidate?) -> Bool {
+        guard let incumbent else { return true }
+        if candidate.grade != incumbent.grade { return candidate.grade > incumbent.grade }
+        return candidate.id < incumbent.id
+    }
+}
+
 public enum ScoutMethod: String, Codable, CaseIterable {
     case film = "Game film", workout = "Position workout", interview = "Interview"
 }
@@ -650,24 +676,22 @@ public extension Career {
                            clubs: [pick.owner], players: [selection.id])
     }
 
-    /// A rival's college scouting read of every prospect still on the board, and of the players it expects to remain
-    /// at each position when it picks next, best first. Prospects are judged only by the club's scouting read.
-    internal func rivalDraftReads(for club: GameClub, on board: DraftOffice)
-        -> (reports: [Int: ScoutingEstimate], later: [Position: [(id: Int, grade: Int)]]) {
-        let evaluator = staffMember(.scouting, club: club.id)
+    /// College reads in board order and the two best players at each position expected to last until the next pick.
+    /// Keep two so the picker can always exclude the player he is considering.
+    internal func rivalDraftReads(for club: GameClub, on board: DraftOffice, scout: StaffMember?)
+        -> (reports: [(index: Int, estimate: ScoutingEstimate)], later: [Position: RivalDraftAlternatives]) {
         let nextSlot = board.order.indices.dropFirst(board.cursor + 1).first { board.order[$0].owner == club.id }
-        var reports: [Int: ScoutingEstimate] = [:]
-        var later: [Position: [(id: Int, grade: Int)]] = [:]
-        for prospect in board.board where prospect.teamID == nil {
+        let earliestRemainingRank = nextSlot.map { $0 + 1 } ?? 225
+        let roles = Dictionary(uniqueKeysWithValues: Position.allCases.map { ($0, PlayerRole.preferred(at: $0, in: club.plan)) })
+        var reports: [(index: Int, estimate: ScoutingEstimate)] = []
+        var later: [Position: RivalDraftAlternatives] = [:]
+        for (index, prospect) in board.board.enumerated() where prospect.teamID == nil {
             let position = prospect.athlete.position
-            let report = prospect.rivalDraftEstimate(for: PlayerRole.preferred(at: position, in: club.plan), club: club.id, scout: evaluator)
-            reports[prospect.id] = report
-            if (prospect.publicRank ?? 0) >= (nextSlot.map { $0 + 1 } ?? 225) {
-                later[position, default: []].append((id: prospect.id, grade: report.midpoint))
+            let report = prospect.rivalDraftEstimate(for: roles[position]!, club: club.id, scout: scout)
+            reports.append((index, report))
+            if (prospect.publicRank ?? 0) >= earliestRemainingRank {
+                later[position, default: RivalDraftAlternatives()].add((id: prospect.id, grade: report.midpoint))
             }
-        }
-        for position in Position.allCases {
-            later[position]?.sort { a, b in a.grade == b.grade ? a.id < b.id : a.grade > b.grade }
         }
         return (reports, later)
     }
@@ -701,19 +725,17 @@ public extension Career {
             let evaluator = staffMember(.scouting, club: owner)
             let depth = Dictionary(grouping: club.includingInjuredReserve(market?.reserves) { staffGrade(of: $0, for: owner) }.players, by: \.position)
             let veteran = calls.veteranAlternatives(for: club, game: self)
-            let (reports, laterGrades) = rivalDraftReads(for: club, on: board)
-            let schemeRoles = Dictionary(uniqueKeysWithValues: Position.allCases.map { ($0, PlayerRole.preferred(at: $0, in: club.plan)) })
+            let (reports, laterGrades) = rivalDraftReads(for: club, on: board, scout: evaluator)
+            let scoutQualities = Dictionary(uniqueKeysWithValues: Position.allCases.map { ($0, proScoutQuality(for: $0, club: owner)) })
             let fundedQuarterbacks = draftQuarterbackRoom(on: depth[.qb] ?? [], for: club, selected: board.selected, scout: evaluator)
             let floor = draftJobFloors(for: club, depth: depth, quarterbacks: fundedQuarterbacks)
             let pairing = tightEndPairing(for: club, room: depth[.te] ?? [])
-            let pool = board.board.filter { $0.teamID == nil }
             var best: (id: Int, score: Double)?
-            for p in pool {
+            for (index, report) in reports {
+                let p = board.board[index]
                 let pos = p.athlete.position
-                let role = schemeRoles[pos]!
-                let report = reports[p.id] ?? p.rivalDraftEstimate(for: role, club: owner, scout: evaluator)
                 let estimated = report.midpoint
-                let later = laterGrades[pos]?.first { $0.id != p.id }?.grade
+                let later = laterGrades[pos]?.best(excluding: p.id)?.grade
                 var roleValue = DraftCapital.competition(grade: estimated, at: pos, seats: pos.startingJobs(in: club.plan),
                                                         incumbent: floor[pos] ?? 43, veteran: veteran[pos], later: later)
                 if pos == .te, let pairing {
@@ -724,7 +746,7 @@ public extension Career {
                 let reserveCompetition = pos == .qb ? DraftCapital.quarterbackReserveCompetition(report, rankedRoom: fundedQuarterbacks) : 0
                 // A club values the room it thinks a prospect has to grow, never his hidden ceiling.
                 let upside = potentialRead(of: p.athlete, current: estimated, seasons: 0, observer: owner,
-                                           quality: proScoutQuality(for: pos, club: owner))
+                                           quality: scoutQualities[pos]!)
                 let projected = estimated + Int((Double(upside.midpoint - estimated) * DraftCapital.upsideWeight).rounded())
                 let score = DraftCapital.talent(projected, at: pos) + roleValue - reserveCompetition
                     + DraftCapital.scarcity(grade: estimated, alternative: later) + random.unit() * 4
