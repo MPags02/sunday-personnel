@@ -12,6 +12,31 @@ final class ReceivingTimeoutTests: XCTestCase {
         XCTAssertLessThan(try XCTUnwrap(open), try XCTUnwrap(pinned))
     }
 
+    func testReceivingStaffReadsTheOpponentBeforeExpectingAHalftimePunt() throws {
+        let clubs = Career(seed: 69504).clubs
+        var home = clubs[19], away = clubs[20]
+        home.plan.fourthDownWillingness = 1
+        let offense = try AvailableRoster(home)
+        let qb = try XCTUnwrap(offense.byPosition[.qb]?.first)
+        let kicker = Placekicking(offense.placekicker)
+        var read = qb.skills
+
+        func puntStart(yardsToGo: Int) throws -> Double? {
+            away.plan.opponentRead = [qb.id: read]
+            return kicker.likelyHalftimePuntStart(spot: 45, toGo: yardsToGo, seconds: 66,
+                                                 offense: offense, defense: try AvailableRoster(away))
+        }
+
+        read.technique = 30
+        read.awareness = 30
+        XCTAssertNotNil(try puntStart(yardsToGo: 3))
+
+        read.technique = 99
+        read.awareness = 99
+        XCTAssertNil(try puntStart(yardsToGo: 3))
+        XCTAssertNotNil(try puntStart(yardsToGo: 14))
+    }
+
     func testTheReceivingClubPaysForTimeAndThePuntingOffenseKeepsFourthDown() throws {
         let clubs = Career(seed: 69504).clubs
         var receivingClubs = Set<Int>()
