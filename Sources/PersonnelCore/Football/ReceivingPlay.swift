@@ -68,12 +68,32 @@ enum ReceivingPlay {
     /// A hitch, slant or quick out off a three-step drop: three to seven yards.
     static func quickRouteDepth(draw: Double) -> Int { 3 + Int(draw * 5) }
 
+    /// Route depths by yard, from NFL 2021-25 targets. Underneath routes run 1 to 19 air yards, peaking at four to
+    /// five and tapering through the intermediate digs and outs. Deep shots run from 20 yards, and about one in five
+    /// goes past 35, where the passer's arm decides how far the ball can go.
+    static let underneathDepthShares = [0.0587, 0.0742, 0.0941, 0.1108, 0.1179, 0.0875, 0.0600, 0.0459, 0.0420, 0.0413,
+                                        0.0389, 0.0357, 0.0344, 0.0321, 0.0321, 0.0269, 0.0244, 0.0229, 0.0201]
+    static let deepDepthShares = [0.1139, 0.0787, 0.0713, 0.0639, 0.0601, 0.0592, 0.0489, 0.0406, 0.0398, 0.0372,
+                                  0.0359, 0.0287, 0.0260, 0.0258, 0.0223, 0.0226]
+
     static func targetDepth(qb: Athlete, deep: Bool, backRelease: Bool, draw: Double) -> Int {
         if backRelease { return -3 + Int(draw * 10) }
-        if !deep { return 1 + Int(draw * 12) }
-        if draw <= 0.91 { return 13 + Int(draw * 20) }
+        func depth(from first: Int, shares: [Double], scale: Double) -> Int? {
+            var reached = 0.0
+            for (index, share) in shares.enumerated() {
+                reached += share * scale
+                if draw < reached { return first + index }
+            }
+            return nil
+        }
+        if !deep {
+            let total = underneathDepthShares.reduce(0, +)
+            return depth(from: 1, shares: underneathDepthShares, scale: 1 / total) ?? 1 + underneathDepthShares.count - 1
+        }
+        if let depth = depth(from: 20, shares: deepDepthShares, scale: 1) { return depth }
+        let tailStart = deepDepthShares.reduce(0, +)
         let reach = 12 + max(0, qb.skills.power - 40) * 0.40
-        return 31 + Int((draw - 0.91) / 0.09 * reach)
+        return 36 + Int((draw - tailStart) / (1 - tailStart) * reach)
     }
 
     static func flatGain(receiver: Athlete, defender: Athlete, help: Athlete?, air: Int, room: Int,
