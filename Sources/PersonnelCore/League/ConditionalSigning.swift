@@ -223,6 +223,9 @@ extension Career {
         let scope: [Int: Set<Position>]? = scheduled ? nil : missingStarters
         // A club does not call a player it cut since spring an upgrade over the roster it kept (#308).
         let releasedBy = ledger.activeReleasesSinceSpring(clubs: clubs)
+        let film = Dictionary(uniqueKeysWithValues: available.values.joined().lazy.map { player in
+            (player.id, proScoutingFilm(for: player))
+        })
         var searches: [RivalMarketSearch] = []
         for club in clubs where club.id != user && club.players.count <= 53 && (scope == nil || scope?[club.id] != nil) {
             // A trade offer already promised this roster and its cap room to another club.
@@ -248,7 +251,7 @@ extension Career {
                 let incumbent = weakestStarterRead(club, at: pos, ledger: ledger) ?? 50
                 // Each club ranks and screens the free agents by its own scouting read, never their true overalls.
                 let reads = (available[pos] ?? []).filter { releasedBy[$0.id] != club.id }
-                    .map { (player: $0, read: staffGrade(of: $0, for: club.id)) }
+                    .map { (player: $0, read: overallRead(of: $0, by: club.id, film: film[$0.id])) }
                 let pool = reads.filter { $0.read + 8 >= incumbent + 6 }
                     .sorted { $0.read == $1.read ? $0.player.id < $1.player.id : $0.read > $1.read }.map(\.player)
                 guard let first = pool.first else { continue }
