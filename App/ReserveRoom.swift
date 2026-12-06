@@ -85,7 +85,7 @@ struct ReserveRoom: View {
                         }
                     }
                     if [.season,.camp].contains(m.phase) {
-                        NavigationLink("Sign a practice player · $\(career.practiceSigningCharge)K") {
+                        NavigationLink("Sign a practice player · \(money(career.practiceSigningCharge))") {
                             let recruitment = career.practiceRecruitment(for: club)
                             List {
                                 if !recruitment.waiting.isEmpty {
