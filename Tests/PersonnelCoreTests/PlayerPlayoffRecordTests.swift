@@ -44,6 +44,14 @@ final class PlayerPlayoffRecordTests: XCTestCase {
         if case .box(let saved) = rounds[1] {
             XCTAssertEqual(saved.fixture, 278)
         } else { XCTFail("The other club's divisional game has a stored box.") }
+        var checks = 0
+        XCTAssertThrowsError(try reopened.playoffRecord(for: runner.id, season: career.year, checkingCancellation: {
+            checks += 1
+            if checks == 3 { throw CancellationError() }
+        })) { error in
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertEqual(checks, 3)
         let record = reopened.playoffRecord(for: runner.id, season: career.year)
         XCTAssertEqual(record.total, expected)
         XCTAssertEqual(record.games.map(\.week), [22, 20, 19])

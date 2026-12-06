@@ -79,6 +79,11 @@ public extension Career {
 
     /// Player lines come from the participating club at kickoff, including archived or retired athletes.
     func playoffRecord(for player: Int, season: Int? = nil) -> PlayerPlayoffRecord {
+        playoffRecord(for: player, season: season, checkingCancellation: {})
+    }
+
+    func playoffRecord(for player: Int, season: Int?, checkingCancellation: () throws -> Void) rethrows -> PlayerPlayoffRecord {
+        try checkingCancellation()
         var games: [PlayoffAppearance] = []
         var recorded: Set<Int> = []
         func read(year: Int, week: Int, fixture: Int, home: Int, away: Int, homePoints: Int,
@@ -96,15 +101,18 @@ public extension Career {
                 awayPoints: awayPoints, player: individual))
         }
         for entry in filmArchive ?? [] where entry.week > 18 && (season == nil || season == entry.year) {
+            try checkingCancellation()
             read(year: entry.year, week: entry.week, fixture: entry.fixture, home: entry.home,
                  away: entry.away, homePoints: entry.homePoints, awayPoints: entry.awayPoints,
                  participants: entry.playoffParticipants, book: entry.gameBook)
         }
         for entry in otherPlayoffBooks ?? [] where season == nil || season == entry.year {
+            try checkingCancellation()
             read(year: entry.year, week: entry.week, fixture: entry.fixture, home: entry.home,
                  away: entry.away, homePoints: entry.homePoints, awayPoints: entry.awayPoints,
                  participants: entry.participants, book: entry.book)
         }
+        try checkingCancellation()
         games.sort { ($0.year, $0.week, $0.fixture) > ($1.year, $1.week, $1.fixture) }
         var total = PlayerLine()
         for game in games.reversed() { total.add(game.player.line) }
