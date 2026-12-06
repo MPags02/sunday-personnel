@@ -549,7 +549,7 @@ final class CareerTests: XCTestCase {
         let file = dir.appendingPathComponent(game.id.uuidString).appendingPathExtension("career")
         let decoder = PropertyListDecoder()
         let first = try decoder.decode(Packed.self, from: Data(contentsOf: file))
-        XCTAssertEqual(first.version, 7)
+        XCTAssertEqual(first.version, 8)
         let vault = try XCTUnwrap(first.dynasty.vault)
         let reopenedCareer = try CareerDisk(directory: dir).load(game.id)
         XCTAssertEqual(reopenedCareer, game)
@@ -571,6 +571,10 @@ final class CareerTests: XCTestCase {
         var earlierVault = try decoder.decode(CareerDisk.SeasonVault.self, from: archiveData)
         earlierVault.transactions = transactionSeasons.filter { $0.key < liveYear }
         earlierVault.filedTransactions = nil
+        for (player, page) in try XCTUnwrap(earlierVault.filedMedical) {
+            earlierVault.injuries[player] = try page.read()
+        }
+        earlierVault.filedMedical = nil
         earlierVault.filedFilm = try earlierVault.film.map(FilmEntry.Filed.init)
         earlierVault.film = []
         let earlierPage = CareerArchivePage.storing(try PropertyListEncoder().encode(earlierVault))
@@ -590,7 +594,7 @@ final class CareerTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(legacy.clubFilmArchive.first { $0.id == priorFilm.id }).hasFiledPlays)
         try migrationDisk.save(legacy)
         let upgraded = try decoder.decode(Packed.self, from: Data(contentsOf: oldFile))
-        XCTAssertEqual(upgraded.version, 7)
+        XCTAssertEqual(upgraded.version, 8)
         let backup = oldFile.deletingPathExtension().appendingPathExtension("backup")
         XCTAssertEqual(try Data(contentsOf: backup), previousBytes)
         let restored = try migrationDisk.load(game.id)
