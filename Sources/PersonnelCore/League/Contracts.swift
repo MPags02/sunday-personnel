@@ -433,7 +433,7 @@ public enum Evaluation {
                              lastFullSeason: Int? = nil, weeksRemaining: Int = 18,
                              quarterbackRuns: QuarterbackRunContext? = nil, assessedGrade: Int? = nil, depthObserver: Int? = nil,
                              workload: Double? = nil, skillRead: Skills? = nil, outlookClub: GameClub? = nil,
-                             depthRead: ((Athlete) -> Int)? = nil) -> Valuation {
+                             includesReceivingOutlook: Bool = true, depthRead: ((Athlete) -> Int)? = nil) -> Valuation {
         let film = line ?? PlayerLine()
         let evidence = film.positionSnaps(at: player.position)
         let observed = Double(assessedGrade ?? grade(player, observer: club.id, evidence: evidence, scoutQuality: scoutQuality))
@@ -534,7 +534,7 @@ public enum Evaluation {
         let projected = observed + fit + performance
         let estimate = annualEstimate(for: player, grade: projected, opportunity: opportunity, cap: cap)
         // The receiving outlook uses the club's read of the receiver, its passers and its line, never their true skills.
-        let receiving = [.wr, .te].contains(player.position)
+        let receiving = includesReceivingOutlook && [.wr, .te].contains(player.position)
             ? ReceivingOutlook(seen, club: outlookClub ?? Self.passingRead(of: club, observer: club.id, scoutQuality: scoutQuality),
                                weeks: weeksRemaining) : nil
         return Valuation(estimate: estimate, projectedGrade: projected,
