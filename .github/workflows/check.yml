@@ -10,7 +10,7 @@ jobs:
     container: swift:6.2-noble
     timeout-minutes: 65
     env:
-      BASELINE: 56fec4c498c70f3ec495b06e9ac7cbe6aa4d7c10
+      BASELINE: bfa200bc98af66a5a44c3613bfb042de8f8de256
       HARNESS: fdcb8efdb815197e8db878ba559a5b091f4bd9b8
       SWIFT_DETERMINISTIC_HASHING: "1"
     steps:
@@ -19,6 +19,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          apt-get update -qq
+          apt-get install -y --no-install-recommends python3 diffutils
+          python3 --version
+          command -v cmp swiftc
           scratch="$(mktemp -d "$RUNNER_TEMP/draft-transition.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
           probe=Tools/Experiments/DraftTransitionTiming/profile.py
