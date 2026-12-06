@@ -386,9 +386,13 @@ struct DealEditor: View {
                             NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
                         }
                         LabeledContent("Current cap room", value: money(market.capRoom(for: career.clubs[club])))
-                        if extending {
-                            LabeledContent("Agent priority", value: value.agentFocus(for: player))
-                        } else {
+                        let priority = value.agentFocus(for: player)
+                        LabeledContent("Agent priority", value: priority)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("Agent priority")
+                            .accessibilityValue(priority)
+                            .accessibilityIdentifier("contract-agent-priority")
+                        if !extending {
                             DisclosureGroup {
                                 if let preference = career.coachPreferenceLine(value, observer: club) { Text(preference) }
                                 Text(career.proScoutingReport(for: player, observer: club).film)
@@ -501,19 +505,21 @@ struct DealEditor: View {
                             Text(value.evidence).foregroundStyle(.secondary)
                         }
                     }
-                    Section("Agent’s view") {
-                        if extending { LabeledContent("Projected job", value: value.roleIncludingReturns) }
-                        else { LabeledContent("Agent priority", value: value.agentFocus(for: player)) }
-                        if let outlook = value.receiving, let job = career.receivingJob(for: player.position, at: club) {
-                            LabeledContent("Projected QB", value: outlook.quarterbacks)
-                                .accessibilityElement(children: .ignore)
-                                .accessibilityLabel("Projected quarterback")
-                                .accessibilityValue(outlook.quarterbacks)
-                                .accessibilityIdentifier("receiving-qb")
-                            DisclosureGroup("Projected role · \(job.role)") {
-                                Text(job.offense)
-                                Text(outlook.practice).font(.headline)
-                                Text(ReceivingOutlook.method).font(.caption).foregroundStyle(.secondary)
+                    let receivingJob = career.receivingJob(for: player.position, at: club)
+                    if extending || (value.receiving != nil && receivingJob != nil) {
+                        Section("Agent’s view") {
+                            if extending { LabeledContent("Projected job", value: value.roleIncludingReturns) }
+                            if let outlook = value.receiving, let job = receivingJob {
+                                LabeledContent("Projected QB", value: outlook.quarterbacks)
+                                    .accessibilityElement(children: .ignore)
+                                    .accessibilityLabel("Projected quarterback")
+                                    .accessibilityValue(outlook.quarterbacks)
+                                    .accessibilityIdentifier("receiving-qb")
+                                DisclosureGroup("Projected role · \(job.role)") {
+                                    Text(job.offense)
+                                    Text(outlook.practice).font(.headline)
+                                    Text(ReceivingOutlook.method).font(.caption).foregroundStyle(.secondary)
+                                }
                             }
                         }
                     }
