@@ -57,5 +57,51 @@ def summarize(root):
         peak = {team: sum(x["attempts"] for x in buckets.values()) for team, buckets in stadiums}
         print(json.dumps({"year": year, "league": drive_totals, "top": top, "attemptsByTeam": peak}, sort_keys=True))
 
+def leading_club_comparisons(root):
+    teams = decisions(root)
+    for source in sorted(root.glob("pbp-*.csv.gz")):
+        season = int(source.name.removeprefix("pbp-").removesuffix(".csv.gz"))
+        season_teams = {club: rates for (year, club), rates in teams.items() if year == season}
+        assert len(season_teams) == 32, (season, len(season_teams))
+        kickers = collections.defaultdict(collections.Counter)
+        kicker_clubs = collections.defaultdict(collections.Counter)
+        kicker_names = {}
+        games = set()
+        for play in load_csv(source):
+            if play["season_type"] != "REG":
+                continue
+            games.add(play["game_id"])
+            if play["play_type"] != "field_goal":
+                continue
+            kicker, club = play["kicker_player_id"], play["posteam"]
+            if kicker in {"", "NA"} or club not in season_teams:
+                continue
+            kicker_names[kicker] = play["kicker_player_name"]
+            kicker_clubs[kicker][club] += 1
+            kickers[kicker]["attempts"] += 1
+            kickers[kicker]["makes"] += play["field_goal_result"] == "made"
+        assert len(games) == (271 if season == 2022 else 272), (season, len(games))
+        leader = min(kickers, key=lambda kicker: (-kickers[kicker]["makes"], kicker))
+        leading_club = min(kicker_clubs[leader], key=lambda club: (-kicker_clubs[leader][club], club))
+        aggregate = collections.defaultdict(collections.Counter)
+        for buckets in season_teams.values():
+            for case, totals in buckets.items():
+                aggregate[case].update(totals)
+        print(json.dumps({
+            "year": season,
+            "games": len(games),
+            "kickingLeader": kicker_names[leader],
+            "leaderStat": kickers[leader],
+            "leaderClub": leading_club,
+            "leaderClubAttempts": kicker_clubs[leader][leading_club],
+            "kickingSituations": aggregate,
+            "kickerLeaderSituations": season_teams[leading_club],
+        }, sort_keys=True))
+
+
 if __name__ == "__main__":
-    summarize(pathlib.Path(sys.argv[1]))
+    root = pathlib.Path(sys.argv[1])
+    if sys.argv[2:] == ["--leaders"]:
+        leading_club_comparisons(root)
+    else:
+        summarize(root)

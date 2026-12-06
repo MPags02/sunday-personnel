@@ -1,41 +1,79 @@
-name: Recheck the original sixteen-season record sample after the released personnel changes
+name: Compare record-leading kickers and their teams
 on:
   workflow_dispatch:
 permissions:
   contents: read
+
 jobs:
-  film:
-    name: Record-leader pass film (${{ matrix.seed }})
+  simulation:
+    name: Released field-goal records and fourth-down opportunities
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 35
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         seed: [64511, 64512, 64513, 64514]
     env:
-      REVISION: ba967db0f1035c2763e823b748b4aa26b6cb6d66
+      REVISION: 387877a22977761a228606a83bede5e99f605fd1
       SEED: ${{ matrix.seed }}
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Compile the official gamebook observer on the released engine
+      - name: Record kick opportunities and reconcile season leader totals
         shell: bash
         run: |
           set -euo pipefail
-          apt-get update -qq
-          apt-get install -y -qq python3
           git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
-          audit="$RUNNER_TEMP/record-depth"
-          mkdir -p "$audit"
+          audit="$RUNNER_TEMP/kicker-records"
+          mkdir -p "$audit" leader-situations
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$audit"
-          python3 Tools/Experiments/SeasonRecordVolume/instrument.py "$audit/Sources/PersonnelCore/League/Career.swift"
+          career="$audit/Sources/PersonnelCore/League/Career.swift"
+          awk '
+            /if week <= 18 \{ game.fileSchemeFilm\(home: home.team.plan, away: away.team.plan\) \}/ {
+              print
+              print "            if week <= 18 { RecordVolumeAudit.record(game) }"
+              found++
+              next
+            }
+            { print }
+            END { if (found != 1) exit 1 }
+          ' "$career" > "$career.audit"
+          mv "$career.audit" "$career"
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
-            "$audit/Sources/PersonnelCore/"{Football,League}/*.swift \
-            Tools/Experiments/SeasonRecordVolume/main.swift -o "$audit/record-depth"
-      - name: Compare passing and receiving totals with official season statistics
+            "$audit"/Sources/PersonnelCore/{Football,League}/*.swift \
+            Tools/Experiments/SeasonRecordVolume/leader-kick-opportunities.swift -o "$audit/observe"
+          "$audit/observe" "$SEED" > "leader-situations/$SEED.jsonl"
+          test "$(wc -l < "leader-situations/$SEED.jsonl")" -eq 16
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simulated-leader-situations-${{ matrix.seed }}
+          path: leader-situations/
+          retention-days: 2
+          if-no-files-found: error
+
+  reference:
+    name: Kick leaders and fourth-down opportunities in the 2021–25 NFL
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch historical play-by-play and count the leading teams
         shell: bash
         run: |
           set -euo pipefail
-          stdbuf -oL "$RUNNER_TEMP/record-depth/record-depth" "$SEED"
+          mkdir -p "$RUNNER_TEMP/pbp" leader-situations
+          root=https://github.com/nflverse/nflverse-data/releases/download/pbp
+          for season in 2021 2022 2023 2024 2025; do
+            curl --fail --silent --show-error --location --retry 2 "$root/play_by_play_$season.csv.gz" \
+              --output "$RUNNER_TEMP/pbp/pbp-$season.csv.gz"
+          done
+          python3 Tools/Experiments/SeasonRecordVolume/kick_choices.py "$RUNNER_TEMP/pbp" --leaders > leader-situations/nfl.jsonl
+          test "$(wc -l < leader-situations/nfl.jsonl)" -eq 5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nfl-leader-situations
+          path: leader-situations/nfl.jsonl
+          retention-days: 2
+          if-no-files-found: error
