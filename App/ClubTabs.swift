@@ -810,7 +810,26 @@ struct AthleteCard: View {
             Section {
                 NavigationLink("Extension, tag and trade options") { PlayerContract(club: club, playerID: athlete.id) }
                     .accessibilityIdentifier("player-contract-desk")
+                if career.tradeWindowOpen, (career.market?.contracts[athlete.id]?.years ?? 0) > 0 {
+                    NavigationLink("Shop to the league") { ShopOffersRoom(club: club, assets: TradeAssets(players: [athlete.id])) }
+                        .accessibilityIdentifier("player-shop")
+                }
                 ReleaseRow(career: career, playerID: athlete.id, releasing: $releasing)
+            }
+        }
+        // A rival's player: whether his club would move him, its price, and the way into a deal for him (#466).
+        if signed, let club = career.userClub, let owner = file.club, owner != club, file.status == nil, career.tradeWindowOpen,
+           let asking = career.tradeAsk(for: athlete.id, from: owner) {
+            let status = career.tradeAvailability(of: athlete.id, from: owner)
+            Section("Trade") {
+                LabeledContent("Status", value: status.rawValue)
+                if status != .notForSale {
+                    LabeledContent("Asking price", value: "\(asking.formatted()) · \(career.pickEquivalent(asking))")
+                    NavigationLink("Trade for \(athlete.name)") {
+                        TradeProposalRoom(club: club, partner: owner, receiving: TradeAssets(players: [athlete.id]), asksOnOpen: true)
+                    }
+                    .accessibilityIdentifier("player-trade-for")
+                }
             }
         }
     }
