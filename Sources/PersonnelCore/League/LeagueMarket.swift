@@ -759,8 +759,9 @@ public extension Career {
         if counter.week == week { return counter }
         // An in-season offer settles as the week turns, so its counter is dated to the week just played (#468).
         // It stands for the new week at the same annual terms, with this week's remaining pay.
-        guard !extending, m.phase == .season, counter.week == week - 1, week <= 18,
-              let terms = try? counter.terms.annualOffer.starting(in: week, guaranteeIsCash: false) else { return nil }
+        guard !extending, m.phase == .season, counter.week == week - 1, week <= regularSeasonWeeks,
+              let terms = try? counter.terms.annualOffer.starting(in: week, guaranteeIsCash: false,
+                                                                 regularSeasonWeeks: regularSeasonWeeks) else { return nil }
         return AgentCounter(club: counter.club, year: counter.year, week: week, round: counter.round, phase: counter.phase,
                             extensionOffer: false, terms: terms, reason: counter.reason, releasing: counter.releasing)
     }
