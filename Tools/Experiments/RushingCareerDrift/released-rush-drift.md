@@ -22,3 +22,18 @@ Yards per designed carry fell in all eight careers. Individual year-six changes 
 | Edge defenders | 69.28 → 67.75 | 69.57 → 70.35 | 69.86 → 74.36 | 69.37 → 75.71 |
 
 Ball-carrying backs lost 5.81 speed points over the period. Defensive ends and tackles gained power, technique and awareness while losing some speed. The linebacker group also lost speed and power. Linebacker awareness reached 77.61 on year-six runs for players who remained from the opening roster, and 74.11 for players drafted later. These are snap-weighted observations and can change when the lineup changes. Matched trait interventions can establish how much of the loss comes from back speed, blocking power or improvements in defensive technique and awareness.
+
+## When those skills moved
+
+Across the five transitions, the speed of the active running-back roster fell 6.16 points from opening to opening. Most of the decline occurred during the season. Speed changes among the same players contributed 3.24 points of that loss. Changes in roster composition accounted for the other 2.24 points of the in-season loss. The retention step recovered some temporary in-season speed loss, consistent with the code that reverses the seasonal preview before applying the permanent annual changes.
+
+| Skill across the active roster | In-season change | Same-player contribution during the season | Full offseason change | Same-player contribution through the retention step | Total change from opening to opening |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Running back speed | −5.48 | −3.24 | −0.68 | +2.29 | −6.16 |
+| Linebacker awareness | −0.62 | +1.03 | +4.88 | +3.78 | +4.26 |
+| Defensive tackle technique | −0.32 | +1.34 | +3.95 | +2.43 | +3.63 |
+| Edge defender technique | +1.04 | +1.18 | +2.58 | +2.04 | +3.62 |
+
+Each same-player contribution sums rating changes for player IDs matched at the same position, divided by the destination roster size for that transition. The in-season remainder comes from changes in roster composition. The offseason remainder includes both roster changes and development after retention.
+
+The released seasonal preview uses the position's default aging profile. Claude already has a #251 change that uses the player's own longevity in that preview. The next stage is the [paired trait study](https://github.com/MPags02/sunday-personnel/actions/runs/47598746587), which restores the measured shifts on copies of the same games and checks every unchanged control against the replay. [Existing longevity review](https://github.com/MPags02/sunday-personnel/commit/fdf40c229)
