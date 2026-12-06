@@ -1,4 +1,4 @@
-name: Measure the effect of a deeper opening kicker pool
+name: Recheck kicker rosters in the current Mac release slot
 on:
   workflow_dispatch:
 permissions:
@@ -13,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         engine:
-          - arm: public-priority-and-pool
-            revision: 9a266b6d478594d13a9bf737b9e4f8b5c505a2f4
-          - arm: talent-priority-and-pool
-            revision: fa880cbbb8fb3d0e86efa6d7361889be67480814
+          - arm: predecessor
+            revision: 342afff948a046c6f7d95aab120d65f9707dc6d7
+          - arm: queued
+            revision: 4242f020d627a133f86d3535550ad57a6b16e0b1
         cohort: [matched, heldout]
     env:
       ARM: ${{ matrix.engine.arm }}
@@ -53,24 +53,4 @@ jobs:
           test "$(wc -l < "$RUNNER_TEMP/$ARM-$COHORT.jsonl")" -eq 12
           "$RUNNER_TEMP/audit" --opening "${seeds[@]}" > "$RUNNER_TEMP/$ARM-$COHORT-opening.jsonl"
           test "$(wc -l < "$RUNNER_TEMP/$ARM-$COHORT-opening.jsonl")" -eq 4
-          cat "$RUNNER_TEMP/$ARM-$COHORT-opening.jsonl" >> "$RUNNER_TEMP/$ARM-$COHORT.jsonl"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kicker-rosters-${{ matrix.engine.arm }}-${{ matrix.cohort }}
-          path: ${{ runner.temp }}/${{ matrix.engine.arm }}-${{ matrix.cohort }}.jsonl
-          retention-days: 14
-          if-no-files-found: error
-  core:
-    name: Candidate market and pressure regressions
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 24
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 9a266b6d478594d13a9bf737b9e4f8b5c505a2f4
-      - name: Test conditional signings, scouting, replacement reviews and released pressure references
-        shell: bash
-        run: |
-          set -euo pipefail
-          swift test -c release --filter 'ConditionalSigningTests|LostStarterReviewTests|OpenRosterSpotReviewTests|RivalIncumbentReadTests|ScoutedRivalDecisionTests|UpgradeChoiceTests|UnblockedRushReferenceTests'
+          cat "$RUNNER_TEMP/$ARM-$COHORT.jsonl" "$RUNNER_TEMP/$ARM-$COHORT-opening.jsonl"

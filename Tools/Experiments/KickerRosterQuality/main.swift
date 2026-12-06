@@ -150,11 +150,41 @@ enum KickerAudit {
     }
 }
 
+struct StageSummary: Encodable {
+    let phase: String
+    let year, week, clubsWithStarter, weakStarters, noHealthyStarter: Int
+
+    init(_ stage: Stage) {
+        phase = stage.phase
+        year = stage.year
+        week = stage.week
+        noHealthyStarter = stage.rooms.filter { $0.starter == nil }.count
+        clubsWithStarter = stage.rooms.count - noHealthyStarter
+        weakStarters = stage.rooms.filter { room in room.actual.map { $0.technique < 65 } ?? false }.count
+    }
+}
+
+struct KickerSeasonLeaders: Encodable {
+    let makes, attempts, overRecord: Int
+
+    init(_ career: Career) {
+        let players = career.statistics
+        let leader = players.max { lhs, rhs in
+            if lhs.value.fieldGoals != rhs.value.fieldGoals { return lhs.value.fieldGoals < rhs.value.fieldGoals }
+            return lhs.key > rhs.key
+        }
+        makes = leader?.value.fieldGoals ?? 0
+        attempts = leader?.value.fieldGoalAttempts ?? 0
+        overRecord = players.values.filter { $0.fieldGoals > 44 }.count
+    }
+}
+
 struct SeasonReport: Encodable {
     let seed: UInt64
     let season: Int
-    let stages: [Stage]
-    let inSeasonChanges: [Change]
+    let stages: [StageSummary]
+    let inSeasonChanges: Int
+    let kickerLeader: KickerSeasonLeaders
     let games: Int
     let fieldGoals: [String: KickTally]
 }
@@ -181,10 +211,12 @@ for value in arguments {
         KickerAudit.reset(user: user)
         var stages = [try Stage("openingDay", career)]
         var changes = [Change]()
+        var leaders: KickerSeasonLeaders?
         for _ in 1...22 {
             let week = career.week
             let before = career.clubs.map(KickerRoomState.init)
             try career.advanceWeek()
+            if week == 18 { leaders = KickerSeasonLeaders(career) }
             guard week <= 18 else { continue }
             for club in career.clubs where club.id != user {
                 let after = KickerRoomState(club)
@@ -217,7 +249,9 @@ for value in arguments {
             try career.completeCampRoster(for: user)
             try career.startNextSeason()
         }
-        let output = SeasonReport(seed: seed, season: yearIndex, stages: stages, inSeasonChanges: changes,
+        guard let leaders else { fatalError("The regular season never closed") }
+        let output = SeasonReport(seed: seed, season: yearIndex, stages: stages.map(StageSummary.init),
+                                  inSeasonChanges: changes.count, kickerLeader: leaders,
                                   games: KickerAudit.games, fieldGoals: KickerAudit.bands)
         print(String(decoding: try encoder.encode(output), as: UTF8.self))
     }
