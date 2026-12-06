@@ -86,6 +86,30 @@ private struct RecordCandidate {
     }
 }
 
+/// Keep a bounded pool while streaming history. A stable sort retains the first row for exact ties.
+private struct RankedRecords {
+    let limit: Int
+    private var candidates: [RecordCandidate] = []
+    private var cutoff: RecordCandidate?
+
+    init(limit: Int) { self.limit = limit }
+
+    mutating func consider(_ candidate: RecordCandidate) {
+        if let cutoff, !RecordCandidate.ranksBefore(candidate, cutoff) { return }
+        candidates.append(candidate)
+        // Re-rank only after a full batch of new contenders. Subtraction avoids overflowing a large limit.
+        if candidates.count - limit >= limit {
+            candidates.sort(by: RecordCandidate.ranksBefore)
+            candidates.removeLast(candidates.count - limit)
+            cutoff = candidates.last
+        }
+    }
+
+    func leaders() -> [RecordCandidate] {
+        Array(candidates.sorted(by: RecordCandidate.ranksBefore).prefix(limit))
+    }
+}
+
 public struct TeamRecordEntry: Identifiable, Equatable {
     public let title: String
     public let club: Int
@@ -185,13 +209,13 @@ public extension Career {
                     checkingCancellation: () throws -> Void) rethrows -> [RecordEntry] {
         guard limit > 0 else { return [] }
         try checkingCancellation()
-        var entries: [RecordCandidate] = []
+        var records = RankedRecords(limit: limit)
         switch span {
         case .season:
             try forEachSeasonLine(club: club, checkingCancellation: checkingCancellation) { player, year, team, line in
                 let value = category.value(line)
                 if value > 0 {
-                    entries.append(RecordCandidate(player: player, club: team, year: year, week: nil, value: value))
+                    records.consider(RecordCandidate(player: player, club: team, year: year, week: nil, value: value))
                 }
             }
         case .career:
@@ -200,29 +224,26 @@ public extension Career {
                 totals[player, default: 0] += category.value(line)
                 teams[player, default: []].insert(team)
             }
-            entries = try totals.compactMap { id, value in
+            for (id, value) in totals {
                 try checkingCancellation()
-                guard value > 0 else { return nil }
+                guard value > 0 else { continue }
                 let only = teams[id]?.count == 1 ? teams[id]?.first : nil
-                return RecordCandidate(player: id, club: club ?? only ?? -1, year: nil, week: nil, value: value)
+                records.consider(RecordCandidate(player: id, club: club ?? only ?? -1, year: nil, week: nil, value: value))
             }
         case .game:
             let keys = category.gameKeys
             try forEachGameLogPage(checkingCancellation: checkingCancellation) { games in
-                var seasonEntries: [RecordCandidate] = []
                 for game in games {
                     try checkingCancellation()
                     for (id, team, value) in game.values(for: keys) where value > 0 {
                         guard club == nil || club == team else { continue }
-                        seasonEntries.append(RecordCandidate(player: id, club: team, year: game.year, week: game.week, value: value))
+                        records.consider(RecordCandidate(player: id, club: team, year: game.year, week: game.week, value: value))
                     }
                 }
-                entries += seasonEntries.sorted(by: RecordCandidate.ranksBefore).prefix(limit)
-                entries = Array(entries.sorted(by: RecordCandidate.ranksBefore).prefix(limit))
             }
         }
         try checkingCancellation()
-        let ranked = entries.sorted(by: RecordCandidate.ranksBefore).prefix(limit)
+        let ranked = records.leaders()
         let people = try recordPeople(for: Set(ranked.map(\.player)), checkingCancellation: checkingCancellation)
         return ranked.map { $0.entry(for: people[$0.player]) }
     }
