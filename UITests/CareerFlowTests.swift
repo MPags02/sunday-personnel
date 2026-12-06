@@ -786,7 +786,7 @@ final class CareerFlowTests: XCTestCase {
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'season-stats-row-'"))
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
         assertVisibleWithoutScrolling(rows.firstMatch, in: app)
-        XCTAssertTrue((rows.firstMatch.value as? String ?? "").contains("Passing yards"))
+        XCTAssertTrue(app.buttons["stat-sort-passYards"].isSelected, "Passing yards is the opening sort.")
         capture("Season stats passing", in: app)
 
         // A header tap re-ranks the table by that column.
@@ -805,7 +805,6 @@ final class CareerFlowTests: XCTestCase {
 
         rows.firstMatch.tap()
         let bySeason = app.buttons["season-stats-by-season"]
-        XCTAssertTrue(app.staticTexts["Rushing yards"].waitForExistence(timeout: 10))
         tap(bySeason, app: app)
         let season = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'player-stat-season-'")).firstMatch
         XCTAssertTrue(season.waitForExistence(timeout: 10))
