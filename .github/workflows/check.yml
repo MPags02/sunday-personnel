@@ -40,9 +40,9 @@ jobs:
                 git apply --check -C1 --reverse "$bench/ranking.patch"
               fi
             )
-            defines=()
-            if [[ "$arm" == candidate ]]; then defines=(-D FILED_TRANSACTIONS); fi
-            swiftc -O -whole-module-optimization -swift-version 5 "\${defines[@]}" \
+            define=INLINE_TRANSACTIONS
+            if [[ "$arm" == candidate ]]; then define=FILED_TRANSACTIONS; fi
+            swiftc -O -whole-module-optimization -swift-version 5 -D "$define" \
               "$bench/$arm/Sources/PersonnelCore/"{Football,League}/*.swift \
               "$bench/main.swift" -o "$bench/$arm/check"
           done
