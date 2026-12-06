@@ -27,6 +27,16 @@ public struct Deal: Codable, Equatable {
     }
     var firstActiveRookieTerm: Int?
     var fifthYearDraftClass: Int?
+    /// The signing bonus share of each remaining year's cap number (#349). The bonus is paid and guaranteed at
+    /// signing and charged evenly over up to five years, so a release charges every remaining share at once.
+    /// Older saves have none: their guarantees run against salary year by year, as before.
+    var proration: [Int]?
+    /// Signing bonus still to be charged against future caps.
+    public var remainingProration: Int { proration?.reduce(0, +) ?? 0 }
+    /// The share of a multi-year guarantee paid as a signing bonus. NFL veteran deals put roughly half to two
+    /// thirds of their guarantee in the bonus; the rest guarantees early salaries.
+    static let bonusShareOfGuarantee = 0.6
+    static let prorationYears = 5
     public var current: Int { salaries.first ?? 0 }
     public var years: Int { salaries.count }
     public var shape: SalaryShape {
@@ -49,6 +59,21 @@ public struct Deal: Codable, Equatable {
         }
         self.guaranteed = guaranteed
         originalAnnual = annual
+        if years > 1 && guaranteed > 0 {
+            let term = min(years, Self.prorationYears)
+            let ceiling = salaries.prefix(term).min() ?? 0
+            let share = min(ceiling, Int((Double(guaranteed) * Self.bonusShareOfGuarantee).rounded()) / term)
+            if share > 0 { proration = Array(repeating: share, count: term) + Array(repeating: 0, count: years - term) }
+        }
+    }
+
+    /// A bonus share can never exceed the year's cap number, and the bonus is always guaranteed.
+    mutating func fitProration() {
+        guard var shares = proration else { return }
+        if shares.count > salaries.count { shares.removeLast(shares.count - salaries.count) }
+        for index in shares.indices { shares[index] = max(0, min(shares[index], salaries[index])) }
+        proration = shares.contains { $0 > 0 } ? shares : nil
+        guaranteed = max(guaranteed, remainingProration)
     }
 
     init(developmental rate: DevelopmentalPay, week: Int, years: Int = 1) {
@@ -58,18 +83,26 @@ public struct Deal: Codable, Equatable {
         developmentalPay = rate
     }
 
+    /// What a release charges against each remaining cap year. The unpaid bonus speeds up onto this year's cap
+    /// (#349); guaranteed salary is still charged in the year it was due.
     public var releaseCharges: [Int] {
-        var balance = guaranteed
-        return salaries.map { salary in
-            let due = min(salary, balance)
+        let bonus = remainingProration
+        var balance = max(0, guaranteed - bonus)
+        var charges = salaries.enumerated().map { index, salary in
+            let base = salary - (proration.map { index < $0.count ? $0[index] : 0 } ?? 0)
+            let due = min(max(0, base), balance)
             balance -= due
             return due
         }
+        if !charges.isEmpty { charges[0] += bonus }
+        return charges
     }
 
     mutating func payYear() {
         guard !salaries.isEmpty else { return }
         guaranteed = max(0, guaranteed - salaries.removeFirst())
+        if proration != nil { proration?.removeFirst() }
+        fitProration()
         activeSalary = nil
     }
 }
