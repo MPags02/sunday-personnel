@@ -1,4 +1,4 @@
-name: Replay the four original sixteen-season careers for record frequency
+name: Recheck the original sixteen-season record sample after the released personnel changes
 on:
   workflow_dispatch:
 permissions:
@@ -14,7 +14,7 @@ jobs:
       matrix:
         seed: [64511, 64512, 64513, 64514]
     env:
-      REVISION: 7bf03af71711d07eb23af7311cf1fb707b077838
+      REVISION: ba967db0f1035c2763e823b748b4aa26b6cb6d66
       SEED: ${{ matrix.seed }}
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
