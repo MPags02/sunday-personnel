@@ -84,7 +84,8 @@ final class DefensiveDownTimeoutTests: XCTestCase {
         let clubs = Career(seed: 69503).clubs
         let home = clubs[1], away = clubs[2]
         var series = 0
-        for trial in 0..<200 {
+        // Three straight in-bounds stops are uncommon across the additional formations.
+        for trial in 0..<800 {
             var game = try FootballGame(home: home, away: away, seed: UInt64(67_500 + trial),
                                         fourthQuarterSeconds: 45, homeDriveAt: 70, homeTimeouts: 3,
                                         homeDown: 1, yardsToGo: 10, awayTimeouts: 3)
