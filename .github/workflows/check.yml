@@ -8,8 +8,8 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 95
     env:
-      BASELINE: e1b4bcc91a7da46e7fd4b7b7d015f7a6eaf160ed
-      OPTIMIZED: 5d276657ee32feecfb07720adc11e1948ee5b29a
+      BASELINE: 89ddd3b6888092ccfcfe1e6b75f8a13b6d8ef6c9
+      OPTIMIZED: eb65f026cc53c9a44f0e20ccc5970ec78cf053ea
       RANKING_FIX: 6103430f01cfd5644296bfff633e5f8868452c07
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
