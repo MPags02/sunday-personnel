@@ -82,7 +82,8 @@ final class LooseBallTests: XCTestCase {
             if screen { event.pass?.screen = .perimeter }
             let facts = PassContactFacts(rushes: [PocketRush(rusher: edge, lastStep: 0.33, contact: 2.3),
                                                   PocketRush(rusher: tackle, lastStep: 0.20, contact: tackleAt),
-                                                  PocketRush(rusher: blitzer, lastStep: 0.20, contact: blitzerAt)])
+                                                  PocketRush(rusher: blitzer, lastStep: 0.20, contact: blitzerAt)],
+                                         sackSetDepth: 6.8)
             let made = LooseBall.contenders(event, group: group, carrier: group.passer, tacklers: [edge], forcer: edge,
                                             facts: facts, draws: .init(key: 9), assuming: fixed)
             XCTAssertEqual(made.count, Set(made.map(\.player.id)).count)
@@ -112,6 +113,14 @@ final class LooseBallTests: XCTestCase {
         for player in group.offense[7...] { XCTAssertNil(blocked[player.id]) }
         for player in group.defense[5...] { XCTAssertNil(blocked[player.id]) }
         for player in group.offense[2...6] + group.defense[0...3] { XCTAssertNotNil(blocked[player.id]) }
+        // A loose ball in the center's own lane is closer than the same ball outside the guard.
+        let center = try XCTUnwrap(blocked[group.offense[4].id])
+        XCTAssertEqual(center.role, .otherBlocker)
+        XCTAssertEqual(center.arrival(at: FieldPoint(depth: -3.4, width: 0)), 0, accuracy: 1e-9)
+        XCTAssertGreaterThan(center.arrival(at: FieldPoint(depth: -3.4, width: 2.5)), 0)
+        let rightTackle = try XCTUnwrap(blocked[group.offense[6].id])
+        XCTAssertGreaterThan(rightTackle.arrival(at: FieldPoint(depth: -4.4, width: -3.4)),
+                             rightTackle.arrival(at: FieldPoint(depth: -4.4, width: 3.4)))
         let screen = pool(tackleAt: 9, blitzerAt: 2.4, screen: true)
         XCTAssertEqual(Set(screen.keys), Set([group.passer, edge, tackle, blitzer, beaten, engaged].map(\.id)))
     }
@@ -765,30 +774,37 @@ final class LooseBallTests: XCTestCase {
     func testTheFumbleAndForcerDoNotDependOnWhoCanRecover() throws {
         let group = try formation()
         let first = group.defense[0], second = group.defense[1]
-        var event = play(.sack, yards: -7, group: group, result: .sacked)
-        event.pass?.sackFinish = SackFinish(firstID: first.id, sharedID: second.id, tackleAssistID: second.id,
-                                            firstContact: 2.3, sharedContact: 2.35, securedAt: 2.5)
-        let facts = PassContactFacts(rushes: [first, second].map { PocketRush(rusher: $0, lastStep: 0.2, contact: 2.3) })
-        var bare = event
-        bare.pass?.screen = .back
-        var forcers = Set<Int>(), changed = 0, teammates = 0
-        for seed in UInt64(0)..<20_000 {
-            let state = seed &* 0x9e3779b97f4a7c15
-            let full = ContactFumble.resolve(event, group: group, facts: facts, seed: state)
-            let small = ContactFumble.resolve(bare, group: group, seed: state)
-            XCTAssertEqual(full?.carrierID, small?.carrierID)
-            XCTAssertEqual(full?.forcedBy, small?.forcedBy)
-            guard let full, let small else { continue }
-            forcers.insert(try XCTUnwrap(full.forcedBy))
-            if full.recoveredBy != small.recoveredBy { changed += 1 }
-            // Only his team decides whether the fumble is lost.
-            XCTAssertEqual(full.lost, group.defense.contains { $0.id == full.recoveredBy })
-            XCTAssertEqual(full.lost, !group.offense.contains { $0.id == full.recoveredBy })
-            if !full.lost, full.recoveredBy != group.passer.id { teammates += 1 }
+        let setDepth = 7.0
+        let facts = PassContactFacts(rushes: [first, second].map { PocketRush(rusher: $0, lastStep: 0.2, contact: 2.3) },
+                                     sackSetDepth: setDepth)
+        var teammateRecoveries: [Int: Int] = [:]
+        var changes: [Int: Int] = [:]
+        // Use the same sack contact at the back of the drop and after the passer climbs toward his blockers.
+        for yards in [-7, -4] {
+            var event = play(.sack, yards: yards, group: group, result: .sacked)
+            event.pass?.sackFinish = SackFinish(firstID: first.id, sharedID: second.id, tackleAssistID: second.id,
+                                                firstContact: 2.3, sharedContact: 2.35, securedAt: 2.5)
+            var bare = event
+            bare.pass?.screen = .back
+            var forcers = Set<Int>()
+            for seed in UInt64(0)..<20_000 {
+                let state = seed &* 0x9e3779b97f4a7c15
+                let full = ContactFumble.resolve(event, group: group, facts: facts, seed: state)
+                let small = ContactFumble.resolve(bare, group: group, seed: state)
+                XCTAssertEqual(full?.carrierID, small?.carrierID)
+                XCTAssertEqual(full?.forcedBy, small?.forcedBy)
+                guard let full, let small else { continue }
+                forcers.insert(try XCTUnwrap(full.forcedBy))
+                if full.recoveredBy != small.recoveredBy { changes[yards, default: 0] += 1 }
+                // Only the recoverer's team decides whether the fumble is lost.
+                XCTAssertEqual(full.lost, group.defense.contains { $0.id == full.recoveredBy })
+                XCTAssertEqual(full.lost, !group.offense.contains { $0.id == full.recoveredBy })
+                if !full.lost, full.recoveredBy != group.passer.id { teammateRecoveries[yards, default: 0] += 1 }
+            }
+            XCTAssertEqual(forcers, [first.id, second.id])
         }
-        XCTAssertEqual(forcers, [first.id, second.id])
-        XCTAssertGreaterThan(changed, 0)
-        XCTAssertGreaterThan(teammates, 0)
+        XCTAssertGreaterThan(changes[-4, default: 0], 0)
+        XCTAssertGreaterThan(teammateRecoveries[-4, default: 0], teammateRecoveries[-7, default: 0])
     }
 
     func testATeammatesRecoveryKeepsTheBallAndAddsNoTackleOrTakeaway() throws {
