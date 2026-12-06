@@ -707,7 +707,7 @@ struct AthleteCard: View {
     /// His statistics as a table, season by season with a career total (#452), then the detail behind them.
     @ViewBuilder private func statsArea(_ career: Career) -> some View {
         let request = HistoryRequest(career, player: athlete.id)
-        let hasOtherHistory = !career.careerYears(for: athlete.id).isEmpty
+        let hasOtherHistory = career.hasCareerYears(for: athlete.id)
             || career.careerProtectionHeadline(for: athlete) != nil
             || !career.medicalHistory(for: athlete.id).isEmpty
         PlayerSeasonStatsSection(game: career, playerID: athlete.id, name: athlete.name, position: athlete.position, athlete: athlete)
@@ -892,8 +892,6 @@ struct AthleteCard: View {
         }.accessibilityIdentifier("player-game-log-\(year)")
     }
 
-    private var careerYears: [CareerYear] { store.career?.careerYears(for: athlete.id) ?? [] }
-
     private func awards(matching request: HistoryRequest) -> [String]? {
         guard let loadedHonors, loadedHonors.request == request else { return nil }
         return loadedHonors.awards
@@ -922,6 +920,7 @@ struct AthleteCard: View {
     private var careerHistory: some View {
         let career = store.career
         let request = career.map { HistoryRequest($0, player: athlete.id) }
+        let years = career?.careerYears(for: athlete.id) ?? []
         return List {
             if let protection = store.career?.careerProtectionHeadline(for: athlete) {
                 Text(protection).font(.headline).accessibilityIdentifier("career-protection-total")
@@ -935,9 +934,9 @@ struct AthleteCard: View {
                     ProgressView("Loading league honors…")
                 }
             }
-            if let career = store.career, !careerYears.isEmpty {
+            if let career, !years.isEmpty {
                 Section("Career history") {
-                    ForEach(careerYears.reversed()) { entry in
+                    ForEach(years.reversed()) { entry in
                         if let season = entry.season {
                             let lines = career.seasonStatLines(season, at: athlete.position)
                             VStack(alignment: .leading) {
