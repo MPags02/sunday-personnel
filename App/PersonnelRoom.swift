@@ -399,8 +399,9 @@ struct PlayerContract: View {
                     }
                 }
                 if career.tradeWindowOpen && deal.years > 0 {
-                    Button("Shop player to the league") { store.edit { try $0.shop(p.id) } }
-                    NavigationLink("Review trade calls") { TradeDesk(club: club) }
+                    NavigationLink("Shop to the league") { ShopOffersRoom(club: club, assets: TradeAssets(players: [p.id])) }
+                        .accessibilityIdentifier("contract-shop-player")
+                    NavigationLink("Trade desk") { TradeDesk(club: club) }
                 }
                 if [.season,.camp,.freeAgency,.retention].contains(m.phase) {
                     Section { ReleaseRow(career: career, playerID: p.id, releasing: $release) }
