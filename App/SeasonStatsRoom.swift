@@ -20,13 +20,11 @@ private struct SeasonStatsRequest: Equatable {
 
 extension LeagueHistoryReader {
     fileprivate func seasonTable(in game: Career, group: StatGroup, season: Int?, club: Int?) -> SeasonStatTable? {
-        guard !Task.isCancelled else { return nil }
-        return game.seasonStatTable(group, season: season, club: club)
+        try? game.seasonStatTable(group, season: season, club: club, checkingCancellation: Task.checkCancellation)
     }
 
     fileprivate func seasonLeaders(in game: Career, season: Int?, club: Int?) -> [StatLeaderList]? {
-        guard !Task.isCancelled else { return nil }
-        return game.statLeaders(season: season, club: club)
+        try? game.statLeaders(season: season, club: club, checkingCancellation: Task.checkCancellation)
     }
 }
 
