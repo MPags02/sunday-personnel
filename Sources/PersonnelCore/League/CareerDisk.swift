@@ -153,7 +153,7 @@ public struct CareerDisk {
             guard filed == (filedTransactions != nil) else { throw CocoaError(.fileReadCorruptFile) }
             guard let filedTransactions else { return }
             guard transactions.isEmpty, !filedTransactions.isEmpty,
-                  filedTransactions.keys.allSatisfy({ $0 > 0 && $0 < cutoff }) else {
+                  filedTransactions.keys.allSatisfy({ $0 < cutoff }) else {
                 throw CocoaError(.fileReadCorruptFile)
             }
             for page in filedTransactions.values { try page.validate() }
