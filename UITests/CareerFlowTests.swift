@@ -803,17 +803,42 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Record book"], app: app)
         XCTAssertTrue(app.navigationBars["Record book"].waitForExistence(timeout: 15))
 
-        func seeRecords(_ title: String) {
-            let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "record-entry-\(title)-"))
-            XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 25), "Missing \(title) record")
+        func firstRecord(_ title: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "record-entry-\(title)-")).firstMatch
         }
-        seeRecords("Single season")
+
+        @discardableResult
+        func seeRecords(_ title: String) -> XCUIElement {
+            let row = firstRecord(title)
+            XCTAssertTrue(row.waitForExistence(timeout: 25), "Missing \(title) record")
+            return row
+        }
+
+        func switchCategory(_ category: String, in span: String) {
+            let current = seeRecords(span)
+            let original = current.label
+            tap(app.buttons["record-book-category"], app: app)
+            tap(app.buttons[category], app: app)
+            let changed = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "exists == true AND label != %@", original),
+                object: firstRecord(span)
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 25), .completed, "\(span) · \(category)")
+        }
+
+        let opening = seeRecords("Single season").identifier
+        switchCategory("Rushing yards", in: "Single season")
+        switchCategory("Passing yards", in: "Single season")
+        XCTAssertEqual(seeRecords("Single season").identifier, opening)
         let spans = app.segmentedControls.firstMatch
         tap(spans.buttons["Single game"], app: app)
         tap(spans.buttons["Career"], app: app)
         seeRecords("Career")
         tap(spans.buttons["Single game"], app: app)
-        seeRecords("Single game")
+        let passingGame = seeRecords("Single game").identifier
+        switchCategory("Rushing yards", in: "Single game")
+        switchCategory("Passing yards", in: "Single game")
+        XCTAssertEqual(seeRecords("Single game").identifier, passingGame)
 
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["Club histories"], app: app)
@@ -823,7 +848,10 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(leader.waitForExistence(timeout: 25))
         XCTAssertTrue(leader.label.contains("Passing yards"))
         tap(app.buttons["Club record book"], app: app)
-        seeRecords("Single season")
+        let clubOpening = seeRecords("Single season").identifier
+        switchCategory("Rushing yards", in: "Single season")
+        switchCategory("Passing yards", in: "Single season")
+        XCTAssertEqual(seeRecords("Single season").identifier, clubOpening)
     }
 
     func testRetiredPlayersKeepTheClubFilterAndCareerLinks() throws {
