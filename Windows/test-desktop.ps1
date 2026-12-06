@@ -209,6 +209,26 @@ try {
     ResizeDesktop $jobSize.Width $jobSize.Height
     (WaitControl 'Inspect the job' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     $null = WaitControl 'Back to job offers' -ByName
+    # An interview roster player's game log opens before a job and leads back to the interview (#416).
+    $interviewGrid = WaitControl Entries
+    $dataItem = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::DataItem)
+    $logButton = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'player-game-log')
+    $openedLog = $false
+    foreach ($candidate in $interviewGrid.FindAll($scope, $dataItem)) {
+        $candidate.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        if (!(WindowRoot).FindFirst($scope, [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'player-files'))) { continue }
+        ChooseBoardOption player-files 'Season statistics'
+        Start-Sleep -Milliseconds 300
+        $button = (WindowRoot).FindFirst($scope, $logButton)
+        if ($button) {
+            $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            $openedLog = $true
+            break
+        }
+    }
+    if (!$openedLog) { throw 'No interview roster player offered a game log.' }
+    (WaitControl 'Back to player file' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $null = WaitControl 'Back to job offers' -ByName
     Click job
     Click 'room-Trade calls'
     SearchBoard 'Trade partner'
