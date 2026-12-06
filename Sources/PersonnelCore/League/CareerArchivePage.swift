@@ -52,6 +52,11 @@ struct CareerArchivePage: Equatable {
         return raw
     }
 
+    static func checksum(of bytes: Data) -> UInt64 {
+        // FNV-1a detects damage to the archived bytes.
+        bytes.reduce(14_695_981_039_346_656_037) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
+    }
+
     /// Raw LZ4 block sequences are literals followed by an optional overlapping back-reference.
     /// Keep this reader portable so a career written on an Apple device retains its archives
     /// when opened by the shared engine elsewhere.
