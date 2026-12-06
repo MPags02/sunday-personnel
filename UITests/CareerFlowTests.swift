@@ -669,6 +669,7 @@ final class CareerFlowTests: XCTestCase {
             struct Variant: Decodable {
                 let name: String
                 let range: String
+                let leadingPlayers: [String: Int]
             }
             let player: Int
             let name: String
@@ -685,6 +686,21 @@ final class CareerFlowTests: XCTestCase {
             let app = try launch(fixture: variant.name)
             selectTab("Personnel", in: app)
             tap(app.buttons["College scouting and draft"], app: app)
+            let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch
+            func checkFirst(_ order: String) throws {
+                let player = try XCTUnwrap(variant.leadingPlayers[order])
+                let match = XCTNSPredicateExpectation(predicate: NSPredicate(format: "identifier == %@", "prospect-\(player)"),
+                                                      object: first)
+                XCTAssertEqual(XCTWaiter.wait(for: [match], timeout: 10), .completed, order)
+            }
+            try checkFirst("Public board")
+            tap(app.buttons["draft-board-filters"], app: app)
+            let orderMenu = app.buttons["board-order"]
+            for order in ["Staff projection", "Staff confidence", "Board role grade"] {
+                tap(orderMenu, app: app)
+                tap(app.buttons[order], app: app)
+                try checkFirst(order)
+            }
             tap(app.navigationBars.buttons["search-draft-board"], app: app)
             let query = app.textFields["prospect-query"]
             tap(query, app: app)

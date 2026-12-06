@@ -3,6 +3,7 @@ import Foundation
 struct DirectorFixture: Encodable {
     let name: String
     let range: String
+    let leadingPlayers: [String: Int]
 }
 
 struct BoardProof: Encodable {
@@ -59,7 +60,29 @@ for (name, variant) in [("director-weak", weak), ("director-sharp", sharp)] {
     }
     let contents = try (file.data as NSData).compressed(using: .lzma) as Data
     try contents.write(to: output.appendingPathComponent(name + ".career.lzma"), options: .atomic)
-    variants.append(DirectorFixture(name: name, range: estimate(reopened, prospect: saved).range))
+    let available = reopened.draft?.board.filter { $0.teamID == nil } ?? []
+    guard let publicLeader = available.min(by: { ($0.publicRank ?? $0.id) < ($1.publicRank ?? $1.id) }) else {
+        throw FixtureError.missingDraftContext
+    }
+    let plan = reopened.clubs[club].plan
+    let overall = available.map { player in
+        (id: player.id, estimate: reopened.prospectEstimate(for: player, observer: club))
+    }
+    let byRole = available.map { player in
+        (id: player.id, estimate: reopened.prospectEstimate(for: player, observer: club, role: player.evaluationRole(in: plan)))
+    }
+    func higherGrade(_ first: (id: Int, estimate: ScoutingEstimate), _ second: (id: Int, estimate: ScoutingEstimate)) -> Bool {
+        if first.estimate.midpoint != second.estimate.midpoint { return first.estimate.midpoint > second.estimate.midpoint }
+        return first.id < second.id
+    }
+    guard let staff = overall.min(by: higherGrade), let fit = byRole.min(by: higherGrade),
+          let confidence = overall.min(by: { a, b in
+              if a.estimate.uncertainty != b.estimate.uncertainty { return a.estimate.uncertainty < b.estimate.uncertainty }
+              return higherGrade(a, b)
+          }) else { throw FixtureError.missingDraftContext }
+    let leaders = ["Public board": publicLeader.id, "Staff projection": staff.id,
+                   "Staff confidence": confidence.id, "Board role grade": fit.id]
+    variants.append(DirectorFixture(name: name, range: estimate(reopened, prospect: saved).range, leadingPlayers: leaders))
 }
 let proof = BoardProof(player: prospect.id, name: prospect.athlete.name, variants: variants)
 let data = try JSONEncoder().encode(proof)

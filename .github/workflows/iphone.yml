@@ -1,4 +1,4 @@
-name: Check the current scouting director on the iPhone draft board
+name: Verify all iPhone draft-board sort modes with matched scouting directors
 on:
   workflow_dispatch:
 permissions:
