@@ -25,3 +25,19 @@ Club-seasons below 200 increased from 53 to 73, with 53 in the current weakest o
 | Touchdowns per club-game outside those red-zone drives | 0.53 | 0.39 | 0.41 |
 
 Early-down efficiency fell in both samples. The two featured samples average 4.80 and 4.90 yards per early-down snap, down from 5.15 and 5.27 on b118 and below 5.40 in the archived NFL sample. Third-down conversions and red-zone conversion rates are still at or above the archived comparison. These matched seasons compare released engines with multiple intervening changes. They identify the part of the drive to investigate, while the unit swaps can distinguish causes on the current engine. [Archived NFL drive methods](https://github.com/MPags02/sunday-personnel/tree/5f790cf8/Tools/Experiments/ScoringAcrossTheLeague)
+
+## Matched substitutions for Tidewater and Big Bend
+
+The observer replayed each club's 17 regular-season matchups with eight fixed draws per matchup. Every arm played 136 games. The donor was a stronger, unscheduled club with the same offensive scheme. The groups use existing roster ratings and game rules. Each arm replaces only the selected players or the coaching plan. These replays start from opening rosters and report their own control, while the complete calendar above includes roster churn and accumulated injuries. [Hosted unit controls](https://github.com/MPags02/sunday-personnel/actions/runs/47600909852)
+
+| Substitution | Tidewater points per game | Tidewater early-down yards per snap | Big Bend points per game | Big Bend early-down yards per snap |
+| --- | ---: | ---: | ---: | ---: |
+| Current roster | 4.44 | 2.00 | 10.40 | 3.79 |
+| Offensive line | 4.53 | 2.23 | 10.74 | 4.01 |
+| Receivers and tight ends | 7.91 | 3.03 | 10.10 | 3.67 |
+| Quarterbacks | 7.60 | 3.22 | 12.07 | 3.98 |
+| Running backs | 5.07 | 2.08 | 15.01 | 4.39 |
+| Coach's plan | 4.07 | 1.92 | 11.01 | 3.93 |
+| Whole offense | 15.35 | 4.29 | 16.93 | 4.72 |
+
+Tidewater's largest individual scoring gains came from its receivers and quarterbacks. Big Bend gained the most from its running backs. Replacing the whole offense raised Tidewater from 4.44 to 15.35 points and Big Bend from 10.40 to 16.93. The coach's plan alone moved Tidewater down by 0.37 and Big Bend up by 0.60. These two clubs point to different ways a weak offense can end up in the tail. The comparison supports work on the specific early-down mismatches before changing scoring across the league.
