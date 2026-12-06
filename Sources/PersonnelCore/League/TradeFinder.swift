@@ -1,5 +1,7 @@
 import Foundation
 
+private typealias PricedPick = (right: PickRight, value: Double)
+
 /// One rival club's best return for the assets the GM is shopping (#464). The GM is the proposal's buyer, so the
 /// club decides it exactly as it would a proposal built by hand.
 public struct TradeFinderOffer: Equatable, Identifiable {
@@ -98,10 +100,12 @@ public extension Career {
             if let position {
                 // The player there the GM's staff reads highest, among those the club would move for this.
                 let room = clubs[club].depth(at: position).filter { (market.contracts[$0.id]?.years ?? 0) > 0 }
-                    .sorted { a, b in
-                        let x = staffGrade(of: a, for: user), y = staffGrade(of: b, for: user)
-                        return x == y ? a.id < b.id : x > y
+                    .map { (player: $0, read: staffGrade(of: $0, for: user)) }
+                    .sorted { first, second in
+                        if first.read != second.read { return first.read > second.read }
+                        return first.player.id < second.player.id
                     }
+                    .map(\.player)
                 for candidate in room {
                     let proposal = TradeProposal(id: 0, buyer: user, seller: club, offered: assets,
                                                  wanted: TradeAssets(players: [candidate.id]), year: year, week: week)
@@ -131,11 +135,9 @@ public extension Career {
                 budget -= (try? tradeValue(TradeAssets(players: back), from: club, for: club)) ?? 0
                 wanted.players += back
             }
-            let rights = availablePicks(club).map { ($0, expectedPickValue($0)) }
-                .sorted { $0.1 == $1.1 ? $0.0.id < $1.0.id : $0.1 > $1.1 }
-            for (right, value) in rights where wanted.picks.count < 3 && value <= budget {
-                wanted.picks.append(right.id)
-                budget -= value
+            for pick in pricedPicks(of: club, richestFirst: true) where wanted.picks.count < 3 && pick.value <= budget {
+                wanted.picks.append(pick.right.id)
+                budget -= pick.value
             }
             guard !wanted.empty else {
                 passes.append(TradeFinderPass(club: club, reason: "No pick small enough to match"))
@@ -166,7 +168,10 @@ public extension Career {
             offers.append(TradeFinderOffer(club: club, proposal: proposal, theirValue: Int(incoming.rounded()),
                                            returnValue: Int(back.rounded())))
         }
-        offers.sort { $0.returnValue == $1.returnValue ? $0.club < $1.club : $0.returnValue > $1.returnValue }
+        offers.sort { first, second in
+            if first.returnValue != second.returnValue { return first.returnValue > second.returnValue }
+            return first.club < second.club
+        }
         return TradeFinderReplies(offers: offers, passes: passes)
     }
 
@@ -203,10 +208,8 @@ public extension Career {
             return TradeCounter(kind: .refused, proposal: nil, note: "Choose an asset on either side first.")
         }
         let seller = clubs[trade.seller].name
-        let mine: [(right: PickRight, value: Double)] = availablePicks(trade.buyer).filter { !trade.offered.picks.contains($0.id) }
-            .map { ($0, expectedPickValue($0)) }.sorted { $0.1 == $1.1 ? $0.0.id < $1.0.id : $0.1 < $1.1 }
-        let theirs: [(right: PickRight, value: Double)] = availablePicks(trade.seller).filter { !trade.wanted.picks.contains($0.id) }
-            .map { ($0, expectedPickValue($0)) }.sorted { $0.1 == $1.1 ? $0.0.id < $1.0.id : $0.1 > $1.1 }
+        let mine = pricedPicks(of: trade.buyer, excluding: trade.offered.picks, richestFirst: false)
+        let theirs = pricedPicks(of: trade.seller, excluding: trade.wanted.picks, richestFirst: true)
         var probe = trade
         var seeded: Int?
         if probe.offered.empty {
@@ -261,9 +264,10 @@ public extension Career {
             needed += mine[0].value
         }
         var sets: [(ids: [Int], sum: Double)] = []
-        func consider(_ picks: [(right: PickRight, value: Double)]) {
-            let sum = picks.reduce(0) { $0 + $1.value }
-            if sum >= needed { sets.append((picks.map { $0.right.id }, sum)) }
+        func consider(_ picks: [PricedPick]) {
+            var sum = 0.0
+            for pick in picks { sum += pick.value }
+            if sum >= needed { sets.append((ids: picks.map(\.right.id), sum: sum)) }
         }
         for i in mine.indices {
             consider([mine[i]])
@@ -272,7 +276,10 @@ public extension Career {
                 for k in mine.indices.dropFirst(j + 1) { consider([mine[i], mine[j], mine[k]]) }
             }
         }
-        sets.sort { $0.sum == $1.sum ? $0.ids.lexicographicallyPrecedes($1.ids) : $0.sum < $1.sum }
+        sets.sort { first, second in
+            if first.sum != second.sum { return first.sum < second.sum }
+            return first.ids.lexicographicallyPrecedes(second.ids)
+        }
         // A pick on the clock reprices the package, so confirm each candidate with the club's own decision.
         for choice in sets.prefix(6) {
             var counter = base
@@ -283,6 +290,19 @@ public extension Career {
         }
         return TradeCounter(kind: .refused, proposal: nil,
                             note: "Your picks cannot close the gap. \(review.reason) Add a player to your side.")
+    }
+
+    /// A club's tradable picks with their expected values, in a stable order.
+    private func pricedPicks(of club: Int, excluding: [Int] = [], richestFirst: Bool) -> [PricedPick] {
+        var priced: [PricedPick] = []
+        for right in availablePicks(club) where !excluding.contains(right.id) {
+            priced.append((right: right, value: expectedPickValue(right)))
+        }
+        priced.sort { first, second in
+            if first.value != second.value { return richestFirst ? first.value > second.value : first.value < second.value }
+            return first.right.id < second.right.id
+        }
+        return priced
     }
 
     /// A package the club agreed to on price. A roster or cap limit that still stands in the way is said with it.
@@ -310,7 +330,7 @@ public extension Career {
                                   rosterBefore: clubs[club].players.count, rosterAfter: projected.players.count,
                                   rosterLimit: tradeRosterLimit)
         }
-        return books.sorted { a, _ in a.club == userClub }
+        return trade.seller == userClub ? [books[1], books[0]] : books
     }
 
     /// Every other club as a trade partner: record, cap room, picks, and the starting job the GM's staff reads
