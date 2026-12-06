@@ -8,6 +8,23 @@ private struct LeagueLeaderRequest: Equatable {
     let stat: LeaderStat
 }
 
+struct ReceivingAlignmentRequest: Equatable {
+    let career: UUID
+    let year, week, completedSeasons, player: Int
+    let phase: LeaguePhase?
+    let liveLine: PlayerLine?
+
+    init(_ game: Career, player: Int) {
+        career = game.id
+        year = game.year
+        week = game.week
+        completedSeasons = game.history.count
+        self.player = player
+        phase = game.market?.phase
+        liveLine = game.statistics[player]
+    }
+}
+
 /// Serialize archive reads so a quick series of filter changes doesn't load several seasons at once.
 actor LeagueHistoryReader {
     static let shared = LeagueHistoryReader()
@@ -18,6 +35,12 @@ actor LeagueHistoryReader {
 
     func headlines(in career: Career) -> [LeagueHeadline]? {
         try? career.leagueFeed(checkingCancellation: Task.checkCancellation)
+    }
+
+    func receivingAlignment(in game: Career, player: Int) -> [ReceivingAlignmentPeriod]? {
+        guard !Task.isCancelled else { return nil }
+        let periods = game.receivingAlignmentFile(for: player)
+        return Task.isCancelled ? nil : periods
     }
 
     func games(for source: PlayerGameLogRoom.Source, in game: Career) -> PlayerGameLogRoom.Contents? {
@@ -60,6 +83,7 @@ struct LeagueLeaders: View {
                     Text(String(year)).tag(Optional(year))
                 }
             }
+            .accessibilityIdentifier("league-leader-season")
             Picker("Statistic", selection: $stat) {
                 ForEach(LeaderStat.allCases, id: \.self) { Text($0.label).tag($0) }
             }
@@ -75,29 +99,8 @@ struct LeagueLeaders: View {
                     }
                     ForEach(matching) { row in
                         NavigationLink {
-                            List {
-                                LabeledContent(stat.label, value: row.total.formatted())
-                                    .accessibilityIdentifier("league-leader-total")
-                                NavigationLink("Games") {
-                                    PlayerGameLogRoom(game: game, source: .leader(row, season: season, stat: stat))
-                                }
-                                if let athlete = row.athlete {
-                                    NavigationLink("Player file") {
-                                        AthleteCard(athlete: athlete, line: game.statistics[row.id])
-                                    }
-                                }
-                                if stat == .receiving {
-                                    let alignment = game.receivingAlignmentRows(for: row.id, season: season)
-                                    if !alignment.isEmpty {
-                                        DisclosureGroup("Receiving alignment") { ForEach(alignment, id: \.self) { Text($0) } }
-                                    }
-                                }
-                                Section("By season and club") {
-                                    ForEach(Array(row.contributions.enumerated()), id: \.offset) { _, part in
-                                        let name = part.club.flatMap { game.clubs.indices.contains($0) ? game.clubs[$0].name : nil }
-                                        LabeledContent {
-                                            Text(part.total.formatted())
-                                        } label: {
+                            LeagueLeaderDetail(game: game, row: row, season: season, stat: stat)
+                        } label: {
                                             Text(name ?? "Club unrecorded")
                                             Text(String(part.year))
                                         }
@@ -120,6 +123,52 @@ struct LeagueLeaders: View {
             guard let rows = await LeagueHistoryReader.shared.rows(in: game, season: request.season, stat: request.stat),
                   !Task.isCancelled else { return }
             loaded = (request, rows)
+        }
+    }
+}
+
+private struct LeagueLeaderDetail: View {
+    let game: Career
+    let row: LeagueLeader
+    let season: Int?
+    let stat: LeaderStat
+    @State private var loadedAlignment: (request: ReceivingAlignmentRequest, periods: [ReceivingAlignmentPeriod])?
+
+    var body: some View {
+        let request = ReceivingAlignmentRequest(game, player: row.id)
+        let periods = loadedAlignment?.request == request ? loadedAlignment?.periods : nil
+        let selectedPeriod = season == nil ? periods?.first : periods?.first { $0.year == season }
+        List {
+            LabeledContent(stat.label, value: row.total.formatted())
+                .accessibilityIdentifier("league-leader-total")
+            NavigationLink("Games") {
+                PlayerGameLogRoom(game: game, source: .leader(row, season: season, stat: stat))
+            }
+            if let athlete = row.athlete {
+                NavigationLink("Player file") { AthleteCard(athlete: athlete, line: game.statistics[row.id]) }
+            }
+            if stat == .receiving, let alignment = selectedPeriod?.rows, !alignment.isEmpty {
+                DisclosureGroup("Receiving alignment") { ForEach(alignment, id: \.self) { Text($0) } }
+            }
+            Section("By season and club") {
+                ForEach(Array(row.contributions.enumerated()), id: \.offset) { _, part in
+                    let name = part.club.flatMap { game.clubs.indices.contains($0) ? game.clubs[$0].name : nil }
+                    LabeledContent {
+                        Text(part.total.formatted())
+                    } label: {
+                        Text(name ?? "Club unrecorded")
+                        Text(String(part.year))
+                    }
+                }
+            }
+        }
+        .navigationTitle(row.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: stat == .receiving ? request : nil) {
+            guard stat == .receiving, loadedAlignment?.request != request,
+                  let periods = await LeagueHistoryReader.shared.receivingAlignment(in: game, player: request.player),
+                  !Task.isCancelled else { return }
+            loadedAlignment = (request, periods)
         }
     }
 }

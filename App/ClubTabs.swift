@@ -655,6 +655,7 @@ struct AthleteCard: View {
     @State private var chosenArea: PlayerFileArea?
     @State private var releasing = false
     @State private var loadedOverview: (request: PlayerFileSeasonRequest, overview: PlayerFileSeasonOverview)?
+    @State private var loadedAlignment: (request: ReceivingAlignmentRequest, periods: [ReceivingAlignmentPeriod])?
     @State private var loadedHonors: (request: HistoryRequest, awards: [String])?
     @State private var loadedMoves: (request: HistoryRequest, moves: [String])?
     @State private var loadedDetails: (request: HistoryRequest, details: PlayerCareerDetails)?
@@ -939,20 +940,28 @@ struct AthleteCard: View {
     }
 
     private func seasonStatistics(_ line: PlayerLine, year: Int, career: Career, splits: [String]) -> some View {
-        List {
+        let request = ReceivingAlignmentRequest(career, player: athlete.id)
+        let periods = loadedAlignment?.request == request ? loadedAlignment?.periods : nil
+        return List {
             Text(line.headline(at: athlete.position)).font(.headline)
             gameLogLink(year: year, career: career)
-            let alignment = career.receivingAlignmentFile(for: athlete.id)
-            if !alignment.isEmpty {
+            if let periods, !periods.isEmpty {
                 NavigationLink("Receiving alignment") {
-                    ReceivingAlignmentRoom(periods: alignment)
+                    ReceivingAlignmentRoom(periods: periods)
                 }
             }
             if !splits.isEmpty {
                 Section("By club") { ForEach(splits, id: \.self) { Text($0) } }
             }
             ForEach(Array(line.supportingFacts(at: athlete.position).enumerated()), id: \.offset) { _, fact in Text(fact) }
-        }.navigationTitle("Season statistics")
+        }
+        .navigationTitle("Season statistics")
+        .task(id: request) {
+            guard loadedAlignment?.request != request,
+                  let periods = await LeagueHistoryReader.shared.receivingAlignment(in: career, player: request.player),
+                  !Task.isCancelled else { return }
+            loadedAlignment = (request, periods)
+        }
     }
 
     private func gameLogLink(year: Int, career: Career) -> some View {
@@ -1096,7 +1105,9 @@ private struct ReceivingAlignmentRoom: View {
             if periods.count > 1 {
                 Picker("Period", selection: $selected) {
                     ForEach(periods.indices, id: \.self) { index in Text(periods[index].title).tag(index) }
-                }.pickerStyle(.menu)
+                }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("receiving-alignment-period")
             } else { Text(periods[0].title).font(.headline) }
             ForEach(periods[selected].rows, id: \.self) { Text($0) }
         }.navigationTitle("Receiving alignment")
