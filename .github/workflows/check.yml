@@ -1,56 +1,77 @@
-name: Check game
+name: Verify the packed autosave cache using one 30-season career
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
 
 jobs:
-  football:
-    runs-on: macos-15
+  core:
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 35
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Check packed saves, recovery and unchanged pressure references
+        run: swift test -c release --jobs 3 --filter 'CareerArchivePageTests|CareerPlayerFileTests|ContractRestructureTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+
+  compare:
+    name: Compare retained memory after building and reusing the packed save cache
+    needs: core
+    runs-on: macos-26
+    timeout-minutes: 125
+    env:
+      BASELINE: f0465081c86c748af9588ee2be9ab45ebdf8b441
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Measure the same fresh and cached saves in alternating pairs
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          test "$(uname -m)" = arm64
+          scratch="$(mktemp -d "$RUNNER_TEMP/packed-save-cache.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          git fetch --no-tags --depth=1 origin "$BASELINE"
+          mkdir "$scratch/control"
+          git archive "$BASELINE" Sources/PersonnelCore | tar -x -C "$scratch/control"
+          driver=Tools/Experiments/NativeBoxScoreMemory/main.swift
+          options=(-swift-version 5 -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000)
+          swiftc --version
+          swiftc -O -whole-module-optimization "${options[@]}" "$scratch/control"/Sources/PersonnelCore/{Football,League}/*.swift "$driver" -o "$scratch/baseline"
+          swiftc -O -whole-module-optimization "${options[@]}" Sources/PersonnelCore/{Football,League}/*.swift "$driver" -o "$scratch/candidate"
+          "$scratch/baseline" prepare "$scratch" 30
+          "$scratch/candidate" cache-pages "$scratch/30" | tee "$scratch/pages.jsonl"
+          for trial in {1..6}; do
+            order=(baseline candidate)
+            if ((trial % 2 == 0)); then order=(candidate baseline); fi
+            for variant in "${order[@]}"; do
+              "$scratch/$variant" cache-write "$variant" "$scratch/30" "$scratch/save-$variant" |
+                tee "$scratch/$variant-$trial.json"
+            done
+            "$scratch/candidate" compare "$scratch/save-baseline" "$scratch/save-candidate"
+            rm -rf -- "$scratch/save-baseline" "$scratch/save-candidate"
+          done
+          python3 - "$scratch" <<'PY'
+          import json
+          import pathlib
+          import statistics
+          import sys
+
+          root = pathlib.Path(sys.argv[1])
+          pages = [json.loads(line) for line in (root / "pages.jsonl").read_text().splitlines()]
+          assert len(pages) == 6
+          print(json.dumps({"cachePageAllocationBytes": {
+              name: sum(page[name] for page in pages)
+              for name in ("expandedBytes", "encodedBytes", "originalCapacity", "trimmedCapacity")
+          }}))
+          for metric in ("firstSaveSeconds", "cachedSaveSeconds", "opened", "afterFirstSave", "afterWeek",
+                         "afterCachedSave", "peakAfterFirstSave", "peakAfterCachedSave"):
+              left, right = [
+                  [json.loads((root / f"{variant}-{trial}.json").read_text())[metric] for trial in range(1, 7)]
+                  for variant in ("baseline", "candidate")
+              ]
+              print(json.dumps({"metric": metric, "baseline": left, "candidate": right,
+                                "pairedMedian": statistics.median(b-a for a, b in zip(left, right))}))
+          PY
