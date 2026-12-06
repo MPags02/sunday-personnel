@@ -5,6 +5,8 @@ public struct FootballGame {
     private var rosters: [AvailableRoster]
     private var random: RandomSource
     private let playoff: Bool
+    /// The home stadium's roof (#438). Nil plays in the league's average air, as scouting replays and older tests do.
+    private let roof: StadiumRoof?
     private let openingReceiver: Int
     private var side: Int
     private var quarter = 1
@@ -40,7 +42,7 @@ public struct FootballGame {
     /// Tests turn this off to show that crediting the defender who arrives at the whistle changes no play.
     var creditsRunArrivals = true
 
-    public init(home: GameClub, away: GameClub, seed: UInt64, playoff: Bool = false) throws {
+    public init(home: GameClub, away: GameClub, seed: UInt64, playoff: Bool = false, roof: StadiumRoof? = nil) throws {
         rosters = try [AvailableRoster(home), AvailableRoster(away)]
         quarterbacks = rosters.map { QuarterbackRotation(starterID: $0.byPosition[.qb]?.first?.id) }
         var source = RandomSource(seed: seed)
@@ -48,6 +50,7 @@ public struct FootballGame {
         side = openingReceiver
         random = source
         self.playoff = playoff
+        self.roof = roof
         record = GameRecord(homeID: home.id, awayID: away.id)
         record.chartsPassBreakups = true
         record.chartsSackProtection = true
@@ -100,7 +103,7 @@ public struct FootballGame {
                               kind: .run, yards: 0)
         let draw = random.unit()
         let kicker = attackers.placekicker
-        let placekicking = Placekicking(kicker)
+        let placekicking = Placekicking(kicker, roof: roof)
         let kickDistance = 117 - spot
         let kickRange = placekicking.range
         let withinRange = kickDistance <= kickRange
@@ -429,7 +432,7 @@ public struct FootballGame {
             let sidelineStopsClock = GameClockTiming.sidelineStopsClock(quarter: quarter, atWhistle: atWhistle)
             if !reachesBoundary || !sidelineStopsClock {
                 let clockManager = trailing || quarter == 2 ? side : 1 - side
-                let nextKicker = event.injuredID == kicker.id ? Placekicking(rosters[side].placekicker) : placekicking
+                let nextKicker = event.injuredID == kicker.id ? Placekicking(rosters[side].placekicker, roof: roof) : placekicking
                 let puntingBeforeHalf = quarter == 2 && seconds <= 120 && down == 4 && lineToGain - spot >= 3 && spot <= 45
                     && event.injuredID == nil && [.run, .scramble, .sack, .completion].contains(event.kind)
                 // The defense can buy a reply when the offense is settling for a go-ahead kick. It starts once its
@@ -440,7 +443,7 @@ public struct FootballGame {
                 let stopBeforePunt = puntingBeforeHalf && timeouts[1 - side] > 0
                     && defenders.club.plan.stopBeforePunt(secondsAtWhistle: atWhistle,
                         expectedStart: strength.puntFlight(for: attackers.specialist(.p), toGoal: 100 - spot).expectedReceivingStart,
-                        kicker: Placekicking(defenders.placekicker), margin: -margin, opponentTimeouts: timeouts[side])
+                        kicker: Placekicking(defenders.placekicker, roof: roof), margin: -margin, opponentTimeouts: timeouts[side])
                 if finalFieldGoal || stopBeforePunt {
                     timeouts[1 - side] -= 1
                     event.timeoutTeam = defenders.club.id
@@ -629,6 +632,7 @@ public struct FootballGame {
         var matchup = PassMatchup(quarterback: group.passer, receiver: group.target, outlet: outlet,
                                   protection: outside.protection - 9 * learning, rush: outside.rush, coverage: coverage,
                                   attack: attack, shell: shell, yardsToGoal: 100 - spot, holdsOutlet: help)
+        matchup.throwScatter = roof?.throwScatter ?? 1
         matchup.interiorRush = (inside.protection - 9 * learning, inside.rush)
         matchup.rushPersonnel = (outside.rusher, inside.rusher)
         matchup.throwingLane = ThrowingLaneFront(edge: (outside.rusher, outside.blocker), inside: (inside.rusher, inside.blocker),
@@ -1674,7 +1678,7 @@ public struct FootballGame {
             let kicker = roster.placekicker
             let two = TryStrategy.goesForTwo(afterSix: afterSix, quarter: quarter, seconds: clock,
                 timeouts: timeouts[scoringSide], opponentTimeouts: timeouts[1 - scoringSide],
-                aggression: roster.club.plan.aggression, kickChance: Conversion.kickChance(kicker),
+                aggression: roster.club.plan.aggression, kickChance: Conversion.kickChance(kicker, roof: roof),
                 twoChance: matchup.successChance, lastChance: lastPlay || overtimeDecision)
             if two || quarter >= 4 || kicker.position != .k {
                 event.tryCall = TryCall(afterSix: afterSix, goForTwo: two, emergencyKickerID: kicker.position == .k ? nil : kicker.id)
@@ -1682,7 +1686,7 @@ public struct FootballGame {
             if two {
                 Conversion.twoPoints(&event, matchup: matchup, defending: defense, result: attempt, draw: &tryDraw)
             } else {
-                Conversion.kick(&event, scoring: roster, defending: defense, result: attempt, wear: wear, draw: &kickDraw)
+                Conversion.kick(&event, scoring: roster, defending: defense, result: attempt, wear: wear, roof: roof, draw: &kickDraw)
             }
         }
     }
