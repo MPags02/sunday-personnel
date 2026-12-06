@@ -750,6 +750,28 @@ final class CareerFlowTests: XCTestCase {
         }
     }
 
+    func testClubReportShowsSavedMovesForTheSelectedClub() throws {
+        let app = try launch(fixture: "review-731")
+        selectTab("League", in: app)
+
+        func seeReport(_ club: Int, name: String, move: String) {
+            tap(app.buttons["standings-club-\(club)"], app: app)
+            XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["club-report-leaders"].waitForExistence(timeout: 10))
+            let report = app.staticTexts[move]
+            for _ in 0..<12 where !report.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(report.waitForExistence(timeout: 15))
+            XCTAssertTrue(report.isHittable)
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(app.navigationBars["League"].waitForExistence(timeout: 10))
+        }
+
+        seeReport(0, name: "Lake City Herons",
+                  move: "2026 · Week 21 · Lake City Herons activated Walter Archer.")
+        seeReport(1, name: "Iron Harbor Riveters",
+                  move: "2026 · Week 1 · Asa Hale joined the Iron Harbor Riveters practice squad.")
+    }
+
     func testCutdownAndOpeningDayFromCamp() throws {
         // The draft is complete and camp has not played an exhibition.
         let app = try launch(fixture: "camp-731")
