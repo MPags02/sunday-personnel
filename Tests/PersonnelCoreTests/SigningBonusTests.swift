@@ -60,4 +60,23 @@ final class SigningBonusTests: XCTestCase {
         XCTAssertEqual(market.dead[4]?.first, agreed.remainingProration)
         XCTAssertEqual(market.dead[4]?.reduce(0, +), agreed.guaranteed)
     }
+
+    /// Camp cuts and release offers price a player by what his release would really charge, so a club that cuts a
+    /// player with an agreed extension is never surprised by the extension's bonus.
+    func testAPlayersReleasePriceIncludesHisAgreedExtensionsBonus() throws {
+        var career = Career(seed: 349)
+        try career.acceptJob(career.openings[0])
+        var market = try XCTUnwrap(career.market)
+        let club = career.clubs[4]
+        let player = try XCTUnwrap(club.players.first)
+        market.contracts[player.id] = try Deal(annual: 10_000, years: 1, guaranteed: 0, shape: .even)
+        market.extensions[player.id] = try Deal(annual: 20_000, years: 3, guaranteed: 30_000, shape: .even)
+        let priced = market.releaseCharges(for: player.id)
+        let before = market.dead[club.id] ?? []
+        market.recordRelease(player, from: club)
+        let after = market.dead[club.id] ?? []
+        let charged = after.indices.map { after[$0] - (before.indices.contains($0) ? before[$0] : 0) }
+        XCTAssertEqual(priced, charged)
+        XCTAssertGreaterThan(priced.first ?? 0, 0)
+    }
 }

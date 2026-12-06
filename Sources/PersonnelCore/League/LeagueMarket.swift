@@ -372,14 +372,34 @@ public struct LeagueMarket: Codable, Equatable {
         }
     }
 
-    mutating func chargeRelease(_ deal: Deal, club: Int, offset: Int = 0) {
-        var amounts = dead[club] ?? []
+    /// What releasing this deal would charge in each league year from now. `offset` places an agreed extension after
+    /// the current contract.
+    static func releaseCharges(of deal: Deal, offset: Int = 0) -> [Int] {
         var charges = Array(repeating: 0, count: offset) + deal.releaseCharges
         if offset > 0 && deal.remainingProration > 0 {
             // An agreed extension's bonus was paid when it was signed, so it speeds up onto this year's cap too.
             charges[offset] -= deal.remainingProration
             charges[0] += deal.remainingProration
         }
+        return charges
+    }
+
+    /// Everything releasing this player would charge in each league year: his contract and any agreed extension,
+    /// whose unpaid signing bonus also comes due now (#349).
+    func releaseCharges(for player: Int) -> [Int] {
+        let contract = contracts[player]
+        var charges = contract?.releaseCharges ?? []
+        if let agreed = extensions[player] {
+            let later = Self.releaseCharges(of: agreed, offset: contract?.years ?? 0)
+            while charges.count < later.count { charges.append(0) }
+            for year in later.indices { charges[year] += later[year] }
+        }
+        return charges
+    }
+
+    mutating func chargeRelease(_ deal: Deal, club: Int, offset: Int = 0) {
+        var amounts = dead[club] ?? []
+        let charges = Self.releaseCharges(of: deal, offset: offset)
         while amounts.count < charges.count { amounts.append(0) }
         for year in charges.indices { amounts[year] += charges[year] }
         dead[club] = amounts
