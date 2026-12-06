@@ -1,4 +1,4 @@
-name: Check game
+name: Isolate the remaining rushing decline on released run blocking
 on:
   workflow_dispatch:
 permissions:
@@ -9,21 +9,25 @@ jobs:
     name: Matched late-career runs (${{ matrix.cohort }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 45
+    timeout-minutes: 85
     strategy:
       fail-fast: false
       matrix:
         include:
-          - cohort: first-four
-            seeds: '381021 381047 381073 381091'
-          - cohort: second-four
-            seeds: '381107 381131 381163 381191'
+          - cohort: first-two
+            seeds: '381021 381047'
+          - cohort: second-two
+            seeds: '381073 381091'
+          - cohort: third-two
+            seeds: '381107 381131'
+          - cohort: fourth-two
+            seeds: '381163 381191'
     steps:
       - uses: actions/checkout@v4
       - name: Replay year six with measured skill shifts reversed independently
         shell: bash
         env:
-          REVISION: aa60c8720f1240b38e0c8fe17ec327a1fbdbd115
+          REVISION: 342afff948a046c6f7d95aab120d65f9707dc6d7
           SEEDS: ${{ matrix.seeds }}
           COHORT: ${{ matrix.cohort }}
         run: |
@@ -56,9 +60,9 @@ jobs:
             "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
             Tools/Experiments/RushingCareerDrift/main.swift -o "$RUNNER_TEMP/audit"
           SWIFT_DETERMINISTIC_HASHING=1 "$RUNNER_TEMP/audit" "Tools/Experiments/RushingCareerDrift/measured-skill-shifts.json" $SEEDS | tee "$RUNNER_TEMP/$COHORT.jsonl"
-          test "$(wc -l < "$RUNNER_TEMP/$COHORT.jsonl")" -eq 4
+          test "$(wc -l < "$RUNNER_TEMP/$COHORT.jsonl")" -eq 2
       - uses: actions/upload-artifact@v4
         with:
           name: year-six-replay-${{ matrix.cohort }}
           path: ${{ runner.temp }}/${{ matrix.cohort }}.jsonl
-          retention-days: 14
+          retention-days: 2

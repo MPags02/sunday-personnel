@@ -1,210 +1,330 @@
 {
   "381021": {
-    "carrier RB": {
-      "awareness": 9.611749,
-      "power": 4.611515,
-      "speed": 2.432258,
-      "technique": 5.4911
+    "shift": {
+      "carrier RB": {
+        "power": -3.430974,
+        "speed": -6.431375,
+        "technique": -1.043903,
+        "awareness": 1.968587
+      },
+      "run defense LB": {
+        "power": -2.615815,
+        "speed": -3.986229,
+        "technique": 5.21887,
+        "awareness": 8.365558
+      },
+      "run defense DT": {
+        "power": -4.819182,
+        "speed": -6.501061,
+        "technique": 1.251208,
+        "awareness": 2.82362
+      },
+      "run defense EDGE": {
+        "power": 0.13315,
+        "speed": -2.976534,
+        "technique": 2.388676,
+        "awareness": 5.538183
+      },
+      "blocking OL": {
+        "power": -2.16635,
+        "speed": -2.43925,
+        "technique": 4.189654,
+        "awareness": 4.859518
+      }
     },
-    "run defense DT": {
-      "awareness": 10.603483,
-      "power": 1.967964,
-      "speed": 1.358049,
-      "technique": 8.185644
-    },
-    "run defense EDGE": {
-      "awareness": 9.602427,
-      "power": 3.949079,
-      "speed": -0.748306,
-      "technique": 6.691936
-    },
-    "run defense LB": {
-      "awareness": 12.629043,
-      "power": -0.366021,
-      "speed": -1.023818,
-      "technique": 8.364917
+    "control": {
+      "runs": 14254,
+      "yards": 54492,
+      "stuffed": 2998,
+      "ten": 1332,
+      "twenty": 238
     }
   },
   "381047": {
-    "carrier RB": {
-      "awareness": 5.747202,
-      "power": 1.537816,
-      "speed": -3.887446,
-      "technique": 3.435794
+    "shift": {
+      "carrier RB": {
+        "power": -0.353739,
+        "speed": -4.599807,
+        "technique": 2.495032,
+        "awareness": 2.903132
+      },
+      "run defense LB": {
+        "power": -2.390664,
+        "speed": -4.791435,
+        "technique": 3.403371,
+        "awareness": 4.772056
+      },
+      "run defense DT": {
+        "power": 2.218598,
+        "speed": -1.888157,
+        "technique": 5.350048,
+        "awareness": 5.973773
+      },
+      "run defense EDGE": {
+        "power": -0.051485,
+        "speed": -1.973527,
+        "technique": 4.029836,
+        "awareness": 4.951187
+      },
+      "blocking OL": {
+        "power": -2.131031,
+        "speed": -4.072956,
+        "technique": 3.165277,
+        "awareness": 4.160011
+      }
     },
-    "run defense DT": {
-      "awareness": 8.804448,
-      "power": 2.635502,
-      "speed": -2.147358,
-      "technique": 6.828966
-    },
-    "run defense EDGE": {
-      "awareness": 10.756969,
-      "power": 4.946119,
-      "speed": -1.73036,
-      "technique": 6.402047
-    },
-    "run defense LB": {
-      "awareness": 11.874546,
-      "power": 3.673453,
-      "speed": 0.066254,
-      "technique": 9.833289
+    "control": {
+      "runs": 13589,
+      "yards": 55021,
+      "stuffed": 2895,
+      "ten": 1427,
+      "twenty": 287
     }
   },
   "381073": {
-    "carrier RB": {
-      "awareness": 10.528383,
-      "power": 8.724345,
-      "speed": 1.250622,
-      "technique": 10.133356
+    "shift": {
+      "carrier RB": {
+        "power": 2.001125,
+        "speed": -4.417834,
+        "technique": 5.081281,
+        "awareness": 6.688812
+      },
+      "run defense LB": {
+        "power": -1.039406,
+        "speed": -1.275934,
+        "technique": 4.548045,
+        "awareness": 7.276787
+      },
+      "run defense DT": {
+        "power": 0.715633,
+        "speed": -3.585255,
+        "technique": 1.238219,
+        "awareness": 5.463189
+      },
+      "run defense EDGE": {
+        "power": -0.143591,
+        "speed": -0.409482,
+        "technique": 5.70203,
+        "awareness": 6.720852
+      },
+      "blocking OL": {
+        "power": -2.221655,
+        "speed": -3.922121,
+        "technique": 2.44371,
+        "awareness": 2.171567
+      }
     },
-    "run defense DT": {
-      "awareness": 9.645768,
-      "power": 4.475192,
-      "speed": -0.939999,
-      "technique": 6.898958
-    },
-    "run defense EDGE": {
-      "awareness": 9.700514,
-      "power": 3.788884,
-      "speed": 2.796356,
-      "technique": 7.940749
-    },
-    "run defense LB": {
-      "awareness": 13.255539,
-      "power": -0.34537,
-      "speed": -0.085863,
-      "technique": 9.874932
+    "control": {
+      "runs": 13727,
+      "yards": 52173,
+      "stuffed": 3016,
+      "ten": 1274,
+      "twenty": 242
     }
   },
   "381091": {
-    "carrier RB": {
-      "awareness": 8.501535,
-      "power": 2.732231,
-      "speed": -2.415176,
-      "technique": 5.669296
+    "shift": {
+      "carrier RB": {
+        "power": -0.205,
+        "speed": -2.996975,
+        "technique": 2.124639,
+        "awareness": 6.068186
+      },
+      "run defense LB": {
+        "power": -2.933909,
+        "speed": -5.318067,
+        "technique": 3.475918,
+        "awareness": 7.2602
+      },
+      "run defense DT": {
+        "power": 1.091589,
+        "speed": -0.525496,
+        "technique": 6.964557,
+        "awareness": 7.905845
+      },
+      "run defense EDGE": {
+        "power": 3.888908,
+        "speed": 1.63035,
+        "technique": 8.762916,
+        "awareness": 5.815617
+      },
+      "blocking OL": {
+        "power": -2.488344,
+        "speed": -2.731273,
+        "technique": 1.9687,
+        "awareness": 3.376465
+      }
     },
-    "run defense DT": {
-      "awareness": 11.845328,
-      "power": 5.371421,
-      "speed": 0.824508,
-      "technique": 9.025008
-    },
-    "run defense EDGE": {
-      "awareness": 12.961205,
-      "power": 6.914875,
-      "speed": 4.586885,
-      "technique": 10.492439
-    },
-    "run defense LB": {
-      "awareness": 11.42472,
-      "power": 1.56423,
-      "speed": -0.867286,
-      "technique": 8.298361
+    "control": {
+      "runs": 13840,
+      "yards": 55501,
+      "stuffed": 2927,
+      "ten": 1416,
+      "twenty": 251
     }
   },
   "381107": {
-    "carrier RB": {
-      "awareness": 8.003557,
-      "power": 3.420512,
-      "speed": -5.362184,
-      "technique": 4.825886
+    "shift": {
+      "carrier RB": {
+        "power": -0.905608,
+        "speed": -6.616459,
+        "technique": 1.669573,
+        "awareness": 5.884421
+      },
+      "run defense LB": {
+        "power": -3.769192,
+        "speed": -3.14396,
+        "technique": 4.964444,
+        "awareness": 7.333803
+      },
+      "run defense DT": {
+        "power": 1.630885,
+        "speed": -1.442996,
+        "technique": 3.715911,
+        "awareness": 6.050342
+      },
+      "run defense EDGE": {
+        "power": -0.651529,
+        "speed": -5.03534,
+        "technique": 2.595217,
+        "awareness": 4.946447
+      },
+      "blocking OL": {
+        "power": -2.465875,
+        "speed": -1.629736,
+        "technique": 2.677511,
+        "awareness": 4.192811
+      }
     },
-    "run defense DT": {
-      "awareness": 8.809318,
-      "power": 5.633775,
-      "speed": 0.019747,
-      "technique": 8.123666
-    },
-    "run defense EDGE": {
-      "awareness": 8.042804,
-      "power": 4.167659,
-      "speed": -0.820446,
-      "technique": 6.279681
-    },
-    "run defense LB": {
-      "awareness": 11.630088,
-      "power": 2.491149,
-      "speed": -0.644723,
-      "technique": 10.207495
+    "control": {
+      "runs": 14018,
+      "yards": 55939,
+      "stuffed": 2712,
+      "ten": 1332,
+      "twenty": 246
     }
   },
   "381131": {
-    "carrier RB": {
-      "awareness": 10.344833,
-      "power": 2.924258,
-      "speed": -2.903559,
-      "technique": 7.637615
+    "shift": {
+      "carrier RB": {
+        "power": -2.63067,
+        "speed": -5.319826,
+        "technique": 2.261519,
+        "awareness": 3.775371
+      },
+      "run defense LB": {
+        "power": -6.087523,
+        "speed": -7.361475,
+        "technique": 2.632874,
+        "awareness": 5.027001
+      },
+      "run defense DT": {
+        "power": 2.475856,
+        "speed": -2.695513,
+        "technique": 6.405636,
+        "awareness": 6.402979
+      },
+      "run defense EDGE": {
+        "power": 0.112997,
+        "speed": -3.85431,
+        "technique": 3.893867,
+        "awareness": 8.196965
+      },
+      "blocking OL": {
+        "power": 0.172294,
+        "speed": -1.020469,
+        "technique": 3.971724,
+        "awareness": 4.416617
+      }
     },
-    "run defense DT": {
-      "awareness": 11.211834,
-      "power": 7.141652,
-      "speed": 1.042335,
-      "technique": 10.994979
-    },
-    "run defense EDGE": {
-      "awareness": 10.01563,
-      "power": 4.794006,
-      "speed": -1.193125,
-      "technique": 7.331675
-    },
-    "run defense LB": {
-      "awareness": 8.268177,
-      "power": -2.092495,
-      "speed": -2.211934,
-      "technique": 6.133815
+    "control": {
+      "runs": 14007,
+      "yards": 53112,
+      "stuffed": 2919,
+      "ten": 1268,
+      "twenty": 228
     }
   },
   "381163": {
-    "carrier RB": {
-      "awareness": 5.106027,
-      "power": -0.800001,
-      "speed": -6.855141,
-      "technique": 3.069827
+    "shift": {
+      "carrier RB": {
+        "power": -5.591372,
+        "speed": -9.413727,
+        "technique": 0.446364,
+        "awareness": 2.097091
+      },
+      "run defense LB": {
+        "power": -3.390353,
+        "speed": -7.486236,
+        "technique": 0.04429,
+        "awareness": 4.491018
+      },
+      "run defense DT": {
+        "power": -0.787578,
+        "speed": -4.713172,
+        "technique": 2.172074,
+        "awareness": 4.769558
+      },
+      "run defense EDGE": {
+        "power": 3.382921,
+        "speed": 0.176091,
+        "technique": 5.190521,
+        "awareness": 8.694432
+      },
+      "blocking OL": {
+        "power": -1.457901,
+        "speed": -3.315804,
+        "technique": 3.670075,
+        "awareness": 5.031143
+      }
     },
-    "run defense DT": {
-      "awareness": 8.616002,
-      "power": 4.306803,
-      "speed": -2.377811,
-      "technique": 7.743512
-    },
-    "run defense EDGE": {
-      "awareness": 13.966235,
-      "power": 6.833782,
-      "speed": 4.12282,
-      "technique": 8.899652
-    },
-    "run defense LB": {
-      "awareness": 7.429214,
-      "power": 0.212261,
-      "speed": -4.267044,
-      "technique": 6.139191
+    "control": {
+      "runs": 13854,
+      "yards": 52179,
+      "stuffed": 3005,
+      "ten": 1239,
+      "twenty": 231
     }
   },
   "381191": {
-    "carrier RB": {
-      "awareness": 10.851789,
-      "power": 5.091532,
-      "speed": -1.909484,
-      "technique": 8.585983
+    "shift": {
+      "carrier RB": {
+        "power": -2.489615,
+        "speed": -6.521312,
+        "technique": 4.281683,
+        "awareness": 5.261427
+      },
+      "run defense LB": {
+        "power": -7.900302,
+        "speed": -8.676108,
+        "technique": 1.334263,
+        "awareness": 2.452244
+      },
+      "run defense DT": {
+        "power": -0.804489,
+        "speed": -5.785872,
+        "technique": 2.958711,
+        "awareness": 4.184326
+      },
+      "run defense EDGE": {
+        "power": -0.33466,
+        "speed": 0.379851,
+        "technique": 3.555174,
+        "awareness": 5.910567
+      },
+      "blocking OL": {
+        "power": -2.508803,
+        "speed": -2.577197,
+        "technique": 3.33407,
+        "awareness": 5.153255
+      }
     },
-    "run defense DT": {
-      "awareness": 9.098066,
-      "power": 4.603442,
-      "speed": -1.239449,
-      "technique": 7.03783
-    },
-    "run defense EDGE": {
-      "awareness": 10.155319,
-      "power": 3.319555,
-      "speed": 2.221376,
-      "technique": 7.200493
-    },
-    "run defense LB": {
-      "awareness": 7.833867,
-      "power": -0.420278,
-      "speed": -0.798795,
-      "technique": 8.012888
+    "control": {
+      "runs": 13685,
+      "yards": 51114,
+      "stuffed": 2930,
+      "ten": 1246,
+      "twenty": 210
     }
   }
 }
