@@ -83,6 +83,30 @@ final class MarkerBreakupTests: XCTestCase {
         XCTAssertFalse(reaches(trailing, miss: 0.98, seed: 134))
     }
 
+    func testOnlyAFreeZoneDefenderWhoReachesTheMissCanEarnTheBreakup() throws {
+        let clubs = Career(seed: 39067).clubs
+        let receiver = try XCTUnwrap(clubs[0].depth(at: .wr).first)
+        let linebacker = try XCTUnwrap(clubs[1].depth(at: .lb).first)
+        let geometry = ThrowGeometry(depthBehindLine: 7, lateralDistance: 6, airYards: 8)
+        let miss = (back: 1.2, across: 0.6)
+        let atBall = ReceptionPursuer(defender: linebacker, width: -6.6, depth: 6.8)
+        let acrossField = ReceptionPursuer(defender: linebacker, width: 6.6, depth: 6.8)
+        var stillAssigned = atBall
+        stillAssigned.since = 0.7
+        var engagedBeforeArrival = atBall
+        engagedBeforeArrival.until = 0.3
+        func responder(_ zones: [ReceptionPursuer], carrying: [ReceptionPursuer] = []) -> Int? {
+            let help = ReceptionHelpAssignments(pursuers: zones, leftReceivers: [receiver.id], backID: -1, carrying: carrying)
+            return help.defenderAtOffTargetBall(receiver: receiver, geometry: geometry, flight: 0.7,
+                                               miss: miss, yardsToGoal: 42, seed: 378)
+        }
+        XCTAssertEqual(responder([atBall]), linebacker.id)
+        XCTAssertNil(responder([acrossField]))
+        XCTAssertNil(responder([stillAssigned]))
+        XCTAssertNil(responder([engagedBeforeArrival]))
+        XCTAssertNil(responder([], carrying: [atBall]))
+    }
+
     /// Ordinary games. A marker who reached an open read can knock away a catchable ball without an
     /// interception chance; nobody is credited when no defender reached the receiver.
     func testAMarkerWhoReachedAnOpenReadCanBreakUpACatchableBall() throws {
@@ -98,8 +122,9 @@ final class MarkerBreakupTests: XCTestCase {
                 // A ball batted at the line never reaches the receiver or his marker (#126).
                 guard pass.lineDeflection == nil, let marker = play.targetDefender else { continue }
                 if pass.catchPointDefenderID == nil {
-                    // A receiver open on the read whom no defender reached is never broken up.
-                    XCTAssertNil(pass.breakupByID)
+                    // A marker who never reached the receiver cannot earn that catch-point credit.
+                    // A free zone defender can still play an inaccurate throw away from the route.
+                    XCTAssertNotEqual(pass.breakupByID, marker)
                     if pass.result == .caught { seen.insert("open and caught") }
                     continue
                 }
