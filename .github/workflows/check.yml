@@ -1,4 +1,4 @@
-name: Check the current draft potential Mac queue slot
+name: Recheck draft potential on the actual Mac cap reserve projection
 on:
   workflow_dispatch:
 permissions:
@@ -14,7 +14,7 @@ jobs:
       matrix:
         arm:
           - name: mac-slot
-            revision: 41bb690c15457094b3f6aee41834d3e6f960dd86
+            revision: 62204074134ca5e99efee9e87b35b811144047db
         seed: [42517, 42519, 42523]
     env:
       ARM: ${{ matrix.arm.name }}
@@ -52,7 +52,7 @@ jobs:
       matrix:
         arm:
           - name: mac-slot
-            revision: 41bb690c15457094b3f6aee41834d3e6f960dd86
+            revision: 62204074134ca5e99efee9e87b35b811144047db
     env:
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
