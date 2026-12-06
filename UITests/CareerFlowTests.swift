@@ -873,6 +873,35 @@ final class CareerFlowTests: XCTestCase {
         for _ in 0..<4 where !link.isHittable { app.swipeUp(velocity: .slow) }
         tap(link, app: app)
         XCTAssertTrue(quarterback.waitForExistence(timeout: 15))
+
+        tap(quarterback, app: app)
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        tap(app.buttons["player-area-Stats"], app: app)
+        let careerHistory = app.buttons["Career history"]
+        for _ in 0..<4 where !careerHistory.isHittable { app.swipeUp(velocity: .slow) }
+        tap(careerHistory, app: app)
+        XCTAssertTrue(app.navigationBars["Career history"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["2025 · First-team All-Pro · QB"].waitForExistence(timeout: 15))
+    }
+
+    func testTransactionHistoryShowsTheSelectedSeason() throws {
+        let app = try launch(fixture: "review-731")
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["Transaction history"], app: app)
+        tap(app.buttons["2026"], app: app)
+        XCTAssertTrue(app.navigationBars["2026 transactions"].waitForExistence(timeout: 10))
+        let current = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Samuel Farley")).firstMatch
+        XCTAssertTrue(current.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Week 22"].firstMatch.exists)
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["2025"], app: app)
+        XCTAssertTrue(app.navigationBars["2025 transactions"].waitForExistence(timeout: 10))
+        let previous = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "André Hart")).firstMatch
+        XCTAssertTrue(previous.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Week 22"].firstMatch.exists)
+        XCTAssertFalse(current.exists)
     }
 
     func testLeagueHistoryAfterTheSeason() throws {
