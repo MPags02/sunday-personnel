@@ -1196,6 +1196,8 @@ def rushing_call(play):
         return "Scrambles"
     if kind == "kneel":
         return "Kneels"
+    if kind == "abortedSnap":
+        return "Aborted snaps"
     if kind in ("run", "fumble"):
         if play.get("sneak") is not None:
             return "QB sneaks"
@@ -1394,7 +1396,7 @@ def record_scrimmage_fumbles(ledger, game):
     """Keep the original opportunity and count only recoveries that the game actually credited."""
     expected = defaultdict(Counter)
     cohorts = {"completion": "catch", "sack": "sack", "scramble": "scramble",
-               "run": "designed_run", "fumble": "designed_run", "interception": "interception_return", "punt": "punt_return"}
+               "run": "designed_run", "fumble": "designed_run", "abortedSnap": "aborted_snap", "interception": "interception_return", "punt": "punt_return"}
     for play in game["events"]:
         kind = play["kind"]
         if kind not in cohorts:
@@ -1413,8 +1415,9 @@ def record_scrimmage_fumbles(ledger, game):
             carrier, forcer, recoverer = (chart.get(k) for k in ("carrierID", "forcedBy", "recoveredBy"))
             # On an interception or punt return the returner carries for the defense and the other club forces.
             own, other = ("defensiveUnit", "offensiveUnit") if kind in ("interception", "punt") else ("offensiveUnit", "defensiveUnit")
-            # A designed runner with no recorded tackler can lose the ball on his own.
-            if carrier not in play[own] or (forcer is None and kind != "run") or (
+            # A designed runner with no recorded tackler, or a quarterback who loses the snap, can lose the ball on his own.
+            if carrier not in play[own] or (forcer is None and kind not in ("run", "abortedSnap")) or (
+                    forcer is not None and kind == "abortedSnap") or (
                     forcer is not None and forcer not in play[other]):
                 raise ValueError(f"Fumble assigned outside the participating units on play {play['id']}")
             if recoverer is None and not chart.get("outOfBounds"):
@@ -1996,7 +1999,7 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
                     line["kickBlockRecoveries"] += 1
                     line["kickBlockReturnYards"] += block.get("returnYards", 0)
                     line["kickBlockTD"] += int(play.get("scoringTeam") == block["recoveringClubID"])
-        if kind in ("run", "fumble", "scramble", "kneel"):
+        if kind in ("run", "fumble", "scramble", "kneel", "abortedSnap"):
             credit("carrierID", "rushes")
             credit("carrierID", "rushYards", play["yards"])
             if play.get("scoringTeam") == team and play["points"] >= 6 and not play.get("contactFumble"):

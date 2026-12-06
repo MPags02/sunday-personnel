@@ -259,7 +259,7 @@ public struct FootballGame {
                 : situationRate
             var frontRunBlock: RushAssignment?
             carryFumbled = false
-            var exchange: ExchangeFumble?
+            var looseSnap = false
             if kneel {
                 event.kind = .kneel
                 event.carrierID = group.passer.id
@@ -267,7 +267,10 @@ public struct FootballGame {
                 event.detail = "\(group.passer.name) took a knee."
             } else if random.unit() < chance(passRate) && !checkToRun(group, shortFront: shortFront, safetyDown: safetyDown,
                                                                        margin: margin, staff: strength, event: &event) {
-                if !chooseSneak(group, front: shortFront, inPlaceOfPass: true, event: &event) {
+                if LooseSnap.draw(group, designedRun: false, spot: spot, seed: random.state) == .quarterback {
+                    LooseSnap.abort(&event, group: group, designedRun: false, spot: spot, seed: random.state)
+                    looseSnap = true
+                } else if !chooseSneak(group, front: shortFront, inPlaceOfPass: true, event: &event) {
                     let pressures = recentDropbacks[originalSide].filter { $0.pass?.pressured == true && $0.pass?.screen == nil }
                     let adjusts = pressures.count >= 2 && random.unit() < (strength.adaptation ?? 0.5)
                     let response = adjusts ? group.protectionResponse(to: pressures, scheme: strength.offense) : nil
@@ -296,11 +299,16 @@ public struct FootballGame {
             } else {
                 event.attack = strength.offense
                 event.shortYardage = shortFront
-                let exchangeSeed = random.state
-                resolveRun(group, safetyDown: safetyDown, frontBlock: &frontRunBlock, event: &event)
-                if let fumble = ExchangeFumble.resolve(event, group: group, spot: spot, seed: exchangeSeed) {
-                    exchange = fumble
-                    fumble.apply(to: &event, group: group)
+                let snapSeed = random.state
+                let loose = LooseSnap.draw(group, designedRun: true, spot: spot, seed: snapSeed)
+                if loose == .quarterback {
+                    event.shortYardage = nil
+                    event.runCheck = nil
+                    LooseSnap.abort(&event, group: group, designedRun: true, spot: spot, seed: snapSeed)
+                    looseSnap = true
+                } else {
+                    resolveRun(group, safetyDown: safetyDown, frontBlock: &frontRunBlock, event: &event)
+                    if loose == .back { looseSnap = LooseSnap.mesh(&event, group: group, spot: spot, seed: snapSeed) }
                 }
                 if var check = event.runCheck {
                     check.trace(event, in: group)
@@ -309,19 +317,19 @@ public struct FootballGame {
                         : " \(group.passer.name) checked to the run against a light box."
                 }
             }
-            if exchange != nil || !enforceLiveFoul(group, frontRunBlock: frontRunBlock, event: &event) {
+            if looseSnap || !enforceLiveFoul(group, frontRunBlock: frontRunBlock, event: &event) {
                 if safetyDown {
                     event.runSupportID = group.defense[9].id
                     event.detail += " \(group.defense[9].name) stepped forward after repeated gains on the ground."
                 }
-                if exchange == nil {
+                if !looseSnap {
                     event.contactFumble = ContactFumble.resolve(event, group: group, facts: contactFacts,
                                                                 fumblerOnly: onlyFumblerAdvances(event), seed: random.state)
                 }
-                if exchange == nil, carryFumbled, let carrier = group.offense.first(where: { $0.id == event.carrierID }) {
+                if !looseSnap, carryFumbled, let carrier = group.offense.first(where: { $0.id == event.carrierID }) {
                     event.contactFumble = ContactFumble.resolveCarry(event, group: group, carrier: carrier, seed: random.state)
                 }
-                if exchange == nil, let loose = event.contactFumble {
+                if !looseSnap, let loose = event.contactFumble {
                     func named(_ id: Int?) -> String? { (group.offense + group.defense).first { $0.id == id }?.name }
                     if let forcer = named(loose.forcedBy), let carrier = named(loose.carrierID) {
                         event.detail += " \(forcer) forced \(carrier) to fumble."

@@ -2,7 +2,7 @@ import Foundation
 
 public enum RushingType: String, Codable, CaseIterable {
     case optionKeep = "Designed keeps", optionGive = "Option handoffs", handoff = "Other handoffs"
-    case sneak = "QB sneaks", scramble = "Scrambles", kneel = "Kneels"
+    case sneak = "QB sneaks", scramble = "Scrambles", kneel = "Kneels", abortedSnap = "Aborted snaps"
 }
 
 public struct RushProduction: Codable, Equatable {
@@ -121,6 +121,7 @@ public extension PlayEvent {
     var rushingType: RushingType? {
         switch kind {
         case .kneel: return .kneel
+        case .abortedSnap: return .abortedSnap
         case .scramble: return .scramble
         case .run, .fumble:
             if sneak != nil { return .sneak }
