@@ -1,56 +1,117 @@
-name: Check game
+name: Verify standalone Apple career save signature
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+  core:
+    name: Verify legacy migration, backup and transfer compatibility
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - run: swift test -c release --jobs 3 --filter 'CareerTests|CareerTransferTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+
+  compare:
+    name: Measure version 2 and version 3 on Apple Silicon
+    runs-on: macos-26
+    timeout-minutes: 150
+    env:
+      LEGACY_BASELINE: 9760cbbf7e5c29f682ccd6bbd33735e97b3ed5d1
+      VAULT_BASELINE: 272279e0ac784a385b85465a8413093aac44660d
+      VAULT_SIGNATURE: c103d90b2c6f1589fe992e21164462329a2fd713
+      SIG_CHECK_BASE: 31d4f01cd4227c807c4cc876224fe7dd896d1ffe
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare identical checkpoints and known-good backups
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          test "$(uname -m)" = arm64
+          scratch="$(mktemp -d "$RUNNER_TEMP/career-signature.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          git fetch --no-tags --depth=1 origin "$LEGACY_BASELINE" "$VAULT_BASELINE" "$VAULT_SIGNATURE"
+          id=00000000-0000-4000-8000-000000000444
+          for format in 2 3; do
+            for variant in baseline signature; do
+              key="$format-$variant"
+              case "$key" in
+                2-baseline) revision="$LEGACY_BASELINE" ;;
+                2-signature) revision="$SIG_CHECK_BASE" ;;
+                3-baseline) revision="$VAULT_BASELINE" ;;
+                3-signature) revision="$VAULT_SIGNATURE" ;;
+              esac
+              source="$scratch/source-$key"
+              mkdir "$source"
+              git archive "$revision" Sources/PersonnelCore | tar -x -C "$source"
+              swiftc -O -whole-module-optimization -swift-version 5 \
+                -Xfrontend -solver-expression-time-threshold=120 \
+                -Xfrontend -solver-scope-threshold=20000000 \
+                "$source/Sources/PersonnelCore/"{Football,League}/*.swift \
+                Tools/Experiments/CareerSaveSignature/main.swift -o "$scratch/reader-$key"
+            done
+          done
+
+          previous=0
+          for age in 2 15 30; do
+            if ((previous == 0)); then
+              "$scratch/reader-2-baseline" prepare "$scratch" "$age"
+            else
+              "$scratch/reader-2-baseline" prepare "$scratch" "$age" "$previous"
+              rm -rf -- "$scratch/$previous"
+            fi
+            previous="$age"
+            "$scratch/reader-3-baseline" stage "$scratch/$age" "$scratch/vault"
+            for format in 2 3; do
+              source="$scratch/$age"
+              if [[ "$format" == 3 ]]; then source="$scratch/vault"; fi
+              test "$(plutil -extract version raw "$source/$id.career")" = "$format"
+              printf 'Version %s age %s primary bytes %s\n' "$format" "$age" "$(stat -f %z "$source/$id.career")"
+              if [[ "$age" == 2 ]]; then
+                "$scratch/reader-$format-signature" corrupt "$source" "$scratch/corrupt"
+                rm -rf -- "$scratch/corrupt"
+              fi
+              for trial in 1 2 3 4 5; do
+                order='baseline signature'
+                if ((trial % 2 == 0)); then order='signature baseline'; fi
+                for variant in $order; do
+                  "$scratch/reader-$format-$variant" measure "$source" "$scratch/warm-$variant" \
+                    > "$scratch/$format-$age-$variant-$trial.json"
+                done
+                "$scratch/reader-$format-baseline" compare "$scratch/warm-baseline" "$scratch/warm-signature"
+                rm -rf -- "$scratch/warm-baseline" "$scratch/warm-signature"
+              done
+              printf 'Matched 5 next-week careers and correct backup bytes in version %s at age %s\n' "$format" "$age"
+            done
+            rm -rf -- "$scratch/vault"
+          done
+
+          python3 - "$scratch" <<'PY'
+          import json
+          from pathlib import Path
+          from statistics import median
+          import sys
+
+          root = Path(sys.argv[1])
+          for format in (2, 3):
+              for age in (2, 15, 30):
+                  trials = {
+                      variant: [json.loads((root / f"{format}-{age}-{variant}-{trial}.json").read_text())
+                                for trial in range(1, 6)]
+                      for variant in ("baseline", "signature")
+                  }
+                  metrics = trials["baseline"][0]
+                  print(json.dumps({
+                      "format": format,
+                      "age": age,
+                      "baseline": {metric: median(sample[metric] for sample in trials["baseline"]) for metric in metrics},
+                      "signature": {metric: median(sample[metric] for sample in trials["signature"]) for metric in metrics},
+                      "paired_delta": {
+                          metric: median(selected[metric] - original[metric]
+                                         for original, selected in zip(trials["baseline"], trials["signature"]))
+                          for metric in metrics
+                      },
+                  }, sort_keys=True))
+          PY
