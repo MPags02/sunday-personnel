@@ -40,7 +40,7 @@ func schedulePage(_ game: Career, room: String, user: Int) -> Page {
                   game.opposingPlayoffBook(year: game.year, fixture: fixture.id) != nil {
             actions.insert(Choice("navigate", "Box score", option: "Archive/\(game.year * 1_000 + fixture.id)/Book"), at: 0)
         }
-        page.rows.append(Entry(key: String(fixture.id), cells: [teamName(away.id), teamName(home.id), score], detail: "\(teamName(away.id)) at \(teamName(home.id))\n\n\(score)", actions: actions))
+        page.rows.append(Entry(key: String(fixture.id), cells: [teamName(away.id), teamName(home.id), score], detail: "\(teamName(away.id)) at \(teamName(home.id)) · \(StadiumRoof.of(club: home.id).label)\n\n\(score)", actions: actions))
     }
     if fixtures.isEmpty { page.subtitle += " · Matchups will be set after the previous round." }
     else if !fixtures.contains(where: { $0.includes(user) }) {
