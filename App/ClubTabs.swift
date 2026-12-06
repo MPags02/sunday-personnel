@@ -586,6 +586,57 @@ struct DepthChart: View {
     }
 }
 
+private struct PlayerFileSeasonRequest: Equatable {
+    let career: UUID
+    let year, week, completedSeasons, player: Int
+    let phase: LeaguePhase?
+    let position: Position
+    let liveLine: PlayerLine?
+
+    init(_ career: Career, athlete: Athlete) {
+        self.career = career.id
+        year = career.year
+        week = career.week
+        completedSeasons = career.history.count
+        player = athlete.id
+        phase = career.market?.phase
+        position = athlete.position
+        liveLine = career.statistics[athlete.id]
+    }
+}
+
+private struct PlayerFileSeasonOverview {
+    struct RecentSeason {
+        let year: Int
+        let line: PlayerLine
+        let splits: [String]
+    }
+
+    let grades: [(year: Int, overall: Int)]
+    let development: PlayerSeason?
+    let recent: RecentSeason?
+}
+
+private extension LeagueHistoryReader {
+    func playerSeasonOverview(in career: Career, athlete: Athlete) -> PlayerFileSeasonOverview? {
+        guard !Task.isCancelled else { return nil }
+        let seasons = career.priorSeasons(athlete.id)
+        let grades = seasons.compactMap { season in season.grade.map { (year: season.year, overall: $0) } }
+        let development = seasons.last { $0.development != nil }
+        guard !Task.isCancelled else { return nil }
+
+        let recent: PlayerFileSeasonOverview.RecentSeason?
+        if career.exhibitionWorkIfOnlyGameFilm(for: athlete) == nil, let season = career.latestStatSeason(for: athlete.id) {
+            let splits = career.statClubSplits(for: athlete.id, year: season.year, at: athlete.position)
+            recent = .init(year: season.year, line: season.line, splits: splits)
+        } else {
+            recent = nil
+        }
+        guard !Task.isCancelled else { return nil }
+        return PlayerFileSeasonOverview(grades: Array(grades.suffix(8)), development: development, recent: recent)
+    }
+}
+
 struct AthleteCard: View {
     private typealias Affiliation = (club: Int?, status: String?, retired: Bool)
 
@@ -595,6 +646,7 @@ struct AthleteCard: View {
     var depthClub: Int? = nil
     @State private var chosenArea: PlayerFileArea?
     @State private var releasing = false
+    @State private var loadedOverview: (request: PlayerFileSeasonRequest, overview: PlayerFileSeasonOverview)?
     private var receivesRoutes: Bool { [.wr, .te].contains(athlete.position) }
 
     var body: some View {
@@ -604,14 +656,23 @@ struct AthleteCard: View {
                 // A retired player's file is his record: statistics, then how he developed.
                 let areas: [PlayerFileArea] = file.retired ? [.stats, .development] : PlayerFileArea.allCases
                 let area = chosenArea.flatMap { areas.contains($0) ? $0 : nil } ?? areas[0]
+                let needsOverview = file.retired || area == .stats || area == .development
+                let request = needsOverview ? PlayerFileSeasonRequest(career, athlete: athlete) : nil
+                let overview = request == loadedOverview?.request ? loadedOverview?.overview : nil
                 Section {
-                    header(career, file: file)
+                    header(career, file: file, overview: overview)
                     PlayerFileAreaStrip(areas: areas, selection: Binding(get: { area }, set: { chosenArea = $0 }))
+                }
+                .task(id: request) {
+                    guard let request, loadedOverview?.request != request,
+                          let result = await LeagueHistoryReader.shared.playerSeasonOverview(in: career, athlete: athlete),
+                          !Task.isCancelled else { return }
+                    loadedOverview = (request, result)
                 }
                 switch area {
                 case .ratings: ratingsArea(career, file: file)
-                case .stats: statsArea(career)
-                case .development: developmentArea(career, file: file)
+                case .stats: statsArea(career, overview: overview)
+                case .development: developmentArea(career, file: file, overview: overview)
                 case .contract: contractArea(career, file: file)
                 }
             } else { Text(athlete.name).font(.headline) }
@@ -621,18 +682,19 @@ struct AthleteCard: View {
     }
 
     /// The card that opens the file: who he is, the club's overall, its potential read and his contract.
-    @ViewBuilder private func header(_ career: Career, file: Affiliation) -> some View {
+    @ViewBuilder private func header(_ career: Career, file: Affiliation, overview: PlayerFileSeasonOverview?) -> some View {
         let contract = career.market.flatMap { market in
             market.contracts[athlete.id].map { market.contractLabel(for: athlete.id, currentTerms: "\($0.years) yr · \(money($0.originalAnnual))/yr") }
         }
         let affiliation = file.club.map { career.clubs[$0].name } ?? (file.retired ? "League archive" : "Free agent")
-        let assessment = career.displayedProGrade(athlete, observer: career.userClub ?? file.club ?? 0, onMarket: file.club == nil)
-        let grade = file.retired ? career.priorSeasons(athlete.id).reversed().compactMap(\.grade).first.map(String.init) ?? "Not filed"
-            : assessment.grade
+        let assessment = file.retired ? nil
+            : career.displayedProGrade(athlete, observer: career.userClub ?? file.club ?? 0, onMarket: file.club == nil)
+        let filedGrade = overview.map { summary in summary.grades.last.map { String($0.overall) } ?? "Not filed" }
+        let grade = assessment?.grade ?? filedGrade ?? "Loading…"
         let potential = file.retired ? nil : (career.userClub ?? file.club).map { career.potentialRead(of: athlete, observer: $0).text }
         FootballPlayerCard(face: PlayerCardFace(athlete, career: career.id, affiliation: affiliation,
             edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
-            gradeLabel: file.retired ? "Last filed grade" : assessment.label, context: file.status ?? contract ?? "Unsigned",
+            gradeLabel: assessment?.label ?? "Last filed grade", context: file.status ?? contract ?? "Unsigned",
             contextLabel: file.status == nil ? "Contract" : "Status"),
             middle: potential.map { (label: "Potential", value: $0) })
             .accessibilityIdentifier("player-card")
@@ -701,11 +763,11 @@ struct AthleteCard: View {
     }
 
     /// His statistics as a table, season by season with a career total (#452), then the detail behind them.
-    @ViewBuilder private func statsArea(_ career: Career) -> some View {
+    @ViewBuilder private func statsArea(_ career: Career, overview: PlayerFileSeasonOverview?) -> some View {
         PlayerSeasonStatsSection(game: career, playerID: athlete.id, name: athlete.name, position: athlete.position, athlete: athlete)
         Section {
-            if career.exhibitionWorkIfOnlyGameFilm(for: athlete) == nil, let season = career.latestStatSeason(for: athlete.id) {
-                let splits = career.statClubSplits(for: athlete.id, year: season.year, at: athlete.position)
+            if let season = overview?.recent {
+                let splits = season.splits
                 NavigationLink {
                     seasonStatistics(season.line, year: season.year, career: career, splits: splits)
                 } label: {
@@ -730,11 +792,10 @@ struct AthleteCard: View {
     }
 
     /// How high he could go, how fast he is moving and how willing he is to teach, apart from his ratings.
-    @ViewBuilder private func developmentArea(_ career: Career, file: Affiliation) -> some View {
+    @ViewBuilder private func developmentArea(_ career: Career, file: Affiliation, overview: PlayerFileSeasonOverview?) -> some View {
         let prospect = career.collegeFile(for: athlete.id)
-        let seasons = career.priorSeasons(athlete.id)
-        let filed = seasons.filter { $0.grade != nil }
-        let grades = filed.compactMap(\.grade)
+        let filed = overview?.grades ?? []
+        let grades = filed.map(\.overall)
         let observer = file.retired ? nil : career.userClub ?? file.club
         Section("Development") {
             if let observer {
@@ -749,7 +810,8 @@ struct AthleteCard: View {
                     .accessibilityIdentifier("player-development-outlook")
                 }
             }
-            if let recent = seasons.last(where: { $0.development != nil }), let review = recent.development {
+            if overview == nil { ProgressView("Loading season reviews…") }
+            if let recent = overview?.development, let review = recent.development {
                 NavigationLink("Development · \(String(recent.year))") {
                     List {
                         Section("Season review · \(String(recent.year))") {
@@ -790,13 +852,13 @@ struct AthleteCard: View {
             if let prospect {
                 NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
             }
-            if observer == nil && prospect == nil && !seasons.contains(where: { $0.development != nil }) {
+            if let overview, observer == nil && prospect == nil && overview.development == nil {
                 Text("No development record on file.").foregroundStyle(.secondary)
             }
         }
         if !filed.isEmpty {
             Section("Season-end overall") {
-                FigureTable(columns: ["Season", "Overall"], rows: filed.suffix(8).map { [String($0.year), String($0.grade ?? 0)] })
+                FigureTable(columns: ["Season", "Overall"], rows: filed.map { [String($0.year), String($0.overall)] })
                     .accessibilityIdentifier("player-overall-history")
             }
         }
