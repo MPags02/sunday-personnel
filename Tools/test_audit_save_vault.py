@@ -57,6 +57,29 @@ class SaveVaultTests(unittest.TestCase):
         self.assertEqual(career["playerHistory"], {"5": []})
 
 
+    def test_filed_transaction_year_merges_with_live_and_checks_its_count(self):
+        old = [{"phase": "Season", "week": 19, "summary": "The club made a waiver claim."}]
+        page = plistlib.dumps(old, fmt=plistlib.FMT_BINARY)
+        checksum = ((page_checksum(page) ^ len(old)) * 1099511628211) & 0xffffffffffffffff
+        transaction = {"bytes": page, "count": len(old), "checksum": checksum}
+        vault = {"cutoff": 2027, "filedTransactions": {"2026": transaction}}
+        live = {"market": {"transactionSeasons": {"2027": ["live"]}}}
+        dynasty = {"live": plistlib.dumps(live), "pages": [], "players": 0}
+        envelope = {"version": 7, "dynasty": dynasty}
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "save.career"
+            dynasty["vault"] = plistlib.dumps(vault, fmt=plistlib.FMT_BINARY)
+            path.write_bytes(plistlib.dumps(envelope, fmt=plistlib.FMT_BINARY))
+            market = read_career(path)["market"]
+            self.assertEqual(market["transactionSeasons"], {"2026": old, "2027": ["live"]})
+
+            transaction["count"] += 1
+            dynasty["vault"] = plistlib.dumps(vault, fmt=plistlib.FMT_BINARY)
+            path.write_bytes(plistlib.dumps(envelope, fmt=plistlib.FMT_BINARY))
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                read_career(path)
+
     def test_filed_archives_keep_compressed_film_and_retired_records(self):
         lines = [{"year": 2025, "line": {"passYards": 850}}]
         retired = plistlib.dumps({"17": {"data": plistlib.dumps(lines), "firstYear": 2025, "lastYear": 2025}})

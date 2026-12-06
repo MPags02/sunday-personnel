@@ -74,5 +74,18 @@ final class NamedOverallTests: XCTestCase {
         XCTAssertEqual(game.wireLine(shown, players: entry.playerIDs), shown)
         // A line with no recorded players shows as filed.
         XCTAssertEqual(game.wireLine(filed, players: nil), filed)
+
+        let followUp = "\(own.name) was back on the roster. Unknown Player was released."
+        let missingPlayer = Int.max
+        let others = [
+            LeagueTransaction(phase: .season, week: 2, summary: followUp, playerIDs: [own.id, missingPlayer]),
+            LeagueTransaction(phase: .season, week: 3, summary: shown, playerIDs: entry.playerIDs),
+            LeagueTransaction(phase: .season, week: 4, summary: filed),
+            LeagueTransaction(phase: .season, week: 5, summary: followUp, playerIDs: [own.id, missingPlayer])
+        ]
+        let selectedSeason = [entry] + others
+        XCTAssertEqual(game.wireLines(selectedSeason), selectedSeason.map(game.wireLine))
+        game.userClub = nil
+        XCTAssertEqual(game.wireLines(selectedSeason), selectedSeason.map(\.summary))
     }
 }
