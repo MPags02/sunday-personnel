@@ -206,5 +206,13 @@ for seed in CommandLine.arguments.dropFirst().compactMap(UInt64.init) {
         }
         let record = RecordedSeason(seed: seed, season: season, report: RushingCareerAudit.report)
         print(String(decoding: try encoder.encode(record), as: UTF8.self))
+        for label in ["All designed runs", RushingType.handoff.rawValue] {
+            guard let run = record.report.rushing[label] else { continue }
+            fputs("season=\(season) seed=\(seed) \(label) runs=\(run.runs) yards=\(run.yards) stuffed=\(run.stuffed) ten=\(run.ten) twenty=\(run.twenty)\n", stderr)
+        }
+        for label in ["carrier RB", "blocking OL", "run defense LB", "run defense DT", "run defense EDGE"] {
+            guard let skills = record.report.actualSkills[label] else { continue }
+            fputs("season=\(season) seed=\(seed) \(label) samples=\(skills.count) speed=\(skills.speed) technique=\(skills.technique) awareness=\(skills.awareness)\n", stderr)
+        }
     }
 }

@@ -1,4 +1,4 @@
-name: Check game
+name: Recheck the six-season rushing trend on released run blocking
 on:
   workflow_dispatch:
 permissions:
@@ -23,7 +23,7 @@ jobs:
       - name: Measure six seasons of actual carries and skill movement
         shell: bash
         env:
-          REVISION: aa60c8720f1240b38e0c8fe17ec327a1fbdbd115
+          REVISION: 342afff948a046c6f7d95aab120d65f9707dc6d7
           SEEDS: ${{ matrix.seeds }}
           COHORT: ${{ matrix.cohort }}
         run: |
@@ -53,4 +53,4 @@ jobs:
         with:
           name: rushing-drift-${{ matrix.cohort }}
           path: ${{ runner.temp }}/${{ matrix.cohort }}.jsonl
-          retention-days: 14
+          retention-days: 2
