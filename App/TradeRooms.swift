@@ -529,7 +529,8 @@ private struct TargetRow: View {
 
     var body: some View {
         let injured = row.target.player.weeksOut > 0
-        let status = injured ? "\(row.clubName) · Out \(row.target.player.weeksOut) wk" : row.clubName
+        let status = [row.clubName, row.target.listed ? "For sale" : nil,
+                      injured ? "Out \(row.target.player.weeksOut) wk" : nil].compactMap { $0 }.joined(separator: " · ")
         Group {
             if showsTable {
                 HStack(spacing: 4) {
