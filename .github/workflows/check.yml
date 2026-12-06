@@ -81,4 +81,4 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: swift test -c release --jobs 3 --filter 'CareerPlayerFileTests|CareerArchivePageTests|testFailedArchive|ContractPrioritiesTests|SeasonStatTableTests|RecordBookTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+      - run: swift test -c release --jobs 3 --filter 'CareerPlayerFileTests|CareerArchivePageTests|testRetiredHistoriesStayFiledAcrossOpenAndRecoverAfterDamage|testLargeCareerMigratesWithAllSplitsAndRecoversFromDamagedHistory|ContractPrioritiesTests|SeasonStatTableTests|RecordBookTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
