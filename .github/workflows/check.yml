@@ -1,4 +1,4 @@
-name: Reproduce the receiving timeout on a likely fourth-down attempt
+name: Check the halftime punt timeout after the kicker release changes
 on:
   workflow_dispatch:
 permissions:
@@ -9,16 +9,16 @@ jobs:
     name: ${{ matrix.name }} · live fourth-and-three
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 16
+    timeout-minutes: 28
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: Public control reproduces the wasted timeout
-            revision: 0204941eaf595966d4aab1b58143547236e28bcd
+          - name: Queue control reproduces the wasted timeout
+            revision: c8e1ff512f7103be29e4f8425bb3bae993e2eff9
             expect_wasted_timeout: 'true'
           - name: Forecast preserves the timeout
-            revision: 2d80d3f397f56a12d5b250a12c26ba9552f8bacc
+            revision: c7d5def37c822ad2cb38d6aa996b2dcc21758755
             expect_wasted_timeout: 'false'
     env:
       REVISION: ${{ matrix.revision }}
@@ -36,11 +36,13 @@ jobs:
           cp Tests/PersonnelCoreTests/ReceivingFourthDownForecastTests.swift "$RUNNER_TEMP/review/Tests/PersonnelCoreTests/"
           cd "$RUNNER_TEMP/review"
           if [[ "$EXPECT_WASTED_TIMEOUT" == true ]]; then
-            if swift test -c release --filter ReceivingFourthDownForecastTests 2>&1 | tee "$RUNNER_TEMP/timeout-control.log"; then
-              echo "The released source must reproduce the wasted timeout."
+            if swift test -c release -j 3 --filter ReceivingFourthDownForecastTests 2>&1 | tee "$RUNNER_TEMP/timeout-control.log"; then
+              echo "The unchanged queue control must reproduce the wasted timeout."
               exit 1
             fi
-            grep -E 'XCTAssertNil failed.+the defense expects a fourth-down attempt' "$RUNNER_TEMP/timeout-control.log"
+            failures=$(grep -cE 'XCTAssertNil failed.+the defense expects a fourth-down attempt' "$RUNNER_TEMP/timeout-control.log")
+            echo "Reproduced the wasted timeout in $failures matched fixtures"
+            test "$failures" -eq 3
           else
-            swift test -c release --filter ReceivingFourthDownForecastTests
+            swift test -c release -j 3 --filter 'ReceivingFourthDownForecastTests|ReceivingTimeoutTests|FourthDownDecisionTests|FieldGoalClockTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
           fi
