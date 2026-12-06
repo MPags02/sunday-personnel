@@ -7,6 +7,12 @@ import SwiftUI
 
 private func points(_ value: Int?) -> String { value.map { $0.formatted() } ?? "–" }
 
+/// The reserves a rival lets go to take the GM's players: "Waives CB Sam Hart to make room."
+private func waiverNote(_ lead: String, _ waived: [Athlete]) -> String {
+    let names = waived.map { $0.position.rawValue + " " + $0.name }
+    return lead + " " + names.joined(separator: ", ") + " to make room."
+}
+
 extension Career {
     /// Changes whenever a roster, a pick's owner or the calendar changes, so finder answers are asked again.
     var tradeBoardKey: Int {
@@ -730,8 +736,7 @@ struct ShopOffersRoom: View {
                                             (label: "Points", value: points(offer.returnValue)),
                                             (label: "Their value of yours", value: points(offer.theirValue))])
                         if let waived = game.tradeRoomReleases(offer.proposal), !waived.isEmpty {
-                            Text(verbatim: "Waives \(waived.map { "\($0.position.rawValue) \($0.name)" }.joined(separator: ", ")) to make room.")
-                                .font(.caption).foregroundStyle(Color.secondary)
+                            Text(verbatim: waiverNote("Waives", waived)).font(.caption).foregroundStyle(Color.secondary)
                         }
                     }
                 }
@@ -951,8 +956,7 @@ struct TradeProposalRoom: View {
                 TradeBooksTable(game: game, books: books)
                 ForEach(books) { side in
                     if !side.waived.isEmpty {
-                        Text(verbatim: "\(game.clubs[side.club].name) waives \(side.waived.map { "\($0.position.rawValue) \($0.name)" }.joined(separator: ", ")) to make room.")
-                            .font(.subheadline)
+                        Text(verbatim: waiverNote(game.clubs[side.club].name + " waives", side.waived)).font(.subheadline)
                     }
                 }
                 TradeContractTable(game: game, club: club, partner: partner, sending: sending, receiving: receiving)
@@ -1111,15 +1115,12 @@ private struct TradeVerdict: View {
             let over = price.values.offered - price.asking
             VStack(alignment: .leading, spacing: 4) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Label(met ? (quote.blocker == nil ? "\(partner) accepts" : "\(partner) agrees on price")
-                              : "Short by \(game.pickTerms(price.shortfall))",
-                          systemImage: met ? "checkmark.circle.fill" : "arrow.up.circle")
+                    Label(verdict(quote, met: met, partner: partner), systemImage: met ? "checkmark.circle.fill" : "arrow.up.circle")
                         .font(.headline)
                     if let blocker = quote.blocker {
                         Label(blocker, systemImage: "exclamationmark.triangle.fill").font(.subheadline.weight(.semibold))
                     }
-                    Text(verbatim: "Offer \(points(price.values.offered)) · Ask \(points(price.asking))"
-                         + (met ? (over > 0 ? " · Over by \(game.pickTerms(over))" : "") : " · Gap \(points(price.shortfall))"))
+                    Text(verbatim: figures(price, met: met, over: over))
                         .font(.subheadline).monospacedDigit().foregroundStyle(Color.secondary)
                 }
                 .accessibilityElement(children: .combine)
@@ -1135,6 +1136,18 @@ private struct TradeVerdict: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("trade-meter")
         }
+    }
+
+    private func verdict(_ quote: TradeQuote, met: Bool, partner: String) -> String {
+        if !met { return "Short by " + game.pickTerms(quote.price.shortfall) }
+        return quote.blocker == nil ? partner + " accepts" : partner + " agrees on price"
+    }
+
+    private func figures(_ price: TradePrice, met: Bool, over: Int) -> String {
+        var parts = ["Offer " + points(price.values.offered), "Ask " + points(price.asking)]
+        if !met { parts.append("Gap " + points(price.shortfall)) }
+        if met, over > 0 { parts.append("Over by " + game.pickTerms(over)) }
+        return parts.joined(separator: " · ")
     }
 
     private func fraction(_ price: TradePrice) -> Double {
