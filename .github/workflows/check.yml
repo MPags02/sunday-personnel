@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 65
     env:
       BASELINE: 5e6d3a7406cfcbc0e00c05ac0c8c633bb08d7670
-      REVIEW: f75896fe2e31c92fc814e0644a743cf946327adc
+      REVIEW: 2976b8e2d788a5f5cc418482d25b1f90f54ba81f
       RANKING_FIX: 6103430f01cfd5644296bfff633e5f8868452c07
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
