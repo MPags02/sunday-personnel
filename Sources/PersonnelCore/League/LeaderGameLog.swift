@@ -267,11 +267,18 @@ public extension Career {
 
     /// Visit the active game lines, then decode one archived season at a time.
     internal func forEachGameLogPage(in years: Set<Int>? = nil, _ visit: ([LeagueGameStats]) -> Void) {
+        forEachGameLogPage(in: years, checkingCancellation: {}, visit)
+    }
+
+    internal func forEachGameLogPage(in years: Set<Int>? = nil, checkingCancellation: () throws -> Void,
+                                     _ visit: ([LeagueGameStats]) throws -> Void) rethrows {
         if let current = leagueGameStats {
-            visit(years.map { filter in current.filter { filter.contains($0.year) } } ?? current)
+            try checkingCancellation()
+            try visit(years.map { filter in current.filter { filter.contains($0.year) } } ?? current)
         }
         for (year, archive) in leagueGameSeasons ?? [:] where years?.contains(year) != false {
-            if let games = archive.read() { visit(games) }
+            try checkingCancellation()
+            if let games = archive.read() { try visit(games) }
         }
     }
 
