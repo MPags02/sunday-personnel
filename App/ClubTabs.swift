@@ -637,8 +637,30 @@ private extension LeagueHistoryReader {
     }
 }
 
+private struct PlayerCareerDetails {
+    let protection: String?
+    let years: [CareerYear]
+    let medicalReports: [String]
+}
+
 struct AthleteCard: View {
     private typealias Affiliation = (club: Int?, status: String?, retired: Bool)
+
+    private struct HistoryRequest: Equatable {
+        let career: UUID
+        let year, week, completedSeasons, player, currentTransactions: Int
+        let phase: LeaguePhase?
+
+        init(_ career: Career, player: Int) {
+            self.career = career.id
+            year = career.year
+            week = career.week
+            completedSeasons = career.history.count
+            currentTransactions = career.market?.transactionCount(in: career.personnelYear) ?? 0
+            self.player = player
+            phase = career.market?.phase
+        }
+    }
 
     @EnvironmentObject var store: FrontOffice
     let athlete: Athlete
@@ -648,6 +670,9 @@ struct AthleteCard: View {
     @State private var releasing = false
     @State private var loadedOverview: (request: PlayerFileSeasonRequest, overview: PlayerFileSeasonOverview)?
     @State private var loadedAlignment: (request: ReceivingAlignmentRequest, periods: [ReceivingAlignmentPeriod])?
+    @State private var loadedHonors: (request: HistoryRequest, awards: [String])?
+    @State private var loadedMoves: (request: HistoryRequest, moves: [String])?
+    @State private var loadedDetails: (request: HistoryRequest, details: PlayerCareerDetails)?
     private var receivesRoutes: Bool { [.wr, .te].contains(athlete.position) }
 
     var body: some View {
@@ -765,6 +790,10 @@ struct AthleteCard: View {
 
     /// His statistics as a table, season by season with a career total (#452), then the detail behind them.
     @ViewBuilder private func statsArea(_ career: Career, overview: PlayerFileSeasonOverview?) -> some View {
+        let request = HistoryRequest(career, player: athlete.id)
+        let hasOtherHistory = career.hasCareerYears(for: athlete.id)
+            || career.careerProtectionHeadline(for: athlete) != nil
+            || career.hasMedicalHistory(for: athlete.id)
         PlayerSeasonStatsSection(game: career, playerID: athlete.id, name: athlete.name, position: athlete.position, athlete: athlete)
         Section {
             if let season = overview?.recent {
@@ -783,12 +812,17 @@ struct AthleteCard: View {
                 NavigationLink("Playoff statistics") { PlayerPlayoffsRoom(game: career, athlete: athlete) }
                     .accessibilityIdentifier("player-playoff-record")
             }
-            if !career.careerYears(for: athlete.id).isEmpty || career.careerProtectionHeadline(for: athlete) != nil || !career.awardHistory(for: athlete.id).isEmpty || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty {
+            if hasOtherHistory || moves(matching: request)?.isEmpty == false || awards(matching: request)?.isEmpty == false {
                 NavigationLink("Career history") { careerHistory }
             }
             if let game = career.latestGame, game.players[athlete.id] != nil {
                 NavigationLink("Watch this player's film") { GameRoom(game: game, career: career, playerID: athlete.id) }
             }
+        }
+        .task(id: request) {
+            guard !hasOtherHistory, let moves = await loadMoves(in: career, request: request),
+                  moves.isEmpty else { return }
+            await loadHonors(in: career, request: request)
         }
     }
 
@@ -969,19 +1003,54 @@ struct AthleteCard: View {
         }.accessibilityIdentifier("player-game-log-\(year)")
     }
 
-    private var careerYears: [CareerYear] { store.career?.careerYears(for: athlete.id) ?? [] }
+    private func awards(matching request: HistoryRequest) -> [String]? {
+        guard let loadedHonors, loadedHonors.request == request else { return nil }
+        return loadedHonors.awards
+    }
+
+    private func loadHonors(in career: Career, request: HistoryRequest) async {
+        guard awards(matching: request) == nil,
+              let awards = await LeagueHistoryReader.shared.playerAwards(in: career, player: request.player),
+              !Task.isCancelled else { return }
+        loadedHonors = (request, awards)
+    }
+
+    private func moves(matching request: HistoryRequest) -> [String]? {
+        guard let loadedMoves, loadedMoves.request == request else { return nil }
+        return loadedMoves.moves
+    }
+
+    private func loadMoves(in career: Career, request: HistoryRequest) async -> [String]? {
+        if let moves = moves(matching: request) { return moves }
+        guard let moves = await LeagueHistoryReader.shared.playerMoves(in: career, player: request.player),
+              !Task.isCancelled else { return nil }
+        loadedMoves = (request, moves)
+        return moves
+    }
 
     private var careerHistory: some View {
-        List {
-            if let protection = store.career?.careerProtectionHeadline(for: athlete) {
+        let career = store.career
+        let request = career.map { HistoryRequest($0, player: athlete.id) }
+        let details = loadedDetails.flatMap { $0.request == request ? $0.details : nil }
+        return List {
+            if details == nil, request != nil {
+                ProgressView("Loading career records…")
+            }
+            if let protection = details?.protection {
                 Text(protection).font(.headline).accessibilityIdentifier("career-protection-total")
             }
-            if let awards = store.career?.awardHistory(for: athlete.id), !awards.isEmpty {
-                Section("League honors") { ForEach(awards, id: \.self) { Text($0) } }
+            if let request {
+                if let awards = awards(matching: request) {
+                    if !awards.isEmpty {
+                        Section("League honors") { ForEach(awards, id: \.self) { Text($0) } }
+                    }
+                } else {
+                    ProgressView("Loading league honors…")
+                }
             }
-            if let career = store.career, !careerYears.isEmpty {
+            if let career, let years = details?.years, !years.isEmpty {
                 Section("Career history") {
-                    ForEach(careerYears.reversed()) { entry in
+                    ForEach(years.reversed()) { entry in
                         if let season = entry.season {
                             let lines = career.seasonStatLines(season, at: athlete.position)
                             VStack(alignment: .leading) {
@@ -1011,17 +1080,52 @@ struct AthleteCard: View {
                     }
                 }
             }
-            if let moves = store.career?.playerMoves(athlete.id), !moves.isEmpty {
-                Section("Transactions") { ForEach(Array(moves.enumerated()), id: \.offset) { _, move in Text(move) } }
+            if let request {
+                if let moves = moves(matching: request) {
+                    if !moves.isEmpty {
+                        Section("Transactions") { ForEach(Array(moves.enumerated()), id: \.offset) { _, move in Text(move) } }
+                    }
+                } else {
+                    ProgressView("Loading transactions…")
+                }
             }
-            if let reports = store.career?.medicalHistory(for: athlete.id), !reports.isEmpty {
+            if let reports = details?.medicalReports, !reports.isEmpty {
                 Section("Medical history") {
                     ForEach(Array(reports.reversed().enumerated()), id: \.offset) { _, report in
                         Text(report).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
-        }.navigationTitle("Career history")
+        }
+        .task(id: request) {
+            guard let career, let request, loadedDetails?.request != request,
+                  let result = await LeagueHistoryReader.shared.playerCareerDetails(in: career, athlete: athlete),
+                  !Task.isCancelled else { return }
+            loadedDetails = (request, result)
+        }
+        .task(id: request) {
+            guard let career, let request else { return }
+            await loadHonors(in: career, request: request)
+        }
+        .task(id: request) {
+            guard let career, let request else { return }
+            _ = await loadMoves(in: career, request: request)
+        }
+        .navigationTitle("Career history")
+    }
+}
+
+private extension LeagueHistoryReader {
+    func playerCareerDetails(in career: Career, athlete: Athlete) -> PlayerCareerDetails? {
+        guard !Task.isCancelled else { return nil }
+        let years = career.careerYears(for: athlete.id)
+        guard !Task.isCancelled else { return nil }
+        return PlayerCareerDetails(protection: career.careerProtectionHeadline(for: athlete),
+                                   years: years, medicalReports: career.medicalHistory(for: athlete.id))
+    }
+
+    func playerMoves(in career: Career, player: Int) -> [String]? {
+        try? career.playerMoves(player, checkingCancellation: Task.checkCancellation)
     }
 }
 

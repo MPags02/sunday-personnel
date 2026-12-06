@@ -187,9 +187,21 @@ public struct LeagueMarket: Codable, Equatable {
     var compensatory: CompensatoryLedger?
     public var offers: [MarketOffer] = []
     public var news: [String] = []
-    public var transactionSeasons: [Int: [LeagueTransaction]]?
+    @MarketTransactionHistory public var transactionSeasons: [Int: [LeagueTransaction]]? = nil
 
-    public func transactionCount(in year: Int) -> Int { transactionSeasons?[year]?.count ?? 0 }
+    public var transactionYears: Set<Int> { _transactionSeasons.years }
+    public func transactions(in year: Int) -> [LeagueTransaction]? { _transactionSeasons.entries(in: year) }
+    public func transactionCount(in year: Int) -> Int { _transactionSeasons.count(in: year) }
+
+    mutating func fileTransactions(before year: Int) { _transactionSeasons.fileYears(before: year) }
+
+    mutating func removeTransactionYears(_ years: Set<Int>) -> (inline: [Int: [LeagueTransaction]], filed: [Int: FiledTransactionYear]) {
+        _transactionSeasons.removeYears(years)
+    }
+
+    mutating func restoreTransactionYears(_ inline: [Int: [LeagueTransaction]], filed: [Int: FiledTransactionYear]) {
+        _transactionSeasons.restore(inline, filed: filed)
+    }
     var newsYear, newsWeek: Int?
     public var lastSeason: [Int: PlayerLine] = [:]
     var trainingThisSeason: TrainingAttendance?
@@ -376,9 +388,9 @@ public struct LeagueMarket: Codable, Equatable {
             if news.count > 100 { news.removeFirst(news.count - 100) }
         }
         if let year = newsYear {
-            if transactionSeasons == nil { transactionSeasons = [:] }
-            transactionSeasons?[year, default: []].append(LeagueTransaction(phase: phase, week: newsWeek ?? 1, summary: text,
-                clubIDs: clubs, playerIDs: players, waiver: waiver, headline: headline))
+            let entry = LeagueTransaction(phase: phase, week: newsWeek ?? 1, summary: text,
+                                          clubIDs: clubs, playerIDs: players, waiver: waiver, headline: headline)
+            _transactionSeasons.append(entry, to: year)
         }
     }
 
@@ -459,7 +471,7 @@ public extension Career {
               [.camp, .season, .draft].contains(ledger.phase), let report = ledger.lastBiddingRound,
               report.year == (ledger.phase == .season ? year : year + 1) else { return }
         let available = Set(ledger.freeAgents.map(\.id))
-        let later = (ledger.transactionSeasons?[report.year] ?? []).filter {
+        let later = (ledger.transactions(in: report.year) ?? []).filter {
             [.draft, .camp, .season].contains($0.phase)
         }
         let changed = Set(later.flatMap { $0.playerIDs ?? [] })
@@ -686,7 +698,7 @@ public extension Career {
                              expectedRole: value.expectedRole, fit: value.fit, evidence: "Undrafted rookie pay scale.",
                              receiving: value.receiving, undraftedOffer: offer)
         }
-        let history = (injuriesByPlayer?[p.id] ?? []).filter { $0.year >= year - 2 && $0.expectedWeeks > 0 }
+        let history = (medicalArchive.records(for: p.id) ?? []).filter { $0.year >= year - 2 && $0.expectedWeeks > 0 }
         // A single short absence carries little information. Repeated, substantial absences
         // temper the projected salary even after the player returns to full availability.
         let missed = history.reduce(0) { $0 + $1.weeksForValuation }
@@ -703,7 +715,7 @@ public extension Career {
                 if let previousWork { notes += " " + previousWork }
                 if let currentWork { notes += " " + currentWork }
                 if (statistics[p.id]?.snaps ?? 0) == 0 {
-                    if let last = playerHistory?[p.id]?.last(where: { $0.line.snaps > 0 }) {
+                    if let last = filedSeasons(for: p.id)?.last(where: { $0.line.snaps > 0 }) {
                         if last.year != value.earlierFilmYear { notes += " Most recent game snaps on file came in \(last.year)." }
                     } else if evidence.snaps == 0 {
                         notes += " No regular-season snaps on file."
