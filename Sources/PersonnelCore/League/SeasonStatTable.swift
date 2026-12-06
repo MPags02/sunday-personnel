@@ -495,3 +495,44 @@ public extension Career {
         return past + (archived.contains(year) ? fullSeason : current)
     }
 }
+
+/// A leaderboard category: one count from one stat group.
+public struct StatLeaderCategory: Identifiable, Hashable {
+    public let group: StatGroup
+    public let column: StatColumn
+    public var id: String { column.rawValue }
+    public var title: String { column.title }
+
+    /// The categories a leaders page shows, offense first.
+    public static let all: [StatLeaderCategory] = [
+        .init(group: .passing, column: .passYards), .init(group: .passing, column: .passTouchdowns),
+        .init(group: .rushing, column: .rushYards), .init(group: .rushing, column: .rushTouchdowns),
+        .init(group: .receiving, column: .receptions), .init(group: .receiving, column: .receivingYards),
+        .init(group: .receiving, column: .receivingTouchdowns),
+        .init(group: .defense, column: .tackles), .init(group: .defense, column: .sacks),
+        .init(group: .defense, column: .defensiveInterceptions), .init(group: .defense, column: .passesDefended),
+        .init(group: .kicking, column: .fieldGoals), .init(group: .returns, column: .kickReturnYards),
+    ]
+}
+
+/// One category's leaders.
+public struct StatLeaderList: Identifiable {
+    public let category: StatLeaderCategory
+    public let rows: [SeasonStatRow]
+    public var id: String { category.id }
+}
+
+public extension Career {
+    /// The top players in each leader category for a season (nil for every season on file), league-wide or for one
+    /// club. A category with no recorded value above zero is left out.
+    func statLeaders(season: Int?, club: Int? = nil, count: Int = 3) -> [StatLeaderList] {
+        var tables: [StatGroup: SeasonStatTable] = [:]
+        return StatLeaderCategory.all.compactMap { category in
+            let table = tables[category.group] ?? seasonStatTable(category.group, season: season, club: club)
+            tables[category.group] = table
+            let rows = table.sorted(by: category.column, ascending: false)
+                .filter { (category.column.value($0.line) ?? 0) > 0 }.prefix(count)
+            return rows.isEmpty ? nil : StatLeaderList(category: category, rows: Array(rows))
+        }
+    }
+}
