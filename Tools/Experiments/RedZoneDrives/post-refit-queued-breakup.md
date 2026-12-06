@@ -35,7 +35,7 @@ The rollup verified all 24 seed-season pairs per arm and reconciled the visit ou
 | Scramble touchdowns per trip | 529 / 38,766 (1.36%) | 539 / 38,954 (1.38%) | 1.68% |
 | Made field goals per trip | 11,352 / 38,766 (29.28%) | 11,467 / 38,954 (29.44%) | |
 
-Trip touchdown rate fell by 0.44 percentage points in four of the six careers. The paired 95% interval was −1.25 to +0.38 points. The scrimmage-snap rate fell 0.42 points (−1.29 to +0.49), leaving a 2.15-point gap against the NFL. In this projection, designed-run touchdowns per trip are 3.97 points above the NFL rate, while passing touchdowns per trip are 1.68 points below it. These are possession-level differences after the engines can reach different game states.
+The pooled trip touchdown rate fell 0.44 percentage points, with a decline in four of six careers. The paired 95% interval was −1.25 to +0.38 points. The scrimmage-snap rate fell 0.42 points (−1.29 to +0.49), leaving a 2.15-point gap against the NFL. In this projection, designed-run touchdowns per trip are 3.97 points above the NFL rate, while passing touchdowns per trip are 1.68 points below it. These are possession-level differences after the engines can reach different game states.
 
 | Yards from goal | Control completions / end-zone targets | With breakup | Paired change, percentage points |
 | --- | ---: | ---: | ---: |
