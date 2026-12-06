@@ -11,8 +11,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: control
-            revision: 10d24075f576cf57174b790ea138eb47784c5ae1
           - arm: run-contact
             revision: bd1e43015da382ad2448bfd82a946669a04ddf82
     runs-on: ubuntu-latest
@@ -33,6 +31,14 @@ jobs:
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
           career="$RUNNER_TEMP/engine/Sources/PersonnelCore/League/Career.swift"
           awk '
+            /var game = match.finish\(\)/ {
+              print "            precondition(RedZoneReplay.pendingWraps.isEmpty)"
+              print "            RedZoneReplay.traceWraps = week <= 18"
+              print
+              print "            RedZoneReplay.traceWraps = false"
+              game_hook++
+              next
+            }
             /game.playedFixture = .scheduled\(year: year, week: fixture.week, fixture: fixture.id\)/ {
               print
               print "            if week <= 18 { RedZoneReplay.record(game) }"
@@ -40,7 +46,7 @@ jobs:
               next
             }
             { print }
-            END { if (found != 1) exit 1 }
+            END { if (found != 1 || game_hook != 1) exit 1 }
           ' "$career" > "$career.audit"
           mv "$career.audit" "$career"
           if [[ "$ARM" == run-contact ]]; then

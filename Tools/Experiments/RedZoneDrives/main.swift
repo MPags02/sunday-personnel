@@ -337,11 +337,9 @@ for seed in CommandLine.arguments.dropFirst().compactMap(UInt64.init) {
     for season in 1...4 {
         RedZoneReplay.report = SeasonRedZone()
         for _ in 1...22 {
-            RedZoneReplay.traceWraps = career.week <= 18
             try career.advanceWeek()
-            precondition(RedZoneReplay.pendingWraps.isEmpty)
+            precondition(!RedZoneReplay.traceWraps && RedZoneReplay.pendingWraps.isEmpty)
         }
-        RedZoneReplay.traceWraps = false
         precondition(career.history.count == season && RedZoneReplay.report.games == 272)
         let result = RedZoneRecord(seed: seed, season: season, report: RedZoneReplay.report)
         print(String(decoding: try encoder.encode(result), as: UTF8.self))
