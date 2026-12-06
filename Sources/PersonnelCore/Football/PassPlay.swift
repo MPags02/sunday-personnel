@@ -1175,8 +1175,12 @@ public enum Passing {
                                          expectedOpenHundredths: chart.expectedOpenHundredths)
             windowEffect = catchWindow ? 0.035 : -0.14
         }
+        let canAdjustToUnderthrow = catchWindow && longThrow && air >= 20 && air < matchup.yardsToGoal
+            && targetBracket == nil && matchup.screen == nil && [.wr, .te].contains(catcher.position)
+        // Help that arrives after release can play the short ball, but cannot change where it was thrown.
+        let placementDefender = canAdjustToUnderthrow ? targetMarker : catchDefender ?? targetMarker
         let base = placement(qb, deep: longThrow, outlet: outlet || matchup.screen != nil, airYards: air,
-                             against: matchup.screen == nil ? catchDefender ?? targetMarker : nil)
+                             against: matchup.screen == nil ? placementDefender : nil)
         let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
         let placementFactor = geometry.placementFactor(technique: qb.skills.technique, elements: matchup.throwScatter)
         let completion = chance((base + windowEffect - penalty) * placementFactor)
@@ -1284,9 +1288,8 @@ public enum Passing {
                 }
             }
             // An open receiver on a deep route can come back for a ball thrown short of him in the field.
-            guard miss.result == .incomplete, miss.breakupByID == nil, catchWindow, longThrow,
-                  air >= 20, air < matchup.yardsToGoal, targetBracket == nil, matchup.screen == nil,
-                  [.wr, .te].contains(catcher.position), let marker = targetMarker,
+            guard miss.result == .incomplete, miss.breakupByID == nil, canAdjustToUnderthrow,
+                  let marker = targetMarker,
                   let reach = FieldCatchPoint.adjustToShortThrow(geometry: geometry, flight: travel, quarterback: qb,
                       receiver: catcher, marker: arrival, miss: (ball - completion) / (1 - completion), elements: matchup.throwScatter, seed: seed)
             else { return miss }
