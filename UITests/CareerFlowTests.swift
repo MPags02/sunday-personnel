@@ -461,6 +461,7 @@ final class CareerFlowTests: XCTestCase {
         selectTab("Team", in: app)
         let passer = app.buttons.matching(NSPredicate(format: "identifier MATCHES 'depth-[0-9]+' AND label BEGINSWITH 'QB1'")).firstMatch
         tap(passer, app: app)
+        tap(app.buttons["player-area-Development"], app: app)
         let development = app.buttons["Development · 2026"]
         assertVisibleWithoutScrolling(development, in: app)
         development.tap()
@@ -479,8 +480,11 @@ final class CareerFlowTests: XCTestCase {
                 let backup = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH %@", "\(position)\(slot)")).firstMatch
                 guard backup.waitForExistence(timeout: 3) else { continue }
                 tap(backup, app: app)
+                tap(app.buttons["player-area-Stats"], app: app)
                 let history = app.buttons["Career history"]
-                if history.waitForExistence(timeout: 5) {
+                // The season table sits above the link, and the list creates rows only near the screen.
+                for _ in 0..<2 where !history.waitForExistence(timeout: 3) { app.swipeUp() }
+                if history.exists {
                     tap(history, app: app)
                     if yearStatus.waitForExistence(timeout: 3) { filedStatus = true; break statusSearch }
                     app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -721,6 +725,7 @@ final class CareerFlowTests: XCTestCase {
         capture("Cutdown incumbent's previous season", in: app)
         playerFile.tap()
         XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        tap(app.buttons["player-area-Stats"], app: app)
         XCTAssertTrue(app.descendants(matching: .any)["player-season-headline"].waitForExistence(timeout: 10))
         capture("Player file from the cutdown", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -823,6 +828,56 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["League leaders"].waitForExistence(timeout: 10))
         XCTAssertTrue(leader.waitForExistence(timeout: 10))
         capture("League leaders", in: app)
+    }
+
+    func testPlayerFileAreasAndReleaseWithCapConsequences() throws {
+        let app = try launch(fixture: "week1-918-first", arguments: ["-welcomeTourSeen", "YES"])
+        selectTab("Team", in: app)
+        let backup = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH 'QB2'")).firstMatch
+        tap(backup, app: app)
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        func part(_ identifier: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        }
+        // The card that opens the file carries the overall and the potential read, with the ratings under it.
+        let card = part("player-card")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        assertVisibleWithoutScrolling(card, in: app)
+        XCTAssertTrue(card.label.localizedCaseInsensitiveContains("potential"), card.label)
+        let ratings = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'player-rating-'"))
+        XCTAssertTrue(ratings.firstMatch.waitForExistence(timeout: 10))
+        assertVisibleWithoutScrolling(ratings.firstMatch, in: app)
+        capture("Player file ratings", in: app)
+
+        tap(app.buttons["player-area-Stats"], app: app)
+        capture("Player file stats", in: app)
+
+        tap(app.buttons["player-area-Development"], app: app)
+        XCTAssertTrue(part("player-potential").waitForExistence(timeout: 10))
+        XCTAssertTrue(part("player-mentoring").waitForExistence(timeout: 10))
+        capture("Player file development", in: app)
+
+        tap(app.buttons["player-area-Contract"], app: app)
+        XCTAssertTrue(part("contract-salary-remaining").waitForExistence(timeout: 10))
+        XCTAssertTrue(part("contract-guaranteed-remaining").exists)
+        XCTAssertTrue(part("contract-years").exists)
+        capture("Player file contract", in: app)
+
+        // The release shows what it costs first, and can be called off.
+        let release = app.buttons["release-player"]
+        tap(release, app: app)
+        XCTAssertTrue(part("release-cap-years").waitForExistence(timeout: 10))
+        XCTAssertTrue(part("release-salary").exists)
+        XCTAssertTrue(part("release-guaranteed").exists)
+        XCTAssertTrue(part("release-room-after").exists)
+        capture("Release cap consequences", in: app)
+        app.buttons["keep-player"].tap()
+        XCTAssertTrue(release.waitForExistence(timeout: 10))
+        tap(release, app: app)
+        tap(app.buttons["confirm-release"], app: app)
+        awaitIdle(app)
+        XCTAssertTrue(part("player-priorities").waitForExistence(timeout: 20))
+        XCTAssertFalse(release.exists, "A released player's file must not offer the release again.")
     }
 
     func testStartACareerAndHireFromTheJobBoard() throws {
@@ -1151,6 +1206,7 @@ final class CareerFlowTests: XCTestCase {
             let lineman = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH %@", "\(position)\(slot) ")).firstMatch
             guard lineman.waitForExistence(timeout: 5) else { break }
             tap(lineman, app: app)
+            tap(app.buttons["player-area-Stats"], app: app)
             if season.waitForExistence(timeout: 10), season.label.hasPrefix(currentYear),
                season.label.contains("charted pass block") {
                 let played = season.label
@@ -1185,6 +1241,9 @@ final class CareerFlowTests: XCTestCase {
         let receiver = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH 'WR1'")).firstMatch
         tap(receiver, app: app)
         let receiverFile = app.descendants(matching: .any)
+        // His role sits under his ratings, which can fill the first screen.
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        for _ in 0..<4 where !receiverFile["receiver-target-depth"].exists { app.swipeUp() }
         XCTAssertTrue(receiverFile["receiver-preference"].waitForExistence(timeout: 10))
         XCTAssertTrue(receiverFile["receiver-assignment"].exists)
         XCTAssertTrue(receiverFile["receiver-target-depth"].exists)
