@@ -302,17 +302,18 @@ struct DraftTradePartnersRoom: View {
 private struct DraftTradePinsRoom: View {
     let pins: [Prospect]
     let club: GameClub
+    let career: Career
 
     var body: some View {
         List(pins) { prospect in
             let role = prospect.evaluationRole(in: club.plan)
             let brief = prospect.scoutingBrief(for: role, observer: club.id)
-            let estimate = prospect.scoutingEstimate(observer: club.id, role: role)
+            let estimate = career.prospectEstimate(for: prospect, observer: club.id, role: role)
             NavigationLink {
                 ProspectRatings(prospect: prospect, observer: club.id)
             } label: {
                 VStack(alignment: .leading, spacing: 3) {
-                    MarketLineText(line: prospect.marketLine(observer: club.id))
+                    MarketLineText(line: career.marketLine(for: prospect, observer: club.id))
                     Text(brief.takeaway)
                     Text("\(role.name) · \(estimate.confidence) · \(estimate.low)–\(estimate.high)")
                         .font(.subheadline).foregroundStyle(.secondary)
@@ -394,7 +395,7 @@ struct TradeDesk: View {
                         Section("Build a proposal") {
                             if draftPartner != nil, let pins = game.draft?.availableTradePins(for: club), !pins.isEmpty {
                                 NavigationLink("Pinned prospects (\(pins.count))") {
-                                    DraftTradePinsRoom(pins: pins, club: game.clubs[club])
+                                    DraftTradePinsRoom(pins: pins, club: game.clubs[club], career: game)
                                 }.accessibilityIdentifier("trade-pinned-prospects")
                             }
                             NavigationLink {
