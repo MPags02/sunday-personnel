@@ -141,7 +141,7 @@ final class CareerTests: XCTestCase {
         let backupBytes = try Data(contentsOf: backup)
         XCTAssertNil(try disk.resume(game.id).notice)
 
-        let future: [String: Any] = ["version": 8, "career": "a different representation"]
+        let future: [String: Any] = ["version": 9, "career": "a different representation"]
         let formats = [try PropertyListSerialization.data(fromPropertyList: future, format: .binary, options: 0),
                        try JSONSerialization.data(withJSONObject: future)]
         for bytes in formats {
@@ -320,6 +320,104 @@ final class CareerTests: XCTestCase {
         XCTAssertNotNil(recovered.notice)
         XCTAssertEqual(recovered.career.priorSeasons(retired.id), oldSeasons)
         XCTAssertEqual(recovered.career.week, legacyInput.week)
+    }
+
+    func testRetiredMedicalReportsRestoreInOrderAndRecoverFromDamage() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let disk = CareerDisk(directory: folder)
+        var game = Career(seed: 64511)
+        try game.acceptJob(game.openings[1])
+        let club = try XCTUnwrap(game.userClub)
+        let retired = try XCTUnwrap(game.clubs[club].depth(at: .qb).last)
+        game.clubs[club].players.removeAll { $0.id == retired.id }
+        game.market?.contracts[retired.id] = nil
+        let active = try XCTUnwrap(game.clubs[club].depth(at: .qb).first)
+        let year = game.year
+        game.retirees = [.init(athlete: retired, clubID: club, year: year - 1)]
+        game.playerHistory = [:]
+        let closed = InjuryRecord(year: year - 2, week: 5, club: club, expectedWeeks: 3, preseason: false,
+                                  followUp: .init(position: .qb, otherStarters: nil, adjustment: 0, clearance: "Week 8"))
+        let pending = InjuryRecord(year: year - 1, week: 15, club: club, expectedWeeks: 8, preseason: false,
+                                   followUp: .init(position: .qb, otherStarters: nil, adjustment: 0))
+        let records = [retired.id: [closed, pending], active.id: [closed]]
+        game.injuriesByPlayer = records
+        game.market?.transactionSeasons = [year - 1: [.init(phase: .season, week: 1, summary: "Signed a reserve.",
+                                                            clubIDs: [club], playerIDs: [active.id])]]
+        let originalMedicalFile = game.medicalHistory(for: retired.id)
+
+        func document(_ data: Data) throws -> [String: Any] {
+            try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        }
+        func binary(_ fields: [String: Any]) throws -> Data {
+            try PropertyListSerialization.data(fromPropertyList: fields, format: .binary, options: 0)
+        }
+
+        let file = folder.appendingPathComponent(game.id.uuidString).appendingPathExtension("career")
+        let backup = file.deletingPathExtension().appendingPathExtension("backup")
+        try disk.save(game)
+        var envelope = try document(Data(contentsOf: file))
+        XCTAssertEqual(envelope["version"] as? Int, 8)
+        var dynasty = try XCTUnwrap(envelope["dynasty"] as? [String: Any])
+        let page = try XCTUnwrap(dynasty["vault"] as? Data)
+        let vaultBytes = try CareerArchivePage(page, expandedSize: dynasty["expandedVault"] as? Int).read()
+        var archive = try document(vaultBytes)
+        let files = try XCTUnwrap(archive["filedMedical"] as? [String: [String: Any]])
+        XCTAssertEqual(Set(files.keys), [String(retired.id)])
+        var reopened = try disk.load(game.id)
+        XCTAssertEqual(reopened.medicalArchive.live?[retired.id], [pending])
+        XCTAssertEqual(reopened.medicalArchive.live?[active.id], [closed])
+        XCTAssertEqual(try reopened.medicalArchive.filed[retired.id]?.read(), [closed])
+        XCTAssertEqual(reopened.medicalHistory(for: retired.id), originalMedicalFile)
+        XCTAssertEqual(reopened.injuriesByPlayer, records)
+        let publicJSON = try JSONEncoder().encode(reopened)
+        XCTAssertEqual(try JSONDecoder().decode(Career.self, from: publicJSON).injuriesByPlayer, records)
+
+        // Open the old transaction format, where the closed reports were still decoded in the vault.
+        var oldVault = try PropertyListDecoder().decode(CareerDisk.SeasonVault.self, from: vaultBytes)
+        oldVault.filedMedical = nil
+        oldVault.injuries[retired.id] = [closed]
+        var oldDynasty = dynasty
+        oldDynasty["vault"] = try PropertyListEncoder().encode(oldVault)
+        oldDynasty["expandedVault"] = nil
+        var oldEnvelope = envelope
+        oldEnvelope["version"] = 7
+        oldEnvelope["dynasty"] = oldDynasty
+        let previous = try binary(oldEnvelope)
+        try previous.write(to: file)
+        let migration = CareerDisk(directory: folder)
+        reopened = try migration.load(game.id)
+        XCTAssertTrue(reopened.medicalArchive.filed.isEmpty)
+        XCTAssertEqual(reopened.injuriesByPlayer, records)
+        try migration.save(reopened)
+        XCTAssertEqual(try Data(contentsOf: backup), previous)
+
+        let migrated = try Data(contentsOf: file)
+        envelope = try document(migrated)
+        XCTAssertEqual(envelope["version"] as? Int, 8)
+        dynasty = try XCTUnwrap(envelope["dynasty"] as? [String: Any])
+        let migratedVault = try XCTUnwrap(dynasty["vault"] as? Data)
+        reopened = try migration.load(game.id)
+        reopened.week += 1
+        try migration.save(reopened)
+        let warmEnvelope = try document(Data(contentsOf: file))
+        let warmDynasty = try XCTUnwrap(warmEnvelope["dynasty"] as? [String: Any])
+        XCTAssertEqual(warmDynasty["vault"] as? Data, migratedVault)
+        XCTAssertEqual(try Data(contentsOf: backup), migrated)
+
+        // A damaged retired player's page invalidates the entire primary before the player is viewed.
+        let migratedRaw = try CareerArchivePage(migratedVault, expandedSize: dynasty["expandedVault"] as? Int).read()
+        archive = try document(migratedRaw)
+        var damaged = try XCTUnwrap(archive["filedMedical"] as? [String: [String: Any]])
+        damaged[String(retired.id)]?["count"] = 2
+        archive["filedMedical"] = damaged
+        dynasty["vault"] = try binary(archive)
+        dynasty["expandedVault"] = nil
+        envelope["dynasty"] = dynasty
+        try binary(envelope).write(to: file)
+        let recovery = try migration.resume(game.id)
+        XCTAssertNotNil(recovery.notice)
+        XCTAssertEqual(recovery.career.medicalHistory(for: retired.id), originalMedicalFile)
     }
 
     func testCompletedTransactionYearsRestoreIndependentlyAndRecoverFromDamage() throws {
