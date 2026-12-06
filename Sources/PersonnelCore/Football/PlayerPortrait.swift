@@ -113,7 +113,7 @@ public struct PlayerCardFace: Encodable {
     }
 
     public init(prospect p: Prospect, career: Career, observer: Int, draftYear: Int) {
-        let estimate = p.scoutingEstimate(observer: observer)
+        let estimate = career.prospectEstimate(for: p, observer: observer)
         self.init(p.athlete, career: career.id, affiliation: p.school, edition: "\(draftYear) draft class",
                   grade: "\(estimate.low)–\(estimate.high)", gradeLabel: "Overall estimate",
                   context: p.projectedRound, contextLabel: "Draft")
