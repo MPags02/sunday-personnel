@@ -98,7 +98,54 @@ final class LeagueLeaderTests: XCTestCase {
         XCTAssertNil(league.leagueGameStats)
         XCTAssertEqual(league.leagueGameSeasons?[league.year]?.count, 2)
         let historical = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(league))
-        XCTAssertEqual(historical.leaderGames(for: player, season: nil, stat: .rushing).map(\.value), [9, -2])
+        let filedRows = historical.leaderGames(for: player, season: nil, stat: .rushing)
+        XCTAssertEqual(filedRows.map(\.value), [9, -2])
+
+        var checkpoints = 0
+        XCTAssertThrowsError(try historical.leaderGames(for: player, season: nil, stat: .rushing) {
+            checkpoints += 1
+            // The request and the filed page precede the first game's line.
+            if checkpoints == 3 { throw CancellationError() }
+        }) { XCTAssertTrue($0 is CancellationError) }
+        XCTAssertEqual(checkpoints, 3)
+
+        checkpoints = 0
+        let refreshed = historical.leaderGames(for: player, season: nil, stat: .rushing, checkingCancellation: {
+            checkpoints += 1
+        })
+        XCTAssertEqual(refreshed.map(\.id), filedRows.map(\.id))
+        XCTAssertEqual(refreshed.map(\.value), filedRows.map(\.value))
+        XCTAssertGreaterThanOrEqual(checkpoints, filedRows.count + 3)
+    }
+
+    func testCompressedLeaguePagesKeepTheLegacyDataOnDisk() throws {
+        struct LegacyPage: Codable, Equatable {
+            let count: Int
+            let data: Data
+        }
+        let games = try (0..<272).map { index in
+            let fixture = Fixture(id: index, week: 1 + index / 16, home: 1, away: 2)
+            var game = GameRecord(homeID: 1, awayID: 2)
+            var passing = PlayerLine()
+            passing.snaps = 1
+            passing.passYards = index
+            game.players[10] = passing
+            return try XCTUnwrap(LeagueGameStats(game, year: 2025, fixture: fixture, homeRoster: [10]))
+        }
+        let binary = PropertyListEncoder()
+        binary.outputFormat = .binary
+        let raw = try binary.encode(games)
+        XCTAssertGreaterThan(raw.count, 4_096)
+        let legacy = LegacyPage(count: games.count, data: raw)
+        let decoder = PropertyListDecoder()
+        let restored = try decoder.decode(ArchivedLeagueGames.self, from: binary.encode(legacy))
+        let recorded = try XCTUnwrap(ArchivedLeagueGames(games))
+        XCTAssertEqual(restored, recorded)
+        XCTAssertEqual(restored.read(), games)
+        XCTAssertEqual(try decoder.decode(LegacyPage.self, from: binary.encode(restored)), legacy)
+        let written = try decoder.decode(LegacyPage.self, from: binary.encode(recorded))
+        XCTAssertEqual(written.count, 272)
+        XCTAssertEqual(try decoder.decode([LeagueGameStats].self, from: written.data), games)
     }
 
     func testGameRecordsRankLiveAndArchivedSeasonPagesTogether() throws {
@@ -128,12 +175,23 @@ final class LeagueLeaderTests: XCTestCase {
         let leaders = career.recordBook(.passYards, span: .game, club: 1, limit: 2)
         XCTAssertEqual(leaders.map(\.year), [career.year, earliest.year])
         XCTAssertEqual(leaders.map(\.value), [340, 320])
+        XCTAssertEqual(leaders.map(\.name), [passer.name, passer.name])
+        XCTAssertEqual(leaders.map(\.position), [.qb, .qb])
         XCTAssertTrue(career.recordBook(.passYards, span: .game, club: 2).isEmpty)
         let scoring = career.teamRecords(club: 1).first { $0.title == "Most points in a game" }
         XCTAssertEqual(scoring?.year, earliest.year)
         XCTAssertEqual(scoring?.detail, "31–10 vs \(career.clubs[2].name) · Week 3")
         let gameLog = career.leaderGames(for: passer.id, season: earliest.year, stat: .passing)
         XCTAssertEqual(gameLog.map(\.value), [320])
+
+        var checkpoints = 0
+        XCTAssertThrowsError(try career.recordBook(.passYards, span: .game, club: 1, limit: 2) {
+            checkpoints += 1
+            // The live page has two games. Stop before opening the first archived page.
+            if checkpoints == 5 { throw CancellationError() }
+        }) { XCTAssertTrue($0 is CancellationError) }
+        XCTAssertEqual(checkpoints, 5)
+        XCTAssertEqual(career.recordBook(.passYards, span: .game, club: 1, limit: 2), leaders)
     }
 
     func testOldFeaturedGamesAndNewLeagueRecordsShareOneLog() throws {

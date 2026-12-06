@@ -140,8 +140,8 @@ extension Career {
         let report = InjuryRecord(year: preseason ? year + 1 : year, week: preseason ? (campGamesPlayed ?? 1) : week,
                                   club: club, expectedWeeks: weeks, preseason: preseason, followUp: follow,
                                   exit: MedicalExit(clock: event.filmClock, next: next))
-        if injuriesByPlayer == nil { injuriesByPlayer = [:] }
-        injuriesByPlayer?[player, default: []].append(report)
+        if medicalArchive.live == nil { medicalArchive.live = [:] }
+        medicalArchive.live?[player, default: []].append(report)
     }
 
     /// One week of practice for one club (#332). Each healthy player carries his own risk, set by how much
@@ -166,8 +166,8 @@ extension Career {
                                       expectedWeeks: weeks, preseason: preseason,
                                       followUp: medicalFollowUp(for: athlete, club: club, incident: 50_000 + week),
                                       exit: nil, practice: true)
-            if injuriesByPlayer == nil { injuriesByPlayer = [:] }
-            injuriesByPlayer?[athlete.id, default: []].append(report)
+            if medicalArchive.live == nil { medicalArchive.live = [:] }
+            medicalArchive.live?[athlete.id, default: []].append(report)
         }
         for index in clubs[club].players.indices {
             if let weeks = hurt[clubs[club].players[index].id] { clubs[club].players[index].weeksOut = weeks }
@@ -193,15 +193,15 @@ extension Career {
             let unavailable = team.players.filter { $0.weeksOut > 0 } + (market?.reserves?.injured[id] ?? []).filter { $0.weeksOut > 0 }
             lazy var assignments = game.scrimmageWork(for: id)
             for athlete in unavailable {
-                guard let index = injuriesByPlayer?[athlete.id]?.indices.last,
-                      let report = injuriesByPlayer?[athlete.id]?[index],
+                guard let index = medicalArchive.live?[athlete.id]?.indices.last,
+                      let report = medicalArchive.live?[athlete.id]?[index],
                       var follow = report.followUp, follow.clearance == nil else { continue }
                 follow.games += 1
                 if report.club != id {
                     var moved = follow.missedAfterMove ?? [:]
                     moved[id, default: 0] += 1
                     follow.missedAfterMove = moved
-                    injuriesByPlayer?[athlete.id]?[index].followUp = follow
+                    medicalArchive.live?[athlete.id]?[index].followUp = follow
                     continue
                 }
                 if let incumbents = follow.otherStarters {
@@ -227,13 +227,18 @@ extension Career {
                         }
                     }
                 }
-                injuriesByPlayer?[athlete.id]?[index].followUp = follow
+                medicalArchive.live?[athlete.id]?[index].followUp = follow
             }
         }
     }
 
+    /// Whether the player has a medical file without opening any stored reports.
+    public func hasMedicalHistory(for player: Int) -> Bool {
+        medicalArchive.live?[player]?.isEmpty == false || medicalArchive.filed[player] != nil
+    }
+
     public func medicalHistory(for player: Int) -> [String] {
-        guard let reports = injuriesByPlayer?[player] else { return [] }
+        guard let reports = medicalArchive.records(for: player) else { return [] }
         lazy var retirement = retirees?.first { $0.id == player }
         return reports.reversed().map { report in
             let club = clubs.indices.contains(report.club) ? clubs[report.club].name : "Former club"
