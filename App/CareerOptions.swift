@@ -22,7 +22,7 @@ struct CareerOptions: View {
                 option("Scouting time for a pinned player", \.scoutingUpdates)
             }
             AppearanceSection()
-        }.navigationTitle("Career options")
+        }.navigationTitle("Career options").navigationBarTitleDisplayMode(.inline)
     }
 
     private func option(_ title: String, _ key: WritableKeyPath<AdvancePreferences, Bool>) -> some View {

@@ -168,3 +168,11 @@ private struct ProminentLabel: ViewModifier {
 extension View {
     func prominentLabel() -> some View { modifier(ProminentLabel()) }
 }
+
+extension Text {
+    /// A club's name where the club is the subject of the row: the serif face of the office header and the
+    /// job board, so a club reads the same wherever it is named (#287).
+    func clubName(_ style: Font.TextStyle) -> Text {
+        font(.system(style, design: .serif).weight(.semibold))
+    }
+}
