@@ -57,7 +57,17 @@ enum Conversion {
         let rush = defending.specialTeams(.kickRush, wear: wear)
         event.extraPointKickerID = kicker.id
         event.extraPointPersonnel = ExtraPointPersonnel(kicking: protection.map(\.id), rushing: rush.map(\.id))
-        guard result >= kickChance(kicker, roof: roof) else {
+        let placekick = Placekicking(kicker, roof: roof)
+        var successChance = placekick.extraPoint
+        if let flag = KickSnapFoul.beforeKick(protection: protection, rush: rush, at: 85, seed: draw.state) {
+            event.kickSnapFoul = flag
+            let distance = 118 - flag.enforcedSpot
+            successChance = chance(successChance + placekick.accuracy(from: distance) - placekick.accuracy(from: 33))
+            let offender = (protection + rush).first { $0.id == flag.offenderID }
+            let name = offender.map { " on \($0.name)" } ?? ""
+            event.detail += " \(flag.kind.call)\(name) before the try. The extra point is from \(distance) yards."
+        }
+        guard result >= successChance else {
             event.points += 1
             event.detail += " Touchdown and extra point."
             return
@@ -67,7 +77,7 @@ enum Conversion {
         let matchup = KickRush(protection: protection, rush: rush, draw: &draw)
         let attacker = matchup.attacker, leverage = matchup.leverage
         // An unfamiliar swing creates extra misses wide or short. It offers no extra rusher a free block.
-        let lostAccuracy = kicker.position == .k ? 1 : min(1, 0.07 / (1 - kickChance(kicker, roof: roof)))
+        let lostAccuracy = kicker.position == .k ? 1 : min(1, 0.07 / (1 - successChance))
         guard draw.unit() < min(0.24, max(0.07, 0.15 + leverage / 400)) * lostAccuracy else {
             event.detail += " Touchdown. The extra point missed."
             return
