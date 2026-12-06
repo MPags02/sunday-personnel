@@ -70,6 +70,11 @@ struct PocketMovement {
         contact(lane: lane, threat: threat) { 2.5 * $0 / lastStep }
     }
 
+    /// The fastest the passer's depth can change, in yards a second, at any point of his drop, hold or run.
+    var maximumSpeed: Double {
+        max(dropTime > 0 ? abs(setDepth) / dropTime : .infinity, abs(holdRate), abs(runRate))
+    }
+
     func depth(at time: Double) -> Double {
         let runFrom = min(reactAt ?? .infinity, time)
         var depth = setDepth * min(1, runFrom / dropTime)

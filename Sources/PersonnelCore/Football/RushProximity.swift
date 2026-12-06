@@ -47,11 +47,15 @@ struct RushProximity {
         let share = (blockDepth + stance) / (setDepth + stance)
         var x = width * (1 - share), y = blockDepth
         let step = 0.02
+        // Each step the pair moves at most pace * step and the passer at most his top speed * step, so the gap can
+        // close no faster than their sum. Once it cannot reach 2.5 yards before the rusher comes free, stop (same answer).
+        let closing = pace + passer.maximumSpeed
         var time = 0.14 + RushApproach.runTime(path * share, rusher)
         while time < free {
             let gapX = -x, gapY = passer.depth(at: time) - y
             let gap = hypot(gapX, gapY)
             if gap <= reach { return time }
+            if gap - reach > closing * (free - time + step) + 0.01 { return nil }
             let move = min(gap, pace * step)
             if lane == .interior {
                 // An inside block is driven straight back into the pocket.
