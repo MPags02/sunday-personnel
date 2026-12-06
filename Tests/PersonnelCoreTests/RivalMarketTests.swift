@@ -77,6 +77,12 @@ final class RivalMarketTests: XCTestCase {
         let startingSearch = [bids[1], bids[0], bids[2]]
         XCTAssertEqual(ranked(startingSearch), startingSearch)
         XCTAssertEqual(ranked(bids, openings: 2), bids)
+        let noRoom = RivalMarketSearch.alternatives(bids, for: club, reserves: reserves, market: market,
+                                                     funding: [749], openings: 1) { player in
+            XCTFail("A reserve bid without room should never need an agent quote.")
+            return reserves[player.id]!.value
+        }
+        XCTAssertEqual(noRoom, [bids[1]])
     }
 
     func testReserveSearchCanMeetAnAgentsCounterWithinTheClubsActualFunding() throws {
