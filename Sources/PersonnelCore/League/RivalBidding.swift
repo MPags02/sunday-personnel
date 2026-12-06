@@ -249,6 +249,7 @@ extension Career {
             }
             var bids: [(score: Double, position: Position, offer: MarketOffer, starterUpgrade: Bool)] = []
             var reserves: [Int: SpringReserveCandidate] = [:]
+            var agentPassingSupport: [Int: Skills] = [:]
             // Each club reads the pool in a neutral listing. Its own reads, not the listing, decide its bids.
             for p in listing where p.weeksOut <= weeksUntilNeeded && !reserved.contains(p.position) {
                 guard spring || solicited.contains(p.id) || (healthy[p.position]?.count ?? 0) < p.position.startingJobs(in: club.plan) else { continue }
@@ -304,7 +305,7 @@ extension Career {
                     var agentQuote: Valuation?
                     func quote() -> Valuation {
                         if let agentQuote { return agentQuote }
-                        let result = agentEvaluation(of: p, for: id)
+                        let result = agentEvaluation(of: p, for: id, reusingPassingSupport: &agentPassingSupport)
                         agentQuote = result
                         return result
                     }
@@ -360,7 +361,7 @@ extension Career {
                 if let count = selected[pos] {
                     let alternatives = RivalMarketSearch.alternatives(Array(candidates.map(\.offer)), for: club, reserves: reserves,
                                                                      market: m, funding: funding[pos] ?? [], openings: count) {
-                        agentEvaluation(of: $0, for: id)
+                        agentEvaluation(of: $0, for: id, reusingPassingSupport: &agentPassingSupport)
                     }
                     plan.searches.append(RivalMarketSearch(club: id, position: pos, candidates: alternatives, openings: count,
                                                            preferences: alternatives.map { scores[$0.playerID] ?? 0 }))

@@ -288,11 +288,11 @@ public extension Career {
                                     narrowed: narrowed)
     }
 
-    /// The club as one observer reads its passers and blockers, for a receiving outlook. A nil observer is the agent.
-    internal func passingView(of club: GameClub, for observer: Int?) -> GameClub {
+    /// The roster whose passers and blockers supply the receiving outlook.
+    internal func passingView(of club: GameClub, reading: (Athlete) -> Skills) -> GameClub {
         var seen = club
         for i in seen.players.indices where ReceivingOutlook.supportPositions.contains(seen.players[i].position) {
-            seen.players[i].skills = staffSkills(of: seen.players[i], for: observer)
+            seen.players[i].skills = reading(seen.players[i])
         }
         return seen
     }

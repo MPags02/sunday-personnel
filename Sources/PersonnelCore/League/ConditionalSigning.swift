@@ -231,6 +231,7 @@ extension Career {
             // A trade offer already promised this roster and its cap room to another club.
             if tradeInbox?.contains(where: { $0.buyer == club.id && $0.seller == user && $0.reason != nil }) == true { continue }
             var evaluations: [Int: Valuation] = [:]
+            var agentPassingSupport: [Int: Skills] = [:]
             func currentAssessment(_ player: Athlete) -> Valuation {
                 if let existing = evaluations[player.id] { return existing }
                 let value = evaluation(of: player, for: club.id)
@@ -296,7 +297,8 @@ extension Career {
                         let value = recalculate ? evaluation(of: player, for: club.id, releasing: outgoing?.id) : currentAssessment(player)
                         guard value.projectedGrade >= adjustedIncumbent + 6, value.expectedRole >= requiredRole else { continue }
                         let salary = min(funds[0], value.estimate)
-                        let personal = agentEvaluation(of: player, for: club.id, releasing: outgoing?.id)
+                        let personal = agentEvaluation(of: player, for: club.id, releasing: outgoing?.id,
+                                                      reusingPassingSupport: &agentPassingSupport)
                         if value.undraftedOffer == nil {
                             // Only a one-year veteran offer is funded here. Test its greatest possible guarantee first.
                             let maximum = try Deal(annual: salary, years: 1, guaranteed: salary, shape: .even)

@@ -578,16 +578,30 @@ public extension Career {
 
     func evaluation(of p: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil,
                     workload: Double? = nil) -> Valuation {
-        contractAssessment(of: p, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: club, workload: workload)
+        contractAssessment(of: p, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: club, workload: workload) {
+            staffSkills(of: $0, for: club)
+        }
     }
 
     /// The agent's price of this job uses public film, signed comparables and actual roster competition.
     internal func agentEvaluation(of player: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil) -> Valuation {
-        contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: nil)
+        contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: nil) {
+            staffSkills(of: $0, for: nil)
+        }
+    }
+
+    internal func agentEvaluation(of player: Athlete, for club: Int, releasing: Int? = nil,
+                                  reusingPassingSupport reads: inout [Int: Skills]) -> Valuation {
+        contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: nil, scout: nil) { teammate in
+            if let existing = reads[teammate.id] { return existing }
+            let skills = staffSkills(of: teammate, for: nil)
+            reads[teammate.id] = skills
+            return skills
+        }
     }
 
     private func contractAssessment(of p: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?,
-                                    workload: Double? = nil) -> Valuation {
+                                    workload: Double? = nil, passingSupport: (Athlete) -> Skills) -> Valuation {
         var team = clubs[club].includingInjuredReserve(market?.reserves) { staffGrade(of: $0, for: club) }
         if let releasing { team.players.removeAll { $0.id == releasing } }
         var weeks = market?.phase == .season ? max(1, (week > 18 ? 23 : 19) - week) : 18
@@ -624,7 +638,7 @@ public extension Career {
                                      quarterbackRuns: running, assessedGrade: read.grade,
                                      depthObserver: scout ?? Evaluation.independentObserver, workload: workload,
                                      skillRead: read.skills,
-                                     outlookClub: [.wr, .te].contains(p.position) ? passingView(of: team, for: scout) : nil,
+                                     outlookClub: [.wr, .te].contains(p.position) ? passingView(of: team, reading: passingSupport) : nil,
                                      depthRead: { overallRead(of: $0, by: scout) })
         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
            let offer = RookieScale.undraftedOffer(for: value) {
