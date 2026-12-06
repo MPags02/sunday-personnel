@@ -161,7 +161,6 @@ for argument in CommandLine.arguments.dropFirst() {
     career.staffOffice?.secureJob = true
     for offset in 0..<4 {
         RecordVolumeAudit.reset()
-        RecordVolumeAudit.byTeam = [:]
         while career.week <= 18 { try career.advanceWeek() }
         print(String(decoding: try encoder.encode(regularSeason(seed: seed, offset: offset, career: career)), as: UTF8.self))
         guard offset < 3 else { continue }
