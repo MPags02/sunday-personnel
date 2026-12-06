@@ -1,0 +1,722 @@
+{
+  "381021": {
+    "contactShift": -0.043383110229581634,
+    "control": {
+      "1": {
+        "games": 272,
+        "pressuredScrambles": 887,
+        "scrambles": 950,
+        "total": {
+          "attempts": 16815,
+          "charted": 18388,
+          "pressured": 5924,
+          "pressuredSacks": 1647,
+          "releaseMicroseconds": 33289793612,
+          "sacks": 1647,
+          "timedReleases": 16741
+        }
+      },
+      "2": {
+        "games": 272,
+        "pressuredScrambles": 869,
+        "scrambles": 942,
+        "total": {
+          "attempts": 17247,
+          "charted": 18547,
+          "pressured": 5310,
+          "pressuredSacks": 1385,
+          "releaseMicroseconds": 34084301128,
+          "sacks": 1385,
+          "timedReleases": 17162
+        }
+      },
+      "3": {
+        "games": 272,
+        "pressuredScrambles": 742,
+        "scrambles": 803,
+        "total": {
+          "attempts": 17480,
+          "charted": 18629,
+          "pressured": 4984,
+          "pressuredSacks": 1245,
+          "releaseMicroseconds": 34407588003,
+          "sacks": 1245,
+          "timedReleases": 17384
+        }
+      },
+      "4": {
+        "games": 272,
+        "pressuredScrambles": 775,
+        "scrambles": 875,
+        "total": {
+          "attempts": 17362,
+          "charted": 18341,
+          "pressured": 4566,
+          "pressuredSacks": 1046,
+          "releaseMicroseconds": 34103309552,
+          "sacks": 1046,
+          "timedReleases": 17295
+        }
+      },
+      "5": {
+        "games": 272,
+        "pressuredScrambles": 758,
+        "scrambles": 862,
+        "total": {
+          "attempts": 17550,
+          "charted": 18581,
+          "pressured": 4813,
+          "pressuredSacks": 1103,
+          "releaseMicroseconds": 34511364930,
+          "sacks": 1103,
+          "timedReleases": 17478
+        }
+      },
+      "6": {
+        "games": 272,
+        "pressuredScrambles": 650,
+        "scrambles": 744,
+        "total": {
+          "attempts": 17810,
+          "charted": 18827,
+          "pressured": 4665,
+          "pressuredSacks": 1091,
+          "releaseMicroseconds": 34414339209,
+          "sacks": 1091,
+          "timedReleases": 17736
+        }
+      }
+    },
+    "releaseShift": 0.08562181432783467
+  },
+  "381047": {
+    "contactShift": -0.023735804409002692,
+    "control": {
+      "1": {
+        "games": 272,
+        "pressuredScrambles": 882,
+        "scrambles": 976,
+        "total": {
+          "attempts": 17745,
+          "charted": 19047,
+          "pressured": 5410,
+          "pressuredSacks": 1363,
+          "releaseMicroseconds": 35374532621,
+          "sacks": 1363,
+          "timedReleases": 17684
+        }
+      },
+      "2": {
+        "games": 272,
+        "pressuredScrambles": 796,
+        "scrambles": 866,
+        "total": {
+          "attempts": 17855,
+          "charted": 19005,
+          "pressured": 5311,
+          "pressuredSacks": 1220,
+          "releaseMicroseconds": 35861615818,
+          "sacks": 1220,
+          "timedReleases": 17785
+        }
+      },
+      "3": {
+        "games": 272,
+        "pressuredScrambles": 797,
+        "scrambles": 903,
+        "total": {
+          "attempts": 17936,
+          "charted": 18962,
+          "pressured": 4944,
+          "pressuredSacks": 1097,
+          "releaseMicroseconds": 35653799297,
+          "sacks": 1097,
+          "timedReleases": 17865
+        }
+      },
+      "4": {
+        "games": 272,
+        "pressuredScrambles": 756,
+        "scrambles": 844,
+        "total": {
+          "attempts": 18062,
+          "charted": 18992,
+          "pressured": 4787,
+          "pressuredSacks": 1013,
+          "releaseMicroseconds": 35753642400,
+          "sacks": 1013,
+          "timedReleases": 17979
+        }
+      },
+      "5": {
+        "games": 272,
+        "pressuredScrambles": 682,
+        "scrambles": 801,
+        "total": {
+          "attempts": 18237,
+          "charted": 19155,
+          "pressured": 4756,
+          "pressuredSacks": 1006,
+          "releaseMicroseconds": 36324131795,
+          "sacks": 1006,
+          "timedReleases": 18149
+        }
+      },
+      "6": {
+        "games": 272,
+        "pressuredScrambles": 682,
+        "scrambles": 777,
+        "total": {
+          "attempts": 18433,
+          "charted": 19428,
+          "pressured": 5050,
+          "pressuredSacks": 1077,
+          "releaseMicroseconds": 36485162013,
+          "sacks": 1077,
+          "timedReleases": 18351
+        }
+      }
+    },
+    "releaseShift": 0.03913875641573927
+  },
+  "381073": {
+    "contactShift": -0.03719407744666581,
+    "control": {
+      "1": {
+        "games": 272,
+        "pressuredScrambles": 813,
+        "scrambles": 911,
+        "total": {
+          "attempts": 17731,
+          "charted": 19137,
+          "pressured": 5573,
+          "pressuredSacks": 1485,
+          "releaseMicroseconds": 34999257100,
+          "sacks": 1485,
+          "timedReleases": 17652
+        }
+      },
+      "2": {
+        "games": 272,
+        "pressuredScrambles": 797,
+        "scrambles": 930,
+        "total": {
+          "attempts": 17889,
+          "charted": 19113,
+          "pressured": 5396,
+          "pressuredSacks": 1292,
+          "releaseMicroseconds": 35337920052,
+          "sacks": 1292,
+          "timedReleases": 17821
+        }
+      },
+      "3": {
+        "games": 272,
+        "pressuredScrambles": 717,
+        "scrambles": 823,
+        "total": {
+          "attempts": 18122,
+          "charted": 19228,
+          "pressured": 5280,
+          "pressuredSacks": 1192,
+          "releaseMicroseconds": 35262083904,
+          "sacks": 1192,
+          "timedReleases": 18036
+        }
+      },
+      "4": {
+        "games": 272,
+        "pressuredScrambles": 697,
+        "scrambles": 811,
+        "total": {
+          "attempts": 18367,
+          "charted": 19578,
+          "pressured": 5360,
+          "pressuredSacks": 1285,
+          "releaseMicroseconds": 35490030906,
+          "sacks": 1285,
+          "timedReleases": 18293
+        }
+      },
+      "5": {
+        "games": 272,
+        "pressuredScrambles": 676,
+        "scrambles": 783,
+        "total": {
+          "attempts": 18033,
+          "charted": 19259,
+          "pressured": 5316,
+          "pressuredSacks": 1306,
+          "releaseMicroseconds": 35224282912,
+          "sacks": 1306,
+          "timedReleases": 17953
+        }
+      },
+      "6": {
+        "games": 272,
+        "pressuredScrambles": 719,
+        "scrambles": 803,
+        "total": {
+          "attempts": 18034,
+          "charted": 19414,
+          "pressured": 5627,
+          "pressuredSacks": 1446,
+          "releaseMicroseconds": 35442596781,
+          "sacks": 1446,
+          "timedReleases": 17968
+        }
+      }
+    },
+    "releaseShift": 0.006216001021912998
+  },
+  "381091": {
+    "contactShift": -0.019050055012203027,
+    "control": {
+      "1": {
+        "games": 272,
+        "pressuredScrambles": 756,
+        "scrambles": 838,
+        "total": {
+          "attempts": 17601,
+          "charted": 18899,
+          "pressured": 4998,
+          "pressuredSacks": 1359,
+          "releaseMicroseconds": 34700830142,
+          "sacks": 1359,
+          "timedReleases": 17540
+        }
+      },
+      "2": {
+        "games": 272,
+        "pressuredScrambles": 750,
+        "scrambles": 837,
+        "total": {
+          "attempts": 17484,
+          "charted": 18716,
+          "pressured": 4853,
+          "pressuredSacks": 1304,
+          "releaseMicroseconds": 34463836097,
+          "sacks": 1304,
+          "timedReleases": 17412
+        }
+      },
+      "3": {
+        "games": 272,
+        "pressuredScrambles": 722,
+        "scrambles": 802,
+        "total": {
+          "attempts": 17702,
+          "charted": 19016,
+          "pressured": 5000,
+          "pressuredSacks": 1393,
+          "releaseMicroseconds": 34743966002,
+          "sacks": 1393,
+          "timedReleases": 17623
+        }
+      },
+      "4": {
+        "games": 272,
+        "pressuredScrambles": 756,
+        "scrambles": 827,
+        "total": {
+          "attempts": 17905,
+          "charted": 19201,
+          "pressured": 5012,
+          "pressuredSacks": 1379,
+          "releaseMicroseconds": 34238034771,
+          "sacks": 1379,
+          "timedReleases": 17822
+        }
+      },
+      "5": {
+        "games": 272,
+        "pressuredScrambles": 692,
+        "scrambles": 772,
+        "total": {
+          "attempts": 17827,
+          "charted": 19000,
+          "pressured": 4918,
+          "pressuredSacks": 1259,
+          "releaseMicroseconds": 34562143372,
+          "sacks": 1259,
+          "timedReleases": 17741
+        }
+      },
+      "6": {
+        "games": 272,
+        "pressuredScrambles": 656,
+        "scrambles": 725,
+        "total": {
+          "attempts": 18101,
+          "charted": 19215,
+          "pressured": 4847,
+          "pressuredSacks": 1187,
+          "releaseMicroseconds": 34855802625,
+          "sacks": 1187,
+          "timedReleases": 18028
+        }
+      }
+    },
+    "releaseShift": 0.04444848930233469
+  },
+  "381107": {
+    "contactShift": -0.07184501894350703,
+    "control": {
+      "1": {
+        "games": 272,
+        "pressuredScrambles": 882,
+        "scrambles": 997,
+        "total": {
+          "attempts": 17244,
+          "charted": 18559,
+          "pressured": 5430,
+          "pressuredSacks": 1384,
+          "releaseMicroseconds": 35246466961,
+          "sacks": 1384,
+          "timedReleases": 17175
+        }
+      },
+      "2": {
+        "games": 272,
+        "pressuredScrambles": 905,
+        "scrambles": 1017,
+        "total": {
+          "attempts": 17359,
+          "charted": 18592,
+          "pressured": 5555,
+          "pressuredSacks": 1312,
+          "releaseMicroseconds": 35362109102,
+          "sacks": 1312,
+          "timedReleases": 17280
+        }
+      },
+      "3": {
+        "games": 272,
+        "pressuredScrambles": 867,
+        "scrambles": 987,
+        "total": {
+          "attempts": 17554,
+          "charted": 18679,
+          "pressured": 5412,
+          "pressuredSacks": 1202,
+          "releaseMicroseconds": 35794473500,
+          "sacks": 1202,
+          "timedReleases": 17477
+        }
+      },
+      "4": {
+        "games": 272,
+        "pressuredScrambles": 813,
+        "scrambles": 934,
+        "total": {
+          "attempts": 17910,
+          "charted": 19076,
+          "pressured": 5292,
+          "pressuredSacks": 1250,
+          "releaseMicroseconds": 36072236761,
+          "sacks": 1250,
+          "timedReleases": 17826
+        }
+      },
+      "5": {
+        "games": 272,
+        "pressuredScrambles": 778,
+        "scrambles": 869,
+        "total": {
+          "attempts": 17958,
+          "charted": 19081,
+          "pressured": 5213,
+          "pressuredSacks": 1198,
+          "releaseMicroseconds": 35842996606,
+          "sacks": 1198,
+          "timedReleases": 17883
+        }
+      },
+      "6": {
+        "games": 272,
+        "pressuredScrambles": 807,
+        "scrambles": 908,
+        "total": {
+          "attempts": 17888,
+          "charted": 19043,
+          "pressured": 5272,
+          "pressuredSacks": 1235,
+          "releaseMicroseconds": 35792959393,
+          "sacks": 1235,
+          "timedReleases": 17808
+        }
+      }
+    },
+    "releaseShift": 0.05506116893218005
+  },
+  "381131": {
+    "contactShift": -0.017856079477651443,
+    "control": {
+      "1": {
+        "games": 272,
+        "pressuredScrambles": 888,
+        "scrambles": 947,
+        "total": {
+          "attempts": 18095,
+          "charted": 19421,
+          "pressured": 5825,
+          "pressuredSacks": 1405,
+          "releaseMicroseconds": 35970891531,
+          "sacks": 1405,
+          "timedReleases": 18016
+        }
+      },
+      "2": {
+        "games": 272,
+        "pressuredScrambles": 819,
+        "scrambles": 898,
+        "total": {
+          "attempts": 17872,
+          "charted": 19032,
+          "pressured": 5461,
+          "pressuredSacks": 1248,
+          "releaseMicroseconds": 35187170218,
+          "sacks": 1248,
+          "timedReleases": 17784
+        }
+      },
+      "3": {
+        "games": 272,
+        "pressuredScrambles": 794,
+        "scrambles": 886,
+        "total": {
+          "attempts": 17844,
+          "charted": 19014,
+          "pressured": 5477,
+          "pressuredSacks": 1246,
+          "releaseMicroseconds": 35305824244,
+          "sacks": 1246,
+          "timedReleases": 17768
+        }
+      },
+      "4": {
+        "games": 272,
+        "pressuredScrambles": 778,
+        "scrambles": 882,
+        "total": {
+          "attempts": 17693,
+          "charted": 18828,
+          "pressured": 5396,
+          "pressuredSacks": 1222,
+          "releaseMicroseconds": 35038556751,
+          "sacks": 1222,
+          "timedReleases": 17606
+        }
+      },
+      "5": {
+        "games": 272,
+        "pressuredScrambles": 840,
+        "scrambles": 919,
+        "total": {
+          "attempts": 17565,
+          "charted": 18733,
+          "pressured": 5383,
+          "pressuredSacks": 1255,
+          "releaseMicroseconds": 34535729287,
+          "sacks": 1255,
+          "timedReleases": 17478
+        }
+      },
+      "6": {
+        "games": 272,
+        "pressuredScrambles": 807,
+        "scrambles": 896,
+        "total": {
+          "attempts": 18060,
+          "charted": 19153,
+          "pressured": 5511,
+          "pressuredSacks": 1177,
+          "releaseMicroseconds": 35668029590,
+          "sacks": 1177,
+          "timedReleases": 17976
+        }
+      }
+    },
+    "releaseShift": 0.0231788316890853
+  },
+  "381163": {
+    "contactShift": -0.005064565623409734,
+    "control": {
+      "1": {
+        "games": 272,
+        "pressuredScrambles": 838,
+        "scrambles": 905,
+        "total": {
+          "attempts": 17636,
+          "charted": 19199,
+          "pressured": 5976,
+          "pressuredSacks": 1630,
+          "releaseMicroseconds": 35508051964,
+          "sacks": 1630,
+          "timedReleases": 17569
+        }
+      },
+      "2": {
+        "games": 272,
+        "pressuredScrambles": 842,
+        "scrambles": 900,
+        "total": {
+          "attempts": 17623,
+          "charted": 19131,
+          "pressured": 5795,
+          "pressuredSacks": 1581,
+          "releaseMicroseconds": 35206996368,
+          "sacks": 1581,
+          "timedReleases": 17550
+        }
+      },
+      "3": {
+        "games": 272,
+        "pressuredScrambles": 803,
+        "scrambles": 891,
+        "total": {
+          "attempts": 17710,
+          "charted": 19073,
+          "pressured": 5816,
+          "pressuredSacks": 1444,
+          "releaseMicroseconds": 35556855275,
+          "sacks": 1444,
+          "timedReleases": 17629
+        }
+      },
+      "4": {
+        "games": 272,
+        "pressuredScrambles": 758,
+        "scrambles": 861,
+        "total": {
+          "attempts": 18268,
+          "charted": 19691,
+          "pressured": 5909,
+          "pressuredSacks": 1505,
+          "releaseMicroseconds": 36918024280,
+          "sacks": 1505,
+          "timedReleases": 18186
+        }
+      },
+      "5": {
+        "games": 272,
+        "pressuredScrambles": 763,
+        "scrambles": 831,
+        "total": {
+          "attempts": 18176,
+          "charted": 19583,
+          "pressured": 6077,
+          "pressuredSacks": 1483,
+          "releaseMicroseconds": 35911208319,
+          "sacks": 1483,
+          "timedReleases": 18100
+        }
+      },
+      "6": {
+        "games": 272,
+        "pressuredScrambles": 759,
+        "scrambles": 822,
+        "total": {
+          "attempts": 18431,
+          "charted": 19846,
+          "pressured": 5896,
+          "pressuredSacks": 1507,
+          "releaseMicroseconds": 36201638993,
+          "sacks": 1507,
+          "timedReleases": 18339
+        }
+      }
+    },
+    "releaseShift": 0.041170299630252316
+  },
+  "381191": {
+    "contactShift": -0.05417413889175049,
+    "control": {
+      "1": {
+        "games": 272,
+        "pressuredScrambles": 739,
+        "scrambles": 817,
+        "total": {
+          "attempts": 17866,
+          "charted": 19498,
+          "pressured": 5803,
+          "pressuredSacks": 1697,
+          "releaseMicroseconds": 35129675117,
+          "sacks": 1697,
+          "timedReleases": 17801
+        }
+      },
+      "2": {
+        "games": 272,
+        "pressuredScrambles": 739,
+        "scrambles": 846,
+        "total": {
+          "attempts": 18291,
+          "charted": 19636,
+          "pressured": 5403,
+          "pressuredSacks": 1423,
+          "releaseMicroseconds": 35981968015,
+          "sacks": 1423,
+          "timedReleases": 18213
+        }
+      },
+      "3": {
+        "games": 272,
+        "pressuredScrambles": 710,
+        "scrambles": 817,
+        "total": {
+          "attempts": 18190,
+          "charted": 19291,
+          "pressured": 5125,
+          "pressuredSacks": 1188,
+          "releaseMicroseconds": 35449547640,
+          "sacks": 1188,
+          "timedReleases": 18103
+        }
+      },
+      "4": {
+        "games": 272,
+        "pressuredScrambles": 733,
+        "scrambles": 849,
+        "total": {
+          "attempts": 18354,
+          "charted": 19385,
+          "pressured": 5214,
+          "pressuredSacks": 1145,
+          "releaseMicroseconds": 35328034126,
+          "sacks": 1145,
+          "timedReleases": 18240
+        }
+      },
+      "5": {
+        "games": 272,
+        "pressuredScrambles": 780,
+        "scrambles": 903,
+        "total": {
+          "attempts": 18332,
+          "charted": 19425,
+          "pressured": 5094,
+          "pressuredSacks": 1151,
+          "releaseMicroseconds": 35882422910,
+          "sacks": 1151,
+          "timedReleases": 18274
+        }
+      },
+      "6": {
+        "games": 272,
+        "pressuredScrambles": 670,
+        "scrambles": 805,
+        "total": {
+          "attempts": 18530,
+          "charted": 19451,
+          "pressured": 4845,
+          "pressuredSacks": 1001,
+          "releaseMicroseconds": 35930785941,
+          "sacks": 1001,
+          "timedReleases": 18450
+        }
+      }
+    },
+    "releaseShift": 0.042569154251159924
+  }
+}
