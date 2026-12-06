@@ -1,4 +1,4 @@
-name: Recover released trade calendars and compare paired scoring
+name: Isolate the deadline seller desk in matched scoring calendars
 on:
   workflow_dispatch:
 
@@ -35,7 +35,7 @@ jobs:
       REPEAT_FIRST: ${{ matrix.repeat }}
     steps:
       - uses: actions/checkout@v4
-      - name: Recover the 12 released-engine calendars for this shard
+      - name: Replay the released engine without the deadline seller-desk call
         shell: bash
         run: |
           set -euo pipefail
@@ -48,6 +48,16 @@ jobs:
           mkdir trade-scoring-output
           mkdir "$scratch/after"
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$AFTER" Sources/PersonnelCore | tar -x -C "$scratch/after"
+          career="$scratch/after/Sources/PersonnelCore/League/Career.swift"
+          awk '
+            $0 == "        if (8...9).contains(week) { runSellerDesk() }" {
+              hits++
+              next
+            }
+            { print }
+            END { if (hits != 1) exit 2 }
+          ' "$career" > "$career.audit"
+          mv "$career.audit" "$career"
           trades="$scratch/after/Sources/PersonnelCore/League/Trades.swift"
           awk '
             /let acquired = clubs\[trade.seller\].players.filter/ {
@@ -67,15 +77,15 @@ jobs:
             -Xfrontend -solver-scope-threshold=20000000 \
             "$scratch/after"/Sources/PersonnelCore/{Football,League}/*.swift "$scratch/main.swift" \
             -o "$scratch/after/audit"
-          "$scratch/after/audit" 12 "$FIRST_SEED" "trade-scoring-output/after-$SHARD.json"
+          "$scratch/after/audit" 12 "$FIRST_SEED" "trade-scoring-output/seller-disabled-$SHARD.json"
           if [[ "$REPEAT_FIRST" == yes ]]; then
             "$scratch/after/audit" 1 "$FIRST_SEED" "$scratch/repeat.json"
-            "$scratch/after/audit" --check-repeat "trade-scoring-output/after-$SHARD.json" "$scratch/repeat.json"
+            "$scratch/after/audit" --check-repeat "trade-scoring-output/seller-disabled-$SHARD.json" "$scratch/repeat.json"
           fi
-          test -s "trade-scoring-output/after-$SHARD.json"
+          test -s "trade-scoring-output/seller-disabled-$SHARD.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: trade-scoring-recovered-${{ matrix.shard }}
+          name: deadline-seller-control-${{ matrix.shard }}
           path: trade-scoring-output/
           retention-days: 1
           if-no-files-found: error
@@ -93,13 +103,21 @@ jobs:
           pattern: trade-scoring-*
           path: ${{ runner.temp }}/trade-before
           merge-multiple: true
-      - name: Download the recovered after calendars
+      - name: Download the verified released-engine calendars
         uses: actions/download-artifact@v4
         with:
+          github-token: ${{ github.token }}
+          run-id: 47677330991
           pattern: trade-scoring-recovered-*
           path: ${{ runner.temp }}/trade-scoring
           merge-multiple: true
-      - name: Verify fixtures, club totals, and trade counts in the paired report
+      - name: Download the new seller-desk controls
+        uses: actions/download-artifact@v4
+        with:
+          pattern: deadline-seller-control-*
+          path: ${{ runner.temp }}/trade-scoring
+          merge-multiple: true
+      - name: Rebuild the archived result and compare the same three arms
         shell: bash
         run: |
           set -euo pipefail
@@ -108,12 +126,13 @@ jobs:
             test "${#before_files[@]}" -eq 1
             test -s "${before_files[0]}"
             test -s "$RUNNER_TEMP/trade-scoring/after-$shard.json"
+            test -s "$RUNNER_TEMP/trade-scoring/seller-disabled-$shard.json"
             cp "${before_files[0]}" "$RUNNER_TEMP/trade-scoring/before-$shard.json"
           done
-          python3 Tools/Experiments/ScoringAcrossTheLeague/trade-batch-scoring.py "$RUNNER_TEMP/trade-scoring" > "$RUNNER_TEMP/trade-batch-scoring.json"
+          python3 Tools/Experiments/ScoringAcrossTheLeague/deadline-seller-control.py "$RUNNER_TEMP/trade-scoring" > "$RUNNER_TEMP/deadline-seller-control.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: trade-batch-scoring-report
-          path: ${{ runner.temp }}/trade-batch-scoring.json
+          name: deadline-seller-control-report
+          path: ${{ runner.temp }}/deadline-seller-control.json
           retention-days: 2
           if-no-files-found: error
