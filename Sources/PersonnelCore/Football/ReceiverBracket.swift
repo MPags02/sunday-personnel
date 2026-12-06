@@ -23,12 +23,27 @@ struct ReceiverBracket {
     }
 
     func distanceToRoute(airYards: Int, release: Double, flight: Double, seed: UInt64) -> Double {
+        approach(airYards: airYards, release: release, flight: flight, seed: seed).distance
+    }
+
+    /// The bracket is on the receiver's inside shoulder. Continue from the same approach used at the catch.
+    func pursuitAtCatch(airYards: Int, catchWidth: Double, sign: Double, release: Double,
+                        flight: Double, seed: UInt64) -> ReceptionPursuer {
+        let position = approach(airYards: airYards, release: release, flight: flight, seed: seed)
+        return ReceptionPursuer(defender: safety, width: (catchWidth - position.inside) * sign,
+                                depth: Double(airYards) + position.forward, lateralSpeed: position.outwardSpeed * sign,
+                                depthSpeed: position.downfieldSpeed, fromHigh: true, since: flight)
+    }
+
+    private func approach(airYards: Int, release: Double, flight: Double, seed: UInt64)
+        -> (distance: Double, forward: Double, inside: Double, outwardSpeed: Double, downfieldSpeed: Double) {
         var read = RandomSource(seed: seed ^ 0xbac4bb7d18904231)
         let depth = Double(airYards)
         // The helper plays over the inside shoulder. An outside break takes the receiver away from him.
         let breakWidth = (read.unit() * 2 - 1) * min(7, 2.2 + max(0, depth) * 0.24)
         let carry = min(max(0, depth - cushion), max(0, release - 0.3) * (3.6 + (safety.skills.speed - 70) * 0.044))
-        let gap = hypot(depth - cushion - carry, breakWidth - insideOffset)
+        let forward = -(depth - cushion - carry), inside = -(breakWidth - insideOffset)
+        let gap = hypot(forward, inside)
         let recognition = max(0.14, 0.30 + (receiver.skills.technique - safety.skills.awareness) * 0.003)
         let drive = min(1.35, max(0, release - max(0.2, min(release - 0.25, abs(depth) / 7.3)) - recognition))
         let acceleration = max(2.9, 4.65 + (safety.skills.speed - 68) * 0.027)
@@ -36,7 +51,11 @@ struct ReceiverBracket {
         let elapsed = drive + max(0, flight)
         let accelerating = min(elapsed, topSpeed / acceleration)
         let closed = 0.5 * acceleration * accelerating * accelerating + topSpeed * (elapsed - accelerating)
-        return max(0.15, gap - closed)
+        let distance = max(0.15, gap - closed)
+        guard gap > 0 else { return (distance, 0, 0, 0, 0) }
+        let fraction = distance / gap
+        let speed = closed < gap ? min(topSpeed, elapsed * acceleration) : 0
+        return (distance, forward * fraction, inside * fraction, inside / gap * speed, -forward / gap * speed)
     }
 }
 

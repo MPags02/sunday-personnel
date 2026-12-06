@@ -1445,11 +1445,16 @@ public enum Passing {
                     })?.held(by: firstTackler)
                     : run.met
                 let landmark = targetBracket == nil ? safety : nil
+                let bracketPursuer = held && air >= 20 ? targetBracket.flatMap { bracket -> ReceptionPursuer? in
+                    guard bracket.safety.id != metFirst.id, bracket.safety.id != chasingMarker?.defender.id else { return nil }
+                    return bracket.pursuitAtCatch(airYards: air, catchWidth: geometry.lateralDistance, sign: side,
+                                                  release: actionTime, flight: travel, seed: seed)
+                } : nil
                 let assist = held ? matchup.catchHelp?.helper(receiver: catcher, primary: metFirst, geometry: geometry,
                     flight: travel, yardsAfterCatch: run.yards,
                     safety: landmark, alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed,
                     yardsToGoal: matchup.yardsToGoal, deep: deepThrow, catchPace: approach?.upfieldPace,
-                    marker: chasingMarker, contact: heldContact) : nil
+                    marker: chasingMarker, contact: heldContact, bracketPursuer: bracketPursuer) : nil
                 onTackle(TackleCredit(playerID: tackler, assistID: assist?.id, shared: assist?.shared))
             } else if let beaten = run.pursuit?.beatenDefenderID, let gap = run.missedGap, air + run.yards < matchup.yardsToGoal,
                       let finisher = matchup.openFieldChase?.finisher(receiver: catcher,

@@ -110,7 +110,8 @@ struct ReceptionHelpAssignments {
     func helper(receiver: Athlete, primary: Athlete, geometry: ThrowGeometry, flight: Double, yardsAfterCatch: Int,
                 safety: RouteSupport?, alignment: ReceiverAlignment?, shell: Coverage, release: Double, seed: UInt64,
                 yardsToGoal: Int? = nil, deep: Bool = false, catchPace: Double? = nil,
-                marker: ReceptionPursuer? = nil, contact: HeldContact? = nil) -> (id: Int, shared: Bool)? {
+                marker: ReceptionPursuer? = nil, contact: HeldContact? = nil,
+                bracketPursuer: ReceptionPursuer? = nil) -> (id: Int, shared: Bool)? {
         guard yardsAfterCatch > 0 else { return nil }
         var path = RandomSource(seed: seed ^ 0x7b61d082c61b528f)
         let left = receiver.id == backID ? path.unit() < 0.5 : leftReceivers.contains(receiver.id)
@@ -123,6 +124,7 @@ struct ReceptionHelpAssignments {
         }
         // A marker who did not meet the receiver first can still join the tackle from where the catch left him.
         if let marker { candidates.append(marker) }
+        if let bracketPursuer { candidates.append(bracketPursuer) }
         // Defenders carrying other receivers turn to the ball at the catch.
         for other in carrying where other.defender.id != marker?.defender.id {
             var turned = other
