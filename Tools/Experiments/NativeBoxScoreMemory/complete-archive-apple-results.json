@@ -1,0 +1,605 @@
+{
+  "checkpointAges": {
+    "2": {
+      "v2": {
+        "advanceAndSave": {
+          "advanceSeconds": 0.49735866666674156,
+          "completedSeasons": 2,
+          "peakThroughSave": 144229952,
+          "peakThroughWeek": 93701632,
+          "saveSeconds": 0.65048729166665
+        },
+        "checkpointBytes": 9898419,
+        "nextWeekBytes": 11343255,
+        "opens": [
+          {
+            "books": 60,
+            "openSeconds": 1.0033530416665144,
+            "peakAtOpen": 75302144,
+            "readSeconds": 0.019924583333249757,
+            "retainedAfter": 75302144,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 60,
+            "openSeconds": 0.954009458333303,
+            "peakAtOpen": 75318464,
+            "readSeconds": 0.02349158333345258,
+            "retainedAfter": 75318464,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 60,
+            "openSeconds": 0.9562043750001976,
+            "peakAtOpen": 75433216,
+            "readSeconds": 0.019978166666760444,
+            "retainedAfter": 75433216,
+            "retainedBefore": 1442752
+          },
+          {
+            "books": 60,
+            "openSeconds": 0.863640499999974,
+            "peakAtOpen": 75384064,
+            "readSeconds": 0.022976958333401853,
+            "retainedAfter": 75384064,
+            "retainedBefore": 1442752
+          },
+          {
+            "books": 60,
+            "openSeconds": 0.8961983333333592,
+            "peakAtOpen": 75334848,
+            "readSeconds": 0.01979870833338282,
+            "retainedAfter": 75334848,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 60,
+            "openSeconds": 0.8961844583334369,
+            "peakAtOpen": 75449536,
+            "readSeconds": 0.024246416666528603,
+            "retainedAfter": 75384000,
+            "retainedBefore": 1426304
+          }
+        ],
+        "staging": {
+          "cachedSaveSeconds": 0.695046583333351,
+          "firstSaveSeconds": 1.0169592083334464,
+          "rawBookBytes": 2013622
+        }
+      },
+      "v3": {
+        "advanceAndSave": {
+          "advanceSeconds": 0.6944175416667804,
+          "completedSeasons": 2,
+          "peakThroughSave": 129779264,
+          "peakThroughWeek": 94488128,
+          "saveSeconds": 0.7089563333333899
+        },
+        "checkpointBytes": 9773401,
+        "nextWeekBytes": 11224562,
+        "opens": [
+          {
+            "books": 60,
+            "openSeconds": 0.8831482499999765,
+            "peakAtOpen": 76530944,
+            "readSeconds": 0.023007833333394956,
+            "retainedAfter": 76530944,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 60,
+            "openSeconds": 0.9091079166666987,
+            "peakAtOpen": 76399808,
+            "readSeconds": 0.021803416666671183,
+            "retainedAfter": 76399808,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 60,
+            "openSeconds": 0.9523388749998958,
+            "peakAtOpen": 77022400,
+            "readSeconds": 0.02439408333339088,
+            "retainedAfter": 77022400,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 60,
+            "openSeconds": 0.8167097499999727,
+            "peakAtOpen": 76350720,
+            "readSeconds": 0.01832887499995195,
+            "retainedAfter": 76350720,
+            "retainedBefore": 1442752
+          },
+          {
+            "books": 60,
+            "openSeconds": 0.8067308750000848,
+            "peakAtOpen": 76498176,
+            "readSeconds": 0.022169375000203217,
+            "retainedAfter": 76498176,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 60,
+            "openSeconds": 0.7119183749998683,
+            "peakAtOpen": 77071680,
+            "readSeconds": 0.02002729166656536,
+            "retainedAfter": 77071680,
+            "retainedBefore": 1442752
+          }
+        ],
+        "staging": {
+          "cachedSaveSeconds": 0.4781310000000758,
+          "firstSaveSeconds": 1.0006182083334352,
+          "rawBookBytes": 2013622
+        }
+      },
+      "v8": {
+        "advanceAndSave": {
+          "advanceSeconds": 0.4887401666665028,
+          "completedSeasons": 2,
+          "peakThroughSave": 118883904,
+          "peakThroughWeek": 85231168,
+          "saveSeconds": 0.5637232916667472
+        },
+        "checkpointBytes": 7117060,
+        "nextWeekBytes": 8568221,
+        "opens": [
+          {
+            "books": 60,
+            "openSeconds": 0.8722906250000051,
+            "peakAtOpen": 68289792,
+            "readSeconds": 0.025360458333352653,
+            "retainedAfter": 68289792,
+            "retainedBefore": 1409920
+          },
+          {
+            "books": 60,
+            "openSeconds": 0.8738562083333363,
+            "peakAtOpen": 69076160,
+            "readSeconds": 0.026003083333307586,
+            "retainedAfter": 69076160,
+            "retainedBefore": 1409920
+          },
+          {
+            "books": 60,
+            "openSeconds": 0.9858029583333519,
+            "peakAtOpen": 69846272,
+            "readSeconds": 0.024413416666675403,
+            "retainedAfter": 69846272,
+            "retainedBefore": 1409920
+          },
+          {
+            "books": 60,
+            "openSeconds": 1.0980617916666233,
+            "peakAtOpen": 68420864,
+            "readSeconds": 0.033901458333275514,
+            "retainedAfter": 68420864,
+            "retainedBefore": 1409920
+          },
+          {
+            "books": 60,
+            "openSeconds": 0.7237399166665455,
+            "peakAtOpen": 68879616,
+            "readSeconds": 0.0220447916667581,
+            "retainedAfter": 68879616,
+            "retainedBefore": 1409920
+          },
+          {
+            "books": 60,
+            "openSeconds": 0.7757892083334355,
+            "peakAtOpen": 69846272,
+            "readSeconds": 0.02139570833332982,
+            "retainedAfter": 69846272,
+            "retainedBefore": 1409920
+          }
+        ],
+        "staging": {
+          "cachedSaveSeconds": 0.5526734583331745,
+          "firstSaveSeconds": 1.1961696250000386,
+          "rawBookBytes": 2013622
+        }
+      }
+    },
+    "15": {
+      "v2": {
+        "advanceAndSave": {
+          "advanceSeconds": 0.9997833750001064,
+          "completedSeasons": 15,
+          "peakThroughSave": 563088064,
+          "peakThroughWeek": 399034496,
+          "saveSeconds": 2.69442820833342
+        },
+        "checkpointBytes": 59734617,
+        "nextWeekBytes": 61198920,
+        "opens": [
+          {
+            "books": 450,
+            "openSeconds": 4.439091499999904,
+            "peakAtOpen": 329287488,
+            "readSeconds": 0.019646250000050713,
+            "retainedAfter": 329287488,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 450,
+            "openSeconds": 4.0273250416667,
+            "peakAtOpen": 329287488,
+            "readSeconds": 0.02063558333338733,
+            "retainedAfter": 329287488,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 450,
+            "openSeconds": 4.474856708333391,
+            "peakAtOpen": 329418560,
+            "readSeconds": 0.020618458333274248,
+            "retainedAfter": 329418560,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 450,
+            "openSeconds": 3.3036160833332815,
+            "peakAtOpen": 329041792,
+            "readSeconds": 0.01835449999998673,
+            "retainedAfter": 329041792,
+            "retainedBefore": 1442752
+          },
+          {
+            "books": 450,
+            "openSeconds": 3.702317624999978,
+            "peakAtOpen": 329664320,
+            "readSeconds": 0.021426791666726785,
+            "retainedAfter": 329664320,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 450,
+            "openSeconds": 4.260629291666646,
+            "peakAtOpen": 328992576,
+            "readSeconds": 0.026210833333379924,
+            "retainedAfter": 328992576,
+            "retainedBefore": 1426304
+          }
+        ],
+        "staging": {
+          "cachedSaveSeconds": 2.253833666666651,
+          "firstSaveSeconds": 5.678998416666673,
+          "rawBookBytes": 15023748
+        }
+      },
+      "v3": {
+        "advanceAndSave": {
+          "advanceSeconds": 0.9238849166665659,
+          "completedSeasons": 15,
+          "peakThroughSave": 557517376,
+          "peakThroughWeek": 410994816,
+          "saveSeconds": 1.276773374999948
+        },
+        "checkpointBytes": 59901111,
+        "nextWeekBytes": 61340459,
+        "opens": [
+          {
+            "books": 450,
+            "openSeconds": 3.63787929166665,
+            "peakAtOpen": 340657984,
+            "readSeconds": 0.019602374999976746,
+            "retainedAfter": 340657984,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 450,
+            "openSeconds": 4.1768284166666945,
+            "peakAtOpen": 340526912,
+            "readSeconds": 0.024208708333162576,
+            "retainedAfter": 340526912,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 450,
+            "openSeconds": 3.7525717916666963,
+            "peakAtOpen": 340985664,
+            "readSeconds": 0.020625333333327944,
+            "retainedAfter": 340985664,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 450,
+            "openSeconds": 3.7302087083332935,
+            "peakAtOpen": 340625216,
+            "readSeconds": 0.020492625000088083,
+            "retainedAfter": 340625216,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 450,
+            "openSeconds": 2.8434884166665597,
+            "peakAtOpen": 340756416,
+            "readSeconds": 0.018589458333281073,
+            "retainedAfter": 340756416,
+            "retainedBefore": 1442752
+          },
+          {
+            "books": 450,
+            "openSeconds": 4.145672750000131,
+            "peakAtOpen": 340739968,
+            "readSeconds": 0.03718529166667395,
+            "retainedAfter": 340739968,
+            "retainedBefore": 1442752
+          }
+        ],
+        "staging": {
+          "cachedSaveSeconds": 0.629621333333489,
+          "firstSaveSeconds": 4.139593333333323,
+          "rawBookBytes": 15023748
+        }
+      },
+      "v8": {
+        "advanceAndSave": {
+          "advanceSeconds": 0.5490079583332772,
+          "completedSeasons": 15,
+          "peakThroughSave": 350783616,
+          "peakThroughWeek": 299632640,
+          "saveSeconds": 0.7023095416666365
+        },
+        "checkpointBytes": 33530113,
+        "nextWeekBytes": 34969461,
+        "opens": [
+          {
+            "books": 450,
+            "openSeconds": 2.1548917083332526,
+            "peakAtOpen": 257296128,
+            "readSeconds": 0.02609104166663201,
+            "retainedAfter": 257296128,
+            "retainedBefore": 1409920
+          },
+          {
+            "books": 450,
+            "openSeconds": 2.1622954999998,
+            "peakAtOpen": 256526080,
+            "readSeconds": 0.021871541666541816,
+            "retainedAfter": 256526080,
+            "retainedBefore": 1409920
+          },
+          {
+            "books": 450,
+            "openSeconds": 1.953793375000032,
+            "peakAtOpen": 256116480,
+            "readSeconds": 0.022360416666515448,
+            "retainedAfter": 256116480,
+            "retainedBefore": 1409920
+          },
+          {
+            "books": 450,
+            "openSeconds": 2.115572541666779,
+            "peakAtOpen": 257443584,
+            "readSeconds": 0.020580833333269766,
+            "retainedAfter": 257443584,
+            "retainedBefore": 1409920
+          },
+          {
+            "books": 450,
+            "openSeconds": 2.1870448333334025,
+            "peakAtOpen": 256263872,
+            "readSeconds": 0.01986912500001381,
+            "retainedAfter": 256263872,
+            "retainedBefore": 1409920
+          },
+          {
+            "books": 450,
+            "openSeconds": 2.3971581666667134,
+            "peakAtOpen": 256771840,
+            "readSeconds": 0.022275958333239032,
+            "retainedAfter": 256771840,
+            "retainedBefore": 1409920
+          }
+        ],
+        "staging": {
+          "cachedSaveSeconds": 0.5243022500001189,
+          "firstSaveSeconds": 3.611750666666694,
+          "rawBookBytes": 15023748
+        }
+      }
+    },
+    "30": {
+      "v2": {
+        "advanceAndSave": {
+          "advanceSeconds": 0.6331296666667185,
+          "completedSeasons": 30,
+          "peakThroughSave": 1022070464,
+          "peakThroughWeek": 742787840,
+          "saveSeconds": 4.838017333333482
+        },
+        "checkpointBytes": 116710787,
+        "nextWeekBytes": 118187383,
+        "opens": [
+          {
+            "books": 900,
+            "openSeconds": 6.639020458333562,
+            "peakAtOpen": 615516544,
+            "readSeconds": 0.01825333333317758,
+            "retainedAfter": 615516544,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 900,
+            "openSeconds": 10.269266416666596,
+            "peakAtOpen": 615188928,
+            "readSeconds": 0.03614883333329999,
+            "retainedAfter": 615107008,
+            "retainedBefore": 1442752
+          },
+          {
+            "books": 900,
+            "openSeconds": 6.467650750000303,
+            "peakAtOpen": 615205312,
+            "readSeconds": 0.018440208333231567,
+            "retainedAfter": 615205312,
+            "retainedBefore": 1442752
+          },
+          {
+            "books": 900,
+            "openSeconds": 7.1411861249998765,
+            "peakAtOpen": 614615488,
+            "readSeconds": 0.019368708333331597,
+            "retainedAfter": 614615488,
+            "retainedBefore": 1442752
+          },
+          {
+            "books": 900,
+            "openSeconds": 6.736397874999966,
+            "peakAtOpen": 615270848,
+            "readSeconds": 0.01770116666693866,
+            "retainedAfter": 615270848,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 900,
+            "openSeconds": 6.64353279166653,
+            "peakAtOpen": 614304128,
+            "readSeconds": 0.0286324999997305,
+            "retainedAfter": 614304128,
+            "retainedBefore": 1426304
+          }
+        ],
+        "staging": {
+          "cachedSaveSeconds": 3.346868333333532,
+          "firstSaveSeconds": 7.459689249999883,
+          "rawBookBytes": 29994472
+        }
+      },
+      "v3": {
+        "advanceAndSave": {
+          "advanceSeconds": 0.6278053333335265,
+          "completedSeasons": 30,
+          "peakThroughSave": 1033915904,
+          "peakThroughWeek": 767314880,
+          "saveSeconds": 0.9819670833330747
+        },
+        "checkpointBytes": 116926388,
+        "nextWeekBytes": 118377948,
+        "opens": [
+          {
+            "books": 900,
+            "openSeconds": 5.43269970833353,
+            "peakAtOpen": 638912960,
+            "readSeconds": 0.017018458333041053,
+            "retainedAfter": 638912960,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 900,
+            "openSeconds": 8.007464750000054,
+            "peakAtOpen": 638208448,
+            "readSeconds": 0.02231862500002535,
+            "retainedAfter": 638208448,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 900,
+            "openSeconds": 6.269499833333612,
+            "peakAtOpen": 640338432,
+            "readSeconds": 0.019083833333297662,
+            "retainedAfter": 640338432,
+            "retainedBefore": 1442752
+          },
+          {
+            "books": 900,
+            "openSeconds": 6.847533874999954,
+            "peakAtOpen": 640420288,
+            "readSeconds": 0.018678583332985,
+            "retainedAfter": 640420288,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 900,
+            "openSeconds": 6.620242958333165,
+            "peakAtOpen": 640240064,
+            "readSeconds": 0.020253333333130286,
+            "retainedAfter": 640240064,
+            "retainedBefore": 1426304
+          },
+          {
+            "books": 900,
+            "openSeconds": 6.013445000000047,
+            "peakAtOpen": 640125312,
+            "readSeconds": 0.020837916666550882,
+            "retainedAfter": 640125312,
+            "retainedBefore": 1426304
+          }
+        ],
+        "staging": {
+          "cachedSaveSeconds": 0.7129236666664838,
+          "firstSaveSeconds": 6.364804374999949,
+          "rawBookBytes": 29994472
+        }
+      },
+      "v8": {
+        "advanceAndSave": {
+          "advanceSeconds": 0.6159490833333621,
+          "completedSeasons": 30,
+          "peakThroughSave": 592038528,
+          "peakThroughWeek": 533088768,
+          "saveSeconds": 0.9282612916667858
+        },
+        "checkpointBytes": 64665192,
+        "nextWeekBytes": 66116752,
+        "opens": [
+          {
+            "books": 900,
+            "openSeconds": 2.451092625000001,
+            "peakAtOpen": 459589888,
+            "readSeconds": 0.018681500000184315,
+            "retainedAfter": 459589888,
+            "retainedBefore": 1426368
+          },
+          {
+            "books": 900,
+            "openSeconds": 2.922835208333254,
+            "peakAtOpen": 459852032,
+            "readSeconds": 0.02083149999998568,
+            "retainedAfter": 459852032,
+            "retainedBefore": 1426368
+          },
+          {
+            "books": 900,
+            "openSeconds": 2.649341708333395,
+            "peakAtOpen": 458721472,
+            "readSeconds": 0.018264833332978014,
+            "retainedAfter": 458721472,
+            "retainedBefore": 1409920
+          },
+          {
+            "books": 900,
+            "openSeconds": 2.666495291666706,
+            "peakAtOpen": 458197248,
+            "readSeconds": 0.019218166666632897,
+            "retainedAfter": 458197248,
+            "retainedBefore": 1426368
+          },
+          {
+            "books": 900,
+            "openSeconds": 2.534104750000097,
+            "peakAtOpen": 460736768,
+            "readSeconds": 0.017629458332976355,
+            "retainedAfter": 460736768,
+            "retainedBefore": 1409920
+          },
+          {
+            "books": 900,
+            "openSeconds": 2.504154333333645,
+            "peakAtOpen": 459655424,
+            "readSeconds": 0.02111033333312662,
+            "retainedAfter": 459655424,
+            "retainedBefore": 1426368
+          }
+        ],
+        "staging": {
+          "cachedSaveSeconds": 0.7466224583331496,
+          "firstSaveSeconds": 7.702338583333585,
+          "rawBookBytes": 29994472
+        }
+      }
+    }
+  },
+  "sourceRun": 47673380450
+}
