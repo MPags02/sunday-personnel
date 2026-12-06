@@ -251,6 +251,14 @@ struct ClubTabs: View {
                     NavigationLink("Advance several weeks") {
                         AdvanceCalendar(week: career.week)
                     }
+                    // Offers settle as the week is played. Their answers wait here (#468).
+                    let answers = career.latestOfferAnswers
+                    if !answers.isEmpty {
+                        NavigationLink { OfferAnswersRoom(club: club) } label: {
+                            LabeledContent("Offer answers", value: OfferAnswerTally.summary(answers))
+                        }
+                        .accessibilityIdentifier("week-offer-answers")
+                    }
                     if career.week >= 15 {
                         let field = PlayoffPicture(schedule: career.schedule, conference: club / 16)
                         NavigationLink { PlayoffPictureRoom(career: career, conference: club / 16) } label: {
@@ -312,6 +320,12 @@ struct ClubTabs: View {
                             }
                             if !market.offers.isEmpty {
                                 Button("Resolve camp offers") { store.edit(feedback: .signing) { try $0.resolveMarketRound() } }
+                            }
+                            if !career.latestOfferAnswers.isEmpty {
+                                NavigationLink { OfferAnswersRoom(club: club) } label: {
+                                    LabeledContent("Offer answers", value: OfferAnswerTally.summary(career.latestOfferAnswers))
+                                }
+                                .accessibilityIdentifier("camp-offer-answers")
                             }
                             if career.remainingPreseasonGames > 0 {
                                 Button("Play a preseason game") { store.edit { try $0.playPreseason() } }
