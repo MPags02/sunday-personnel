@@ -55,7 +55,8 @@ if arguments.count == 5 && arguments[1] == "resume" {
     let result = JSONEncoder()
     result.outputFormatting = [.sortedKeys]
     try result.encode(game).write(to: URL(fileURLWithPath: arguments[4]))
-    print(timings.map { String($0) }.joined(separator: " "))
+    let row = timings.map { String($0) }.joined(separator: " ") + "\n"
+    try FileHandle.standardOutput.write(contentsOf: Data(row.utf8))
     exit(0)
 }
 
