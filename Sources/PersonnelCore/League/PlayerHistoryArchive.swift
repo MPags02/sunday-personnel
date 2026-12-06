@@ -79,9 +79,13 @@ struct FiledPlayerSeasons: Codable, Equatable {
         return active?[id]?.last(where: { $0.name != nil })?.name
     }
 
-    func visit(in year: Int?, _ visit: (Int, [PlayerSeason]) -> Void) {
-        for (id, rows) in active ?? [:] { visit(id, rows) }
+    func visit(in year: Int?, while needsMore: () -> Bool = { true }, _ visit: (Int, [PlayerSeason]) -> Void) {
+        for (id, rows) in active ?? [:] {
+            guard needsMore() else { return }
+            visit(id, rows)
+        }
         for (id, entry) in filed where year.map(entry.contains) != false {
+            guard needsMore() else { return }
             if let rows = entry.read() { visit(id, rows) }
         }
     }
