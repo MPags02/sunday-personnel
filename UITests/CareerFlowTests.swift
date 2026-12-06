@@ -817,7 +817,10 @@ final class CareerFlowTests: XCTestCase {
         let search = app.searchFields["Player, position, last club or year"]
         if !search.isHittable { app.swipeDown() }
         tap(search, app: app)
-        search.typeText("Pablo Andrade")
+        let missingPlayer = "No such retiree"
+        search.typeText(missingPlayer)
+        waitUntilHidden(own)
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: missingPlayer.count) + "ANDRADE Pablo")
         XCTAssertTrue(sought.waitForExistence(timeout: 10))
         waitUntilHidden(own)
         tap(sought, app: app)
