@@ -233,7 +233,10 @@ public struct PassEvidence: Codable, Equatable {
     }
 
     public var observation: String {
-        if ranFromCleanPocket == true { return "The routes stayed covered. The quarterback found a lane before the rush arrived." }
+        if ranFromCleanPocket == true {
+            return separated ? "The first read was open, but the quarterback saw more room running."
+                : "The routes stayed covered. The quarterback found a lane before the rush arrived."
+        }
         if let read = secondRead {
             if read.open == nil { return "The rush interrupted the move to the second receiver." }
             if read.targeted { return read.open == true ? "The quarterback found space on his second read." : "The quarterback challenged coverage on his second read." }
@@ -1036,6 +1039,16 @@ public enum Passing {
                 cleanPocketRunDepth = exit.depth
                 return finishScramble(exit.path)
             }
+        } else if !pressured, open, !deep, matchup.screen == nil, targetDepth <= 4,
+                  let exit = QuarterbackEscape.afterCoveredReads(
+                    escapeMatchup, ready: firstRelease, depth: depth, edge: leadingEdge, inside: leadingInside,
+                    extra: extra, interiorFirst: interiorFirst, outside: outsideEscape, edgeRusher: edgeRusher, seed: seed,
+                    openThrow: targetDepth
+                  ) {
+            // His short first read is open, but the lane in front of him gains clearly more than that throw.
+            actionTime = exit.decision
+            cleanPocketRunDepth = exit.depth
+            return finishScramble(exit.path)
         } else if !pressured, !open, next == nil, matchup.screen == nil, let duties = matchup.duties {
             // He never moved off a covered first read. Unless the outlet is open, he can take a
             // lane that is there while the protection holds instead of forcing the throw.
