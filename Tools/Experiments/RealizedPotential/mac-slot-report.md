@@ -19,3 +19,5 @@ Each row below pools 1,008 preseason rookie reads for players observed on a rost
 | 42523 | 336 | 56.85% → 77.98% | 2.91 → 1.66 |
 
 The owning-club interval improved coverage and midpoint error in all three careers. For other clubs, coverage was even on one seed and improved in the two others, while the mean error fell on all three. Both observer groups had more peaks above the upper bound after calibration. All 21 focused potential and scouting cases passed on the same tree. [Core checks](https://github.com/MPags02/sunday-personnel/actions/runs/47595898900/job/145912705224)
+
+The native iPhone check passed on the same production tree. It opened an existing career, verified the potential field in a rostered player’s file, and checked the corresponding field on a college scouting report. [iPhone result](https://github.com/MPags02/sunday-personnel/actions/runs/47596026125/job/145913079458)
