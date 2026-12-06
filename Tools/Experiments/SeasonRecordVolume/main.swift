@@ -103,6 +103,11 @@ struct Leader: Encodable {
     let primaryClubOpportunities: Int?
 }
 
+struct KickingLeader: Encodable {
+    let attempts: Int
+    let makes: Int
+}
+
 struct Season: Encodable {
     let seed: UInt64
     let offset: Int
@@ -110,6 +115,7 @@ struct Season: Encodable {
     let passing: PassProfile
     let receiving: PassProfile
     let leaders: [String: Leader]
+    let kickingLeader: KickingLeader
     let recordsExceeded: [String: Int]
 }
 
@@ -141,6 +147,11 @@ func regularSeason(seed: UInt64, offset: Int, career: Career) -> Season {
         leaders[key] = Leader(playerID: leader.key, profile: profile, primaryClubOpportunities: clubTotal)
         recordsExceeded[key] = lines.values.filter { $0[keyPath: metric] > record }.count
     }
+    guard let kicker = lines.max(by: {
+        ($0.value.fieldGoals, -$0.key) < ($1.value.fieldGoals, -$1.key)
+    }) else { preconditionFailure("Missing kicking leader") }
+    recordsExceeded["fieldGoals"] = lines.values.filter { $0.fieldGoals > 44 }.count
+    let kickingLeader = KickingLeader(attempts: kicker.value.fieldGoalAttempts, makes: kicker.value.fieldGoals)
     let passing = RecordVolumeAudit.passing, receiving = RecordVolumeAudit.receiving
     passing.validate(lines.values.map(\.attempts).reduce(0, +), lines.values.map(\.completions).reduce(0, +),
                      lines.values.map(\.passYards).reduce(0, +), "league passing")
@@ -148,7 +159,7 @@ func regularSeason(seed: UInt64, offset: Int, career: Career) -> Season {
                        lines.values.map(\.receivingYards).reduce(0, +), "league receiving")
     precondition(RecordVolumeAudit.games == 272, "A regular season must contain 272 games")
     return Season(seed: seed, offset: offset, games: RecordVolumeAudit.games, passing: passing,
-                  receiving: receiving, leaders: leaders, recordsExceeded: recordsExceeded)
+                  receiving: receiving, leaders: leaders, kickingLeader: kickingLeader, recordsExceeded: recordsExceeded)
 }
 
 let encoder = JSONEncoder()
@@ -159,11 +170,11 @@ for argument in CommandLine.arguments.dropFirst() {
     let user = career.openings[0]
     try career.acceptJob(user)
     career.staffOffice?.secureJob = true
-    for offset in 0..<4 {
+    for offset in 0..<16 {
         RecordVolumeAudit.reset()
         while career.week <= 18 { try career.advanceWeek() }
         print(String(decoding: try encoder.encode(regularSeason(seed: seed, offset: offset, career: career)), as: UTF8.self))
-        guard offset < 3 else { continue }
+        guard offset < 15 else { continue }
 
         while !career.seasonEnded { try career.advanceWeek() }
         try career.openRetention()

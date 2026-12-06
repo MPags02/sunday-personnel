@@ -1,21 +1,21 @@
-name: Reconcile depth and catch yardage for current season record leaders
+name: Replay the four original sixteen-season careers for record frequency
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   film:
-    name: Record-leader pass film (${{ matrix.cohort }})
+    name: Record-leader pass film (${{ matrix.seed }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 30
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        cohort: [first, second]
+        seed: [64511, 64512, 64513, 64514]
     env:
       REVISION: 7bf03af71711d07eb23af7311cf1fb707b077838
-      COHORT: ${{ matrix.cohort }}
+      SEED: ${{ matrix.seed }}
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
@@ -38,5 +38,4 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$COHORT" == first ]]; then seeds=(64511 64512); else seeds=(64513 64514); fi
-          stdbuf -oL "$RUNNER_TEMP/record-depth/record-depth" "${seeds[@]}"
+          stdbuf -oL "$RUNNER_TEMP/record-depth/record-depth" "$SEED"
