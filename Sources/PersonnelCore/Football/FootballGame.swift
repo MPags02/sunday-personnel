@@ -60,15 +60,16 @@ public struct FootballGame {
 
     /// Start a fourth-quarter series with the home offense in possession.
     init(home: GameClub, away: GameClub, seed: UInt64, fourthQuarterSeconds: Int, homeDriveAt yard: Int,
-         homeTimeouts: Int, homeDeficit: Int = 0, homeDown: Int = 1, yardsToGo: Int? = nil, awayTimeouts: Int = 3) throws {
+         homeTimeouts: Int, homeDeficit: Int = 0, homeLead: Int = 0, homeDown: Int = 1, yardsToGo: Int? = nil,
+         awayTimeouts: Int = 3) throws {
         try self.init(home: home, away: away, seed: seed, regulationQuarter: 4, seconds: fourthQuarterSeconds,
-                      homeDriveAt: yard, homeTimeouts: homeTimeouts, homeDeficit: homeDeficit,
+                      homeDriveAt: yard, homeTimeouts: homeTimeouts, homeDeficit: homeDeficit, homeLead: homeLead,
                       homeDown: homeDown, yardsToGo: yardsToGo, awayTimeouts: awayTimeouts)
     }
 
     /// Resume a home series at a known regulation situation before resolving the next real snap.
     init(home: GameClub, away: GameClub, seed: UInt64, regulationQuarter period: Int, seconds remaining: Int,
-         homeDriveAt yard: Int, homeTimeouts: Int, homeDeficit: Int = 0, homeDown: Int = 1,
+         homeDriveAt yard: Int, homeTimeouts: Int, homeDeficit: Int = 0, homeLead: Int = 0, homeDown: Int = 1,
          yardsToGo: Int? = nil, awayTimeouts: Int = 3) throws {
         try self.init(home: home, away: away, seed: seed)
         quarter = period
@@ -76,6 +77,7 @@ public struct FootballGame {
         side = 0
         timeouts = [homeTimeouts, awayTimeouts]
         record.awayPoints = homeDeficit
+        record.homePoints = homeLead
         pendingKickoff = nil
         resetSeries(at: yard)
         down = homeDown
@@ -461,6 +463,9 @@ public struct FootballGame {
                         timeouts[clockManager] -= 1
                         event.timeoutTeam = rosters[clockManager].club.id
                     }
+                } else if atWhistle > 0 && timeouts[1 - side] > 0 && defenseStopsClock(margin: margin, atWhistle: atWhistle) {
+                    timeouts[1 - side] -= 1
+                    event.timeoutTeam = defenders.club.id
                 } else {
                     clockRunning = true
                     let hurryingToKick = quarter == 2 || (quarter == 4 && margin == 0)
@@ -1956,6 +1961,23 @@ extension FootballGame {
 
     /// The offense has to stop the clock with the play itself: the final two minutes of the first half,
     /// or of the fourth quarter or overtime when it is trailing. A run that ends out of bounds stops the clock here.
+    /// A defense down one or two scores late in the fourth quarter stops the clock after the leader's in-bounds
+    /// play, so it gets the ball back with time to score. NFL 2021-25: down one score, the trailing defense calls
+    /// time after about half of these plays with 3 to 4 minutes left and few before; down two scores it starts near
+    /// 5:30 and calls time after three in four by 3:00. A club down three scores rarely does.
+    static func clockStopChance(quarter: Int, atWhistle: Int, margin: Int) -> Double {
+        guard quarter == 4, (1...16).contains(margin), atWhistle <= 420 else { return 0 }
+        let scoresNeeded = Double((margin + 7) / 8)
+        return 0.78 / (1 + exp(0.03 * (Double(atWhistle) - 170 - 55 * scoresNeeded)))
+    }
+
+    private func defenseStopsClock(margin: Int, atWhistle: Int) -> Bool {
+        let chance = Self.clockStopChance(quarter: quarter, atWhistle: atWhistle, margin: margin)
+        guard chance > 0 else { return false }
+        var sideline = RandomSource(seed: random.state ^ 0x93a4_0d7e_51c8_b26f)
+        return sideline.unit() < chance
+    }
+
     static func needsSideline(quarter: Int, seconds: Int, margin: Int) -> Bool {
         seconds <= 120 && (quarter == 2 || (quarter >= 4 && margin < 0))
     }
