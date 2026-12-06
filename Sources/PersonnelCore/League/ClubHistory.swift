@@ -41,7 +41,7 @@ public extension Career {
     func clubSeasonHistory(_ club: Int) -> [ClubSeasonHistory] {
         history.reversed().compactMap { season in
             guard let standing = season.standings.first(where: { $0.id == club }) else { return nil }
-            let division = Standings.ranked(season.standings.filter { $0.id / 4 == club / 4 })
+            let division = Standings.ranked(season.standings.filter { $0.id / 4 == club / 4 }, table: season.standings)
             let finish = (division.firstIndex { $0.id == club } ?? 0) + 1
             let (seed, result) = playoffResult(for: club, in: season)
             return ClubSeasonHistory(year: season.year, standing: standing, divisionFinish: finish, seed: seed, result: result,
