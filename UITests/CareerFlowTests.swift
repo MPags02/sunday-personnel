@@ -822,6 +822,14 @@ final class CareerFlowTests: XCTestCase {
         waitUntilHidden(own)
         tap(sought, app: app)
         XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        let history = app.buttons["Career history"]
+        for _ in 0..<6 where !history.isHittable { app.swipeUp(velocity: .slow) }
+        tap(history, app: app)
+        XCTAssertTrue(app.navigationBars["Career history"].waitForExistence(timeout: 10))
+        let filedMove = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@",
+            "Pablo Andrade signed his first reserve contract.")).firstMatch
+        for _ in 0..<10 where !filedMove.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(filedMove.waitForExistence(timeout: 15))
     }
 
     func testLegacyHonorsFromLeagueHistoryAndSeason() throws {
