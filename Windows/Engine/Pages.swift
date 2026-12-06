@@ -127,6 +127,8 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     case let route where route.hasPrefix("Return to staff/"): p = returningCoordinatorPage(g, screen: route)
     case let route where route.hasPrefix("Coordinator opening/"): p = coordinatorOpeningPage(g, screen: route)
     case "Trade calls": p = tradePage(g, t)
+    case "Trade finder": p = tradeFinderPage(g, t)
+    case let route where route.hasPrefix("Shop/"): p = shopOffersPage(g, t, screen: route)
     case "Waiver wire report": p = weeklyWaiverPage(g, t)
     case let route where route.hasPrefix("Waiver/") || route.hasPrefix("Waiver report/"):
         p = waiverClaimPage(g, t, m, room: route)
@@ -846,7 +848,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             } else if m.phase == .retention && m.taggedPlayers?[t.id] == a.id {
                 franchiseTag = "Franchise tag · \(FranchiseTagQuote.extensionDeadline)"
             }
-            if g.tradeWindowOpen && (m.contracts[a.id]?.years ?? 0) > 0 { actions.append(Choice("shopPlayer", "Shop player to the league")) }
+            if g.tradeWindowOpen && (m.contracts[a.id]?.years ?? 0) > 0 { actions.append(Choice("navigate", "Shop player to the league", option: "Shop/player/\(a.id)")) }
             if [.season,.retention,.freeAgency,.camp].contains(m.phase), let impact = m.releaseImpact(a.id) {
                 actions.append(Choice("release", "Release player", confirm: "Release \(a.name)?\n\(impact)"))
             }
@@ -1008,9 +1010,12 @@ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
     }
     for pick in g.availablePicks(t.id) {
         p.rows.append(Entry(key: "pick-\(pick.id)", cells: ["Draft pick", g.clubs[pick.original].name, selection(pick)],
-                            detail: "\(t.name) owns this selection.", clubID: pick.original))
+                            detail: "\(t.name) owns this selection.",
+                            actions: g.tradeWindowOpen ? [Choice("navigate", "Shop this pick to the league", option: "Shop/pick/\(pick.id)")] : [],
+                            clubID: pick.original))
     }
     if g.tradeWindowOpen {
+        p.actions.append(Choice("navigate", "Find a player", option: "Trade finder"))
         for partner in g.clubs where partner.id != t.id {
             p.rows.append(Entry(key: "club-\(partner.id)", cells: ["Trade partner",partner.name,partner.plan.offense.rawValue],
                                 detail: g.offices[partner.id].mandate,

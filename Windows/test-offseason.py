@@ -452,8 +452,31 @@ def test(engine, saves):
         send("withdraw", screen="Pending offers", key=free["key"])
         assert any(row["key"] == reserve["key"] for row in send("view", screen="Roster")["rows"])
         assert send("view", screen="Staff")["rows"][0]["cells"][2] == "Your club"
-        assert any(row["cells"][0] == "Draft pick" for row in send("view", screen="Trade calls")["rows"])
+        calls = send("view", screen="Trade calls")
+        assert any(row["cells"][0] == "Draft pick" for row in calls["rows"])
         rival = (user + 1) % 32
+        # The trade finder (#464): every club answers a shopped player, the best offer opens as a proposal the club
+        # would sign, and a rival player comes with a price and the picks that would get him.
+        assert any(a.get("option") == "Trade finder" for a in calls["actions"])
+        shop = next(a["option"] for r in send("view", screen="Roster")["rows"] for a in r["actions"]
+                    if str(a.get("option", "")).startswith("Shop/player/"))
+        offers = send("view", screen=shop)
+        assert offers["columns"] == ["Offer", "Club", "Value to you"] and len(offers["rows"]) == 31
+        best = next(r for r in offers["rows"] if r["actions"] and r["key"] != str(rival))
+        assert best["actions"][0]["code"] == "tradeOffer" and "cap room" in best["detail"]
+        opened = send("tradeOffer", screen=shop, key=best["key"])
+        assert opened["screen"] == f"Trade/{best['key']}" and any(a["code"] == "completeProposal" for a in opened["actions"])
+        swap = send("view", screen=shop + "/WR")
+        assert all(" OVR" in r["cells"][0] for r in swap["rows"] if r["actions"])
+        finder = send("view", screen="Trade finder")
+        assert finder["columns"] == ["Player", "Club", "Contract", "Asking price"] and len(finder["rows"]) > 1000
+        wanted = next(r for r in finder["rows"] if r["actions"][0]["option"] != str(rival))
+        partner = wanted["actions"][0]["option"]
+        asked = send("tradeTarget", screen="Trade finder", option=partner, key=wanted["key"])
+        assert any(a["code"] == "tradeAsk" for a in asked["actions"])
+        answer = send("tradeAsk", screen=f"Trade/{partner}")
+        assert "would do it" in answer["notice"] and any(r["cells"][2] == "Send" for r in answer["rows"])
+        assert any(a["code"] == "completeProposal" for a in answer["actions"]) or "First:" in answer["notice"]
         route = f"Trade/{rival}"
         club = send("view", screen=f"Club/{rival}")
         assert any(r["key"] == "Draft capital" for r in club["rows"])
