@@ -1371,6 +1371,52 @@ final class CareerFlowTests: XCTestCase {
         capture("Safety coverage film", in: app)
     }
 
+    func testRetiredPlayerReceivingAlignmentOpensWithArchivedSeason() throws {
+        let app = try launch(fixture: "review-731", arguments: ["-welcomeTourSeen", "YES"])
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["Retired players"], app: app)
+        let search = app.searchFields["Player, position, last club or year"]
+        if !search.isHittable { app.swipeDown() }
+        tap(search, app: app)
+        search.typeText("Ryan Fitzgerald")
+        tap(app.buttons["retired-player-309"], app: app)
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        tap(app.buttons["player-season-headline"], app: app)
+        XCTAssertTrue(app.buttons["player-game-log-2025"].exists)
+        tap(app.buttons["Receiving alignment"], app: app)
+        XCTAssertTrue(app.navigationBars["Receiving alignment"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Outside · 54/82 caught · 593 yd"].exists)
+        XCTAssertTrue(app.staticTexts["Slot · 7/10 caught · 91 yd"].exists)
+    }
+
+    func testReceivingLeaderUsesSelectedSeasonAlignment() throws {
+        let app = try launch(fixture: "review-731", arguments: ["-welcomeTourSeen", "YES"])
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["League leaders"], app: app)
+        tap(app.buttons["league-leader-season"], app: app)
+        tap(app.buttons["2025"], app: app)
+        tap(app.buttons["leader-statistic"], app: app)
+        tap(app.buttons["Receiving yards"], app: app)
+        tap(app.buttons["league-leader-2913"], app: app)
+        XCTAssertTrue(app.navigationBars["Adam Carter"].waitForExistence(timeout: 10))
+        tap(app.buttons["Receiving alignment"], app: app)
+        let outside2025 = app.staticTexts["Outside · 124/176 caught · 1329 yd"]
+        XCTAssertTrue(outside2025.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Slot · 26/42 caught · 253 yd"].exists)
+
+        tap(app.buttons["Player file"], app: app)
+        tap(app.buttons["player-area-Stats"], app: app)
+        tap(app.buttons["player-season-headline"], app: app)
+        XCTAssertTrue(app.buttons["player-game-log-2026"].exists)
+        tap(app.buttons["Receiving alignment"], app: app)
+        XCTAssertTrue(app.staticTexts["Outside · 144/212 caught · 1498 yd"].waitForExistence(timeout: 10))
+        tap(app.buttons["receiving-alignment-period"], app: app)
+        tap(app.buttons["2025 · Channel Bay Otters"], app: app)
+        XCTAssertTrue(outside2025.waitForExistence(timeout: 10))
+    }
+
     func testLinemanCareerProtectionAndReceiverFile() throws {
         let app = try launch(fixture: "week2-918-first")
         selectTab("Team", in: app)
