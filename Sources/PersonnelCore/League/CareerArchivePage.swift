@@ -17,7 +17,7 @@ struct CareerArchivePage: Equatable {
 
     /// Finished archives are usually large enough to benefit from a single block. Keep a raw
     /// page when the platform has no system encoder or the data does not become smaller.
-    static func storing(_ raw: Data) -> Self {
+    static func storing(_ raw: Data, trimBackingStorage: Bool = false) -> Self {
         #if canImport(Compression)
         if raw.count >= 4_096, raw.count <= Self.maximumBlockSize {
             var packed = Data(count: raw.count - 16)
@@ -30,7 +30,9 @@ struct CareerArchivePage: Equatable {
             }
             if used > 0 {
                 packed.count = used
-                return Self(packed, expandedSize: raw.count)
+                // Per-book readers keep many small buffers alive for the entire career.
+                let bytes = trimBackingStorage ? packed.withUnsafeBytes { Data($0) } : packed
+                return Self(bytes, expandedSize: raw.count)
             }
         }
         #endif
