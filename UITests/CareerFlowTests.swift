@@ -1367,6 +1367,43 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertGreaterThan(large.order, normal.order * 1.2)
     }
 
+    func testOpenRivalCampHoldoutFromTheLeagueFeed() throws {
+        struct ExpectedHoldout: Decodable {
+            let headlineID, playerName, clubName, period: String
+        }
+        let bundle = Bundle(for: CareerFlowTests.self)
+        let name = "camp-holdout-387"
+        func fixture(_ extensionName: String) throws -> URL {
+            try XCTUnwrap(bundle.url(forResource: name, withExtension: extensionName)
+                ?? bundle.url(forResource: name, withExtension: extensionName, subdirectory: "Fixtures"))
+        }
+        let expected = try JSONDecoder().decode(ExpectedHoldout.self, from: Data(contentsOf: fixture("json")))
+        let app = XCUIApplication()
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue]
+        app.launchEnvironment["SUNDAY_CAREER_FIXTURE"] = try fixture("career").path
+        app.launch()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 60))
+        tap(app.buttons["League feed"], app: app)
+        XCTAssertTrue(app.navigationBars["League feed"].waitForExistence(timeout: 15))
+
+        let headline = app.buttons["league-feed-\(expected.headlineID)"]
+        XCTAssertTrue(headline.waitForExistence(timeout: 20))
+        XCTAssertTrue(headline.label.contains(expected.period))
+        XCTAssertTrue(headline.label.contains(expected.playerName))
+        XCTAssertTrue(headline.label.contains(expected.clubName))
+        tapTrailingPartOfRow(headline, in: app)
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 20))
+
+        let surname = try XCTUnwrap(expected.playerName.split(separator: " ").last).uppercased()
+        let card = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS[cd] %@ AND label CONTAINS[cd] %@", surname, expected.clubName)).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        let holdout = app.staticTexts["player-holdout"]
+        for _ in 0..<6 where !holdout.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(holdout.waitForExistence(timeout: 15))
+        XCTAssertTrue(holdout.label.contains("Holding out of camp"))
+    }
+
     func testOpenLeagueFeedAndFollowSeasonHonors() throws {
         let app = try launch(fixture: "week1-918-first")
         let feed = app.buttons["League feed"]
