@@ -1179,6 +1179,79 @@ final class CareerFlowTests: XCTestCase {
         capture("Payroll table", in: app)
     }
 
+    func testThirtySeasonCareerReopensWithItsArchivedRecords() throws {
+        struct Manifest: Decodable {
+            let career: UUID
+            let game, gameYear: Int
+            let boxTitle: String
+            let boxPlayer: Int
+            let boxPlayerName: String
+            let retiree: Int
+            let retireeName: String
+            let statYear: Int
+            let statHeadline: String
+        }
+        let fixtures = Bundle(for: CareerFlowTests.self)
+        let metadata = try XCTUnwrap(fixtures.url(forResource: "career-thirty", withExtension: "json")
+            ?? fixtures.url(forResource: "career-thirty", withExtension: "json", subdirectory: "Fixtures"))
+        let expected = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: metadata))
+        let app = try launch(fixture: "career-thirty", arguments: ["-welcomeTourSeen", "YES"])
+        XCTAssertTrue(app.buttons["Advance week 1"].waitForExistence(timeout: 45))
+        let oldGame = "film-archive-game-\(expected.game)"
+
+        func find(_ field: XCUIElement, query: String, in app: XCUIApplication) {
+            if !field.isHittable { app.swipeDown() }
+            tap(field, app: app)
+            field.typeText(query)
+            field.typeText("\n")
+        }
+
+        func openOldFilm(in app: XCUIApplication) {
+            selectTab("League", in: app)
+            tap(app.buttons["League history"], app: app)
+            tap(app.buttons["Archived game film"], app: app)
+            XCTAssertTrue(app.navigationBars["Film archive"].waitForExistence(timeout: 15))
+            find(app.searchFields["Club, week or playoff round"], query: "\(expected.gameYear) 5", in: app)
+            tap(app.buttons[oldGame], app: app)
+            XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 20))
+        }
+
+        openOldFilm(in: app)
+        tap(app.buttons["Box score"], app: app)
+        XCTAssertTrue(app.navigationBars[expected.boxTitle].waitForExistence(timeout: 20))
+        tap(app.buttons["Players"], app: app)
+        let player = app.buttons["saved-game-player-\(expected.boxPlayer)"]
+        XCTAssertTrue(player.waitForExistence(timeout: 20))
+        XCTAssertTrue(player.label.contains(expected.boxPlayerName))
+
+        for _ in 0..<3 { app.navigationBars.buttons.element(boundBy: 0).tap() }
+        XCTAssertTrue(app.navigationBars["League history"].waitForExistence(timeout: 15))
+        tap(app.buttons["Retired players"], app: app)
+        find(app.searchFields["Player, position, last club or year"], query: expected.retireeName, in: app)
+        tap(app.buttons["retired-player-\(expected.retiree)"], app: app)
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 20))
+        tap(app.buttons["player-area-Stats"], app: app)
+        let line = app.buttons["player-season-headline"]
+        XCTAssertTrue(line.waitForExistence(timeout: 30))
+        XCTAssertTrue(line.label.contains("\(expected.statYear) regular season"))
+        XCTAssertTrue(line.label.contains(expected.statHeadline))
+
+        selectTab("Office", in: app)
+        tap(app.buttons["Advance week 1"], app: app)
+        XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 90))
+        awaitIdle(app)
+        app.terminate()
+
+        let reopened = XCUIApplication()
+        reopened.launchArguments = ["-welcomeTourSeen", "YES"]
+        reopened.launch()
+        tap(reopened.buttons["saved-career-\(expected.career.uuidString)"], app: reopened)
+        XCTAssertTrue(reopened.buttons["Advance week 2"].waitForExistence(timeout: 90))
+        openOldFilm(in: reopened)
+        tap(reopened.buttons["Box score"], app: reopened)
+        XCTAssertTrue(reopened.navigationBars[expected.boxTitle].waitForExistence(timeout: 20))
+    }
+
     func testSavedCareerShelfShowsRecordAndReopens() throws {
         for appearance in ["light", "dark"] {
             var arguments = ["-appearance", appearance]
