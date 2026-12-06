@@ -187,13 +187,11 @@ private struct RecordSummary {
 
 extension LeagueHistoryReader {
     func honorYears(in game: Career) -> [Int]? {
-        guard !Task.isCancelled else { return nil }
-        return game.honorSeasons
+        try? game.honorSeasons(checkingCancellation: { try Task.checkCancellation() })
     }
 
     func hasHonors(in game: Career, year: Int) -> Bool? {
-        guard !Task.isCancelled else { return nil }
-        return game.hasSeasonHonors(year: year)
+        try? game.hasSeasonHonors(year: year, checkingCancellation: { try Task.checkCancellation() })
     }
 
     fileprivate func honoreeFile(in game: Career, player: Int) -> HonoreeFile? {
@@ -201,12 +199,13 @@ extension LeagueHistoryReader {
         if let athlete = game.currentPersonnel()[player]?.player ?? game.retirees?.last(where: { $0.id == player })?.athlete {
             return .athlete(athlete)
         }
-        return .history(awards: game.awardHistory(for: player), seasons: game.priorSeasons(player))
+        guard let awards = try? game.awardHistory(for: player, checkingCancellation: { try Task.checkCancellation() }),
+              !Task.isCancelled else { return nil }
+        return .history(awards: awards, seasons: game.priorSeasons(player))
     }
 
     fileprivate func seasonHonorRoll(in game: Career, year: Int) -> SeasonHonorRoll? {
-        guard !Task.isCancelled else { return nil }
-        return game.honorRoll(year: year)
+        try? game.honorRoll(year: year, checkingCancellation: { try Task.checkCancellation() })
     }
 
     fileprivate func recordRows(in game: Career, category: RecordCategory, span: RecordSpan, club: Int?) -> [RecordEntry]? {
