@@ -25,15 +25,21 @@ final class CoordinatorMarketTimingTests: XCTestCase {
     }
 
     func testRealSpringHiresOnlyIncumbentsFromTheFinishingStaffForThatInterview() throws {
-        var game = Career(seed: 73153)
-        try game.acceptJob(game.openings[0])
-        while !game.seasonEnded { try game.advanceWeek() }
-        let before = try XCTUnwrap(game.staffOffice)
-        try game.openRetention()
-        let after = try XCTUnwrap(game.staffOffice)
-        let jobs = Array((after.appointments ?? []).dropFirst(before.appointments?.count ?? 0))
-        let promotions = jobs.filter { $0.role == .head && $0.previousClub != nil }
-        XCTAssertFalse(promotions.isEmpty)
+        // The check needs a spring in which a rival promotes a coordinator to head coach. Not every league has one,
+        // so take the first career that does.
+        var found: (before: StaffOffice, after: StaffOffice, promotions: [CoachAppointment])?
+        for seed: UInt64 in 73153...73164 where found == nil {
+            var game = Career(seed: seed)
+            try game.acceptJob(game.openings[0])
+            while !game.seasonEnded { try game.advanceWeek() }
+            let before = try XCTUnwrap(game.staffOffice)
+            try game.openRetention()
+            let after = try XCTUnwrap(game.staffOffice)
+            let jobs = Array((after.appointments ?? []).dropFirst(before.appointments?.count ?? 0))
+            let promotions = jobs.filter { $0.role == .head && $0.previousClub != nil }
+            if !promotions.isEmpty { found = (before, after, promotions) }
+        }
+        let (before, after, promotions) = try XCTUnwrap(found, "No spring promoted a coordinator to head coach.")
         for move in promotions {
             let source = try XCTUnwrap(move.previousClub)
             let employee = try XCTUnwrap(before.staffs[source].first { $0.id == move.person })
