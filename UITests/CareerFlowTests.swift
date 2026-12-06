@@ -1421,4 +1421,21 @@ final class CareerFlowTests: XCTestCase {
             NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "Brian", "Holt")).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10))
     }
+
+    func testFiledHonoreeWithoutAthleteOpensCareerHistory() throws {
+        let app = try launch(fixture: "week1-918-first")
+        let feed = app.buttons["League feed"]
+        for _ in 0..<6 where !feed.isHittable { app.swipeUp(velocity: .slow) }
+        tap(feed, app: app)
+        XCTAssertTrue(app.navigationBars["League feed"].waitForExistence(timeout: 15))
+        let honors = app.buttons["league-feed-honors-2025"]
+        tap(honors, app: app)
+        XCTAssertTrue(app.navigationBars["2025 honors"].waitForExistence(timeout: 15))
+        // The filed fixture has this honoree's seasons but no athlete record.
+        let quarterback = app.buttons["season-honoree-QB-2303"]
+        tap(quarterback, app: app)
+        XCTAssertTrue(app.navigationBars["Career file"].waitForExistence(timeout: 20))
+        let season = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "2025 · ")).firstMatch
+        XCTAssertTrue(season.waitForExistence(timeout: 10))
+    }
 }
