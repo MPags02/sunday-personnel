@@ -285,7 +285,12 @@ public struct FootballGame {
             let regularRate = shortCall == nil
                 ? strength.personnelPassRate(situationRate, heavy: heavy, heavyShare: heavyShare, ends: attackers.byPosition[.te] ?? [])
                 : situationRate
-            let personnelRate = offensivePackage?.passRate(from: situationRate) ?? regularRate
+            var personnelRate = offensivePackage?.passRate(from: situationRate) ?? regularRate
+            // Keep jumbo run-oriented while giving the same formation more play-action opportunities near the goal.
+            if offensivePackage == .jumbo, (2...3).contains(down), (2...5).contains(distance),
+               spot + distance == 100, quarter <= 3, !(quarter == 2 && seconds <= 120), abs(margin) <= 8 {
+                personnelRate = (personnelRate + situationRate) / 2
+            }
             // Empty calls take their share from the coordinator's intended pass volume.
             let passRate = (personnelRate - emptyShare) / (1 - emptyShare)
             var frontRunBlock: RushAssignment?
