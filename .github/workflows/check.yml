@@ -1,4 +1,4 @@
-name: Recheck complete scoring calendars
+name: Recheck the scoring lower tail after the latest engine releases
 on:
   workflow_dispatch:
 
@@ -18,10 +18,17 @@ jobs:
           - shard: matched-first
             first: 812471
             repeat: 'yes'
+          - shard: matched-second
+            first: 814355
+            repeat: 'no'
           - shard: heldout-first
             first: 912471
             repeat: 'yes'
+          - shard: heldout-second
+            first: 914355
+            repeat: 'no'
     env:
+      ENGINE: 48907726eeafd46ae039365bce77662596c9b5c1
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
@@ -37,11 +44,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$ENGINE"
+          mkdir "$RUNNER_TEMP/engine"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$ENGINE" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
           sed '/^@testable import PersonnelCore$/d' Tools/Experiments/ScoringAcrossTheLeague/main.swift > "$RUNNER_TEMP/main.swift"
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 \
             -Xfrontend -solver-scope-threshold=20000000 \
-            Sources/PersonnelCore/{Football,League}/*.swift "$RUNNER_TEMP/main.swift" -o "$RUNNER_TEMP/scoring-audit"
+            "$RUNNER_TEMP/engine"/Sources/PersonnelCore/{Football,League}/*.swift "$RUNNER_TEMP/main.swift" -o "$RUNNER_TEMP/scoring-audit"
       - name: Run full seasons and verify reproducibility
         env:
           SHARD: ${{ matrix.shard }}
@@ -73,7 +83,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: calendars
     env:
-      ENGINE: 952af5516def777a6707d387c6f5fbfea2364d6b
+      ENGINE: 48907726eeafd46ae039365bce77662596c9b5c1
       OBSERVER: 5f790cf8
     steps:
       - uses: actions/checkout@v4
@@ -82,13 +92,6 @@ jobs:
           pattern: scoring-*
           path: ${{ runner.temp }}/scoring-inputs
           merge-multiple: true
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: scoring-*-second
-          path: ${{ runner.temp }}/scoring-inputs
-          merge-multiple: true
-          github-token: ${{ github.token }}
-          run-id: 47480499954
       - name: Reconcile seed order, club totals and drive counts
         shell: bash
         run: |
@@ -112,5 +115,5 @@ jobs:
         with:
           name: current-scoring-report
           path: ${{ runner.temp }}/current-scoring.json
-          retention-days: 14
+          retention-days: 2
           if-no-files-found: error
