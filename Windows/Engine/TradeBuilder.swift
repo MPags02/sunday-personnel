@@ -108,11 +108,15 @@ struct DesktopTradeBuilder {
             do {
                 let review = try game.assess(proposal)
                 let impact = game.tradeImpact(proposal, for: proposal.buyer)
-                let price = game.tradePrice(proposal)
+                let quote = game.tradeQuote(proposal)
+                let price = quote?.price
+                let books = game.tradeBooks(proposal).map { side in
+                    "\(game.clubs[side.club].name) · \(side.season) cap room \(money(side.roomBefore)) → \(money(side.roomAfter)) · roster \(side.rosterBefore) → \(side.rosterAfter) of \(side.rosterLimit)"
+                }
                 let prices = price.map { ["Value to \(partner)\n" + $0.rows.map { "\($0.label) · \($0.value.formatted())" }.joined(separator: "\n")] } ?? []
                 page.rows.insert(Entry(key: "response", cells: ["Front office response",partner,review.acceptable ? "Agreed" : "Declined",
                                                                   price?.rows.last.map { "\($0.label) \($0.value.formatted())" } ?? "n/a"],
-                                       detail: ([review.reason] + prices + summaries + impact).joined(separator: "\n\n"), clubID: proposal.seller), at: 0)
+                                       detail: ([review.reason] + prices + summaries + books + impact).joined(separator: "\n\n"), clubID: proposal.seller), at: 0)
                 let wait = game.draftWaitAfterTrade(proposal, for: proposal.buyer)
                 page.subtitle = (review.acceptable ? wait ?? review.reason : review.reason) + "\n" + page.subtitle
                 if review.acceptable {
@@ -122,6 +126,10 @@ struct DesktopTradeBuilder {
                     page.actions.insert(Choice("tradeCounter", "Review counteroffer"), at: 0)
                 }
             } catch { page.subtitle = error.localizedDescription + "\n" + page.subtitle }
+        }
+        // The club names what would close the deal from either side of an unfinished proposal (#464).
+        if !proposal.offered.empty || !proposal.wanted.empty, !page.actions.contains(where: { $0.code == "completeProposal" }) {
+            page.actions.insert(Choice("tradeAsk", "What would it take?"), at: 0)
         }
         return page
     }

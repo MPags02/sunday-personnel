@@ -259,6 +259,17 @@ func respond(_ r: Request) throws -> Page {
               let builder = tradeBuilder, builder.matches(game, buyer: buyer, seller: seller) else { return desktopPage(game, "Scouting") }
         return builder.pinnedProspects(in: game)
     }
+    if r.action == "tradeOffer" {
+        // An offer from the finder opens in the trade builder exactly as the club would sign it.
+        guard let buyer = game.userClub, let seller = Int(r.key ?? ""), let request = DesktopShopRequest(destination, in: game),
+              let offer = game.tradeOffers(for: request.assets, wanting: request.position).offers.first(where: { $0.club == seller })
+        else { throw TradeError.refused }
+        var builder = DesktopTradeBuilder(game: game, buyer: buyer, seller: seller)
+        builder.proposal.offered = offer.proposal.offered
+        builder.proposal.wanted = offer.proposal.wanted
+        tradeBuilder = builder
+        return builder.page(in: game)
+    }
     if destination.hasPrefix("Trade/") {
         guard let buyer = game.userClub, let seller = Int(destination.dropFirst(6)), game.clubs.indices.contains(seller),
               buyer != seller, game.tradeWindowOpen else { throw TradeError.deadline }
@@ -277,6 +288,15 @@ func respond(_ r: Request) throws -> Page {
         case "tradeCounter":
             guard let counter = game.counteroffer(to: builder.proposal) else { throw TradeError.refused }
             builder.proposal = counter
+        case "tradeAsk":
+            let answer = game.tradeCounter(to: builder.proposal)
+            guard let deal = answer.proposal else { throw DesktopError(answer.note) }
+            builder.proposal.offered = deal.offered
+            builder.proposal.wanted = deal.wanted
+            tradeBuilder = builder
+            var page = builder.page(in: game)
+            page.notice = answer.note
+            return page
         case "completeProposal":
             try game.submitTrade(builder.proposal)
             try disk.save(game)
