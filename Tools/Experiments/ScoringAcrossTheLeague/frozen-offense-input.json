@@ -1,0 +1,38 @@
+[
+  {
+    "club": 28,
+    "job": 0,
+    "latestPoints": 145,
+    "name": "Golden Gate Seals",
+    "openingGradeSum": 721,
+    "previousPoints": 288,
+    "seed": 814355
+  },
+  {
+    "club": 6,
+    "job": 2,
+    "latestPoints": 199,
+    "name": "Eastgate Foxes",
+    "openingGradeSum": 737,
+    "previousPoints": 335,
+    "seed": 815140
+  },
+  {
+    "club": 2,
+    "job": 2,
+    "latestPoints": 110,
+    "name": "Cedar Falls Elk",
+    "openingGradeSum": 734,
+    "previousPoints": 272,
+    "seed": 913256
+  },
+  {
+    "club": 9,
+    "job": 2,
+    "latestPoints": 173,
+    "name": "Cypress City Kings",
+    "openingGradeSum": 720,
+    "previousPoints": 293,
+    "seed": 914198
+  }
+]

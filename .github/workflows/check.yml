@@ -1,119 +1,74 @@
-name: Recheck the low-scoring tail after the released talent and personnel changes
+name: Compare sub-200 entrants using the same frozen rosters on both releases
 on:
   workflow_dispatch:
-
 permissions:
   contents: read
-  actions: read
 
 jobs:
-  calendars:
+  earlier:
+    name: Freeze opening rosters and replay on the earlier release
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - shard: matched-first
-            first: 812471
-            repeat: 'yes'
-          - shard: matched-second
-            first: 814355
-            repeat: 'no'
-          - shard: heldout-first
-            first: 912471
-            repeat: 'yes'
-          - shard: heldout-second
-            first: 914355
-            repeat: 'no'
+    timeout-minutes: 25
     env:
-      ENGINE: 10686853c0b4808125685fc0cd4dc210e2f0aa9d
+      ENGINE: 48907726eeafd46ae039365bce77662596c9b5c1
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Make Python available in the Swift container
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! command -v python3 >/dev/null; then
-            apt-get update
-            apt-get install -y --no-install-recommends python3
-          fi
-      - name: Compile the archived scoring observer against the game engine
+      - name: Build the earlier engine
         shell: bash
         run: |
           set -euo pipefail
           git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$ENGINE"
           mkdir "$RUNNER_TEMP/engine"
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$ENGINE" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
-          sed '/^@testable import PersonnelCore$/d' Tools/Experiments/ScoringAcrossTheLeague/main.swift > "$RUNNER_TEMP/main.swift"
-          swiftc -O -whole-module-optimization -swift-version 5 \
-            -Xfrontend -solver-expression-time-threshold=120 \
-            -Xfrontend -solver-scope-threshold=20000000 \
-            "$RUNNER_TEMP/engine"/Sources/PersonnelCore/{Football,League}/*.swift "$RUNNER_TEMP/main.swift" -o "$RUNNER_TEMP/scoring-audit"
-      - name: Run full seasons and verify reproducibility
-        env:
-          SHARD: ${{ matrix.shard }}
-          FIRST_SEED: ${{ matrix.first }}
-          REPEAT_FIRST: ${{ matrix.repeat }}
+          sed '/^@testable import PersonnelCore$/d' Tools/Experiments/ScoringAcrossTheLeague/frozen-offense-replay.swift > "$RUNNER_TEMP/main.swift"
+          swiftc -O -whole-module-optimization -swift-version 5             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000             "$RUNNER_TEMP/engine/Sources/PersonnelCore/"{Football,League}/*.swift "$RUNNER_TEMP/main.swift"             -o "$RUNNER_TEMP/frozen-offense"
+      - name: Freeze the teams and verify the baseline
         shell: bash
         run: |
           set -euo pipefail
-          "$RUNNER_TEMP/scoring-audit" 12 "$FIRST_SEED" "$RUNNER_TEMP/$SHARD.json"
-          if [[ "$REPEAT_FIRST" == yes ]]; then
-            "$RUNNER_TEMP/scoring-audit" 1 "$FIRST_SEED" "$RUNNER_TEMP/repeat.json"
-            python3 - "$RUNNER_TEMP/$SHARD.json" "$RUNNER_TEMP/repeat.json" <<'PY'
-          import json
-          from pathlib import Path
-          import sys
-
-          cohort, repeat = (json.loads(Path(name).read_text()) for name in sys.argv[1:])
-          assert cohort[:1] == repeat, "first calendar changed on repeat"
-          PY
-          fi
+          "$RUNNER_TEMP/frozen-offense" freeze Tools/Experiments/ScoringAcrossTheLeague/frozen-offense-input.json "$RUNNER_TEMP/frozen-offenses.json"
+          "$RUNNER_TEMP/frozen-offense" replay "$RUNNER_TEMP/frozen-offenses.json" "$RUNNER_TEMP/earlier-replay.json"
+          "$RUNNER_TEMP/frozen-offense" replay "$RUNNER_TEMP/frozen-offenses.json" "$RUNNER_TEMP/repeat.json"
+          cmp "$RUNNER_TEMP/earlier-replay.json" "$RUNNER_TEMP/repeat.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: scoring-${{ matrix.shard }}
-          path: ${{ runner.temp }}/${{ matrix.shard }}.json
+          name: earlier-fixed-roster-replay
+          path: |
+            ${{ runner.temp }}/frozen-offenses.json
+            ${{ runner.temp }}/earlier-replay.json
           retention-days: 1
           if-no-files-found: error
 
-  report:
+  current:
+    name: Replay the earlier rosters on the current release
+    needs: earlier
     runs-on: ubuntu-latest
-    needs: calendars
+    container: swift:6.2-noble
+    timeout-minutes: 25
     env:
       ENGINE: 10686853c0b4808125685fc0cd4dc210e2f0aa9d
-      OBSERVER: 5f790cf8
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: scoring-*
-          path: ${{ runner.temp }}/scoring-inputs
-          merge-multiple: true
-      - name: Reconcile seed order, club totals and drive counts
+          name: earlier-fixed-roster-replay
+          path: ${{ runner.temp }}/frozen
+      - name: Build the current engine and replay the same fixtures
         shell: bash
         run: |
           set -euo pipefail
-          python3 - "$RUNNER_TEMP/scoring-inputs" <<'PY'
-          import json
-          from pathlib import Path
-          import sys
-
-          source = Path(sys.argv[1])
-          for cohort in ("matched", "heldout"):
-              seasons = []
-              for half in ("first", "second"):
-                  seasons.extend(json.loads((source / f"{cohort}-{half}.json").read_bytes()))
-              (source / f"{cohort}.json").write_text(json.dumps(seasons, sort_keys=True))
-          PY
-          python3 Tools/Experiments/ScoringAcrossTheLeague/current.py "$ENGINE" "$OBSERVER" \
-            "$RUNNER_TEMP/scoring-inputs/matched.json" "$RUNNER_TEMP/scoring-inputs/heldout.json" \
-            "$RUNNER_TEMP/current-scoring.json"
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$ENGINE"
+          mkdir "$RUNNER_TEMP/engine"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$ENGINE" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
+          sed '/^@testable import PersonnelCore$/d' Tools/Experiments/ScoringAcrossTheLeague/frozen-offense-replay.swift > "$RUNNER_TEMP/main.swift"
+          swiftc -O -whole-module-optimization -swift-version 5             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000             "$RUNNER_TEMP/engine/Sources/PersonnelCore/"{Football,League}/*.swift "$RUNNER_TEMP/main.swift"             -o "$RUNNER_TEMP/frozen-offense"
+          "$RUNNER_TEMP/frozen-offense" replay "$RUNNER_TEMP/frozen/frozen-offenses.json" "$RUNNER_TEMP/latest-replay.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: current-scoring-report
-          path: ${{ runner.temp }}/current-scoring.json
+          name: current-fixed-roster-replay
+          path: ${{ runner.temp }}/latest-replay.json
           retention-days: 2
           if-no-files-found: error
