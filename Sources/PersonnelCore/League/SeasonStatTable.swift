@@ -419,11 +419,19 @@ public extension Career {
     /// The league's (or one club's) regular-season table for a stat group, in one season or across every season
     /// on file when `season` is nil. A traded player's line counts only his games for that club.
     func seasonStatTable(_ group: StatGroup, season: Int?, club: Int? = nil) -> SeasonStatTable {
-        let snapshot = seasonStatsSnapshot(season, club: club)
+        seasonStatTable(group, season: season, club: club, checkingCancellation: {})
+    }
+
+    /// Stops a superseded table read before opening another player's archived record.
+    func seasonStatTable(_ group: StatGroup, season: Int?, club: Int? = nil,
+                         checkingCancellation: () throws -> Void) rethrows -> SeasonStatTable {
+        let snapshot = try seasonStatsSnapshot(season, club: club, checkingCancellation: checkingCancellation)
         return Self.statTable(group, rows: snapshot.rows, games: snapshot.games)
     }
 
-    private func seasonStatsSnapshot(_ season: Int?, club: Int?) -> (rows: [SeasonStatRow], games: Int) {
+    private func seasonStatsSnapshot(_ season: Int?, club: Int?, checkingCancellation: () throws -> Void)
+        rethrows -> (rows: [SeasonStatRow], games: Int) {
+        try checkingCancellation()
         let people = currentPersonnel()
         var recordedYears = Set(history.map(\.year))
         var liveAlreadyFiled: Set<Int> = []
@@ -436,7 +444,10 @@ public extension Career {
             if entry.name == nil { entry.name = name }
             lines[id] = entry
         }
-        forEachPlayerHistory(in: season) { id, seasons in
+        try historyArchive.visit(in: season, while: {
+            try checkingCancellation()
+            return true
+        }) { id, seasons in
             if season == nil || season == year {
                 recordedYears.formUnion(seasons.lazy.map(\.year))
                 if seasons.last?.year == year { liveAlreadyFiled.insert(id) }
@@ -449,6 +460,7 @@ public extension Career {
         }
         if season == nil || season == year {
             for (id, line) in statistics where !liveAlreadyFiled.contains(id) {
+                try checkingCancellation()
                 let splits = teamStatistics?.compactMapValues { $0[id] }
                 let current = people[id].flatMap { $0.club >= 0 ? $0.club : nil }
                 if let part = Self.statPart(line: line, club: current, splits: splits, scope: club) {
@@ -459,6 +471,7 @@ public extension Career {
         let retiredByID = Dictionary((retirees ?? []).map { ($0.id, $0.athlete) }, uniquingKeysWith: { _, latest in latest })
         var rows: [SeasonStatRow] = []
         for (id, entry) in lines {
+            try checkingCancellation()
             let athlete = people[id]?.player ?? retiredByID[id]
             rows.append(SeasonStatRow(id: id, name: athlete?.name ?? entry.name ?? "Former player",
                                       position: season == nil ? (athlete?.position ?? entry.position) : (entry.position ?? athlete?.position),
@@ -548,9 +561,16 @@ public extension Career {
     /// The top players in each leader category for a season (nil for every season on file), league-wide or for one
     /// club. A category with no recorded value above zero is left out.
     func statLeaders(season: Int?, club: Int? = nil, count: Int = 3) -> [StatLeaderList] {
-        let snapshot = seasonStatsSnapshot(season, club: club)
+        statLeaders(season: season, club: club, count: count, checkingCancellation: {})
+    }
+
+    /// Stops a superseded leaders read during the archive scan or before sorting another category.
+    func statLeaders(season: Int?, club: Int? = nil, count: Int = 3,
+                     checkingCancellation: () throws -> Void) rethrows -> [StatLeaderList] {
+        let snapshot = try seasonStatsSnapshot(season, club: club, checkingCancellation: checkingCancellation)
         var tables: [StatGroup: SeasonStatTable] = [:]
-        return StatLeaderCategory.all.compactMap { category in
+        return try StatLeaderCategory.all.compactMap { category in
+            try checkingCancellation()
             let table = tables[category.group]
                 ?? Self.statTable(category.group, rows: snapshot.rows, games: snapshot.games)
             tables[category.group] = table
