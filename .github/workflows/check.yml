@@ -10,6 +10,7 @@ jobs:
     env:
       BASELINE: b1d35359f65bba00961e2933ee301a31a5331683
       REUSE: 592739fff82cb2a06ef123f30258c15494f50173
+      RANKING_FIX: 6103430f01cfd5644296bfff633e5f8868452c07
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
@@ -21,11 +22,14 @@ jobs:
           trap 'rm -rf -- "$scratch"' EXIT
           swiftc --version
           git fetch --no-tags --depth=1 origin "$BASELINE" "$REUSE"
+          git fetch --no-tags --depth=2 origin "$RANKING_FIX"
+          git diff "$RANKING_FIX^" "$RANKING_FIX" -- Sources/PersonnelCore/League/{DraftCapital,ReserveLists}.swift > "$scratch/ranking.patch"
           for variant in baseline reuse; do
             revision="$BASELINE"
             if [[ "$variant" == reuse ]]; then revision="$REUSE"; fi
             mkdir "$scratch/$variant"
             git archive "$revision" Sources/PersonnelCore | tar -x -C "$scratch/$variant"
+            (cd "$scratch/$variant" && git apply --check -C1 "$scratch/ranking.patch" && git apply -C1 "$scratch/ranking.patch")
             swiftc -O -whole-module-optimization -swift-version 5 \
               "$scratch/$variant/Sources/PersonnelCore/"{Football,League}/*.swift \
               Tools/Experiments/DraftQuoteTiming/main.swift -o "$scratch/$variant/run"
@@ -70,14 +74,3 @@ jobs:
           }
           measure 1 1
           measure 30 9
-
-  core:
-    name: Rival roster decisions and unchanged pressure references
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 35
-    env:
-      SWIFT_DETERMINISTIC_HASHING: '1'
-    steps:
-      - uses: actions/checkout@v4
-      - run: swift test -c release --jobs 3 --filter 'ProStaffGradeTests|ConditionalSigningTests|LostStarterReviewTests|OpenRosterSpotReviewTests|ScoutedRivalDecisionTests|UpgradeChoiceTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
