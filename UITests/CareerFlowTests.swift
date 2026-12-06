@@ -830,6 +830,37 @@ final class CareerFlowTests: XCTestCase {
         capture("League leaders", in: app)
     }
 
+    func testRosterTableListsEveryPlayerSortsAndOpensAPlayerFile() throws {
+        let app = try launch(fixture: "week1-918-first", arguments: ["-welcomeTourSeen", "YES"])
+        selectTab("Team", in: app)
+        let roster = app.buttons["Roster"]
+        assertVisibleWithoutScrolling(roster, in: app)
+        roster.tap()
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'roster-' AND NOT identifier BEGINSWITH 'roster-sort-' AND identifier != 'roster-position'"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
+        assertVisibleWithoutScrolling(rows.firstMatch, in: app)
+        XCTAssertTrue(rows.firstMatch.label.hasPrefix("QB1 "), "The table opens in depth chart order.")
+        for figure in ["Age", "Overall", "Potential", "Cap hit", "Contract years left"] {
+            XCTAssertTrue((rows.firstMatch.value as? String)?.contains(figure) == true, "\(figure) is missing from the row.")
+        }
+        XCTAssertTrue(app.buttons["roster-sort-order"].isSelected)
+        capture("Roster table", in: app)
+
+        // A heading tap re-ranks the whole roster by that figure.
+        let cap = app.buttons["roster-sort-capHit"]
+        XCTAssertTrue(cap.exists)
+        cap.tap()
+        XCTAssertTrue(cap.isSelected)
+        capture("Roster table by cap hit", in: app)
+
+        rows.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(cap.waitForExistence(timeout: 10), "The roster table stays open after a player file.")
+        app.buttons["Depth chart"].tap()
+        XCTAssertTrue(app.buttons["return-depth"].waitForExistence(timeout: 10))
+    }
+
     func testPlayerFileAreasAndReleaseWithCapConsequences() throws {
         let app = try launch(fixture: "week1-918-first", arguments: ["-welcomeTourSeen", "YES"])
         selectTab("Team", in: app)
