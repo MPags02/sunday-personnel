@@ -1,25 +1,27 @@
-name: Verify the same attached-route forecast across personnel releases
+name: Compare the deep-catch check with and without the attached-route forecast
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  core:
-    name: Routes and pressure (${{ matrix.label }})
+  catch:
+    name: Deep-catch comparison (${{ matrix.label }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 30
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         include:
-          - label: released backfield base
-            ref: 6aae24ed8e89487e33fc4dc8b80c58e676cc037a
-          - label: exact queued personnel packages
-            ref: 8768c3af179d900ac1e32139e8ade07f77c20dd0
+          - label: exact queued packages before the forecast
+            ref: 64403630cca8881a55d7c427a670d7a576576d8d
+          - label: earlier forecast on queued packages
+            ref: 8cfbc5353a1ff8b7fd98114a7824ad698d3f9da1
+          - label: released backfield before the forecast
+            ref: 7bf03af71711d07eb23af7311cf1fb707b077838
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ matrix.ref }}
-      - name: Verify first-read selection, package eligibility and pressure references
-        run: swift test -c release --jobs 2 --filter 'PrimaryReceiverCallTests|StaffReadOpponentTests|ExpandedOffensivePersonnelTests|ComplementaryRouteTests|BackReceivingTests|ReceiverRotationTests|ReceiverUsageTests|RouteCatchRunTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+      - name: Check actual downfield catch and run
+        run: swift test -c release --jobs 2 --filter 'RouteCatchRunTests.testMarkerOutsideTheDeepCatchPointCanStillShapeTheRun'
