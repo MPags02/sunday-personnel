@@ -289,16 +289,21 @@ struct AvailableRoster {
         guard defense.count == 11, offense.count == 11, defense[0...3].allSatisfy({ front.contains($0.position) })
         else { return nil }
         // In a sub package on a passing down he picks his freshest best pass rushers off the bench, by their true
-        // ratings, without touching the depth chart: one end and one tackle (#310).
+        // ratings, without touching the depth chart: one end and one tackle (#310). On the human GM's club he takes
+        // the first rested reserve in the GM's depth order, and a reserve only comes in for a player at another
+        // position (a third end inside), never ahead of the GM's starter at his own position (#423).
         let onField = Set(defense.map(\.id))
+        let depthOrder = club.plan.gmLineup == true
         func bench(_ position: Position, _ rush: (Skills) -> Double) -> Athlete? {
-            (byPosition[position] ?? []).filter {
+            let rested = (byPosition[position] ?? []).filter {
                 !onField.contains($0.id) && wear[$0.id, default: 0] < rotationThresholds[$0.id, default: 0.85]
-            }.max { (rush($0.skills) - 7 * wear[$0.id, default: 0], $1.id) < (rush($1.skills) - 7 * wear[$1.id, default: 0], $0.id) }
+            }
+            if depthOrder { return rested.first }
+            return rested.max { (rush($0.skills) - 7 * wear[$0.id, default: 0], $1.id) < (rush($1.skills) - 7 * wear[$1.id, default: 0], $0.id) }
         }
         let rotating = passingFront && subPackage
         let reserve = rotating ? bench(.edge, \.edgeRush) : nil
-        let reserveTackle = rotating ? bench(.dt, \.interiorRush) : nil
+        let reserveTackle = rotating && !depthOrder ? bench(.dt, \.interiorRush) : nil
         let runWeight = passingFront ? 0.22 : 0.85
         let center = read(offense[4])
 
@@ -329,7 +334,7 @@ struct AvailableRoster {
             if let reserve {
                 options.append((inside: end, outside: reserve, exchanged: false))
                 options.append((inside: reserve, outside: end, exchanged: false))
-                if tackle.position == .dt { options.append((inside: tackle, outside: reserve, exchanged: false)) }
+                if tackle.position == .dt, !depthOrder { options.append((inside: tackle, outside: reserve, exchanged: false)) }
             }
             if let reserveTackle, end.position == .edge {
                 options.append((inside: reserveTackle, outside: end, exchanged: false))
