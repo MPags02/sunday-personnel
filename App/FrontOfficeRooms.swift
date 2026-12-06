@@ -703,14 +703,7 @@ struct LeagueHistoryRoom: View {
                 if let seasons = game.market?.transactionSeasons, !seasons.isEmpty {
                     NavigationLink("Transaction history") {
                         List(seasons.keys.sorted(by: >), id: \.self) { year in
-                            NavigationLink(String(year)) {
-                                List(Array((seasons[year] ?? []).reversed().enumerated()), id: \.offset) { _, entry in
-                                    VStack(alignment: .leading) {
-                                        Text(entry.phase == .season ? "Week \(entry.week)" : entry.phase.rawValue).font(.caption)
-                                        Text(game.wireLine(entry))
-                                    }
-                                }.navigationTitle("\(String(year)) transactions")
-                            }
+                            NavigationLink(String(year)) { TransactionHistoryRoom(game: game, year: year) }
                         }.navigationTitle("Transactions")
                     }
                 }
@@ -742,6 +735,51 @@ struct LeagueHistoryRoom: View {
             honors = (request, seasons)
         }
         .navigationTitle("League history")
+    }
+}
+
+private struct TransactionHistoryRow: Identifiable {
+    let id: Int
+    let period: String
+    let summary: String
+}
+
+extension LeagueHistoryReader {
+    fileprivate func transactions(in game: Career, year: Int) -> [TransactionHistoryRow]? {
+        guard !Task.isCancelled else { return nil }
+        let entries = Array((game.market?.transactionSeasons?[year] ?? []).reversed())
+        let summaries = game.wireLines(entries)
+        return zip(entries, summaries).enumerated().map { offset, pair in
+            let (entry, summary) = pair
+            let period = entry.phase == .season ? "Week \(entry.week)" : entry.phase.rawValue
+            return TransactionHistoryRow(id: offset, period: period, summary: summary)
+        }
+    }
+}
+
+private struct TransactionHistoryRoom: View {
+    let game: Career
+    let year: Int
+    @State private var loaded: (year: Int, rows: [TransactionHistoryRow])?
+
+    var body: some View {
+        let rows = loaded.flatMap { $0.year == year ? $0.rows : nil }
+        List(rows ?? []) { row in
+            VStack(alignment: .leading) {
+                Text(row.period).font(.caption)
+                Text(row.summary)
+            }
+        }
+        .overlay {
+            if rows == nil { ProgressView("Loading transactions…") }
+        }
+        .task(id: year) {
+            guard loaded?.year != year,
+                  let rows = await LeagueHistoryReader.shared.transactions(in: game, year: year),
+                  !Task.isCancelled else { return }
+            loaded = (year, rows)
+        }
+        .navigationTitle("\(String(year)) transactions").navigationBarTitleDisplayMode(.inline)
     }
 }
 
