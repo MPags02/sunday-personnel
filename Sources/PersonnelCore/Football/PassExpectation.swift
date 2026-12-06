@@ -23,4 +23,13 @@ enum PassExpectation {
 
     /// How far the defense leans toward the pass compared with an average dropback. Unknown plays as average.
     static func lean(_ expectation: Double?) -> Double { (expectation ?? averageDropback) - averageDropback }
+
+    /// The coverage side of the lean. Sitting on the routes only pays while the sticks are within reach of them: with
+    /// ten or more to go, an NFL defense plays soft and concedes the short throw (third and 10+ completes 63.5%, third
+    /// and 6-9 58.2%), so the squat fades from eight yards to go and is gone by twelve. Leaning toward the run is unaffected.
+    static func coverageLean(_ expectation: Double?, distance: Int?) -> Double {
+        let base = lean(expectation)
+        guard base > 0, let distance, distance >= 8 else { return base }
+        return base * max(0, 1 - Double(distance - 7) * 0.2)
+    }
 }
