@@ -218,17 +218,25 @@ struct ArchivedGameRoom: View {
 }
 
 struct ArchivedBoxDestination: View {
+    enum Selection {
+        case teams
+        case player(id: Int, away: Bool)
+    }
+
     let game: Career
     let entry: any GameBookFixture
     let saved: ArchivedGameBook
     let playback: ArchivedFilmPlayback?
+    private let selection: Selection
     @State private var loaded: (request: ArchivedGameRead, content: ArchivedBoxRead)?
 
-    init(game: Career, entry: any GameBookFixture, saved: ArchivedGameBook, playback: ArchivedFilmPlayback? = nil) {
+    init(game: Career, entry: any GameBookFixture, saved: ArchivedGameBook,
+         playback: ArchivedFilmPlayback? = nil, selection: Selection = .teams) {
         self.game = game
         self.entry = entry
         self.saved = saved
         self.playback = playback
+        self.selection = selection
     }
 
     var body: some View {
@@ -237,7 +245,7 @@ struct ArchivedBoxDestination: View {
         Group {
             switch content {
             case .loaded(let book, let film):
-                ArchivedBoxRoom(game: game, entry: entry, book: book, playback: film)
+                destination(book, playback: film)
             case .unavailable:
                 ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
             case nil:
@@ -245,10 +253,29 @@ struct ArchivedBoxDestination: View {
             }
         }
         .task(id: request) {
+            let film: FilmEntry?
+            switch selection {
+            case .teams: film = entry as? FilmEntry
+            case .player: film = nil
+            }
             guard loaded?.request != request,
-                  let content = await LeagueHistoryReader.shared.archivedBox(saved, film: entry as? FilmEntry, playback: playback),
+                  let content = await LeagueHistoryReader.shared.archivedBox(saved, film: film, playback: playback),
                   !Task.isCancelled else { return }
             loaded = (request, content)
+        }
+    }
+
+    @ViewBuilder
+    private func destination(_ book: GameBook, playback: ArchivedFilmPlayback?) -> some View {
+        switch selection {
+        case .teams:
+            ArchivedBoxRoom(game: game, entry: entry, book: book, playback: playback)
+        case .player(let id, let away):
+            if let player = (away ? book.away : book.home).first(where: { $0.id == id }) {
+                ArchivedPlayerGameRoom(game: game, entry: entry, book: book, player: player, away: away)
+            } else {
+                ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
+            }
         }
     }
 }
