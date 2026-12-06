@@ -72,6 +72,30 @@ final class HonorRollTests: XCTestCase {
             game.historyArchive.filed[id] = try XCTUnwrap(FiledPlayerSeasons(rows))
         }
         verify(game)
+
+        // Each legacy lookup should stop after starting a filed history read.
+        func assertStops(after limit: Int = 3, _ read: (() throws -> Void) throws -> Void,
+                         file: StaticString = #filePath, line: UInt = #line) {
+            var checks = 0
+            XCTAssertThrowsError(try read {
+                checks += 1
+                if checks == limit { throw CancellationError() }
+            }, file: file, line: line) { error in
+                XCTAssertTrue(error is CancellationError, file: file, line: line)
+            }
+            XCTAssertEqual(checks, limit, file: file, line: line)
+        }
+        assertStops { _ = try game.honorSeasons(checkingCancellation: $0) }
+        assertStops { _ = try game.hasSeasonHonors(year: 2023, checkingCancellation: $0) }
+        assertStops { _ = try game.honorRoll(year: 2023, checkingCancellation: $0) }
+        assertStops(after: 5) { _ = try game.awardHistory(for: retired.id, checkingCancellation: $0) }
+
+        XCTAssertEqual(game.honorSeasons(checkingCancellation: {}), [2026, 2024, 2023, 2021])
+        XCTAssertTrue(game.hasSeasonHonors(year: 2023, checkingCancellation: {}))
+        let rebuilt = try XCTUnwrap(game.honorRoll(year: 2023))
+        XCTAssertEqual(game.honorRoll(year: 2023, checkingCancellation: {}), rebuilt)
+        XCTAssertEqual(game.honorRoll(year: 2026, checkingCancellation: {}), game.honorRolls?.first)
+        XCTAssertEqual(game.awardHistory(for: retired.id, checkingCancellation: {}), game.awardHistory(for: retired.id))
     }
 
     func testSeasonAwardsComeFromTheProductionBallotAndTheClubsRecord() throws {
