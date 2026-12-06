@@ -165,14 +165,16 @@ final class PlayerPotentialTests: XCTestCase {
         XCTAssertFalse(game.clubs.allSatisfy { game.mentoring(on: $0).isEmpty })
     }
 
-    func testPotentialReadsBracketTheCeilingMostOfTheTimeWithoutRevealingIt() throws {
+    func testDraftValuationReadsBracketTheCeilingMostOfTheTimeWithoutRevealingIt() throws {
         var inside = 0, total = 0
         for seed in [11807, 11808] as [UInt64] {
             let game = Career(seed: seed)
             for observer in [0, 9] {
                 for club in game.clubs where club.id != observer {
                     for player in club.players where player.age <= 23 {
-                        let read = game.potentialRead(of: player, observer: observer)
+                        let current = game.staffGrade(of: player, for: observer)
+                        let read = game.potentialRead(of: player, current: current, seasons: 0, observer: observer,
+                                                      quality: game.proScoutQuality(for: player.position, club: observer))
                         XCTAssertFalse(read.peaked)
                         XCTAssertLessThanOrEqual(read.low, read.high)
                         let ceiling = Int(game.hiddenCeiling(of: player).grade(at: player.position).rounded())
@@ -192,7 +194,8 @@ final class PlayerPotentialTests: XCTestCase {
             let game = Career(seed: seed)
             for club in game.clubs {
                 for player in club.players where player.age <= 23 {
-                    let read = game.potentialRead(of: player, observer: club.id)
+                    let read = game.potentialRead(of: player, current: player.grade, seasons: 1, observer: club.id,
+                                                  quality: game.proScoutQuality(for: player.position, club: club.id))
                     let ceiling = game.hiddenCeiling(of: player).grade(at: player.position)
                     if (read.low...read.high).contains(Int(ceiling.rounded())) { ownInside += 1 }
                     ownMiss += abs(Double(read.low + read.high) / 2 - ceiling)
@@ -204,6 +207,27 @@ final class PlayerPotentialTests: XCTestCase {
         XCTAssertGreaterThan(ownShare, 0.45)
         XCTAssertLessThan(ownShare, 0.9, "Even a club's own read must not reveal the ceiling")
         XCTAssertGreaterThan(ownMiss / Double(ownTotal), 1.5, "The read's midpoint must carry real error")
+    }
+
+    func testTheForecastUsesAvailableLearningAndExpectedGameWork() {
+        let young = PotentialCareerPath(age: 22, position: .cb, workload: 0.5, teaching: 1, knowsCurrentGrade: true)
+        let older = PotentialCareerPath(age: 26, position: .cb, workload: 0.5, teaching: 1, knowsCurrentGrade: true)
+        let strongStaff = PotentialCareerPath(age: 22, position: .cb, workload: 0.5, teaching: 1.25, knowsCurrentGrade: true)
+        let onField = young.peak(estimatedRoom: 20, gameWork: 0.85)
+        let onBench = young.peak(estimatedRoom: 20, gameWork: 0.15)
+        XCTAssertGreaterThan(onField, onBench + 3)
+        XCTAssertLessThan(onField, 20)
+        XCTAssertLessThan(older.peak(estimatedRoom: 20, gameWork: 0.85), onField)
+        XCTAssertGreaterThan(strongStaff.peak(estimatedRoom: 20, gameWork: 0.85), onField)
+        let range = young.range(current: 97, room: 3)
+        XCTAssertGreaterThanOrEqual(range.low, 97)
+        XCTAssertGreaterThanOrEqual(range.high, range.low)
+        XCTAssertLessThanOrEqual(range.high, 99)
+        let outside = PotentialCareerPath(age: 22, position: .cb, workload: 0.5, teaching: 1, knowsCurrentGrade: false)
+        let ownRange = young.range(current: 70, room: 16)
+        let outsideRange = outside.range(current: 70, room: 16)
+        XCTAssertLessThanOrEqual(outsideRange.low, ownRange.low)
+        XCTAssertGreaterThan(outsideRange.high, ownRange.high)
     }
 
     func testOwnPlayersStartFromTheirTrueOverallAndVeteransShowAtPeak() throws {
