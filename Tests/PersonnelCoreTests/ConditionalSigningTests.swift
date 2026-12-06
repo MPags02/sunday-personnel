@@ -278,12 +278,18 @@ final class ConditionalSigningTests: XCTestCase {
         let next = (club + 1) % 32
         game.userClub = next
         let cut = try XCTUnwrap(game.clubs[next].players.last)
-        try game.release(cut.id)
-        game.market?.dead[next] = [0, 0, 254_000]
-        XCTAssertThrowsError(try game.claim(exit.id)) { XCTAssertEqual($0 as? DealError, .overCap) }
+        // Give the claimant room to open a roster spot before testing the claim's future cap check.
         game.market?.dead[next] = []
+        try game.release(cut.id)
+        let cutCharges = game.market?.dead[next] ?? []
+        var constrained = cutCharges + Array(repeating: 0, count: max(0, 3 - cutCharges.count))
+        constrained[2] += 254_000
+        game.market?.dead[next] = constrained
+        XCTAssertThrowsError(try game.claim(exit.id)) { XCTAssertEqual($0 as? DealError, .overCap) }
+        game.market?.dead[next] = cutCharges
         try game.claim(exit.id)
         game.settleWaivers()
+        XCTAssertTrue(game.clubs[next].players.contains { $0.id == exit.id })
         XCTAssertEqual(game.market?.contracts[exit.id]?.current, 8_000)
         XCTAssertEqual(game.market?.extensions[exit.id]?.guaranteed, 2_000)
         XCTAssertEqual(game.market?.dead[club], [0, 230_000, 0])
