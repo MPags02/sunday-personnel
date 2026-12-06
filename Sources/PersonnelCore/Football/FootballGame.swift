@@ -60,16 +60,15 @@ public struct FootballGame {
 
     /// Start a fourth-quarter series with the home offense in possession.
     init(home: GameClub, away: GameClub, seed: UInt64, fourthQuarterSeconds: Int, homeDriveAt yard: Int,
-         homeTimeouts: Int, homeDeficit: Int = 0, homeLead: Int = 0, homeDown: Int = 1, yardsToGo: Int? = nil,
-         awayTimeouts: Int = 3) throws {
+         homeTimeouts: Int, homeDeficit: Int = 0, homeDown: Int = 1, yardsToGo: Int? = nil, awayTimeouts: Int = 3) throws {
         try self.init(home: home, away: away, seed: seed, regulationQuarter: 4, seconds: fourthQuarterSeconds,
-                      homeDriveAt: yard, homeTimeouts: homeTimeouts, homeDeficit: homeDeficit, homeLead: homeLead,
+                      homeDriveAt: yard, homeTimeouts: homeTimeouts, homeDeficit: homeDeficit,
                       homeDown: homeDown, yardsToGo: yardsToGo, awayTimeouts: awayTimeouts)
     }
 
     /// Resume a home series at a known regulation situation before resolving the next real snap.
     init(home: GameClub, away: GameClub, seed: UInt64, regulationQuarter period: Int, seconds remaining: Int,
-         homeDriveAt yard: Int, homeTimeouts: Int, homeDeficit: Int = 0, homeLead: Int = 0, homeDown: Int = 1,
+         homeDriveAt yard: Int, homeTimeouts: Int, homeDeficit: Int = 0, homeDown: Int = 1,
          yardsToGo: Int? = nil, awayTimeouts: Int = 3) throws {
         try self.init(home: home, away: away, seed: seed)
         quarter = period
@@ -77,7 +76,6 @@ public struct FootballGame {
         side = 0
         timeouts = [homeTimeouts, awayTimeouts]
         record.awayPoints = homeDeficit
-        record.homePoints = homeLead
         pendingKickoff = nil
         resetSeries(at: yard)
         down = homeDown
@@ -465,14 +463,6 @@ public struct FootballGame {
                         timeouts[clockManager] -= 1
                         event.timeoutTeam = rosters[clockManager].club.id
                     }
-                } else if atWhistle > 0 && timeouts[1 - side] > 0 && event.kind != .kneel
-                            && Self.defenseStillChases(deficit: margin, atWhistle: atWhistle, down: down,
-                                aggression: defenders.club.plan.aggression)
-                            && defenseStopsClock(margin: margin, atWhistle: atWhistle) {
-                    // The early stop (#376) follows the same chase rule as the two-minute one (#432): a beaten
-                    // defense keeps its timeouts and lets the leader kneel.
-                    timeouts[1 - side] -= 1
-                    event.timeoutTeam = defenders.club.id
                 } else {
                     clockRunning = true
                     let hurryingToKick = quarter == 2 || (quarter == 4 && margin == 0)
@@ -721,6 +711,12 @@ public struct FootballGame {
                                                         staffInside: event.pressureResponse == .protectInside,
                                                         backOnEdge: help && matchup.frontHelpLane == .edge, draw: &slideDraw)
             }
+            if !help {
+                let protectors = Set([outside.blocker.id, inside.blocker.id, farSide.blocker.id, blitzer?.blocker?.id,
+                                      matchup.lineSupport?.helper.id, matchup.edgeSupport?.helper.id].compactMap { $0 })
+                matchup.runLookLineman = group.runLookLineman(on: event, attack: attack, keeping: protectors,
+                                                             safetyDown: safetyDown, seed: random.state)
+            }
         }
         matchup.backReadAlignment = group.backReadAlignment
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
@@ -768,9 +764,10 @@ public struct FootballGame {
         contactFacts = PassContactFacts()
         let draw = random.next()
         observePass?(event.offenseID, event.id, matchup, draw)
-        var pass = Passing.resolve(matchup, seed: draw, onContact: { contactFacts = $0 }, onTackle: { credit in
-            event.tackle = credit
-        })
+        var foul: OffensivePassFoul?
+        var pass = Passing.resolve(matchup, seed: draw, onContact: { contactFacts = $0 },
+                                   onOffensiveFoul: { foul = $0 }, onTackle: { event.tackle = $0 })
+        event.offensivePassFoul = foul
         let farLed = pass.farEdgeLed == true
         let leadingEdge = farLed ? farSide : outside
         let secondLed = pass.secondInteriorLed == true
@@ -1166,9 +1163,13 @@ public struct FootballGame {
                 read.firstContact = RunRead.Contact(defenderID: defender.id, escaped: escaped, yardsFromLine: mark >= -spot ? mark : nil)
                 read.fitTrack = track
                 if event.receiverMotion == nil, event.shortYardage == nil, event.readOption == nil {
-                    read.receiverBlock = arrival.receiverBlock(in: group, before: contactDepth,
+                    // Receiver blocks can matter on the yards the runner gains after breaking contact.
+                    let end = min(Double(100 - spot), max(contactDepth, jointFinish?.spot ?? yards))
+                    let perimeter = arrival.receiverBlocks(in: group, before: contactDepth, through: end,
                         shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown,
                         pressed: read.pressed, seed: random.state)
+                    read.receiverBlock = perimeter.sealed
+                    read.shedReceiverBlock = perimeter.shed
                 }
             }
             event.detail = read.pressed ? "\(back.name) pressed the block before cutting upfield." : "\(back.name) got downhill immediately."
@@ -1365,8 +1366,21 @@ public struct FootballGame {
         let targetOpen = event.pass?.targetOpen
         let interfered = event.pass?.target != nil && targetOpen == true
             && [.incompletion,.interception].contains(originalKind)
-        if contact < holding && ![.interception,.fumble].contains(originalKind) && !carryFumbled && event.yards > -10 {
-            let call = OffensiveHolding(on: event, frontRunBlock: frontRunBlock, draw: contact / holding)
+        if var flag = event.offensivePassFoul {
+            let offender = group.offense.first { $0.id == flag.offenderID }
+            let name = offender.map { " on \($0.name)" } ?? ""
+            let lossOfDown = flag.kind == .grounding
+            if originalKind == .interception || (!lossOfDown && down == 4 && spot + event.yards < lineToGain) {
+                flag.declined = true
+                event.offensivePassFoul = flag
+                event.detail += " \(flag.kind.call)\(name), declined."
+                return false
+            }
+            event.kind = .offensivePenalty
+            event.yards = flag.enforcedYards(from: spot)
+            event.detail = "\(flag.kind.call)\(name). " + (lossOfDown ? "Loss of down." : "The down is replayed.")
+        } else if contact < holding && ![.interception,.fumble].contains(originalKind) && !carryFumbled && event.yards > -10 {
+            let call = OffensiveHolding(on: event, frontRunBlock: frontRunBlock, group: group, draw: contact / holding)
             event.offensiveHolding = call
             let offender = call.block.flatMap { block in group.offense.first { $0.id == block.blockerID } }
             if down == 4 && spot + event.yards < lineToGain {
@@ -1419,8 +1433,12 @@ public struct FootballGame {
         event.receiverMotion = nil
         event.passerID = nil; event.carrierID = nil; event.targetID = nil; event.defenderID = nil
         event.blockerID = nil; event.rusherID = nil; event.firstReadID = nil; event.coverID = nil
-        spot += event.yards
-        if event.kind == .defensivePenalty { firstDown(&event) }
+        if event.offensivePassFoul?.kind == .grounding {
+            handleBall(&event, group: group)
+        } else {
+            spot += event.yards
+            if event.kind == .defensivePenalty { firstDown(&event) }
+        }
         return true
     }
 
@@ -1957,23 +1975,6 @@ extension FootballGame {
 
     /// The offense has to stop the clock with the play itself: the final two minutes of the first half,
     /// or of the fourth quarter or overtime when it is trailing. A run that ends out of bounds stops the clock here.
-    /// A defense down one or two scores late in the fourth quarter stops the clock after the leader's in-bounds
-    /// play, so it gets the ball back with time to score. NFL 2021-25: down one score, the trailing defense calls
-    /// time after about half of these plays with 3 to 4 minutes left and few before; down two scores it starts near
-    /// 5:30 and calls time after three in four by 3:00. A club down three scores rarely does.
-    static func clockStopChance(quarter: Int, atWhistle: Int, margin: Int) -> Double {
-        guard quarter == 4, (1...16).contains(margin), atWhistle <= 420 else { return 0 }
-        let scoresNeeded = Double((margin + 7) / 8)
-        return 0.78 / (1 + exp(0.03 * (Double(atWhistle) - 170 - 55 * scoresNeeded)))
-    }
-
-    private func defenseStopsClock(margin: Int, atWhistle: Int) -> Bool {
-        let chance = Self.clockStopChance(quarter: quarter, atWhistle: atWhistle, margin: margin)
-        guard chance > 0 else { return false }
-        var sideline = RandomSource(seed: random.state ^ 0x93a4_0d7e_51c8_b26f)
-        return sideline.unit() < chance
-    }
-
     static func needsSideline(quarter: Int, seconds: Int, margin: Int) -> Bool {
         seconds <= 120 && (quarter == 2 || (quarter >= 4 && margin < 0))
     }
