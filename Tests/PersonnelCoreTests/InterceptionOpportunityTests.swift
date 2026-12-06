@@ -2,6 +2,28 @@ import XCTest
 @testable import PersonnelCore
 
 final class InterceptionOpportunityTests: XCTestCase {
+    func testUnchartedShortMarkerMustSeeTheThrowToInterceptIt() throws {
+        let clubs = Career(seed: 51272).clubs
+        let offense = clubs[0], defense = clubs[3]
+        let qb = try XCTUnwrap(offense.depth(at: .qb).first)
+        let receiver = try XCTUnwrap(offense.depth(at: .wr).first)
+        let back = try XCTUnwrap(offense.depth(at: .rb).first)
+        let corner = try XCTUnwrap(defense.depth(at: .cb).first)
+        let outlet = try XCTUnwrap(defense.depth(at: .lb).first)
+        var matchup = PassMatchup(quarterback: qb, receiver: receiver, outlet: back, protection: 70,
+                                  rush: 67, coverage: 74, attack: .spread, shell: .press)
+        matchup.duties = CoverageDuties(short: corner, deep: corner, outlet: outlet)
+        var shortPicks = 0
+        for seed: UInt64 in 1...20_000 {
+            let pass = Passing.resolve(matchup, seed: seed)
+            guard pass.result == .intercepted, pass.catchPointDefenderID == nil,
+                  let air = pass.targetAirYards, air < FieldCatchPoint.markerChartDepth else { continue }
+            shortPicks += 1
+            XCTAssertEqual(pass.interceptionStart?.drove, true)
+        }
+        XCTAssertGreaterThan(shortPicks, 0)
+    }
+
     func testHandsDecideAReachedChanceWithoutOpeningTheRouteOrMovingItsThrow() throws {
         let clubs = Career(seed: 51272).clubs
         let offense = clubs[0], defense = clubs[3]
