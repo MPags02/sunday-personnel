@@ -38,6 +38,10 @@ guard (document as? [String: Any])?["version"] as? Int == 8,
       !exported.fromBackup, reopened == legacy, !reopened.historyArchive.filed.isEmpty,
       reopened.statSeasons == legacy.statSeasons,
       reopened.historyArchive.filed[250]?.contains(2025) == true,
+      reopened.historyArchive.filed[309]?.contains(2025) == true,
+      reopened.receivingAlignmentRows(for: 309, season: 2025) == [
+          "Outside · 54/82 caught · 593 yd", "Slot · 7/10 caught · 91 yd"
+      ],
       reopened.playerStatSeasons(250).contains(where: { $0.year == 2025 }),
       try reopened.medicalArchive.filed[player.id]?.read().contains(injury) == true,
       reopened.hasMedicalHistory(for: player.id),

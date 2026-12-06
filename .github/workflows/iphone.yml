@@ -1,20 +1,10 @@
-name: Verify individual season tables with a filed career on iPhone
+name: Verify receiving alignment in player and league history
 on:
   workflow_dispatch:
 permissions:
   contents: read
 
 jobs:
-  core:
-    name: Verify archived playoff records with unchanged pressure references
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 28
-    env:
-      SWIFT_DETERMINISTIC_HASHING: '1'
-    steps:
-      - uses: actions/checkout@v4
-      - run: swift test -c release --jobs 3 --filter 'SeasonStatTableTests|PlayerPlayoffRecordTests|CareerArchivePageTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
   play:
     runs-on: macos-26
     timeout-minutes: 80
@@ -43,8 +33,8 @@ jobs:
           fi
           model='iPhone 17 Pro'
           tests=(
-            -only-testing:SundayPersonnelUITests/CareerFlowTests/testSeasonStatsTableSortsSwitchesGroupsAndOpensAPlayersSeasons
-            -only-testing:SundayPersonnelUITests/CareerFlowTests/testRetiredPlayerPlayoffStatisticsSwitchSeasons
+            -only-testing:SundayPersonnelUITests/CareerFlowTests/testRetiredPlayerReceivingAlignmentOpensWithArchivedSeason
+            -only-testing:SundayPersonnelUITests/CareerFlowTests/testReceivingLeaderUsesSelectedSeasonAlignment
           )
           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
           device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" --arg name "$model" 'first(.devices[$rt][]? | select(.name == $name) | .udid) // empty')
