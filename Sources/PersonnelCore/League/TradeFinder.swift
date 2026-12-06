@@ -32,6 +32,8 @@ public struct TradeTarget: Equatable, Identifiable {
     public let player: Athlete
     /// The owning club's asking price in trade value, including its margin and the cost of replacing a starter.
     public let asking: Int
+    /// True when his club has put him up for sale and asks less than its full value.
+    public let listed: Bool
     public let capHit, years: Int
     public var id: Int { player.id }
 }
@@ -181,7 +183,16 @@ public extension Career {
         let trade = TradeProposal(id: 0, buyer: userClub ?? club, seller: club, offered: TradeAssets(),
                                   wanted: TradeAssets(players: [playerID]), year: year, week: week)
         let cover = coverCosts(trade).costs.reduce(0, +)
-        return Int((Double(own) + abs(Double(own)) * 0.05 + cover).rounded(.up))
+        // A club that has put the player up for sale asks only part of its value (#367).
+        let price = own > 0 ? Double(own) * saleAskingShare(trade) : Double(own)
+        return Int((price + abs(price) * 0.05 + cover).rounded(.up))
+    }
+
+    /// True when the club has put the player up for sale and asks less than its full value for him.
+    func tradeListed(_ playerID: Int, by club: Int) -> Bool {
+        let trade = TradeProposal(id: 0, buyer: userClub ?? club, seller: club, offered: TradeAssets(),
+                                  wanted: TradeAssets(players: [playerID]), year: year, week: week)
+        return saleAskingShare(trade) < 1
     }
 
     /// Every rival player under contract at a position, with his club's asking price. The screens show each one
@@ -193,7 +204,8 @@ public extension Career {
             for player in club.depth(at: position) {
                 guard let deal = market.contracts[player.id], deal.years > 0,
                       let asking = tradeAsk(for: player.id, from: club.id) else { continue }
-                targets.append(TradeTarget(club: club.id, player: player, asking: asking, capHit: deal.current,
+                targets.append(TradeTarget(club: club.id, player: player, asking: asking,
+                                           listed: tradeListed(player.id, by: club.id), capHit: deal.current,
                                            years: deal.years + (market.extensions[player.id]?.years ?? 0)))
             }
         }

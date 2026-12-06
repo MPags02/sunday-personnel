@@ -78,6 +78,7 @@ final class TradeFinderTests: XCTestCase {
                 XCTAssertLessThanOrEqual(abs(quote.price.asking - target.asking), 2, "\(position) asking price")
                 if quote.blocker == nil { XCTAssertEqual(quote.price, game.tradePrice(trade)) } else { XCTAssertNil(game.tradePrice(trade)) }
                 XCTAssertEqual(target.capHit, game.market?.contracts[target.id]?.current)
+                XCTAssertEqual(target.listed, game.saleAskingShare(trade) < 1)
                 compared += 1
             }
         }
