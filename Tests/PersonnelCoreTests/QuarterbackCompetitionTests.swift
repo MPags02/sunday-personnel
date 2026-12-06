@@ -2,8 +2,8 @@ import XCTest
 @testable import PersonnelCore
 
 final class QuarterbackCompetitionTests: XCTestCase {
-    private func camp(club: Int = 3) throws -> (Career, Int, [Int]) {
-        var game = Career(seed: 713)
+    private func camp(club: Int = 3, seed: UInt64 = 713) throws -> (Career, Int, [Int]) {
+        var game = Career(seed: seed)
         try game.acceptJob(game.openings[0])
         let order = game.clubs[club].depth(at: .qb).map(\.id)
         for index in game.clubs[club].players.indices where game.clubs[club].players[index].position == .qb {
@@ -18,14 +18,18 @@ final class QuarterbackCompetitionTests: XCTestCase {
     }
 
     private func closeCompetition(promotion: Bool) throws -> (Career, Int, [Int]) {
-        for club in [2, 3, 8, 18, 4, 7, 19, 20, 21, 24, 27, 28] {
-            let (game, _, order) = try camp(club: club)
-            guard game.userClub != club, order.count >= 3 else { continue }
-            let lab = game.passingEnvironment(for: club)
-            guard let starter = lab.startingProjection(), let challenger = lab.rosterProjection(for: order[2]),
-                  challenger.pickRate < starter.pickRate else { continue }
-            let edge = challenger.turnoverAdjustedPracticeYards - starter.turnoverAdjustedPracticeYards
-            if edge > 0 && (promotion ? edge > 0.75 : edge < 0.75) { return (game, club, order) }
+        // Risk shifts rather than sets how often a passer throws into coverage (#357), so the margin between a
+        // bold incumbent and a careful challenger is narrower; search more leagues for each side of it.
+        for seed in UInt64(713)...724 {
+            for club in [2, 3, 8, 18, 4, 7, 19, 20, 21, 24, 27, 28] {
+                let (game, _, order) = try camp(club: club, seed: seed)
+                guard game.userClub != club, order.count >= 3 else { continue }
+                let lab = game.passingEnvironment(for: club)
+                guard let starter = lab.startingProjection(), let challenger = lab.rosterProjection(for: order[2]),
+                      challenger.pickRate < starter.pickRate else { continue }
+                let edge = challenger.turnoverAdjustedPracticeYards - starter.turnoverAdjustedPracticeYards
+                if edge > 0 && (promotion ? edge > 0.75 : edge < 0.75) { return (game, club, order) }
+            }
         }
         return try XCTUnwrap(nil, "Could not locate the required side of the camp margin in the matched practices.")
     }
