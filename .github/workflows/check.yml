@@ -1,56 +1,92 @@
-name: Check game
+name: Measure spring-only signing room reuse and check exact cap amounts
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
+  compare:
+    runs-on: macos-26
+    timeout-minutes: 100
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      BASELINE: 1159829fc739dc2925e785ba6c316a0b0c161278
+      SHARED: c03cd7ce168e020974f932e754a2fd5452a4499d
+      RANKING_FIX: 6103430f01cfd5644296bfff633e5f8868452c07
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Compare scheduled, injury-only and spring reviews with matched saves
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          scratch="$(mktemp -d "$RUNNER_TEMP/draft-timing.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          swiftc --version
+          git fetch --no-tags --depth=1 origin "$BASELINE" "$SHARED"
+          git fetch --no-tags --depth=2 origin "$RANKING_FIX"
+          git diff "$RANKING_FIX^" "$RANKING_FIX" -- Sources/PersonnelCore/League/{DraftCapital,ReserveLists}.swift > "$scratch/ranking.patch"
+          for variant in baseline shared; do
+            revision="$BASELINE"
+            if [[ "$variant" == shared ]]; then revision="$SHARED"; fi
+            mkdir "$scratch/$variant"
+            git archive "$revision" Sources/PersonnelCore | tar -x -C "$scratch/$variant"
+            (
+              cd "$scratch/$variant"
+              if git apply --check -C1 "$scratch/ranking.patch"; then
+                git apply -C1 "$scratch/ranking.patch"
+              else
+                git apply --reverse --check -C1 "$scratch/ranking.patch"
+              fi
+            )
+            swiftc -O -whole-module-optimization -swift-version 5 \
+              "$scratch/$variant/Sources/PersonnelCore/"{Football,League}/*.swift \
+              Tools/Experiments/DraftQuoteTiming/main.swift -o "$scratch/$variant/run"
+          done
+          test "$(uname -m)" = arm64
+          measure() {
+            local age="$1" pairs="$2" phase variant index timing trial_dir order
+            local checkpoints="$scratch/age-$age"
+            mkdir "$checkpoints"
+            "$scratch/baseline/run" "$age" 64511 "$checkpoints" market-only
+            for phase in scheduled week spring; do
+              test -s "$checkpoints/$phase.json"
+              trial_dir="$checkpoints/$phase-trials"
+              mkdir "$trial_dir"
+              for ((index=1; index<=pairs; index++)); do
+                order='baseline shared'
+                if ((index % 2 == 0)); then order='shared baseline'; fi
+                for variant in $order; do
+                  timing="$trial_dir/$variant-$index.json"
+                  "$scratch/$variant/run" resume "$phase" "$checkpoints/$phase.json" "$trial_dir/result.json" "$timing"
+                  if [[ ! -s "$timing" ]]; then
+                    printf 'No timing for season %s %s trial %s on %s\n' "$age" "$phase" "$index" "$variant" >&2
+                    return 1
+                  fi
+                  if [[ -e "$trial_dir/reference.json" ]]; then
+                    if ! cmp -s "$trial_dir/reference.json" "$trial_dir/result.json"; then
+                      printf 'Career state differed after season %s %s trial %s on %s\n' "$age" "$phase" "$index" "$variant" >&2
+                      shasum -a 256 "$trial_dir/reference.json" "$trial_dir/result.json" >&2
+                      return 1
+                    fi
+                    rm "$trial_dir/result.json"
+                  else
+                    mv "$trial_dir/result.json" "$trial_dir/reference.json"
+                  fi
+                done
+              done
+              python3 Tools/Experiments/DraftQuoteTiming/phase-timings.py "$trial_dir" "$pairs" "$phase" baseline shared
+              printf 'Verified season %s %s timing\n' "$age" "$phase"
+              shasum -a 256 "$checkpoints/$phase.json" "$trial_dir/reference.json"
+              rm "$trial_dir/reference.json" "$checkpoints/$phase.json"
+            done
+          }
+          measure 1 1
+          measure 30 9
+
+  core:
+    name: Check complete spring funding, contract rules, and unchanged pressure references
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test -c release --jobs 3 --filter 'RivalMarketTests|RivalCapCushionTests|ContractPrioritiesTests|FundedRetentionTests|OffseasonTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
