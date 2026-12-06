@@ -866,7 +866,7 @@ final class CareerFlowTests: XCTestCase {
         let leader = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'leader-'")).firstMatch
         XCTAssertTrue(leader.waitForExistence(timeout: 10))
         capture("Team leaders", in: app)
-        app.buttons["League"].tap()
+        app.segmentedControls.buttons["League"].tap()
         XCTAssertTrue(app.navigationBars["League leaders"].waitForExistence(timeout: 10))
         XCTAssertTrue(leader.waitForExistence(timeout: 10))
         capture("League leaders", in: app)
