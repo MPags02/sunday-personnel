@@ -792,6 +792,24 @@ final class CareerFlowTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
     }
 
+    func testLegacyHonorsFromLeagueHistoryAndSeason() throws {
+        let app = try launch(fixture: "week1-918-first")
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["history-honors"], app: app)
+        tap(app.buttons["honor-season-2025"], app: app)
+        let quarterback = app.buttons["season-honoree-QB-2303"]
+        XCTAssertTrue(quarterback.waitForExistence(timeout: 15))
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["season-history-2025"], app: app)
+        let link = app.buttons["All-Pro and Pro Bowl"]
+        for _ in 0..<4 where !link.isHittable { app.swipeUp(velocity: .slow) }
+        tap(link, app: app)
+        XCTAssertTrue(quarterback.waitForExistence(timeout: 15))
+    }
+
     func testLeagueHistoryAfterTheSeason() throws {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
