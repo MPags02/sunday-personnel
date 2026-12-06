@@ -89,6 +89,7 @@ public struct RunRead: Codable, Equatable {
         let receiverID, cornerID: Int
     }
     var receiverBlock: ReceiverBlock?
+    var shedReceiverBlock: ReceiverBlock?
     var fitTrack: RunFitArrival.Track?
     public internal(set) var climbingBlock: ClimbingRunBlock?
     var backsideBlock: BacksideRunBlock?
