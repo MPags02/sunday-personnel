@@ -172,10 +172,13 @@ extension PlayEvent {
               defensiveUnit.contains(credit.playerID) else { return }
         var draw = RandomSource(seed: seed)
         guard draw.unit() < Self.runArrivalChance(yards: yards) else { return }
-        // A defender charted as sealed out of the run did not reach the pile.
+        // A defender charted as sealed out of the run did not reach the pile, and neither did one whose charted block
+        // never let him go. A climber's times are with the second-level defender he climbs to.
         let sealedID = runCheck?.sealed == true ? runCheck?.defenderID : nil
+        let stillBlocked = Set((runBlocks ?? []).filter { $0.contactTenths != nil && $0.shedTenths == nil }
+            .compactMap { $0.climbTenths != nil ? $0.climbsTo : $0.defenderID })
         let candidates: [(id: Int, weight: Double)] = defensiveUnit.compactMap { id in
-            guard id != credit.playerID, id != sealedID, let position = positions[id] else { return nil }
+            guard id != credit.playerID, id != sealedID, !stillBlocked.contains(id), let position = positions[id] else { return nil }
             var weight = Self.runArrivalWeight(position, yards: yards)
             if id == runSupportID || id == firstRunContact?.defenderID { weight *= 2.5 }
             return weight > 0 ? (id, weight) : nil
