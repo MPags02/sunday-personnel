@@ -298,6 +298,7 @@ public struct PassMatchup {
     public var safetyInRunSupport = false
     var secondRoute: SecondRoute?
     var screen: ScreenPass?
+    var runLookLineman: OffensivePassFoul.ReleasingLineman?
     var interiorRush: (protection: Double, rush: Double)?
     /// The other tackle's duel with the other edge, resolved on its own clock.
     var farEdge: ProtectionDuel?
@@ -557,6 +558,7 @@ public enum Passing {
     }
 
     static func resolve(_ matchup: PassMatchup, seed: UInt64, onContact: (PassContactFacts) -> Void = { _ in },
+                        onOffensiveFoul: (OffensivePassFoul) -> Void = { _ in },
                         onTackle: (TackleCredit) -> Void) -> PassEvidence {
         var random = RandomSource(seed: seed)
         let preference = random.unit()
@@ -1075,9 +1077,18 @@ public enum Passing {
                 }
                 actionTime = release
                 pressureAction = .discard
-                if outletAvailable(at: pressure) && matchup.screen == nil && pressure >= 1.35 {
+                let hasOutlet = outletAvailable(at: pressure)
+                if hasOutlet && matchup.screen == nil && pressure >= 1.35 {
                     target = .outlet
                 } else {
+                    // The hurried throw leaves from the passer's actual depth before any escape.
+                    if let firstRusher, matchup.screen == nil {
+                        if let flag = OffensivePassFoul.rushedDiscard(qb: qb, rusher: firstRusher,
+                                                                      depth: planted.depth(at: actionTime),
+                                                                      hasOutlet: hasOutlet, seed: seed) {
+                            onOffensiveFoul(flag)
+                        }
+                    }
                     target = nil
                     return outcome(.thrownAway, 0)
                 }
@@ -1165,6 +1176,18 @@ public enum Passing {
             arrival = FieldCatchPoint.arrival(receiver: catcher, defender: defender, support: support,
                 shell: matchup.shell, alignment: routeAlignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow,
                 lead: lead, releaseTime: actionTime, travel: travel, seed: seed, bracket: targetBracket)
+        }
+        if air > 0, let flag = matchup.runLookLineman?.downfield(at: actionTime) {
+            onOffensiveFoul(flag)
+        } else if let targetMarker, !outlet, matchup.screen == nil, air > 1 {
+            let contest = FieldCatchPoint.markerLeverage(receiver: catcher, defender: targetMarker, shell: matchup.shell,
+                                                        air: air, vertical: longThrow, lead: lead, seed: seed)
+            let closeAtBall = arrival?.defender.id == targetMarker.id ? arrival?.distance : nil
+            let room = min(contest.initial, closeAtBall ?? .infinity)
+            if let flag = OffensivePassFoul.pushOff(receiver: catcher, marker: targetMarker,
+                                                     distanceAtBreak: room, air: air, seed: seed) {
+                onOffensiveFoul(flag)
+            }
         }
         var catchWindow = secondTarget == nil ? open : (next?.read.open == true)
         var windowEffect = outlet ? 0 : (catchWindow ? 0.14 : -0.21)
