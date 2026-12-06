@@ -70,6 +70,31 @@ extension Deal {
 }
 
 extension RivalMarketSearch {
+    static func restructureTerms(maximum: Int, room: Int, guaranteePercent: Int, player: Athlete,
+                                 club: GameClub, value: Valuation, market: LeagueMarket) -> Deal? {
+        func acceptable(at salary: Int) -> Deal? {
+            guard let deal = try? Deal(annual: salary, years: 1, guaranteed: salary * guaranteePercent / 100, shape: .even),
+                  Evaluation.appeal(of: deal, to: player, club: club, value: value) >= market.acceptanceTarget(for: value)
+            else { return nil }
+            return deal
+        }
+        guard maximum > room, var terms = acceptable(at: maximum),
+              room < LeagueMarket.minimumSalary || acceptable(at: room) == nil else { return nil }
+        // Terms with the same proportion guaranteed become steadily more attractive as salary rises.
+        var low = max(LeagueMarket.minimumSalary, room + 1)
+        var high = maximum
+        while low < high {
+            let middle = low + (high - low) / 2
+            if let accepted = acceptable(at: middle) {
+                high = middle
+                terms = accepted
+            } else {
+                low = middle + 1
+            }
+        }
+        return terms
+    }
+
     /// A concrete reserve search uses the same club evaluation and agent response as an offer from the GM.
     static func reserveOffer(_ initial: Deal, player: Athlete, club: GameClub, value: Valuation, personal: @autoclosure () -> Valuation,
                              market: LeagueMarket, funding: [Int], budget: Int,
@@ -248,6 +273,7 @@ extension Career {
                 }
             }
             var bids: [(score: Double, position: Position, offer: MarketOffer, starterUpgrade: Bool)] = []
+            var restructureTargets: [(score: Double, position: Position, offer: MarketOffer)] = []
             var reserves: [Int: SpringReserveCandidate] = [:]
             // Each club reads the pool in a neutral listing. Its own reads, not the listing, decide its bids.
             for p in listing where p.weeksOut <= weeksUntilNeeded && !reserved.contains(p.position) {
@@ -294,6 +320,18 @@ extension Career {
                     term = 1
                 }
                 let capacity = funding[p.position]?.prefix(term).min() ?? spending
+                if spring, let incumbent, let available = funding[p.position]?.first,
+                   value.projectedGrade >= incumbent + 5, value.expectedRole >= 0.60, value.undraftedOffer == nil {
+                    let salary = min(ask, value.estimate)
+                    if salary > available,
+                       let terms = RivalMarketSearch.restructureTerms(maximum: salary, room: available, guaranteePercent: guarantee,
+                           player: p, club: club, value: agentEvaluation(of: p, for: id), market: m) {
+                        let contribution = max(0.15, (value.projectedGrade - 50) / 30)
+                        let score = contribution * value.expectedRole * (0.85 + preference * 0.20)
+                        let offer = MarketOffer(playerID: p.id, clubID: id, deal: terms, mayRestructure: true)
+                        restructureTargets.append((score, p.position, offer))
+                    }
+                }
                 let salary = cutHere ? LeagueMarket.minimumSalary : min(spending, capacity, ask)
                 guard salary >= 750 else { continue }
                 var deal = try value.undraftedOffer ?? Deal(annual: salary, years: term, guaranteed: salary * term * guarantee / 100, shape: .even)
@@ -341,6 +379,17 @@ extension Career {
                     plan.searches.append(RivalMarketSearch(club: id, position: first.position, candidates: [first.offer], openings: 1))
                 }
                 continue
+            }
+            let targets = restructureTargets.sorted {
+                $0.score == $1.score ? $0.offer.playerID < $1.offer.playerID : $0.score > $1.score
+            }
+            if let target = targets.first(where: { candidate in
+                let shortfall = candidate.offer.deal.current - (funding[candidate.position]?.first ?? 0)
+                return rivalSalaryConversion(for: club, signing: candidate.position, shortfall: shortfall, ledger: m) != nil
+            }) {
+                bids.removeAll { $0.offer.playerID == target.offer.playerID }
+                plan.searches.append(RivalMarketSearch(club: id, position: target.position, candidates: [target.offer], openings: 1,
+                                                       preferences: [target.score]))
             }
             var selected: [Position: Int] = [:]
             var jobs = 0
