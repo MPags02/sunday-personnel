@@ -3,12 +3,27 @@ import SwiftUI
 struct MatchupBrief: View {
     let game: Career
     let club, opponent: Int
+
+    private static func perGame(_ points: Int, _ standing: TeamStanding) -> String {
+        let games = standing.wins + standing.losses + standing.ties
+        return games == 0 ? "–" : (Double(points) / Double(games)).formatted(.number.precision(.fractionLength(1)))
+    }
     var body: some View {
         List {
             let offense = game.clubs[club]
             let defense = game.clubs[opponent]
             let plan = game.weeklyPlan(for: club, against: opponent)
             let opposing = game.weeklyPlan(for: opponent, against: club)
+            let table = Standings.table(game.schedule)
+            let ours = table[club], theirs = table[opponent]
+            // Both clubs side by side (#462) before the written tendencies.
+            Section("\(offense.name) against \(defense.name)") {
+                FigureTable(columns: ["Season so far", "Yours", "Theirs"], rows: [
+                    ["Record", ours.label, theirs.label],
+                    ["Points per game", Self.perGame(ours.pointsFor, ours), Self.perGame(theirs.pointsFor, theirs)],
+                    ["Allowed per game", Self.perGame(ours.pointsAgainst, ours), Self.perGame(theirs.pointsAgainst, theirs)],
+                ])
+            }
             if let duel = plan.protectionMatchup {
                 Section("Protection") {
                     LabeledContent("Rush lane", value: duel.lane.rawValue)
