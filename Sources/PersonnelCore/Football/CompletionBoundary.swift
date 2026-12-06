@@ -31,7 +31,8 @@ struct CompletionBoundary: Codable, Equatable {
         // backfield has less outward momentum than a receiver who has already run into his break.
         let lateralShare = min(0.94, 0.68 + 0.22 * turn + 0.13 * routeTurn + 0.12 * clockPressure)
         let diagonalRun = travel * lateralShare / sqrt(1 - lateralShare * lateralShare)
-        let lane = straightRun + (diagonalRun - straightRun) * routeStride
+        // A diagonal run still has to cover the recorded forward gain in the available time.
+        let lane = min(lateralRoom, straightRun + (diagonalRun - straightRun) * routeStride)
         let contact = tackler == nil ? 0 : leverage == .trailing ? 1.1 : 2.1
         guard distance <= lane + contact else { return nil }
         return Self(catchDistanceTenths: Int((distance * 10).rounded()), forcedBy: tackler)
