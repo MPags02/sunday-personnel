@@ -94,7 +94,7 @@ struct CampDepth {
             let current = ledger.contracts[p.id], later = ledger.extensions[p.id]
             // An agreed extension's unpaid signing bonus comes due on a cut too (#349).
             let due = ledger.releaseCharges(for: p.id).first ?? 0
-            return (p.id, (current?.salaries.first ?? later?.current ?? 0) - due - 750)
+            return (p.id, (current?.salaries.first ?? later?.current ?? 0) - due - ledger.bonusAcceleration(for: p.id) - 750)
         })
         var spend = ledger.committed(club) + (53 - club.players.count) * 750
         for p in club.players where !kept.contains(p.id) { spend -= costs[p.id]! }
