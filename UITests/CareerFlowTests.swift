@@ -487,7 +487,9 @@ final class CareerFlowTests: XCTestCase {
                 tap(backup, app: app)
                 tap(app.buttons["player-area-Stats"], app: app)
                 let history = app.buttons["Career history"]
-                if history.waitForExistence(timeout: 5) {
+                // The season table sits above the link, and the list creates rows only near the screen.
+                for _ in 0..<2 where !history.waitForExistence(timeout: 3) { app.swipeUp() }
+                if history.exists {
                     tap(history, app: app)
                     if yearStatus.waitForExistence(timeout: 3) { filedStatus = true; break statusSearch }
                     app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -750,6 +752,36 @@ final class CareerFlowTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
     }
 
+    func testRecordBookFiltersAndClubCareerLeaders() throws {
+        let app = try launch(fixture: "review-731")
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["Record book"], app: app)
+        XCTAssertTrue(app.navigationBars["Record book"].waitForExistence(timeout: 15))
+
+        func seeRecords(_ title: String) {
+            let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "record-entry-\(title)-"))
+            XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 25), "Missing \(title) record")
+        }
+        seeRecords("Single season")
+        let spans = app.segmentedControls.firstMatch
+        tap(spans.buttons["Single game"], app: app)
+        tap(spans.buttons["Career"], app: app)
+        seeRecords("Career")
+        tap(spans.buttons["Single game"], app: app)
+        seeRecords("Single game")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["Club histories"], app: app)
+        tap(app.buttons["club-history-0"], app: app)
+        let leader = app.buttons["club-career-leader-Passing yards"]
+        for _ in 0..<5 where !leader.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(leader.waitForExistence(timeout: 25))
+        XCTAssertTrue(leader.label.contains("Passing yards"))
+        tap(app.buttons["Club record book"], app: app)
+        seeRecords("Single season")
+    }
+
     func testRetiredPlayersKeepTheClubFilterAndCareerLinks() throws {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
@@ -758,17 +790,29 @@ final class CareerFlowTests: XCTestCase {
         let rival = app.buttons["retired-player-2917"]
         let own = app.buttons["retired-player-1833"]
         let sought = app.buttons["retired-player-1829"]
+        func waitUntilHidden(_ row: XCUIElement) {
+            let hidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: row)
+            XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 10), .completed, row.identifier)
+        }
         XCTAssertTrue(rival.waitForExistence(timeout: 15))
-        tap(app.switches["My club only"], app: app)
+        let clubOnly = app.switches["My club only"]
+        if !clubOnly.isHittable { app.swipeDown() }
+        XCTAssertTrue(clubOnly.waitForExistence(timeout: 10))
+        XCTAssertTrue(clubOnly.isHittable)
+        XCTAssertEqual(clubOnly.value as? String, "0")
+        // SwiftUI exposes a full-width row, but the switch control is on the right.
+        clubOnly.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: clubOnly)
+        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 10), .completed)
+        waitUntilHidden(rival)
         XCTAssertTrue(own.waitForExistence(timeout: 10))
-        XCTAssertFalse(rival.exists)
 
         let search = app.searchFields["Player, position, last club or year"]
         if !search.isHittable { app.swipeDown() }
         tap(search, app: app)
         search.typeText("Pablo Andrade")
         XCTAssertTrue(sought.waitForExistence(timeout: 10))
-        XCTAssertFalse(own.exists)
+        waitUntilHidden(own)
         tap(sought, app: app)
         XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
     }

@@ -1,4 +1,4 @@
-name: Check repaired archive navigation alongside the TestFlight design stack
+name: Verify the iPhone archive record book and retiree filters
 on:
   workflow_dispatch:
 permissions:
@@ -26,11 +26,7 @@ jobs:
           model='iPhone 17 Pro'
           tests=(
             -only-testing:SundayPersonnelUITests/CareerFlowTests/testRecordBookFiltersAndClubCareerLeaders
-            -only-testing:SundayPersonnelUITests/CareerFlowTests/testLeagueHistoryAfterTheSeason
-            -only-testing:SundayPersonnelUITests/CareerFlowTests/testLegacyHonorsFromLeagueHistoryAndSeason
-            -only-testing:SundayPersonnelUITests/CareerFlowTests/testTransactionHistoryShowsTheSelectedSeason
             -only-testing:SundayPersonnelUITests/CareerFlowTests/testRetiredPlayersKeepTheClubFilterAndCareerLinks
-            -only-testing:SundayPersonnelUITests/CareerFlowTests/testSeasonStatsTableSortsSwitchesGroupsAndOpensAPlayersSeasons
           )
           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
           device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" --arg name "$model" 'first(.devices[$rt][]? | select(.name == $name) | .udid) // empty')
