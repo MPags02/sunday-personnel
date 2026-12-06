@@ -679,13 +679,14 @@ struct AthleteCard: View {
                     if let prospect {
                         NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
                     }
+                    if !career.careerYears(for: athlete.id).isEmpty || career.careerProtectionHeadline(for: athlete) != nil || !career.awardHistory(for: athlete.id).isEmpty || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty {
+                        NavigationLink("Career history") { careerHistory }
+                    }
+                    // Below Career history, so that row keeps its place in the first screen of the file.
                     if !career.playerStatSeasons(athlete.id).isEmpty {
                         NavigationLink("Stats by season") {
                             PlayerSeasonStatsRoom(game: career, playerID: athlete.id, name: athlete.name, position: athlete.position, athlete: athlete)
                         }.accessibilityIdentifier("player-stats-by-season")
-                    }
-                    if !career.careerYears(for: athlete.id).isEmpty || career.careerProtectionHeadline(for: athlete) != nil || !career.awardHistory(for: athlete.id).isEmpty || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty {
-                        NavigationLink("Career history") { careerHistory }
                     }
                     if !career.playerAffiliation(athlete.id).retired, let club = career.userClub ?? career.playerAffiliation(athlete.id).club, let outlook = career.developmentOutlook(of: athlete, observer: club) {
                         VStack(alignment: .leading, spacing: 2) {
