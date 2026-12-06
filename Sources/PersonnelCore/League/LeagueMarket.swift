@@ -107,6 +107,20 @@ public struct CapRollover: Codable, Equatable {
     public func amount(for club: Int) -> Int { clubAmounts[club] ?? 0 }
 }
 
+/// Roster floor and rookie reserve for one club in one contract year.
+struct SigningRoomInputs {
+    let counts: [Position: Int]
+    let unfilledPositions, openSeats, minimum, capRoom, rookiePay: Int
+
+    func room(signing position: Position) -> Int {
+        // Each signing fills one roster seat and at most one position vacancy.
+        let fillsVacancy = counts[position, default: 0] < position.minimumRosterDepth
+        let remainingVacancies = unfilledPositions - (fillsVacancy ? 1 : 0)
+        let replacements = max(openSeats, remainingVacancies) * minimum
+        return capRoom - replacements - rookiePay
+    }
+}
+
 public struct LeagueMarket: Codable, Equatable {
     /// Thousands of dollars per club. Existing careers retain the ceiling recorded in their save.
     public static let standardCap = 255_000
@@ -461,13 +475,21 @@ public extension Career {
     /// Reserve a legal opening roster and rookie pool before committing guaranteed money.
     /// A club cannot finance its draft by assuming it can release fully guaranteed veterans.
     func signingRoom(_ ledger: LeagueMarket, club: GameClub, signing position: Position, offset: Int = 0) -> Int {
+        let terms = signingRoomInputs(ledger, club: club, offset: offset)
+        let room = terms.room(signing: position)
+        // A rival's cap reserve (#348) shapes its spring plans and its camp roster, never a spring deal: a veteran it wants
+        // still signs. In season the reserve stays out of reach except for a lost starter, and a minimum deal always fits.
+        guard !ledger.phase.preparesNextSeason else { return room }
+        return room - min(rivalCapCushion(for: club, signing: position, in: ledger), max(0, room - terms.minimum))
+    }
+
+    internal func signingRoomInputs(_ ledger: LeagueMarket, club: GameClub, offset: Int) -> SigningRoomInputs {
         let ranks = club.players.filter { p in
             let remaining = ledger.contracts[p.id]?.years ?? 0
             let future = ledger.extensions[p.id]?.years ?? 0
             return remaining + future > offset
         }
-        var counts = Dictionary(grouping: ranks, by: \.position).mapValues(\.count)
-        counts[position, default: 0] += 1
+        let counts = Dictionary(grouping: ranks, by: \.position).mapValues(\.count)
         let positionVacancies = Position.allCases.reduce(0) { $0 + max(0, $1.minimumRosterDepth - counts[$1, default: 0]) }
         let payrollYear = year + (ledger.phase.preparesNextSeason ? 1 : 0) + offset
         let nextDraft = year + (ledger.phase == .camp ? 2 : 1)
@@ -491,12 +513,8 @@ public extension Career {
         }
         let openSeats = 53 - ranks.count - 1 - rookieCount
         let minimum = ledger.phase == .season && offset == 0 && (2...18).contains(week) ? 750 - 750 * (week - 1) / 18 : 750
-        let replacements = max(openSeats, positionVacancies) * minimum
-        let room = ledger.capRoom(for: club, year: offset) - replacements - pool
-        // A rival's cap reserve (#348) shapes its spring plans and its camp roster, never a spring deal: a veteran it wants
-        // still signs. In season the reserve stays out of reach except for a lost starter, and a minimum deal always fits.
-        guard !ledger.phase.preparesNextSeason else { return room }
-        return room - min(rivalCapCushion(for: club, signing: position, in: ledger), max(0, room - minimum))
+        return SigningRoomInputs(counts: counts, unfilledPositions: positionVacancies, openSeats: openSeats,
+                                 minimum: minimum, capRoom: ledger.capRoom(for: club, year: offset), rookiePay: pool)
     }
 
     /// Cap room a club keeps through the rest of the current draft: its committed pay, the rookies it signs with the

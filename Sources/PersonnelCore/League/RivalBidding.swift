@@ -238,8 +238,9 @@ extension Career {
             if spring {
                 let returning = m.reserves?.injured[id] ?? []
                 pairing = tightEndPairing(for: club, room: club.depth(at: .te) + returning.filter { $0.position == .te })
+                let signingInputs = (0..<4).map { signingRoomInputs(m, club: club, offset: $0) }
                 for pos in Position.allCases {
-                    funding[pos] = (0..<4).map { signingRoom(m, club: club, signing: pos, offset: $0) }
+                    funding[pos] = signingInputs.map { $0.room(signing: pos) }
                     let depth = club.depth(at: pos) + returning.filter { $0.position == pos }
                     incumbents[pos] = depth.map { evaluation(of: $0, for: id).projectedGrade }.sorted(by: >)
                     let vacant = max(0, pos.startingJobs(in: club.plan) - depth.count)
