@@ -971,6 +971,14 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertEqual(payrollRoom.label, "Current cap room")
         XCTAssertEqual(try XCTUnwrap(payrollRoom.value as? String), displayedRoom)
         capture("Payroll with cap rollover", in: app)
+        // The payroll is a table: years, cap hit, guarantee and cut savings, sorted by a heading tap.
+        let guaranteeSort = app.buttons["payroll-sort-guaranteed"]
+        tap(guaranteeSort, app: app)
+        XCTAssertTrue(guaranteeSort.isSelected)
+        let paid = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'payroll-player-'")).firstMatch
+        XCTAssertTrue(paid.waitForExistence(timeout: 10))
+        XCTAssertTrue((paid.value as? String)?.contains("Guaranteed remaining") == true)
+        capture("Payroll table", in: app)
     }
 
     func testSavedCareerShelfShowsRecordAndReopens() throws {
