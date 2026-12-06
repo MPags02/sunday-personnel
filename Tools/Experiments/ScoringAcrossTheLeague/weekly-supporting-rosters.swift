@@ -11,6 +11,9 @@ private enum WeeklySupportingGroup: Int {
     case receiverHealth = 128
     case receiverOrder = 256
 
+    static let receiverSources = receiverMembership.rawValue | receiverRatings.rawValue
+        | receiverHealth.rawValue | receiverOrder.rawValue
+
     static func rosterGroup(for position: Position) -> Self? {
         switch position {
         case .qb, .wr: return nil
@@ -21,10 +24,6 @@ private enum WeeklySupportingGroup: Int {
         }
     }
 }
-
-private let receiverSources = WeeklySupportingGroup.receiverMembership.rawValue
-    | WeeklySupportingGroup.receiverRatings.rawValue | WeeklySupportingGroup.receiverHealth.rawValue
-    | WeeklySupportingGroup.receiverOrder.rawValue
 
 private func supportLog(_ message: String) {
     FileHandle.standardError.write(Data((message + "\n").utf8))
@@ -70,10 +69,10 @@ private struct ReceiverDepthInputs {
             return chosen
         }
         requireSupportingReplay(sharedOrder.isEmpty, "Shared receiver order left unused in mask \(mask)")
-        if mask & receiverSources == 0 {
+        if mask & WeeklySupportingGroup.receiverSources == 0 {
             requireSupportingReplay(result == current, "Could not reproduce the later receiver depth")
         }
-        if mask & receiverSources == receiverSources {
+        if mask & WeeklySupportingGroup.receiverSources == WeeklySupportingGroup.receiverSources {
             requireSupportingReplay(result == previous, "Could not reproduce the earlier receiver depth")
         }
         return result
@@ -205,7 +204,8 @@ func replaySupportingScoring(_ earlier: WeeklyScoringSeason, _ latest: WeeklySco
         return ReceiverDepthInputs(current: atHome ? pair.latest.home : pair.latest.away,
                                    previous: atHome ? pair.earlier.home : pair.earlier.away)
     }
-    let receiverMasks = (0..<512).filter { $0 & ~receiverSources == 0 }
+    let receiverMasks = (0..<512).filter { $0 & ~WeeklySupportingGroup.receiverSources == 0 }
+    requireSupportingReplay(receiverMasks.count == 16, "Expected all 16 receiver input combinations")
     let receiverDepth = receivers.map { input in
         Dictionary(uniqueKeysWithValues: receiverMasks.map { ($0, input.depth(mask: $0)) })
     }
@@ -214,7 +214,7 @@ func replaySupportingScoring(_ earlier: WeeklyScoringSeason, _ latest: WeeklySco
         var cached: [Int: [Int: [(setup: GameClub, game: SupportingGame)]]] = [:]
         return try (0..<512).map { mask in
             if mask.isMultiple(of: 64) { supportLog("Fixture anchor \(anchor.rawValue), mask \(mask)") }
-            let supportingMask = mask & ~receiverSources
+            let supportingMask = mask & ~WeeklySupportingGroup.receiverSources
             var games: [SupportingGame] = []
             var omitted: [Int] = []
             for (index, pair) in pairs.enumerated() {
@@ -223,7 +223,7 @@ func replaySupportingScoring(_ earlier: WeeklyScoringSeason, _ latest: WeeklySco
                 let atHome = selection.club == fixture.home
                 let current = atHome ? pair.latest.home : pair.latest.away
                 let previous = atHome ? pair.earlier.home : pair.earlier.away
-                guard let depth = receiverDepth[index][mask & receiverSources] else {
+                guard let depth = receiverDepth[index][mask & WeeklySupportingGroup.receiverSources] else {
                     fatalError("Missing receiver depth in fixture \(fixture.id), mask \(mask)")
                 }
                 let selected = supportingClub(current: current, previous: previous, receivers: depth, mask: mask)
