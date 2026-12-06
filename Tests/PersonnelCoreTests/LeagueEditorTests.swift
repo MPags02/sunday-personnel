@@ -129,7 +129,7 @@ final class LeagueEditorTests: XCTestCase {
         let disk = CareerDisk(directory: directory)
         let rules = LeagueRules(regularSeasonGames: 12)
         let settings = CareerSettings(difficulty: .challenging, sandbox: true)
-        var career = Career(seed: 44, rules: rules, settings: settings)
+        var career = Career(seed: 44, settings: settings, rules: rules)
         try disk.save(career)
         let original = try disk.shelfOverview(for: career.id)
         XCTAssertTrue(original.checkpoint.contains("Custom league"))
