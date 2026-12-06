@@ -533,5 +533,6 @@ public extension Career {
         finishRivalQuarterbackCompetitions()
         fileRetiredPlayerHistories()
         fileCompletedFilm()
+        market?.fileTransactions(before: year)
     }
 }

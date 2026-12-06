@@ -28,6 +28,7 @@ public struct CareerDisk {
         var vault: SeasonVault? = nil
         var vaultPage: CareerArchivePage? = nil
         var vaultFilmIsFiled = false
+        var vaultTransactionsAreFiled = false
         var retired: [Int: FiledPlayerSeasons] = [:]
         var retiredPage: RetiredHistoryPage? = nil
         // Only rows still decoded in the caller's career, such as a career opened in an older format.
@@ -64,13 +65,14 @@ public struct CareerDisk {
         var playoffBooks: [PlayoffGameBook] = []
         var leagueGames: [Int: ArchivedLeagueGames] = [:]
         var transactions: [Int: [LeagueTransaction]] = [:]
+        var filedTransactions: [Int: FiledTransactionYear]?
         var injuries: [Int: [InjuryRecord]] = [:]
         var retirees: [RetiredPlayer] = []
         var draftClasses: [Int: Prospect] = [:]
 
         var isEmpty: Bool {
             film.isEmpty && (filedFilm?.isEmpty ?? true) && playoffBooks.isEmpty && leagueGames.isEmpty && transactions.isEmpty
-                && injuries.isEmpty && retirees.isEmpty && draftClasses.isEmpty
+                && (filedTransactions?.isEmpty ?? true) && injuries.isEmpty && retirees.isEmpty && draftClasses.isEmpty
         }
 
         /// Moves every completed season out of `career`, keeping the order of the archives.
@@ -99,10 +101,14 @@ public struct CareerDisk {
                 vault.leagueGames = games.filter { past($0.key) }
                 career.leagueGameSeasons = games.filter { !past($0.key) }
             }
-            if let log = career.market?.transactionSeasons {
-                let past: (Int) -> Bool = shape.map { kept in { kept.transactions[$0] != nil } } ?? { $0 < cutoff }
-                vault.transactions = log.filter { past($0.key) }
-                career.market?.transactionSeasons = log.filter { !past($0.key) }
+            if let years = career.market?.transactionYears {
+                let past: (Int) -> Bool = shape.map { kept in
+                    { kept.transactions[$0] != nil || kept.filedTransactions?[$0] != nil }
+                } ?? { $0 < cutoff }
+                if let removed = career.market?.removeTransactionYears(Set(years.filter(past))) {
+                    vault.transactions = removed.inline
+                    vault.filedTransactions = removed.filed.isEmpty ? nil : removed.filed
+                }
             }
             if let reports = career.injuriesByPlayer {
                 var live: [Int: [InjuryRecord]] = [:]
@@ -131,6 +137,28 @@ public struct CareerDisk {
             return vault
         }
 
+        func filingTransactions() throws -> SeasonVault {
+            guard !transactions.isEmpty else { return self }
+            var stored = self
+            var files = filedTransactions ?? [:]
+            for (year, entries) in transactions {
+                files[year] = try FiledTransactionYear(entries)
+            }
+            stored.filedTransactions = files
+            stored.transactions = [:]
+            return stored
+        }
+
+        func validateTransactions(filed: Bool) throws {
+            guard filed == (filedTransactions != nil) else { throw CocoaError(.fileReadCorruptFile) }
+            guard let filedTransactions else { return }
+            guard transactions.isEmpty, !filedTransactions.isEmpty,
+                  filedTransactions.keys.allSatisfy({ $0 > 0 && $0 < cutoff }) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            for page in filedTransactions.values { try page.validate() }
+        }
+
         func filingFilm() throws -> SeasonVault {
             guard !film.isEmpty else { return self }
             var stored = self
@@ -155,10 +183,10 @@ public struct CareerDisk {
             if !leagueGames.isEmpty {
                 career.leagueGameSeasons = (career.leagueGameSeasons ?? [:]).merging(leagueGames) { live, _ in live }
             }
-            if !transactions.isEmpty {
+            let transactionFiles = filedTransactions ?? [:]
+            if !transactions.isEmpty || !transactionFiles.isEmpty {
                 guard career.market != nil else { throw CocoaError(.fileReadCorruptFile) }
-                let live = career.market?.transactionSeasons ?? [:]
-                career.market?.transactionSeasons = live.merging(transactions) { kept, _ in kept }
+                career.market?.restoreTransactionYears(transactions, filed: transactionFiles)
             }
             if !injuries.isEmpty {
                 var reports = career.injuriesByPlayer ?? [:]
@@ -449,10 +477,13 @@ public struct CareerDisk {
             var vault = SeasonVault.split(&live, like: cached?.vault)
             var vaultPage: CareerArchivePage?
             var vaultFilmIsFiled = false
+            var vaultTransactionsAreFiled = false
             if let cached, let page = cached.vaultPage, cached.vault == vault,
-               cached.vaultFilmIsFiled || vault.film.isEmpty {
+               cached.vaultFilmIsFiled || vault.film.isEmpty,
+               cached.vaultTransactionsAreFiled || vault.transactions.isEmpty {
                 vaultPage = page
                 vaultFilmIsFiled = cached.vaultFilmIsFiled
+                vaultTransactionsAreFiled = cached.vaultTransactionsAreFiled
             } else {
                 live = unsplit
                 vault = SeasonVault.split(&live)
@@ -468,8 +499,9 @@ public struct CareerDisk {
                     archived = HistoryCache(records: records, pages: pages)
                 }
                 if vaultPage == nil, !vault.isEmpty {
-                    let stored = try vault.filingFilm()
+                    let stored = try vault.filingFilm().filingTransactions()
                     vaultFilmIsFiled = stored.filedFilm != nil
+                    vaultTransactionsAreFiled = stored.filedTransactions != nil
                     vaultPage = CareerArchivePage.storing(try encoder.encode(stored))
                 }
                 let retired = playerArchive.filed
@@ -488,10 +520,12 @@ public struct CareerDisk {
                                       vault: vaultPage?.bytes, retiredHistory: retiredPage,
                                       expandedPages: expandedPages.isEmpty ? nil : expandedPages, expandedVault: vaultPage?.expandedSize)
                 let rawVersion = retiredPage == nil ? (vaultPage == nil ? 2 : 3) : 4
-                let version = vaultFilmIsFiled ? 6 : (dynasty.hasCompressedArchives ? 5 : rawVersion)
+                let filmVersion = vaultFilmIsFiled ? 6 : (dynasty.hasCompressedArchives ? 5 : rawVersion)
+                let version = vaultTransactionsAreFiled ? 7 : filmVersion
                 envelope = Envelope(version: version, dynasty: dynasty)
                 history = HistoryCache(records: records, pages: archived.pages, vault: vaultPage == nil ? nil : vault,
                                        vaultPage: vaultPage, vaultFilmIsFiled: vaultFilmIsFiled,
+                                       vaultTransactionsAreFiled: vaultTransactionsAreFiled,
                                        retired: retired, retiredPage: retiredPage, legacyRetiredRows: legacyRows)
             } else {
                 envelope = Envelope(version: 1, career: career)
@@ -560,7 +594,7 @@ public struct CareerDisk {
             let fields = try decoder.container(keyedBy: CodingKeys.self)
             version = try fields.decode(Int.self, forKey: .version)
             // Read the version before fields whose meaning may change in a later format.
-            guard version <= 6 else { throw FormatError.newerVersion }
+            guard version <= 7 else { throw FormatError.newerVersion }
             career = try fields.decodeIfPresent(Career.self, forKey: .career)
             dynasty = try fields.decodeIfPresent(Dynasty.self, forKey: .dynasty)
             savedAt = try fields.decodeIfPresent(Date.self, forKey: .savedAt)
@@ -606,15 +640,17 @@ public struct CareerDisk {
         case 1:
             guard let live = envelope.career, envelope.dynasty == nil else { throw CocoaError(.fileReadCorruptFile) }
             career = live
-        case 2, 3, 4, 5, 6:
+        case 2, 3, 4, 5, 6, 7:
             guard let dynasty = envelope.dynasty, envelope.career == nil, dynasty.pages.count == 4 else {
                 throw CocoaError(.fileReadCorruptFile)
             }
             let sizes = dynasty.expandedPages ?? [:]
             let uncompressed = envelope.version < 5
-            let filmIsFiled = envelope.version == 6
-            guard (dynasty.hasCompressedArchives || filmIsFiled) == !uncompressed,
-                  !filmIsFiled || dynasty.vault != nil, sizes.keys.allSatisfy(dynasty.pages.indices.contains),
+            let filmIsRequired = envelope.version == 6
+            let transactionsAreFiled = envelope.version == 7
+            let filedVault = filmIsRequired || transactionsAreFiled
+            guard (dynasty.hasCompressedArchives || filedVault) == !uncompressed,
+                  !filedVault || dynasty.vault != nil, sizes.keys.allSatisfy(dynasty.pages.indices.contains),
                   dynasty.expandedVault == nil || dynasty.vault != nil,
                   envelope.version != 2 || dynasty.vault == nil,
                   envelope.version != 3 || dynasty.vault != nil,
@@ -634,6 +670,9 @@ public struct CareerDisk {
                     } else if index == dynasty.pages.count + 1 {
                         guard let page = vaultPage else { return }
                         let stored = try decoder.decode(SeasonVault.self, from: page.read())
+                        try stored.validateTransactions(filed: transactionsAreFiled)
+                        if transactionsAreFiled && !stored.film.isEmpty { throw CocoaError(.fileReadCorruptFile) }
+                        let filmIsFiled = filmIsRequired || (transactionsAreFiled && stored.filedFilm != nil)
                         let vault = try stored.openingFilm(filed: filmIsFiled)
                         restored.lock.withLock { restored.vault = vault }
                     } else if index == dynasty.pages.count {
@@ -654,8 +693,10 @@ public struct CareerDisk {
             career.historyArchive.active = restored.records
             career.historyArchive.filed = restored.retired
             try restored.vault?.restore(into: &career)
+            let filmIsFiled = filmIsRequired || (transactionsAreFiled && restored.vault?.film.isEmpty == false)
             history = HistoryCache(records: restored.records, pages: pages, vault: restored.vault,
                                    vaultPage: vaultPage, vaultFilmIsFiled: filmIsFiled,
+                                   vaultTransactionsAreFiled: transactionsAreFiled,
                                    retired: restored.retired, retiredPage: dynasty.retiredHistory)
         default: throw CocoaError(.fileReadCorruptFile)
         }

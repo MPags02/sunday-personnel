@@ -10,12 +10,16 @@ struct FiledTransactionYear: Codable, Equatable {
         encoder.outputFormat = .binary
         bytes = try encoder.encode(entries)
         count = entries.count
-        checksum = CareerArchivePage.checksum(of: bytes)
+        checksum = Self.signature(bytes, count: count)
     }
 
     func validate() throws {
         guard count >= 0, bytes.starts(with: Data("bplist00".utf8)),
-              CareerArchivePage.checksum(of: bytes) == checksum else { throw CocoaError(.fileReadCorruptFile) }
+              Self.signature(bytes, count: count) == checksum else { throw CocoaError(.fileReadCorruptFile) }
+    }
+
+    private static func signature(_ bytes: Data, count: Int) -> UInt64 {
+        (CareerArchivePage.checksum(of: bytes) ^ UInt64(count)) &* 1_099_511_628_211
     }
 
     func read() -> [LeagueTransaction]? {
