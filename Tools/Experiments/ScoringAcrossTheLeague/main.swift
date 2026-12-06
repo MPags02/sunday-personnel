@@ -176,16 +176,25 @@ enum ScoringTradeAudit {
                                     sent: sent.map(ScoringTrade.Player.init), acquired: acquired.map(ScoringTrade.Player.init)))
     }
 
-    static func verify(in career: Career, user: Int) -> [ScoringTrade] {
-        let reports = (career.market?.transactionSeasons?[career.year] ?? []).filter {
+    static func journal(in career: Career) -> [LeagueTransaction] {
+        (career.market?.transactionSeasons?[career.year] ?? []).filter {
             $0.phase == .season && $0.summary.contains(" traded ")
         }
-        precondition(reports.count == current.count, "Trade observer and transaction journal disagree")
+    }
+
+    static func verify(in career: Career, user: Int, seed: UInt64, opening: [LeagueTransaction]) -> [ScoringTrade] {
+        let journal = journal(in: career)
+        guard journal.starts(with: opening) else { fatalError("Seed \(seed): the opening trade journal changed.") }
+        let reports = journal.dropFirst(opening.count)
+        guard reports.count == current.count else {
+            fatalError("Seed \(seed): tracked \(current.count) trades, but there are \(reports.count) new journal entries after \(opening.count) opening trades.")
+        }
         for (report, trade) in zip(reports, current) {
-            precondition(trade.year == career.year && trade.week == report.week && (1...18).contains(trade.week))
-            precondition(trade.buyer != user && trade.seller != user)
-            precondition(report.clubIDs == [trade.buyer, trade.seller])
-            precondition(report.playerIDs == (trade.sent + trade.acquired).map(\.id))
+            guard trade.year == career.year, trade.week == report.week, (1...18).contains(trade.week),
+                  trade.buyer != user, trade.seller != user, report.clubIDs == [trade.buyer, trade.seller],
+                  report.playerIDs == (trade.sent + trade.acquired).map(\.id) else {
+                fatalError("Seed \(seed), Week \(trade.week): recorded trade does not match the journal entry \(report.summary)")
+            }
         }
         return current
     }
@@ -326,6 +335,7 @@ for index in 0..<count {
     let club = career.openings[index % 3]
     try career.acceptJob(club)
     let openingOffense = career.clubs.map { openingOffenseGradeSum($0, in: career) }
+    let openingTrades = ScoringTradeAudit.journal(in: career)
     ScoringTradeAudit.current = []
     var flowByClub = [Int: FeaturedFlow]()
     var chart = [String:Int](), deep = [String:Int](), redZone = [String:Int](), featured = 0
@@ -363,6 +373,6 @@ for index in 0..<count {
                           featuredDrivesStartingInsideTwenty: deep,
                           featuredDrivesSnappingInRedZone: redZone, featuredGames: featured,
                           featuredFlowByClub: flowByClub, schedule: games.map(ScheduledScore.init),
-                          trades: ScoringTradeAudit.verify(in: career, user: club)))
+                          trades: ScoringTradeAudit.verify(in: career, user: club, seed: seed, opening: openingTrades)))
 }
 try encoder.encode(seasons).write(to: file)
