@@ -352,6 +352,7 @@ public extension Career {
         m.phase = .freeAgency
         market = m
         draft?.remainingVisits = 6
+        runSellerDesk()
     }
 
     /// A free agent who has gone this many regular seasons without a snap leaves the league (#301). Unsigned players
