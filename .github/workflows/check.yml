@@ -22,6 +22,7 @@ jobs:
           scratch="$(mktemp -d "$RUNNER_TEMP/draft-transition.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
           probe=Tools/Experiments/DraftTransitionTiming/profile.py
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git fetch --no-tags --depth=1 origin "$BASELINE" "$HARNESS"
           git show "$HARNESS:Tools/Experiments/DraftQuoteTiming/main.swift" > "$scratch/main.swift"
           cat >> "$scratch/main.swift" <<'SWIFT'
