@@ -24,7 +24,7 @@ public extension Career {
         let recordedStops = Set((calendarEvents ?? []).filter { $0.subject == .injury }.compactMap(\.playerID))
         let players = clubs[club].players.filter { player in
             guard player.weeksOut > 0 else { return false }
-            let injury = injuriesByPlayer?[player.id]?.last { record in
+            let injury = medicalArchive.live?[player.id]?.last { record in
                 record.club == club && record.year == year && !record.preseason && record.week == week - 1
             }
             // The original game report remembers who was starting before the injury.

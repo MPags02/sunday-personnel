@@ -45,7 +45,7 @@ extension Career {
     // Read the closed year's receipts once, independently of current team and training time.
     mutating func recoverPracticeContracts(for completedYear: Int) {
         guard let ledger = market, ledger.priorPracticeReceipts?.year != completedYear,
-              let records = ledger.transactionSeasons?[completedYear] else { return }
+              let records = ledger.transactions(in: completedYear) else { return }
         let candidates = records.filter {
             $0.phase == .season && (1...22).contains($0.week) && $0.summary.hasSuffix("practice squad.")
                 && $0.clubIDs?.count == 1 && $0.playerIDs?.count == 1
@@ -55,7 +55,7 @@ extension Career {
         var signed: [Int: Set<Int>] = [:]
         for move in candidates {
             guard let club = move.clubIDs?.first, clubs.indices.contains(club), let player = move.playerIDs?.first,
-                  let name = personnel[player]?.player.name ?? playerHistory?[player]?.last?.name
+                  let name = personnel[player]?.player.name ?? filedSeasons(for: player)?.last?.name
                       ?? retirees?.first(where: { $0.id == player })?.athlete.name else { continue }
             let team = clubs[club].name
             if move.summary == "\(name) joined the \(team) practice squad."
@@ -131,7 +131,7 @@ extension Career {
            market?.reserves?.practice[club]?.contains(where: { $0.id == player }) == true { return true }
         let file = market?.lastRosterSeason.flatMap { $0.year == target ? $0 : nil }
         if file?.playersByClub[club]?.contains(player) == true || file?.practiceByClub?[club]?.contains(player) == true { return true }
-        let season = playerHistory?[player]?.last(where: { $0.year == target })
+        let season = filedSeasons(for: player)?.last(where: { $0.year == target })
         // Zero-snap practice reviews are filed with the actual year-end club. The review's
         // teaching club can differ when a player moved during the season.
         if let season, season.line.snaps == 0, season.club == club, season.development?.practiceSquad == true { return true }
