@@ -115,6 +115,14 @@ extension Career {
         }
     }
 
+    /// In the offseason, the room a club keeps after its unsigned rookies and the minimum salaries that fill 53. A buyer
+    /// pays for a veteran from this room, not from cuts it would have to make in camp. Nil in season, when the trade's
+    /// own cap check is the limit.
+    func saleFloorRoom(_ club: Int) -> Int? {
+        guard let ledger = market, ledger.phase.preparesNextSeason else { return nil }
+        return signingRoom(ledger, club: clubs[club], signing: .k) - LeagueMarket.minimumSalary
+    }
+
     /// Selling rivals shop listed veterans to clubs that want them, for picks (#367). A deal needs the seller's
     /// acceptance through the usual assessment, and costs the buyer no more than its own value of the player.
     /// Draws nothing from the league's random stream: proposal ids come from the player and the date.
@@ -169,6 +177,12 @@ extension Career {
             var proposal = TradeProposal(id: id, buyer: buyer, seller: seller, offered: TradeAssets(picks: package.map(\.id)),
                                          wanted: wanted, year: year, week: week)
             guard (try? trial.assess(proposal))?.acceptable == true else { continue }
+            if let before = trial.saleFloorRoom(buyer) {
+                // An offseason buyer must still fund its rookies and a legal 53 without relying on camp cuts (#265).
+                var after = trial
+                after.transferAssets(proposal)
+                guard let room = after.saleFloorRoom(buyer), room >= min(0, before) else { continue }
+            }
             let reason: String
             switch rivalSaleReason(for: seller) {
             case .capRelief?: reason = "The \(clubs[seller].name) front office moved salary to make room."
