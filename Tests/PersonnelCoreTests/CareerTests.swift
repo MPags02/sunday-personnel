@@ -141,7 +141,7 @@ final class CareerTests: XCTestCase {
         let backupBytes = try Data(contentsOf: backup)
         XCTAssertNil(try disk.resume(game.id).notice)
 
-        let future: [String: Any] = ["version": 7, "career": "a different representation"]
+        let future: [String: Any] = ["version": 8, "career": "a different representation"]
         let formats = [try PropertyListSerialization.data(fromPropertyList: future, format: .binary, options: 0),
                        try JSONSerialization.data(withJSONObject: future)]
         for bytes in formats {
@@ -328,6 +328,103 @@ final class CareerTests: XCTestCase {
         XCTAssertEqual(recovered.career.week, legacyInput.week)
     }
 
+    func testCompletedTransactionYearsRestoreIndependentlyAndRecoverFromDamage() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var game = Career(seed: 64511)
+        try game.acceptJob(game.openings[1])
+        game.playerHistory = [:]
+        let year = game.year
+        let earlier = LeagueTransaction(phase: .season, week: 20, summary: "The previous club signed a reserve.",
+                                        clubIDs: [1], playerIDs: [23])
+        let later = LeagueTransaction(phase: .retention, week: 0, summary: "The club renewed the contract.",
+                                      clubIDs: [1], playerIDs: [23])
+        let current = LeagueTransaction(phase: .season, week: 1, summary: "The current club placed a waiver claim.",
+                                        clubIDs: [2], playerIDs: [25])
+        let oldYears = [year - 2: [earlier, later], year - 1: [later], year: [current]]
+        game.market?.transactionSeasons = oldYears
+
+        let disk = CareerDisk(directory: directory)
+        try disk.save(game)
+        let primary = directory.appendingPathComponent(game.id.uuidString).appendingPathExtension("career")
+        let backup = primary.deletingPathExtension().appendingPathExtension("backup")
+        let filedSave = try Data(contentsOf: primary)
+        func document(_ bytes: Data) throws -> [String: Any] {
+            try XCTUnwrap(PropertyListSerialization.propertyList(from: bytes, format: nil) as? [String: Any])
+        }
+        func binary(_ fields: [String: Any]) throws -> Data {
+            try PropertyListSerialization.data(fromPropertyList: fields, format: .binary, options: 0)
+        }
+        var envelope = try document(filedSave)
+        XCTAssertEqual(envelope["version"] as? Int, 7)
+        var dynasty = try XCTUnwrap(envelope["dynasty"] as? [String: Any])
+        let storedVault = try XCTUnwrap(dynasty["vault"] as? Data)
+        let vault = try CareerArchivePage(storedVault, expandedSize: dynasty["expandedVault"] as? Int).read()
+        var archive = try document(vault)
+        var files = try XCTUnwrap(archive["filedTransactions"] as? [String: [String: Any]])
+        XCTAssertEqual(Set(files.keys), [String(year - 2), String(year - 1)])
+
+        var reopened = try disk.load(game.id)
+        XCTAssertEqual(reopened.market?.transactionSeasons, oldYears)
+        XCTAssertEqual(reopened.market?.transactions(in: year - 2), [earlier, later])
+        XCTAssertEqual(reopened.market?.transactionCount(in: year - 2), 2)
+        XCTAssertEqual(reopened.market?.transactions(in: year), [current])
+        var ledger = try XCTUnwrap(reopened.market)
+        let retiredYear = ledger.removeTransactionYears([year - 2])
+        XCTAssertTrue(retiredYear.inline.isEmpty)
+        XCTAssertEqual(retiredYear.filed[year - 2]?.read(), [earlier, later])
+        XCTAssertEqual(ledger.transactionYears, [year - 1, year])
+
+        // A consumer of the original standalone JSON still gets the historical dictionary.
+        let publicLedger = try JSONEncoder().encode(XCTUnwrap(reopened.market))
+        let decodedLedger = try JSONDecoder().decode(LeagueMarket.self, from: publicLedger)
+        XCTAssertEqual(decodedLedger.transactionSeasons, oldYears)
+
+        // Recreate the previous vault shape, then check the first successful save upgrades it.
+        var legacyVault = try PropertyListDecoder().decode(CareerDisk.SeasonVault.self, from: vault)
+        legacyVault.filedTransactions = nil
+        legacyVault.transactions = oldYears.filter { $0.key < year }
+        var previousDynasty = dynasty
+        previousDynasty["vault"] = try PropertyListEncoder().encode(legacyVault)
+        previousDynasty["expandedVault"] = nil
+        let otherCompression = ((dynasty["expandedPages"] as? [String: Int])?.isEmpty == false)
+            || (dynasty["retiredHistory"] as? [String: Any])?["expandedSize"] != nil
+        var previous = envelope
+        previous["version"] = otherCompression ? 5 : (dynasty["retiredHistory"] == nil ? 3 : 4)
+        previous["dynasty"] = previousDynasty
+        let previousFile = try binary(previous)
+        try previousFile.write(to: primary)
+        let migration = CareerDisk(directory: directory)
+        XCTAssertEqual(try migration.load(game.id).market?.transactionSeasons, oldYears)
+        try migration.save(try migration.load(game.id))
+        let migrated = try Data(contentsOf: primary)
+        XCTAssertEqual(try document(migrated)["version"] as? Int, 7)
+        XCTAssertEqual(try Data(contentsOf: backup), previousFile)
+
+        reopened = try migration.load(game.id)
+        reopened.market?.newsYear = year
+        reopened.market?.appendNews("The current club withdrew the waiver claim.")
+        try migration.save(reopened)
+        XCTAssertEqual(try migration.load(game.id).market?.transactionCount(in: year), 2)
+        XCTAssertEqual(try Data(contentsOf: backup), migrated)
+        let fresh = try document(Data(contentsOf: primary))
+        let freshDynasty = try XCTUnwrap(fresh["dynasty"] as? [String: Any])
+        let migratedDynasty = try XCTUnwrap(document(migrated)["dynasty"] as? [String: Any])
+        XCTAssertEqual(freshDynasty["vault"] as? Data, migratedDynasty["vault"] as? Data)
+
+        // Damage to one completed year invalidates the primary before an old page is requested.
+        let oldKey = String(year - 2)
+        files[oldKey]?["count"] = 3
+        archive["filedTransactions"] = files
+        dynasty["vault"] = try binary(archive)
+        dynasty["expandedVault"] = nil
+        envelope["dynasty"] = dynasty
+        try binary(envelope).write(to: primary)
+        let recovered = try migration.resume(game.id)
+        XCTAssertNotNil(recovered.notice)
+        XCTAssertEqual(recovered.career.market?.transactionSeasons, oldYears)
+    }
+
     func testCompletedSeasonsSaveOnceAndReloadExactly() throws {
         struct Packed: Codable {
             struct Dynasty: Codable {
@@ -348,6 +445,9 @@ final class CareerTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dir) }
         var game = try Career.firstAppointment(seed: 2205)
         try game.acceptJob(game.openings[0])
+        let liveYear = game.year
+        let currentTransactions = game.market?.transactions(in: liveYear)
+        game.market?.transactionSeasons = currentTransactions.map { [liveYear: $0] }
         // The season before the first appointment is complete, so its film and league logs leave the live save.
         XCTAssertTrue(game.filmArchive?.contains { $0.year < game.year } == true)
         let disk = CareerDisk(directory: dir)
