@@ -704,6 +704,7 @@ struct Formation {
         // The depth chart also supplies the assigned alignment for an emergency replacement.
         guard let originalSlot = offense.firstIndex(where: { $0.id == target.id }) else { return }
         let attached = personnel.offenseSlots[originalSlot] == .te
+        let deepShare = attached ? Passing.downfieldShare(passer, attack: attack, adjustment: 0) : 0
         var previous = 0.0, ticket = 0.0, share = 0.0
         var choices = [(slot: Int, weight: Double)]()
         for (slot, frequency) in alignments {
@@ -713,15 +714,23 @@ struct Formation {
             ticket += max(0, min(frequency, receiverDraw - start))
             share += frequency
             // The coordinator weighs the opposing marker through his staff's film read.
-            let marker = offenseRead(defense[personnel.coverSlot(forReceiver: slot)])
+            let marker = defense[personnel.coverSlot(forReceiver: slot)]
             let receiver = offense[slot]
-            let route = receiver.skills.hands * 0.28 + receiver.skills.speed * speedWeight
-                + receiver.skills.technique * (0.72 - speedWeight)
-            let coverage = marker.speed * speedWeight + marker.awareness * 0.28
-                + marker.technique * (0.72 - speedWeight)
             let boundary = sideline && personnel.boundaryReceiver(at: slot) ? 1.7 : 1.0
-            let weight = boundary * frequency * exp(min(1.1, max(-1.1, (route - coverage) / 21)))
-            choices.append((slot, weight))
+            let fit: Double
+            if attached {
+                let short = expectedRouteWindow(for: receiver, against: marker)
+                let deep = expectedRouteWindow(for: receiver, against: marker, deep: true)
+                fit = short + (deep - short) * deepShare
+            } else {
+                let read = offenseRead(marker)
+                let route = receiver.skills.hands * 0.28 + receiver.skills.speed * speedWeight
+                    + receiver.skills.technique * (0.72 - speedWeight)
+                let coverage = read.speed * speedWeight + read.awareness * 0.28
+                    + read.technique * (0.72 - speedWeight)
+                fit = exp(min(1.1, max(-1.1, (route - coverage) / 21)))
+            }
+            choices.append((slot, boundary * frequency * fit))
         }
         guard choices.count > 1 else { return }
         var point = ticket / share * choices.reduce(0) { $0 + $1.weight }
@@ -735,6 +744,12 @@ struct Formation {
         }
     }
 
+    private func expectedRouteWindow(for receiver: Athlete, against marker: Athlete, deep: Bool = false) -> Double {
+        let cover = CoverageDuties.grade(offenseRead(marker), in: .quarters)
+        let separation = Passing.ordinaryRouteSeparation(receiver.skills, deep: deep)
+        return chance(separation + (70 - cover) * 0.009)
+    }
+
     mutating func callBackfieldRoute(for attack: Attack, draw: inout RandomSource) {
         let base: Double, slotShare: Double
         switch attack {
@@ -743,16 +758,11 @@ struct Formation {
         case .spread: (base, slotShare) = (0.10, 0.62)
         case .protected: (base, slotShare) = (0.055, 0.12)
         }
-        func shortWindow(for receiver: Athlete, against marker: Athlete) -> Double {
-            let cover = CoverageDuties.grade(offenseRead(marker), in: .quarters)
-            let separation = Passing.ordinaryRouteSeparation(receiver.skills, deep: false)
-            return chance(separation + (70 - cover) * 0.009)
-        }
         // Compare the likely short windows before the defense rotates.
-        let backfieldWindow = shortWindow(for: back, against: defense[4])
-        let slotWindow = shortWindow(for: back, against: defense[6])
+        let backfieldWindow = expectedRouteWindow(for: back, against: defense[4])
+        let slotWindow = expectedRouteWindow(for: back, against: defense[6])
         let backWindow = backfieldWindow + (slotWindow - backfieldWindow) * slotShare
-        let fit = max(0.4, min(1.8, backWindow / shortWindow(for: target, against: corner)))
+        let fit = max(0.4, min(1.8, backWindow / expectedRouteWindow(for: target, against: corner)))
         guard draw.unit() < base * fit else { return }
         // A flexed back draws the defense's slot assignment, a nickel back or a base linebacker.
         let slotDraw = draw.unit()
