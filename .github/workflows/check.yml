@@ -1,4 +1,4 @@
-name: Measure passing situations in the released six-season sack decline
+name: Measure first-rusher timing across the released six-season sack decline
 on:
   workflow_dispatch:
 permissions:
@@ -6,7 +6,7 @@ permissions:
 
 jobs:
   replay:
-    name: Released career sack splits (${{ matrix.cohort }})
+    name: Released rush and release clocks (${{ matrix.cohort }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 85
@@ -24,7 +24,7 @@ jobs:
             seeds: '381163 381191'
     steps:
       - uses: actions/checkout@v4
-      - name: Reconcile sacks and official attempts for each game and situation
+      - name: Capture scheduled release and first rush while preserving every original season total
         shell: bash
         env:
           REVISION: dbee1d2246737319ac42d68c9c8f8f6f69923485
@@ -47,15 +47,35 @@ jobs:
             END { if (found != 1) exit 1 }
           ' "$career" > "$career.audit"
           mv "$career.audit" "$career"
-          cp Tools/Experiments/SacksAcrossSeasons/passing-situations.swift "$RUNNER_TEMP/main.swift"
+          passing="$RUNNER_TEMP/engine/Sources/PersonnelCore/Football/PassPlay.swift"
+          awk '
+            /public let routeTime: Double/ {
+              print
+              print "    var auditFirstScheduledRelease: Double? = nil"
+              print "    var auditPlannedRelease: Double? = nil"
+              fields++
+              next
+            }
+            /play.pressureAction = pressureAction/ {
+              print "            play.auditFirstScheduledRelease = firstRelease"
+              print "            play.auditPlannedRelease = plannedRelease"
+              writes++
+            }
+            { print }
+            END { if (fields != 1 || writes != 1) exit 1 }
+          ' "$passing" > "$passing.audit"
+          mv "$passing.audit" "$passing"
+          cp Tools/Experiments/SacksAcrossSeasons/rush-and-release-clocks.swift "$RUNNER_TEMP/main.swift"
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
             "$RUNNER_TEMP/main.swift" -o "$RUNNER_TEMP/audit"
-          SWIFT_DETERMINISTIC_HASHING=1 "$RUNNER_TEMP/audit" $SEEDS | tee "$RUNNER_TEMP/$COHORT.jsonl"
+          reference=Tools/Experiments/SacksAcrossSeasons/rush-clock-control.json
+          SWIFT_DETERMINISTIC_HASHING=1 "$RUNNER_TEMP/audit" "$reference" $SEEDS > "$RUNNER_TEMP/$COHORT.jsonl"
           test "$(wc -l < "$RUNNER_TEMP/$COHORT.jsonl")" -eq 12
+          echo 'All 12 seasons match the prior game, attempt, sack, pressure and release-time totals.'
       - uses: actions/upload-artifact@v4
         with:
-          name: sack-situation-careers-${{ matrix.cohort }}
+          name: rush-clock-careers-${{ matrix.cohort }}
           path: ${{ runner.temp }}/${{ matrix.cohort }}.jsonl
           retention-days: 2
