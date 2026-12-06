@@ -572,6 +572,12 @@ struct DepthChart: View {
     }
 }
 
+private struct PlayerCareerDetails {
+    let protection: String?
+    let years: [CareerYear]
+    let medicalReports: [String]
+}
+
 struct AthleteCard: View {
     private typealias Affiliation = (club: Int?, status: String?, retired: Bool)
 
@@ -599,6 +605,7 @@ struct AthleteCard: View {
     @State private var releasing = false
     @State private var loadedHonors: (request: HistoryRequest, awards: [String])?
     @State private var loadedMoves: (request: HistoryRequest, moves: [String])?
+    @State private var loadedDetails: (request: HistoryRequest, details: PlayerCareerDetails)?
     private var receivesRoutes: Bool { [.wr, .te].contains(athlete.position) }
 
     var body: some View {
@@ -709,7 +716,7 @@ struct AthleteCard: View {
         let request = HistoryRequest(career, player: athlete.id)
         let hasOtherHistory = career.hasCareerYears(for: athlete.id)
             || career.careerProtectionHeadline(for: athlete) != nil
-            || !career.medicalHistory(for: athlete.id).isEmpty
+            || career.hasMedicalHistory(for: athlete.id)
         PlayerSeasonStatsSection(game: career, playerID: athlete.id, name: athlete.name, position: athlete.position, athlete: athlete)
         Section {
             if career.exhibitionWorkIfOnlyGameFilm(for: athlete) == nil, let season = career.latestStatSeason(for: athlete.id) {
@@ -920,9 +927,12 @@ struct AthleteCard: View {
     private var careerHistory: some View {
         let career = store.career
         let request = career.map { HistoryRequest($0, player: athlete.id) }
-        let years = career?.careerYears(for: athlete.id) ?? []
+        let details = loadedDetails.flatMap { $0.request == request ? $0.details : nil }
         return List {
-            if let protection = store.career?.careerProtectionHeadline(for: athlete) {
+            if details == nil, request != nil {
+                ProgressView("Loading career records…")
+            }
+            if let protection = details?.protection {
                 Text(protection).font(.headline).accessibilityIdentifier("career-protection-total")
             }
             if let request {
@@ -934,7 +944,7 @@ struct AthleteCard: View {
                     ProgressView("Loading league honors…")
                 }
             }
-            if let career, !years.isEmpty {
+            if let career, let years = details?.years, !years.isEmpty {
                 Section("Career history") {
                     ForEach(years.reversed()) { entry in
                         if let season = entry.season {
@@ -975,13 +985,19 @@ struct AthleteCard: View {
                     ProgressView("Loading transactions…")
                 }
             }
-            if let reports = store.career?.medicalHistory(for: athlete.id), !reports.isEmpty {
+            if let reports = details?.medicalReports, !reports.isEmpty {
                 Section("Medical history") {
                     ForEach(Array(reports.reversed().enumerated()), id: \.offset) { _, report in
                         Text(report).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
+        }
+        .task(id: request) {
+            guard let career, let request, loadedDetails?.request != request,
+                  let result = await LeagueHistoryReader.shared.playerCareerDetails(in: career, athlete: athlete),
+                  !Task.isCancelled else { return }
+            loadedDetails = (request, result)
         }
         .task(id: request) {
             guard let career, let request else { return }
@@ -996,6 +1012,14 @@ struct AthleteCard: View {
 }
 
 private extension LeagueHistoryReader {
+    func playerCareerDetails(in career: Career, athlete: Athlete) -> PlayerCareerDetails? {
+        guard !Task.isCancelled else { return nil }
+        let years = career.careerYears(for: athlete.id)
+        guard !Task.isCancelled else { return nil }
+        return PlayerCareerDetails(protection: career.careerProtectionHeadline(for: athlete),
+                                   years: years, medicalReports: career.medicalHistory(for: athlete.id))
+    }
+
     func playerMoves(in career: Career, player: Int) -> [String]? {
         try? career.playerMoves(player, checkingCancellation: Task.checkCancellation)
     }
