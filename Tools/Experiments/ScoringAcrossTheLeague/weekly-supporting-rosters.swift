@@ -2,15 +2,19 @@
 
 private enum WeeklySupportingGroup: Int {
     case line = 1
-    case skill = 2
+    case runningBacks = 2
     case defenseAndSpecialTeams = 4
     case staff = 8
+    case wideReceivers = 16
+    case tightEnds = 32
 
     static func rosterGroup(for position: Position) -> Self? {
         switch position {
         case .qb: return nil
         case .ot, .og, .c: return .line
-        case .rb, .wr, .te: return .skill
+        case .rb: return .runningBacks
+        case .wr: return .wideReceivers
+        case .te: return .tightEnds
         case .edge, .dt, .lb, .cb, .s, .k, .p: return .defenseAndSpecialTeams
         }
     }
@@ -33,7 +37,7 @@ private func supportingClub(current: GameClub, previous: GameClub, mask: Int) ->
     assembled.kickReturnerID = sourceOfPlan.kickReturnerID
     assembled.puntReturnerID = sourceOfPlan.puntReturnerID
     if mask == 0 { precondition(assembled == current) }
-    if mask == 15 { precondition(assembled == exchangingQuarterbacks(on: previous, from: current)) }
+    if mask == 63 { precondition(assembled == exchangingQuarterbacks(on: previous, from: current)) }
     return assembled
 }
 
@@ -90,7 +94,7 @@ func replaySupportingScoring(_ earlier: WeeklyScoringSeason, _ latest: WeeklySco
     }
 
     let arms = try ScoringRelease.allCases.flatMap { anchor in
-        try (0..<16).map { mask in
+        try (0..<64).map { mask in
             var games: [SupportingGame] = []
             var omitted: [Int] = []
             for pair in pairs {

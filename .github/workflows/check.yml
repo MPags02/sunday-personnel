@@ -1,4 +1,4 @@
-name: Separate blocking, skill players, field position and staff in low-scoring clubs
+name: Separate running backs, wide receivers and tight ends in low-scoring clubs
 on:
   workflow_dispatch:
 permissions:
@@ -8,7 +8,7 @@ jobs:
   compare:
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       EARLIER: 48907726eeafd46ae039365bce77662596c9b5c1
       LATEST: 10686853c0b4808125685fc0cd4dc210e2f0aa9d
@@ -67,7 +67,7 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: weekly-supporting-roster-scoring
+          name: weekly-skill-position-scoring
           path: weekly-scoring-results/
           retention-days: 2
           if-no-files-found: error
