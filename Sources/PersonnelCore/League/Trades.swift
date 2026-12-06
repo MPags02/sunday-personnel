@@ -25,6 +25,8 @@ public struct TradeAssessment: Equatable {
     public var reason: String
     public var difference: Int
     public var feasible = true
+    /// True when the seller will not move a player in the package at any price (#467).
+    public var offLimits = false
 }
 
 /// How one club values both sides of a package. Another club can value the same assets differently.
@@ -40,12 +42,15 @@ public struct TradePrice: Equatable {
     /// The seller's margin, including any rounding of the individual values.
     public let margin: Int
     public let cover: Int
+    /// What the seller adds for a core starter (#467).
+    public let premium: Int
     public let shortfall: Int
-    public var asking: Int { values.wanted + margin + cover }
+    public var asking: Int { values.wanted + premium + margin + cover }
 
     /// The buyer's view of the price, in the order it adds up.
     public var rows: [(label: String, value: Int)] {
         var rows = [("Your offer", values.offered), ("Their assets", values.wanted)]
+        if premium > 0 { rows.append(("Core starter premium", premium)) }
         if margin != 0 { rows.append(("Negotiating margin", margin)) }
         if cover > 0 { rows.append(("Replacing a starter", cover)) }
         rows.append(("Asking price", asking))
@@ -165,7 +170,8 @@ public extension Career {
             let offer = TradeProposal(id: random.next(), buyer: buyer, seller: seller,
                                       offered: TradeAssets(players: [developing.id], picks: [right.id]),
                                       wanted: TradeAssets(players: [veteran.id]), year: year, week: 1)
-            if (try? assess(offer))?.acceptable == true {
+            // League history from before the GM arrived keeps its original prices, so new careers are unchanged.
+            if (try? assess(offer, pricingCore: false))?.acceptable == true {
                 transferAssets(offer, generatingHistory: true)
                 clubs[buyer].move(veteran.id, to: 0)
                 completed += 1
@@ -350,8 +356,9 @@ public extension Career {
     private func tradePrice(_ trade: TradeProposal, review: TradeAssessment) -> TradePrice? {
         guard let values = tradeValues(trade, for: trade.seller) else { return nil }
         let cover = Int(coverCosts(trade).costs.reduce(0, +).rounded())
-        return TradePrice(values: values, margin: values.offered + review.difference - values.wanted - cover,
-                          cover: cover, shortfall: max(0, review.difference))
+        let premium = Int(corePremium(trade.wanted.players, seller: trade.seller).rounded())
+        return TradePrice(values: values, margin: values.offered + review.difference - values.wanted - cover - premium,
+                          cover: cover, premium: premium, shortfall: max(0, review.difference))
     }
 
     private func tradeRoster(_ club: Int, sending: TradeAssets, receiving: TradeAssets, from other: Int) -> GameClub {
@@ -476,9 +483,30 @@ public extension Career {
         return (costs, vacancy)
     }
 
+    /// The reserves a rival waives to take the players the GM sends it, when the trade would put it over the roster
+    /// limit: its least valued cheap reserves, as when rivals deal with each other (#367). Empty when it has room,
+    /// nil when it cannot make room. Only a deal the GM proposes is cleared this way.
+    func tradeRoomReleases(_ trade: TradeProposal) -> [Athlete]? {
+        guard let m = market, let user = userClub, trade.buyer == user, trade.seller != user,
+              clubs.indices.contains(trade.seller) else { return [] }
+        let arriving = clubs[user].players.filter { trade.offered.players.contains($0.id) }
+        let over = clubs[trade.seller].players.count - trade.wanted.players.count + arriving.count - (m.phase == .season ? 53 : 90)
+        guard over > 0 else { return [] }
+        guard over <= arriving.count, [.season, .retention, .freeAgency, .camp].contains(m.phase) else { return nil }
+        var trial = self
+        trial.clubs[trade.seller].players.removeAll { trade.wanted.players.contains($0.id) }
+        var waived: [Athlete] = []
+        for position in arriving.map(\.position).prefix(over) {
+            guard let spot = trial.saleRosterSpot(for: trade.seller, receiving: position),
+                  (try? trial.release(spot.id, from: trade.seller)) != nil else { return nil }
+            waived.append(spot)
+        }
+        return waived
+    }
+
     /// The seller's decision on a proposal. `ignoringLimits` prices it without the roster and cap checks, so the
     /// trade desk can show a price beside whatever still blocks the deal (#464).
-    func assess(_ trade: TradeProposal, ignoringLimits: Bool = false) throws -> TradeAssessment {
+    func assess(_ trade: TradeProposal, ignoringLimits: Bool = false, pricingCore: Bool = true) throws -> TradeAssessment {
         guard tradeWindowOpen else { throw TradeError.deadline }
         guard let m = market, clubs.indices.contains(trade.buyer), clubs.indices.contains(trade.seller),
               trade.buyer != trade.seller, trade.year == year, !trade.offered.empty, !trade.wanted.empty else { throw TradeError.package }
@@ -486,16 +514,21 @@ public extension Career {
         let incoming = try tradeValue(trade.offered, from: trade.buyer, for: trade.seller, livePicks: onClock)
         let fullPrice = try tradeValue(trade.wanted, from: trade.seller, for: trade.seller, livePicks: onClock)
         // A rival listening on a veteran it has decided to sell asks only part of its value (#367).
-        let outgoing = fullPrice > 0 ? fullPrice * saleAskingShare(trade) : fullPrice
+        // A club asks a premium for a core starter, on top of its value (#467).
+        let outgoing = (fullPrice > 0 ? fullPrice * saleAskingShare(trade) : fullPrice)
+            + (pricingCore ? corePremium(trade.wanted.players, seller: trade.seller) : 0)
         let capYears = max(7, m.extensions.map { id, extensionDeal in (m.contracts[id]?.years ?? 0) + extensionDeal.years }.max() ?? 0)
         for (id, sent, received) in [(trade.buyer, trade.offered, trade.wanted), (trade.seller, trade.wanted, trade.offered)] where !ignoringLimits {
             let roster = clubs[id]
-            let total = roster.players.count - sent.players.count + received.players.count
-            guard total <= (m.phase == .season ? 53 : 90), total >= 11 else {
+            // A rival the GM sends players to waives its cheapest reserves when the trade would put it over the limit.
+            let waived = id == trade.seller ? tradeRoomReleases(trade) : []
+            let total = roster.players.count - sent.players.count + received.players.count - (waived?.count ?? 0)
+            guard waived != nil, total <= (m.phase == .season ? 53 : 90), total >= 11 else {
                 return TradeAssessment(acceptable: false, reason: "\(roster.name) needs a roster spot.", difference: 0, feasible: false)
             }
             let other = id == trade.seller ? trade.buyer : trade.seller
-            let projected = tradeRoster(id, sending: sent, receiving: received, from: other)
+            var projected = tradeRoster(id, sending: sent, receiving: received, from: other)
+            if let waived, !waived.isEmpty { projected.players.removeAll { player in waived.contains { $0.id == player.id } } }
             guard (0..<capYears).allSatisfy({ m.capRoom(for: projected, year: $0) >= 0 }) else {
                 return TradeAssessment(acceptable: false, reason: "\(roster.name) needs cap room.", difference: 0, feasible: false)
             }
@@ -523,6 +556,10 @@ public extension Career {
         let (coverage, vacancy) = coverCosts(trade)
         for charge in coverage { cost += charge }
         let gap = Int(cost - incoming)
+        if pricingCore, let kept = notForSale(sentPlayers, seller: trade.seller) {
+            return TradeAssessment(acceptable: false, reason: "\(seller.name) will not trade \(kept.name), its starting quarterback.",
+                                   difference: max(1, gap), offLimits: true)
+        }
         let reason: String
         if gap <= 0 { reason = "\(seller.name) sees enough value in the incoming assets." }
         else if let vacancy { reason = "\(seller.name) needs cover. " + vacancy }
@@ -546,6 +583,7 @@ public extension Career {
         if let club = userClub, let board = draft, draftWaitAfterTrade(trade, for: club) != nil {
             next.draft?.lastTradedSlot = board.cursor + 1
         }
+        for player in tradeRoomReleases(trade) ?? [] { try next.release(player.id, from: trade.seller) }
         next.transferAssets(trade)
         if next.market?.phase == .draft { try next.advanceDraft() }
         if let club = userClub, club == trade.buyer || club == trade.seller, let phase = next.market?.phase {
