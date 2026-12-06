@@ -27,6 +27,8 @@ public struct FootballGame {
     private var contactFacts = PassContactFacts()
     /// The designed carrier lost the ball on this snap. Where it went is resolved after the play.
     private var carryFumbled = false
+    /// The run's own wrap decided whether a second defender reached the pile, so the box score adds no arrival.
+    private var pileDecided = false
     private(set) var wear: [Int: Double] = [:]
     private var backfieldWork: [Int: BackfieldWorkload] = [:]
     private var seriesBackID: Int?
@@ -275,6 +277,7 @@ public struct FootballGame {
             let passRate = (personnelRate - emptyShare) / (1 - emptyShare)
             var frontRunBlock: RushAssignment?
             carryFumbled = false
+            pileDecided = false
             var exchange: ExchangeFumble?
             if kneel {
                 event.kind = .kneel
@@ -498,7 +501,10 @@ public struct FootballGame {
                                        uniquingKeysWith: { first, _ in first })
             let creditSeed = random.state ^ UInt64(truncatingIfNeeded: event.id)
             event.creditRunFinisher(positions: positions, seed: creditSeed ^ 0x6ed9eba1ca62c1d6)
-            if creditsRunArrivals { event.creditRunArrival(positions: positions, seed: creditSeed ^ 0x8f1bbcdc5a827999) }
+            // A held run whose wrap already raced every box defender keeps that answer; the arrival credit covers the rest.
+            if creditsRunArrivals && !pileDecided {
+                event.creditRunArrival(positions: positions, seed: creditSeed ^ 0x8f1bbcdc5a827999)
+            }
         }
         if event.pass != nil {
             if recentDropbacks[originalSide].count == 5 { recentDropbacks[originalSide].removeFirst() }
@@ -1132,13 +1138,16 @@ public struct FootballGame {
                         jointFinish = (support.depth, TackleCredit(playerID: defender.id, assistID: support.player.id,
                                                                    shared: support.shared))
                     }
-                    if fittedDepth >= 0, Int(fittedDepth.rounded()) < 100 - spot, let blocks = event.runBlocks,
-                       let trailer = arrival.trailingFit(in: group, at: fittedDepth, soloTravel: wrap.gained,
-                           blocks: RunBlocking.time(blocks, in: group, read: read, safetyDown: safetyDown, zone: zone, seed: blockSeed),
-                           safetyDown: safetyDown, pressed: read.pressed, tired: tired, seed: random.state),
-                       trailer.depth < jointFinish?.spot ?? .infinity {
-                        jointFinish = (trailer.depth, TackleCredit(playerID: defender.id, assistID: trailer.player.id,
-                                                                   shared: trailer.shared))
+                    if fittedDepth >= 0, Int(fittedDepth.rounded()) < 100 - spot, let blocks = event.runBlocks {
+                        // Every other box defender's race to the wrap is run here, so whether one joined is decided.
+                        pileDecided = true
+                        if let trailer = arrival.trailingFit(in: group, at: fittedDepth, soloTravel: wrap.gained,
+                               blocks: RunBlocking.time(blocks, in: group, read: read, safetyDown: safetyDown, zone: zone, seed: blockSeed),
+                               safetyDown: safetyDown, pressed: read.pressed, tired: tired, seed: random.state),
+                           trailer.depth < jointFinish?.spot ?? .infinity {
+                            jointFinish = (trailer.depth, TackleCredit(playerID: defender.id, assistID: trailer.player.id,
+                                                                       shared: trailer.shared))
+                        }
                     }
                 }
             }
