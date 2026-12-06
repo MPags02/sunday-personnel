@@ -1,4 +1,4 @@
-name: Check free zone credits on the same off-target throws
+name: Verify breakup credits in outdoor and dome games
 on:
   workflow_dispatch:
 permissions:
@@ -8,13 +8,24 @@ jobs:
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 35
+    name: Paired tape (${{ matrix.stage }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: closing marker
+            control: a18244ec7b22ca84e94e305a53c792fff836e7c6
+            candidate: 1b7b3ef18736d6c375dc58b3ef9f2b7662bcf028
+          - stage: free zone
+            control: 1388cec5b0721aa9214e2f12990111f0d74acf20
+            candidate: c48c74fbeabe09460ab1fa7ee3c789c68e7a5c47
     steps:
       - uses: actions/checkout@v4
       - name: Compare game outcomes, target depth, narration and breakup credit
         shell: bash
         env:
-          CONTROL: ee9ebbd6520cce126cd4456eaa423c4ee4c56cc7
-          CANDIDATE: 23599b2ab39c2a76d74471602d4b0501fc86ee63
+          CONTROL: ${{ matrix.control }}
+          CANDIDATE: ${{ matrix.candidate }}
         run: |
           set -euo pipefail
           ulimit -c 0
@@ -27,6 +38,7 @@ jobs:
             git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$revision"
             git -c safe.directory="$GITHUB_WORKSPACE" archive "$revision" Sources/PersonnelCore | tar -x -C "$root/engine"
             swiftc -O -whole-module-optimization -swift-version 5 \
+              -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
               "$root"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
               Tools/Experiments/PassBreakupCredit/main.swift -o "$root/replay"
             echo "$arm" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -44,15 +56,28 @@ jobs:
           awk -F '\t' '$10 != "At the ball" { print "Unexpected contact in " $0; bad = 1 } END { exit bad }' added.tsv
           {
             echo "Identical outcomes, depth and narration in $(wc -l < control/tape.tsv) games."
-            echo "Retained all earlier credits and drops. Added $(wc -l < added.tsv) free-zone breakup credits."
+            echo "Retained all earlier credits and drops. Added $(wc -l < added.tsv) breakup credits."
             echo "New contact credits by position and air yards:"
             cut -f8,9 added.tsv | sort | uniq -c
           } | tee -a "$GITHUB_STEP_SUMMARY"
   core:
+    name: Focused core (${{ matrix.stage }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 22
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: closing marker
+            revision: 1b7b3ef18736d6c375dc58b3ef9f2b7662bcf028
+          - stage: free zone
+            revision: c48c74fbeabe09460ab1fa7ee3c789c68e7a5c47
+    env:
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Verify pass credit, film and the unchanged pressure references
-        run: swift test -c release --jobs 2 --filter 'MarkerBreakupTests|CatchPointCreditTests|PassBreakup|DeepCatchHelpTests|InterceptionOpportunityTests|PlayFilmTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+        with:
+          ref: ${{ matrix.revision }}
+      - name: Verify pass credit, stadium scatter and the unchanged pressure references
+        run: swift test -c release --jobs 3 --filter 'MarkerBreakupTests|CatchPointCreditTests|PassBreakup|DeepCatchHelpTests|InterceptionOpportunityTests|PlayFilmTests|StadiumRoofTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'

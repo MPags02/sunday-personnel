@@ -24,6 +24,7 @@ var credits = [String]()
 var droppedCatches = [String]()
 var incompletions = 0, throwaways = 0, drops = 0, interceptions = 0
 var tippedInterceptions = 0
+var domeGames = 0
 var positions = [Position: Int]()
 var depthBands = [String: Int]()
 print("Counting incomplete passes and tipped interceptions from the gamebook.")
@@ -32,7 +33,9 @@ for careerSeed in [39_067, 64_513] as [UInt64] {
     let roster = Dictionary(uniqueKeysWithValues: league.clubs.flatMap(\.players).map { ($0.id, $0.position) })
     for fixture in league.schedule {
         let seed = careerSeed &* 1_000 &+ UInt64(fixture.id)
-        var match = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away], seed: seed)
+        let roof = StadiumRoof.of(club: fixture.home)
+        if roof == .dome { domeGames += 1 }
+        var match = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away], seed: seed, roof: roof)
         let record = match.finish()
         let fixtureKey = "\(careerSeed)\t\(fixture.id)\t\(fixture.home)\t\(fixture.away)\t\(seed)"
         let digest = outcomeDigest(record)
@@ -78,6 +81,8 @@ try (tape.joined(separator: "\n") + "\n").write(to: destination.appendingPathCom
 try (credits.joined(separator: "\n") + "\n").write(to: destination.appendingPathComponent("credits.tsv"), atomically: true, encoding: .utf8)
 try (droppedCatches.joined(separator: "\n") + "\n").write(
     to: destination.appendingPathComponent("drops.tsv"), atomically: true, encoding: .utf8)
+precondition(domeGames > 0 && domeGames < tape.count)
+print("Dome games \(domeGames), open-air games \(tape.count - domeGames)")
 let teamGames = Double(tape.count * 2)
 print("Games \(tape.count), team-games \(tape.count * 2), incompletions \(incompletions), throwaways \(throwaways), drops \(drops), interceptions \(interceptions)")
 print(String(format: "Breakups %d, %.3f per team-game, %.2f%% of incompletions; defended passes %.3f per team-game",
