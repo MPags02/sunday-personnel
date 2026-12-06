@@ -40,10 +40,11 @@ jobs:
             END { if (found != 1) exit 1 }
           ' "$career" > "$career.audit"
           mv "$career.audit" "$career"
+          cp Tools/Experiments/SeasonRecordVolume/leader-kick-opportunities.swift "$audit/main.swift"
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$audit"/Sources/PersonnelCore/{Football,League}/*.swift \
-            Tools/Experiments/SeasonRecordVolume/leader-kick-opportunities.swift -o "$audit/observe"
+            "$audit/main.swift" -o "$audit/observe"
           "$audit/observe" "$SEED" > "leader-situations/$SEED.jsonl"
           test "$(wc -l < "leader-situations/$SEED.jsonl")" -eq 16
       - uses: actions/upload-artifact@v4
