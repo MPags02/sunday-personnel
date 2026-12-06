@@ -200,6 +200,8 @@ public struct LeagueMarket: Codable, Equatable {
     public var signings: [Int: SigningReport]?
     public var lastBiddingRound: SpringBiddingRound?
     public var counters: [Int: AgentCounter]?
+    /// The agents' answers to the GM's free agent offers this league year (#468). Older saves have none.
+    public internal(set) var offerAnswers: [OfferAnswer]?
     /// This summer's camp holdouts (#272). Older saves have none.
     var holdouts: CampHoldouts?
     var lastUpgradeReviewYear, lastUpgradeReviewWeek: Int?
@@ -734,12 +736,18 @@ public extension Career {
 
     func agentCounter(for playerID: Int, extending: Bool) -> AgentCounter? {
         guard let m = market, let counter = m.counters?[playerID], counter.club == userClub,
-              counter.phase == m.phase, counter.year == year, counter.week == week, counter.round == m.round,
+              counter.phase == m.phase, counter.year == year, counter.round == m.round,
               counter.extensionOffer == extending else { return nil }
         if extending {
-            guard clubs[counter.club].players.contains(where: { $0.id == playerID }) else { return nil }
+            guard counter.week == week, clubs[counter.club].players.contains(where: { $0.id == playerID }) else { return nil }
         } else if !m.freeAgents.contains(where: { $0.id == playerID }) { return nil }
-        return counter
+        if counter.week == week { return counter }
+        // An in-season offer settles as the week turns, so its counter is dated to the week just played (#468).
+        // It stands for the new week at the same annual terms, with this week's remaining pay.
+        guard !extending, m.phase == .season, counter.week == week - 1, week <= 18,
+              let terms = try? counter.terms.annualOffer.starting(in: week, guaranteeIsCash: false) else { return nil }
+        return AgentCounter(club: counter.club, year: counter.year, week: week, round: counter.round, phase: counter.phase,
+                            extensionOffer: false, terms: terms, reason: counter.reason, releasing: counter.releasing)
     }
 
     mutating func negotiateExtension(_ playerID: Int, deal: Deal) throws {
@@ -882,6 +890,7 @@ public extension Career {
         var earlierResponses: [Int: BidOutcome] = [:]
         var personalResponses: [Int: String] = [:]
         var biddersByPlayer: [Int: Set<Int>] = [:]
+        var answers: [Int: OfferAnswer] = [:]
         var signed = Set<Int>(), userFilled = Set<Position>()
         repeat {
             var bids = Dictionary(grouping: userOffers, by: \.playerID)
@@ -951,7 +960,8 @@ public extension Career {
                 }
                 let choice = settleBids(offers, for: player, user: user, filled: userFilled,
                                         followups: followups, inquiries: plan.inquiries[pid] ?? [],
-                                        earlierBidders: biddersByPlayer[pid] ?? [], personalResponses: &personalResponses, ledger: &m)
+                                        earlierBidders: biddersByPlayer[pid] ?? [], personalResponses: &personalResponses,
+                                        answers: &answers, ledger: &m)
                 biddersByPlayer[pid, default: []].formUnion(choice.contenders)
                 if let outcome = choice.userOutcome { outcomes[pid] = outcome }
                 if let club = choice.interestedClub { interestedClubs[pid] = club }
@@ -975,6 +985,15 @@ public extension Career {
         m.freeAgents.removeAll { signed.contains($0.id) }
         m.unsignedSpringMarket?.players.subtract(signed)
         for id in signed { m.releasedFreeAgents?.players[id] = nil }
+        if user != nil {
+            // A player who turned the GM down and then signed with a rival in a later pass of this settlement.
+            for (id, answer) in answers where answer.outcome != .elsewhere && answer.outcome != .signed && signed.contains(id) {
+                if let signing = m.signings?[id] { answers[id] = offerAnswer(answer, thenSigned: signing) }
+            }
+            let order = Dictionary(m.offers.enumerated().map { ($1.playerID, $0) }, uniquingKeysWith: { first, _ in first })
+            m.fileOfferAnswers(answers.values.sorted { (order[$0.id] ?? Int.max, $0.id) < (order[$1.id] ?? Int.max, $1.id) },
+                               leagueYear: personnelYear)
+        }
         if freeAgency {
             if let user {
                 m.lastBiddingRound = SpringBiddingRound.capture(
@@ -1086,17 +1105,38 @@ public extension Career {
     private mutating func settleBids(_ offers: [MarketOffer], for p: Athlete, user: Int?, filled: Set<Position>,
                                      followups: [Int: (id: Int, note: String)], inquiries: [MarketOffer],
                                      earlierBidders: Set<Int>, personalResponses: inout [Int: String],
+                                     answers: inout [Int: OfferAnswer],
                                      ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
         let freeAgency = m.phase == .freeAgency
-        let review = assessMarketBids(offers, for: p, user: user, filled: filled, ledger: m)
-        let assessed = review.funded
-        var userOutcome = review.userOutcome
+        let funded = assessMarketBids(offers, for: p, user: user, filled: filled, ledger: m)
+        let assessed = funded.funded
+        var userOutcome = funded.userOutcome
         let viable = assessed.map(\.offer)
         let acceptable = AssessedMarketBid.acceptable(from: assessed).sorted { $0.appeal.total > $1.appeal.total }
+        // The GM's offer and what the agent made of it, for the answer he is owed (#468).
+        var review: OfferReview?
+        if let user, let sent = offers.first(where: { $0.clubID == user }), let outcome = userOutcome {
+            review = OfferReview(offer: sent, outcome: outcome)
+            if let ours = assessed.first(where: { $0.offer.clubID == user }) {
+                let value = agentEvaluation(of: p, for: user, releasing: ours.offer.releasing)
+                review = OfferReview(offer: ours.offer, outcome: outcome, bid: ours, value: value, target: m.acceptanceTarget(for: value))
+            }
+        }
+        // File the answer on every way out of this decision, with the outcome as it stands then.
+        defer {
+            if var filed = review, let outcome = userOutcome {
+                filed.outcome = outcome
+                answers[p.id] = offerAnswer(filed, player: p, ledger: m)
+            }
+        }
         if let best = acceptable.first {
             let winner = best.offer
             if viable.count == 1, let interested = betterStartingInquiry(for: p, than: winner, appeal: best.appeal, inquiries: inquiries, ledger: m) {
-                return (nil, [winner.clubID], winner.clubID == user ? .waiting : userOutcome, winner.clubID == user ? interested : nil)
+                if winner.clubID == user {
+                    userOutcome = .waiting
+                    review?.interestedClub = interested
+                }
+                return (nil, [winner.clubID], userOutcome, winner.clubID == user ? interested : nil)
             }
             if userOutcome == .declined { userOutcome = winner.clubID == user ? .signed : .elsewhere }
             let finalBidders = Set(viable.map(\.clubID))
@@ -1121,6 +1161,13 @@ public extension Career {
                 context += " \(clubs[winner.clubID].name) released \(released.name) to make room."
             }
             reason += context
+            if winner.clubID == user {
+                review?.comparison = reason
+            } else if let ours = review?.bid {
+                review?.winner = best
+                review?.metAsk = acceptable.contains { $0.offer.clubID == user }
+                review?.comparison = best.appeal.signingReason(over: ours.appeal, deal: winner.deal, other: ours.offer.deal)
+            }
             if freeAgency, winner.clubID != user, let ours = assessed.first(where: { $0.offer.clubID == user }) {
                 if acceptable.contains(where: { $0.offer.clubID == user }) {
                     let comparison = best.appeal.signingReason(over: ours.appeal, deal: winner.deal, other: ours.offer.deal)
@@ -1160,6 +1207,7 @@ public extension Career {
                 m.counters?[p.id] = AgentCounter(club: user, year: year, week: week, round: m.round + (freeAgency ? 1 : 0),
                     phase: m.phase, extensionOffer: false, terms: counter.terms, reason: counter.reason, releasing: declined.releasing)
                 userOutcome = .countered
+                review?.counter = counter
                 m.appendNews("\(p.name)'s agent sent \(clubs[user].name) a counteroffer.")
             }
         } else if let user, userOutcome == .replacementUnavailable {
