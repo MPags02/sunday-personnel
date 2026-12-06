@@ -575,12 +575,28 @@ struct DepthChart: View {
 struct AthleteCard: View {
     private typealias Affiliation = (club: Int?, status: String?, retired: Bool)
 
+    private struct HonorsRequest: Equatable {
+        let career: UUID
+        let year, week, completedSeasons, player: Int
+        let phase: LeaguePhase?
+
+        init(_ career: Career, player: Int) {
+            self.career = career.id
+            year = career.year
+            week = career.week
+            completedSeasons = career.history.count
+            self.player = player
+            phase = career.market?.phase
+        }
+    }
+
     @EnvironmentObject var store: FrontOffice
     let athlete: Athlete
     let line: PlayerLine?
     var depthClub: Int? = nil
     @State private var chosenArea: PlayerFileArea?
     @State private var releasing = false
+    @State private var loadedHonors: (request: HonorsRequest, awards: [String])?
     private var receivesRoutes: Bool { [.wr, .te].contains(athlete.position) }
 
     var body: some View {
@@ -688,6 +704,10 @@ struct AthleteCard: View {
 
     /// His statistics as a table, season by season with a career total (#452), then the detail behind them.
     @ViewBuilder private func statsArea(_ career: Career) -> some View {
+        let request = HonorsRequest(career, player: athlete.id)
+        let hasOtherHistory = !career.careerYears(for: athlete.id).isEmpty
+            || career.careerProtectionHeadline(for: athlete) != nil
+            || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty
         PlayerSeasonStatsSection(game: career, playerID: athlete.id, name: athlete.name, position: athlete.position, athlete: athlete)
         Section {
             if career.exhibitionWorkIfOnlyGameFilm(for: athlete) == nil, let season = career.latestStatSeason(for: athlete.id) {
@@ -706,12 +726,15 @@ struct AthleteCard: View {
                 NavigationLink("Playoff statistics") { PlayerPlayoffsRoom(game: career, athlete: athlete) }
                     .accessibilityIdentifier("player-playoff-record")
             }
-            if !career.careerYears(for: athlete.id).isEmpty || career.careerProtectionHeadline(for: athlete) != nil || !career.awardHistory(for: athlete.id).isEmpty || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty {
+            if hasOtherHistory || awards(matching: request)?.isEmpty == false {
                 NavigationLink("Career history") { careerHistory }
             }
             if let game = career.latestGame, game.players[athlete.id] != nil {
                 NavigationLink("Watch this player's film") { GameRoom(game: game, career: career, playerID: athlete.id) }
             }
+        }
+        .task(id: request) {
+            if !hasOtherHistory { await loadHonors(in: career, request: request) }
         }
     }
 
@@ -867,13 +890,33 @@ struct AthleteCard: View {
 
     private var careerYears: [CareerYear] { store.career?.careerYears(for: athlete.id) ?? [] }
 
+    private func awards(matching request: HonorsRequest) -> [String]? {
+        guard let loadedHonors, loadedHonors.request == request else { return nil }
+        return loadedHonors.awards
+    }
+
+    private func loadHonors(in career: Career, request: HonorsRequest) async {
+        guard awards(matching: request) == nil,
+              let awards = await LeagueHistoryReader.shared.playerAwards(in: career, player: request.player),
+              !Task.isCancelled else { return }
+        loadedHonors = (request, awards)
+    }
+
     private var careerHistory: some View {
-        List {
+        let career = store.career
+        let request = career.map { HonorsRequest($0, player: athlete.id) }
+        return List {
             if let protection = store.career?.careerProtectionHeadline(for: athlete) {
                 Text(protection).font(.headline).accessibilityIdentifier("career-protection-total")
             }
-            if let awards = store.career?.awardHistory(for: athlete.id), !awards.isEmpty {
-                Section("League honors") { ForEach(awards, id: \.self) { Text($0) } }
+            if let request {
+                if let awards = awards(matching: request) {
+                    if !awards.isEmpty {
+                        Section("League honors") { ForEach(awards, id: \.self) { Text($0) } }
+                    }
+                } else {
+                    ProgressView("Loading league honors…")
+                }
             }
             if let career = store.career, !careerYears.isEmpty {
                 Section("Career history") {
@@ -917,7 +960,12 @@ struct AthleteCard: View {
                     }
                 }
             }
-        }.navigationTitle("Career history")
+        }
+        .task(id: request) {
+            guard let career, let request else { return }
+            await loadHonors(in: career, request: request)
+        }
+        .navigationTitle("Career history")
     }
 }
 
