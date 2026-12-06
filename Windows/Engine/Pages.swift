@@ -85,6 +85,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     case "Bidding results" where m.lastBiddingRound != nil:
         p = biddingResultsPage(g, t, m.lastBiddingRound!)
     case "Pending offers": p = pendingOffersPage(g, t, m)
+    case "Offer answers": p = offerAnswersPage(g, t)
     case "Cutdown" where m.phase == .camp: p = cutdownPage(g, t)
     case "Camp report" where m.phase == .camp: p = campReportPage(g, t)
     case "Development update": p = developmentUpdatePage(g, t)
@@ -213,6 +214,12 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     }
     if ["Office", "Free agents"].contains(p.screen), m.offers.contains(where: { $0.clubID == id }) {
         p.actions.append(Choice("navigate", "Manage pending offers", option: "Pending offers"))
+    }
+    // Offers settle as the week is played. The latest answers are one step from the office and the market (#468).
+    if p.screen == "Office", !g.latestOfferAnswers.isEmpty {
+        p.actions.append(Choice("navigate", "Offer answers · \(offerAnswerTally(g.latestOfferAnswers))", option: "Offer answers"))
+    } else if p.screen == "Free agents", !g.offerAnswers.isEmpty {
+        p.actions.append(Choice("navigate", "Offer answers", option: "Offer answers"))
     }
     if p.screen == "Standings" { p.actions.append(Choice("navigate", "GM career", option: "GM career")) }
     if (p.screen == "Film" || p.screen.hasPrefix("Box/")), let game = g.latestGame {
