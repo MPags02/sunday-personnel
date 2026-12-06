@@ -402,7 +402,16 @@ public extension Career {
     /// Seasons with recorded regular-season statistics, newest first.
     var statSeasons: [Int] {
         var years = Set(history.map(\.year))
-        for seasons in (playerHistory ?? [:]).values { for row in seasons { years.insert(row.year) } }
+        if let histories = historyArchive.active {
+            for rows in histories.values { years.formUnion(rows.lazy.map(\.year)) }
+        }
+        for entry in historyArchive.filed.values {
+            // Closed seasons already listed in the career usually cover the complete page range.
+            let covered = years.lazy.filter(entry.contains).count
+            let (span, overflow) = entry.lastYear.subtractingReportingOverflow(entry.firstYear)
+            if covered > 0, !overflow, span == covered - 1 { continue }
+            if let rows = entry.read() { years.formUnion(rows.lazy.map(\.year)) }
+        }
         if !statistics.isEmpty { years.insert(year) }
         return years.sorted(by: >)
     }
@@ -410,8 +419,14 @@ public extension Career {
     /// The league's (or one club's) regular-season table for a stat group, in one season or across every season
     /// on file when `season` is nil. A traded player's line counts only his games for that club.
     func seasonStatTable(_ group: StatGroup, season: Int?, club: Int? = nil) -> SeasonStatTable {
-        let archive = playerHistory ?? [:]
+        let snapshot = seasonStatsSnapshot(season, club: club)
+        return Self.statTable(group, rows: snapshot.rows, games: snapshot.games)
+    }
+
+    private func seasonStatsSnapshot(_ season: Int?, club: Int?) -> (rows: [SeasonStatRow], games: Int) {
         let people = currentPersonnel()
+        var recordedYears = Set(history.map(\.year))
+        var liveAlreadyFiled: Set<Int> = []
         var lines: [Int: (line: PlayerLine, clubs: [Int], position: Position?, name: String?)] = [:]
         func include(_ id: Int, _ season: (line: PlayerLine, clubs: [Int]), position: Position?, name: String?) {
             var entry = lines[id] ?? (PlayerLine(), [], position, name)
@@ -421,7 +436,11 @@ public extension Career {
             if entry.name == nil { entry.name = name }
             lines[id] = entry
         }
-        for (id, seasons) in archive {
+        forEachPlayerHistory(in: season) { id, seasons in
+            if season == nil || season == year {
+                recordedYears.formUnion(seasons.lazy.map(\.year))
+                if seasons.last?.year == year { liveAlreadyFiled.insert(id) }
+            }
             for row in seasons.reversed() where season == nil || row.year == season {
                 if let part = Self.statPart(line: row.line, club: row.club, splits: row.splits, scope: club) {
                     include(id, part, position: row.position, name: row.name)
@@ -429,7 +448,7 @@ public extension Career {
             }
         }
         if season == nil || season == year {
-            for (id, line) in statistics where archive[id]?.last?.year != year {
+            for (id, line) in statistics where !liveAlreadyFiled.contains(id) {
                 let splits = teamStatistics?.compactMapValues { $0[id] }
                 let current = people[id].flatMap { $0.club >= 0 ? $0.club : nil }
                 if let part = Self.statPart(line: line, club: current, splits: splits, scope: club) {
@@ -437,19 +456,23 @@ public extension Career {
                 }
             }
         }
+        let retiredByID = Dictionary((retirees ?? []).map { ($0.id, $0.athlete) }, uniquingKeysWith: { _, latest in latest })
         var rows: [SeasonStatRow] = []
-        for (id, entry) in lines where group.includes(entry.line) {
-            let athlete = people[id]?.player ?? retirees?.last(where: { $0.id == id })?.athlete
+        for (id, entry) in lines {
+            let athlete = people[id]?.player ?? retiredByID[id]
             rows.append(SeasonStatRow(id: id, name: athlete?.name ?? entry.name ?? "Former player",
                                       position: season == nil ? (athlete?.position ?? entry.position) : (entry.position ?? athlete?.position),
                                       clubs: entry.clubs, line: entry.line, athlete: athlete))
         }
+        return (rows, regularSeasonGamesOnFile(season, archived: recordedYears))
+    }
+
+    private static func statTable(_ group: StatGroup, rows: [SeasonStatRow], games: Int) -> SeasonStatTable {
         let qualifier = group.qualifyingVolumePerGame.flatMap { rule -> (column: StatColumn, minimum: Int)? in
-            let games = regularSeasonGamesOnFile(season)
             guard games > 0 else { return nil }
             return (rule.column, Int((rule.perGame * Double(games)).rounded(.up)))
         }
-        return SeasonStatTable(rows: rows, qualifier: qualifier)
+        return SeasonStatTable(rows: rows.filter { group.includes($0.line) }, qualifier: qualifier)
     }
 
     /// A player's regular-season lines, one per season, oldest first.
@@ -477,7 +500,7 @@ public extension Career {
     }
 
     /// Regular-season games the busiest club has played in a season, or across every season on file.
-    private func regularSeasonGamesOnFile(_ season: Int?) -> Int {
+    private func regularSeasonGamesOnFile(_ season: Int?, archived: Set<Int>) -> Int {
         let fullSeason = 17
         let current: Int = {
             var played: [Int: Int] = [:]
@@ -487,7 +510,6 @@ public extension Career {
             }
             return played.values.max() ?? 0
         }()
-        let archived = Set(history.map(\.year)).union((playerHistory ?? [:]).values.flatMap { $0.map(\.year) })
         if let season {
             return season == year && !archived.contains(year) ? current : fullSeason
         }
@@ -526,9 +548,11 @@ public extension Career {
     /// The top players in each leader category for a season (nil for every season on file), league-wide or for one
     /// club. A category with no recorded value above zero is left out.
     func statLeaders(season: Int?, club: Int? = nil, count: Int = 3) -> [StatLeaderList] {
+        let snapshot = seasonStatsSnapshot(season, club: club)
         var tables: [StatGroup: SeasonStatTable] = [:]
         return StatLeaderCategory.all.compactMap { category in
-            let table = tables[category.group] ?? seasonStatTable(category.group, season: season, club: club)
+            let table = tables[category.group]
+                ?? Self.statTable(category.group, rows: snapshot.rows, games: snapshot.games)
             tables[category.group] = table
             let rows = table.sorted(by: category.column, ascending: false)
                 .filter { (category.column.value($0.line) ?? 0) > 0 }.prefix(count)
