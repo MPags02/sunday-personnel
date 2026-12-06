@@ -68,7 +68,8 @@ final class RouteCatchRunTests: XCTestCase {
         let clubs = Career(seed: 64511).clubs
         var trailing = (catches: 0, yards: 0)
         var inFront = (catches: 0, yards: 0)
-        for index in 0..<256 where trailing.catches < 12 || inFront.catches < 8 {
+        // Formation changes can make the isolated in-front catch less common.
+        for index in 0..<768 where trailing.catches < 12 || inFront.catches < 8 {
             let home = index % clubs.count
             let away = (index + 5) % clubs.count
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 385_001 + UInt64(index))
