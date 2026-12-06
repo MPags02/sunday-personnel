@@ -1,4 +1,4 @@
-name: Trace where short-field play calls turn into runs
+name: Compare jumbo play selection on second and third and goal
 on:
   workflow_dispatch:
 permissions:
@@ -6,12 +6,12 @@ permissions:
 
 jobs:
   simulation:
-    name: Count simulated scrimmage plays and designed carries
+    name: Replay the candidate on the 24 matched seasons
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 45
     env:
-      REVISION: 10d24075f576cf57174b790ea138eb47784c5ae1
+      REVISION: 5620dc595e2330778b146f35ea92d14714ef9023
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
@@ -48,7 +48,20 @@ jobs:
           test "$(wc -l < red-zone-opportunities/simulated.jsonl)" -eq 24
       - uses: actions/upload-artifact@v4
         with:
-          name: red-zone-play-call-trace
+          name: red-zone-jumbo-trial
           path: red-zone-opportunities/simulated.jsonl
           retention-days: 2
           if-no-files-found: error
+
+  core:
+    name: Verify short-field calls and unchanged pressure references
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 25
+    env:
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5620dc595e2330778b146f35ea92d14714ef9023
+      - run: swift test -c release --jobs 3 --filter 'ExpandedOffensivePersonnelTests|GoalLineScrambleTests|ShortFourthDownTests|FieldGoalClockTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
