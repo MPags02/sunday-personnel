@@ -1,4 +1,4 @@
-name: Separate quarterback availability from the other weekly scoring inputs
+name: Separate blocking, skill players, field position and staff in low-scoring clubs
 on:
   workflow_dispatch:
 permissions:
@@ -8,7 +8,7 @@ jobs:
   compare:
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 35
+    timeout-minutes: 45
     env:
       EARLIER: 48907726eeafd46ae039365bce77662596c9b5c1
       LATEST: 10686853c0b4808125685fc0cd4dc210e2f0aa9d
@@ -24,7 +24,7 @@ jobs:
           trap 'rm -rf -- "$scratch"' EXIT
           sed -e '/^@testable import PersonnelCore$/d' -e '/^let args = CommandLine.arguments/,$d' \
             "$experiments/frozen-offense-replay.swift" > "$scratch/main.swift"
-          cat "$experiments/weekly-offense-replay.swift" >> "$scratch/main.swift"
+          cat "$experiments/weekly-offense-replay.swift" "$experiments/weekly-supporting-rosters.swift" >> "$scratch/main.swift"
           build_engine() {
             local name="$1" revision="$2" directory="$scratch/$1" career
             mkdir "$directory"
@@ -61,13 +61,13 @@ jobs:
           build_engine latest "$LATEST"
           mkdir -p weekly-scoring-results
           for engine in earlier latest; do
-            "$scratch/$engine/replay" replay "$engine" "$scratch/earlier.json" "$scratch/latest.json" \
+            "$scratch/$engine/replay" support "$engine" "$scratch/earlier.json" "$scratch/latest.json" \
               "weekly-scoring-results/$engine.json"
             test -s "weekly-scoring-results/$engine.json"
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: weekly-quarterback-scoring-comparison
+          name: weekly-supporting-roster-scoring
           path: weekly-scoring-results/
           retention-days: 2
           if-no-files-found: error

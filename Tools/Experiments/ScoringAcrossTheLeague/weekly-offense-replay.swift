@@ -140,9 +140,13 @@ private struct WeeklyFixturePair {
 }
 
 private func exchangingQuarterbacks(on club: GameClub, from donor: GameClub) -> GameClub {
+    exchangingDepth(at: .qb, on: club, from: donor)
+}
+
+private func exchangingDepth(at position: Position, on club: GameClub, from donor: GameClub) -> GameClub {
     var team = club
-    let replacements = donor.depth(at: .qb)
-    guard let lastSlot = club.players.lastIndex(where: { $0.position == .qb }) else {
+    let replacements = donor.depth(at: position)
+    guard let lastSlot = club.players.lastIndex(where: { $0.position == position }) else {
         team.players += replacements
         return team
     }
@@ -150,8 +154,8 @@ private func exchangingQuarterbacks(on club: GameClub, from donor: GameClub) -> 
     var remaining = replacements[...]
     team.players = []
     for (index, player) in club.players.enumerated() {
-        if player.position == .qb {
-            if let quarterback = remaining.popFirst() { team.players.append(quarterback) }
+        if player.position == position {
+            if let replacement = remaining.popFirst() { team.players.append(replacement) }
             if index == lastSlot { team.players.append(contentsOf: remaining) }
         } else {
             team.players.append(player)
@@ -250,6 +254,13 @@ case "replay":
     let latest = try input([WeeklyScoringSeason].self, at: arguments[4])
     precondition(earlier.count == 4 && earlier.count == latest.count)
     let comparison = try zip(earlier, latest).map { try replayWeeklyScoring($0, $1, engine: release) }
+    try write(comparison, to: arguments[5])
+case "support":
+    precondition(arguments.count == 6, "Use support RELEASE EARLIER.json LATEST.json RESULTS.json")
+    let earlier = try input([WeeklyScoringSeason].self, at: arguments[3])
+    let latest = try input([WeeklyScoringSeason].self, at: arguments[4])
+    precondition(earlier.count == 4 && latest.count == earlier.count)
+    let comparison = try zip(earlier, latest).map { try replaySupportingScoring($0, $1, engine: release) }
     try write(comparison, to: arguments[5])
 default:
     fatalError("Unknown comparison command")
