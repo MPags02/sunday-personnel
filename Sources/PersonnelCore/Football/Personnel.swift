@@ -137,6 +137,8 @@ public struct StaffPlan: Equatable, Codable {
     /// league's calls in the same situation (OffensiveCallFilm.heavyPersonnelRead). Nil without film.
     var opponentHeavyRead: [Int: Double]?
     public var directionalPunts: Bool?
+    /// Set on the weekly roster: the human GM set this lineup, so coaches never rest his starters for a series (#358).
+    var gmLineup: Bool?
     /// The special-teams coordinator's teaching and adaptation grades, 0 to 1. Unknown counts as average.
     public var specialTeamsTeaching: Double?
     public var specialTeamsAdaptation: Double?
