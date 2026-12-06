@@ -142,6 +142,7 @@ struct ArchivedPlayerGameRoom: View {
             }
             let headline = player.line.headline(at: player.position)
             Text(headline).font(.headline)
+            StatLineTables(line: player.line, position: player.position, rowName: "Game")
             if let recorded = book.sackPlays {
                 let allowed = recorded.filter { $0.sackAllowedBy == player.id }
                 if !allowed.isEmpty {
