@@ -281,7 +281,7 @@ extension Career {
         let terms = draftBidReturn(bid)
         let player = board.board[index]
         // The GM reads the news with his own staff's scouted overall beside the name.
-        let name = userClub.map { player.athlete.name + " · " + player.marketLine(observer: $0).overall } ?? player.athlete.name
+        let name = userClub.map { player.athlete.name + " · " + marketLine(for: player, observer: $0).overall } ?? player.athlete.name
         trade.reason = bid.sellerInitiated == true ? "Traded down to add draft capital. \(name) went at #\(bid.slot)." :
             "Moved up to select \(name) at #\(bid.slot)."
         // The note is read on the GM's screens, so a trade his club made is told from his side.
