@@ -40,35 +40,131 @@ struct FilmIndex: View {
     }
 }
 
+private struct ArchivedGameRead: Equatable {
+    let career: UUID
+    let currentYear, week, season, fixture: Int
+
+    init(_ game: Career, entry: any GameBookFixture) {
+        career = game.id
+        currentYear = game.year
+        week = game.week
+        season = entry.year
+        fixture = entry.fixture
+    }
+}
+
+private struct ArchivedGameFilm {
+    struct Row: Identifiable {
+        let play: PlayEvent
+        let film: PlayFilm
+        var id: Int { play.id }
+    }
+
+    let playback: ArchivedFilmPlayback
+    let rows: [Row]
+}
+
+private enum ArchivedBoxRead {
+    case unavailable
+    case loaded(GameBook, ArchivedFilmPlayback?)
+}
+
+extension LeagueHistoryReader {
+    fileprivate func archivedFilm(in game: Career, entry: FilmEntry) -> ArchivedGameFilm? {
+        guard !Task.isCancelled else { return nil }
+        let playback = entry.loadPlayback()
+        let name = game.filmNameLookup()
+        let rows = playback.keyPlays.map { play in
+            let note = entry.reviewPlayID == play.id ? entry.reviewNote : nil
+            let film = play.film(name: name, staffReview: note, clubName: { game.clubs[$0].name },
+                                 finalChance: entry.finalChancePlayID == play.id)
+            return ArchivedGameFilm.Row(play: play, film: film)
+        }
+        return ArchivedGameFilm(playback: playback, rows: rows)
+    }
+
+    fileprivate func archivedBox(_ saved: ArchivedGameBook, film: FilmEntry?,
+                                  playback: ArchivedFilmPlayback?) -> ArchivedBoxRead? {
+        guard !Task.isCancelled else { return nil }
+        guard let book = saved.read() else { return .unavailable }
+        return .loaded(book, playback ?? film?.loadPlayback())
+    }
+}
+
 struct ArchivedGameRoom: View {
     let game: Career
     let entry: FilmEntry
+    @State private var loaded: (request: ArchivedGameRead, content: ArchivedGameFilm)?
+
     var body: some View {
-        let name = game.filmNameLookup()
+        let request = ArchivedGameRead(game, entry: entry)
+        let content = loaded.flatMap { $0.request == request ? $0.content : nil }
         List {
             Section {
                 ClubScoreLine(club: game.clubs[entry.away], points: entry.awayPoints, away: true)
                 ClubScoreLine(club: game.clubs[entry.home], points: entry.homePoints, away: false)
             } header: { Text("\(String(entry.year)) · \(Career.weekName(entry.week))") }
-            ScoringSummaryLink(career: game, archive: entry)
+            if let content {
+                ScoringSummaryLink(career: game, archive: entry, playback: content.playback)
+            }
             if let saved = entry.gameBook {
                 NavigationLink("Box score") {
-                    if let book = saved.read() {
-                        ArchivedBoxRoom(game: game, entry: entry, book: book)
-                    } else {
-                        ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
-                    }
+                    ArchivedBoxDestination(game: game, entry: entry, saved: saved, playback: content?.playback)
                 }
             }
             Section("Key plays") {
-                ForEach(entry.keyPlays) { play in
-                    let note = entry.reviewPlayID == play.id ? entry.reviewNote : nil
-                    FilmRow(play: play, club: game.clubs[play.filmClubID].name,
-                            film: play.film(name: name, staffReview: note, clubName: { game.clubs[$0].name },
-                                            finalChance: entry.finalChancePlayID == play.id))
+                if let content {
+                    ForEach(content.rows) { row in
+                        FilmRow(play: row.play, club: game.clubs[row.play.filmClubID].name, film: row.film)
+                    }
+                } else {
+                    ProgressView("Loading key plays…")
                 }
             }
-        }.navigationTitle("Key plays").navigationBarTitleDisplayMode(.inline)
+        }
+        .task(id: request) {
+            guard loaded?.request != request,
+                  let content = await LeagueHistoryReader.shared.archivedFilm(in: game, entry: entry),
+                  !Task.isCancelled else { return }
+            loaded = (request, content)
+        }
+        .navigationTitle("Key plays").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct ArchivedBoxDestination: View {
+    let game: Career
+    let entry: any GameBookFixture
+    let saved: ArchivedGameBook
+    let playback: ArchivedFilmPlayback?
+    @State private var loaded: (request: ArchivedGameRead, content: ArchivedBoxRead)?
+
+    init(game: Career, entry: any GameBookFixture, saved: ArchivedGameBook, playback: ArchivedFilmPlayback? = nil) {
+        self.game = game
+        self.entry = entry
+        self.saved = saved
+        self.playback = playback
+    }
+
+    var body: some View {
+        let request = ArchivedGameRead(game, entry: entry)
+        let content = loaded.flatMap { $0.request == request ? $0.content : nil }
+        Group {
+            switch content {
+            case .loaded(let book, let film):
+                ArchivedBoxRoom(game: game, entry: entry, book: book, playback: film)
+            case .unavailable:
+                ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
+            case nil:
+                ProgressView("Loading box score…")
+            }
+        }
+        .task(id: request) {
+            guard loaded?.request != request,
+                  let content = await LeagueHistoryReader.shared.archivedBox(saved, film: entry as? FilmEntry, playback: playback),
+                  !Task.isCancelled else { return }
+            loaded = (request, content)
+        }
     }
 }
 
@@ -76,14 +172,16 @@ struct ArchivedBoxRoom: View {
     let game: Career
     let entry: any GameBookFixture
     let book: GameBook
+    let playback: ArchivedFilmPlayback?
     @State private var away: Bool
     @State private var showPlayers = false
     @State private var position: Position?
 
-    init(game: Career, entry: any GameBookFixture, book: GameBook) {
+    init(game: Career, entry: any GameBookFixture, book: GameBook, playback: ArchivedFilmPlayback?) {
         self.game = game
         self.entry = entry
         self.book = book
+        self.playback = playback
         _away = State(initialValue: game.userClub != entry.home)
     }
 
@@ -91,7 +189,9 @@ struct ArchivedBoxRoom: View {
         let team = game.clubs[away ? entry.away : entry.home].name
         let players = away ? book.away : book.home
         List {
-            if let film = entry as? FilmEntry { ScoringSummaryLink(career: game, archive: film) }
+            if let film = entry as? FilmEntry, let playback {
+                ScoringSummaryLink(career: game, archive: film, playback: playback)
+            }
             Picker("Club", selection: $away) {
                 Text(game.clubs[entry.away].name).tag(true)
                 Text(game.clubs[entry.home].name).tag(false)
