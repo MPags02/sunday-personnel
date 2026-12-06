@@ -192,6 +192,18 @@ final class LeagueLeaderTests: XCTestCase {
         }) { XCTAssertTrue($0 is CancellationError) }
         XCTAssertEqual(checkpoints, 5)
         XCTAssertEqual(career.recordBook(.passYards, span: .game, club: 1, limit: 2), leaders)
+
+        // Give the live page enough entries to fill several ranking batches. The older tie still wins.
+        let moreGames = try (3...17).map { week in
+            try line(year: career.year, week: week, yards: 320 - week, points: 20)
+        }
+        career.leagueGameStats?.append(contentsOf: moreGames)
+        let all = career.recordBook(.passYards, span: .game, club: 1, limit: .max)
+        XCTAssertEqual(all.count, 19)
+        XCTAssertEqual(Array(all.prefix(2)), leaders)
+        for limit in [0, 1, 2, 3, 10, 19] {
+            XCTAssertEqual(career.recordBook(.passYards, span: .game, club: 1, limit: limit), Array(all.prefix(limit)))
+        }
     }
 
     func testOldFeaturedGamesAndNewLeagueRecordsShareOneLog() throws {
