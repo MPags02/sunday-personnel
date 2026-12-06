@@ -125,19 +125,80 @@ struct ExpiringContractsRoom: View {
     }
 }
 
+/// A figure the payroll table can sort by (#456).
+private enum PayrollColumn: String, CaseIterable, Identifiable {
+    case years, capHit, guaranteed, savings
+
+    var id: String { rawValue }
+
+    var short: String {
+        switch self {
+        case .years: "Yrs"
+        case .capHit: "Cap"
+        case .guaranteed: "Guar."
+        case .savings: "Cut saves"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .years: "Contract years left"
+        case .capHit: "Cap hit"
+        case .guaranteed: "Guaranteed remaining"
+        case .savings: "Cap savings this season if cut"
+        }
+    }
+
+    var width: CGFloat { self == .years ? 26 : 56 }
+}
+
 struct PayrollRoom: View {
     @EnvironmentObject var store: FrontOffice
     let club: Int
     @State private var filter: Position?
+    @State private var sort = PayrollColumn.capHit
+    @State private var ascending = false
+    /// This season's cap savings from cutting each player today, priced in the background from the same
+    /// release the Contract screen performs. A player who cannot be released has no entry.
+    @State private var savings: [Int: Int] = [:]
+    @State private var priced = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .caption) private var scale: CGFloat = 1
+
+    private var showsTable: Bool { typeSize < .xxLarge }
+
+    /// Changes whenever a signing, release or trade changes the club's books, so the cut savings are priced again.
+    private var pricingKey: Int {
+        guard let career = store.career, let market = career.market else { return 0 }
+        return market.capRoom(for: career.clubs[club]) &+ career.clubs[club].players.count
+    }
+
+    private func value(_ column: PayrollColumn, _ player: Athlete, _ market: LeagueMarket) -> Int? {
+        let deal = market.contracts[player.id]
+        switch column {
+        case .years: return deal.map { market.rights[player.id] == club ? 0 : $0.years + (market.extensions[player.id]?.years ?? 0) }
+        case .capHit: return deal?.current
+        case .guaranteed: return deal.map { $0.guaranteed + (market.extensions[player.id]?.guaranteed ?? 0) }
+        case .savings: return savings[player.id]
+        }
+    }
+
+    private func text(_ column: PayrollColumn, _ player: Athlete, _ market: LeagueMarket) -> String {
+        guard let value = value(column, player, market) else { return column == .savings && !priced ? "…" : "–" }
+        if column == .years { return value == 0 ? "Exp" : String(value) }
+        return money(value)
+    }
+
     var body: some View {
         List {
             if let career = store.career, let market = career.market {
                 let team = career.clubs[club]
                 Section("Cap outlook") {
-                    ForEach(0..<3) { offset in
-                        LabeledContent(offset == 0 ? "Current commitments" : "In \(offset) \(offset == 1 ? "year" : "years")",
-                                       value: money(market.committed(team, year: offset)))
-                    }
+                    let year = career.personnelYear
+                    FigureTable(columns: ["Season"] + (0..<3).map { String(year + $0) }, rows: [
+                        ["Committed"] + (0..<3).map { money(market.committed(team, year: $0)) },
+                        ["Cap room"] + (0..<3).map { money(market.capRoom(for: team, year: $0)) },
+                    ])
                     LabeledContent("Fixed annual cap", value: money(market.cap))
                     if let rollover = market.capRollover {
                         LabeledContent("Carried from \(String(rollover.fromYear))", value: money(rollover.amount(for: club)))
@@ -153,23 +214,118 @@ struct PayrollRoom: View {
                         LabeledContent("Paid to practice players and call-ups", value: money(earned))
                     }
                 }
-                Picker("Position", selection: $filter) {
-                    Text("All").tag(Optional<Position>.none)
-                    ForEach(Position.allCases) { Text($0.rawValue).tag(Optional($0)) }
-                }
-                ForEach(career.clubs[club].players.filter { filter == nil || $0.position == filter }) { p in
-                    NavigationLink {
-                        PlayerContract(club: club, playerID: p.id)
-                    } label: {
-                        HStack {
-                            MarketLineText(line: career.marketLine(for: p, observer: club))
-                            Spacer()
-                            Text(money(market.contracts[p.id]?.current ?? 0)).monospacedDigit()
+                let players = team.players.filter { filter == nil || $0.position == filter }
+                    .sorted { a, b in
+                        let x = value(sort, a, market) ?? -1, y = value(sort, b, market) ?? -1
+                        if x == y { return a.id < b.id }
+                        return ascending ? x < y : x > y
+                    }
+                Section {
+                    Picker("Position", selection: $filter) {
+                        Text("All").tag(Optional<Position>.none)
+                        ForEach(Position.allCases) { Text($0.rawValue).tag(Optional($0)) }
+                    }
+                    if !showsTable {
+                        Picker("Sort by", selection: Binding(get: { sort }, set: { sort = $0; ascending = false })) {
+                            ForEach(PayrollColumn.allCases) { Text($0.title).tag($0) }
                         }
                     }
+                    ForEach(players) { p in
+                        NavigationLink {
+                            PlayerContract(club: club, playerID: p.id)
+                        } label: {
+                            row(p, line: career.marketLine(for: p, observer: club), market: market)
+                        }
+                        .accessibilityIdentifier("payroll-player-\(p.id)")
+                    }
+                } header: {
+                    if showsTable { header }
+                } footer: {
+                    let total = players.compactMap { market.contracts[$0.id]?.current }.reduce(0, +)
+                    Text("\(players.count) \(players.count == 1 ? "player" : "players") · \(money(total)) cap hit this season. Cut saves is this season's cap room gained by releasing him today.")
                 }
             }
         }.navigationTitle("Payroll")
+            .task(id: pricingKey) {
+                guard let career = store.career else { return }
+                let ids = career.clubs[club].players.map(\.id)
+                let quotes = await Task.detached(priority: .userInitiated) { () -> [Int: Int] in
+                    var result: [Int: Int] = [:]
+                    for id in ids {
+                        if let quote = career.releaseQuote(for: id), let first = quote.years.first { result[id] = first.savings }
+                    }
+                    return result
+                }.value
+                savings = quotes
+                priced = true
+            }
+    }
+
+    private var header: some View {
+        HStack(spacing: 4) {
+            Text("Player").frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
+            ForEach(PayrollColumn.allCases) { column in
+                let sorted = column == sort
+                Button {
+                    if sorted { ascending.toggle() }
+                    else {
+                        ascending = false
+                        sort = column
+                    }
+                } label: {
+                    HStack(spacing: 1) {
+                        Text(column.short).lineLimit(1).minimumScaleFactor(0.6)
+                        if sorted {
+                            Image(systemName: ascending ? "chevron.up" : "chevron.down")
+                                .font(.system(size: 8, weight: .bold))
+                        }
+                    }
+                    .frame(width: column.width * scale, alignment: .trailing)
+                    .frame(minHeight: 32)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(sorted ? Color.primary : Color.secondary)
+                .fontWeight(sorted ? .bold : .regular)
+                .accessibilityLabel(Text("Sort by \(column.title)"))
+                .accessibilityAddTraits(sorted ? .isSelected : [])
+                .accessibilityIdentifier("payroll-sort-\(column.rawValue)")
+            }
+        }
+        .font(.caption)
+        .textCase(nil)
+        .padding(.trailing, 18)
+    }
+
+    private func row(_ player: Athlete, line: MarketLine, market: LeagueMarket) -> some View {
+        Group {
+            if showsTable {
+                HStack(spacing: 4) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: player.name).font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.75)
+                        Text(verbatim: "\(player.position.rawValue) · \(line.overall)").font(.caption2).foregroundStyle(Color.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    ForEach(PayrollColumn.allCases) { column in
+                        Text(verbatim: text(column, player, market))
+                            .font(.caption.weight(column == sort ? .bold : .regular)).monospacedDigit()
+                            .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(width: column.width * scale, alignment: .trailing)
+                    }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: line.text).font(.headline).foregroundStyle(Color.primary)
+                    ForEach(PayrollColumn.allCases) { column in
+                        Text(verbatim: "\(column.title) \(text(column, player, market))").font(.subheadline).foregroundStyle(Color.primary)
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: line.text))
+        .accessibilityValue(Text(verbatim: PayrollColumn.allCases.map { "\($0.title) \(text($0, player, market))" }.joined(separator: ", ")))
     }
 }
 
