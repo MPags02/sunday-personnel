@@ -296,12 +296,19 @@ final class CareerFlowTests: XCTestCase {
         let contested = agents.matching(NSPredicate(format: "label CONTAINS 'Competing to start'")).firstMatch
         if contested.waitForExistence(timeout: 3) {
             tap(contested, app: app)
+            tap(app.buttons["make-offer"], app: app)
             XCTAssertTrue(app.textFields["annual-offer"].waitForExistence(timeout: 10))
             capture("Free agent card competing to start", in: app)
+            app.navigationBars.buttons.element(boundBy: 0).tap()
             tap(app.navigationBars.buttons["Free agents"], app: app)
             XCTAssertTrue(player.waitForExistence(timeout: 10))
         }
         tap(player, app: app)
+        // A free agent opens his player file first: ratings and potential, then the offer.
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        assertVisibleWithoutScrolling(app.buttons["make-offer"], in: app)
+        capture("Free agent player file", in: app)
+        app.buttons["make-offer"].tap()
         let priority = app.descendants(matching: .any).matching(identifier: "contract-agent-priority").firstMatch
         assertVisibleWithoutScrolling(priority, in: app)
         XCTAssertTrue(["An early return to market", "Guaranteed pay", "Pay for the projected role"].contains(priority.value as? String ?? ""))
@@ -1374,7 +1381,10 @@ final class CareerFlowTests: XCTestCase {
         darkScreenshot("Free agents")
         let agent = app.buttons.matching(NSPredicate(format: "identifier MATCHES %@", "free-agent-[0-9]+")).firstMatch
         tap(agent, app: app)
+        darkScreenshot("Player file", named: "free agent")
+        tap(app.buttons["make-offer"], app: app)
         darkScreenshot("Contract offer")
+        goBack()
         goBack()
         goBack()
         tap(app.buttons["Trade desk"], app: app)
