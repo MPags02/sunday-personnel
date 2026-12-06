@@ -465,7 +465,9 @@ public extension Career {
               trade.buyer != trade.seller, trade.year == year, !trade.offered.empty, !trade.wanted.empty else { throw TradeError.package }
         let onClock = tradingLivePicks(trade)
         let incoming = try tradeValue(trade.offered, from: trade.buyer, for: trade.seller, livePicks: onClock)
-        let outgoing = try tradeValue(trade.wanted, from: trade.seller, for: trade.seller, livePicks: onClock)
+        let fullPrice = try tradeValue(trade.wanted, from: trade.seller, for: trade.seller, livePicks: onClock)
+        // A rival listening on a veteran it has decided to sell asks only part of its value (#367).
+        let outgoing = fullPrice > 0 ? fullPrice * saleAskingShare(trade) : fullPrice
         let capYears = max(7, m.extensions.map { id, extensionDeal in (m.contracts[id]?.years ?? 0) + extensionDeal.years }.max() ?? 0)
         for (id, sent, received) in [(trade.buyer, trade.offered, trade.wanted), (trade.seller, trade.wanted, trade.offered)] {
             let roster = clubs[id]
