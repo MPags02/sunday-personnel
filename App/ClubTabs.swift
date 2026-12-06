@@ -537,7 +537,17 @@ struct DepthChart: View {
                 .moveDisabled(!editable)
             }
         }.navigationTitle("Depth chart")
-            .toolbar { if editable { EditButton() } }
+            .toolbar {
+                if editable {
+                    // The Team tab's root: the club's season stats stay one tap away without moving the depth chart down.
+                    ToolbarItem(placement: .topBarLeading) {
+                        NavigationLink { SeasonStatsRoom(game: career, club: club) } label: {
+                            Label("Club stats", systemImage: "chart.bar.xaxis")
+                        }.accessibilityIdentifier("club-season-stats")
+                    }
+                    ToolbarItem(placement: .topBarTrailing) { EditButton() }
+                }
+            }
     }
 
     private func move(_ id: Int, to rank: Int) {
@@ -666,6 +676,11 @@ struct AthleteCard: View {
                     }
                     if let prospect {
                         NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
+                    }
+                    if !career.playerStatSeasons(athlete.id).isEmpty {
+                        NavigationLink("Stats by season") {
+                            PlayerSeasonStatsRoom(game: career, playerID: athlete.id, name: athlete.name, position: athlete.position, athlete: athlete)
+                        }.accessibilityIdentifier("player-stats-by-season")
                     }
                     if !career.careerYears(for: athlete.id).isEmpty || career.careerProtectionHeadline(for: athlete) != nil || !career.awardHistory(for: athlete.id).isEmpty || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty {
                         NavigationLink("Career history") { careerHistory }
@@ -961,6 +976,8 @@ struct LeagueRoom: View {
                 Text("Federation").tag(1)
             }.pickerStyle(.segmented)
             NavigationLink("League history") { LeagueHistoryRoom() }
+            NavigationLink("Season stats") { SeasonStatsRoom(game: career) }
+                .accessibilityIdentifier("league-season-stats")
             NavigationLink("League leaders") { LeagueLeaders(game: career) }
             NavigationLink("Season schedule") { SeasonScheduleRoom(career: career) }
             NavigationLink("Playoff picture") { PlayoffPictureRoom(career: career, conference: conference) }

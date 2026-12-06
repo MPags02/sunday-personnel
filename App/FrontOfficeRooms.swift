@@ -518,6 +518,7 @@ struct LeagueHistoryRoom: View {
                         Text("The first championship is still ahead.")
                     }
                 }
+                NavigationLink("Season stats") { SeasonStatsRoom(game: game) }
                 NavigationLink("League leaders") { LeagueLeaders(game: game) }
                 HonorsHistoryLinks(game: game, seasons: honorYears)
                 if let honors = game.honors, !honors.isEmpty {
@@ -654,6 +655,7 @@ private struct SeasonHistoryLink: View {
         let request = HistoryHonorsRead(game, season: season.year)
         NavigationLink {
             List {
+                NavigationLink("Season stats") { SeasonStatsRoom(game: game, startingYear: season.year) }
                 NavigationLink("League leaders") { LeagueLeaders(game: game, startingYear: season.year) }
                 let playoffs = game.recordedPlayoffGames(in: season.year)
                 if !playoffs.isEmpty {
