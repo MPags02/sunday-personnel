@@ -165,7 +165,7 @@ public struct CareerDisk {
 
         func clear() {
             id = nil
-            validBytes = nil
+            validSignature = nil
             history = nil
         }
     }
