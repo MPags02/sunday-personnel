@@ -11,13 +11,15 @@ struct SeasonStatsRoom: View {
     @State private var query = ""
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(game: Career, startingYear: Int? = nil, club: Int? = nil, group: StatGroup = .passing) {
+    init(game: Career, startingYear: Int? = nil, careerTotals: Bool = false, club: Int? = nil, group: StatGroup = .passing,
+         sort: StatColumn? = nil) {
         self.game = game
         _group = State(initialValue: group)
-        _season = State(initialValue: startingYear ?? game.statSeasons.first ?? game.year)
+        _season = State(initialValue: careerTotals ? nil : startingYear ?? game.statSeasons.first ?? game.year)
         _club = State(initialValue: club)
-        _sort = State(initialValue: group.defaultSort)
-        _ascending = State(initialValue: false)
+        let column = sort.flatMap { group.columns.contains($0) ? $0 : nil } ?? group.defaultSort
+        _sort = State(initialValue: column)
+        _ascending = State(initialValue: column.lowerIsBetter)
     }
 
     private var showsTable: Bool { typeSize < .xxLarge }
@@ -331,7 +333,7 @@ struct PlayerSeasonStatsSection: View {
                 Picker("Statistics", selection: Binding(get: { shown }, set: { group = $0 })) {
                     ForEach(groups) { Text($0.label).tag($0) }
                 }
-                .pickerStyle(groups.count <= 4 ? .segmented : .menu)
+                .pickerStyle(.menu)
                 .accessibilityIdentifier("player-stats-group")
             }
             Section {
@@ -387,5 +389,87 @@ private struct StatTableColumnLabels: View {
         .textCase(nil)
         .padding(.trailing, 18)
         .accessibilityElement(children: .ignore)
+    }
+}
+
+/// The top three in each leader category, for the league or one club, with a switch between the two (#452).
+struct StatLeadersRoom: View {
+    let game: Career
+    /// The club the Team side shows: the GM's club unless the page was opened from another club.
+    let teamClub: Int?
+    @State private var teamSide: Bool
+    @State private var season: Int?
+
+    init(game: Career, club: Int? = nil, showsTeam: Bool = false, startingYear: Int? = nil) {
+        self.game = game
+        teamClub = club ?? game.userClub
+        _teamSide = State(initialValue: showsTeam && (club ?? game.userClub) != nil)
+        _season = State(initialValue: startingYear ?? game.statSeasons.first ?? game.year)
+    }
+
+    var body: some View {
+        let scope = teamSide ? teamClub : nil
+        let leaders = game.statLeaders(season: season, club: scope)
+        List {
+            Section {
+                if let teamClub {
+                    Picker("Leaders", selection: $teamSide) {
+                        Text("League").tag(false)
+                        Text(teamClub == game.userClub ? "My team" : game.clubs[teamClub].name).tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("leaders-scope")
+                }
+                Picker("Season", selection: $season) {
+                    ForEach(game.statSeasons, id: \.self) { year in Text(String(year)).tag(Optional(year)) }
+                    Text("Career totals").tag(Optional<Int>.none)
+                }
+                NavigationLink(scope == nil ? "Full league stats" : "Full team stats") {
+                    SeasonStatsRoom(game: game, startingYear: season, careerTotals: season == nil, club: scope)
+                }
+                .accessibilityIdentifier("leaders-full-stats")
+            }
+            if leaders.isEmpty {
+                Text("No statistics recorded yet.").foregroundStyle(.secondary)
+            }
+            ForEach(leaders) { entry in
+                Section {
+                    ForEach(Array(entry.rows.enumerated()), id: \.element.id) { index, row in
+                        NavigationLink {
+                            SeasonStatLineRoom(game: game, row: row, season: season, club: scope, lead: entry.category.group)
+                        } label: {
+                            LabeledContent {
+                                Text(entry.category.column.text(row.line)).monospacedDigit()
+                                    .font(index == 0 ? .body.weight(.semibold) : .body)
+                            } label: {
+                                let detail = subtitle(for: row, team: scope != nil)
+                                Text("\(index + 1). \(row.name)")
+                                if !detail.isEmpty { Text(detail) }
+                            }
+                        }
+                        .accessibilityIdentifier("leader-\(entry.category.id)-\(row.id)")
+                    }
+                    NavigationLink("All \(entry.category.group.label.lowercased())") {
+                        SeasonStatsRoom(game: game, startingYear: season, careerTotals: season == nil, club: scope,
+                                        group: entry.category.group, sort: entry.category.column)
+                    }
+                    .foregroundStyle(Color.accentColor)
+                } header: {
+                    Text(entry.category.title)
+                }
+            }
+            if scope == nil {
+                Section {
+                    NavigationLink("Top 50 by statistic") { LeagueLeaders(game: game, startingYear: season) }
+                }
+            }
+        }
+        .navigationTitle(scope.map { $0 == game.userClub ? "Team leaders" : game.clubs[$0].name + " leaders" } ?? "League leaders")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func subtitle(for row: SeasonStatRow, team: Bool) -> String {
+        let clubs = team ? [] : row.clubs.filter { game.clubs.indices.contains($0) }.map { game.clubs[$0].name }
+        return ([row.position?.rawValue] + [clubs.isEmpty ? nil : clubs.joined(separator: ", ")]).compactMap { $0 }.joined(separator: " · ")
     }
 }
