@@ -356,14 +356,13 @@ public extension Career {
         let season = [.season, .review].contains(market.phase) ? year : year + 1
         let sides = [(trade.buyer, trade.offered, trade.wanted, trade.seller), (trade.seller, trade.wanted, trade.offered, trade.buyer)]
         let books = sides.map { club, sent, received, other -> TradeClubBooks in
-            var projected = clubs[club]
             let waived = club == trade.seller ? tradeRoomReleases(trade) ?? [] : []
-            projected.players.removeAll { player in sent.players.contains(player.id) || waived.contains { $0.id == player.id } }
-            projected.players.append(contentsOf: clubs[other].players.filter { received.players.contains($0.id) })
+            let projected = tradeRoster(club, sending: sent, receiving: received, from: other, waiving: waived)
             return TradeClubBooks(club: club, season: season,
-                                  roomBefore: market.capRoom(for: clubs[club]), roomAfter: market.capRoom(for: projected),
+                                  roomBefore: market.capRoom(for: clubs[club]),
+                                  roomAfter: tradeCapRoom(market, roster: projected, departures: sent.players, waived: waived, year: 0),
                                   nextRoomBefore: market.capRoom(for: clubs[club], year: 1),
-                                  nextRoomAfter: market.capRoom(for: projected, year: 1),
+                                  nextRoomAfter: tradeCapRoom(market, roster: projected, departures: sent.players, waived: waived, year: 1),
                                   rosterBefore: clubs[club].players.count, rosterAfter: projected.players.count,
                                   rosterLimit: tradeRosterLimit, waived: waived)
         }
