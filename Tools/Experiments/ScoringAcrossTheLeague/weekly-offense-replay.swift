@@ -144,8 +144,11 @@ private func exchangingQuarterbacks(on club: GameClub, from donor: GameClub) -> 
 }
 
 private func exchangingDepth(at position: Position, on club: GameClub, from donor: GameClub) -> GameClub {
+    exchangingDepth(at: position, on: club, with: donor.depth(at: position))
+}
+
+private func exchangingDepth(at position: Position, on club: GameClub, with replacements: [Athlete]) -> GameClub {
     var team = club
-    let replacements = donor.depth(at: position)
     guard let lastSlot = club.players.lastIndex(where: { $0.position == position }) else {
         team.players += replacements
         return team
