@@ -203,6 +203,31 @@ extension Career {
         return max(0.15, (grade - 50) / 30)
     }
 
+    func springSigningLimits(in market: LeagueMarket, club: GameClub) -> [Position: [Int]] {
+        precondition(market.phase == .freeAgency)
+        var limits: [Position: [Int]] = [:]
+        for offset in 0..<4 {
+            var contractedDepth: [Position: Int] = [:]
+            for player in club.players {
+                let currentYears = market.contracts[player.id]?.years ?? 0
+                let extensionYears = market.extensions[player.id]?.years ?? 0
+                if currentYears + extensionYears > offset {
+                    contractedDepth[player.position, default: 0] += 1
+                }
+            }
+
+            // In free agency, signingRoom uses the position only to decide if the signing fills a vacancy.
+            var roomByVacancy: [Bool: Int] = [:]
+            for position in Position.allCases {
+                let fillsVacancy = contractedDepth[position, default: 0] < position.minimumRosterDepth
+                let room = roomByVacancy[fillsVacancy] ?? signingRoom(market, club: club, signing: position, offset: offset)
+                roomByVacancy[fillsVacancy] = room
+                limits[position, default: []].append(room)
+            }
+        }
+        return limits
+    }
+
     mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int?, limit: Int) throws -> RivalMarketPlan {
         let spring = m.phase == .freeAgency
         // Spring bids buy next season's work. A camp or in-season vacancy needs a player available now.
@@ -238,8 +263,8 @@ extension Career {
             if spring {
                 let returning = m.reserves?.injured[id] ?? []
                 pairing = tightEndPairing(for: club, room: club.depth(at: .te) + returning.filter { $0.position == .te })
+                funding = springSigningLimits(in: m, club: club)
                 for pos in Position.allCases {
-                    funding[pos] = (0..<4).map { signingRoom(m, club: club, signing: pos, offset: $0) }
                     let depth = club.depth(at: pos) + returning.filter { $0.position == pos }
                     incumbents[pos] = depth.map { evaluation(of: $0, for: id).projectedGrade }.sorted(by: >)
                     let vacant = max(0, pos.startingJobs(in: club.plan) - depth.count)

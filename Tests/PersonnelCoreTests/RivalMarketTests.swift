@@ -2,6 +2,33 @@ import XCTest
 @testable import PersonnelCore
 
 final class RivalMarketTests: XCTestCase {
+    func testSpringSigningLimitsMatchEveryPositionAndFutureYear() throws {
+        var career = Career(seed: 64511)
+        let user = career.openings[0]
+        try career.acceptJob(user)
+        let club = career.clubs[(user + 1) % career.clubs.count]
+        var market = try XCTUnwrap(career.market)
+        market.phase = .freeAgency
+        let oneYear = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
+        let twoYears = try Deal(annual: 750, years: 2, guaranteed: 0, shape: .even)
+        let fourYears = try Deal(annual: 750, years: 4, guaranteed: 0, shape: .even)
+        for player in club.players {
+            market.contracts[player.id] = player.position == .qb ? oneYear : fourYears
+            market.extensions[player.id] = player.position == .qb ? twoYears : nil
+        }
+        let punter = try XCTUnwrap(club.depth(at: .p).first)
+        market.contracts[punter.id] = nil
+
+        let limits = career.springSigningLimits(in: market, club: club)
+        XCTAssertEqual(limits.keys.count, Position.allCases.count)
+        for position in Position.allCases {
+            let expected = (0..<4).map { career.signingRoom(market, club: club, signing: position, offset: $0) }
+            XCTAssertEqual(limits[position], expected, position.rawValue)
+        }
+        XCTAssertGreaterThan(try XCTUnwrap(limits[.p]?.first), try XCTUnwrap(limits[.qb]?.first),
+                             "The fixture must price a vacancy differently from signing into a filled room.")
+    }
+
 
     func testAnAgentCanChooseBetterTermsThanAnOfferHeWouldAlreadySign() throws {
         let cash = try Deal(annual: 8_500, years: 1, guaranteed: 8_500, shape: .even)
