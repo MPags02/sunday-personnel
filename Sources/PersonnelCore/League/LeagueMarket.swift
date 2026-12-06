@@ -751,13 +751,15 @@ public extension Career {
         try release(playerID, from: id)
     }
 
-    internal mutating func release(_ playerID: Int, from id: Int) throws {
+    internal mutating func release(_ playerID: Int, from id: Int, capCheckedWithTrade: Bool = false) throws {
         guard var m = market, let i = clubs[id].players.firstIndex(where: { $0.id == playerID }),
               m.contracts[playerID] != nil else { throw DealError.notEligible }
         guard [.season,.retention,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
         guard m.phase != .season || clubs[id].players.count > 22 else { throw DealError.notEligible }
-        let savings = m.releaseSavings(for: playerID)
-        if savings < 0 && m.capRoom(for: clubs[id]) + savings < 0 { throw DealError.overCap }
+        if !capCheckedWithTrade {
+            let savings = m.releaseSavings(for: playerID)
+            if savings < 0 && m.capRoom(for: clubs[id]) + savings < 0 { throw DealError.overCap }
+        }
         let player = clubs[id].players.remove(at: i)
         clubs[id].vacateReturns(playerID)
         m.recordRelease(player, from: clubs[id])
