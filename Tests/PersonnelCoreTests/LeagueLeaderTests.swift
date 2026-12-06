@@ -260,18 +260,32 @@ final class LeagueLeaderTests: XCTestCase {
         let transferred = PlayerSeason(year: game.year - 1, club: 1, line: late, name: second.name, position: .qb,
                                        splits: [0: late, 1: early])
         game.historyArchive.filed[first.id] = try XCTUnwrap(FiledPlayerSeasons([filed]))
+        live.snaps = 80
+        let newcomer = game.clubs[2].depth(at: .qb)[0]
+        let retired = game.clubs[3].depth(at: .qb)[0]
+        var currentOnly = PlayerLine(), archivedOnly = PlayerLine()
+        currentOnly.passYards = 300
+        archivedOnly.passYards = 285
+        let older = PlayerSeason(year: game.year - 2, club: 0, line: archivedOnly, name: retired.name, position: .qb)
+        game.historyArchive.filed[retired.id] = try XCTUnwrap(FiledPlayerSeasons([older]))
         game.historyArchive.active = [second.id: [transferred]]
-        game.statistics = [first.id: live, second.id: late]
-        game.teamStatistics = [0: [first.id: early], 1: [first.id: live, second.id: late]]
+        game.statistics = [first.id: live, second.id: late, newcomer.id: currentOnly]
+        game.teamStatistics = [0: [first.id: early, newcomer.id: early], 1: [first.id: live, second.id: late, newcomer.id: late]]
 
         for club: Int? in [nil, 0, 1] {
-            let grouped = game.seasonAndCareerRecords(club: club, limit: 2, checkingCancellation: {})
-            for span in [RecordSpan.season, .career] {
-                for category in RecordCategory.allCases {
-                    XCTAssertEqual(grouped[span]?[category], game.recordBook(category, span: span, club: club, limit: 2))
+            for limit in [1, 2, 10] {
+                let grouped = game.seasonAndCareerRecords(club: club, limit: limit, checkingCancellation: {})
+                for span in [RecordSpan.season, .career] {
+                    for category in RecordCategory.allCases {
+                        XCTAssertEqual(grouped[span]?[category], game.recordBook(category, span: span, club: club, limit: limit))
+                    }
                 }
             }
         }
+        let leaders = game.seasonAndCareerRecords(club: nil, checkingCancellation: {})[.career]?[.passYards]
+        XCTAssertEqual(leaders?.prefix(2).map(\.player), [newcomer.id, retired.id])
+        XCTAssertEqual(leaders?.first?.club, 0, "Equal live snap counts retain the lower club ID")
+        XCTAssertEqual(leaders?.first(where: { $0.player == first.id })?.club, -1)
         var checkpoints = 0
         XCTAssertThrowsError(try game.seasonAndCareerRecords(club: nil) {
             checkpoints += 1

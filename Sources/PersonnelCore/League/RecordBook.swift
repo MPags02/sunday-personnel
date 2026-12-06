@@ -71,11 +71,6 @@ public struct RecordEntry: Identifiable, Equatable {
 private typealias RecordPerson = (name: String, position: Position?)
 typealias CategorizedRecords = [RecordCategory: [RecordEntry]]
 
-private struct CareerRecordTotals {
-    var values: [Double]
-    var club: Int
-}
-
 private struct RecordCandidate {
     let player, club: Int
     let year, week: Int?
@@ -172,6 +167,19 @@ public extension Career {
         history.last?.year == year ? [:] : statistics
     }
 
+    private func recordLine(_ season: PlayerSeason, club: Int?) -> (team: Int, line: PlayerLine)? {
+        guard let club else { return (season.club, season.line) }
+        if let part = season.splits?[club] { return (club, part) }
+        if season.splits == nil, season.club == club { return (club, season.line) }
+        return nil
+    }
+
+    private func liveRecordClub(for player: Int, fallback: Int) -> Int {
+        let parts = teamStatistics?.compactMapValues { $0[player] } ?? [:]
+        return parts.max { $0.value.snaps == $1.value.snaps ? $0.key > $1.key : $0.value.snaps < $1.value.snaps }?.key
+            ?? fallback
+    }
+
     /// Season lines for one club: the club's own split when a player played for more than one.
     private func forEachSeasonLine(club: Int?, checkingCancellation: () throws -> Void,
                                    _ visit: (Int, Int, Int, PlayerLine) -> Void) rethrows {
@@ -180,11 +188,8 @@ public extension Career {
             return true
         }) { id, seasons in
             for season in seasons {
-                if let club {
-                    if let part = season.splits?[club] { visit(id, season.year, club, part) }
-                    else if season.splits == nil, season.club == club { visit(id, season.year, club, season.line) }
-                } else {
-                    visit(id, season.year, season.club, season.line)
+                if let selected = recordLine(season, club: club) {
+                    visit(id, season.year, selected.team, selected.line)
                 }
             }
         }
@@ -198,9 +203,7 @@ public extension Career {
                 let people = currentPersonnel()
                 for (id, line) in statistics {
                     try checkingCancellation()
-                    let parts = teamStatistics?.compactMapValues { $0[id] } ?? [:]
-                    let team = parts.max { $0.value.snaps == $1.value.snaps ? $0.key > $1.key : $0.value.snaps < $1.value.snaps }?.key
-                    visit(id, year, team ?? people[id]?.club ?? -1, line)
+                    visit(id, year, liveRecordClub(for: id, fallback: people[id]?.club ?? -1), line)
                 }
             }
         }
@@ -262,25 +265,50 @@ public extension Career {
         let categories = RecordCategory.allCases
         var season = categories.map { _ in RankedRecords(limit: limit) }
         var career = categories.map { _ in RankedRecords(limit: limit) }
-        var totals: [Int: CareerRecordTotals] = [:]
-        let empty = Array(repeating: 0.0, count: categories.count)
-        try forEachSeasonLine(club: club, checkingCancellation: checkingCancellation) { player, year, team, line in
-            var total = totals.removeValue(forKey: player) ?? CareerRecordTotals(values: empty, club: team)
-            if total.club != team { total.club = -1 }
-            for index in categories.indices {
-                let value = categories[index].value(line)
-                total.values[index] += value
-                if value > 0 {
-                    season[index].consider(RecordCandidate(player: player, club: team, year: year, week: nil, value: value))
+        var current = liveSeasonLines
+        if let club { current = history.last?.year == year ? [:] : teamStatistics?[club] ?? [:] }
+        let people = club == nil && !current.isEmpty ? currentPersonnel() : [:]
+        var values = Array(repeating: 0.0, count: categories.count)
+
+        // Active and filed archives are disjoint. Each visit supplies a player's complete older record.
+        func rankPlayer(_ id: Int, seasons: [PlayerSeason], live: PlayerLine?) {
+            for index in categories.indices { values[index] = 0 }
+            var careerClub: Int?
+            func include(_ line: PlayerLine, year: Int, team: Int) {
+                careerClub = careerClub.map { $0 == team ? team : -1 } ?? team
+                for index in categories.indices {
+                    let value = categories[index].value(line)
+                    values[index] += value
+                    if value > 0 {
+                        season[index].consider(RecordCandidate(player: id, club: team, year: year, week: nil, value: value))
+                    }
                 }
             }
-            totals[player] = total
-        }
-        for (player, total) in totals {
-            try checkingCancellation()
-            for (index, value) in total.values.enumerated() where value > 0 {
-                career[index].consider(RecordCandidate(player: player, club: club ?? total.club, year: nil, week: nil, value: value))
+            for row in seasons {
+                if let selected = recordLine(row, club: club) {
+                    include(selected.line, year: row.year, team: selected.team)
+                }
             }
+            if let live {
+                let team = club ?? liveRecordClub(for: id, fallback: people[id]?.club ?? -1)
+                include(live, year: year, team: team)
+            }
+
+            guard let careerClub else { return }
+            for (index, value) in values.enumerated() where value > 0 {
+                career[index].consider(RecordCandidate(player: id, club: careerClub, year: nil, week: nil, value: value))
+            }
+        }
+
+        try historyArchive.visit(in: nil, while: {
+            try checkingCancellation()
+            return true
+        }) { player, seasons in
+            rankPlayer(player, seasons: seasons, live: current.removeValue(forKey: player))
+        }
+        for (player, line) in current {
+            try checkingCancellation()
+            rankPlayer(player, seasons: [], live: line)
         }
         return try recordGroups([.season: season, .career: career], categories: categories,
                                 checkingCancellation: checkingCancellation)
