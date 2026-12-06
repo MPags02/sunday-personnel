@@ -585,7 +585,7 @@ struct AthleteCard: View {
             year = career.year
             week = career.week
             completedSeasons = career.history.count
-            currentTransactions = career.market?.transactionCount(in: career.year) ?? 0
+            currentTransactions = career.market?.transactionCount(in: career.personnelYear) ?? 0
             self.player = player
             phase = career.market?.phase
         }
