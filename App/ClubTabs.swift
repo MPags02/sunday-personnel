@@ -558,173 +558,246 @@ struct DepthChart: View {
 }
 
 struct AthleteCard: View {
+    private typealias Affiliation = (club: Int?, status: String?, retired: Bool)
+
     @EnvironmentObject var store: FrontOffice
     let athlete: Athlete
     let line: PlayerLine?
     var depthClub: Int? = nil
+    @State private var chosenArea: PlayerFileArea?
+    @State private var releasing = false
     private var receivesRoutes: Bool { [.wr, .te].contains(athlete.position) }
+
     var body: some View {
         List {
-            Section {
-                if let career = store.career {
-                    let file = career.playerAffiliation(athlete.id)
-                    let contract = career.market.flatMap { market in
-                        market.contracts[athlete.id].map { market.contractLabel(for: athlete.id, currentTerms: "\($0.years) yr · \(money($0.originalAnnual))/yr") }
-                    }
-                    let affiliation = file.club.map { career.clubs[$0].name } ?? (file.retired ? "League archive" : "Free agent")
-                    let assessment = career.displayedProGrade(athlete, observer: career.userClub ?? file.club ?? 0, onMarket: file.club == nil)
-                    let grade = file.retired ? career.priorSeasons(athlete.id).reversed().compactMap(\.grade).first.map(String.init) ?? "Not filed"
-                        : assessment.grade
-                    FootballPlayerCard(face: PlayerCardFace(athlete, career: career.id, affiliation: affiliation,
-                        edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
-                        gradeLabel: file.retired ? "Last filed grade" : assessment.label, context: file.status ?? contract ?? "Unsigned",
-                        contextLabel: file.status == nil ? "Contract" : "Status"))
-                    let exhibition = career.exhibitionWorkIfOnlyGameFilm(for: athlete)
-                    if let exhibition { Text(exhibition).font(.subheadline.weight(.semibold)) }
-                    if let observer = career.userClub, file.club == observer,
-                       file.status == nil || file.status == "Practice squad" {
-                        let report = career.proScoutingReport(for: athlete, observer: observer)
-                        if let practice = file.status == "Practice squad" ? report.privatePractice : report.practiceWithLimitedFilm {
-                            Text(practice).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    if let team = file.club, let observer = career.userClub,
-                       let fit = career.backfieldAssessment(for: athlete, observer: observer) {
-                        LabeledContent("Staff view", value: fit)
-                        LabeledContent("Coach assignment", value: PlayerRole.preferred(at: .rb, in: career.clubs[team].plan).name)
-                    }
-                    if let team = file.club, let decision = career.openingWeekQuarterbackDecision(for: athlete, club: team) {
-                        Text(decision)
-                    }
-                    if exhibition == nil, let season = career.latestStatSeason(for: athlete.id) {
-                        let splits = career.statClubSplits(for: athlete.id, year: season.year, at: athlete.position)
-                        NavigationLink {
-                            seasonStatistics(season.line, year: season.year, career: career, splits: splits)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(String(season.year) + " regular season" + (splits.isEmpty ? "" : " · \(splits.count)-club total"))
-                                    .font(.caption).foregroundStyle(.secondary)
-                                Text(season.line.headline(at: athlete.position)).font(.subheadline.weight(.semibold))
-                            }
-                        }.accessibilityIdentifier("player-season-headline")
-                    }
-                    if career.hasPlayedPlayoffs {
-                        NavigationLink("Playoff statistics") { PlayerPlayoffsRoom(game: career, athlete: athlete) }
-                            .accessibilityIdentifier("player-playoff-record")
-                    }
-                    if !file.retired { LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available") }
-                    if !file.retired, let observer = career.userClub ?? file.club {
-                        // One row keeps the development history within the first screen of the file; a passer adds his rushing.
-                        // A no-break space before each dot keeps a wrapped line from starting with a separator.
-                        let rushing = career.quarterbackRushingRating(of: athlete, observer: observer)
-                        let separator = "\u{00A0}· "
-                        LabeledContent((["Potential", "Mentoring"] + (rushing == nil ? [] : ["Rushing"])).joined(separator: separator),
-                                       value: ([career.potentialRead(of: athlete, observer: observer).text,
-                                                String(career.mentoringRating(of: athlete, observer: observer))]
-                                               + (rushing.map { [$0.text] } ?? [])).joined(separator: separator))
-                            .accessibilityIdentifier("player-potential")
-                    }
-                    if !file.retired, let team = file.club, let cover = career.clubs[team].emergencyPlacekickDuty, cover.player.id == athlete.id {
-                        LabeledContent("Emergency kicker", value: cover.report)
-                    } else if !file.retired, let kicking = athlete.placekickReport {
-                        LabeledContent("Placekicking", value: kicking)
-                    }
-                    if receivesRoutes {
-                        LabeledContent("Route preference", value: athlete.style.routePreference)
-                            .accessibilityIdentifier("receiver-preference")
-                        if !file.retired, let team = file.club ?? career.userClub {
-                            let assignment = PlayerRole.preferred(at: athlete.position, in: career.clubs[team].plan)
-                            LabeledContent(file.club == nil ? "Projected assignment" : "Coach assignment", value: assignment.name)
-                                .accessibilityIdentifier("receiver-assignment")
-                        }
-                        if let depth = line?.receivingDepthSummary {
-                            LabeledContent("Catches/targets", value: depth)
-                                .accessibilityIdentifier("receiver-target-depth")
-                        }
-                    }
-                } else { Text(athlete.name).font(.headline) }
-                if let club = depthClub, let career = store.career, career.userClub == club,
-                   let rank = career.clubs[club].depth(at: athlete.position).firstIndex(where: { $0.id == athlete.id }) {
-                    LabeledContent("Depth chart", value: "\(athlete.position.rawValue)\(rank + 1)")
-                    if rank > 0 {
-                        Button("Move to first on the depth chart") { store.edit(feedback: .depthChart) { $0.moveOnDepthChart(athlete.id, to: 0, for: club) } }
-                    }
-                }
-            }
             if let career = store.career {
-                let prospect = career.collegeFile(for: athlete.id)
-                let seasons = career.priorSeasons(athlete.id)
+                let file = career.playerAffiliation(athlete.id)
+                // A retired player's file is his record: statistics, then how he developed.
+                let areas: [PlayerFileArea] = file.retired ? [.stats, .development] : PlayerFileArea.allCases
+                let area = chosenArea.flatMap { areas.contains($0) ? $0 : nil } ?? areas[0]
                 Section {
-                    if let recent = seasons.last(where: { $0.development != nil }), let review = recent.development {
-                        NavigationLink("Development · \(String(recent.year))") {
-                            List {
-                                Section("Season review · \(String(recent.year))") {
-                                    ForEach(review.findings(for: recent, at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
-                                }
-                                if let call = prospect?.selectionProjection {
-                                    Section("Draft night · \(String(call.year))") {
-                                        LabeledContent(call.role, value: "\(call.low)–\(call.high)")
-                                        if let takeaway = call.takeaway { Text(takeaway) }
-                                    }
-                                } else if let filed = prospect?.filedBoardRole {
-                                    Section("College scouting") { Text(filed) }
-                                }
-                                Section("Evidence") {
-                                    if let sample = prospect?.professionalRoleSample(in: recent) { Text(sample) }
-                                    ForEach(review.evidence(for: recent, at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
-                                }
-                            }.navigationTitle("Development")
-                        }
-                    }
-                    if let prospect {
-                        NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
-                    }
-                    if !career.careerYears(for: athlete.id).isEmpty || career.careerProtectionHeadline(for: athlete) != nil || !career.awardHistory(for: athlete.id).isEmpty || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty {
-                        NavigationLink("Career history") { careerHistory }
-                    }
-                    // Below Career history, so that row keeps its place in the first screen of the file.
-                    if !career.playerStatSeasons(athlete.id).isEmpty {
-                        NavigationLink("Stats by season") {
-                            PlayerSeasonStatsRoom(game: career, playerID: athlete.id, name: athlete.name, position: athlete.position, athlete: athlete)
-                        }.accessibilityIdentifier("player-stats-by-season")
-                    }
-                    if !career.playerAffiliation(athlete.id).retired, let club = career.userClub ?? career.playerAffiliation(athlete.id).club, let outlook = career.developmentOutlook(of: athlete, observer: club) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            LabeledContent("Development outlook", value: outlook.pace.rawValue)
-                            Text(outlook.reason).font(.caption).foregroundStyle(.secondary)
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("player-development-outlook")
-                    }
-                    // Below the development history, which stays on the first screen of the file.
-                    if !career.playerAffiliation(athlete.id).retired {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Contract priorities").font(.caption).foregroundStyle(.secondary)
-                            Text(career.contractPriorities(of: athlete).summary).font(.subheadline)
-                        }.accessibilityElement(children: .combine)
-                            .accessibilityIdentifier("player-priorities")
-                        if let holdout = career.holdoutStatus(of: athlete.id) {
-                            Text(holdout.text).font(.subheadline).accessibilityIdentifier("player-holdout")
-                        }
-                    }
+                    header(career, file: file)
+                    PlayerFileAreaStrip(areas: areas, selection: Binding(get: { area }, set: { chosenArea = $0 }))
+                }
+                switch area {
+                case .ratings: ratingsArea(career, file: file)
+                case .stats: statsArea(career)
+                case .development: developmentArea(career, file: file)
+                case .contract: contractArea(career, file: file)
+                }
+            } else { Text(athlete.name).font(.headline) }
+        }
+        .navigationTitle("Player file")
+        .sheet(isPresented: $releasing) { ReleaseSheet(playerID: athlete.id) }
+    }
+
+    /// The card that opens the file: who he is, the club's overall, its potential read and his contract.
+    @ViewBuilder private func header(_ career: Career, file: Affiliation) -> some View {
+        let contract = career.market.flatMap { market in
+            market.contracts[athlete.id].map { market.contractLabel(for: athlete.id, currentTerms: "\($0.years) yr · \(money($0.originalAnnual))/yr") }
+        }
+        let affiliation = file.club.map { career.clubs[$0].name } ?? (file.retired ? "League archive" : "Free agent")
+        let assessment = career.displayedProGrade(athlete, observer: career.userClub ?? file.club ?? 0, onMarket: file.club == nil)
+        let grade = file.retired ? career.priorSeasons(athlete.id).reversed().compactMap(\.grade).first.map(String.init) ?? "Not filed"
+            : assessment.grade
+        let potential = file.retired ? nil : (career.userClub ?? file.club).map { career.potentialRead(of: athlete, observer: $0).text }
+        FootballPlayerCard(face: PlayerCardFace(athlete, career: career.id, affiliation: affiliation,
+            edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
+            gradeLabel: file.retired ? "Last filed grade" : assessment.label, context: file.status ?? contract ?? "Unsigned",
+            contextLabel: file.status == nil ? "Contract" : "Status"),
+            middle: potential.map { (label: "Potential", value: $0) })
+            .accessibilityIdentifier("player-card")
+    }
+
+    /// Every rating behind his overall, then his job and standing with the club.
+    @ViewBuilder private func ratingsArea(_ career: Career, file: Affiliation) -> some View {
+        if let observer = career.userClub {
+            PlayerRatingsSection(readings: career.skillReadings(for: athlete, observer: observer),
+                                 notes: athlete.position == .qb ? [PersonnelSkill.speed.rawValue:
+                                    "His rushing rating: scrambles and designed runs. Not counted in his overall."] : [:])
+        }
+        Section("Role and status") {
+            LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available")
+            if let club = depthClub, career.userClub == club,
+               let rank = career.clubs[club].depth(at: athlete.position).firstIndex(where: { $0.id == athlete.id }) {
+                LabeledContent("Depth chart", value: "\(athlete.position.rawValue)\(rank + 1)")
+                if rank > 0 {
+                    Button("Move to first on the depth chart") { store.edit(feedback: .depthChart) { $0.moveOnDepthChart(athlete.id, to: 0, for: club) } }
                 }
             }
-            if let career = store.career, let observer = career.userClub, !career.playerAffiliation(athlete.id).retired {
-                PlayerRatingsSection(readings: career.skillReadings(for: athlete, observer: observer))
+            if let exhibition = career.exhibitionWorkIfOnlyGameFilm(for: athlete) {
+                Text(exhibition).font(.subheadline.weight(.semibold))
             }
-            if let career = store.career, let game = career.latestGame,
-               game.players[athlete.id] != nil {
+            if let observer = career.userClub, file.club == observer,
+               file.status == nil || file.status == "Practice squad" {
+                let report = career.proScoutingReport(for: athlete, observer: observer)
+                if let practice = file.status == "Practice squad" ? report.privatePractice : report.practiceWithLimitedFilm {
+                    Text(practice).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if let team = file.club, let observer = career.userClub,
+               let fit = career.backfieldAssessment(for: athlete, observer: observer) {
+                LabeledContent("Staff view", value: fit)
+                LabeledContent("Coach assignment", value: PlayerRole.preferred(at: .rb, in: career.clubs[team].plan).name)
+            }
+            if let team = file.club, let decision = career.openingWeekQuarterbackDecision(for: athlete, club: team) {
+                Text(decision)
+            }
+            if let team = file.club, let cover = career.clubs[team].emergencyPlacekickDuty, cover.player.id == athlete.id {
+                LabeledContent("Emergency kicker", value: cover.report)
+            } else if let kicking = athlete.placekickReport {
+                LabeledContent("Placekicking", value: kicking)
+            }
+            if receivesRoutes {
+                LabeledContent("Route preference", value: athlete.style.routePreference)
+                    .accessibilityIdentifier("receiver-preference")
+                if let team = file.club ?? career.userClub {
+                    let assignment = PlayerRole.preferred(at: athlete.position, in: career.clubs[team].plan)
+                    LabeledContent(file.club == nil ? "Projected assignment" : "Coach assignment", value: assignment.name)
+                        .accessibilityIdentifier("receiver-assignment")
+                }
+                if let depth = line?.receivingDepthSummary {
+                    LabeledContent("Catches/targets", value: depth)
+                        .accessibilityIdentifier("receiver-target-depth")
+                }
+            }
+        }
+        if let team = file.club, career.openingWeekQuarterbackDecision(for: athlete, club: team) == nil {
+            let depth = career.openingDepthFile(for: athlete, club: team)
+            if !depth.isEmpty { DisclosureGroup("Opening depth chart") { ForEach(depth, id: \.self) { Text($0) } } }
+        }
+        if !receivesRoutes && (athlete.position != .rb || career.userClub == nil || file.club == nil) {
+            staffObservations
+        }
+    }
+
+    /// His statistics as a table, season by season with a career total (#452), then the detail behind them.
+    @ViewBuilder private func statsArea(_ career: Career) -> some View {
+        PlayerSeasonStatsSection(game: career, playerID: athlete.id, name: athlete.name, position: athlete.position, athlete: athlete)
+        Section {
+            if career.exhibitionWorkIfOnlyGameFilm(for: athlete) == nil, let season = career.latestStatSeason(for: athlete.id) {
+                let splits = career.statClubSplits(for: athlete.id, year: season.year, at: athlete.position)
+                NavigationLink {
+                    seasonStatistics(season.line, year: season.year, career: career, splits: splits)
+                } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(String(season.year) + " regular season" + (splits.isEmpty ? "" : " · \(splits.count)-club total"))
+                            .font(.caption).foregroundStyle(.secondary)
+                        Text(season.line.headline(at: athlete.position)).font(.subheadline.weight(.semibold))
+                    }
+                }.accessibilityIdentifier("player-season-headline")
+            }
+            if career.hasPlayedPlayoffs {
+                NavigationLink("Playoff statistics") { PlayerPlayoffsRoom(game: career, athlete: athlete) }
+                    .accessibilityIdentifier("player-playoff-record")
+            }
+            if !career.careerYears(for: athlete.id).isEmpty || career.careerProtectionHeadline(for: athlete) != nil || !career.awardHistory(for: athlete.id).isEmpty || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty {
+                NavigationLink("Career history") { careerHistory }
+            }
+            if let game = career.latestGame, game.players[athlete.id] != nil {
                 NavigationLink("Watch this player's film") { GameRoom(game: game, career: career, playerID: athlete.id) }
             }
-            if let career = store.career, let team = career.playerAffiliation(athlete.id).club,
-               career.openingWeekQuarterbackDecision(for: athlete, club: team) == nil {
-                let depth = career.openingDepthFile(for: athlete, club: team)
-                if !depth.isEmpty { DisclosureGroup("Opening depth chart") { ForEach(depth, id: \.self) { Text($0) } } }
+        }
+    }
+
+    /// How high he could go, how fast he is moving and how willing he is to teach, apart from his ratings.
+    @ViewBuilder private func developmentArea(_ career: Career, file: Affiliation) -> some View {
+        let prospect = career.collegeFile(for: athlete.id)
+        let seasons = career.priorSeasons(athlete.id)
+        let filed = seasons.filter { $0.grade != nil }
+        let grades = filed.compactMap(\.grade)
+        let observer = file.retired ? nil : career.userClub ?? file.club
+        Section("Development") {
+            if let observer {
+                LabeledContent("Potential", value: career.potentialRead(of: athlete, observer: observer).text)
+                    .accessibilityIdentifier("player-potential")
+                if let outlook = career.developmentOutlook(of: athlete, observer: observer) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        LabeledContent("Development outlook", value: outlook.pace.rawValue)
+                        Text(outlook.reason).font(.caption).foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("player-development-outlook")
+                }
             }
-            if !receivesRoutes && (athlete.position != .rb || store.career?.userClub == nil || store.career?.playerAffiliation(athlete.id).club == nil) {
-                staffObservations
+            if let recent = seasons.last(where: { $0.development != nil }), let review = recent.development {
+                NavigationLink("Development · \(String(recent.year))") {
+                    List {
+                        Section("Season review · \(String(recent.year))") {
+                            ForEach(review.findings(for: recent, at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
+                        }
+                        if let call = prospect?.selectionProjection {
+                            Section("Draft night · \(String(call.year))") {
+                                LabeledContent(call.role, value: "\(call.low)–\(call.high)")
+                                if let takeaway = call.takeaway { Text(takeaway) }
+                            }
+                        } else if let filed = prospect?.filedBoardRole {
+                            Section("College scouting") { Text(filed) }
+                        }
+                        Section("Evidence") {
+                            if let sample = prospect?.professionalRoleSample(in: recent) { Text(sample) }
+                            ForEach(review.evidence(for: recent, at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
+                        }
+                    }.navigationTitle("Development")
+                }
             }
-        }.navigationTitle("Player file")
+            if observer != nil, let trend = RatingTrend(grades: grades) {
+                VStack(alignment: .leading, spacing: 2) {
+                    LabeledContent("Last season", value: trend.rawValue)
+                    Text("Season-end overall \(grades[grades.count - 2]) to \(grades[grades.count - 1])")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("player-trend")
+            }
+            if let observer {
+                VStack(alignment: .leading, spacing: 2) {
+                    LabeledContent("Mentoring willingness", value: String(career.mentoringRating(of: athlete, observer: observer)))
+                    Text("How readily he teaches younger players at his position.").font(.caption).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("player-mentoring")
+            }
+            if let prospect {
+                NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
+            }
+            if observer == nil && prospect == nil && !seasons.contains(where: { $0.development != nil }) {
+                Text("No development record on file.").foregroundStyle(.secondary)
+            }
+        }
+        if !filed.isEmpty {
+            Section("Season-end overall") {
+                FigureTable(columns: ["Season", "Overall"], rows: filed.suffix(8).map { [String($0.year), String($0.grade ?? 0)] })
+                    .accessibilityIdentifier("player-overall-history")
+            }
+        }
+    }
+
+    /// His money year by year, what he wants from a deal, and for the GM's own player the moves he can make.
+    @ViewBuilder private func contractArea(_ career: Career, file: Affiliation) -> some View {
+        let signed = career.market?.contracts[athlete.id] != nil
+        Section("Contract") {
+            if signed {
+                ContractTermsRows(career: career, playerID: athlete.id)
+            } else {
+                LabeledContent("Contract", value: file.status ?? "Unsigned")
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Contract priorities").font(.caption).foregroundStyle(.secondary)
+                Text(career.contractPriorities(of: athlete).summary).font(.subheadline)
+            }.accessibilityElement(children: .combine)
+                .accessibilityIdentifier("player-priorities")
+            if let holdout = career.holdoutStatus(of: athlete.id) {
+                Text(holdout.text).font(.subheadline).accessibilityIdentifier("player-holdout")
+            }
+        }
+        if signed, let club = career.userClub, file.club == club, file.status == nil {
+            Section {
+                NavigationLink("Extension, tag and trade options") { PlayerContract(club: club, playerID: athlete.id) }
+                    .accessibilityIdentifier("player-contract-desk")
+                ReleaseRow(career: career, playerID: athlete.id, releasing: $releasing)
+            }
+        }
     }
 
     private var staffObservations: some View {
