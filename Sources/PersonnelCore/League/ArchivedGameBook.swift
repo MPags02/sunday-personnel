@@ -62,19 +62,31 @@ public struct GameBook: Codable, Equatable {
 
 /// Keep opening a long career independent of decoding hundreds of past box scores.
 public struct ArchivedGameBook: Codable, Equatable {
-    private let data: Data
+    private let page: CareerArchivePage
+
+    private enum CodingKeys: String, CodingKey { case data }
 
     init?(_ book: GameBook) {
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
         guard let encoded = try? encoder.encode(book) else { return nil }
-        data = encoded
+        page = CareerArchivePage.storing(encoded)
     }
 
-    public func read() -> GameBook? { try? PropertyListDecoder().decode(GameBook.self, from: data) }
+    public init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        page = CareerArchivePage.storing(try fields.decode(Data.self, forKey: .data))
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var fields = encoder.container(keyedBy: CodingKeys.self)
+        try fields.encode(page.read(), forKey: .data)
+    }
+
+    public func read() -> GameBook? { try? PropertyListDecoder().decode(GameBook.self, from: page.read()) }
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
-        if lhs.data == rhs.data { return true }
+        if lhs.page == rhs.page { return true }
         guard let book = lhs.read() else { return false }
         return book == rhs.read()
     }
