@@ -95,6 +95,14 @@ final class JointOfferRoomTests: XCTestCase {
         XCTAssertEqual(old.nextOffers(signed: [], room: room).map(\.offer.playerID), [1, 2])
     }
 
+    func testTheNextCandidateCannotUseRoomFromAnEarlierRosterOpening() throws {
+        var search = RivalMarketSearch(club: 8, position: .p, candidates: try offers([10_000, 8_000]), openings: 1)
+        XCTAssertTrue(search.nextOffers(signed: [1], room: [2_000], signingWeek: 16, onlyCurrent: true).isEmpty)
+        XCTAssertEqual(search.cursor, 1)
+        XCTAssertTrue(search.nextOffers(signed: [1], room: [1_000], signingWeek: 16, onlyCurrent: true).isEmpty)
+        XCTAssertFalse(search.active)
+    }
+
     func testAnOfferTheRoomCannotCoverAloneIsStillPassedOver() throws {
         let room = [15_000, 15_000, 15_000, 15_000]
         var search = RivalMarketSearch(club: 8, position: .cb, candidates: try offers([20_000, 6_000]), openings: 1)
