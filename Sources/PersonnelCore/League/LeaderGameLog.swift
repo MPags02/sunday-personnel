@@ -294,14 +294,27 @@ public extension Career {
     }
 
     func leaderGames(for player: Int, season: Int?, stat: LeaderStat) -> [LeaderGameLine] {
-        gameLog(for: player, season: season, stat: stat, position: nil)
+        leaderGames(for: player, season: season, stat: stat, checkingCancellation: {})
+    }
+
+    func leaderGames(for player: Int, season: Int?, stat: LeaderStat,
+                     checkingCancellation: () throws -> Void) rethrows -> [LeaderGameLine] {
+        try gameLog(for: player, season: season, stat: stat, position: nil, checkingCancellation: checkingCancellation)
     }
 
     func appearances(for player: Athlete, season: Int) -> [LeaderGameLine] {
-        gameLog(for: player.id, season: season, stat: nil, position: player.position)
+        appearances(for: player, season: season, checkingCancellation: {})
     }
 
-    private func gameLog(for player: Int, season: Int?, stat: LeaderStat?, position: Position?) -> [LeaderGameLine] {
+    func appearances(for player: Athlete, season: Int,
+                     checkingCancellation: () throws -> Void) rethrows -> [LeaderGameLine] {
+        try gameLog(for: player.id, season: season, stat: nil, position: player.position,
+                    checkingCancellation: checkingCancellation)
+    }
+
+    private func gameLog(for player: Int, season: Int?, stat: LeaderStat?, position: Position?,
+                         checkingCancellation: () throws -> Void) rethrows -> [LeaderGameLine] {
+        try checkingCancellation()
         let years: Set<Int>?
         if let season { years = [season] }
         else if let played = filedSeasons(for: player) { years = Set(played.map(\.year) + [year]) }
@@ -309,8 +322,9 @@ public extension Career {
         else { years = nil }
         var recorded = Set<Int>()
         var rows: [Int: LeaderGameLine] = [:]
-        forEachGameLogPage(in: years) { records in
+        try forEachGameLogPage(in: years, checkingCancellation: checkingCancellation) { records in
             for record in records {
+                try checkingCancellation()
                 let id = record.id
                 recorded.insert(id)
                 if rows[id] == nil { rows[id] = record.contribution(for: player, stat: stat, position: position) }
@@ -319,6 +333,7 @@ public extension Career {
         // The full game book has the position-specific box line, including special-teams-only appearances.
         for entry in filmArchive ?? [] where years?.contains(entry.year) != false
             && (1...18).contains(entry.week) && (!recorded.contains(entry.id) || (position != nil && rows[entry.id] != nil)) {
+            try checkingCancellation()
             guard let book = entry.gameBook?.read() else { continue }
             let visitor = book.away.first { $0.id == player }
             guard let saved = visitor ?? book.home.first(where: { $0.id == player }), saved.line.snaps > 0 else { continue }
@@ -354,6 +369,7 @@ public extension Career {
             }
             rows[entry.id] = appearance
         }
+        try checkingCancellation()
         return rows.values.sorted { ($0.year, $0.week, $0.fixture) > ($1.year, $1.week, $1.fixture) }
     }
 }
