@@ -211,19 +211,35 @@ public struct FootballGame {
             let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear, quarterback: relief,
                                                     continuingBack: seriesBackID, sustainedWork: seriesLoad,
                                                     restingBack: restingBack[side])
-            let offense = heavy ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
+            var look = RandomSource(seed: random.state ^ 0xe9846cf12a7b530d)
+            let hurry = (quarter == 2 || quarter >= 4) && seconds <= 120 && margin <= 0
+            let call = kneel ? nil : OffensivePackage.call(down: down, distance: distance, spot: spot,
+                                                           hurry: hurry, draw: look.unit())
+            let alternate = call.flatMap {
+                attackers.offensiveUnit(for: $0, using: personnel, wear: wear, heavyJumbo: heavy, restingBack: restingBack[side])
+            }
+            let offensivePackage = alternate == nil ? nil : call
+            let offense = alternate ?? (heavy ? personnel
+                : attackers.alignReceivers(personnel, against: defenders, seed: random.state))
+            let canEmpty = !kneel && offense[1].position == .rb && (offensivePackage == nil || offensivePackage == .ten)
+            let emptyShare = canEmpty ? OffensivePackage.emptyShare(down: down, distance: distance, spot: spot, hurry: hurry) : 0
+            let empty = look.unit() < emptyShare
+            let twoEnds = offensivePackage.map {
+                $0 == .thirteen || $0 == .twentyTwo || ($0 == .jumbo && offense[8].position == .te)
+            } ?? heavy
             let package = defensivePlan.package(against: offense, quarter: quarter, seconds: seconds, margin: margin,
-                                                down: down, distance: distance, spot: spot, draw: nickelDraw)
+                                                down: down, distance: distance, spot: spot, draw: nickelDraw,
+                                                offensivePackage: offensivePackage, empty: empty)
             var dimeStream = RandomSource(seed: random.state ^ 0x3c6ef372fe94f82b)
             let passingFront = (down >= 3 && distance >= 5) ||
                 ((quarter == 2 || quarter >= 4) && seconds <= 90 && margin <= 0 && distance >= 5)
-            var group = Formation(attackers: attackers, defenders: defenders, nickel: package != .base, heavy: heavy,
+            var group = Formation(attackers: attackers, defenders: defenders, nickel: package != .base, heavy: twoEnds,
                                   targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear,
                                   defensiveWear: wear, selectedOffense: offense, requestDime: package == .dime,
                                   passingFront: passingFront, dimeDraw: dimeStream.unit(),
                                   frontLoad: FrontSnapPlan.recentLoad(defending: defenders.club.id,
                                                                       in: record.events.suffix(40)),
-                                  frontDraw: dimeStream.unit(), nickelDraw: dimeStream.unit())
+                                  frontDraw: dimeStream.unit(), nickelDraw: dimeStream.unit(), offensivePackage: offensivePackage, empty: empty)
             event.personnel = group.personnel
             event.offensiveUnit = group.offense.map(\.id)
             event.defensiveUnit = group.defense.map(\.id)
@@ -249,9 +265,12 @@ public struct FootballGame {
                                                  down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side],
                                                  shortCall: shortCall, withinKickRange: withinRange, spot: spot)
             // The coordinator calls the play and its personnel together. A short-yardage call already weighs the group.
-            let passRate = shortCall == nil
+            let regularRate = shortCall == nil
                 ? strength.personnelPassRate(situationRate, heavy: heavy, heavyShare: heavyShare, ends: attackers.byPosition[.te] ?? [])
                 : situationRate
+            let personnelRate = offensivePackage?.passRate(from: situationRate) ?? regularRate
+            // Empty calls take their share from the coordinator's intended pass volume.
+            let passRate = (personnelRate - emptyShare) / (1 - emptyShare)
             var frontRunBlock: RushAssignment?
             carryFumbled = false
             var exchange: ExchangeFumble?
@@ -260,9 +279,10 @@ public struct FootballGame {
                 event.carrierID = group.passer.id
                 event.yards = -1
                 event.detail = "\(group.passer.name) took a knee."
-            } else if random.unit() < chance(passRate) && !checkToRun(group, shortFront: shortFront, safetyDown: safetyDown,
-                                                                       margin: margin, staff: strength, event: &event) {
-                if !chooseSneak(group, front: shortFront, inPlaceOfPass: true, event: &event) {
+            } else if (random.unit() < chance(passRate) || empty) &&
+                        (empty || !checkToRun(group, shortFront: shortFront, safetyDown: safetyDown,
+                                              margin: margin, staff: strength, event: &event)) {
+                if empty || !chooseSneak(group, front: shortFront, inPlaceOfPass: true, event: &event) {
                     let pressures = recentDropbacks[originalSide].filter { $0.pass?.pressured == true && $0.pass?.screen == nil }
                     let adjusts = pressures.count >= 2 && random.unit() < (strength.adaptation ?? 0.5)
                     let response = adjusts ? group.protectionResponse(to: pressures, scheme: strength.offense) : nil
@@ -280,7 +300,7 @@ public struct FootballGame {
                     let shell = CoverageCall.shell(scheme: defensivePlan.defense, fiveRushers: blitz, draw: coverageDraw.unit(),
                                                    lean: lean.man)
                     let usualHelp = random.unit() < strength.protectionShare(for: attack)
-                    let help = response.map { $0 != .quickRelease } ?? usualHelp
+                    let help = !empty && (response.map { $0 != .quickRelease } ?? usualHelp)
                     let learning = 1 - (strength.offensiveFamiliarity ?? 1)
                     let defensiveLearning = 1 - (defensivePlan.defensiveFamiliarity ?? 1)
                     resolvePass(group, attack: attack, shell: shell, fiveRushers: blitz, help: help, learning: learning,
@@ -569,7 +589,8 @@ public struct FootballGame {
         let pattern = help ? nil : group.complementaryPattern(for: attack, excluding: nil, draw: &concept)
         let reserved = pattern.map { group.offense[$0.slot].id }
         let usualOutlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit(), reserved: reserved)
-        let backCanStay = group.back.position == .rb && group.back.id != group.target.id
+        let backCanStay = group.personnel.emptyBackfield != true && group.back.position == .rb
+            && group.back.id != group.target.id
         let outlet = event.pressureResponse == .protectInside && backCanStay ? group.back : usualOutlet
         var duties = group.coverageDuties(shell: shell, safetyDown: safetyDown, draw: &assignment)
         var pressureCall = RandomSource(seed: random.state ^ 0xb374c69e1025a83d)
@@ -967,8 +988,11 @@ public struct FootballGame {
             var gapDraw = RandomSource(seed: frontDraw.state ^ 0x727f8f31586adf13)
             let gap: HandoffGapRead?
             if event.readOption == nil, initialLane < 0.20, let combination, let approach {
+                let leadTarget = group.personnel.offensivePackage?.usesLeadBack == true
+                    ? event.runBlocks?.first(where: { $0.blockerID == group.offense[10].id })?.defenderID : nil
                 gap = HandoffGapRead(in: group, combination: combination, approach: approach, read: read,
-                                    zone: zone, safetyDown: safetyDown, front: frontContact, random: &gapDraw)
+                                    zone: zone, safetyDown: safetyDown, front: frontContact, leadTarget: leadTarget,
+                                    random: &gapDraw)
             } else { gap = nil }
             read.climbingBlock = gap?.chart
             if let gap, !gap.chart.blockerSealed, let approach {
@@ -1838,6 +1862,9 @@ public struct FootballGame {
             let touches = (line?.rushes ?? 0) + (line?.catches ?? 0) + 1
             backfieldWork[back.id] = BackfieldWorkload(touches: touches, stamina: back.skills.stamina)
         }
+        let ends = Set(zip(group.personnel.offenseSlots, group.offense).compactMap { slot, player in
+            slot == .te ? player.id : nil
+        })
         for player in group.offense + group.defense {
             let exertion: Double
             switch player.position {
@@ -1845,9 +1872,10 @@ public struct FootballGame {
             case .ot, .og, .c: exertion = 0.09
             case .rb: exertion = player.id == back.id && (carried || caught) ? 0.45 : 0.24
             case .wr where player.id == group.offense[7].id || player.id == group.offense[8].id
-                || (!group.personnel.twoTightEnds && player.id == group.offense[10].id):
+                || (!group.personnel.twoTightEnds && player.id == group.offense[10].id)
+                || (group.personnel.offensivePackage == .ten && player.id == group.offense[9].id):
                 exertion = play.receiverExertion(player.id)
-            case .te where player.id == group.offense[9].id || (group.personnel.twoTightEnds && player.id == group.offense[10].id):
+            case .te where ends.contains(player.id):
                 exertion = play.tightEndExertion(player.id)
             case .edge, .dt: exertion = 0.29
             default: exertion = 0.21
@@ -1890,9 +1918,8 @@ extension PlayEvent {
         case .scramble: return pass?.scrambleLane == .edge
         case .completion:
             if pass?.screen == .perimeter { return true }
-            // Slots 7 and 8 are the two outside receivers in every personnel group.
             guard let target = targetID, let slot = offensiveUnit.firstIndex(of: target) else { return false }
-            return slot == 7 || slot == 8
+            return personnel?.boundaryReceiver(at: slot) ?? (slot == 7 || slot == 8)
         default: return false
         }
     }
