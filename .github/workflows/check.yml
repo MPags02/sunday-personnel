@@ -1,10 +1,16 @@
 name: Compare completed transaction pages on Apple Silicon
 on:
   workflow_dispatch:
+    inputs:
+      native_measurement:
+        description: Compare 15- and 30-season checkpoint memory on Apple Silicon
+        type: boolean
+        default: true
 permissions:
   contents: read
 jobs:
   compare:
+    if: ${{ inputs.native_measurement }}
     runs-on: macos-15
     timeout-minutes: 100
     env:
@@ -78,5 +84,11 @@ jobs:
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -B -m unittest discover -s Tools -p 'test_audit_*.py'
       - run: swift test -c release --jobs 3 --filter 'CareerTests|LeagueFeedTests|NamedOverallTests|RosterMembershipTests|WaiverClaimTests|UnsignedSpringMarketTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+
+  audit-readers:
+    name: Legacy and filed save readers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -B -m unittest discover -s Tools -p 'test_audit_*.py'
