@@ -1,87 +1,73 @@
-name: Compare sub-200 entrants using the same frozen rosters on both releases
+name: Replay scoring with the actual weekly teams and draws
 on:
   workflow_dispatch:
 permissions:
   contents: read
 
 jobs:
-  earlier:
-    name: Freeze opening rosters and replay on the earlier release
+  compare:
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
-      ENGINE: 48907726eeafd46ae039365bce77662596c9b5c1
+      EARLIER: 48907726eeafd46ae039365bce77662596c9b5c1
+      LATEST: 10686853c0b4808125685fc0cd4dc210e2f0aa9d
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Build the earlier engine
+      - name: Capture and replay kickoff setups on both engines
         shell: bash
         run: |
           set -euo pipefail
-          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$ENGINE"
-          mkdir "$RUNNER_TEMP/engine"
-          git -c safe.directory="$GITHUB_WORKSPACE" archive "$ENGINE" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
-          sed '/^@testable import PersonnelCore$/d' Tools/Experiments/ScoringAcrossTheLeague/frozen-offense-replay.swift > "$RUNNER_TEMP/main.swift"
-          swiftc -O -whole-module-optimization -swift-version 5 \
-            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
-            "$RUNNER_TEMP/engine/Sources/PersonnelCore/"{Football,League}/*.swift "$RUNNER_TEMP/main.swift" \
-            -o "$RUNNER_TEMP/frozen-offense"
-      - name: Freeze the teams and verify the baseline
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p replay-artifacts/earlier
-          frozen=replay-artifacts/earlier/frozen-offenses.json
-          earlier=replay-artifacts/earlier/earlier-replay.json
-          "$RUNNER_TEMP/frozen-offense" freeze Tools/Experiments/ScoringAcrossTheLeague/frozen-offense-input.json "$frozen"
-          "$RUNNER_TEMP/frozen-offense" replay "$frozen" "$earlier"
-          "$RUNNER_TEMP/frozen-offense" replay "$frozen" "$RUNNER_TEMP/repeat.json"
-          cmp "$earlier" "$RUNNER_TEMP/repeat.json"
+          experiments=Tools/Experiments/ScoringAcrossTheLeague
+          scratch="$(mktemp -d "$RUNNER_TEMP/weekly-scoring.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          sed -e '/^@testable import PersonnelCore$/d' -e '/^let args = CommandLine.arguments/,$d' \
+            "$experiments/frozen-offense-replay.swift" > "$scratch/main.swift"
+          cat "$experiments/weekly-offense-replay.swift" >> "$scratch/main.swift"
+          build_engine() {
+            local name="$1" revision="$2" directory="$scratch/$1" career
+            mkdir "$directory"
+            git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$revision"
+            git -c safe.directory="$GITHUB_WORKSPACE" archive "$revision" Sources/PersonnelCore | tar -x -C "$directory"
+            career="$directory/Sources/PersonnelCore/League/Career.swift"
+            awk '
+              /var match = try FootballGame\(home: home.team, away: away.team,/ {
+                print "            let scoringGameSeed = random.next()"
+                print
+                if (getline != 1 || $0 !~ /seed: random.next\(\), playoff: week > 18\)/) exit 2
+                sub(/random.next\(\)/, "scoringGameSeed")
+                print
+                seed_hook++
+                next
+              }
+              /game.playedFixture = .scheduled\(year: year, week: fixture.week, fixture: fixture.id\)/ {
+                print
+                print "            ScoringInputsAudit.record(fixture: fixture, home: home.team, away: away.team, seed: scoringGameSeed, final: game)"
+                result_hook++
+                next
+              }
+              { print }
+              END { if (seed_hook != 1 || result_hook != 1) exit 1 }
+            ' "$career" > "$career.audit"
+            mv "$career.audit" "$career"
+            swiftc -O -whole-module-optimization -swift-version 5 \
+              -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+              "$directory/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" \
+              -o "$directory/replay"
+            "$directory/replay" capture "$name" "$experiments/frozen-offense-input.json" "$scratch/$name.json"
+          }
+          build_engine earlier "$EARLIER"
+          build_engine latest "$LATEST"
+          mkdir -p weekly-scoring-results
+          for engine in earlier latest; do
+            "$scratch/$engine/replay" replay "$engine" "$scratch/earlier.json" "$scratch/latest.json" \
+              "weekly-scoring-results/$engine.json"
+            test -s "weekly-scoring-results/$engine.json"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: earlier-fixed-roster-replay
-          path: replay-artifacts/earlier/
-          retention-days: 1
-          if-no-files-found: error
-
-  current:
-    name: Replay the earlier rosters on the current release
-    needs: earlier
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 25
-    env:
-      ENGINE: 10686853c0b4808125685fc0cd4dc210e2f0aa9d
-      SWIFT_DETERMINISTIC_HASHING: '1'
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: earlier-fixed-roster-replay
-          path: replay-artifacts/earlier
-      - name: Verify the frozen comparison inputs
-        shell: bash
-        run: |
-          test -s replay-artifacts/earlier/frozen-offenses.json
-          test -s replay-artifacts/earlier/earlier-replay.json
-      - name: Build the current engine and replay the same fixtures
-        shell: bash
-        run: |
-          set -euo pipefail
-          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$ENGINE"
-          mkdir "$RUNNER_TEMP/engine"
-          git -c safe.directory="$GITHUB_WORKSPACE" archive "$ENGINE" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
-          sed '/^@testable import PersonnelCore$/d' Tools/Experiments/ScoringAcrossTheLeague/frozen-offense-replay.swift > "$RUNNER_TEMP/main.swift"
-          swiftc -O -whole-module-optimization -swift-version 5 \
-            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
-            "$RUNNER_TEMP/engine/Sources/PersonnelCore/"{Football,League}/*.swift "$RUNNER_TEMP/main.swift" \
-            -o "$RUNNER_TEMP/frozen-offense"
-          mkdir -p replay-artifacts/current
-          "$RUNNER_TEMP/frozen-offense" replay replay-artifacts/earlier/frozen-offenses.json replay-artifacts/current/latest-replay.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: current-fixed-roster-replay
-          path: replay-artifacts/current/latest-replay.json
+          name: weekly-scoring-comparison
+          path: weekly-scoring-results/
           retention-days: 2
           if-no-files-found: error
