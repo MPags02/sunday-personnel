@@ -623,7 +623,7 @@ final class CareerFlowTests: XCTestCase {
                 XCTAssertTrue(selection.isSelected)
                 selection.tap()
                 XCTAssertFalse(selection.isSelected)
-                app.navigationBars.buttons.element(boundBy: 0).tap()
+                // Both rosters switch in place on the trade table, so one step back leaves the proposal.
                 app.navigationBars.buttons.element(boundBy: 0).tap()
                 app.buttons["Back to board"].tap()
                 XCTAssertEqual(filters.value as? String, "Expanded")
@@ -1449,6 +1449,7 @@ final class CareerFlowTests: XCTestCase {
         goBack()
         goBack()
         tap(app.buttons["Trade desk"], app: app)
+        tap(app.buttons["trade-tab-offers"], app: app)
         revealEmptyState("No clubs have sent a trade offer.")
         darkScreenshot("Trade desk")
         goBack()
@@ -1538,37 +1539,44 @@ final class CareerFlowTests: XCTestCase {
         selectTab("Personnel", in: app)
         tap(app.buttons["Trade desk"], app: app)
         XCTAssertTrue(app.navigationBars["Trade desk"].waitForExistence(timeout: 10))
-        // The club's own figures and the finders are on screen when the desk opens.
+        // The club's own figures and the desk's tables are on screen when the desk opens.
         XCTAssertTrue(element("trade-desk-figures").waitForExistence(timeout: 10))
-        assertVisibleWithoutScrolling(app.buttons["trade-find"], in: app)
-        capture("Trade desk", in: app)
+        assertVisibleWithoutScrolling(app.buttons["trade-tab-market"], in: app)
 
-        // Find a player: every rival at the position with a price, then what his club would take for him.
-        app.buttons["trade-find"].tap()
+        // Market: every rival player with a price in the row, then what his club would take for him.
+        tap(app.buttons["trade-tab-market"], app: app)
         let target = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trade-target-'")).firstMatch
         XCTAssertTrue(target.waitForExistence(timeout: 30))
         XCTAssertTrue((target.value as? String ?? "").contains("Asking price"))
-        capture("Find a player", in: app)
-        app.buttons["target-sort-asking"].tap()
-        XCTAssertTrue(app.buttons["target-sort-asking"].isSelected)
+        capture("Trade desk", in: app)
+        app.buttons["trade-sort-value"].tap()
+        XCTAssertTrue(app.buttons["trade-sort-value"].isSelected)
         XCTAssertTrue(target.waitForExistence(timeout: 10))
         target.tap()
+        // The verdict is pinned above the deal, and the club's answer opens with it.
+        let meter = element("trade-meter")
+        XCTAssertTrue(meter.waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["trade-answer"].waitForExistence(timeout: 20))
         capture("What would it take", in: app)
         tap(app.buttons["trade-use-package"], app: app)
-        let meter = element("trade-meter")
-        for _ in 0..<4 where !meter.exists || !meter.isHittable { app.swipeDown() }
         XCTAssertTrue(meter.waitForExistence(timeout: 10))
         XCTAssertTrue(meter.label.contains("accepts") || meter.label.contains("agrees on price"), meter.label)
+        for _ in 0..<4 where !element("trade-price").exists { app.swipeUp() }
         XCTAssertTrue(element("trade-price").exists)
         capture("Proposal with a rival's price", in: app)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        // Their roster opens in place, with the verdict still on screen.
+        tap(app.buttons["trade-receiving"], app: app)
+        let theirs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trade-player-'")).firstMatch
+        XCTAssertTrue(theirs.waitForExistence(timeout: 10))
+        XCTAssertTrue(meter.exists)
+        capture("Their roster on the trade table", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        // Shop a player: every club answers, and the best offer can be completed as shown.
-        tap(app.buttons["trade-shop"], app: app)
+        // My assets: choose one of ours, every club answers, and the best offer can be completed as shown.
+        tap(app.buttons["trade-tab-mine"], app: app)
         let ours = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'shop-player-'")).firstMatch
-        XCTAssertTrue(ours.waitForExistence(timeout: 10))
+        XCTAssertTrue(ours.waitForExistence(timeout: 30))
+        capture("My assets", in: app)
         ours.tap()
         let offer = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'shop-offer-'")).firstMatch
         XCTAssertTrue(offer.waitForExistence(timeout: 30))
@@ -1579,7 +1587,6 @@ final class CareerFlowTests: XCTestCase {
         capture("Offer opened as a proposal", in: app)
         tap(app.buttons["trade-complete"], app: app)
         awaitIdle(app)
-        for _ in 0..<4 where !meter.exists || !meter.isHittable { app.swipeDown() }
         XCTAssertTrue(meter.waitForExistence(timeout: 20))
         XCTAssertTrue(meter.label.contains("No proposal yet"), meter.label)
     }
