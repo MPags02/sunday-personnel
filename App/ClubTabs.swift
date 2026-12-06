@@ -465,6 +465,7 @@ struct DepthChart: View {
     let club: Int
     let editable: Bool
     @State private var position: Position
+    @State private var view = TeamView.depth
     init(career: Career, club: Int, editable: Bool, startingAt position: Position = .qb) {
         self.career = career
         self.club = club
@@ -474,8 +475,13 @@ struct DepthChart: View {
     var body: some View {
         let team = career.clubs[club]
         let players = team.depth(at: position)
-        List {
+        Group {
+          if view == .roster {
+            RosterTable(career: career, club: club, editable: editable, view: $view)
+          } else {
+          List {
             Section {
+                TeamViewPicker(selection: $view)
                 PositionStrip(selection: $position)
                 if editable {
                     NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
@@ -538,6 +544,8 @@ struct DepthChart: View {
                 }
                 .moveDisabled(!editable)
             }
+          }
+          }
         }.navigationTitle("Depth chart")
             .toolbar {
                 if editable {
@@ -547,7 +555,7 @@ struct DepthChart: View {
                             Label("Club stats", systemImage: "chart.bar.xaxis")
                         }.accessibilityIdentifier("club-season-stats")
                     }
-                    ToolbarItem(placement: .topBarTrailing) { EditButton() }
+                    if view == .depth { ToolbarItem(placement: .topBarTrailing) { EditButton() } }
                 }
             }
     }
