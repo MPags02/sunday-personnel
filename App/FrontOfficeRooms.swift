@@ -482,9 +482,30 @@ private struct AssetPicker: View {
     }
 }
 
+private struct HistoryHonorsRead: Equatable {
+    let career: UUID
+    let year, week, seasons, ballots: Int
+    let phase: LeaguePhase?
+    let season: Int?
+
+    init(_ game: Career, season: Int? = nil) {
+        career = game.id
+        year = game.year
+        week = game.week
+        seasons = game.history.count
+        ballots = game.honorRolls?.count ?? 0
+        phase = game.market?.phase
+        self.season = season
+    }
+}
+
 struct LeagueHistoryRoom: View {
     @EnvironmentObject var store: FrontOffice
+    @State private var honors: (request: HistoryHonorsRead, seasons: [Int])?
+
     var body: some View {
+        let request = store.career.map { HistoryHonorsRead($0) }
+        let honorYears = honors.flatMap { $0.request == request ? $0.seasons : nil } ?? []
         List {
             if let game = store.career {
                 Section("Championships") {
@@ -498,7 +519,7 @@ struct LeagueHistoryRoom: View {
                     }
                 }
                 NavigationLink("League leaders") { LeagueLeaders(game: game) }
-                HonorsHistoryLinks(game: game)
+                HonorsHistoryLinks(game: game, seasons: honorYears)
                 if let honors = game.honors, !honors.isEmpty {
                     NavigationLink("Award winners") {
                         List(honors.reversed()) { award in
@@ -564,7 +585,13 @@ struct LeagueHistoryRoom: View {
                     NavigationLink("Retired players") { RetirementDirectoryRoom(game: game) }
                 }
             }
-        }.navigationTitle("League history").navigationBarTitleDisplayMode(.inline)
+        }
+        .task(id: request) {
+            guard let request, let game = store.career, honors?.request != request,
+                  let seasons = await LeagueHistoryReader.shared.honorYears(in: game), !Task.isCancelled else { return }
+            honors = (request, seasons)
+        }
+        .navigationTitle("League history").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -621,8 +648,10 @@ private struct ChampionshipIndex: View {
 private struct SeasonHistoryLink: View {
     let game: Career
     let season: SeasonFinish
+    @State private var honors: (request: HistoryHonorsRead, available: Bool)?
 
     var body: some View {
+        let request = HistoryHonorsRead(game, season: season.year)
         NavigationLink {
             List {
                 NavigationLink("League leaders") { LeagueLeaders(game: game, startingYear: season.year) }
@@ -638,7 +667,7 @@ private struct SeasonHistoryLink: View {
                 if let award = game.honors?.first(where: { $0.year == season.year }) {
                     Section("Awards") { SeasonAwardRows(game: game, award: award) }
                 }
-                if game.honorRoll(year: season.year) != nil {
+                if let honors, honors.request == request, honors.available {
                     NavigationLink("All-Pro and Pro Bowl") { SeasonHonorsRoom(game: game, year: season.year) }
                 }
                 ForEach(0..<8) { division in
@@ -650,7 +679,14 @@ private struct SeasonHistoryLink: View {
                         }
                     }
                 }
-            }.navigationTitle("\(String(season.year)) season").navigationBarTitleDisplayMode(.inline)
+            }
+            .task(id: request) {
+                guard honors?.request != request else { return }
+                guard let available = await LeagueHistoryReader.shared.hasHonors(in: game, year: season.year),
+                      !Task.isCancelled else { return }
+                honors = (request, available)
+            }
+            .navigationTitle("\(String(season.year)) season").navigationBarTitleDisplayMode(.inline)
         } label: {
             VStack(alignment: .leading) {
                 Text("\(String(season.year)) · \(game.clubs[season.champion].name)").font(.headline)
