@@ -316,17 +316,18 @@ struct FreeAgentsRoom: View {
                 }
                 ForEach(players) { p in
                     NavigationLink {
-                        DealEditor(player: p, club: club, extending: false)
+                        FreeAgentFile(player: p, club: club)
                     } label: {
                         HStack {
                             PlayerHeadshot(athlete: p, career: career, affiliation: "Free agent")
                             VStack(alignment: .leading, spacing: 2) {
                                 let value = career.scoutedContractValue(of: p, for: club)
                                 MarketLineText(line: career.marketLine(for: p, observer: club))
-                                Text("Age \(p.age) · \(value.roleIncludingReturns)")
+                                Text(value.roleIncludingReturns)
                                     .font(.subheadline).foregroundStyle(.secondary)
-                                Text("Staff valuation \(money(value.estimate))/yr")
-                                    .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                                // The figures the GM compares down the list, in one fixed order.
+                                Text("Age \(p.age)\u{00A0}· Pot \(career.potentialRead(of: p, observer: club).text)\u{00A0}· Value \(money(value.estimate))/yr")
+                                    .font(.footnote.weight(.semibold)).foregroundStyle(Color.primary).monospacedDigit()
                             }
                         }
                     }.accessibilityIdentifier("free-agent-\(p.id)")
@@ -344,6 +345,51 @@ struct FreeAgentsRoom: View {
                 .accessibilityIdentifier("free-agent-order")
             }
         }
+    }
+}
+
+/// An available player's file before any offer (#455): his card, ratings, potential and statistics as the
+/// GM's staff reads them, with the offer one tap away at the bottom of the screen.
+struct FreeAgentFile: View {
+    @EnvironmentObject var store: FrontOffice
+    let player: Athlete
+    let club: Int
+
+    var body: some View {
+        AthleteCard(athlete: player, line: store.career?.statistics[player.id])
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if let career = store.career, let market = career.market,
+                   market.freeAgents.contains(where: { $0.id == player.id }) {
+                    let pending = market.offers.contains { $0.playerID == player.id && $0.clubID == club }
+                    let value = career.scoutedContractValue(of: player, for: club)
+                    VStack(spacing: 6) {
+                        HStack {
+                            figure("Staff valuation", money(value.estimate) + "/yr")
+                            Spacer(minLength: 8)
+                            figure("Cap room", money(market.capRoom(for: career.clubs[club])))
+                        }
+                        NavigationLink {
+                            DealEditor(player: player, club: club, extending: false)
+                        } label: {
+                            Text(pending ? "Review your offer" : "Make offer")
+                                .fontWeight(.semibold).prominentLabel().frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("make-offer")
+                    }
+                    .padding(.horizontal).padding(.vertical, 8)
+                    .frame(maxWidth: .infinity)
+                    .background(.regularMaterial)
+                }
+            }
+    }
+
+    private func figure(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(label).font(.caption).foregroundStyle(Color.secondary)
+            Text(value).font(.subheadline.weight(.semibold)).monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -844,7 +890,7 @@ struct DraftRoom: View {
             ForEach(rookies) { rookie in
                 NavigationLink {
                     if rookie.available {
-                        DealEditor(player: rookie.player, club: club, extending: false)
+                        FreeAgentFile(player: rookie.player, club: club)
                     } else {
                         AthleteCard(athlete: rookie.player, line: career.statistics[rookie.id], depthClub: rookie.club)
                     }
