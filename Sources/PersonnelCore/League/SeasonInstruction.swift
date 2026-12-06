@@ -12,7 +12,7 @@ extension LeagueMarket {
     // The credited club in a season line is the team with most snaps, which can differ
     // from the last employer that taught the player. Existing saves have dated releases.
     func releasingClubsForUnsignedPlayers(in year: Int, clubs: [GameClub]) -> [Int: Int] {
-        guard let moves = transactionSeasons?[year] else { return [:] }
+        guard let moves = transactions(in: year) else { return [:] }
         let names = Dictionary(uniqueKeysWithValues: freeAgents.map { ($0.id, $0.name) })
         var released: [Int: Int] = [:]
         for move in moves where move.phase == .season {
@@ -30,7 +30,7 @@ extension LeagueMarket {
     /// season (#308). Read from the season's transaction record, so careers saved before the rule carry it too. A spring
     /// cap release is left out: a club may cut a veteran then and bring him back on a new deal, as NFL clubs do.
     func activeReleasesSinceSpring(clubs: [GameClub]) -> [Int: Int] {
-        guard phase == .camp || phase == .season, let season = newsYear, let moves = transactionSeasons?[season] else { return [:] }
+        guard phase == .camp || phase == .season, let season = newsYear, let moves = transactions(in: season) else { return [:] }
         var released: [Int: Int] = [:]
         for move in moves where move.phase == .camp || move.phase == .season {
             guard move.playerIDs?.count == 1, let player = move.playerIDs?.first,

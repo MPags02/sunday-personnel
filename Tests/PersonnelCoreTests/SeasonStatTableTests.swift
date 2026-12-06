@@ -109,6 +109,115 @@ final class SeasonStatTableTests: XCTestCase {
         XCTAssertTrue(StatColumn.interceptions.lowerIsBetter)
     }
 
+    func testFiledRetireesKeepSeasonTablesRatesAndLeadersIdentical() throws {
+        var inline = Career(seed: 39457)
+        let veteran = inline.clubs[3].depth(at: .qb)[0]
+        let starter = inline.clubs[2].depth(at: .qb)[0]
+        let year = inline.year
+        inline.clubs[3].players.removeAll { $0.id == veteran.id }
+        inline.retirees = [RetiredPlayer(athlete: veteran, clubID: 3, year: year - 1)]
+        let older = passing(260, of: 380, yards: 3_100, touchdowns: 20, interceptions: 9)
+        let recent = passing(190, of: 300, yards: 2_500, touchdowns: 22, interceptions: 5)
+        let current = passing(32, of: 48, yards: 430, touchdowns: 4, interceptions: 1)
+        inline.statistics = [starter.id: current]
+        inline.teamStatistics = [2: [starter.id: current]]
+        inline.playerHistory = [
+            veteran.id: [
+                PlayerSeason(year: year - 3, club: 3, line: older, name: veteran.name, position: .qb),
+                PlayerSeason(year: year - 1, club: 3, line: recent, name: veteran.name, position: .qb)
+            ],
+            starter.id: [PlayerSeason(year: year, club: 2, line: current, name: starter.name, position: .qb)]
+        ]
+
+        var filed = inline
+        filed.fileRetiredPlayerHistories()
+        XCTAssertEqual(filed.historyArchive.filed.keys.sorted(), [veteran.id])
+        XCTAssertEqual(filed.statSeasons, [year, year - 1, year - 3])
+        XCTAssertEqual(filed.statSeasons, inline.statSeasons)
+        let years: [Int?] = [year - 3, year - 2, year - 1, year, nil]
+        let clubs: [Int?] = [nil, 2, 3]
+        for season in years {
+            for club in clubs {
+                let original = inline.seasonStatTable(.passing, season: season, club: club)
+                let archived = filed.seasonStatTable(.passing, season: season, club: club)
+                let expected = original.sorted(by: .passerRating, ascending: false)
+                let actual = archived.sorted(by: .passerRating, ascending: false)
+                XCTAssertEqual(actual.map(\.id), expected.map(\.id))
+                XCTAssertEqual(actual.map(\.name), expected.map(\.name))
+                XCTAssertEqual(actual.map(\.clubs), expected.map(\.clubs))
+                XCTAssertEqual(actual.map(\.line), expected.map(\.line))
+                XCTAssertEqual(archived.qualifier?.minimum, original.qualifier?.minimum)
+                XCTAssertEqual(actual.map(archived.qualifies), expected.map(original.qualifies))
+                let oldLeaders = inline.statLeaders(season: season, club: club)
+                let newLeaders = filed.statLeaders(season: season, club: club)
+                XCTAssertEqual(newLeaders.map(\.id), oldLeaders.map(\.id))
+                XCTAssertEqual(newLeaders.map { $0.rows.map(\.line) }, oldLeaders.map { $0.rows.map(\.line) })
+            }
+        }
+        let retiredRow = try XCTUnwrap(filed.seasonStatTable(.passing, season: year - 3).rows.first)
+        XCTAssertEqual(retiredRow.athlete?.id, veteran.id)
+        XCTAssertEqual(retiredRow.position, .qb)
+        XCTAssertTrue(filed.seasonStatTable(.kicking, season: year - 3).rows.isEmpty)
+        let liveLeaders = filed.seasonStatTable(.passing, season: year).rows
+        XCTAssertEqual(liveLeaders.first { $0.id == starter.id }?.line.passYards, 430)
+    }
+
+    func testSupersededStatsAndLeadersStopBetweenArchivedPlayers() throws {
+        var career = Career(seed: 39457)
+        career.statistics = [:]
+        career.playerHistory = nil
+        let firstYear = career.year - 2
+        let first = PlayerSeason(year: firstYear, club: 0,
+                                 line: passing(20, of: 30, yards: 240, touchdowns: 2, interceptions: 1))
+        let second = PlayerSeason(year: firstYear + 1, club: 1,
+                                  line: passing(22, of: 35, yards: 270, touchdowns: 3, interceptions: 0))
+        career.historyArchive.filed = [
+            100_001: try XCTUnwrap(FiledPlayerSeasons([first])),
+            100_002: try XCTUnwrap(FiledPlayerSeasons([second])),
+        ]
+
+        var checks = 0
+        func cancelAfterOneArchivedPlayer() throws {
+            checks += 1
+            if checks == 3 { throw CancellationError() }
+        }
+
+        var openedPlayers: [Int] = []
+        XCTAssertThrowsError(try career.historyArchive.visit(in: nil, while: {
+            if !openedPlayers.isEmpty { throw CancellationError() }
+            return true
+        }) { id, _ in openedPlayers.append(id) }) { error in
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertEqual(openedPlayers.count, 1)
+
+        XCTAssertThrowsError(try career.seasonStatTable(.passing, season: nil,
+                                                        checkingCancellation: cancelAfterOneArchivedPlayer)) { error in
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertEqual(checks, 3)
+        checks = 0
+        XCTAssertThrowsError(try career.statLeaders(season: nil, checkingCancellation: cancelAfterOneArchivedPlayer)) { error in
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertEqual(checks, 3)
+
+        checks = 0
+        XCTAssertThrowsError(try career.leagueLeaders(in: nil, for: .passing,
+                                                       checkingCancellation: cancelAfterOneArchivedPlayer)) { error in
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertEqual(checks, 3)
+        let topPlayers = career.leagueLeaders(in: nil, for: .passing, checkingCancellation: {})
+        XCTAssertEqual(topPlayers.map(\.id), [100_002, 100_001])
+        XCTAssertEqual(topPlayers.map(\.total), [270, 240])
+
+        let newTable = career.seasonStatTable(.passing, season: firstYear + 1)
+        XCTAssertEqual(newTable.rows.map(\.id), [100_002])
+        let newLeaders = career.statLeaders(season: firstYear)
+        XCTAssertEqual(newLeaders.first { $0.category.column == .passYards }?.rows.map(\.id), [100_001])
+    }
+
     func testEveryGroupKeepsItsTableColumnsAndDefaultSortAmongItsColumns() {
         for group in StatGroup.allCases {
             XCTAssertTrue(group.tableColumns.allSatisfy(group.columns.contains), group.label)
