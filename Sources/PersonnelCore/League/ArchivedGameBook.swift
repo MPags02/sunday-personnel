@@ -70,12 +70,13 @@ public struct ArchivedGameBook: Codable, Equatable {
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
         guard let encoded = try? encoder.encode(book) else { return nil }
-        page = CareerArchivePage.storing(encoded)
+        page = CareerArchivePage.storing(encoded, trimBackingStorage: true)
     }
 
     public init(from decoder: Decoder) throws {
         let fields = try decoder.container(keyedBy: CodingKeys.self)
-        page = CareerArchivePage.storing(try fields.decode(Data.self, forKey: .data))
+        let raw = try fields.decode(Data.self, forKey: .data)
+        page = CareerArchivePage.storing(raw, trimBackingStorage: true)
     }
 
     public func encode(to encoder: Encoder) throws {
