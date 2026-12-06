@@ -797,10 +797,10 @@ public enum Passing {
             func lane(_ lane: RushLane, _ rusher: Athlete, width: Double, protection: Double, rush: Double,
                       free: Double, order: Int) -> RushProximity.Lane {
                 let pace = RushProximity.pace(protection: protection, rush: rush, draw: push.unit())
-                let pushed = RushProximity.pushed(lane: lane, width: width, setDepth: depth, rusher: rusher, pace: pace,
-                                                  free: free, passer: passer)
+                let drive = RushProximity.BlockDrive(lane: lane, width: width, setDepth: depth, rusher: rusher, pace: pace)
+                let pushed = drive?.pressureTime(before: free, passer: passer)
                 return .init(lane: lane, rusherID: rusher.id, free: free, near: min(max(0.65, free), pushed ?? .infinity),
-                             order: order, pace: pace)
+                             order: order, pace: pace, drive: drive)
             }
             var lanes = [lane(.edge, front.edge, width: 3.65 + 3.25 * matchup.edgeWidth, protection: matchup.protection,
                               rush: matchup.rush, free: protectedEdge, order: 0)]
@@ -887,9 +887,10 @@ public enum Passing {
                 onContact(PassContactFacts(rushes: [rush], sackSetDepth: depth))
             } else if result == .sacked, let rushes = pocketRushes(pocket) {
                 finish = SackFinish.resolve(quarterback: qb, rushers: rushes.map(\.0), seed: seed)
-                onContact(PassContactFacts(rushes: rushes.map {
-                    PocketRush(rusher: $0.0.player, lastStep: $0.1, contact: $0.0.contact, entry: $0.2)
-                }, sackSetDepth: pocket?.setDepth ?? depth))
+                onContact(PassContactFacts(rushes: rushes.map { rush in
+                    let block = proximity?.lanes.first { $0.rusherID == rush.0.player.id }
+                    return PocketRush(rusher: rush.0.player, lastStep: rush.1, contact: rush.0.contact, entry: rush.2, block: block)
+                }, sackSetDepth: pocket?.setDepth ?? depth, sackPocket: pocket))
             }
             let contact = finish?.firstContact ?? actionTime
             let sackDepth = chase.map { $0.spot(secured: finish?.securedAt ?? $0.contact) }
