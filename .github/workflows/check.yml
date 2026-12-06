@@ -46,7 +46,11 @@ jobs:
                 index="$(awk -v variant="$variant" '$1 == variant { count++ } END { print count + 1 }' "$trials/trials.txt")"
                 timing="$("$scratch/$variant/run" resume "$phase" "$scratch/$phase.json" "$trials/result.json")"
                 if [[ -e "$trials/reference.json" ]]; then
-                  cmp -s "$trials/reference.json" "$trials/result.json"
+                  if ! cmp -s "$trials/reference.json" "$trials/result.json"; then
+                    printf 'Career state differed after %s trial %s on %s\n' "$phase" "$index" "$variant" >&2
+                    shasum -a 256 "$trials/reference.json" "$trials/result.json" >&2
+                    exit 1
+                  fi
                   rm "$trials/result.json"
                 else
                   mv "$trials/result.json" "$trials/reference.json"
