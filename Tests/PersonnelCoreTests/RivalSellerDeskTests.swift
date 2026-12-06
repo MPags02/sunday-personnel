@@ -1,7 +1,8 @@
 import XCTest
 @testable import PersonnelCore
 
-/// Rivals that are losing, rebuilding or out of cap room list veterans and take picks for them (#367).
+/// Rivals that are losing, rebuilding or out of cap room list veterans and take picks for them (#367). A buyer can send
+/// back the starter a veteran replaces, and rivals listen on quarterbacks they no longer start (#368).
 final class RivalSellerDeskTests: XCTestCase {
     func testLosingRivalsSellInSeasonAndTheGMNeverDoes() throws {
         var career = Career(seed: 918)
@@ -73,5 +74,35 @@ final class RivalSellerDeskTests: XCTestCase {
         for club in career.clubs { XCTAssertLessThanOrEqual(club.players.count, 90) }
         let ledger = try XCTUnwrap(career.market)
         for club in career.clubs { XCTAssertGreaterThanOrEqual(ledger.capRoom(for: club), 0) }
+    }
+
+    func testSurplusQuarterbacksAndReturnedStartersFollowOwnRatings() throws {
+        var career = Career(seed: 918)
+        let user = career.openings[0]
+        try career.acceptJob(user)
+        while career.week < 6 { try career.advanceWeek() }
+        let market = try XCTUnwrap(career.market)
+        XCTAssertTrue(career.rivalSurplusQuarterbacks(for: user).isEmpty, "The GM's club never lists a player on its own.")
+        var surplus = 0
+        for id in career.clubs.indices where id != user {
+            let healthy = career.clubs[id].depth(at: .qb).filter { $0.weeksOut == 0 }
+            let listed = career.rivalSurplusQuarterbacks(for: id)
+            surplus += listed.count
+            if !listed.isEmpty { XCTAssertGreaterThan(healthy.count, Position.qb.minimumRosterDepth) }
+            for player in listed {
+                XCTAssertNotEqual(player.id, healthy.first?.id, "A club never lists the quarterback it starts.")
+                XCTAssertGreaterThanOrEqual(player.grade, 66)
+                XCTAssertGreaterThan(market.contracts[player.id]?.years ?? 0, 0)
+            }
+            for position in [Position.qb, .wr, .cb, .edge] {
+                guard let back = career.saleReturnPlayer(for: id, at: position) else { continue }
+                let club = career.clubs[id]
+                let starters = club.depth(at: position).filter { $0.weeksOut == 0 }.prefix(position.startingJobs(in: club.plan))
+                XCTAssertTrue(starters.contains { $0.id == back.id }, "Only a starter goes back.")
+                let eligible = starters.filter { (market.contracts[$0.id]?.years ?? 0) > 0 && market.contracts[$0.id]?.developmentalPay == nil }
+                XCTAssertEqual(back.grade, eligible.map(\.grade).min(), "The buyer sends back its weakest starter by its own exact ratings.")
+            }
+        }
+        XCTAssertGreaterThan(surplus, 0, "Some rival plays a starting-grade quarterback behind its starter.")
     }
 }
