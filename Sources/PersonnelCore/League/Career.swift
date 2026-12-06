@@ -147,7 +147,11 @@ public struct Career: Codable, Equatable, Identifiable {
     /// Saves made before it rebuild the read at their next quarterback review.
     var rivalPracticeReads: [Int: RivalPracticeRead]?
     var leagueGameSeasons: [Int: ArchivedLeagueGames]?
-    public var injuriesByPlayer: [Int: [InjuryRecord]]?
+    @MedicalReportArchive public var injuriesByPlayer: [Int: [InjuryRecord]]?
+    var medicalArchive: MedicalReportArchive {
+        get { _injuriesByPlayer }
+        _modify { yield &_injuriesByPlayer }
+    }
     // Weekly between-teams checks after each season closes. Older saves have none.
     public var unsignedSeasons: UnsignedSeasonArchive?
     var seasonInstruction: SeasonInstruction?
@@ -430,14 +434,14 @@ public struct Career: Codable, Equatable, Identifiable {
     }
 
     mutating func recoverMedicalTime(weeks: Int = 1, ending date: String) {
-        var reports = injuriesByPlayer
+        var reports = medicalArchive.live
         market?.recoverOffRosterPlayers { InjuryRecord.recover(&$0, weeks: weeks, date: date, reports: &reports) }
         for club in clubs.indices {
             for index in clubs[club].players.indices where clubs[club].players[index].weeksOut > 0 {
                 InjuryRecord.recover(&clubs[club].players[index], weeks: weeks, date: date, reports: &reports)
             }
         }
-        injuriesByPlayer = reports
+        medicalArchive.live = reports
     }
 
     private var clubsPreparingThisWeek: [Int] {
