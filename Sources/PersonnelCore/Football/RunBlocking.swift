@@ -30,8 +30,20 @@ public struct RunBlock: Codable, Equatable {
     public var climbTenths: Int? = nil
 }
 
-/// The box assignments for a handoff, by rule from the formation, the called concept and the interior double team the run
-/// already chose, as a staff's blocking rules assign them. No draw: the same formation and call always give the same jobs.
+extension Formation {
+    func attachedRunBlocker(left: Bool) -> Athlete? {
+        let slot = left ? 9 : 10
+        let assigned = personnel.offenseSlots[slot]
+        return assigned == .te || assigned == .ot ? offense[slot] : nil
+    }
+
+    var runEdgeBlocker: Athlete {
+        guard personnel.offensivePackage != nil else { return tackle }
+        return attachedRunBlocker(left: tackle.id == offense[2].id) ?? tackle
+    }
+}
+
+/// The box assignments for a handoff follow the formation, called concept and chosen interior double team.
 enum RunBlocking {
     /// `unblocked` names the defenders the call leaves alone on purpose: the read end on an option give, the backside end on a
     /// downhill run and, on wide zone, the backside second-level defender the runner reads for the cutback.
@@ -59,15 +71,18 @@ enum RunBlocking {
             .sorted { $0.width * side > $1.width * side }
             .map { (player: defense[$0.slot], width: $0.width) }
         func nextLevel() -> Athlete? { second.first { !taken.contains($0.player.id) }?.player }
-        let personnel = group.personnel.offenseSlots
-        func attachedEnd(_ slot: Int) -> Athlete? { personnel.indices.contains(slot) && personnel[slot] == .te ? offense[slot] : nil }
-        let playsideEnd = attachedEnd(left ? 9 : 10), backsideEnd = attachedEnd(left ? 10 : 9)
+        let playsideEnd = group.attachedRunBlocker(left: left)
+        let backsideEnd = group.attachedRunBlocker(left: !left)
 
         // The interior double team: the anchor stays on the shaded tackle and the climber leaves for the linebacker
         // nearest the double team.
         let inside = second.min { abs($0.width) < abs($1.width) }?.player
         block(combination.anchor, combination.tackle, .combo)
         block(combination.climber, combination.tackle, .combo, climbsTo: inside, shared: true)
+        // In two-back sets the lead back takes the first free playside fit.
+        if group.personnel.offensivePackage?.usesLeadBack == true, let target = nextLevel() {
+            block(offense[10], target, .climb)
+        }
         // The edge.
         if optionGive {
             // The read end is the quarterback's; the tackle works up to the next defender.
@@ -114,6 +129,9 @@ enum RunBlocking {
     /// Where a box player lines up, yards off the ball and yards across from the center (positive to the offense's right).
     static func alignment(of player: Athlete, in group: Formation, safetyDown: Bool) -> FieldPoint? {
         if let slot = group.offense.firstIndex(where: { $0.id == player.id }) {
+            if slot == 10 && group.personnel.offensivePackage?.usesLeadBack == true {
+                return FieldPoint(depth: -2, width: 0.8 * RunFitArrival.playSide(group))
+            }
             let widths: [Int: Double] = [2: -4.4, 3: -2.2, 4: 0, 5: 2.2, 6: 4.4, 9: -6.6, 10: 6.6]
             return widths[slot].map { FieldPoint(depth: -0.6, width: $0) }
         }
