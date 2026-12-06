@@ -332,7 +332,6 @@ public extension Career {
         var found = Set<Int>()
         var people: Set<Int>?
         func visit(_ player: Int, _ seasons: [PlayerSeason]) {
-            guard found.count < years.count else { return }
             var checked = Set<Int>()
             for row in seasons.reversed() where years.contains(row.year) && !found.contains(row.year)
                 && checked.insert(row.year).inserted {
@@ -346,10 +345,7 @@ public extension Career {
                 found.insert(row.year)
             }
         }
-        for (player, seasons) in playerHistory ?? [:] {
-            visit(player, seasons)
-            if found.count == years.count { break }
-        }
+        historyArchive.visit(in: years.count == 1 ? years.first : nil, while: { found.count < years.count }, visit)
         return found
     }
 
