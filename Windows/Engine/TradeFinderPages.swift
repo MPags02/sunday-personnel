@@ -25,7 +25,13 @@ struct DesktopShopRequest {
 }
 
 private func tradeAssetList(_ assets: TradeAssets, owner: Int, observer: Int, in game: Career) -> String {
-    let names = game.clubs[owner].players.filter { assets.players.contains($0.id) }.map { game.nameWithOverall($0, observer: observer) }
+    // Position, name, overall, age and contract for each player, so no offer needs a player card to be read.
+    let names = game.clubs[owner].players.filter { assets.players.contains($0.id) }.map { player -> String in
+        let deal = game.market?.contracts[player.id]
+        let years = (deal?.years ?? 0) + (game.market?.extensions[player.id]?.years ?? 0)
+        return game.marketLine(for: player, observer: observer).text + " · Age \(player.age)"
+            + (deal.map { " · \(money($0.current)) · \(years) yr" } ?? "")
+    }
     let picks = game.availablePicks(owner).filter { assets.picks.contains($0.id) }.map(game.tradeOfferPickLabel)
     return (names + picks).joined(separator: ", ")
 }
@@ -50,8 +56,10 @@ func shopOffersPage(_ game: Career, _ club: GameClub, screen: String) -> Page {
             "\(game.clubs[side.club].name) · \(side.season) cap room \(money(side.roomBefore)) → \(money(side.roomAfter)) · roster \(side.rosterBefore) → \(side.rosterAfter) of \(side.rosterLimit)"
         }
         let detail = ["Receive · \(back)", "Send · \(shopped)",
-                      "Value to you · \(offer.returnValue.formatted()) (about a \(game.pickEquivalent(offer.returnValue)) pick)",
+                      "Value to you · \(offer.returnValue.formatted()) (about \(game.pickTerms(offer.returnValue)))",
                       "\(game.clubs[offer.club].name) values your side at \(offer.theirValue.formatted())."] + books
+            + ((game.tradeRoomReleases(offer.proposal) ?? []).isEmpty ? [] : ["\(game.clubs[offer.club].name) waives "
+                + (game.tradeRoomReleases(offer.proposal) ?? []).map { "\($0.position.rawValue) \($0.name)" }.joined(separator: ", ") + " to make room."])
         page.rows.append(Entry(key: String(offer.club), cells: [back, game.clubs[offer.club].name, offer.returnValue.formatted()],
                                detail: detail.joined(separator: "\n\n"),
                                actions: [Choice("tradeOffer", "Open this offer")], clubID: offer.club))
@@ -84,16 +92,20 @@ func tradeFinderPage(_ game: Career, _ club: GameClub) -> Page {
         for (target, _) in targets {
             let player = target.player
             let grade = game.displayedProGrade(player, observer: club.id)
-            let pick = game.pickEquivalent(target.asking)
+            let pick = game.pickTerms(target.asking)
+            let status = target.availability
             let contract = game.market?.contracts[player.id].map(offerText) ?? ""
             let detail = ["\(position.rawValue) · Age \(player.age) · \(grade.label) \(grade.grade)", contract,
-                          "Asking price · \(target.asking.formatted())" + (pick == "–" ? "" : " (about a \(pick) pick)")
-                              + (target.listed ? "\n\(game.clubs[target.club].name) has put him up for sale and asks less than its full value." : ""),
+                          status == .notForSale ? "Not for sale · \(game.clubs[target.club].name) will not trade its starting quarterback."
+                              : "Asking price · \(target.asking.formatted()) (about \(pick))"
+                              + (status == .forSale ? "\n\(game.clubs[target.club].name) has put him up for sale and asks less than its full value." : "")
+                              + (status == .core ? "\n\(game.clubs[target.club].name) builds around him and asks a premium over its value." : ""),
                           "Build an offer, then ask what it would take."]
             page.rows.append(Entry(key: String(player.id),
                                    cells: ["\(position.rawValue) · " + game.nameWithOverall(player, observer: club.id), game.clubs[target.club].name,
-                                           "Age \(player.age) · \(money(target.capHit)) · \(target.years) yr" + (target.listed ? " · For sale" : ""),
-                                           target.asking.formatted()],
+                                           "Age \(player.age) · \(money(target.capHit)) · \(target.years) yr"
+                                               + (status == .available ? "" : " · " + status.rawValue),
+                                           status == .notForSale ? "Not for sale" : "\(target.asking.formatted()) · \(game.pickEquivalent(target.asking))"],
                                    detail: detail.joined(separator: "\n\n"),
                                    actions: [Choice("tradeTarget", "Build offer for player", option: String(target.club))], clubID: target.club))
         }
