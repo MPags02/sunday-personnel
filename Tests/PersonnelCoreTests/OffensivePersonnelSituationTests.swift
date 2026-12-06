@@ -43,26 +43,33 @@ final class OffensivePersonnelSituationTests: XCTestCase {
     }
 
     func testGamesUseFewerTightEndsOnLongPassingDownsAndMoreInShortYardage() throws {
-        // Two clubs that can field two healthy tight ends.
-        var clubs = Career(seed: 64511).clubs.filter { $0.depth(at: .te).filter { $0.weeksOut == 0 }.count >= 2 }
-        XCTAssertGreaterThanOrEqual(clubs.count, 2)
+        let pairCount = 4, gamesPerPair = 60
+        let clubs = Career(seed: 64511).clubs.filter { $0.depth(at: .te).filter { $0.weeksOut == 0 }.count >= 2 }
+        guard clubs.count >= pairCount * 2 else {
+            return XCTFail("The fixture needs teams that can field two healthy tight ends")
+        }
         for attack in [Attack.spread, .protected] {
-            for index in 0...1 { clubs[index].plan.offense = attack }
             var samples: [String: (heavy: Int, total: Int)] = [:]
-            // Sixty games: at twenty, an engine change moved the protected short-yardage share across its margin by sampling alone.
-            for seed in 1...60 {
-                var match = try FootballGame(home: clubs[0], away: clubs[1], seed: UInt64(seed))
-                for play in match.finish().events {
-                    guard let personnel = play.personnel, play.quarter <= 4, play.spot < 95, play.offensiveUnit.count == 11,
-                          play.kind != .kneel, play.spike != true else { continue }
-                    let lateHalf = (play.quarter == 2 || play.quarter == 4) && play.seconds <= 300
-                    let key: String
-                    if play.down >= 3 && play.toGo >= 7 { key = "long" }
-                    else if play.toGo <= 2 && !lateHalf { key = "short" }
-                    else if play.down == 1 && play.toGo == 10 && !lateHalf { key = "first" }
-                    else { continue }
-                    samples[key, default: (0, 0)].total += 1
-                    samples[key, default: (0, 0)].heavy += personnel.twoTightEnds ? 1 : 0
+            // Keep the original matchup and pool several rosters so one opponent's drive results do not set the rates.
+            for pair in 0..<pairCount {
+                var home = clubs[pair * 2], away = clubs[pair * 2 + 1]
+                home.plan.offense = attack
+                away.plan.offense = attack
+                for game in 1...gamesPerPair {
+                    let seed = UInt64(pair * gamesPerPair + game)
+                    var match = try FootballGame(home: home, away: away, seed: seed)
+                    for play in match.finish().events {
+                        guard let personnel = play.personnel, play.quarter <= 4, play.spot < 95, play.offensiveUnit.count == 11,
+                              play.kind != .kneel, play.spike != true else { continue }
+                        let lateHalf = (play.quarter == 2 || play.quarter == 4) && play.seconds <= 300
+                        let key: String
+                        if play.down >= 3 && play.toGo >= 7 { key = "long" }
+                        else if play.toGo <= 2 && !lateHalf { key = "short" }
+                        else if play.down == 1 && play.toGo == 10 && !lateHalf { key = "first" }
+                        else { continue }
+                        samples[key, default: (0, 0)].total += 1
+                        samples[key, default: (0, 0)].heavy += personnel.twoTightEnds ? 1 : 0
+                    }
                 }
             }
             func share(_ key: String) throws -> Double {
@@ -71,8 +78,9 @@ final class OffensivePersonnelSituationTests: XCTestCase {
                 return Double(sample.heavy) / Double(sample.total)
             }
             let first = try share("first"), long = try share("long"), short = try share("short")
-            XCTAssertLessThan(long, first - 0.08, "\(attack)")
-            XCTAssertGreaterThan(short, first + 0.08, "\(attack)")
+            let result = "\(attack) heavy personnel shares on first, long, and short downs: \(first), \(long), \(short)"
+            XCTAssertLessThan(long, first - 0.08, result)
+            XCTAssertGreaterThan(short, first + 0.08, result)
         }
     }
 }
