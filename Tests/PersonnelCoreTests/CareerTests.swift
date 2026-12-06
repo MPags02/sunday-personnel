@@ -296,6 +296,10 @@ final class CareerTests: XCTestCase {
         XCTAssertEqual(restored.titlesWon(by: retired.id), game.titlesWon(by: retired.id))
         XCTAssertEqual(restored.filmNameLookup()(retired.id), retired.name)
         XCTAssertEqual(restored.recordBook(.passYards, span: .career), game.recordBook(.passYards, span: .career))
+        let categories: [RecordCategory] = [.passYards, .rushYards, .sacks]
+        let filedLeaders = restored.clubCareerLeaders(categories, club: club)
+        XCTAssertEqual(filedLeaders, game.clubCareerLeaders(categories, club: club))
+        XCTAssertEqual(filedLeaders[.passYards]?.player, retired.id)
         XCTAssertEqual(restored.leagueLeaders(in: year, for: .passing).map(\.total),
                        game.leagueLeaders(in: year, for: .passing).map(\.total))
 
