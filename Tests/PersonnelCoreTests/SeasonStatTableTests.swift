@@ -198,6 +198,16 @@ final class SeasonStatTableTests: XCTestCase {
         }
         XCTAssertEqual(checks, 3)
 
+        checks = 0
+        XCTAssertThrowsError(try career.leagueLeaders(in: nil, for: .passing,
+                                                       checkingCancellation: cancelAfterOneArchivedPlayer)) { error in
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertEqual(checks, 3)
+        let topPlayers = career.leagueLeaders(in: nil, for: .passing, checkingCancellation: {})
+        XCTAssertEqual(topPlayers.map(\.id), [100_002, 100_001])
+        XCTAssertEqual(topPlayers.map(\.total), [270, 240])
+
         let newTable = career.seasonStatTable(.passing, season: firstYear + 1)
         XCTAssertEqual(newTable.rows.map(\.id), [100_002])
         let newLeaders = career.statLeaders(season: firstYear)

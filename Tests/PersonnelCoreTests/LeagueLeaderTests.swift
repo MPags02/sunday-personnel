@@ -98,7 +98,24 @@ final class LeagueLeaderTests: XCTestCase {
         XCTAssertNil(league.leagueGameStats)
         XCTAssertEqual(league.leagueGameSeasons?[league.year]?.count, 2)
         let historical = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(league))
-        XCTAssertEqual(historical.leaderGames(for: player, season: nil, stat: .rushing).map(\.value), [9, -2])
+        let filedRows = historical.leaderGames(for: player, season: nil, stat: .rushing)
+        XCTAssertEqual(filedRows.map(\.value), [9, -2])
+
+        var checkpoints = 0
+        XCTAssertThrowsError(try historical.leaderGames(for: player, season: nil, stat: .rushing) {
+            checkpoints += 1
+            // The request and the filed page precede the first game's line.
+            if checkpoints == 3 { throw CancellationError() }
+        }) { XCTAssertTrue($0 is CancellationError) }
+        XCTAssertEqual(checkpoints, 3)
+
+        checkpoints = 0
+        let refreshed = historical.leaderGames(for: player, season: nil, stat: .rushing, checkingCancellation: {
+            checkpoints += 1
+        })
+        XCTAssertEqual(refreshed.map(\.id), filedRows.map(\.id))
+        XCTAssertEqual(refreshed.map(\.value), filedRows.map(\.value))
+        XCTAssertGreaterThanOrEqual(checkpoints, filedRows.count + 3)
     }
 
     func testGameRecordsRankLiveAndArchivedSeasonPagesTogether() throws {
