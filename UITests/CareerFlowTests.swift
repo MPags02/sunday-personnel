@@ -1496,6 +1496,62 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertGreaterThan(large.order, normal.order * 1.2)
     }
 
+    func testTradeFindersPriceARivalPlayerAndShopOneOfOurs() throws {
+        // Week 2 of the season: the trade window is open and the roster is at its limit.
+        let app = try launch(fixture: "week2-918-first", arguments: ["-welcomeTourSeen", "YES"])
+        func element(_ identifier: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        }
+        selectTab("Personnel", in: app)
+        tap(app.buttons["Trade desk"], app: app)
+        XCTAssertTrue(app.navigationBars["Trade desk"].waitForExistence(timeout: 10))
+        // The club's own figures and the finders are on screen when the desk opens.
+        XCTAssertTrue(element("trade-desk-figures").waitForExistence(timeout: 10))
+        assertVisibleWithoutScrolling(app.buttons["trade-find"], in: app)
+        capture("Trade desk", in: app)
+
+        // Find a player: every rival at the position with a price, then what his club would take for him.
+        app.buttons["trade-find"].tap()
+        let target = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trade-target-'")).firstMatch
+        XCTAssertTrue(target.waitForExistence(timeout: 30))
+        XCTAssertTrue((target.value as? String ?? "").contains("Asking price"))
+        capture("Find a player", in: app)
+        app.buttons["target-sort-asking"].tap()
+        XCTAssertTrue(app.buttons["target-sort-asking"].isSelected)
+        XCTAssertTrue(target.waitForExistence(timeout: 10))
+        target.tap()
+        XCTAssertTrue(app.staticTexts["trade-answer"].waitForExistence(timeout: 20))
+        capture("What would it take", in: app)
+        tap(app.buttons["trade-use-package"], app: app)
+        let meter = element("trade-meter")
+        for _ in 0..<4 where !meter.exists || !meter.isHittable { app.swipeDown() }
+        XCTAssertTrue(meter.waitForExistence(timeout: 10))
+        XCTAssertTrue(meter.label.contains("accepts") || meter.label.contains("agrees on price"), meter.label)
+        XCTAssertTrue(element("trade-price").exists)
+        capture("Proposal with a rival's price", in: app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // Shop a player: every club answers, and the best offer can be completed as shown.
+        tap(app.buttons["trade-shop"], app: app)
+        let ours = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'shop-player-'")).firstMatch
+        XCTAssertTrue(ours.waitForExistence(timeout: 10))
+        ours.tap()
+        let offer = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'shop-offer-'")).firstMatch
+        XCTAssertTrue(offer.waitForExistence(timeout: 30))
+        capture("Offers for a shopped player", in: app)
+        offer.tap()
+        XCTAssertTrue(meter.waitForExistence(timeout: 10))
+        XCTAssertTrue(meter.label.contains("accepts"), meter.label)
+        XCTAssertTrue(element("trade-room-after").waitForExistence(timeout: 10) || app.buttons["trade-complete"].exists)
+        capture("Offer opened as a proposal", in: app)
+        tap(app.buttons["trade-complete"], app: app)
+        awaitIdle(app)
+        for _ in 0..<4 where !meter.exists || !meter.isHittable { app.swipeDown() }
+        XCTAssertTrue(meter.waitForExistence(timeout: 20))
+        XCTAssertTrue(meter.label.contains("No proposal yet"), meter.label)
+    }
+
     func testOpenLeagueFeedAndFollowSeasonHonors() throws {
         let app = try launch(fixture: "week1-918-first")
         let feed = app.buttons["League feed"]
