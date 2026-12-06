@@ -1224,7 +1224,14 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(player.waitForExistence(timeout: 20))
         XCTAssertTrue(player.label.contains(expected.boxPlayerName))
 
-        for _ in 0..<3 { app.navigationBars.buttons.element(boundBy: 0).tap() }
+        tap(app.navigationBars[expected.boxTitle].buttons["BackButton"], app: app)
+        tap(app.navigationBars["Key plays"].buttons["BackButton"], app: app)
+        // iPhone keeps the film search active after returning from a game.
+        let closeSearch = app.navigationBars.buttons["Close"].firstMatch
+        if closeSearch.waitForExistence(timeout: 3), closeSearch.isHittable {
+            closeSearch.tap()
+        }
+        tap(app.navigationBars["Film archive"].buttons["BackButton"], app: app)
         XCTAssertTrue(app.navigationBars["League history"].waitForExistence(timeout: 15))
         tap(app.buttons["Retired players"], app: app)
         find(app.searchFields["Player, position, last club or year"], query: expected.retireeName, in: app)
