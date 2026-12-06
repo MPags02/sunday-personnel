@@ -2,6 +2,50 @@ import XCTest
 @testable import PersonnelCore
 
 final class CareerPlayerFileTests: XCTestCase {
+    func testFiledPlayerSeasonsKeepTheOriginalPlistAcrossPackingAndOlderMetadata() throws {
+        struct LegacyFiledSeasons: Codable {
+            let data: Data
+            let firstYear, lastYear: Int
+            let lastName: String?
+            let lastNamedPosition: Position?
+        }
+
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        let decoder = PropertyListDecoder()
+        let seasons = (2020...2037).map { year -> PlayerSeason in
+            var line = PlayerLine()
+            line.snaps = 750 + year
+            line.attempts = 425
+            line.passYards = 3_250 + year
+            let splits = Dictionary(uniqueKeysWithValues: (0..<8).map { ($0, line) })
+            return PlayerSeason(year: year, club: year % 8, line: line, name: "Morgan Price",
+                                position: .qb, grade: 78, splits: splits)
+        }
+        let raw = try encoder.encode(seasons)
+        XCTAssertGreaterThanOrEqual(raw.count, 4_096)
+        let filed = try XCTUnwrap(FiledPlayerSeasons(seasons))
+        let stored = try decoder.decode(LegacyFiledSeasons.self, from: encoder.encode(filed))
+        XCTAssertEqual(stored.data, raw)
+        XCTAssertEqual(stored.firstYear, 2020)
+        XCTAssertEqual(stored.lastYear, 2037)
+        XCTAssertEqual(stored.lastName, "Morgan Price")
+        XCTAssertEqual(stored.lastNamedPosition, .qb)
+        XCTAssertEqual(filed.read(), seasons)
+
+        let older = LegacyFiledSeasons(data: raw, firstYear: 2020, lastYear: 2037, lastName: nil, lastNamedPosition: nil)
+        let restored = try decoder.decode(FiledPlayerSeasons.self, from: encoder.encode(older))
+        XCTAssertEqual(restored, filed)
+        XCTAssertTrue(restored.contains(2020))
+        XCTAssertFalse(restored.contains(2038))
+        XCTAssertNil(restored.lastName)
+        XCTAssertNil(restored.lastNamedPosition)
+        let reencoded = try decoder.decode(LegacyFiledSeasons.self, from: encoder.encode(restored))
+        XCTAssertEqual(reencoded.data, raw)
+        XCTAssertNil(reencoded.lastName)
+        XCTAssertNil(reencoded.lastNamedPosition)
+    }
+
     func testFiledDefensiveLineRolesUseTheirOwnRecordedRushAndRunOutcomes() throws {
         var career = Career(seed: 69347)
         try career.acceptJob(XCTUnwrap(career.openings.first))
