@@ -1087,7 +1087,7 @@ public enum Passing {
                     return outcome(.sacked, 0, chase: chase)
                 }
                 return finishScramble(path, from: firstRusher)
-            } else if !(sawPressure && runsOnSight) && force < qb.style.risk * 0.45 && pressure >= (next?.read.readyTime ?? window) {
+            } else if !(sawPressure && runsOnSight) && force < qb.style.coveredThrowWillingness * 0.45 && pressure >= (next?.read.readyTime ?? window) {
                 if let read = next?.read {
                     secondTarget = matchup.secondRoute
                     target = read.deep ? .downfield : .underneath
@@ -1100,7 +1100,7 @@ public enum Passing {
                 return outcome(.sacked, 0, pocket: pocket)
             }
         } else if let read = next?.read {
-            if read.open == true || force < qb.style.risk {
+            if read.open == true || force < qb.style.coveredThrowWillingness {
                 secondTarget = matchup.secondRoute
                 target = read.deep ? .downfield : .underneath
             } else if outletAvailable(at: plannedRelease) {
@@ -1117,7 +1117,7 @@ public enum Passing {
             var look = RandomSource(seed: seed ^ 0x5be31f0ac96d2e47)
             let findsOutlet = outletOpen && look.unit() < chance(0.50 + (qb.skills.awareness - 70) * 0.012
                 + (qb.style.patience - 0.5) * 0.30 - (qb.style.risk - 0.5) * 0.40)
-            if findsOutlet || (deep && force > qb.style.risk) { target = .outlet }
+            if findsOutlet || (deep && force > qb.style.coveredThrowWillingness) { target = .outlet }
         }
 
         let outlet = target == .outlet
@@ -1230,7 +1230,7 @@ public enum Passing {
         }
         if ball >= completion {
             let interception = chance(0.04 + (catchWindow || (outlet && matchup.duties == nil) ? 0 : 0.065) + (pressured ? 0.04 : 0)
-                + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
+                + (longThrow ? 0.025 : 0))
             if let arrival, arrival.defender.id == targetMarker?.id {
                 // The throw is off the receiver's line. Only the defender who reached him
                 // can make this play. The harder errors to field can still be knocked away.
