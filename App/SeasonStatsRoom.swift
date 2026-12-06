@@ -318,11 +318,9 @@ struct SeasonStatLineRoom: View {
                 .accessibilityIdentifier("season-stats-by-season")
                 if let season, let athlete = row.athlete {
                     NavigationLink("Game log") {
-                        let games = game.appearances(for: athlete, season: season)
-                        PlayerGameLogRoom(game: game, playerID: row.id, name: row.name, rows: games,
-                            heading: game.playerGameLogHeading(for: row.id, season: season), stat: nil,
-                            coverage: game.gameLogCoverage(years: [season], games: games))
+                        PlayerGameLogRoom(game: game, source: .athlete(athlete, season: season))
                     }
+                    .accessibilityIdentifier("season-stats-game-log")
                 }
                 if let athlete = row.athlete {
                     NavigationLink("Player file") { AthleteCard(athlete: athlete, line: game.statistics[row.id]) }
@@ -386,10 +384,7 @@ struct PlayerSeasonStatsSection: View {
                                            columns: columns, sort: columns[0], showsTable: typeSize < .xxLarge)
                     if let athlete {
                         NavigationLink {
-                            let games = game.appearances(for: athlete, season: season.year)
-                            PlayerGameLogRoom(game: game, playerID: playerID, name: name, rows: games,
-                                heading: game.playerGameLogHeading(for: playerID, season: season.year), stat: nil,
-                                coverage: game.gameLogCoverage(years: [season.year], games: games))
+                            PlayerGameLogRoom(game: game, source: .athlete(athlete, season: season.year))
                         } label: { row }
                         .accessibilityIdentifier("player-stat-season-\(season.year)")
                     } else {
