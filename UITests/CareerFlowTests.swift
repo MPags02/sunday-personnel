@@ -839,6 +839,39 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(filedMedical.waitForExistence(timeout: 15))
     }
 
+    func testRetiredPlayerPlayoffStatisticsSwitchSeasons() throws {
+        let app = try launch(fixture: "review-731")
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["Retired players"], app: app)
+        let search = app.searchFields["Player, position, last club or year"]
+        if !search.isHittable { app.swipeDown() }
+        tap(search, app: app)
+        search.typeText("Spencer Morgan")
+        tap(app.buttons["retired-player-250"], app: app)
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        let playoffs = app.buttons["player-playoff-record"]
+        for _ in 0..<6 where !playoffs.isHittable { app.swipeUp(velocity: .slow) }
+        tap(playoffs, app: app)
+        XCTAssertTrue(app.navigationBars["Playoff statistics"].waitForExistence(timeout: 10))
+
+        func appearances(_ count: Int) -> XCUIElement {
+            app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "\(count) appearances")).firstMatch
+        }
+
+        XCTAssertTrue(appearances(2).waitForExistence(timeout: 15))
+        let period = app.buttons["player-playoff-period"]
+        tap(period, app: app)
+        tap(app.buttons["2026"], app: app)
+        XCTAssertTrue(appearances(0).waitForExistence(timeout: 15))
+        tap(period, app: app)
+        tap(app.buttons["2025"], app: app)
+        XCTAssertTrue(appearances(2).waitForExistence(timeout: 15))
+        let game = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "player-playoff-game-2025")).firstMatch
+        tap(game, app: app)
+        XCTAssertTrue(app.navigationBars["Spencer Morgan"].waitForExistence(timeout: 10))
+    }
+
     func testLegacyHonorsFromLeagueHistoryAndSeason() throws {
         let app = try launch(fixture: "week1-918-first")
         selectTab("League", in: app)
