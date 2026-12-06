@@ -664,6 +664,43 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Opening roster"].waitForExistence(timeout: 30))
     }
 
+    func testAnUnvisitedProspectShowsTheCurrentDirectorsRange() throws {
+        struct Proof: Decodable {
+            struct Variant: Decodable {
+                let name: String
+                let range: String
+            }
+            let player: Int
+            let name: String
+            let variants: [Variant]
+        }
+        let bundle = Bundle(for: CareerFlowTests.self)
+        let asset = try XCTUnwrap(bundle.url(forResource: "scouting-director", withExtension: "json")
+            ?? bundle.url(forResource: "scouting-director", withExtension: "json", subdirectory: "Fixtures"))
+        let proof = try JSONDecoder().decode(Proof.self, from: Data(contentsOf: asset))
+        XCTAssertEqual(proof.variants.count, 2)
+        XCTAssertEqual(Set(proof.variants.map(\.range)).count, 2)
+
+        for variant in proof.variants {
+            let app = try launch(fixture: variant.name)
+            selectTab("Personnel", in: app)
+            tap(app.buttons["College scouting and draft"], app: app)
+            tap(app.navigationBars.buttons["search-draft-board"], app: app)
+            let query = app.textFields["prospect-query"]
+            tap(query, app: app)
+            query.typeText(proof.name)
+            let row = app.buttons["prospect-\(proof.player)"]
+            XCTAssertTrue(row.waitForExistence(timeout: 15))
+            XCTAssertTrue(row.label.contains("\(variant.range) OVR"), row.label)
+            tap(row, app: app)
+            XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 10))
+            let card = app.descendants(matching: .any).matching(NSPredicate(
+                format: "label CONTAINS[c] %@ AND label CONTAINS %@", "Overall estimate", variant.range)).firstMatch
+            XCTAssertTrue(card.waitForExistence(timeout: 10))
+            app.terminate()
+        }
+    }
+
     func testBoardFilterRowsOpenMenusAndScoutReportsInBothAppearances() throws {
         for appearance in ["light", "dark"] {
             let app = try launch(fixture: "week1-31", arguments: ["-appearance", appearance])
