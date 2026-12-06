@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 @testable import PersonnelCore
 
@@ -35,6 +36,46 @@ final class CornerPackageTests: XCTestCase {
         XCTAssertNotEqual(emergency[6].position, .cb)
         XCTAssertTrue(emergency[7...8].allSatisfy { $0.position == .cb })
         XCTAssertEqual(Set(emergency.map(\.id)).count, 11)
+    }
+
+    func testBigNickelUsesAReserveSafetyAndKeepsTheOutsideCornersAndBothDeepSafeties() throws {
+        let career = Career(seed: 64515)
+        let attackers = try AvailableRoster(career.clubs[3])
+        var club = career.clubs[4]
+        for i in club.players.indices where [.cb, .s].contains(club.players[i].position) {
+            club.players[i].skills = skill
+        }
+        let corners = club.depth(at: .cb).map(\.id), safeties = club.depth(at: .s).map(\.id)
+        func make(againstTwoEnds: Bool, club: GameClub, passing: Bool = false, dime: Bool = false) throws -> Formation {
+            Formation(attackers: attackers, defenders: try AvailableRoster(club), nickel: true, heavy: againstTwoEnds,
+                      targetDraw: 0.64, leftEdge: true, offensiveWear: [:], defensiveWear: [:], requestDime: dime,
+                      passingFront: passing, nickelDraw: 0.39)
+        }
+        let big = try make(againstTwoEnds: true, club: club)
+        XCTAssertEqual(big.personnel.nickelSafety, true)
+        XCTAssertEqual(big.personnel.defenseSlots[6], .s)
+        XCTAssertEqual(big.defense[6].id, safeties[2])
+        XCTAssertEqual(big.defense[7...8].map(\.id), Array(corners.prefix(2)))
+        XCTAssertEqual(big.defense[9...10].map(\.id), Array(safeties.prefix(2)))
+        XCTAssertEqual(big.corner.id, safeties[2])
+        XCTAssertFalse(big.personnel.emergencyPlayers?.contains(safeties[2]) ?? false)
+        XCTAssertEqual(Set(big.defense.map(\.id)).count, 11)
+        let saved = try JSONEncoder().encode(big.personnel)
+        XCTAssertEqual(try JSONDecoder().decode(ScrimmagePersonnel.self, from: saved).defenseSlots[6], .s)
+        let older = Data(#"{"twoTightEnds":true,"nickel":true}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(ScrimmagePersonnel.self, from: older).defenseSlots[6], .cb)
+
+        let wide = try make(againstTwoEnds: false, club: club)
+        XCTAssertNil(wide.personnel.nickelSafety)
+        XCTAssertEqual(wide.defense[6].id, corners[2])
+        XCTAssertNil(try make(againstTwoEnds: true, club: club, passing: true).personnel.nickelSafety)
+        XCTAssertNil(try make(againstTwoEnds: true, club: club, dime: true).personnel.nickelSafety)
+        for i in club.players.indices where safeties.dropFirst(2).contains(club.players[i].id) {
+            club.players[i].weeksOut = 2
+        }
+        let injured = try make(againstTwoEnds: true, club: club)
+        XCTAssertNil(injured.personnel.nickelSafety)
+        XCTAssertEqual(injured.defense[6].id, corners[2])
     }
 
     func testAnOutsideStarterCanMoveInsideWhenTheThirdCornerCanCarryHisWideout() throws {
