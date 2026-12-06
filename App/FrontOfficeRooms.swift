@@ -645,7 +645,7 @@ private struct SeasonHistoryLink: View {
                     let conference = division < 4 ? "Continental" : "Federation"
                     let region = ["North","East","South","West"][division % 4]
                     Section(conference + " · " + region) {
-                        ForEach(Standings.ranked(season.standings.filter { $0.id / 4 == division })) { row in
+                        ForEach(Standings.ranked(season.standings.filter { $0.id / 4 == division }, table: season.standings)) { row in
                             LabeledContent(game.clubs[row.id].name, value: row.label)
                         }
                     }
