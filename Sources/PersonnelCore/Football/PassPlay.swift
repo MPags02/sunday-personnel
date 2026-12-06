@@ -55,7 +55,9 @@ public enum PressureResponse: String, Codable {
 
 extension Formation {
     func protectionResponse(to pressures: [PlayEvent], scheme: Attack) -> PressureResponse {
-        guard scheme == .protected || scheme == .spread else { return .quickRelease }
+        guard personnel.emptyBackfield != true, scheme == .protected || scheme == .spread else {
+            return .quickRelease
+        }
         let interior = interiorMatchup(overCenter: false).rusher
         var losses = [Int: Int]()
         for play in pressures {
