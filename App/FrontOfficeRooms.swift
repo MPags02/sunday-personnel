@@ -892,11 +892,7 @@ private struct HistoricalPlayoffsRoom: View {
                     NavigationLink { ArchivedGameRoom(game: game, entry: entry) } label: { label }
                 case .box(let entry):
                     NavigationLink {
-                        if let book = entry.book.read() {
-                            ArchivedBoxRoom(game: game, entry: entry, book: book)
-                        } else {
-                            ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
-                        }
+                        ArchivedBoxDestination(game: game, entry: entry, saved: entry.book)
                     } label: { label }
                 }
             }
