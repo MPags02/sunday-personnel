@@ -64,6 +64,7 @@ public extension Career {
         // Price the new tenders while last spring's tag marks still identify the tender contracts
         // and before this league year's salaries are paid.
         m.frozenTagPrices = m.closeTagSalaryYear(year, clubs: clubs)
+        m.advanceBonusYear()
         m.taggedPlayers = [:]
         m.rights = [:]
         m.offers = []
@@ -164,6 +165,7 @@ public extension Career {
                 let away = TrainingAttendance.shareAway(attendance, player: p, line: line, signed: true)
                 var preparation = individualReview(p.id)
                 if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away, standing: overallRead(of: p, by: nil)) {
+                    m.accelerateBonus(for: p.id, from: id)
                     var deal = m.contracts[p.id]
                     deal?.payYear()
                     if let deal {
