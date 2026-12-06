@@ -111,7 +111,7 @@ final class ReceiverMotionTests: XCTestCase {
             }
         }
         var found: GameRecord?
-        for seed: UInt64 in [962003, 168817, 507301, 640239, 42607, 318211, 775129, 204857, 591043] where found == nil {
+        for seed: UInt64 in [962003, 168817, 507301, 640239, 42607, 318211, 775129, 204857, 591043, 771553, 309427, 884129, 215681, 590347] where found == nil {
             var career = Career(seed: seed)
             try career.acceptJob(career.openings[0])
             for date in career.schedule where date.week <= 18 && found == nil {
