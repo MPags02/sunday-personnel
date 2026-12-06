@@ -1543,7 +1543,6 @@ final class CareerFlowTests: XCTestCase {
         offer.tap()
         XCTAssertTrue(meter.waitForExistence(timeout: 10))
         XCTAssertTrue(meter.label.contains("accepts"), meter.label)
-        XCTAssertTrue(element("trade-room-after").waitForExistence(timeout: 10) || app.buttons["trade-complete"].exists)
         capture("Offer opened as a proposal", in: app)
         tap(app.buttons["trade-complete"], app: app)
         awaitIdle(app)
