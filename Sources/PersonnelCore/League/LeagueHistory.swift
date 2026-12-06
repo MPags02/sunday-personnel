@@ -47,8 +47,14 @@ public struct SalaryComparable: Equatable, Codable {
 public extension Career {
     /// Hall of Fame status, league awards and All-Pro or Pro Bowl selections, newest first.
     func awardHistory(for player: Int) -> [String] {
+        awardHistory(for: player, checkingCancellation: {})
+    }
+
+    func awardHistory(for player: Int, checkingCancellation: () throws -> Void) rethrows -> [String] {
+        try checkingCancellation()
         guard player >= 0 else { return [] }
-        return (hallOfFameLine(for: player).map { [$0] } ?? []) + leagueAwardHistory(for: player) + positionHonors(for: player)
+        let selections = try positionHonors(for: player, checkingCancellation: checkingCancellation)
+        return (hallOfFameLine(for: player).map { [$0] } ?? []) + leagueAwardHistory(for: player) + selections
     }
 
     func leagueAwardHistory(for player: Int) -> [String] {
