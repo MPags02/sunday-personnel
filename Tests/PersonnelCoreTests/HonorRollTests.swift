@@ -49,11 +49,11 @@ final class HonorRollTests: XCTestCase {
         let retired = game.clubs[1].players.removeLast()
         game.retirees = [RetiredPlayer(athlete: retired, clubID: 1, year: 2024)]
         game.honorRolls = [HonorBallot.vote(year: 2026, lines: [])]
-        func row(_ year: Int, _ position: Position? = nil) -> PlayerSeason {
-            PlayerSeason(year: year, club: 0, line: PlayerLine(), position: position)
+        func row(_ year: Int, _ position: Position? = nil, name: String? = nil) -> PlayerSeason {
+            PlayerSeason(year: year, club: 0, line: PlayerLine(), name: name, position: position)
         }
         game.playerHistory = [
-            active.id: [row(2024)],
+            active.id: [row(2024, .qb, name: "Recorded Name")],
             retired.id: [row(2023)],
             900_001: [row(2020, .qb), row(2021, .qb), row(2022), row(2025, .qb), row(2025)]
         ]
@@ -94,6 +94,13 @@ final class HonorRollTests: XCTestCase {
         XCTAssertTrue(game.hasSeasonHonors(year: 2023, checkingCancellation: {}))
         let rebuilt = try XCTUnwrap(game.honorRoll(year: 2023))
         XCTAssertEqual(game.honorRoll(year: 2023, checkingCancellation: {}), rebuilt)
+        let legacy = try XCTUnwrap(game.honorBallot(year: 2023).first)
+        XCTAssertEqual(legacy.name, retired.name)
+        XCTAssertEqual(legacy.position, retired.position)
+        let named = try XCTUnwrap(game.honorBallot(year: 2024).first)
+        XCTAssertEqual(named.name, "Recorded Name")
+        XCTAssertEqual(named.position, .qb)
+        XCTAssertTrue(game.honorBallot(year: 2025).isEmpty)
         XCTAssertEqual(game.honorRoll(year: 2026, checkingCancellation: {}), game.honorRolls?.first)
         XCTAssertEqual(game.awardHistory(for: retired.id, checkingCancellation: {}), game.awardHistory(for: retired.id))
     }
