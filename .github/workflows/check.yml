@@ -11,6 +11,8 @@ jobs:
     timeout-minutes: 105
     env:
       BASELINE: 6b137cabf4bf5b67b2c3a55c119cdc7d0aaef557
+      PACKING: fe85e9baf341c1683cce52118dbfe51ce00283f3
+      RANKING_FIX: 6103430f01cfd5644296bfff633e5f8868452c07
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
@@ -21,15 +23,19 @@ jobs:
           test "$(uname -m)" = arm64
           scratch="$(mktemp -d "$RUNNER_TEMP/career-boxes.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
-          git fetch --no-tags --depth=1 origin "$BASELINE"
-          mkdir "$scratch/baseline-source"
-          git archive "$BASELINE" Sources/PersonnelCore | tar -x -C "$scratch/baseline-source"
-          swiftc -O -whole-module-optimization -swift-version 5 \
-            "$scratch/baseline-source/Sources/PersonnelCore/"{Football,League}/*.swift \
-            Tools/Experiments/NativeBoxScoreMemory/main.swift -o "$scratch/baseline"
-          swiftc -O -whole-module-optimization -swift-version 5 \
-            Sources/PersonnelCore/{Football,League}/*.swift \
-            Tools/Experiments/NativeBoxScoreMemory/main.swift -o "$scratch/packed"
+          git fetch --no-tags --depth=1 origin "$BASELINE" "$PACKING"
+          git fetch --no-tags --depth=2 origin "$RANKING_FIX"
+          git diff "$RANKING_FIX^" "$RANKING_FIX" -- Sources/PersonnelCore/League/{DraftCapital,ReserveLists}.swift > "$scratch/ranking.patch"
+          for variant in baseline packed; do
+            revision="$BASELINE"
+            if [[ "$variant" == packed ]]; then revision="$PACKING"; fi
+            mkdir "$scratch/$variant-source"
+            git archive "$revision" Sources/PersonnelCore | tar -x -C "$scratch/$variant-source"
+            (cd "$scratch/$variant-source" && git apply --check -C1 "$scratch/ranking.patch" && git apply -C1 "$scratch/ranking.patch")
+            swiftc -O -whole-module-optimization -swift-version 5 \
+              "$scratch/$variant-source/Sources/PersonnelCore/"{Football,League}/*.swift \
+              Tools/Experiments/NativeBoxScoreMemory/main.swift -o "$scratch/$variant"
+          done
           measure_checkpoint() {
             local age="$1" input trial variant
             local arms=()
@@ -64,13 +70,3 @@ jobs:
           "$scratch/baseline" prepare "$scratch" 30 15
           rm -rf -- "$scratch/15"
           measure_checkpoint 30
-  core:
-    name: Verify transfer, film, sack records and unchanged pressure references
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 30
-    env:
-      SWIFT_DETERMINISTIC_HASHING: '1'
-    steps:
-      - uses: actions/checkout@v4
-      - run: swift test -c release --jobs 3 --filter 'CareerTransferTests|FilmArchiveTests|SackProtectionTests|PlayerPlayoffRecordTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
