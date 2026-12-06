@@ -77,6 +77,42 @@ final class PlayerPlayoffRecordTests: XCTestCase {
         XCTAssertTrue(reopened.priorSeasons(runner.id).isEmpty)
     }
 
+    func testCareerPlayoffRecordDerivesEachSeasonAndItsCoverageAfterReopening() throws {
+        var career = Career(seed: 64512)
+        career.userClub = 0
+        let priorYear = career.year
+        let runner = try XCTUnwrap(career.clubs[1].depth(at: .rb).first)
+        _ = try file(&career, home: 0, away: 1, week: 19, fixture: 272, seed: 901)
+        _ = try file(&career, home: 2, away: 3, week: 20, fixture: 278, seed: 902)
+        career.history.append(SeasonFinish(year: priorYear, champion: 0, runnerUp: 1, standings: []))
+        career.year += 1
+        career.schedule.removeAll { $0.week > 18 }
+        _ = try file(&career, home: 0, away: 1, week: 19, fixture: 272, seed: 903)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let disk = CareerDisk(directory: folder)
+        try disk.save(career)
+        let reopened = try disk.load(career.id)
+
+        let record = reopened.playoffRecord(for: runner.id)
+        XCTAssertEqual(record.games.map(\.year), [career.year, priorYear])
+        XCTAssertEqual(record.booksOnFile, 3)
+        XCTAssertEqual(record.leagueGamesPlayed, 14)
+        XCTAssertEqual(record.duringSeason(priorYear).coverage, "Partial league records · 2 of 13 playoff games on file")
+        XCTAssertNil(record.duringSeason(career.year).coverage)
+
+        for year in [priorYear, career.year, career.year + 1] {
+            let filtered = record.duringSeason(year)
+            let direct = reopened.playoffRecord(for: runner.id, season: year)
+            XCTAssertEqual(filtered.games.map(\.id), direct.games.map(\.id))
+            XCTAssertEqual(filtered.games.map(\.player.line), direct.games.map(\.player.line))
+            XCTAssertEqual(filtered.total, direct.total)
+            XCTAssertEqual(filtered.booksOnFile, direct.booksOnFile)
+            XCTAssertEqual(filtered.leagueGamesPlayed, direct.leagueGamesPlayed)
+            XCTAssertEqual(filtered.coverage, direct.coverage)
+        }
+    }
+
     func testKickedTryAloneAppearsInTheCorrectPlayoffBookAfterAPickSix() throws {
         var career = Career(seed: 64511)
         career.userClub = 2 // This rival wild-card game is filed outside the GM's highlights.
