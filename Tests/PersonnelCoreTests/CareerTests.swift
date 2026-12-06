@@ -363,6 +363,23 @@ final class CareerTests: XCTestCase {
         XCTAssertEqual(reopened.market?.transactions(in: year - 2), [earlier, later])
         XCTAssertEqual(reopened.market?.transactionCount(in: year - 2), 2)
         XCTAssertEqual(reopened.market?.transactions(in: year), [current])
+        let attributedMoves = [
+            "\(year - 1) · Retention · The club renewed the contract.",
+            "\(year - 2) · Retention · The club renewed the contract.",
+            "\(year - 2) · Week 20 · The previous club signed a reserve."
+        ]
+        XCTAssertEqual(game.playerMoves(23), attributedMoves)
+        XCTAssertEqual(reopened.playerMoves(23), attributedMoves)
+        XCTAssertEqual(reopened.playerMoves(23, limit: 1), Array(attributedMoves.prefix(1)))
+        XCTAssertEqual(reopened.playerMoves(25).count, 1)
+        XCTAssertTrue(reopened.playerMoves(24).isEmpty)
+        var cancellationChecks = 0
+        XCTAssertThrowsError(try reopened.playerMoves(23, checkingCancellation: {
+            cancellationChecks += 1
+            if cancellationChecks == 3 { throw CancellationError() }
+        })) { XCTAssertTrue($0 is CancellationError) }
+        XCTAssertEqual(cancellationChecks, 3)
+        XCTAssertEqual(reopened.playerMoves(23), attributedMoves)
         var ledger = try XCTUnwrap(reopened.market)
         let retiredYear = ledger.removeTransactionYears([year - 2])
         XCTAssertTrue(retiredYear.inline.isEmpty)
