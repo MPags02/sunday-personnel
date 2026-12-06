@@ -62,19 +62,40 @@ public struct GameBook: Codable, Equatable {
 
 /// Keep opening a long career independent of decoding hundreds of past box scores.
 public struct ArchivedGameBook: Codable, Equatable {
-    private let data: Data
+    private let page: CareerArchivePage
+
+    private enum CodingKeys: String, CodingKey { case data }
 
     init?(_ book: GameBook) {
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
         guard let encoded = try? encoder.encode(book) else { return nil }
-        data = encoded
+        page = Self.compactPage(encoded)
     }
 
-    public func read() -> GameBook? { try? PropertyListDecoder().decode(GameBook.self, from: data) }
+    public init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        let raw = try fields.decode(Data.self, forKey: .data)
+        page = Self.compactPage(raw)
+    }
+
+    private static func compactPage(_ raw: Data) -> CareerArchivePage {
+        let page = CareerArchivePage.storing(raw)
+        guard let expandedSize = page.expandedSize else { return page }
+        // A compressed Data slice can still own the original, larger allocation.
+        let bytes = page.bytes.withUnsafeBytes { Data($0) }
+        return CareerArchivePage(bytes, expandedSize: expandedSize)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var fields = encoder.container(keyedBy: CodingKeys.self)
+        try fields.encode(page.read(), forKey: .data)
+    }
+
+    public func read() -> GameBook? { try? PropertyListDecoder().decode(GameBook.self, from: page.read()) }
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
-        if lhs.data == rhs.data { return true }
+        if lhs.page == rhs.page { return true }
         guard let book = lhs.read() else { return false }
         return book == rhs.read()
     }
