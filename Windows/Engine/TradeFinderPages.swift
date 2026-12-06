@@ -96,16 +96,16 @@ func tradeFinderPage(_ game: Career, _ club: GameClub) -> Page {
             let status = target.availability
             let contract = game.market?.contracts[player.id].map(offerText) ?? ""
             let detail = ["\(position.rawValue) · Age \(player.age) · \(grade.label) \(grade.grade)", contract,
-                          status == .notForSale ? "Not for sale · \(game.clubs[target.club].name) will not trade its starting quarterback."
-                              : "Asking price · \(target.asking.formatted()) (about \(pick))"
+                          "Asking price · \(target.asking.formatted()) (about \(pick))"
                               + (status == .forSale ? "\n\(game.clubs[target.club].name) has put him up for sale and asks less than its full value." : "")
+                              + (status == .franchise ? "\n\(game.clubs[target.club].name) starts him at quarterback and asks three times its value." : "")
                               + (status == .core ? "\n\(game.clubs[target.club].name) builds around him and asks a premium over its value." : ""),
                           "Build an offer, then ask what it would take."]
             page.rows.append(Entry(key: String(player.id),
                                    cells: ["\(position.rawValue) · " + game.nameWithOverall(player, observer: club.id), game.clubs[target.club].name,
                                            "Age \(player.age) · \(money(target.capHit)) · \(target.years) yr"
                                                + (status == .available ? "" : " · " + status.rawValue),
-                                           status == .notForSale ? "Not for sale" : "\(target.asking.formatted()) · \(game.pickEquivalent(target.asking))"],
+                                           "\(target.asking.formatted()) · \(game.pickEquivalent(target.asking))"],
                                    detail: detail.joined(separator: "\n\n"),
                                    actions: [Choice("tradeTarget", "Build offer for player", option: String(target.club))], clubID: target.club))
         }

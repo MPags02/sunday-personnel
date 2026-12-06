@@ -189,7 +189,7 @@ private struct TradeRow: Identifiable {
                                  line: game.marketLine(for: target.player, observer: observer),
                                  detail: notes.joined(separator: " · "), capHit: target.capHit, years: target.years,
                                  value: target.asking,
-                                 valueText: target.availability == .notForSale ? "No" : game.pickEquivalent(target.asking),
+                                 valueText: game.pickEquivalent(target.asking),
                                  order: rows.count))
         }
         return rows
@@ -483,7 +483,7 @@ private struct TradeHub: View {
             } header: {
                 TradeRowHeader(sort: $marketSort, ascending: $marketAscending, column: .ask).padding(.trailing, 18)
             } footer: {
-                Text(verbatim: "\(rows.count) players under contract. Overall is your staff’s read. Ask is the club’s price in draft picks: R2 is a second-round pick, 2×R1 is two firsts. Core starters cost a premium, and a club will not trade its franchise quarterback. Open a player to see what it would take.")
+                Text(verbatim: "\(rows.count) players under contract. Overall is your staff’s read. Ask is the club’s price in draft picks: R2 is a second-round pick, 2×R1 is two firsts. Core starters cost a premium, and a franchise quarterback costs three times his club’s value. Open a player to see what it would take.")
             }
         } else {
             waiting("Pricing every rival player")
@@ -1104,11 +1104,6 @@ private struct TradeVerdict: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("trade-meter")
-        } else if let review = try? game.assess(offer, ignoringLimits: true), review.offLimits {
-            Label(review.reason, systemImage: "lock.fill")
-                .font(.headline)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier("trade-meter")
         } else if let quote = game.tradeQuote(offer) {
             let price = quote.price
             let met = price.shortfall == 0
