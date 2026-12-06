@@ -9,6 +9,8 @@ struct ClubReportRoom: View {
             NavigationLink("View depth chart and player cards") {
                 DepthChart(career: career, club: club, editable: club == career.userClub)
             }
+            NavigationLink("Club stats") { SeasonStatsRoom(game: career, club: club) }
+                .accessibilityIdentifier("club-report-season-stats")
             if !career.history.isEmpty {
                 NavigationLink("Club history") { ClubHistoryRoom(game: career, club: club) }
             }
