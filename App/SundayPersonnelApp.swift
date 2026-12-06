@@ -52,6 +52,8 @@ enum CareerFeedback {
     @Published var career: Career?
     @Published var saves: [UUID] = []
     @Published var busy = false
+    /// What a long operation is doing, shown beside the spinner so it never looks frozen.
+    @Published var busyLabel: String?
     @Published var error: String?
     let disk = CareerDisk(directory: URL.applicationSupportDirectory.appending(path: "Careers"))
     private let impact = UIImpactFeedbackGenerator(style: .light)
@@ -82,6 +84,8 @@ enum CareerFeedback {
     }
 
     func newCareer() {
+        guard !busy else { return }
+        busyLabel = "Building the league and playing last season. This can take a little while."
         run { [disk] in
             let reproducible = ProcessInfo.processInfo.environment["SUNDAY_CAREER_SEED"].flatMap(UInt64.init)
             let career = try Career.firstAppointment(seed: reproducible ?? UInt64.random(in: .min ... .max))
@@ -132,6 +136,7 @@ enum CareerFeedback {
             }
             list()
             busy = false
+            busyLabel = nil
         }
     }
 }
@@ -160,7 +165,19 @@ struct CareerHome: View {
             }
         }
         .disabled(store.busy)
-        .overlay { if store.busy { ProgressView().padding().background(.regularMaterial, in: Capsule()) } }
+        .overlay {
+            if store.busy {
+                if let label = store.busyLabel {
+                    ProgressView { Text(label).font(.subheadline).foregroundStyle(.primary).multilineTextAlignment(.center) }
+                        .padding(20).frame(maxWidth: 300)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                        .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
+                        .accessibilityIdentifier("busy-label")
+                } else {
+                    ProgressView().padding().background(.regularMaterial, in: Capsule())
+                }
+            }
+        }
         .task { if !store.openFixtureIfRequested() { store.list() } }
         .alert("Career update", isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) {
             Button("OK") { store.error = nil }
