@@ -133,7 +133,16 @@ struct AvailableRoster {
 
     func defensiveUnit(personnel: ScrimmagePersonnel, against offense: [Athlete], wear: [Int: Double],
                        frontLoad: [Int: Double] = [:]) -> [Athlete] {
-        let slots = personnel.defenseSlots
+        var personnel = personnel
+        return defensiveUnit(personnel: &personnel, against: offense, wear: wear, frontLoad: frontLoad)
+    }
+
+    func defensiveUnit(personnel: inout ScrimmagePersonnel, against offense: [Athlete], wear: [Int: Double],
+                       frontLoad: [Int: Double], nickelDraw: Double? = nil, passingFront: Bool = false) -> [Athlete] {
+        var slots = personnel.defenseSlots
+        // Fill the outside jobs and high safeties before choosing a fifth defensive back.
+        if personnel.nickel { slots[6] = .cb }
+        personnel.nickelSafety = nil
         let front = rotatedFront(wear: wear, load: frontLoad).filter { slots[$0.key] == $0.value.position }
         var defense = unit(slots, wear: wear, assigned: front)
         guard personnel.nickel else { return defense }
@@ -143,6 +152,14 @@ struct AvailableRoster {
         defense[6] = addition
         defense[7] = boundary[0]
         defense[8] = boundary[1]
+        if let nickelDraw, boundary.allSatisfy({ $0.position == .cb }),
+           defense[9...10].allSatisfy({ $0.position == .s }),
+           let safety = firstAvailable(.s, excluding: Set(defense.map(\.id)).subtracting([addition.id]), wear: wear),
+           prefersNickelSafety(safety, over: addition, against: offense, wear: wear, passingFront: passingFront, draw: nickelDraw) {
+            defense[6] = safety
+            personnel.nickelSafety = true
+            return defense
+        }
         guard addition.position == .cb else { return defense }
         func outside(_ player: Athlete) -> Double {
             let skills = player.skills
@@ -170,6 +187,27 @@ struct AvailableRoster {
         }
         if let exchange { defense.swapAt(6, 7 + exchange) }
         return defense
+    }
+
+    /// The fifth defensive back can still cover a receiver, but carries more of the box work when
+    /// both inside eligibles are tight ends. On clearly passing downs the staff favors recovery speed.
+    private func prefersNickelSafety(_ safety: Athlete, over corner: Athlete, against offense: [Athlete],
+                                     wear: [Int: Double], passingFront: Bool, draw: Double) -> Bool {
+        if corner.position != .cb { return true }
+        let tightEnds = offense[9...10].filter { $0.position == .te }.count
+        let physical = tightEnds == 2 ? 0.28 : 0.13
+        let range = passingFront ? 0.38 : (tightEnds == 2 ? 0.20 : 0.32)
+        func grade(_ player: Athlete) -> Double {
+            let skills = player.skills
+            return physical * skills.power + range * skills.speed + 0.28 * skills.technique
+                + (0.72 - physical - range) * skills.awareness - 9 * wear[player.id, default: 0]
+        }
+        // Mix the looks when both reserves fit. Two tight ends give the safety more box work,
+        // especially before the offense is forced to throw.
+        let typicalShare = tightEnds == 2 ? 0.43 : 0.18
+        let coverageRead = passingFront ? 0.08 : 0
+        let share = chance(typicalShare + (grade(safety) - grade(corner)) * 0.035 - coverageRead)
+        return draw < share
     }
 
     /// A coverage edge this large keeps the linebacker on every dime call.
@@ -427,6 +465,8 @@ enum InteriorEdgeSide: String, Codable, CaseIterable {
 struct ScrimmagePersonnel: Codable, Equatable {
     let twoTightEnds, nickel: Bool
     var dimeBack: Position?
+    /// A third safety replaces the extra corner in the nickel slot. Older gamebooks omit it.
+    var nickelSafety: Bool?
     var insideEdge: InteriorEdgeSide?
     /// A defensive tackle lined up outside the offensive tackle on this side. Absent from older gamebooks.
     var outsideTackle: InteriorEdgeSide?
@@ -443,6 +483,7 @@ struct ScrimmagePersonnel: Codable, Equatable {
     var defenseSlots: [Position] {
         var slots = nickel ? Self.nickelDefense : Self.baseDefense
         if nickel, let dimeBack { slots[5] = dimeBack }
+        if nickel, nickelSafety == true { slots[6] = .s }
         if let insideEdge { slots[insideEdge.inside] = .edge }
         if let outsideTackle { slots[outsideTackle.outside] = .dt }
         return slots
@@ -661,11 +702,12 @@ struct Formation {
     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
          targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double],
          selectedOffense: [Athlete]? = nil, requestDime: Bool = false, passingFront: Bool = false,
-         dimeDraw: Double = 0, frontLoad: [Int: Double] = [:], frontDraw: Double? = nil) {
+         dimeDraw: Double = 0, frontLoad: [Int: Double] = [:], frontDraw: Double? = nil, nickelDraw: Double? = nil) {
         var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
         let offense = selectedOffense ?? attackers.offensiveUnit(twoEnds: heavy, wear: offensiveWear)
-        var defense = defenders.defensiveUnit(personnel: personnel, against: offense, wear: defensiveWear,
-                                               frontLoad: frontLoad)
+        var defense = defenders.defensiveUnit(personnel: &personnel, against: offense, wear: defensiveWear,
+                                               frontLoad: frontLoad, nickelDraw: requestDime ? nil : nickelDraw,
+                                               passingFront: passingFront)
         if requestDime && nickel, let sixth = defenders.dimeBack(behind: defense, against: offense, wear: defensiveWear,
                                                                        draw: dimeDraw) {
             defense[5] = sixth
