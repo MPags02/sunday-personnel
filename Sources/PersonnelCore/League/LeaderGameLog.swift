@@ -170,20 +170,37 @@ struct LeagueGameStats: Codable, Equatable {
 /// A completed season opens only when a GM inspects individual game lines from that year.
 struct ArchivedLeagueGames: Codable, Equatable {
     let count: Int
-    private let data: Data
+    private let page: CareerArchivePage
+
+    private enum CodingKeys: String, CodingKey { case count, data }
 
     init?(_ games: [LeagueGameStats]) {
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
         guard let data = try? encoder.encode(games) else { return nil }
-        self.data = data
+        page = CareerArchivePage.storing(data)
         count = games.count
     }
 
-    func read() -> [LeagueGameStats]? { try? PropertyListDecoder().decode([LeagueGameStats].self, from: data) }
+    init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        count = try fields.decode(Int.self, forKey: .count)
+        page = CareerArchivePage.storing(try fields.decode(Data.self, forKey: .data))
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var fields = encoder.container(keyedBy: CodingKeys.self)
+        try fields.encode(count, forKey: .count)
+        // Older readers and the audit tools expect the original binary plist inside this field.
+        try fields.encode(page.read(), forKey: .data)
+    }
+
+    func read() -> [LeagueGameStats]? {
+        try? PropertyListDecoder().decode([LeagueGameStats].self, from: page.read())
+    }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.count == rhs.count && (lhs.data == rhs.data || lhs.read() == rhs.read())
+        lhs.count == rhs.count && (lhs.page == rhs.page || lhs.read() == rhs.read())
     }
 }
 
