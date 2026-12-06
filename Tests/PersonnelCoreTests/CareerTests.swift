@@ -141,7 +141,7 @@ final class CareerTests: XCTestCase {
         let backupBytes = try Data(contentsOf: backup)
         XCTAssertNil(try disk.resume(game.id).notice)
 
-        let future: [String: Any] = ["version": 6, "career": "a different representation"]
+        let future: [String: Any] = ["version": 7, "career": "a different representation"]
         let formats = [try PropertyListSerialization.data(fromPropertyList: future, format: .binary, options: 0),
                        try JSONSerialization.data(withJSONObject: future)]
         for bytes in formats {
@@ -339,12 +339,10 @@ final class CareerTests: XCTestCase {
                 var retiredHistory: RetiredHistory?
                 var expandedPages: [Int: Int]?
                 var expandedVault: Int?
-                var hasCompressedArchive: Bool {
-                    expandedPages != nil || expandedVault != nil || retiredHistory?.expandedSize != nil
-                }
             }
             var version: Int
             var dynasty: Dynasty
+            var savedAt: Date?
         }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -357,15 +355,78 @@ final class CareerTests: XCTestCase {
         let file = dir.appendingPathComponent(game.id.uuidString).appendingPathExtension("career")
         let decoder = PropertyListDecoder()
         let first = try decoder.decode(Packed.self, from: Data(contentsOf: file))
-        let rawVersion = first.dynasty.retiredHistory == nil ? 3 : 4
-        XCTAssertEqual(first.version, first.dynasty.hasCompressedArchive ? 5 : rawVersion)
+        XCTAssertEqual(first.version, 6)
         let vault = try XCTUnwrap(first.dynasty.vault)
-        XCTAssertEqual(try CareerDisk(directory: dir).load(game.id), game)
+        let reopenedCareer = try CareerDisk(directory: dir).load(game.id)
+        XCTAssertEqual(reopenedCareer, game)
+        let priorFilm = try XCTUnwrap(game.clubFilmArchive.first { $0.year < game.year && !$0.plays.isEmpty })
+        let filedFilm = try XCTUnwrap(reopenedCareer.clubFilmArchive.first { $0.id == priorFilm.id })
+        XCTAssertTrue(filedFilm.hasFiledPlays)
+        XCTAssertEqual(filedFilm.keyPlays, priorFilm.keyPlays)
+        let exportedFilm = try JSONEncoder().encode(filedFilm)
+        let plainFilm = try JSONDecoder().decode(FilmEntry.self, from: exportedFilm)
+        XCTAssertFalse(plainFilm.hasFiledPlays)
+        XCTAssertEqual(plainFilm, priorFilm)
+        let playback = filedFilm.loadPlayback()
+        XCTAssertEqual(playback.clips, priorFilm.plays)
+        XCTAssertEqual(playback.keyPlays, priorFilm.keyPlays)
+        XCTAssertEqual(playback.summary, priorFilm.recordedScoringSummary)
+
+        // A previous save may already have cached its complete seasons with inline film.
+        let archiveData = try CareerArchivePage(vault, expandedSize: first.dynasty.expandedVault).read()
+        let inlineVault = try decoder.decode(CareerDisk.SeasonVault.self, from: archiveData).openingFilm(filed: true)
+        let inlinePage = CareerArchivePage.storing(try PropertyListEncoder().encode(inlineVault))
+        var previous = first
+        previous.dynasty.vault = inlinePage.bytes
+        previous.dynasty.expandedVault = inlinePage.expandedSize
+        let compressed = previous.dynasty.expandedPages?.isEmpty == false || inlinePage.expandedSize != nil
+            || previous.dynasty.retiredHistory?.expandedSize != nil
+        previous.version = compressed ? 5 : (previous.dynasty.retiredHistory == nil ? 3 : 4)
+
+        let migrationDirectory = dir.appendingPathComponent("migration")
+        try FileManager.default.createDirectory(at: migrationDirectory, withIntermediateDirectories: true)
+        let oldFile = migrationDirectory.appendingPathComponent(file.lastPathComponent)
+        let previousBytes = try PropertyListEncoder().encode(previous)
+        try previousBytes.write(to: oldFile)
+        let migrationDisk = CareerDisk(directory: migrationDirectory)
+        let legacy = try migrationDisk.load(game.id)
+        XCTAssertEqual(legacy, game)
+        XCTAssertFalse(try XCTUnwrap(legacy.clubFilmArchive.first { $0.id == priorFilm.id }).hasFiledPlays)
+        try migrationDisk.save(legacy)
+        let upgraded = try decoder.decode(Packed.self, from: Data(contentsOf: oldFile))
+        XCTAssertEqual(upgraded.version, 6)
+        let backup = oldFile.deletingPathExtension().appendingPathExtension("backup")
+        XCTAssertEqual(try Data(contentsOf: backup), previousBytes)
+        let restored = try migrationDisk.load(game.id)
+        XCTAssertEqual(restored, game)
+        XCTAssertTrue(try XCTUnwrap(restored.clubFilmArchive.first { $0.id == priorFilm.id }).hasFiledPlays)
 
         try game.advanceWeek()
         try disk.save(game)
-        XCTAssertEqual(try decoder.decode(Packed.self, from: Data(contentsOf: file)).dynasty.vault, vault)
+        var afterWeek = try decoder.decode(Packed.self, from: Data(contentsOf: file))
+        XCTAssertEqual(afterWeek.dynasty.vault, vault)
         XCTAssertEqual(try CareerDisk(directory: dir).load(game.id), game)
+
+        // Inner corruption must be found before serving an archive row.
+        let uncompressed = try CareerArchivePage(vault, expandedSize: afterWeek.dynasty.expandedVault).read()
+        var archive = try XCTUnwrap(PropertyListSerialization.propertyList(from: uncompressed, format: nil) as? [String: Any])
+        var film = try XCTUnwrap(archive["filedFilm"] as? [[String: Any]])
+        let index = try XCTUnwrap(film.firstIndex { $0["keyPlays"] != nil })
+        var page = try XCTUnwrap(film[index]["keyPlays"] as? [String: Any])
+        var bytes = try XCTUnwrap(page["bytes"] as? Data)
+        bytes[bytes.startIndex] ^= 1
+        page["bytes"] = bytes
+        film[index]["keyPlays"] = page
+        archive["filedFilm"] = film
+        let damaged = try PropertyListSerialization.data(fromPropertyList: archive, format: .binary, options: 0)
+        let stored = CareerArchivePage.storing(damaged)
+        afterWeek.dynasty.vault = stored.bytes
+        afterWeek.dynasty.expandedVault = stored.expandedSize
+        try PropertyListEncoder().encode(afterWeek).write(to: file)
+        let recovery = try CareerDisk(directory: dir).resume(game.id)
+        XCTAssertNotNil(recovery.notice)
+        XCTAssertEqual(recovery.career, reopenedCareer)
+        try disk.save(game)
 
         // A change to a completed season is saved too, from a fresh session as well as the open one.
         game.filmArchive?.removeFirst()
