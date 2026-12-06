@@ -158,6 +158,25 @@ struct RedZoneOffensiveSnaps: Encodable {
     }
 }
 
+struct RedZonePlayCall {
+    let key: String
+    let defaultPass, shortPass, personnelPass: Bool
+}
+
+struct RedZoneCallPath: Encodable {
+    var snaps = 0, defaultPasses = 0, shortPasses = 0, personnelPasses = 0
+    var audibleRuns = 0, actualDropbacks = 0
+
+    mutating func add(_ trace: RedZonePlayCall, play: PlayEvent, dropback: Bool) {
+        snaps += 1
+        if trace.defaultPass { defaultPasses += 1 }
+        if trace.shortPass { shortPasses += 1 }
+        if trace.personnelPass { personnelPasses += 1 }
+        if play.runCheck != nil { audibleRuns += 1 }
+        if dropback { actualDropbacks += 1 }
+    }
+}
+
 struct SeasonRedZone: Encodable {
     var games = 0, points = 0, possessions = 0, offensiveTouchdowns = 0
     var reachedRedZone = 0, snappedInRedZone = 0, redZoneTouchdowns = 0
@@ -167,10 +186,26 @@ struct SeasonRedZone: Encodable {
     var endZoneWindow = [String: EndZoneWindow]()
     var designedRunsByDown = [String: [Int: DesignedRunOutcomes]]()
     var opportunities = [String: [Int: [String: RedZoneOffensiveSnaps]]]()
+    var shortFieldCalls = [String: RedZoneCallPath]()
 }
 
 enum RedZoneReplay {
     static var report = SeasonRedZone()
+    private static var calls = [Int: RedZonePlayCall]()
+
+    static func beginFixture() { calls.removeAll(keepingCapacity: true) }
+
+    static func traceCall(_ play: PlayEvent, defaultRate: Double, shortRate: Double, packageRate: Double,
+                          shortSetup: Bool, draw: Double, empty: Bool, emptyShare: Double, margin: Int) {
+        func pass(_ rate: Double) -> Bool { empty || draw < chance(rate) }
+        func withoutForcedEmpty(_ rate: Double) -> Double { (rate - emptyShare) / (1 - emptyShare) }
+        let referenceClock = play.quarter <= 3 && !(play.quarter == 2 && play.seconds <= 120) && abs(margin) <= 8
+        let clock = referenceClock ? "ordinary clock" : "other score or clock"
+        let front = shortSetup ? "short setup" : "usual setup"
+        let key = "\(play.down) · \(100 - play.spot) · \(play.toGo) · \(play.offensivePersonnel ?? "unknown") · \(front) · \(clock)"
+        calls[play.id] = RedZonePlayCall(key: key, defaultPass: pass(withoutForcedEmpty(defaultRate)),
+                                       shortPass: pass(withoutForcedEmpty(shortRate)), personnelPass: pass(packageRate))
+    }
 
     static func record(_ game: GameRecord) {
         report.games += 1
@@ -202,6 +237,9 @@ enum RedZoneReplay {
                     let distance = RedZoneOffensiveSnaps.distanceBand(play.toGo)
                     report.opportunities[band, default: [:]][play.down, default: [:]][distance, default: .init()]
                         .add(play, designedRun: designedRun)
+                    if let trace = calls[play.id] {
+                        report.shortFieldCalls[trace.key, default: .init()].add(trace, play: play, dropback: dropback)
+                    }
                 }
             }
             guard play.spot >= 65, let pass = play.pass else { continue }

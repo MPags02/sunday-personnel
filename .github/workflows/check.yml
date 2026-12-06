@@ -1,4 +1,4 @@
-name: Compare red-zone carry choice and scoring on matched situations
+name: Trace where short-field play calls turn into runs
 on:
   workflow_dispatch:
 permissions:
@@ -34,6 +34,11 @@ jobs:
             END { if (found != 1) exit 1 }
           ' "$career" > "$career.audit"
           mv "$career.audit" "$career"
+          if ! command -v python3 >/dev/null; then
+            apt-get update -qq
+            apt-get install -y -qq python3
+          fi
+          python3 Tools/Experiments/RedZoneDrives/trace-short-field-calls.py "$RUNNER_TEMP/engine/Sources/PersonnelCore"
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
@@ -43,25 +48,7 @@ jobs:
           test "$(wc -l < red-zone-opportunities/simulated.jsonl)" -eq 24
       - uses: actions/upload-artifact@v4
         with:
-          name: red-zone-simulated-opportunities
+          name: red-zone-play-call-trace
           path: red-zone-opportunities/simulated.jsonl
-          retention-days: 2
-          if-no-files-found: error
-
-  reference:
-    name: Count matching situations in 2021–24 NFL play-by-play
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-      - name: Read the regular seasons and retain only the grouped counts
-        run: |
-          mkdir red-zone-opportunities
-          python3 Tools/Experiments/RedZoneDrives/nfl-run-opportunities.py > red-zone-opportunities/nfl.json
-          test -s red-zone-opportunities/nfl.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: red-zone-nfl-opportunities
-          path: red-zone-opportunities/nfl.json
           retention-days: 2
           if-no-files-found: error
