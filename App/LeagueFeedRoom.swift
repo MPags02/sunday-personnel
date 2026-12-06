@@ -8,6 +8,7 @@ struct LeagueFeedRoom: View {
         List(headlines) { headline in
             if let player = headline.playerID {
                 HonoreeLink(game: career, player: player) { row(headline) }
+                    .accessibilityIdentifier("league-feed-\(headline.id)")
             } else if let club = headline.clubID, career.clubs.indices.contains(club) {
                 NavigationLink { ClubReportRoom(career: career, club: club) } label: { row(headline) }
             } else if headline.kind == .honors {
@@ -31,7 +32,8 @@ struct LeagueFeedRoom: View {
                 .font(.caption).foregroundStyle(.secondary)
             Text(headline.summary)
         }
-        .frame(minHeight: 44, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }
