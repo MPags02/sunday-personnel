@@ -1842,6 +1842,8 @@ public struct FootballGame {
             case .wr where player.id == group.offense[7].id || player.id == group.offense[8].id
                 || (!group.personnel.twoTightEnds && player.id == group.offense[10].id):
                 exertion = play.receiverExertion(player.id)
+            case .te where player.id == group.offense[9].id || (group.personnel.twoTightEnds && player.id == group.offense[10].id):
+                exertion = play.tightEndExertion(player.id)
             case .edge, .dt: exertion = 0.29
             default: exertion = 0.21
             }
