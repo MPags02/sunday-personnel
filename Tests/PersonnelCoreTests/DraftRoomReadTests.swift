@@ -50,6 +50,24 @@ final class DraftRoomReadTests: XCTestCase {
         XCTAssertGreaterThan(blindDiffers, rooms / 2, "A read without film would misjudge most of these rooms.")
     }
 
+    func testSharedDraftQuoteAccountsForAPlayerReturningFromInjuredReserve() throws {
+        let (initial, club) = try newCareer(seed: 918)
+        var game = initial
+        game.market?.phase = .draft
+        let player = try XCTUnwrap(game.market?.freeAgents.first)
+        let index = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.position == player.position })
+        var reserve = game.clubs[club].players.remove(at: index)
+        let recovery = MedicalCalendar.beforeContract(phase: .draft, week: game.week, played: game.completedPreseasonGames, offset: 0)
+        var lists = game.market?.reserves ?? ReserveLists()
+        for weeksOut in [recovery, recovery + 4] {
+            reserve.weeksOut = weeksOut
+            lists.injured[club] = [reserve]
+            game.market?.reserves = lists
+            let price = game.draftVeteranPrices(for: club)
+            XCTAssertEqual(price(player), game.evaluation(of: player, for: club).estimate)
+        }
+    }
+
     func testFreeAgentAlternativeIsTheBestAffordablePlayerByStaffRead() throws {
         let (game, user) = try newCareer(seed: 918)
         let market = try XCTUnwrap(game.market)
@@ -60,11 +78,14 @@ final class DraftRoomReadTests: XCTestCase {
             let room = market.cap - market.committed(club)
             guard room >= 750 else { continue }
             let found = game.affordableDraftAlternatives(for: club)
+            let price = game.draftVeteranPrices(for: club.id)
             for (position, players) in options {
                 let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
                 let bridge = try Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)
                 let affordable = players.filter { (player: Athlete) -> Bool in
-                    guard game.evaluation(of: player, for: club.id).estimate <= budget else { return false }
+                    let fullQuote = game.evaluation(of: player, for: club.id).estimate
+                    XCTAssertEqual(price(player), fullQuote)
+                    guard fullQuote <= budget else { return false }
                     let personal = game.agentEvaluation(of: player, for: club.id)
                     let appeal: Double = Evaluation.appeal(of: bridge, to: player, club: club, value: personal)
                     return appeal >= market.acceptanceTarget(for: personal)
