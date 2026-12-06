@@ -77,10 +77,11 @@ enum FieldCatchPoint {
     static func arrival(receiver: Athlete, defender: Athlete, support: RouteSupport?, shell: Coverage,
                                 alignment: ReceiverAlignment?, air: Int, goal: Int, vertical: Bool,
                                 lead: Double, releaseTime: Double, travel: Double, seed: UInt64,
-                                bracket: ReceiverBracket? = nil) -> Arrival? {
+                                bracket: ReceiverBracket? = nil, includeShortEndZoneMarker: Bool = false) -> Arrival? {
         let bracketed = bracket?.receiver.id == receiver.id
-        // A target in the end zone is still covered. The same leverage and flight decide who reaches it.
-        guard bracketed || (air >= 6 && (receiver.position == .wr || receiver.position == .te)) else { return nil }
+        // Near the goal line a marker can hold the catch landmark even on a short route.
+        let shortEndZone = includeShortEndZoneMarker && (1...10).contains(goal) && air >= goal
+        guard bracketed || ((air >= 6 || shortEndZone) && (receiver.position == .wr || receiver.position == .te)) else { return nil }
         let depth = Double(air)
         let leverage = markerLeverage(receiver: receiver, defender: defender, shell: shell, air: air,
                                       vertical: vertical, lead: lead, seed: seed)
@@ -110,7 +111,7 @@ enum FieldCatchPoint {
                                           vertical: vertical, lead: lead, seed: seed)
             }
         }
-        guard room < contestReach, bracketed || air >= markerChartDepth || nearest.id == support?.defender.id else { return nil }
+        guard room < contestReach, bracketed || shortEndZone || air >= markerChartDepth || nearest.id == support?.defender.id else { return nil }
         return Arrival(defender: nearest, distance: room,
                        markerTrackedBall: !bracketed && nearest.id == defender.id && sawFlight && room < initial,
                        position: position)
@@ -177,19 +178,26 @@ enum FieldCatchPoint {
                                  short: Double, across: Double, receiverBack: Double = 0) -> Bool {
         let remaining = hypot(position.forward + short, position.lateral - across)
         guard remaining < hypot(short - receiverBack, across) else { return false }
-        let reach = max(0.45, min(0.90, 0.68 + (defender.skills.technique - receiver.skills.hands) * 0.003))
-        return remaining <= reach
+        return remaining <= handReach(of: defender, against: receiver)
+    }
+
+    static func handReach(of defender: Athlete, against receiver: Athlete) -> Double {
+        max(0.45, min(0.90, 0.68 + (defender.skills.technique - receiver.skills.hands) * 0.003))
     }
 
     /// A marker who followed the flight can reach a ball beyond the receiver's catch radius.
     static func recoversOffTargetThrow(_ arrival: Arrival, receiver: Athlete, geometry: ThrowGeometry,
                                       quarterback: Athlete, miss: Double, elements: Double = 1, seed: UInt64) -> Bool {
         guard arrival.markerTrackedBall else { return false }
-        var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
-        let bearing = 2 * Double.pi * draw.unit()
-        let ball = missedBall(geometry: geometry, quarterback: quarterback, miss: miss, elements: elements, bearing: bearing)
+        let ball = offTargetBall(geometry: geometry, quarterback: quarterback, miss: miss, elements: elements, seed: seed)
         return reachesBallFirst(arrival.position, defender: arrival.defender, receiver: receiver,
                                 short: ball.back, across: ball.across)
+    }
+
+    static func offTargetBall(geometry: ThrowGeometry, quarterback: Athlete, miss: Double,
+                              elements: Double = 1, seed: UInt64) -> (back: Double, across: Double) {
+        var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
+        return missedBall(geometry: geometry, quarterback: quarterback, miss: miss, elements: elements, bearing: 2 * Double.pi * draw.unit())
     }
 
     private static func missedBall(geometry: ThrowGeometry, quarterback: Athlete, miss: Double,

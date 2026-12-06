@@ -791,10 +791,10 @@ public enum Passing {
             func lane(_ lane: RushLane, _ rusher: Athlete, width: Double, protection: Double, rush: Double,
                       free: Double, order: Int) -> RushProximity.Lane {
                 let pace = RushProximity.pace(protection: protection, rush: rush, draw: push.unit())
-                let pushed = RushProximity.pushed(lane: lane, width: width, setDepth: depth, rusher: rusher, pace: pace,
-                                                  free: free, passer: passer)
+                let drive = RushProximity.BlockDrive(lane: lane, width: width, setDepth: depth, rusher: rusher, pace: pace)
+                let pushed = drive?.pressureTime(before: free, passer: passer)
                 return .init(lane: lane, rusherID: rusher.id, free: free, near: min(max(0.65, free), pushed ?? .infinity),
-                             order: order, pace: pace)
+                             order: order, pace: pace, drive: drive)
             }
             var lanes = [lane(.edge, front.edge, width: 3.65 + 3.25 * matchup.edgeWidth, protection: matchup.protection,
                               rush: matchup.rush, free: protectedEdge, order: 0)]
@@ -877,12 +877,14 @@ public enum Passing {
             if let chase {
                 // Only the rusher who ran him down reaches him before he is stopped.
                 finish = SackFinish.resolve(quarterback: qb, rushers: [.init(player: chase.pursuer, contact: chase.contact)], seed: seed)
-                onContact(PassContactFacts(rushes: [PocketRush(rusher: chase.pursuer, lastStep: chase.contact - chase.freeAt, contact: chase.contact)]))
+                let rush = PocketRush(rusher: chase.pursuer, lastStep: chase.contact - chase.freeAt, contact: chase.contact)
+                onContact(PassContactFacts(rushes: [rush], sackSetDepth: depth))
             } else if result == .sacked, let rushes = pocketRushes(pocket) {
                 finish = SackFinish.resolve(quarterback: qb, rushers: rushes.map(\.0), seed: seed)
-                onContact(PassContactFacts(rushes: rushes.map {
-                    PocketRush(rusher: $0.0.player, lastStep: $0.1, contact: $0.0.contact, entry: $0.2)
-                }))
+                onContact(PassContactFacts(rushes: rushes.map { rush in
+                    let block = proximity?.lanes.first { $0.rusherID == rush.0.player.id }
+                    return PocketRush(rusher: rush.0.player, lastStep: rush.1, contact: rush.0.contact, entry: rush.2, block: block)
+                }, sackSetDepth: pocket?.setDepth ?? depth, sackPocket: pocket))
             }
             let contact = finish?.firstContact ?? actionTime
             let sackDepth = chase.map { $0.spot(secured: finish?.securedAt ?? $0.contact) }
@@ -1333,11 +1335,20 @@ public enum Passing {
             else {
                 // The throw will remain incomplete. Even outside a clean receiver's window,
                 // a marker who got to the ball first can earn the breakup.
-                if miss.result == .incomplete, miss.breakupByID == nil, ball >= openWindow, let arrival,
-                   FieldCatchPoint.recoversOffTargetThrow(arrival, receiver: catcher, geometry: geometry,
-                       quarterback: qb, miss: (ball - openWindow) / (1 - openWindow), elements: matchup.throwScatter, seed: seed) {
-                    miss.breakupByID = arrival.defender.id
-                    miss.breakupContact = .ball
+                if miss.result == .incomplete, miss.breakupByID == nil, ball >= openWindow {
+                    let error = (ball - openWindow) / (1 - openWindow)
+                    if let arrival, FieldCatchPoint.recoversOffTargetThrow(arrival, receiver: catcher, geometry: geometry,
+                                                                          quarterback: qb, miss: error, elements: matchup.throwScatter, seed: seed) {
+                        miss.breakupByID = arrival.defender.id
+                        miss.breakupContact = .ball
+                    } else if matchup.screen == nil, let help = matchup.catchHelp, !help.pursuers.isEmpty {
+                        let spot = FieldCatchPoint.offTargetBall(geometry: geometry, quarterback: qb, miss: error, elements: matchup.throwScatter, seed: seed)
+                        if let defender = help.defenderAtOffTargetBall(receiver: catcher, geometry: geometry, flight: travel,
+                                                                      miss: spot, yardsToGoal: matchup.yardsToGoal, seed: seed) {
+                            miss.breakupByID = defender
+                            miss.breakupContact = .ball
+                        }
+                    }
                 }
                 return miss
             }
@@ -1394,6 +1405,24 @@ public enum Passing {
                 defended.breakupContact = .ball
             }
             return defended
+        }
+        if !adjustedToShortThrow, !outlet, matchup.screen == nil, (1...10).contains(matchup.yardsToGoal),
+           air >= matchup.yardsToGoal, let marker = targetMarker {
+            // Open the extra short-window contest only after the normal interception and drop decisions.
+            let endZoneArrival = arrival ?? FieldCatchPoint.arrival(receiver: catcher, defender: marker, support: support,
+                shell: matchup.shell, alignment: routeAlignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow,
+                lead: lead, releaseTime: actionTime, travel: travel, seed: seed, bracket: targetBracket,
+                includeShortEndZoneMarker: true)
+            if let endZoneArrival, endZoneArrival.defender.id == marker.id, endZoneArrival.position.forward > 0.30,
+               FieldCatchPoint.challenge(endZoneArrival, receiver: catcher, quarterback: qb,
+                                         placement: ball / completion, seed: seed) != nil {
+                arrival = endZoneArrival
+                var defended = outcome(.incomplete, 0)
+                defended.catchable = false
+                defended.breakupByID = endZoneArrival.defender.id
+                defended.breakupContact = .ball
+                return defended
+            }
         }
         let block = matchup.screen?.block(receiver: catcher, seed: seed)
         let afterCatch: Int
