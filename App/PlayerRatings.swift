@@ -30,24 +30,29 @@ extension Career {
 /// bar. A read is a lighter band from its low end to its high end, and the numbers say the same thing.
 struct PlayerRatingsSection: View {
     let readings: [SkillReading]
+    /// A line under a rating, by skill id. A quarterback's mobility is his rushing rating, which stays out of
+    /// his overall (#248), and the file says so on that row.
+    var notes: [Int: String] = [:]
 
     var body: some View {
         Section(readings.allSatisfy(\.known) ? "Ratings" : "Ratings · staff read") {
-            ForEach(readings) { reading in
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(reading.label)
-                        Spacer(minLength: 8)
-                        Text(verbatim: reading.text).fontWeight(.semibold).monospacedDigit()
-                    }
-                    RatingBar(low: reading.low, high: reading.high)
-                }
-                .padding(.vertical, 2)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: "\(reading.label), \(reading.known ? String(reading.low) : "\(reading.low) to \(reading.high)")"))
-                .accessibilityIdentifier("player-rating-\(reading.id)")
-            }
+            ForEach(readings) { row($0, note: notes[$0.id]).accessibilityIdentifier("player-rating-\($0.id)") }
         }
+    }
+
+    private func row(_ reading: SkillReading, note: String?) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(reading.label)
+                Spacer(minLength: 8)
+                Text(verbatim: reading.text).fontWeight(.semibold).monospacedDigit()
+            }
+            RatingBar(low: reading.low, high: reading.high)
+            if let note { Text(note).font(.caption).foregroundStyle(Color.secondary) }
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(reading.label), \(reading.known ? String(reading.low) : "\(reading.low) to \(reading.high)")" + (note.map { ". " + $0 } ?? "")))
     }
 }
 
