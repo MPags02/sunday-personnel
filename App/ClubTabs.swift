@@ -612,16 +612,6 @@ struct AthleteCard: View {
                                                + (rushing.map { [$0.text] } ?? [])).joined(separator: separator))
                             .accessibilityIdentifier("player-potential")
                     }
-                    if !file.retired {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Contract priorities").font(.caption).foregroundStyle(.secondary)
-                            Text(career.contractPriorities(of: athlete).summary).font(.subheadline)
-                        }.accessibilityElement(children: .combine)
-                            .accessibilityIdentifier("player-priorities")
-                        if let holdout = career.holdoutStatus(of: athlete.id) {
-                            Text(holdout.text).font(.subheadline).accessibilityIdentifier("player-holdout")
-                        }
-                    }
                     if !file.retired, let team = file.club, let cover = career.clubs[team].emergencyPlacekickDuty, cover.player.id == athlete.id {
                         LabeledContent("Emergency kicker", value: cover.report)
                     } else if !file.retired, let kicking = athlete.placekickReport {
@@ -687,6 +677,17 @@ struct AthleteCard: View {
                         }
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("player-development-outlook")
+                    }
+                    // Below the development history, which stays on the first screen of the file.
+                    if !career.playerAffiliation(athlete.id).retired {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Contract priorities").font(.caption).foregroundStyle(.secondary)
+                            Text(career.contractPriorities(of: athlete).summary).font(.subheadline)
+                        }.accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("player-priorities")
+                        if let holdout = career.holdoutStatus(of: athlete.id) {
+                            Text(holdout.text).font(.subheadline).accessibilityIdentifier("player-holdout")
+                        }
                     }
                 }
             }
