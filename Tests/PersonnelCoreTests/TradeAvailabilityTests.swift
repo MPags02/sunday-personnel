@@ -16,31 +16,37 @@ final class TradeAvailabilityTests: XCTestCase {
         Position.allCases.flatMap { game.tradeTargets(at: $0) }
     }
 
-    func testAFranchiseQuarterbackIsNotForSaleAtAnyPrice() throws {
+    func testAFranchiseQuarterbackHasAPriceAndItIsSteep() throws {
         let (game, user) = try career()
         let before = game
-        let kept = everyTarget(game).filter { $0.availability == .notForSale }
+        let kept = everyTarget(game).filter { $0.availability == .franchise }
         XCTAssertFalse(kept.isEmpty)
+        let cheapest = try XCTUnwrap(game.availablePicks(user).min { game.expectedPickValue($0) < game.expectedPickValue($1) })
         for target in kept {
             XCTAssertEqual(target.player.position, .qb)
             XCTAssertGreaterThanOrEqual(target.player.grade, 80)
             XCTAssertEqual(game.clubs[target.club].depth(at: .qb).first?.id, target.id)
             XCTAssertFalse(target.listed)
-            // Every pick and the GM's best player still get no deal.
-            let everything = TradeAssets(players: game.clubs[user].players.filter { (game.market?.contracts[$0.id]?.years ?? 0) > 0 }
-                                            .sorted { $0.grade > $1.grade }.prefix(3).map(\.id),
-                                         picks: game.availablePicks(user).map(\.id))
-            let offer = TradeProposal(id: 0, buyer: user, seller: target.club, offered: everything,
+            // Every player has a price: his is three times what his club thinks he is worth, plus its margin.
+            let own = try XCTUnwrap(game.tradeValue(ofPlayer: target.id, from: target.club, for: target.club))
+            let small = TradeProposal(id: 0, buyer: user, seller: target.club, offered: TradeAssets(picks: [cheapest.id]),
                                       wanted: TradeAssets(players: [target.id]), year: game.year, week: game.week)
-            let review = try game.assess(offer, ignoringLimits: true)
-            XCTAssertFalse(review.acceptable)
-            XCTAssertTrue(review.offLimits)
-            XCTAssertTrue(review.reason.contains(target.player.name))
-            let answer = game.tradeCounter(to: offer)
-            XCTAssertEqual(answer.kind, .refused)
-            XCTAssertNil(answer.proposal)
+            let quote = try XCTUnwrap(game.tradeQuote(small))
+            XCTAssertLessThanOrEqual(abs(quote.price.asking - target.asking), 2)
+            if own > 0 {
+                XCTAssertLessThanOrEqual(abs(quote.price.premium - own * 2), 2)
+                XCTAssertGreaterThanOrEqual(target.asking, own * 3)
+            }
+            XCTAssertFalse(try game.assess(small, ignoringLimits: true).acceptable)
+            // The club's answer follows the price alone, whatever the package.
+            let everything = TradeAssets(players: game.clubs[user].players.filter { (game.market?.contracts[$0.id]?.years ?? 0) > 0 }
+                                            .sorted { $0.grade > $1.grade }.prefix(6).map(\.id),
+                                         picks: game.availablePicks(user).map(\.id))
+            let rich = TradeProposal(id: 0, buyer: user, seller: target.club, offered: everything,
+                                     wanted: TradeAssets(players: [target.id]), year: game.year, week: game.week)
+            let price = try XCTUnwrap(game.tradeQuote(rich)).price
+            XCTAssertEqual(try game.assess(rich, ignoringLimits: true).acceptable, price.shortfall == 0)
         }
-        // A backup quarterback, and any player on the GM's own club, is never held back this way.
         XCTAssertTrue(game.clubs[user].players.allSatisfy { game.tradeAvailability(of: $0.id, from: user) == .available })
         XCTAssertEqual(game, before)
     }
@@ -65,13 +71,13 @@ final class TradeAvailabilityTests: XCTestCase {
                 XCTAssertGreaterThan(quote.price.premium, 0)
                 XCTAssertGreaterThanOrEqual(quote.price.premium, own / 4 - 1)
                 XCTAssertLessThanOrEqual(quote.price.premium, own + 1)
-                XCTAssertTrue(quote.price.rows.contains { $0.label == "Core starter premium" })
+                XCTAssertTrue(quote.price.rows.contains { $0.label == "Core or franchise premium" })
                 core += 1
             case .available, .forSale:
                 XCTAssertEqual(quote.price.premium, 0)
                 plain += 1
-            case .notForSale:
-                break
+            case .franchise:
+                XCTAssertGreaterThan(quote.price.premium, 0)
             }
         }
         XCTAssertGreaterThan(core, 10)
