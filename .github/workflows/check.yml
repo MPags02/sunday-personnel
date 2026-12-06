@@ -12,9 +12,9 @@ jobs:
       matrix:
         include:
           - salary: current salary
-            revision: 12110dfc8d27868e557796dc0921a511935f013a
+            revision: a15b93c0b6749ed32faa276f043e15dae6391d3b
           - salary: draft-price fallback
-            revision: 4ab3e7c897806f4c0c33362700641b42e9389f85
+            revision: 039d11322c20490aca00052d177f43c48bc1de53
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 40
