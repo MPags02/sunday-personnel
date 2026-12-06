@@ -482,6 +482,258 @@ final class LooseBallTests: XCTestCase {
         }
     }
 
+    func testADesignedRunPlacesTheSecondLevelAndTheSecondaryByTheRunsOwnTrackAndClock() throws {
+        let clubs = Career(seed: 64513).clubs
+        func group(nickel: Bool) throws -> Formation {
+            Formation(attackers: try AvailableRoster(clubs[0]), defenders: try AvailableRoster(clubs[1]), nickel: nickel, heavy: false,
+                      targetDraw: 0, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
+        }
+        var carry = PlayEvent(id: 0, quarter: 2, seconds: 400, offenseID: 8, down: 2, toGo: 7, spot: 41, kind: .run, yards: 6)
+        let draws = LooseBall.Draws(key: 5)
+        var states = Set<Bool>()
+        for (nickel, safetyDown) in [(false, false), (true, false), (false, true)] {
+            let group = try group(nickel: nickel)
+            carry.carrierID = group.back.id
+            let tackler = group.defense[4]
+            let track = RunSupportTrack(track: .inside, width: 1.5, runner: group.back, pressed: false, seed: 11)
+            let facts = RunContactFacts(track: track, supportSeed: 23, shell: .quarters, safetyDown: safetyDown)
+            func pool(_ run: RunContactFacts?) -> [Int: LooseBall.Contender] {
+                let made = LooseBall.contenders(carry, group: group, carrier: group.back, tacklers: [tackler], forcer: tackler,
+                                                facts: PassContactFacts(), run: run, draws: draws)
+                XCTAssertEqual(made.count, Set(made.map(\.player.id)).count)
+                return Dictionary(uniqueKeysWithValues: made.map { ($0.player.id, $0) })
+            }
+            let placed = pool(facts)
+            // The ball comes out on the runner's track, when his clock reaches the contact.
+            let contact = FieldPoint(depth: 6, width: track.width(at: 6))
+            XCTAssertEqual(LooseBall.contact(carry, facts: PassContactFacts(), run: facts), contact)
+            let loose = track.time(at: 6)
+            XCTAssertEqual(Set(group.defense.map(\.id)).subtracting(placed.keys), [], "Every defender is placed.")
+
+            // The box fitters read the run from their alignment, each with his own read time.
+            let fitters = RunFitArrival.fitters(in: group, safetyDown: safetyDown)
+            XCTAssertEqual(fitters.map(\.slot), (nickel ? [4, 5] : [4, 5, 6]) + (safetyDown ? [9] : []))
+            var times: [Double] = []
+            // He runs straight at the runner. Where he is when the ball comes out decides how soon he gets anywhere else:
+            // at the tackle if he got there, else as far along as he ran, never wherever he could have reached by then.
+            func check(_ placed: LooseBall.Contender, from origin: FieldPoint, reach: Double, time: (Double) -> Double,
+                       covered: (Double) -> Double) {
+                let gap = origin.distance(to: contact), needed = max(0, gap - reach)
+                func along(_ yards: Double) -> FieldPoint {
+                    FieldPoint(depth: origin.depth + (contact.depth - origin.depth) * yards / gap,
+                               width: origin.width + (contact.width - origin.width) * yards / gap)
+                }
+                XCTAssertEqual(placed.arrival, max(0, time(needed) - loose), accuracy: 1e-6)
+                for deep in [FieldPoint(depth: 30, width: contact.width), FieldPoint(depth: -4, width: contact.width + 9)] {
+                    let reachable = max(0, time(max(0, origin.distance(to: deep) - reach)) - loose)
+                    let expected: Double
+                    if time(needed) <= loose {
+                        states.insert(true)
+                        expected = RushApproach.runTime(along(needed).distance(to: deep) - LooseBall.reach, placed.player)
+                    } else {
+                        states.insert(false)
+                        let ran = covered(loose)
+                        expected = max(0, time(ran + max(0, along(ran).distance(to: deep) - reach)) - loose)
+                    }
+                    XCTAssertEqual(placed.arrival(at: deep), expected, accuracy: 1e-9)
+                    // His start toward the runner counts only toward him, so another spot can be a little nearer.
+                    XCTAssertGreaterThanOrEqual(placed.arrival(at: deep), reachable - 0.01)
+                    if deep.depth == 30 { times.append(expected) }
+                }
+            }
+            for fitter in fitters where fitter.slot != 4 {
+                let player = group.defense[fitter.slot]
+                let placedFitter = try XCTUnwrap(placed[player.id])
+                XCTAssertEqual(placedFitter.role, .secondLevel)
+                XCTAssertTrue(placedFitter.defense)
+                let trigger = HandoffGapRead.trigger(player, unit: draws.unit(.read, player.id)), speed = HandoffGapRead.speed(player)
+                check(placedFitter, from: FieldPoint(depth: fitter.depth, width: fitter.width), reach: LooseBall.reach,
+                      time: { HandoffGapRead.time(toCover: $0, trigger: trigger, speed: speed) },
+                      covered: { HandoffGapRead.distance(after: $0, trigger: trigger, speed: speed) })
+            }
+            // The other defensive backs come by the run's own support approach from its seed.
+            for slot in (nickel ? 6 : 7)...10 where !fitters.contains(where: { $0.slot == slot }) {
+                let support = RunSupportApproach(group: group, slot: slot, shell: .quarters, singleHigh: safetyDown, seed: 23)
+                let placedSupport = try XCTUnwrap(placed[support.player.id])
+                XCTAssertEqual(placedSupport.role, .support)
+                XCTAssertEqual(support.time(toClose: max(0, FieldPoint(depth: support.depth, width: support.width).distance(to: contact)
+                                                        - RunSupportApproach.reach),
+                                            initial: support.initialSpeed(width: contact.width, depth: contact.depth)),
+                               support.reach(width: contact.width, depth: contact.depth), accuracy: 1e-9)
+                let initial = support.initialSpeed(width: contact.width, depth: contact.depth)
+                check(placedSupport, from: FieldPoint(depth: support.depth, width: support.width), reach: RunSupportApproach.reach,
+                      time: { support.time(toClose: $0, initial: initial) }, covered: { support.closed(after: $0, initial: initial) })
+            }
+            // Each receiver is on the defensive back the support approach has him stalk: on him where he stood until the
+            // defender gets off, then chasing the runner from there, turning first if the ball is behind him.
+            var stalkers = 0
+            for slot in (nickel ? 6 : 7)...8 where !fitters.contains(where: { $0.slot == slot }) {
+                let receiver = group.offense[slot == 6 ? 9 : slot]
+                guard receiver.position == .wr || receiver.position == .te else { continue }
+                let support = RunSupportApproach(group: group, slot: slot, shell: .quarters, singleHigh: safetyDown, seed: 23)
+                let spot = FieldPoint(depth: support.depth, width: support.width)
+                let stalker = try XCTUnwrap(placed[receiver.id])
+                XCTAssertEqual(stalker.role, .stalker)
+                XCTAssertFalse(stalker.defense)
+                let turn = contact.depth < spot.depth ? 0.5 * draws.unit(.turn, receiver.id) : 0
+                let needed = max(0, spot.distance(to: contact) - LooseBall.reach)
+                let expected = loose < support.readTime ? turn + RushApproach.runTime(needed, receiver)
+                    : max(0, support.readTime + turn + RushApproach.runTime(needed, receiver) - loose)
+                XCTAssertEqual(stalker.arrival, max(0, expected), accuracy: 1e-9)
+                stalkers += 1
+            }
+            XCTAssertGreaterThanOrEqual(stalkers, 2)
+            // The safeties have no receiver on them, and no other receiver is placed.
+            let placedReceivers = group.offense[7...].filter { placed[$0.id]?.role == .stalker }
+            XCTAssertEqual(placedReceivers.count, stalkers)
+            XCTAssertTrue(times.allSatisfy { $0 > 0 }, "Nobody is already thirty yards downfield.")
+            // Both lines start where the track crosses the line.
+            for player in group.offense[2...6] {
+                XCTAssertEqual(try XCTUnwrap(placed[player.id]).arrival,
+                               RushApproach.runTime(hypot(6, contact.width - track.widthAtLine) - LooseBall.reach, player), accuracy: 1e-9)
+            }
+            // Without the run's record only the tackler, the lines and the carrier are placed, as before.
+            let bare = pool(nil)
+            for player in group.defense[5...] { XCTAssertNil(bare[player.id]) }
+            for player in group.offense[7...] { XCTAssertNil(bare[player.id]) }
+        }
+        XCTAssertEqual(states, [true, false], "Some pursuers are at the tackle and some still on their way.")
+        // Behind the line the runner was still on his way to it.
+        let back = try group(nickel: false).back
+        let track = RunSupportTrack(track: .outside, width: -5, runner: back, pressed: true, seed: 3)
+        XCTAssertEqual(track.clock(at: -2), track.timeAtLine - 2 / track.runnerSpeed, accuracy: 1e-9)
+        XCTAssertEqual(track.clock(at: 4), track.time(at: 4), accuracy: 1e-9)
+    }
+
+    func testAReceiverIsOnHisManUntilTheStalkEndsThenChasesFromThere() throws {
+        let clubs = Career(seed: 64513).clubs
+        let group = Formation(attackers: try AvailableRoster(clubs[0]), defenders: try AvailableRoster(clubs[1]), nickel: true,
+                              heavy: false, targetDraw: 0, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
+        var fixed = LooseBall.Assumptions()
+        fixed.turn = 0.4...0.4
+        let draws = LooseBall.Draws(key: 9)
+        var engaged = 0, released = 0
+        for (seed, depth) in [(UInt64(3), -3.0), (5, -1), (7, 1), (11, 3), (13, 6), (17, 9)] {
+            let track = RunSupportTrack(track: .outside, width: 5, runner: group.back, pressed: true, seed: seed)
+            let run = RunContactFacts(track: track, supportSeed: seed &* 31, shell: .press, safetyDown: false)
+            let contact = FieldPoint(depth: depth, width: track.width(at: depth)), loose = track.clock(at: depth)
+            for (receiver, placed) in LooseBall.stalks(of: run, group: group, at: contact, draws: draws, assuming: fixed) {
+                let slot = try XCTUnwrap([6, 7, 8].first { group.offense[$0 == 6 ? 9 : $0].id == receiver.id })
+                let support = RunSupportApproach(group: group, slot: slot, shell: .press, singleHigh: false, seed: seed &* 31)
+                let spot = FieldPoint(depth: support.depth, width: support.width)
+                let turn = contact.depth < spot.depth ? 0.4 : 0
+                let needed = max(0, spot.distance(to: contact) - LooseBall.reach)
+                let arrival = LooseBall.arrival(placed.path, of: receiver, at: contact)
+                XCTAssertEqual(placed.role, .stalker)
+                if loose < support.readTime {
+                    // Still on his man: he turns, if the ball is behind him, and goes from where his man stood.
+                    engaged += 1
+                    XCTAssertEqual(arrival, turn + RushApproach.runTime(needed, receiver), accuracy: 1e-9)
+                } else {
+                    // His man got off the stalk: he has been chasing since then, after his turn.
+                    released += 1
+                    XCTAssertEqual(arrival, max(0, support.readTime + turn + RushApproach.runTime(needed, receiver) - loose), accuracy: 1e-9)
+                }
+            }
+        }
+        XCTAssertGreaterThan(engaged, 0)
+        XCTAssertGreaterThan(released, 0)
+    }
+
+    func testChartedBlocksPlaceBothPlayersWhereTheBlockStandsWhenTheBallComesOut() throws {
+        let clubs = Career(seed: 64513).clubs
+        let group = Formation(attackers: try AvailableRoster(clubs[0]), defenders: try AvailableRoster(clubs[1]), nickel: false,
+                              heavy: false, targetDraw: 0, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
+        let track = RunSupportTrack(track: .inside, width: 1.5, runner: group.back, pressed: false, seed: 11)
+        let run = RunContactFacts(track: track, supportSeed: 23, shell: .quarters, safetyDown: false)
+        let contact = FieldPoint(depth: 3, width: track.width(at: 3))
+        let loose = track.clock(at: 3)
+        var fixed = LooseBall.Assumptions()
+        fixed.turn = 0.4...0.4
+        let draws = LooseBall.Draws(key: 5)
+        let tackle = group.offense[3], dt = group.defense[2], climber = group.offense[4], lb = group.defense[4]
+        let guardPlayer = group.offense[5], other = group.defense[1]
+        func tenths(_ seconds: Double) -> Int { Int((seconds * 10).rounded()) }
+        let blocks = [
+            // Still engaged on the line: the lineman faces the ball, the tackle has it behind him.
+            RunBlock(blockerID: tackle.id, defenderID: dt.id, kind: .combo, contactTenths: 3, shedTenths: nil),
+            // Not there yet: the climber is part of the way to the linebacker.
+            RunBlock(blockerID: climber.id, defenderID: lb.id, kind: .climb, contactTenths: tenths(loose * 2), shedTenths: nil),
+            // Shed a second before the ball came out: both have been chasing since.
+            RunBlock(blockerID: guardPlayer.id, defenderID: other.id, kind: .cutoff, contactTenths: 3, shedTenths: tenths(loose - 1)),
+        ]
+        let placed = LooseBall.blocked(blocks, group: group, run: run, at: contact, draws: draws, assuming: fixed)
+        func find(_ player: Athlete) -> (role: LooseBall.Role, path: LooseBall.Approach)? { placed.first { $0.0.athlete.id == player.id }?.1 }
+        let meetDT = FieldPoint(depth: 0.5, width: -1.6)
+        let engagedDT = try XCTUnwrap(find(dt)), engagedTackle = try XCTUnwrap(find(tackle))
+        XCTAssertEqual(engagedDT.role, .engagedRusher)
+        XCTAssertEqual(engagedTackle.role, .engagedBlocker)
+        XCTAssertEqual(LooseBall.arrival(engagedDT.path, of: dt, at: contact), 0.4 + RushApproach.runTime(meetDT.distance(to: contact) - LooseBall.reach, dt), accuracy: 1e-9)
+        XCTAssertEqual(LooseBall.arrival(engagedTackle.path, of: tackle, at: contact), RushApproach.runTime(meetDT.distance(to: contact) - LooseBall.reach, tackle), accuracy: 1e-9)
+        // The climber has not reached the linebacker; the linebacker is left to the pursuit.
+        XCTAssertNil(find(lb))
+        let start = try XCTUnwrap(RunBlocking.alignment(of: climber, in: group, safetyDown: false))
+        let target = try XCTUnwrap(RunBlocking.alignment(of: lb, in: group, safetyDown: false))
+        let share = loose / (Double(tenths(loose * 2)) / 10)
+        let along = FieldPoint(depth: start.depth + (target.depth - start.depth) * share, width: start.width + (target.width - start.width) * share)
+        XCTAssertEqual(LooseBall.arrival(try XCTUnwrap(find(climber)).path, of: climber, at: contact),
+                       max(0, RushApproach.runTime(along.distance(to: contact) - LooseBall.reach, climber)), accuracy: 1e-9)
+        // A shed block: both chase from where it came apart, from the same moment, and whoever has the ball behind him
+        // turns first, as in a block still engaged. Past the line the defender, facing the backfield, turns.
+        let free = try XCTUnwrap(find(other)), beaten = try XCTUnwrap(find(guardPlayer))
+        XCTAssertEqual(free.role, .cleared)
+        XCTAssertEqual(beaten.role, .beatenBlocker)
+        let meet = FieldPoint(depth: 0.5, width: 1.6)
+        let shedAt = Double(tenths(loose - 1)) / 10, needed = max(0, meet.distance(to: contact) - LooseBall.reach)
+        XCTAssertEqual(LooseBall.arrival(beaten.path, of: guardPlayer, at: contact),
+                       max(0, shedAt + RushApproach.runTime(needed, guardPlayer) - loose), accuracy: 1e-9)
+        XCTAssertEqual(LooseBall.arrival(free.path, of: other, at: contact),
+                       max(0, shedAt + 0.4 + RushApproach.runTime(needed, other) - loose), accuracy: 1e-9)
+        // Behind the line it is the blocker who has the ball behind him.
+        let behind = FieldPoint(depth: -1, width: track.width(at: -1)), early = track.clock(at: -1)
+        let shedEarly = RunBlock(blockerID: guardPlayer.id, defenderID: other.id, kind: .cutoff, contactTenths: 3,
+                                 shedTenths: tenths(early - 0.5))
+        let backfield = LooseBall.blocked([shedEarly], group: group, run: run, at: behind, draws: draws, assuming: fixed)
+        let freeEarly = try XCTUnwrap(backfield.first { $0.0.athlete.id == other.id }?.1)
+        let beatenEarly = try XCTUnwrap(backfield.first { $0.0.athlete.id == guardPlayer.id }?.1)
+        let shedEarlyAt = Double(tenths(early - 0.5)) / 10, toBehind = max(0, meet.distance(to: behind) - LooseBall.reach)
+        XCTAssertEqual(LooseBall.arrival(freeEarly.path, of: other, at: behind),
+                       max(0, shedEarlyAt + RushApproach.runTime(toBehind, other) - early), accuracy: 1e-9)
+        XCTAssertEqual(LooseBall.arrival(beatenEarly.path, of: guardPlayer, at: behind),
+                       max(0, shedEarlyAt + 0.4 + RushApproach.runTime(toBehind, guardPlayer) - early), accuracy: 1e-9)
+        // A double team's climber is on the lineman until he leaves, then on his way to his linebacker from there.
+        let staying = RunBlock(blockerID: climber.id, defenderID: dt.id, kind: .combo, contactTenths: tenths(loose * 2),
+                               climbsTo: lb.id, climbTenths: tenths(loose + 0.5))
+        let onDouble = try XCTUnwrap(LooseBall.blocked([staying], group: group, run: run, at: contact, draws: draws, assuming: fixed).first)
+        XCTAssertEqual(onDouble.0.athlete.id, climber.id)
+        XCTAssertEqual(onDouble.1.role, .engagedBlocker)
+        XCTAssertEqual(LooseBall.arrival(onDouble.1.path, of: climber, at: contact),
+                       RushApproach.runTime(meetDT.distance(to: contact) - LooseBall.reach, climber), accuracy: 1e-9)
+        let leaving = RunBlock(blockerID: climber.id, defenderID: dt.id, kind: .combo, contactTenths: tenths(loose + 1),
+                               climbsTo: lb.id, climbTenths: tenths(loose - 1))
+        let onWay = try XCTUnwrap(LooseBall.blocked([leaving], group: group, run: run, at: contact, draws: draws, assuming: fixed).first)
+        XCTAssertEqual(onWay.1.role, .otherBlocker)
+        let lbSpot = try XCTUnwrap(RunBlocking.alignment(of: lb, in: group, safetyDown: false))
+        let leftAt = Double(tenths(loose - 1)) / 10, reachesAt = Double(tenths(loose + 1)) / 10
+        let part = (loose - leftAt) / (reachesAt - leftAt)
+        let between = FieldPoint(depth: meetDT.depth + (lbSpot.depth - meetDT.depth) * part, width: meetDT.width + (lbSpot.width - meetDT.width) * part)
+        XCTAssertEqual(LooseBall.arrival(onWay.1.path, of: climber, at: contact),
+                       max(0, RushApproach.runTime(between.distance(to: contact) - LooseBall.reach, climber)), accuracy: 1e-9)
+        // The run's contenders use the charted blocks.
+        var carry = PlayEvent(id: 0, quarter: 2, seconds: 400, offenseID: 8, down: 2, toGo: 7, spot: 41, kind: .run, yards: 3)
+        carry.carrierID = group.back.id
+        carry.runBlocks = blocks
+        let pool = LooseBall.contenders(carry, group: group, carrier: group.back, tacklers: [], forcer: group.back,
+                                        facts: PassContactFacts(), run: run, draws: draws, assuming: fixed)
+        XCTAssertEqual(pool.first { $0.player.id == dt.id }?.role, .engagedRusher)
+        XCTAssertEqual(pool.first { $0.player.id == guardPlayer.id }?.role, .beatenBlocker)
+        // Neither is anywhere he could not have run to since the shed.
+        let far = FieldPoint(depth: 25, width: 1.6)
+        let since = loose - Double(tenths(loose - 1)) / 10
+        XCTAssertGreaterThanOrEqual(LooseBall.arrival(free.path, of: other, at: far) + since + 1e-9,
+                                    RushApproach.runTime(meet.distance(to: far) - LooseBall.reach, other) - 1e-6)
+    }
+
     func testTheLooseBallRulesDecideWherePlayGoesOn() {
         func ball(_ recoverer: Int?, lost: Bool = false, travel: Int, out: Bool = false, advance: Int? = nil) -> ContactFumble {
             ContactFumble(carrierID: 1, forcedBy: 9, recoveredBy: recoverer, lost: lost, travel: travel, outOfBounds: out ? true : nil,

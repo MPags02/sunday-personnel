@@ -27,6 +27,8 @@ public struct FootballGame {
     private var contactFacts = PassContactFacts()
     /// The designed carrier lost the ball on this snap. Where it went is resolved after the play.
     private var carryFumbled = false
+    /// The designed run's track for its runner, when the run worked one out. Only a fumble on that play uses it.
+    private var runFacts: RunContactFacts?
     private(set) var wear: [Int: Double] = [:]
     private var backfieldWork: [Int: BackfieldWorkload] = [:]
     private var seriesBackID: Int?
@@ -276,6 +278,7 @@ public struct FootballGame {
             var frontRunBlock: RushAssignment?
             carryFumbled = false
             var exchange: ExchangeFumble?
+            runFacts = nil
             if kneel {
                 event.kind = .kneel
                 event.carrierID = group.passer.id
@@ -336,7 +339,9 @@ public struct FootballGame {
                                                                 fumblerOnly: onlyFumblerAdvances(event), seed: random.state)
                 }
                 if exchange == nil, carryFumbled, let carrier = group.offense.first(where: { $0.id == event.carrierID }) {
-                    event.contactFumble = ContactFumble.resolveCarry(event, group: group, carrier: carrier, seed: random.state)
+                    event.contactFumble = ContactFumble.resolveCarry(event, group: group, carrier: carrier,
+                        run: runContactFacts(event, group: group, carrier: carrier, safetyDown: safetyDown),
+                        fumblerOnly: onlyFumblerAdvances(event), seed: random.state)
                 }
                 if exchange == nil, let loose = event.contactFumble {
                     func named(_ id: Int?) -> String? { (group.offense + group.defense).first { $0.id == id }?.name }
@@ -1031,6 +1036,8 @@ public struct FootballGame {
                 read.firstContact = RunRead.Contact(defenderID: defender.id, escaped: finish.escaped,
                                                     yardsFromLine: mark >= -spot ? mark : nil)
                 read.fitTrack = gap.arrival.track
+                runFacts = runContactFacts(RunSupportTrack(fit: gap.arrival, runner: back, pressed: read.pressed, seed: random.state),
+                                           safetyDown: safetyDown)
                 event.detail = "\(defender.name) met \(back.name) in the backfield."
             } else if let contact = frontContact, initialLane < 0.20 || contact.acrossAtExchange {
                 let finish = contact.finish(back: back, tired: tired, wrap: wrap, random: &frontDraw)
@@ -1049,6 +1056,12 @@ public struct FootballGame {
                         contactTenths: Int((contact.contactTime * 10).rounded()), beatenAtExchange: contact.acrossAtExchange)
                     read.firstContact = RunRead.Contact(defenderID: contact.defender.id, escaped: finish.escaped,
                                                         yardsFromLine: mark >= -spot ? mark : nil, block: block)
+                }
+                if let approach {
+                    // The same landmark the gap read gives this handoff.
+                    let track: RunFitArrival.Track = zone && approach.width > 3.5 ? .outside : .inside
+                    runFacts = runContactFacts(RunSupportTrack(track: track, width: approach.width * RunFitArrival.playSide(group),
+                                                               runner: back, pressed: read.pressed, seed: random.state), safetyDown: safetyDown)
                 }
                 event.detail = "\(contact.defender.name) beat \(contact.blocker.name) to \(back.name)'s track."
             } else {
@@ -1145,6 +1158,8 @@ public struct FootballGame {
                         pressed: read.pressed, seed: random.state)
                 }
             }
+            runFacts = runContactFacts(RunSupportTrack(fit: arrival, runner: back, pressed: read.pressed, seed: random.state),
+                                       safetyDown: safetyDown)
             event.detail = read.pressed ? "\(back.name) pressed the block before cutting upfield." : "\(back.name) got downhill immediately."
         }
         event.runRead = read
@@ -1158,6 +1173,26 @@ public struct FootballGame {
             event.yards = Int(jointFinish.spot.rounded())
             event.tackle = jointFinish.credit
         }
+    }
+
+    /// The run's support players start from the same seed the run gives them.
+    private func runContactFacts(_ track: RunSupportTrack, safetyDown: Bool) -> RunContactFacts {
+        RunContactFacts(track: track, supportSeed: random.state, shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown)
+    }
+
+    /// A loose ball on a designed run uses the run's own track for its runner. A carry that worked none out
+    /// (a sneak, a kept option, a jet sweep, a breakaway or a stop in the hole) gets one of the same kind,
+    /// drawn from its own stream.
+    private func runContactFacts(_ event: PlayEvent, group: Formation, carrier: Athlete, safetyDown: Bool) -> RunContactFacts {
+        if let runFacts { return runFacts }
+        var draw = RandomSource(seed: random.state ^ 0x2545f4914f6cdd1d)
+        let track: RunFitArrival.Track = event.receiverMotion != nil || event.readOption?.kept == true
+            ? .outside : event.runRead?.fitTrack ?? .inside
+        let width = RunFitArrival.landmark(track, unit: draw.unit()) * RunFitArrival.playSide(group)
+        let seed = draw.next()
+        return RunContactFacts(track: RunSupportTrack(track: track, width: width, runner: carrier,
+                                                      pressed: event.runRead?.pressed ?? false, seed: seed),
+                               supportSeed: seed, shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown)
     }
 
     /// The same chance as before that the runner loses the ball, from the same draw. The carry keeps its

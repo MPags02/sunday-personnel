@@ -58,6 +58,17 @@ struct PassContactFacts {
     var interception: CatchRun?
 }
 
+/// What a designed run works out about its runner. The gamebook does not keep it; only a fumble uses it.
+struct RunContactFacts {
+    /// The runner's path across the field and his clock from the snap. A run that raced its support players
+    /// to the runner uses that same track.
+    let track: RunSupportTrack
+    /// The seed, shell and safety call the run gives its support players.
+    let supportSeed: UInt64
+    let shell: Coverage
+    let safetyDown: Bool
+}
+
 /// Who reaches a ball knocked loose by contact. Recovery ends the play at the contact spot.
 ///
 /// A player can recover only if the play limits his distance or arrival time. No value here depends
@@ -65,7 +76,9 @@ struct PassContactFacts {
 /// coverage put them at the throw, with the engine's own pursuit speed and reaction, and the passer
 /// and the line start from the pocket and the line once the ball is thrown. On a scramble the
 /// underneath defender trails from where he met the passer, and the rushers and the line chase from
-/// the pocket and the line. Receivers away from the ball are not placed by the play and are left out.
+/// the pocket and the line. On a designed run both lines meet where the runner crossed the line, and the
+/// second level and the secondary chase him from the snap as the run placed them. Receivers away from the
+/// ball are not placed by the play and are left out.
 /// Ball travel, balls out of bounds, return yards and end-zone recoveries are not modeled, so this
 /// does not finish #35. Every time below is an assumption unless it says the engine recorded it.
 enum LooseBall {
@@ -98,6 +111,7 @@ enum LooseBall {
         case carrier, tackler, arrived, cleared, engagedRusher, engagedBlocker, beatenBlocker
         case otherRusher, otherBlocker, missedTackler, escort
         case marker, pursuer, passer, lineman, trailing, chaser
+        case secondLevel, support, stalker
     }
 
     /// How a player placed on the field gets to a spot after the ball comes loose.
@@ -128,7 +142,7 @@ enum LooseBall {
 
     /// Each draw belongs to one player and one purpose, so adding a player never changes another's draw.
     struct Draws {
-        enum Purpose: UInt64 { case find = 1, place, turn, getUp, strip, pop, direction, snap, rise }
+        enum Purpose: UInt64 { case find = 1, place, turn, getUp, strip, pop, direction, snap, rise, read }
         let key: UInt64
         func unit(_ purpose: Purpose, _ id: Int = 0) -> Double {
             var source = RandomSource(seed: key ^ (UInt64(truncatingIfNeeded: id) &* 0xd6e8feb86659fd93)
@@ -178,8 +192,9 @@ enum LooseBall {
         return best?.contender
     }
 
-    /// Where the carrier was met, from the line of scrimmage.
-    static func contact(_ event: PlayEvent, facts: PassContactFacts) -> FieldPoint {
+    /// Where the carrier was met, from the line of scrimmage. A designed runner is on his track.
+    static func contact(_ event: PlayEvent, facts: PassContactFacts, run: RunContactFacts? = nil) -> FieldPoint {
+        if event.kind == .run, let run { return FieldPoint(depth: Double(event.yards), width: run.track.width(at: Double(event.yards))) }
         if event.kind == .completion, let run = facts.catchRun {
             return FieldPoint(depth: run.catchPoint.depth + Double(run.yardsAfterCatch), width: run.catchPoint.width)
         }
@@ -188,8 +203,9 @@ enum LooseBall {
     }
 
     static func contenders(_ event: PlayEvent, group: Formation, carrier: Athlete, tacklers: [Athlete], forcer: Athlete,
-                           facts: PassContactFacts, draws: Draws, assuming a: Assumptions = Assumptions()) -> [Contender] {
-        let contact = contact(event, facts: facts)
+                           facts: PassContactFacts, run carry: RunContactFacts? = nil, draws: Draws,
+                           assuming a: Assumptions = Assumptions()) -> [Contender] {
+        let contact = contact(event, facts: facts, run: carry)
         var pool = [fumbler(event, carrier: carrier, forcer: forcer, contact: contact, facts: facts, draws: draws, assuming: a)]
         pool += tacklers.map { Contender(player: $0, defense: true, role: .tackler, arrival: 0, approach: .run(from: contact, delay: 0)) }
         /// A player known only by his time is placed that far up the field (side 1, toward the line) or behind the contact (side -1).
@@ -255,14 +271,28 @@ enum LooseBall {
                 add(missed, defense: true, .missedTackler, run(gap, missed) + getUp,
                     .run(from: FieldPoint(depth: contact.depth - gap - reach, width: contact.width), delay: getUp))
             }
-            // Both lines meet at the line of scrimmage. A player facing away from the ball turns first.
+            // Both lines meet at the line of scrimmage, where the runner's track crosses it. A player facing
+            // away from the ball turns first.
+            if let carry, let blocks = event.runBlocks {
+                for (player, approach) in blocked(blocks, group: group, run: carry, at: contact, draws: draws, assuming: a) {
+                    locate(player.athlete, defense: player.defense, approach.role, approach.path, at: contact)
+                }
+            }
+            let attack = FieldPoint(depth: 0, width: carry?.track.widthAtLine ?? 0)
             for (slots, unit, onDefense) in [(Array(2...6), group.offense, false), (Array(0...3), group.defense, true)] {
                 for slot in slots where unit.indices.contains(slot) {
                     let player = unit[slot]
                     let facingAway = onDefense ? contact.depth > 0 : contact.depth < 0
                     locate(player, defense: onDefense, onDefense ? .otherRusher : .otherBlocker,
-                           .run(from: FieldPoint(depth: 0, width: 0), delay: facingAway ? drawn(a.turn, .turn, player.id) : 0), at: contact)
+                           .run(from: attack, delay: facingAway ? drawn(a.turn, .turn, player.id) : 0), at: contact)
                 }
+            }
+            guard let carry else { break }
+            for (player, approach) in pursuit(of: carry, group: group, at: contact, draws: draws) {
+                locate(player, defense: true, approach.role, approach.path, at: contact)
+            }
+            for (player, approach) in stalks(of: carry, group: group, at: contact, draws: draws, assuming: a) {
+                locate(player, defense: false, approach.role, approach.path, at: contact)
             }
         case .scramble:
             guard let scramble = facts.scramble else { break }
@@ -273,6 +303,132 @@ enum LooseBall {
             break
         }
         return pool
+    }
+
+    /// The charted blocks when the ball comes out. A pair still engaged stands where they met and each turns to the ball;
+    /// a blocker still on his way is that far along his path; a defender who got off chases the runner from where he
+    /// shed the block, at his own pace since then. A defender not yet reached is left to the pursuit.
+    static func blocked(_ blocks: [RunBlock], group: Formation, run: RunContactFacts, at contact: FieldPoint, draws: Draws,
+                        assuming a: Assumptions) -> [((athlete: Athlete, defense: Bool), (role: Role, path: Approach))] {
+        let loose = run.track.clock(at: contact.depth)
+        func turn(_ player: Athlete) -> Double { a.turn.lowerBound + (a.turn.upperBound - a.turn.lowerBound) * draws.unit(.turn, player.id) }
+        var placed: [((athlete: Athlete, defense: Bool), (role: Role, path: Approach))] = []
+        for block in blocks {
+            guard let blocker = group.offense.first(where: { $0.id == block.blockerID }),
+                  let onLine = group.defense.first(where: { $0.id == block.defenderID }),
+                  let contactTime = block.contactTenths.map({ Double($0) / 10 }),
+                  let lined = RunBlocking.alignment(of: blocker, in: group, safetyDown: run.safetyDown),
+                  let first = RunBlocking.alignment(of: onLine, in: group, safetyDown: run.safetyDown) else { continue }
+            // Linemen meet just across the ball; a second-level defender is met where he lined up.
+            func meeting(_ point: FieldPoint) -> FieldPoint { point.depth < 2 ? FieldPoint(depth: 0.5, width: point.width) : point }
+            var defender = onLine, meet = meeting(first), from = lined, setOff = 0.0
+            // A double team's climber or a chipping end works on the man he is charted on until he leaves, then on
+            // his second-level defender from there.
+            if let up = block.climbsTo.flatMap({ id in group.defense.first { $0.id == id } }), let leaves = block.climbTenths.map({ Double($0) / 10 }),
+               let second = RunBlocking.alignment(of: up, in: group, safetyDown: run.safetyDown) {
+                if loose < leaves {
+                    placed.append(((blocker, false), (.engagedBlocker,
+                        .run(from: meet, delay: contact.depth < meet.depth ? turn(blocker) : 0))))
+                    continue
+                }
+                (defender, from, meet, setOff) = (up, meet, meeting(second), leaves)
+            }
+            if loose < contactTime {
+                let share = max(0, min(1, (loose - setOff) / max(0.01, contactTime - setOff)))
+                let along = FieldPoint(depth: from.depth + (meet.depth - from.depth) * share, width: from.width + (meet.width - from.width) * share)
+                placed.append(((blocker, false), (.otherBlocker, .run(from: along, delay: 0))))
+                continue
+            }
+            let shed = block.shedTenths.map { Double($0) / 10 }
+            // The defender faces the backfield and the blocker faces downfield, so whoever has the ball behind him turns.
+            let defenderTurn = contact.depth > meet.depth ? turn(defender) : 0
+            let blockerTurn = contact.depth < meet.depth ? turn(blocker) : 0
+            if let shed, shed <= loose {
+                // Each chases from the moment the block came apart, after turning if the ball is behind him, as a pair
+                // still engaged would.
+                let go = shed + defenderTurn
+                placed.append(((defender, true), (.cleared, chasing(contact, from: meet, reach: reach, at: loose,
+                    time: { go + RushApproach.runTime($0, defender) }, covered: { RushApproach.runDistance(max(0, $0 - go), defender) }))))
+                let react = shed + blockerTurn
+                placed.append(((blocker, false), (.beatenBlocker, chasing(contact, from: meet, reach: reach, at: loose,
+                    time: { react + RushApproach.runTime($0, blocker) }, covered: { RushApproach.runDistance(max(0, $0 - react), blocker) }))))
+            } else {
+                placed.append(((defender, true), (.engagedRusher, .run(from: meet, delay: defenderTurn))))
+                placed.append(((blocker, false), (.engagedBlocker, .run(from: meet, delay: blockerTurn))))
+            }
+        }
+        return placed
+    }
+
+    /// The rest of the defense chases the runner from the snap, as the run raced them to him: the second level
+    /// from its alignment in the box, once it reads the run, and the other defensive backs by the run's own
+    /// support approach. Each one's read time is his own draw. The ball comes out when the runner reaches the
+    /// contact on his clock. A defender who got to the runner by then is at the tackle; one still on his way
+    /// is where his run toward the runner has taken him, and goes on from there.
+    static func pursuit(of run: RunContactFacts, group: Formation, at contact: FieldPoint,
+                        draws: Draws) -> [(Athlete, (role: Role, path: Approach))] {
+        let loose = run.track.clock(at: contact.depth)
+        var chase: [(Athlete, (role: Role, path: Approach))] = []
+        let fitters = RunFitArrival.fitters(in: group, safetyDown: run.safetyDown).filter { group.defense.indices.contains($0.slot) }
+        for fitter in fitters {
+            let player = group.defense[fitter.slot]
+            let origin = FieldPoint(depth: fitter.depth, width: fitter.width)
+            let trigger = HandoffGapRead.trigger(player, unit: draws.unit(.read, player.id)), speed = HandoffGapRead.speed(player)
+            chase.append((player, (.secondLevel, chasing(contact, from: origin, reach: reach, at: loose,
+                time: { HandoffGapRead.time(toCover: $0, trigger: trigger, speed: speed) },
+                covered: { HandoffGapRead.distance(after: $0, trigger: trigger, speed: speed) }))))
+        }
+        let boxed = Set(fitters.map(\.slot))
+        for slot in (group.personnel.nickel ? 6 : 7)...10 where group.defense.indices.contains(slot) && !boxed.contains(slot) {
+            let support = RunSupportApproach(group: group, slot: slot, shell: run.shell, singleHigh: run.safetyDown, seed: run.supportSeed)
+            let initial = support.initialSpeed(width: contact.width, depth: contact.depth)
+            chase.append((support.player, (.support, chasing(contact, from: FieldPoint(depth: support.depth, width: support.width),
+                reach: RunSupportApproach.reach, at: loose,
+                time: { support.time(toClose: $0, initial: initial) }, covered: { support.closed(after: $0, initial: initial) }))))
+        }
+        return chase
+    }
+
+    /// The receivers block the corners and the slot defender the run's support approach has them stalk. Until his man
+    /// gets off the stalk the receiver is on him where the defender stood; after that he chases the runner from there,
+    /// from the same moment, turning first if the ball is behind him. A defensive back with no receiver on him has none.
+    static func stalks(of run: RunContactFacts, group: Formation, at contact: FieldPoint, draws: Draws,
+                       assuming a: Assumptions) -> [(Athlete, (role: Role, path: Approach))] {
+        let loose = run.track.clock(at: contact.depth)
+        let boxed = Set(RunFitArrival.fitters(in: group, safetyDown: run.safetyDown).map(\.slot))
+        var placed: [(Athlete, (role: Role, path: Approach))] = []
+        for slot in (group.personnel.nickel ? 6 : 7)...8 where group.defense.indices.contains(slot) && !boxed.contains(slot) {
+            let receiver = group.offense[slot == 6 ? 9 : slot]
+            guard receiver.position == .wr || receiver.position == .te else { continue }
+            let support = RunSupportApproach(group: group, slot: slot, shell: run.shell, singleHigh: run.safetyDown, seed: run.supportSeed)
+            let spot = FieldPoint(depth: support.depth, width: support.width)
+            let turn = contact.depth < spot.depth
+                ? a.turn.lowerBound + (a.turn.upperBound - a.turn.lowerBound) * draws.unit(.turn, receiver.id) : 0
+            if loose < support.readTime {
+                placed.append((receiver, (.stalker, .run(from: spot, delay: turn))))
+            } else {
+                let react = support.readTime + turn
+                placed.append((receiver, (.stalker, chasing(contact, from: spot, reach: reach, at: loose,
+                    time: { react + RushApproach.runTime($0, receiver) }, covered: { RushApproach.runDistance(max(0, $0 - react), receiver) }))))
+            }
+        }
+        return placed
+    }
+
+    /// A defender who ran straight at the contact from `origin`. `time` gives the seconds from the snap until he has
+    /// run a distance and `covered` the distance he has run by a time; `reach` is how close he must get.
+    static func chasing(_ contact: FieldPoint, from origin: FieldPoint, reach: Double, at loose: Double,
+                        time: @escaping (Double) -> Double, covered: (Double) -> Double) -> Approach {
+        let gap = origin.distance(to: contact), needed = max(0, gap - reach)
+        func along(_ yards: Double) -> FieldPoint {
+            gap > 0 ? FieldPoint(depth: origin.depth + (contact.depth - origin.depth) * yards / gap,
+                                 width: origin.width + (contact.width - origin.width) * yards / gap) : origin
+        }
+        // He made it to the runner and is in the pile at the tackle.
+        if time(needed) <= loose { return .run(from: along(needed), delay: 0) }
+        // He is still running, and keeps his pace on the way to wherever the ball goes.
+        let ran = covered(loose), at = along(ran)
+        return .path { spot in time(ran + max(0, at.distance(to: spot) - reach)) - loose }
     }
 
     /// How long the fumbler needs before he goes after his own loose ball, and where he starts.

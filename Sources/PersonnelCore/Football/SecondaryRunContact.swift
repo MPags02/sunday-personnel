@@ -4,9 +4,13 @@ struct RunSupportTrack {
     let widthAtLine, widening, runnerSpeed, timeAtLine: Double
 
     init(fit: RunFitArrival, runner: Athlete, pressed: Bool, seed: UInt64) {
+        self.init(track: fit.track, width: fit.trackWidth, runner: runner, pressed: pressed, seed: seed)
+    }
+
+    init(track: RunFitArrival.Track, width: Double, runner: Athlete, pressed: Bool, seed: UInt64) {
         var timing = RandomSource(seed: seed ^ 0xca1b735c4d5674c9)
-        widthAtLine = fit.trackWidth
-        widening = fit.track == .outside ? 0.045 : 0.019
+        widthAtLine = width
+        widening = track == .outside ? 0.045 : 0.019
         runnerSpeed = max(3.8, 5.05 + (runner.skills.speed - 67) * 0.049 + timing.unit() * 0.62)
         timeAtLine = 1.98 + abs(widthAtLine) * 0.055 + (pressed ? 0.19 : 0) + timing.unit() * 0.44
     }
@@ -15,6 +19,8 @@ struct RunSupportTrack {
 
     func width(at depth: Double) -> Double { widthAtLine * (1 + widening * depth) }
     func time(at depth: Double) -> Double { timeAtLine + hypot(depth, width(at: depth) - widthAtLine) / runnerSpeed }
+    /// Seconds from the snap until the runner is at `depth`. Behind the line he was still on his way to it.
+    func clock(at depth: Double) -> Double { depth >= 0 ? time(at: depth) : max(0, timeAtLine + depth / runnerSpeed) }
 }
 
 struct SupportRunContact {
@@ -120,20 +126,43 @@ struct RunSupportApproach {
         acceleration = max(2.6, 4.2 + (skill.speed - 68) * 0.038)
     }
 
+    /// How close a support player gets before he can make the tackle.
+    static let reach = 0.65
+
     /// Keep only the component of the defender's coverage movement toward this contact point.
     func reach(width targetWidth: Double, depth targetDepth: Double, unblocked: Bool = false) -> Double {
         let read = unblocked ? unblockedRead ?? readTime : readTime
         let origin = unblocked ? depth + downfieldSpeed * (min(1.6, read) - min(1.6, readTime)) : depth
         let centers = hypot(width - targetWidth, origin - targetDepth)
-        let separation = max(0, centers - 0.65)
-        let handsReady = read + 0.15
+        let separation = max(0, centers - Self.reach)
+        guard separation > 0 else { return read + 0.15 }
+        return time(toClose: separation, initial: downfieldSpeed * (targetDepth - origin) / centers, read: read)
+    }
+
+    /// His speed toward a point when he reads the run, the component of his coverage movement toward it.
+    func initialSpeed(width targetWidth: Double, depth targetDepth: Double) -> Double {
+        let centers = hypot(width - targetWidth, depth - targetDepth)
+        return centers > 0 ? downfieldSpeed * (targetDepth - depth) / centers : 0
+    }
+
+    /// Seconds from the snap until he has closed `separation` yards toward a point, starting at `initial` speed.
+    func time(toClose separation: Double, initial: Double, read: Double? = nil) -> Double {
+        let handsReady = (read ?? readTime) + 0.15
         guard separation > 0 else { return handsReady }
-        let initial = downfieldSpeed * (targetDepth - origin) / centers
         let accelerating = (topSpeed - initial) / acceleration
         let toSpeed = (initial + topSpeed) * 0.5 * accelerating
         if separation < toSpeed {
             return handsReady + (sqrt(initial * initial + 2 * acceleration * separation) - initial) / acceleration
         }
         return handsReady + accelerating + (separation - toSpeed) / topSpeed
+    }
+
+    /// Yards he has closed toward a point `time` seconds after the snap, starting at `initial` speed.
+    func closed(after time: Double, initial: Double) -> Double {
+        let t = time - (readTime + 0.15)
+        guard t > 0 else { return 0 }
+        let accelerating = (topSpeed - initial) / acceleration
+        if t < accelerating { return initial * t + 0.5 * acceleration * t * t }
+        return (initial + topSpeed) * 0.5 * accelerating + topSpeed * (t - accelerating)
     }
 }
