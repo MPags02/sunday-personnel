@@ -336,8 +336,15 @@ struct ClubTabs: View {
                     }
                 }
                 Section("Season review") {
+                    let standing = Standings.table(career.schedule)[club]
+                    let division = Standings.ranked(Standings.table(career.schedule).filter { $0.id / 4 == club / 4 })
+                    LabeledContent("Your record", value: standing.label)
+                    if let place = division.firstIndex(where: { $0.id == club }) {
+                        LabeledContent("Division finish", value: "\(place + 1) of \(division.count)")
+                    }
+                    LabeledContent("Points for", value: standing.pointsFor.formatted())
+                    LabeledContent("Points against", value: standing.pointsAgainst.formatted())
                     LabeledContent("Champion", value: career.clubs[finish.champion].name)
-                    LabeledContent("Your record", value: Standings.table(career.schedule)[club].label)
                 }
             }
             let injured = team.players.filter { $0.weeksOut > 0 }
@@ -389,7 +396,7 @@ struct ClubTabs: View {
 }
 
 /// One figure the GM checks every week, on the office's first screen (#281).
-private struct OfficeTile: View {
+struct OfficeTile: View {
     let value, label: String
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
