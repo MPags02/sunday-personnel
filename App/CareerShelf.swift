@@ -44,6 +44,7 @@ private struct ExportedCareer: Identifiable {
 struct CareerShelf: View {
     @EnvironmentObject private var store: FrontOffice
     @State private var reader = CareerShelfReader()
+    @State private var settingUp = false
     @State private var importing = false
     @State private var incoming: CareerDisk.Import?
     @State private var reviewing = false
@@ -54,7 +55,7 @@ struct CareerShelf: View {
             List {
                 Section {
                     // Side by side, these buttons can lose their titles in a list on iOS 26.
-                    Button { store.newCareer() } label: {
+                    Button { settingUp = true } label: {
                         Label("Start a career", systemImage: "plus.circle.fill")
                     }
                     Button { importing = true } label: {
@@ -72,6 +73,12 @@ struct CareerShelf: View {
                 }
             }
             .navigationTitle("Careers")
+        }
+        .sheet(isPresented: $settingUp) {
+            NewCareerSetup { settings in
+                settingUp = false
+                store.newCareer(settings: settings)
+            }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.personnelCareer]) { result in
             switch result {
@@ -156,16 +163,60 @@ struct CareerShelf: View {
     }
 }
 
+private struct NewCareerSetup: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var settings = CareerSettings()
+    let create: (CareerSettings) -> Void
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                CareerSettingsFields(settings: $settings)
+                Button("Create career") { create(settings) }
+                    .fontWeight(.semibold)
+            }
+            .navigationTitle("New career")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+    }
+}
+
+struct CareerSettingsFields: View {
+    @Binding var settings: CareerSettings
+
+    var body: some View {
+        Section {
+            Text("General manager")
+                .font(.headline)
+                .foregroundStyle(Color.primary)
+                .accessibilityAddTraits(.isHeader)
+            Picker("Difficulty", selection: $settings.difficulty) {
+                ForEach(CareerDifficulty.allCases, id: \.self) { difficulty in
+                    Text(difficulty.name).tag(difficulty)
+                }
+            }
+            .accessibilityIdentifier("career-difficulty")
+            Text(settings.difficulty.summary).font(.footnote)
+            Toggle("Sandbox", isOn: $settings.sandbox)
+                .accessibilityIdentifier("career-sandbox")
+            Text("In Sandbox, owners can review your performance, but you cannot be fired.")
+                .font(.footnote)
+        }
+    }
+}
+
 private struct SavedCareerSummary: Sendable {
     let club: Int?
-    let name, checkpoint: String
+    let name, checkpoint, settings: String
     let record, spokenRecord: String?
 
     var title: String { "\(name) · \(checkpoint)" }
-    var spoken: String { [title, spokenRecord].compactMap { $0 }.joined(separator: ", ") }
+    var spoken: String { [title, spokenRecord, settings].compactMap { $0 }.joined(separator: ", ") }
 
     init(_ career: Career) {
         club = career.userClub
+        settings = career.effectiveSettings.label
         let phase = career.staffOffice?.retired == true ? "Retired" : career.calendarPeriod
         checkpoint = "\(career.personnelYear) · \(phase)"
         if let club, career.clubs.indices.contains(club) {
@@ -218,6 +269,7 @@ private struct SavedCareerRow: View {
                             Text(summary.checkpoint)
                                 .font(.subheadline).foregroundStyle(Color.secondary)
                             if let record = summary.record { Text(record).font(.caption).monospacedDigit() }
+                            Text(summary.settings).font(.caption).foregroundStyle(Color.secondary)
                         }
                     }
                     .multilineTextAlignment(.leading)
