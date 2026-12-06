@@ -153,6 +153,23 @@ final class OfferAnswerTests: XCTestCase {
         XCTAssertNil(game.agentCounter(for: player.id, extending: false))
     }
 
+    func testOfferDatesUseTheCareersSeasonLength() throws {
+        let standard = Career(seed: 6184)
+        let player = standard.clubs[0].players[0]
+        let deal = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
+        let examples = [(games: 21, week: 21, expected: "Week 21"),
+                        (games: 8, week: 8, expected: "Week 8"),
+                        (games: 8, week: 9, expected: "Wild card")]
+        for example in examples {
+            let game = Career(seed: 6184, rules: LeagueRules(regularSeasonGames: example.games))
+            let answer = OfferAnswer(player: player, leagueYear: game.year, week: example.week, round: 0,
+                                     phase: .season, terms: deal, outcome: .countered, verdict: .no, reasons: [])
+            let restored = try JSONDecoder().decode(OfferAnswer.self, from: JSONEncoder().encode(answer))
+            XCTAssertEqual(restored.dateLabel(regularSeasonWeeks: game.regularSeasonWeeks), example.expected)
+            XCTAssertEqual(restored.when, standard.weekName(for: example.week))
+        }
+    }
+
     func testAWithdrawnFallbackIsAnsweredAsNotSent() throws {
         var found = false
         for seed in [6184, 6185, 6186] as [UInt64] where !found {
