@@ -168,6 +168,27 @@ final class HonorRollTests: XCTestCase {
         XCTAssertEqual(clubLeaders[.passYards]?.player, 900_001)
         XCTAssertEqual(clubLeaders[.rushYards]?.player, 900_002)
         XCTAssertNil(clubLeaders[.sacks])
+
+        let filed = try XCTUnwrap(game.playerHistory?[900_001])
+        game.historyArchive.active?[900_001] = nil
+        game.historyArchive.filed[900_001] = try XCTUnwrap(FiledPlayerSeasons(filed))
+        var checks = 0
+        func stopAtTheFiledPlayer() throws {
+            checks += 1
+            if checks == 3 { throw CancellationError() }
+        }
+        XCTAssertThrowsError(try game.recordBook(.passYards, span: .career, club: 0,
+                                                checkingCancellation: stopAtTheFiledPlayer)) {
+            XCTAssertTrue($0 is CancellationError)
+        }
+        XCTAssertEqual(checks, 3)
+        checks = 0
+        XCTAssertThrowsError(try game.clubCareerLeaders(categories, club: 0,
+                                                       checkingCancellation: stopAtTheFiledPlayer)) {
+            XCTAssertTrue($0 is CancellationError)
+        }
+        XCTAssertEqual(checks, 3)
+        XCTAssertEqual(game.clubCareerLeaders(categories, club: 0), clubLeaders)
     }
 
     func testHallOfFameInductsDecoratedRetiredCareersAndRanksFinalists() throws {

@@ -134,6 +134,15 @@ final class LeagueLeaderTests: XCTestCase {
         XCTAssertEqual(scoring?.detail, "31–10 vs \(career.clubs[2].name) · Week 3")
         let gameLog = career.leaderGames(for: passer.id, season: earliest.year, stat: .passing)
         XCTAssertEqual(gameLog.map(\.value), [320])
+
+        var checkpoints = 0
+        XCTAssertThrowsError(try career.recordBook(.passYards, span: .game, club: 1, limit: 2) {
+            checkpoints += 1
+            // The live page has two games. Stop before opening the first archived page.
+            if checkpoints == 5 { throw CancellationError() }
+        }) { XCTAssertTrue($0 is CancellationError) }
+        XCTAssertEqual(checkpoints, 5)
+        XCTAssertEqual(career.recordBook(.passYards, span: .game, club: 1, limit: 2), leaders)
     }
 
     func testOldFeaturedGamesAndNewLeagueRecordsShareOneLog() throws {
