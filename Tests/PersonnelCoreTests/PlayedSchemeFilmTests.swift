@@ -82,6 +82,42 @@ final class PlayedSchemeFilmTests: XCTestCase {
         XCTAssertEqual(reopened.matchingSchemeSnaps(for: passer, observer: -1), 0)
     }
 
+    func testPreparedFilmKeepsEachClubsSchemeAndArchivedRosterRead() throws {
+        var career = Career(seed: 26123)
+        let club = career.openings[0]
+        try career.acceptJob(club)
+        try career.advanceWeek()
+        let passer = try XCTUnwrap(career.clubs[club].depth(at: .qb).first {
+            (career.statistics[$0.id]?.attempts ?? 0) > 0
+        })
+        let scheme = career.clubs[club].plan.offense
+        let matching = (club + 1) % career.clubs.count
+        let different = (club + 2) % career.clubs.count
+        career.clubs[matching].plan.offense = scheme
+        career.clubs[different].plan.offense = scheme == .quick ? .zone : .quick
+        let snaps = career.matchingSchemeSnaps(for: passer, observer: matching)
+        XCTAssertGreaterThan(snaps, 0)
+
+        career.archiveStatistics()
+        career.market?.phase = .retention
+        career.market?.lastSeason.removeValue(forKey: passer.id)
+        career.market?.lastRosterSeason = nil
+        career.market?.priorPracticeReceipts = nil
+        career.market?.trainingThisSeason = nil
+        career.market?.lastTrainingSeason = nil
+        career.statistics = [:]
+        let film = career.proScoutingFilm(for: passer)
+        XCTAssertEqual(film.rosterSeason.season?.year, career.year)
+        XCTAssertEqual(career.rosterKnowledge(of: passer.id, club: club, archivedSeason: film.rosterSeason), .lastSeason)
+        XCTAssertNil(career.rosterKnowledge(of: passer.id, club: matching, archivedSeason: film.rosterSeason))
+        XCTAssertEqual(career.matchingSchemeSnaps(for: passer, observer: matching, film: film.playedSchemes), snaps)
+        XCTAssertEqual(career.matchingSchemeSnaps(for: passer, observer: different, film: film.playedSchemes), 0)
+        for observer in [club, matching, different, nil] {
+            XCTAssertEqual(career.overallRead(of: passer, by: observer, film: film),
+                           career.overallRead(of: passer, by: observer))
+        }
+    }
+
     func testOldLinesStayUnknownAndClosedSeasonIsCountedOnce() throws {
         var career = Career(seed: 26123)
         let club = career.openings[0]

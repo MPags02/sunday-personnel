@@ -45,14 +45,23 @@ extension GameRecord {
     }
 }
 
+struct PlayedSchemeFilm {
+    let current, previous: [String: Int]?
+}
+
 extension Career {
+    func playedSchemeFilm(for player: Athlete, seasons: @autoclosure () -> [PlayerSeason]) -> PlayedSchemeFilm {
+        let current = year == personnelYear ? statistics[player.id]?.schemeSnaps : nil
+        let previousYear = personnelYear - 1
+        let previous = market?.lastSeason[player.id] ?? seasons().last { $0.year == previousYear }?.line
+        return PlayedSchemeFilm(current: current, previous: previous?.schemeSnaps)
+    }
+
     /// Official regular-season work in this or the previous personnel year. Old lines with
     /// no installed scheme, roster membership and special-teams work supply no scheme snaps.
-    func matchingSchemeSnaps(for player: Athlete, observer: Int) -> Int {
+    func matchingSchemeSnaps(for player: Athlete, observer: Int, film: PlayedSchemeFilm? = nil) -> Int {
         guard clubs.indices.contains(observer), let key = clubs[observer].plan.filmKey(at: player.position) else { return 0 }
-        let current = year == personnelYear ? statistics[player.id]?.schemeSnaps?[key] ?? 0 : 0
-        let previousYear = personnelYear - 1
-        let previous = market?.lastSeason[player.id] ?? priorSeasons(player.id).last { $0.year == previousYear }?.line
-        return current + (previous?.schemeSnaps?[key] ?? 0)
+        let film = film ?? playedSchemeFilm(for: player, seasons: priorSeasons(player.id))
+        return (film.current?[key] ?? 0) + (film.previous?[key] ?? 0)
     }
 }

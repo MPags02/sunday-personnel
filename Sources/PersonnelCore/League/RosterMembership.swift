@@ -21,6 +21,11 @@ enum RosterKnowledge {
     case lastSeason, current, departed
 }
 
+// A prepared lookup may have found no season. Keep that result distinct from a lookup still to do.
+struct ArchivedRosterSeason {
+    let season: PlayerSeason?
+}
+
 struct PracticeContractReceipts: Codable, Equatable {
     let year: Int
     let playersByClub: [Int: Set<Int>]
@@ -104,9 +109,9 @@ extension Career {
     /// A club knows a player's true ratings from the moment he joins it (active roster, injured reserve or practice
     /// squad), for a player it had last season, and for its own players who left as free agents this offseason until
     /// the next season starts (#239). Nil when the club has only its scouting read.
-    func rosterKnowledge(of player: Int, club: Int) -> RosterKnowledge? {
+    func rosterKnowledge(of player: Int, club: Int, archivedSeason: ArchivedRosterSeason? = nil) -> RosterKnowledge? {
         guard clubs.indices.contains(club) else { return nil }
-        if wasOnRosterLastSeason(player, club: club) { return .lastSeason }
+        if wasOnRosterLastSeason(player, club: club, archivedSeason: archivedSeason) { return .lastSeason }
         if clubs[club].players.contains(where: { $0.id == player }) { return .current }
         if let lists = market?.reserves, lists.injured[club]?.contains(where: { $0.id == player }) == true
             || lists.practice[club]?.contains(where: { $0.id == player }) == true { return .current }
@@ -115,11 +120,19 @@ extension Career {
         return nil
     }
 
+    var previousRosterSeasonYear: Int {
+        market?.phase == .season || (market == nil && !seasonEnded) ? year - 1 : year
+    }
+
     /// True when this club employed the athlete on its active roster, injured reserve
     /// or signed practice squad in the previous completed season.
     public func wasOnRosterLastSeason(_ player: Int, club: Int) -> Bool {
+        wasOnRosterLastSeason(player, club: club, archivedSeason: nil)
+    }
+
+    private func wasOnRosterLastSeason(_ player: Int, club: Int, archivedSeason: ArchivedRosterSeason?) -> Bool {
         guard clubs.indices.contains(club) else { return false }
-        let target = market?.phase == .season || (market == nil && !seasonEnded) ? year - 1 : year
+        let target = previousRosterSeasonYear
         if let receipts = market?.priorPracticeReceipts, receipts.year == target,
            receipts.playersByClub[club]?.contains(player) == true { return true }
         // Only contracted active and practice players accrue healthy attendance for that
@@ -131,7 +144,12 @@ extension Career {
            market?.reserves?.practice[club]?.contains(where: { $0.id == player }) == true { return true }
         let file = market?.lastRosterSeason.flatMap { $0.year == target ? $0 : nil }
         if file?.playersByClub[club]?.contains(player) == true || file?.practiceByClub?[club]?.contains(player) == true { return true }
-        let season = playerHistory?[player]?.last(where: { $0.year == target })
+        let season: PlayerSeason?
+        if let archivedSeason {
+            season = archivedSeason.season
+        } else {
+            season = playerHistory?[player]?.last(where: { $0.year == target })
+        }
         // Zero-snap practice reviews are filed with the actual year-end club. The review's
         // teaching club can differ when a player moved during the season.
         if let season, season.line.snaps == 0, season.club == club, season.development?.practiceSquad == true { return true }
