@@ -137,6 +137,27 @@ struct DesignedRunOutcomes: Encodable {
     }
 }
 
+struct RedZoneOffensiveSnaps: Encodable {
+    var snaps = 0, designedRuns = 0, rushingTouchdowns = 0
+
+    mutating func add(_ play: PlayEvent, designedRun: Bool) {
+        snaps += 1
+        if designedRun {
+            designedRuns += 1
+            if play.scoredOffensiveTouchdown && play.contactFumble == nil { rushingTouchdowns += 1 }
+        }
+    }
+
+    static func distanceBand(_ toGo: Int) -> String {
+        switch toGo {
+        case ...1: return "1"
+        case 2...5: return "2–5"
+        case 6...10: return "6–10"
+        default: return "11+"
+        }
+    }
+}
+
 struct SeasonRedZone: Encodable {
     var games = 0, points = 0, possessions = 0, offensiveTouchdowns = 0
     var reachedRedZone = 0, snappedInRedZone = 0, redZoneTouchdowns = 0
@@ -145,6 +166,7 @@ struct SeasonRedZone: Encodable {
     var pass = [String: PassingInsideField]()
     var endZoneWindow = [String: EndZoneWindow]()
     var designedRunsByDown = [String: [Int: DesignedRunOutcomes]]()
+    var opportunities = [String: [Int: [String: RedZoneOffensiveSnaps]]]()
 }
 
 enum RedZoneReplay {
@@ -169,9 +191,18 @@ enum RedZoneReplay {
         }
         for play in game.events {
             let toGoal = 100 - play.spot
-            if (1...20).contains(toGoal), let type = play.rushingType, type != .scramble, type != .kneel {
+            if (1...20).contains(toGoal) {
+                let designedRun = play.rushingType.map { $0 != .scramble && $0 != .kneel } ?? false
                 let band = DesignedRunOutcomes.band(at: toGoal)
-                report.designedRunsByDown[band, default: [:]][play.down, default: .init()].add(play)
+                if designedRun {
+                    report.designedRunsByDown[band, default: [:]][play.down, default: .init()].add(play)
+                }
+                let dropback = play.pass != nil && play.spike != true
+                if (designedRun || dropback), (1...4).contains(play.down), play.toGo > 0 {
+                    let distance = RedZoneOffensiveSnaps.distanceBand(play.toGo)
+                    report.opportunities[band, default: [:]][play.down, default: [:]][distance, default: .init()]
+                        .add(play, designedRun: designedRun)
+                }
             }
             guard play.spot >= 65, let pass = play.pass else { continue }
             let band: String

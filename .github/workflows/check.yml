@@ -1,30 +1,22 @@
-name: Measure current red-zone passing and designed runs
+name: Compare red-zone carry choice and scoring on matched situations
 on:
   workflow_dispatch:
 permissions:
   contents: read
 
 jobs:
-  replay:
-    name: Red-zone drives (${{ matrix.arm }})
+  simulation:
+    name: Count simulated scrimmage plays and designed carries
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arm: queued-control
-            revision: ec4f0f52951393f24f02f41abe2573910617bc0d
-          - arm: queued-breakup
-            revision: 10d24075f576cf57174b790ea138eb47784c5ae1
+    env:
+      REVISION: 10d24075f576cf57174b790ea138eb47784c5ae1
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Measure red-zone drives, designed runs and end-zone throws
+      - name: Replay the same six four-season careers
         shell: bash
-        env:
-          REVISION: ${{ matrix.revision }}
-          ARM: ${{ matrix.arm }}
         run: |
           set -euo pipefail
           git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
@@ -46,22 +38,30 @@ jobs:
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
             Tools/Experiments/RedZoneDrives/main.swift -o "$RUNNER_TEMP/audit"
-          SWIFT_DETERMINISTIC_HASHING=1 "$RUNNER_TEMP/audit" 386021 386047 386073 386091 386107 386131 > "$RUNNER_TEMP/$ARM.jsonl"
-          test "$(wc -l < "$RUNNER_TEMP/$ARM.jsonl")" -eq 24
+          mkdir red-zone-opportunities
+          "$RUNNER_TEMP/audit" 386021 386047 386073 386091 386107 386131 > red-zone-opportunities/simulated.jsonl
+          test "$(wc -l < red-zone-opportunities/simulated.jsonl)" -eq 24
       - uses: actions/upload-artifact@v4
         with:
-          name: red-zone-${{ matrix.arm }}
-          path: ${{ runner.temp }}/${{ matrix.arm }}.jsonl
+          name: red-zone-simulated-opportunities
+          path: red-zone-opportunities/simulated.jsonl
           retention-days: 2
           if-no-files-found: error
 
-  references:
-    name: Current red-zone film and unchanged pressure references
+  reference:
+    name: Count matching situations in 2021–24 NFL play-by-play
     runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 25
-    env:
-      SWIFT_DETERMINISTIC_HASHING: '1'
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - run: swift test -c release --jobs 3 --filter 'MarkerBreakupTests|CatchPointCreditTests|PlayFilmTests|GoalLineScrambleTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+      - name: Read the regular seasons and retain only the grouped counts
+        run: |
+          mkdir red-zone-opportunities
+          python3 Tools/Experiments/RedZoneDrives/nfl-run-opportunities.py > red-zone-opportunities/nfl.json
+          test -s red-zone-opportunities/nfl.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: red-zone-nfl-opportunities
+          path: red-zone-opportunities/nfl.json
+          retention-days: 2
+          if-no-files-found: error
