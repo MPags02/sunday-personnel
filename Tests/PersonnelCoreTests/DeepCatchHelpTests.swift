@@ -131,8 +131,19 @@ final class DeepCatchHelpTests: XCTestCase {
                 var together: TackleCredit?, solo: TackleCredit?
                 let played = Passing.resolve(matchup, seed: seed) { together = $0 }
                 let control = Passing.resolve(alone, seed: seed) { solo = $0 }
+                if played.result == .incomplete, let credited = played.breakupByID, control.breakupByID == nil,
+                   matchup.catchHelp?.pursuers.contains(where: { $0.defender.id == credited }) == true {
+                    // The free defender can touch an inaccurate ball while the pass stays incomplete.
+                    XCTAssertEqual(played.breakupContact, .ball)
+                    var withoutCredit = played
+                    withoutCredit.breakupByID = nil
+                    withoutCredit.breakupContact = nil
+                    XCTAssertEqual(withoutCredit, control)
+                    XCTAssertEqual(together?.playerID, solo?.playerID)
+                    return
+                }
                 if played != control || together?.playerID != solo?.playerID {
-                    // Only a free underneath defender rallying to an open short route catch can change the play.
+                    // A free underneath defender can rally to an open short route catch.
                     RouteCatchRunTests.checkRally(played, credit: together, matchup: matchup)
                     return
                 }
