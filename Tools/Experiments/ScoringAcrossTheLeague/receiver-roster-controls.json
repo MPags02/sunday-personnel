@@ -1,0 +1,838 @@
+{
+  "earlier": {
+    "814355": [
+      {
+        "fixture": 14,
+        "opponent": 29,
+        "points": 10,
+        "pointsAllowed": 34
+      },
+      {
+        "fixture": 30,
+        "opponent": 30,
+        "points": 12,
+        "pointsAllowed": 5
+      },
+      {
+        "fixture": 46,
+        "opponent": 31,
+        "points": 21,
+        "pointsAllowed": 30
+      },
+      {
+        "fixture": 60,
+        "opponent": 20,
+        "points": 17,
+        "pointsAllowed": 10
+      },
+      {
+        "fixture": 79,
+        "opponent": 23,
+        "points": 17,
+        "pointsAllowed": 10
+      },
+      {
+        "fixture": 94,
+        "opponent": 22,
+        "points": 20,
+        "pointsAllowed": 7
+      },
+      {
+        "fixture": 109,
+        "opponent": 21,
+        "points": 20,
+        "pointsAllowed": 17
+      },
+      {
+        "fixture": 116,
+        "opponent": 4,
+        "points": 13,
+        "pointsAllowed": 27
+      },
+      {
+        "fixture": 135,
+        "opponent": 7,
+        "points": 19,
+        "pointsAllowed": 14
+      },
+      {
+        "fixture": 150,
+        "opponent": 6,
+        "points": 34,
+        "pointsAllowed": 21
+      },
+      {
+        "fixture": 165,
+        "opponent": 5,
+        "points": 13,
+        "pointsAllowed": 16
+      },
+      {
+        "fixture": 191,
+        "opponent": 25,
+        "points": 20,
+        "pointsAllowed": 10
+      },
+      {
+        "fixture": 207,
+        "opponent": 19,
+        "points": 7,
+        "pointsAllowed": 19
+      },
+      {
+        "fixture": 211,
+        "opponent": 2,
+        "points": 31,
+        "pointsAllowed": 14
+      },
+      {
+        "fixture": 238,
+        "opponent": 29,
+        "points": 7,
+        "pointsAllowed": 41
+      },
+      {
+        "fixture": 254,
+        "opponent": 30,
+        "points": 6,
+        "pointsAllowed": 7
+      },
+      {
+        "fixture": 270,
+        "opponent": 31,
+        "points": 21,
+        "pointsAllowed": 28
+      }
+    ],
+    "815140": [
+      {
+        "fixture": 3,
+        "opponent": 7,
+        "points": 16,
+        "pointsAllowed": 21
+      },
+      {
+        "fixture": 18,
+        "opponent": 4,
+        "points": 7,
+        "pointsAllowed": 76
+      },
+      {
+        "fixture": 35,
+        "opponent": 5,
+        "points": 7,
+        "pointsAllowed": 45
+      },
+      {
+        "fixture": 54,
+        "opponent": 14,
+        "points": 21,
+        "pointsAllowed": 38
+      },
+      {
+        "fixture": 70,
+        "opponent": 15,
+        "points": 17,
+        "pointsAllowed": 24
+      },
+      {
+        "fixture": 86,
+        "opponent": 12,
+        "points": 31,
+        "pointsAllowed": 36
+      },
+      {
+        "fixture": 102,
+        "opponent": 13,
+        "points": 30,
+        "pointsAllowed": 36
+      },
+      {
+        "fixture": 118,
+        "opponent": 30,
+        "points": 14,
+        "pointsAllowed": 41
+      },
+      {
+        "fixture": 134,
+        "opponent": 31,
+        "points": 21,
+        "pointsAllowed": 34
+      },
+      {
+        "fixture": 150,
+        "opponent": 28,
+        "points": 6,
+        "pointsAllowed": 20
+      },
+      {
+        "fixture": 166,
+        "opponent": 29,
+        "points": 14,
+        "pointsAllowed": 19
+      },
+      {
+        "fixture": 179,
+        "opponent": 1,
+        "points": 28,
+        "pointsAllowed": 29
+      },
+      {
+        "fixture": 195,
+        "opponent": 8,
+        "points": 13,
+        "pointsAllowed": 36
+      },
+      {
+        "fixture": 215,
+        "opponent": 19,
+        "points": 14,
+        "pointsAllowed": 53
+      },
+      {
+        "fixture": 227,
+        "opponent": 7,
+        "points": 31,
+        "pointsAllowed": 34
+      },
+      {
+        "fixture": 242,
+        "opponent": 4,
+        "points": 24,
+        "pointsAllowed": 50
+      },
+      {
+        "fixture": 259,
+        "opponent": 5,
+        "points": 41,
+        "pointsAllowed": 34
+      }
+    ],
+    "913256": [
+      {
+        "fixture": 1,
+        "opponent": 3,
+        "points": 22,
+        "pointsAllowed": 22
+      },
+      {
+        "fixture": 16,
+        "opponent": 0,
+        "points": 3,
+        "pointsAllowed": 19
+      },
+      {
+        "fixture": 33,
+        "opponent": 1,
+        "points": 17,
+        "pointsAllowed": 34
+      },
+      {
+        "fixture": 50,
+        "opponent": 10,
+        "points": 21,
+        "pointsAllowed": 22
+      },
+      {
+        "fixture": 66,
+        "opponent": 11,
+        "points": 3,
+        "pointsAllowed": 14
+      },
+      {
+        "fixture": 82,
+        "opponent": 8,
+        "points": 10,
+        "pointsAllowed": 24
+      },
+      {
+        "fixture": 98,
+        "opponent": 9,
+        "points": 17,
+        "pointsAllowed": 14
+      },
+      {
+        "fixture": 114,
+        "opponent": 26,
+        "points": 13,
+        "pointsAllowed": 15
+      },
+      {
+        "fixture": 130,
+        "opponent": 27,
+        "points": 14,
+        "pointsAllowed": 47
+      },
+      {
+        "fixture": 146,
+        "opponent": 24,
+        "points": 24,
+        "pointsAllowed": 30
+      },
+      {
+        "fixture": 162,
+        "opponent": 25,
+        "points": 26,
+        "pointsAllowed": 38
+      },
+      {
+        "fixture": 177,
+        "opponent": 6,
+        "points": 17,
+        "pointsAllowed": 25
+      },
+      {
+        "fixture": 197,
+        "opponent": 14,
+        "points": 10,
+        "pointsAllowed": 27
+      },
+      {
+        "fixture": 209,
+        "opponent": 31,
+        "points": 17,
+        "pointsAllowed": 10
+      },
+      {
+        "fixture": 225,
+        "opponent": 3,
+        "points": 19,
+        "pointsAllowed": 27
+      },
+      {
+        "fixture": 240,
+        "opponent": 0,
+        "points": 12,
+        "pointsAllowed": 17
+      },
+      {
+        "fixture": 257,
+        "opponent": 1,
+        "points": 27,
+        "pointsAllowed": 24
+      }
+    ],
+    "914198": [
+      {
+        "fixture": 4,
+        "opponent": 8,
+        "points": 20,
+        "pointsAllowed": 3
+      },
+      {
+        "fixture": 21,
+        "opponent": 11,
+        "points": 9,
+        "pointsAllowed": 7
+      },
+      {
+        "fixture": 37,
+        "opponent": 10,
+        "points": 3,
+        "pointsAllowed": 24
+      },
+      {
+        "fixture": 49,
+        "opponent": 1,
+        "points": 31,
+        "pointsAllowed": 17
+      },
+      {
+        "fixture": 64,
+        "opponent": 0,
+        "points": 17,
+        "pointsAllowed": 15
+      },
+      {
+        "fixture": 83,
+        "opponent": 3,
+        "points": 3,
+        "pointsAllowed": 39
+      },
+      {
+        "fixture": 98,
+        "opponent": 2,
+        "points": 24,
+        "pointsAllowed": 42
+      },
+      {
+        "fixture": 121,
+        "opponent": 17,
+        "points": 21,
+        "pointsAllowed": 20
+      },
+      {
+        "fixture": 137,
+        "opponent": 18,
+        "points": 23,
+        "pointsAllowed": 31
+      },
+      {
+        "fixture": 153,
+        "opponent": 19,
+        "points": 10,
+        "pointsAllowed": 10
+      },
+      {
+        "fixture": 169,
+        "opponent": 16,
+        "points": 27,
+        "pointsAllowed": 20
+      },
+      {
+        "fixture": 183,
+        "opponent": 12,
+        "points": 17,
+        "pointsAllowed": 30
+      },
+      {
+        "fixture": 195,
+        "opponent": 6,
+        "points": 20,
+        "pointsAllowed": 27
+      },
+      {
+        "fixture": 219,
+        "opponent": 23,
+        "points": 24,
+        "pointsAllowed": 14
+      },
+      {
+        "fixture": 228,
+        "opponent": 8,
+        "points": 7,
+        "pointsAllowed": 33
+      },
+      {
+        "fixture": 245,
+        "opponent": 11,
+        "points": 7,
+        "pointsAllowed": 19
+      },
+      {
+        "fixture": 261,
+        "opponent": 10,
+        "points": 30,
+        "pointsAllowed": 17
+      }
+    ]
+  },
+  "latest": {
+    "814355": [
+      {
+        "fixture": 14,
+        "opponent": 29,
+        "points": 13,
+        "pointsAllowed": 24
+      },
+      {
+        "fixture": 30,
+        "opponent": 30,
+        "points": 3,
+        "pointsAllowed": 44
+      },
+      {
+        "fixture": 46,
+        "opponent": 31,
+        "points": 28,
+        "pointsAllowed": 42
+      },
+      {
+        "fixture": 60,
+        "opponent": 20,
+        "points": 6,
+        "pointsAllowed": 14
+      },
+      {
+        "fixture": 79,
+        "opponent": 23,
+        "points": 12,
+        "pointsAllowed": 38
+      },
+      {
+        "fixture": 94,
+        "opponent": 22,
+        "points": 13,
+        "pointsAllowed": 33
+      },
+      {
+        "fixture": 109,
+        "opponent": 21,
+        "points": 7,
+        "pointsAllowed": 20
+      },
+      {
+        "fixture": 116,
+        "opponent": 4,
+        "points": 0,
+        "pointsAllowed": 22
+      },
+      {
+        "fixture": 135,
+        "opponent": 7,
+        "points": 17,
+        "pointsAllowed": 39
+      },
+      {
+        "fixture": 150,
+        "opponent": 6,
+        "points": 3,
+        "pointsAllowed": 42
+      },
+      {
+        "fixture": 165,
+        "opponent": 5,
+        "points": 3,
+        "pointsAllowed": 6
+      },
+      {
+        "fixture": 191,
+        "opponent": 25,
+        "points": 9,
+        "pointsAllowed": 29
+      },
+      {
+        "fixture": 207,
+        "opponent": 19,
+        "points": 0,
+        "pointsAllowed": 44
+      },
+      {
+        "fixture": 211,
+        "opponent": 2,
+        "points": 6,
+        "pointsAllowed": 24
+      },
+      {
+        "fixture": 238,
+        "opponent": 29,
+        "points": 3,
+        "pointsAllowed": 34
+      },
+      {
+        "fixture": 254,
+        "opponent": 30,
+        "points": 6,
+        "pointsAllowed": 13
+      },
+      {
+        "fixture": 270,
+        "opponent": 31,
+        "points": 16,
+        "pointsAllowed": 31
+      }
+    ],
+    "815140": [
+      {
+        "fixture": 3,
+        "opponent": 7,
+        "points": 7,
+        "pointsAllowed": 50
+      },
+      {
+        "fixture": 18,
+        "opponent": 4,
+        "points": 7,
+        "pointsAllowed": 19
+      },
+      {
+        "fixture": 35,
+        "opponent": 5,
+        "points": 10,
+        "pointsAllowed": 34
+      },
+      {
+        "fixture": 54,
+        "opponent": 14,
+        "points": 20,
+        "pointsAllowed": 48
+      },
+      {
+        "fixture": 70,
+        "opponent": 15,
+        "points": 10,
+        "pointsAllowed": 27
+      },
+      {
+        "fixture": 86,
+        "opponent": 12,
+        "points": 6,
+        "pointsAllowed": 32
+      },
+      {
+        "fixture": 102,
+        "opponent": 13,
+        "points": 17,
+        "pointsAllowed": 23
+      },
+      {
+        "fixture": 118,
+        "opponent": 30,
+        "points": 3,
+        "pointsAllowed": 34
+      },
+      {
+        "fixture": 134,
+        "opponent": 31,
+        "points": 12,
+        "pointsAllowed": 16
+      },
+      {
+        "fixture": 150,
+        "opponent": 28,
+        "points": 17,
+        "pointsAllowed": 34
+      },
+      {
+        "fixture": 166,
+        "opponent": 29,
+        "points": 10,
+        "pointsAllowed": 40
+      },
+      {
+        "fixture": 179,
+        "opponent": 1,
+        "points": 23,
+        "pointsAllowed": 29
+      },
+      {
+        "fixture": 195,
+        "opponent": 8,
+        "points": 13,
+        "pointsAllowed": 58
+      },
+      {
+        "fixture": 215,
+        "opponent": 19,
+        "points": 14,
+        "pointsAllowed": 45
+      },
+      {
+        "fixture": 227,
+        "opponent": 7,
+        "points": 20,
+        "pointsAllowed": 26
+      },
+      {
+        "fixture": 242,
+        "opponent": 4,
+        "points": 0,
+        "pointsAllowed": 48
+      },
+      {
+        "fixture": 259,
+        "opponent": 5,
+        "points": 10,
+        "pointsAllowed": 34
+      }
+    ],
+    "913256": [
+      {
+        "fixture": 1,
+        "opponent": 3,
+        "points": 7,
+        "pointsAllowed": 17
+      },
+      {
+        "fixture": 16,
+        "opponent": 0,
+        "points": 10,
+        "pointsAllowed": 40
+      },
+      {
+        "fixture": 33,
+        "opponent": 1,
+        "points": 10,
+        "pointsAllowed": 20
+      },
+      {
+        "fixture": 50,
+        "opponent": 10,
+        "points": 10,
+        "pointsAllowed": 17
+      },
+      {
+        "fixture": 66,
+        "opponent": 11,
+        "points": 0,
+        "pointsAllowed": 34
+      },
+      {
+        "fixture": 82,
+        "opponent": 8,
+        "points": 3,
+        "pointsAllowed": 23
+      },
+      {
+        "fixture": 98,
+        "opponent": 9,
+        "points": 0,
+        "pointsAllowed": 26
+      },
+      {
+        "fixture": 114,
+        "opponent": 26,
+        "points": 10,
+        "pointsAllowed": 28
+      },
+      {
+        "fixture": 130,
+        "opponent": 27,
+        "points": 7,
+        "pointsAllowed": 24
+      },
+      {
+        "fixture": 146,
+        "opponent": 24,
+        "points": 0,
+        "pointsAllowed": 43
+      },
+      {
+        "fixture": 162,
+        "opponent": 25,
+        "points": 6,
+        "pointsAllowed": 31
+      },
+      {
+        "fixture": 177,
+        "opponent": 6,
+        "points": 14,
+        "pointsAllowed": 28
+      },
+      {
+        "fixture": 197,
+        "opponent": 14,
+        "points": 17,
+        "pointsAllowed": 24
+      },
+      {
+        "fixture": 209,
+        "opponent": 31,
+        "points": 0,
+        "pointsAllowed": 16
+      },
+      {
+        "fixture": 225,
+        "opponent": 3,
+        "points": 16,
+        "pointsAllowed": 26
+      },
+      {
+        "fixture": 240,
+        "opponent": 0,
+        "points": 0,
+        "pointsAllowed": 30
+      },
+      {
+        "fixture": 257,
+        "opponent": 1,
+        "points": 0,
+        "pointsAllowed": 45
+      }
+    ],
+    "914198": [
+      {
+        "fixture": 4,
+        "opponent": 8,
+        "points": 3,
+        "pointsAllowed": 13
+      },
+      {
+        "fixture": 21,
+        "opponent": 11,
+        "points": 6,
+        "pointsAllowed": 9
+      },
+      {
+        "fixture": 37,
+        "opponent": 10,
+        "points": 0,
+        "pointsAllowed": 15
+      },
+      {
+        "fixture": 49,
+        "opponent": 1,
+        "points": 19,
+        "pointsAllowed": 27
+      },
+      {
+        "fixture": 64,
+        "opponent": 0,
+        "points": 6,
+        "pointsAllowed": 12
+      },
+      {
+        "fixture": 83,
+        "opponent": 3,
+        "points": 10,
+        "pointsAllowed": 37
+      },
+      {
+        "fixture": 98,
+        "opponent": 2,
+        "points": 13,
+        "pointsAllowed": 14
+      },
+      {
+        "fixture": 121,
+        "opponent": 17,
+        "points": 47,
+        "pointsAllowed": 24
+      },
+      {
+        "fixture": 137,
+        "opponent": 18,
+        "points": 3,
+        "pointsAllowed": 36
+      },
+      {
+        "fixture": 153,
+        "opponent": 19,
+        "points": 3,
+        "pointsAllowed": 21
+      },
+      {
+        "fixture": 169,
+        "opponent": 16,
+        "points": 7,
+        "pointsAllowed": 13
+      },
+      {
+        "fixture": 183,
+        "opponent": 12,
+        "points": 0,
+        "pointsAllowed": 17
+      },
+      {
+        "fixture": 195,
+        "opponent": 6,
+        "points": 10,
+        "pointsAllowed": 23
+      },
+      {
+        "fixture": 219,
+        "opponent": 23,
+        "points": 24,
+        "pointsAllowed": 21
+      },
+      {
+        "fixture": 228,
+        "opponent": 8,
+        "points": 6,
+        "pointsAllowed": 29
+      },
+      {
+        "fixture": 245,
+        "opponent": 11,
+        "points": 13,
+        "pointsAllowed": 7
+      },
+      {
+        "fixture": 261,
+        "opponent": 10,
+        "points": 3,
+        "pointsAllowed": 34
+      }
+    ]
+  }
+}
