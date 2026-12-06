@@ -256,9 +256,9 @@ public extension Career {
         overallRead(of: player, by: observer, film: nil)
     }
 
-    internal func overallRead(of player: Athlete, by observer: Int?, film: ProScoutingFilmEvidence?) -> Int {
+    internal func overallRead(of player: Athlete, by observer: Int?, film: @autoclosure () -> ProScoutingFilmEvidence?) -> Int {
         if let observer, rosterKnowledge(of: player.id, club: observer) != nil { return player.grade }
-        return unfamiliarPlayerReport(for: player, observer: observer, film: film).assessment
+        return unfamiliarPlayerReport(for: player, observer: observer, film: film()).assessment
     }
 
     /// The club's read of each individual skill, from the same evidence as its overall read.
