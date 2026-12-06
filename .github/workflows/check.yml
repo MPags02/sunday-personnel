@@ -1,11 +1,11 @@
-name: Recheck young quarterbacks on the released talent engine
+name: Measure pressure exposure and response across the young passer cohorts
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   careers:
-    name: Released passer development (${{ matrix.shard }})
+    name: Released passer pressure and sacks (${{ matrix.shard }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 35
@@ -33,6 +33,18 @@ jobs:
           git -c safe.directory="$GITHUB_WORKSPACE" fetch --depth=1 --no-tags origin "$REVISION"
           mkdir "$RUNNER_TEMP/engine" passer-results
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
+          career="$RUNNER_TEMP/engine/Sources/PersonnelCore/League/Career.swift"
+          awk '
+            /game.playedFixture = .scheduled\(year: year, week: fixture.week, fixture: fixture.id\)/ {
+              print
+              print "            if week <= 18 { PasserFilmAudit.record(game) }"
+              recorded++
+              next
+            }
+            { print }
+            END { if (recorded != 1) exit 1 }
+          ' "$career" > "$career.audit"
+          mv "$career.audit" "$career"
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$RUNNER_TEMP/engine"/Sources/PersonnelCore/{Football,League}/*.swift \
@@ -42,7 +54,7 @@ jobs:
           test "$(wc -l < "passer-results/$SHARD.jsonl")" -eq 18
       - uses: actions/upload-artifact@v4
         with:
-          name: released-passer-results-${{ matrix.shard }}
+          name: released-passer-pressure-${{ matrix.shard }}
           path: passer-results/
           retention-days: 3
           if-no-files-found: error

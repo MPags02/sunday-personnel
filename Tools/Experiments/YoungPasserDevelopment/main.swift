@@ -20,12 +20,97 @@ struct Passer: Encodable {
     let sackYards: Int
 }
 
+struct DropbackFilm: Encodable {
+    var attempts = 0, completions = 0, passingYards = 0, passingTD = 0, interceptions = 0
+    var sacks = 0, sackYards = 0, scrambles = 0, throwaways = 0, otherPassOutcomes = 0
+
+    mutating func add(_ play: PlayEvent) {
+        switch play.kind {
+        case .completion:
+            attempts += 1
+            completions += 1
+            passingYards += play.yards
+            if play.points >= 6 && play.contactFumble == nil { passingTD += 1 }
+        case .incompletion:
+            attempts += 1
+        case .interception:
+            attempts += 1
+            interceptions += 1
+        case .sack:
+            sacks += 1
+            sackYards += max(0, -play.yards)
+        case .scramble:
+            scrambles += 1
+        default:
+            otherPassOutcomes += 1
+        }
+        if play.pass?.result == .thrownAway, play.kind == .incompletion { throwaways += 1 }
+    }
+}
+
+enum PasserFilmAudit {
+    static var games = 0
+    static var splits: [Int: [String: DropbackFilm]] = [:]
+
+    static func record(_ game: GameRecord) {
+        games += 1
+        for play in game.events {
+            guard let passer = play.passerID else { continue }
+            let pressure: String
+            let depth: String
+            if play.spike == true {
+                pressure = "spike"
+                depth = "no read"
+            } else if let pass = play.pass {
+                pressure = pass.chartedPressure ? "pressure" : "charted clean"
+                depth = pass.lookedDeep ? "deep read" : "other read"
+            } else {
+                switch play.kind {
+                case .completion, .incompletion, .interception, .sack, .scramble:
+                    pressure = "uncharted"
+                    depth = "no read"
+                default:
+                    continue
+                }
+            }
+            let down: String
+            if play.down <= 2 { down = "early down" }
+            else if play.toGo >= 7 { down = "third or fourth and 7+" }
+            else { down = "other late down" }
+            let key = "\(pressure) · \(down) · \(depth)"
+            splits[passer, default: [:]][key, default: .init()].add(play)
+        }
+    }
+
+    static func checkedFilm(for passers: [Passer], games scheduled: Int) -> [Int: [String: DropbackFilm]] {
+        precondition(games == scheduled, "Film must cover every played regular-season fixture")
+        var observed: [Int: [String: DropbackFilm]] = [:]
+        for passer in passers {
+            let record = splits[passer.id, default: [:]]
+            let stats: [(KeyPath<DropbackFilm, Int>, Int)] = [
+                (\.attempts, passer.attempts), (\.completions, passer.completions),
+                (\.passingYards, passer.passingYards), (\.passingTD, passer.passingTD),
+                (\.interceptions, passer.interceptions), (\.sacks, passer.sacks), (\.sackYards, passer.sackYards)
+            ]
+            for (column, expected) in stats {
+                let actual = record.values.reduce(0) { $0 + $1[keyPath: column] }
+                if actual != expected {
+                    fatalError("Passer \(passer.id) film total \(column): expected \(expected), observed \(actual)")
+                }
+            }
+            if !record.isEmpty { observed[passer.id] = record }
+        }
+        return observed
+    }
+}
+
 struct Season: Encodable {
     let seed: UInt64
     let offset: Int
     let year: Int
     let games: Int
     let passers: [Passer]
+    let dropbackFilm: [Int: [String: DropbackFilm]]
 }
 
 func quarterbacks(_ career: Career) -> [Int: Athlete] {
@@ -66,6 +151,8 @@ func run(seed: UInt64, seasons: Int) throws {
     encoder.outputFormatting = .sortedKeys
 
     for offset in 0..<seasons {
+        PasserFilmAudit.games = 0
+        PasserFilmAudit.splits.removeAll(keepingCapacity: true)
         let opening = quarterbacks(career)
         var openingDepth: [Int: (club: Int, slot: Int)] = [:]
         for club in career.clubs {
@@ -94,7 +181,8 @@ func run(seed: UInt64, seasons: Int) throws {
             }
             let passers = passerLines(finished, opening: opening, lastSeen: lastSeen, openingDepth: openingDepth,
                                       afterAnnual: next ? quarterbacks(career) : [:])
-            let season = Season(seed: seed, offset: offset, year: year, games: games, passers: passers)
+            let film = PasserFilmAudit.checkedFilm(for: passers, games: games)
+            let season = Season(seed: seed, offset: offset, year: year, games: games, passers: passers, dropbackFilm: film)
             print(String(decoding: try encoder.encode(season), as: UTF8.self))
             guard next else { continue }
 
