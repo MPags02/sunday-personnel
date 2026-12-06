@@ -146,6 +146,8 @@ public struct StaffPlan: Equatable, Codable {
     public var extraProtection: Double?
     public var sneakPreference: Double?
     var receiverMotionPreference: Double?
+    /// The play caller's own lean toward a second back in 21 and 22 personnel (1 is ordinary). Absent from older saves.
+    var backfieldLean: Double?
     var fourthDownWillingness: Double?
     public var blitzRate: Double?
     public var nickelRate: Double?
