@@ -44,7 +44,7 @@ public struct CareerDisk {
         var expandedSize: Int?
 
         init(_ records: [Int: FiledPlayerSeasons], encoder: PropertyListEncoder) throws {
-            let page = CareerArchivePage.storing(try encoder.encode(records))
+            let page = CareerArchivePage.storing(try encoder.encode(records), trimBackingStorage: true)
             payload = page.bytes
             expandedSize = page.expandedSize
             checksum = CareerArchivePage.checksum(of: payload)
@@ -530,14 +530,14 @@ public struct CareerDisk {
                 } else {
                     var groups = Array(repeating: PlayerHistory(), count: 4)
                     for (id, seasons) in records { groups[id & 3][id] = seasons }
-                    let pages = try groups.map { CareerArchivePage.storing(try encoder.encode($0)) }
+                    let pages = try groups.map { CareerArchivePage.storing(try encoder.encode($0), trimBackingStorage: true) }
                     archived = HistoryCache(records: records, pages: pages)
                 }
                 if vaultPage == nil, !vault.isEmpty {
                     let stored = try vault.filingTransactions().filingMedical(in: packed)
                     vaultTransactionsAreFiled = stored.filedTransactions != nil
                     vaultMedicalIsFiled = stored.filedMedical != nil
-                    vaultPage = CareerArchivePage.storing(try encoder.encode(stored))
+                    vaultPage = CareerArchivePage.storing(try encoder.encode(stored), trimBackingStorage: true)
                 }
                 let retired = playerArchive.filed
                 var retiredPage: RetiredHistoryPage?
