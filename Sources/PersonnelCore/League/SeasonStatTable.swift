@@ -425,11 +425,12 @@ public extension Career {
     /// Stops a superseded table read before opening another player's archived record.
     func seasonStatTable(_ group: StatGroup, season: Int?, club: Int? = nil,
                          checkingCancellation: () throws -> Void) rethrows -> SeasonStatTable {
-        let snapshot = try seasonStatsSnapshot(season, club: club, checkingCancellation: checkingCancellation)
+        let snapshot = try seasonStatsSnapshot(season, club: club, group: group, checkingCancellation: checkingCancellation)
         return Self.statTable(group, rows: snapshot.rows, games: snapshot.games)
     }
 
-    private func seasonStatsSnapshot(_ season: Int?, club: Int?, checkingCancellation: () throws -> Void)
+    private func seasonStatsSnapshot(_ season: Int?, club: Int?, group: StatGroup? = nil,
+                                     checkingCancellation: () throws -> Void)
         rethrows -> (rows: [SeasonStatRow], games: Int) {
         try checkingCancellation()
         let people = currentPersonnel()
@@ -468,7 +469,13 @@ public extension Career {
                 }
             }
         }
-        let retiredByID = Dictionary((retirees ?? []).map { ($0.id, $0.athlete) }, uniquingKeysWith: { _, latest in latest })
+        try checkingCancellation()
+        if let group { lines = lines.filter { group.includes($0.value.line) } }
+        var retiredByID: [Int: Athlete] = [:]
+        for retired in retirees ?? [] where lines[retired.id] != nil && people[retired.id] == nil {
+            try checkingCancellation()
+            retiredByID[retired.id] = retired.athlete
+        }
         var rows: [SeasonStatRow] = []
         for (id, entry) in lines {
             try checkingCancellation()
@@ -485,7 +492,7 @@ public extension Career {
             guard games > 0 else { return nil }
             return (rule.column, Int((rule.perGame * Double(games)).rounded(.up)))
         }
-        return SeasonStatTable(rows: rows.filter { group.includes($0.line) }, qualifier: qualifier)
+        return SeasonStatTable(rows: rows, qualifier: qualifier)
     }
 
     /// A player's regular-season lines, one per season, oldest first.
@@ -572,7 +579,8 @@ public extension Career {
         return try StatLeaderCategory.all.compactMap { category in
             try checkingCancellation()
             let table = tables[category.group]
-                ?? Self.statTable(category.group, rows: snapshot.rows, games: snapshot.games)
+                ?? Self.statTable(category.group, rows: snapshot.rows.filter { category.group.includes($0.line) },
+                                  games: snapshot.games)
             tables[category.group] = table
             let rows = table.sorted(by: category.column, ascending: false)
                 .filter { (category.column.value($0.line) ?? 0) > 0 }.prefix(count)
