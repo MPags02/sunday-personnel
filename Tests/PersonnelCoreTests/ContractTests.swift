@@ -587,6 +587,12 @@ final class ContractTests: XCTestCase {
         for (shape, owed) in [(SalaryShape.front, 0), (.even, 2_000), (.back, 4_000)] {
             var deal = try Deal(annual: 10_000, years: 3, guaranteed: 12_000, shape: shape)
             XCTAssertEqual(deal.salaries.reduce(0,+), 30_000)
+            // The bonus (60% of the guarantee) stays owed for its whole term whatever the salary shape (#349).
+            var bonusDeal = deal
+            bonusDeal.payYear()
+            XCTAssertEqual(bonusDeal.releaseCharges, [4_800, 0])
+            // A saved deal without a bonus runs its guarantee against salary year by year.
+            deal.proration = nil
             deal.payYear()
             XCTAssertEqual(deal.releaseCharges.reduce(0,+), owed)
         }
