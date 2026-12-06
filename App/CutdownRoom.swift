@@ -38,7 +38,7 @@ struct CutdownRoom: View {
                     ForEach(groups, id: \.rawValue) { decision in
                         let players = plan.players.filter { $0.decision == decision }
                         if !players.isEmpty {
-                            Section("\(decision.rawValue) · \(players.count)") {
+                            Section("\(decision.rawValue) · \(players.count) · \(money(players.reduce(0) { $0 + $1.capHit })) cap hit") {
                                 ForEach(players) { item in
                                     let line = career.preseasonStatistics?[item.id]
                                     let kickSummary = item.athlete.position == .k && ((line?.fieldGoalAttempts ?? 0) > 0 || (line?.kickScoring?.extraPointAttempts ?? 0) > 0)
@@ -55,8 +55,6 @@ struct CutdownRoom: View {
                                             Text(item.rosterNote)
                                             Text(item.evidence)
                                         }
-                                        LabeledContent("Opening cap hit", value: money(item.capHit))
-                                        LabeledContent("Cap charge if released", value: money(item.releaseCharge))
                                         if item.decision != .sign {
                                             Button(item.protected ? "Let staff decide" : "Protect roster spot") {
                                                 store.edit { try $0.setCampProtection(item.id, keep: !item.protected) }
@@ -71,6 +69,9 @@ struct CutdownRoom: View {
                                             VStack(alignment: .leading) {
                                                 MarketLineText(line: career.marketLine(for: item.athlete, observer: club))
                                                 Text("\(item.positionLabel) · \(item.protected ? "Protected" : (kickSummary ?? item.role))").font(.caption)
+                                                // The money behind the decision, without opening the row.
+                                                FigureStrip(items: [(label: "Cap hit", value: money(item.capHit)),
+                                                                    (label: "Charge if cut", value: money(item.releaseCharge))])
                                             }
                                         }
                                     }
