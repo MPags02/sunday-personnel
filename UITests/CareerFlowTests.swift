@@ -1579,6 +1579,15 @@ final class CareerFlowTests: XCTestCase {
         let game = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'player-game-log-entry-'")).firstMatch
         XCTAssertTrue(game.waitForExistence(timeout: 15))
         XCTAssertTrue(game.isHittable)
+        let expectedBlocks = try chartedBlocks(firstWeek)
+        game.tap()
+        let protection = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "\(expectedBlocks) charted pass block")).firstMatch
+        let fullBox = app.buttons["Full box score"]
+        for _ in 0..<4 where !protection.exists || !fullBox.exists { app.swipeUp() }
+        XCTAssertTrue(protection.waitForExistence(timeout: 10))
+        XCTAssertTrue(fullBox.waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(game.waitForExistence(timeout: 10))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()

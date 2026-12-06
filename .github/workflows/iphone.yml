@@ -1,4 +1,4 @@
-name: Verify archived award season files on iPhone
+name: Verify archived award and game files on iPhone
 on:
   workflow_dispatch:
 permissions:
@@ -39,6 +39,7 @@ jobs:
           tests=(
             -only-testing:SundayPersonnelUITests/CareerFlowTests/testLeagueHistoryAfterTheSeason
             -only-testing:SundayPersonnelUITests/CareerFlowTests/testAwardWinnersKeepTheSelectedFiledSeason
+            -only-testing:SundayPersonnelUITests/CareerFlowTests/testLinemanCareerProtectionAndReceiverFile
           )
           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
           device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" --arg name "$model" 'first(.devices[$rt][]? | select(.name == $name) | .udid) // empty')
