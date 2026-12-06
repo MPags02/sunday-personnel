@@ -99,10 +99,15 @@ final class TradeFinderTests: XCTestCase {
                 case .add:
                     let deal = try XCTUnwrap(answer.proposal)
                     XCTAssertEqual(deal.wanted, open.wanted)
-                    XCTAssertFalse(deal.offered.picks.isEmpty)
                     XCTAssertLessThanOrEqual(deal.offered.picks.count, 3)
-                    XCTAssertTrue(deal.offered.players.isEmpty)
                     XCTAssertTrue(try game.assess(deal).acceptable)
+                    // When picks cannot close the gap the club names one player, with two picks at most (#467).
+                    guard deal.offered.players.isEmpty else {
+                        XCTAssertEqual(deal.offered.players.count, 1)
+                        XCTAssertLessThanOrEqual(deal.offered.picks.count, 2)
+                        continue
+                    }
+                    XCTAssertFalse(deal.offered.picks.isEmpty)
                     added += 1
                     // No single pick of the package can be left out.
                     if deal.offered.picks.count > 1 {
@@ -226,7 +231,7 @@ final class TradeFinderTests: XCTestCase {
         for round in 1...7 {
             let pick = try XCTUnwrap(game.availablePicks(user).first { $0.round == round && $0.year == game.year + 1 } ?? game.availablePicks(user).first { $0.round == round })
             let label = game.pickEquivalent(Int(game.expectedPickValue(pick)))
-            XCTAssertTrue(["R\(max(1, round - 1))", "R\(round)", "R\(min(7, round + 1))", "R1+", "<R7"].contains(label), "\(round) read as \(label)")
+            XCTAssertTrue(["R\(max(1, round - 1))", "R\(round)", "R\(min(7, round + 1))", "<R7"].contains(label) || label.hasSuffix("×R1"), "\(round) read as \(label)")
         }
     }
 }
