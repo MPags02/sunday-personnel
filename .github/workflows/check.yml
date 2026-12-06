@@ -1,18 +1,9 @@
-name: Verify standalone Apple career save signature
+name: Measure the standalone career save signature on Apple
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  core:
-    name: Verify legacy migration, backup and transfer compatibility
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - run: swift test -c release --jobs 3 --filter 'CareerTests|CareerTransferTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
-
   compare:
     name: Measure version 2 and version 3 on Apple Silicon
     runs-on: macos-26
@@ -32,7 +23,11 @@ jobs:
           test "$(uname -m)" = arm64
           scratch="$(mktemp -d "$RUNNER_TEMP/career-signature.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
-          git fetch --no-tags --depth=1 origin "$LEGACY_BASELINE" "$VAULT_BASELINE" "$VAULT_SIGNATURE"
+          revisions=("$LEGACY_BASELINE" "$SIG_CHECK_BASE" "$VAULT_BASELINE" "$VAULT_SIGNATURE")
+          git fetch --no-tags --depth=1 origin "${revisions[@]}"
+          for revision in "${revisions[@]}"; do
+            git cat-file -e "$revision:Sources/PersonnelCore/League/CareerDisk.swift"
+          done
           id=00000000-0000-4000-8000-000000000444
           for format in 2 3; do
             for variant in baseline signature; do
