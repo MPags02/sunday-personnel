@@ -7,7 +7,7 @@ final class EndZoneLandmarkTests: XCTestCase {
         let clubs = Career(seed: 64_513).clubs
         var outcomes = Set<PlayKind>(), caughtDepths = Set<Int>()
         var oldChecked = false, turnoverChecked = false
-        for seed in 1...96 {
+        for seed in 1...384 {
             var game = try FootballGame(home: clubs[seed % 32], away: clubs[(seed + 7) % 32],
                                         seed: UInt64(64_513_000 + seed))
             let book = game.finish()
