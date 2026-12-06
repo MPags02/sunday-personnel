@@ -126,6 +126,7 @@ struct AvailableRoster {
                 assigned[1] = runner
             }
         }
+        for (slot, end) in zip(twoEnds ? [9, 10] : [9], tightEnds(for: twoEnds ? 2 : 1, wear: wear)) { assigned[slot] = end }
         return unit(slots, wear: wear, wideouts: receivers(for: twoEnds ? 2 : 3, wear: wear),
                     assigned: assigned, resting: restingBack.map { [$0] } ?? [])
     }
