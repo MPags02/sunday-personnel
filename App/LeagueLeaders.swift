@@ -207,14 +207,10 @@ struct PlayerGameLogRoom: View {
                         Text(row.resultLabel(in: game))
                         Text(row.valueLabel(for: stat)).bold()
                     }
-                    if let entry = contents.film[row.id] {
+                    if let entry = contents.film[row.id], let saved = entry.gameBook {
                         NavigationLink {
-                            if let book = entry.gameBook?.read(),
-                               let individual = (row.club == row.home ? book.home : book.away).first(where: { $0.id == playerID }) {
-                                ArchivedPlayerGameRoom(game: game, entry: entry, book: book, player: individual, away: row.club == row.away)
-                            } else {
-                                ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
-                            }
+                            ArchivedBoxDestination(game: game, entry: entry, saved: saved,
+                                                   selection: .player(id: playerID, away: row.club == row.away))
                         } label: { label }
                         .accessibilityIdentifier("player-game-log-entry-\(row.id)")
                     } else {
