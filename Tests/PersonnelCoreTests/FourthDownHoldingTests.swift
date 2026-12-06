@@ -7,7 +7,7 @@ final class FourthDownHoldingTests: XCTestCase {
         let home = clubs[3], away = clubs[4]
         var running = home
         running.plan.offense = .zone
-        var passes = 0, otherStops = 0, accepted = 0, deadBall = 0
+        var passes = 0, otherStops = 0, accepted = 0, deadBall = 0, grounding = 0
         for n in 0..<2_400 {
             let short = n.isMultiple(of: 2)
             var game = try FootballGame(home: short ? running : home, away: away, seed: UInt64(72000 + n),
@@ -37,20 +37,29 @@ final class FourthDownHoldingTests: XCTestCase {
                 XCTAssertEqual(next.down, 1)
             } else if play.kind == .offensivePenalty {
                 let next = try XCTUnwrap(game.advance())
-                XCTAssertEqual(next.offenseID, home.id)
-                XCTAssertEqual(next.down, 4)
-                XCTAssertEqual(next.toGo, play.toGo - play.yards)
                 XCTAssertEqual(BoxStat.penalties.contribution(play, for: home.id), 1)
                 XCTAssertNil(play.passerID)
                 XCTAssertNil(play.carrierID)
-                if play.detail.hasPrefix("Holding") { accepted += 1 } else { deadBall += 1 }
+                if play.offensivePassFoul?.kind == .grounding {
+                    XCTAssertEqual(next.offenseID, away.id)
+                    XCTAssertEqual(next.down, 1)
+                    XCTAssertEqual(next.spot, 100 - play.spot - play.yards)
+                    grounding += 1
+                } else {
+                    XCTAssertEqual(next.offenseID, home.id)
+                    XCTAssertEqual(next.down, 4)
+                    XCTAssertEqual(next.toGo, play.toGo - play.yards)
+                    if play.offensiveHolding != nil { accepted += 1 }
+                    if play.offensiveHolding == nil && play.offensivePassFoul == nil { deadBall += 1 }
+                }
             }
-            if n >= 1_199, passes > 0, otherStops > 0, accepted > 0, deadBall > 0 { break }
+            if n >= 1_199, passes > 0, otherStops > 0, accepted > 0, deadBall > 0, grounding > 0 { break }
         }
         XCTAssertGreaterThan(passes, 0)
         XCTAssertGreaterThan(otherStops, 0)
         XCTAssertGreaterThan(accepted, 0)
         XCTAssertGreaterThan(deadBall, 0)
+        XCTAssertGreaterThan(grounding, 0)
     }
 
     func testUnchartedOlderIncompletePassKeepsItsResultAndFilm() throws {
