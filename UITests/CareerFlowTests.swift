@@ -550,6 +550,7 @@ final class CareerFlowTests: XCTestCase {
         let expiring = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'expiring-player-'")).firstMatch
         tap(expiring, app: app)
         XCTAssertTrue(app.navigationBars["Contract"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["contract-morale"].exists)
         assertVisibleWithoutScrolling(app.buttons["Negotiate extension"], in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -1050,6 +1051,9 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(part("contract-guaranteed-remaining").exists)
         XCTAssertTrue(part("contract-years").exists)
         capture("Player file contract", in: app)
+        // A rostered player's morale sits with his contract priorities, below the terms.
+        app.swipeUp()
+        XCTAssertTrue(part("player-morale").waitForExistence(timeout: 10))
 
         // The release shows what it costs first, and can be called off.
         let release = app.buttons["release-player"]
