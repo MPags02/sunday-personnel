@@ -164,7 +164,7 @@ struct PayrollRoom: View {
                         HStack {
                             MarketLineText(line: career.marketLine(for: p, observer: club))
                             Spacer()
-                            Text(money(market.contracts[p.id]?.current ?? 0)).monospacedDigit()
+                            Text(money((market.contracts[p.id]?.current ?? 0) + market.scheduledBonus(for: p.id))).monospacedDigit()
                         }
                     }
                 }
@@ -196,6 +196,12 @@ struct PlayerContract: View {
                     if m.canExtend(p.id) {
                         NavigationLink(career.isHoldingOut(p.id) ? "Negotiate a new contract" : "Negotiate extension") {
                             DealEditor(player: p, club: club, extending: true)
+                        }
+                    }
+                    let possibleConversion = career.contractRestructureLimit(p.id)
+                    if possibleConversion > 0 {
+                        NavigationLink("Restructure contract") {
+                            ContractRestructureRoom(player: p.id, initial: min(1_000, possibleConversion))
                         }
                     }
                     if let tag = career.franchiseTagQuote(for: p) {
@@ -246,6 +252,67 @@ struct PlayerContract: View {
             .navigationBarTitleDisplayMode(.inline)
             // The release sheet shows the cap consequences before the GM confirms (#453).
             .sheet(isPresented: $release) { ReleaseSheet(playerID: playerID) }
+    }
+}
+
+private struct ContractRestructureRoom: View {
+    @EnvironmentObject private var store: FrontOffice
+    @Environment(\.dismiss) private var dismiss
+    let player: Int
+    @State private var amount: Int
+    @State private var submitted = false
+
+    init(player: Int, initial: Int) {
+        self.player = player
+        _amount = State(initialValue: initial)
+    }
+
+    var body: some View {
+        let career = store.career
+        let limit = career?.contractRestructureLimit(player) ?? 0
+        let quote = try? career?.restructureQuote(for: player, amount: amount)
+        Form {
+            Section("Salary to convert") {
+                TextField("Amount in $1,000s", value: $amount, format: .number.grouping(.never))
+                    .keyboardType(.numberPad)
+                    .accessibilityIdentifier("restructure-amount")
+                Text("Enter an amount in $1,000s. Up to \(money(limit)) can become an immediate bonus.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if let quote {
+                Section("Proposed change") {
+                    LabeledContent("Bonus paid now", value: money(quote.bonus))
+                    LabeledContent("Cap room created", value: money(quote.roomCreated))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Cap room created")
+                        .accessibilityValue(money(quote.roomCreated))
+                        .accessibilityIdentifier("restructure-room-created")
+                    LabeledContent("Newly guaranteed pay", value: money(quote.newGuarantee))
+                    if !quote.accepted {
+                        Text("The player declined this amount.").foregroundStyle(.secondary)
+                    }
+                }
+                ForEach(quote.seasons) { season in
+                    Section(String(season.year)) {
+                        LabeledContent("Cap charge", value: money(season.capCharge))
+                        LabeledContent("Club cap room", value: season.room < 0 ? "Short " + money(-season.room) : money(season.room))
+                        LabeledContent("Total dead cap if released", value: money(season.deadIfReleased))
+                    }
+                }
+                Button("Convert salary to bonus") {
+                    let conversion = amount
+                    submitted = true
+                    store.edit { try $0.restructure(player, amount: conversion) }
+                }
+                .disabled(!quote.accepted || !quote.fitsCap || store.busy)
+                .accessibilityIdentifier("confirm-restructure")
+            }
+        }
+        .navigationTitle("Restructure contract")
+        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: career?.market?.remainingBonus(for: player)) { _, _ in
+            if submitted { dismiss() }
+        }
     }
 }
 

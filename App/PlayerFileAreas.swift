@@ -104,6 +104,10 @@ struct ContractTermsRows: View {
                 .accessibilityIdentifier("contract-salary-remaining")
             LabeledContent("Guaranteed remaining", value: money(lines.reduce(0) { $0 + $1.guaranteed }))
                 .accessibilityIdentifier("contract-guaranteed-remaining")
+            if let market = career.market, market.remainingBonus(for: playerID) > 0 {
+                LabeledContent("Restructure bonus cap charge", value: money(market.scheduledBonus(for: playerID)))
+                    .accessibilityIdentifier("contract-bonus-current")
+            }
             FigureTable(columns: ["Year", "Salary", "Guaranteed"], rows: lines.map {
                 [String($0.year) + ($0.fromExtension ? " (extension)" : ""), money($0.salary), money($0.guaranteed)]
             })
