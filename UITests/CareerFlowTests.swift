@@ -1412,9 +1412,16 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["player-game-log-2026"].exists)
         tap(app.buttons["Receiving alignment"], app: app)
         XCTAssertTrue(app.staticTexts["Outside · 144/212 caught · 1498 yd"].waitForExistence(timeout: 10))
-        tap(app.buttons["receiving-alignment-period"], app: app)
-        tap(app.buttons["2025 · Channel Bay Otters"], app: app)
+        let period = app.buttons["receiving-alignment-period"]
+        tap(period, app: app)
+        tap(app.buttons["2025"], app: app)
         XCTAssertTrue(outside2025.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Slot · 26/42 caught · 253 yd"].exists)
+
+        tap(period, app: app)
+        tap(app.buttons["2025 · Channel Bay Otters"], app: app)
+        XCTAssertTrue(app.staticTexts["Outside · 119/169 caught · 1206 yd"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Slot · 22/33 caught · 198 yd"].exists)
     }
 
     func testLinemanCareerProtectionAndReceiverFile() throws {

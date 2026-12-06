@@ -25,7 +25,6 @@ jobs:
           fi
           model='iPhone 17 Pro'
           tests=(
-            -only-testing:SundayPersonnelUITests/CareerFlowTests/testRetiredPlayerReceivingAlignmentOpensWithArchivedSeason
             -only-testing:SundayPersonnelUITests/CareerFlowTests/testReceivingLeaderUsesSelectedSeasonAlignment
           )
           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
