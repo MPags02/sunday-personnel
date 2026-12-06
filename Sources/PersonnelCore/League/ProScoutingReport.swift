@@ -76,6 +76,14 @@ public struct ProScoutingReport {
     }
 }
 
+/// Public tape stays fixed for all of the clubs screening the same replacement pool.
+struct ProScoutingFilmEvidence {
+    let recentSnaps, preseasonSnaps, olderSnaps: Int
+    let olderYear, olderAbility: Int?
+    let olderWeight: Double
+    let weightedOlderSnaps: Int
+}
+
 public extension Career {
     /// Spring market comparisons describe players who actually remained active
     /// for two more seasons. No current individual skill grade is inferred here.
@@ -169,8 +177,7 @@ public extension Career {
                               exhibitionWork: exhibitionWorkIfOnlyGameFilm(for: player))
     }
 
-    private func scoutingReport(for player: Athlete, observer: Int?, quality: Int, knowledge: RosterKnowledge?,
-                                exhibitionWork: String? = nil) -> ProScoutingReport {
+    internal func proScoutingFilm(for player: Athlete) -> ProScoutingFilmEvidence {
         let recent = (statistics[player.id]?.positionSnaps(at: player.position) ?? 0) +
                      (market?.lastSeason[player.id]?.positionSnaps(at: player.position) ?? 0)
         let preseason = preseasonStatistics?[player.id]?.positionSnaps(at: player.position) ?? 0
@@ -192,21 +199,29 @@ public extension Career {
                 olderWeight = weight
             }
         }
+        // Several seasons corroborate the strongest old tape, with diminishing returns after a layoff.
+        let otherSeasons = totalOlderWeight - olderWeight
+        let corroboration = 96 * otherSeasons / (96 + otherSeasons)
+        return ProScoutingFilmEvidence(recentSnaps: recent, preseasonSnaps: preseason, olderSnaps: olderSnaps,
+                                       olderYear: older?.year, olderAbility: older?.abilityOnFilm,
+                                       olderWeight: olderWeight, weightedOlderSnaps: Int((olderWeight + corroboration).rounded()))
+    }
+
+    private func scoutingReport(for player: Athlete, observer: Int?, quality: Int, knowledge: RosterKnowledge?,
+                                exhibitionWork: String? = nil, film: ProScoutingFilmEvidence? = nil) -> ProScoutingReport {
+        let film = film ?? proScoutingFilm(for: player)
         let practice = observer.flatMap { market?.trainingThisSeason?.healthyWeeksByClub?[$0]?[player.id] } ?? 0
         let priorPractice = observer.flatMap { market?.lastTrainingSeason?.healthyWeeksByClub?[$0]?[player.id] } ?? 0
         // Repeated work in the same coaching environment offers less evidence than playing full games.
         // Last year's practice predates the latest development review and receives half the weight.
         let privateWeight = min(96, practice * 8 + priorPractice * 4)
-        let currentWeight = recent + preseason / 2 + privateWeight
-        // Several seasons corroborate the strongest old tape, with diminishing returns after a layoff.
-        let otherSeasons = totalOlderWeight - olderWeight
-        let corroboration = 96 * otherSeasons / (96 + otherSeasons)
-        let effective = currentWeight + Int((olderWeight + corroboration).rounded())
+        let currentWeight = film.recentSnaps + film.preseasonSnaps / 2 + privateWeight
+        let effective = currentWeight + film.weightedOlderSnaps
         let margin = Evaluation.observationMargin(evidence: effective, scoutQuality: quality)
         var baseline = Double(player.grade)
         var disagreement = 0.0
-        if let then = older?.abilityOnFilm {
-            let share = olderWeight / (100 + Double(currentWeight) + olderWeight)
+        if let then = film.olderAbility {
+            let share = film.olderWeight / (100 + Double(currentWeight) + film.olderWeight)
             let change = Double(then) - baseline
             baseline += share * change
             disagreement = abs(share * change)
@@ -224,7 +239,8 @@ public extension Career {
         let below = span / 2 + (span % 2 == 1 && reading < Double(estimate) ? 1 : 0)
         let low = known ? estimate : min(upper - span, max(lower, estimate - below))
         return ProScoutingReport(assessment: estimate, low: low, high: known ? estimate : low + span,
-                                 recentSnaps: recent, exhibitionSnaps: preseason, olderSnaps: olderSnaps, olderYear: older?.year,
+                                 recentSnaps: film.recentSnaps, exhibitionSnaps: film.preseasonSnaps,
+                                 olderSnaps: film.olderSnaps, olderYear: film.olderYear,
                                  practiceWeeks: practice, priorPracticeWeeks: priorPractice,
                                  exhibitionWork: exhibitionWork,
                                  lastSeasonTeammate: knowledge == .lastSeason, matchingSnaps: matching, knowledge: knowledge,
@@ -237,8 +253,12 @@ public extension Career {
 
     /// One observer's overall read: a club's staff read, or the agent's public read when the observer is nil.
     func overallRead(of player: Athlete, by observer: Int?) -> Int {
+        overallRead(of: player, by: observer, film: nil)
+    }
+
+    internal func overallRead(of player: Athlete, by observer: Int?, film: ProScoutingFilmEvidence?) -> Int {
         if let observer, rosterKnowledge(of: player.id, club: observer) != nil { return player.grade }
-        return unfamiliarPlayerReport(for: player, observer: observer).assessment
+        return unfamiliarPlayerReport(for: player, observer: observer, film: film).assessment
     }
 
     /// The club's read of each individual skill, from the same evidence as its overall read.
@@ -257,9 +277,9 @@ public extension Career {
     }
 
     /// A numerical read needs the snap totals, but does not display the exhibition headline.
-    private func unfamiliarPlayerReport(for player: Athlete, observer: Int?) -> ProScoutingReport {
+    private func unfamiliarPlayerReport(for player: Athlete, observer: Int?, film: ProScoutingFilmEvidence? = nil) -> ProScoutingReport {
         let quality = observer.map { proScoutQuality(for: player.position, club: $0) } ?? 65
-        return scoutingReport(for: player, observer: observer, quality: quality, knowledge: nil)
+        return scoutingReport(for: player, observer: observer, quality: quality, knowledge: nil, film: film)
     }
 
     private func readSkills(of player: Athlete, observer: Int?, report: ProScoutingReport) -> Skills {
