@@ -908,6 +908,48 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertFalse(current.exists)
     }
 
+    private func checkFilmArchiveSearch(fixture: String) throws {
+        let app = try launch(fixture: fixture)
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["Archived game film"], app: app)
+        XCTAssertTrue(app.navigationBars["Film archive"].waitForExistence(timeout: 10))
+        let currentChampionship = app.buttons["film-archive-game-2026284"]
+        XCTAssertTrue(currentChampionship.waitForExistence(timeout: 12))
+
+        tap(app.buttons["film-archive-season"], app: app)
+        tap(app.buttons["2025"], app: app)
+        let search = app.searchFields["Club, week or playoff round"]
+        if !search.isHittable { app.swipeDown() }
+        tap(search, app: app)
+
+        let missing = "NoSuchArchiveTeam443"
+        search.typeText(missing)
+        let empty = app.descendants(matching: .any)["film-archive-empty"].firstMatch
+        XCTAssertTrue(empty.waitForExistence(timeout: 10))
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: missing.count))
+        search.typeText("5")
+
+        let former = app.buttons["film-archive-game-2025074"]
+        XCTAssertTrue(former.waitForExistence(timeout: 12))
+        XCTAssertFalse(app.buttons["film-archive-game-2026265"].exists)
+        search.typeText(" MiLl")
+        XCTAssertTrue(former.waitForExistence(timeout: 12))
+        XCTAssertTrue(former.label.contains("Mill Creek Foundry"))
+        search.typeText("\n")
+        tap(former, app: app)
+        XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Box score"].waitForExistence(timeout: 10))
+    }
+
+    func testFilmArchiveSearchOnLegacyCareer() throws {
+        try checkFilmArchiveSearch(fixture: "review-731")
+    }
+
+    func testFilmArchiveSearchOnFiledCareer() throws {
+        try checkFilmArchiveSearch(fixture: "film-archive-filed")
+    }
+
     func testLeagueHistoryAfterTheSeason() throws {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
