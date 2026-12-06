@@ -51,12 +51,13 @@ jobs:
               END { if (seed_hook != 1 || result_hook != 1) exit 1 }
             ' "$career" > "$career.audit"
             mv "$career.audit" "$career"
-            swiftc -O -whole-module-optimization -swift-version 5 \
+            swiftc -g -O -whole-module-optimization -swift-version 5 \
               -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
               "$directory/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" \
               -o "$directory/replay"
             "$directory/replay" capture "$name" "$experiments/frozen-offense-input.json" "$scratch/$name.json"
           }
+          ulimit -c 0
           build_engine earlier "$EARLIER"
           build_engine latest "$LATEST"
           mkdir -p weekly-scoring-results

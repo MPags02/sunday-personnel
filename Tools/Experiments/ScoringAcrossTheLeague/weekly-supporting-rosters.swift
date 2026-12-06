@@ -26,6 +26,14 @@ private let receiverSources = WeeklySupportingGroup.receiverMembership.rawValue
     | WeeklySupportingGroup.receiverRatings.rawValue | WeeklySupportingGroup.receiverHealth.rawValue
     | WeeklySupportingGroup.receiverOrder.rawValue
 
+private func supportLog(_ message: String) {
+    FileHandle.standardError.write(Data((message + "\n").utf8))
+}
+
+private func requireSupportingReplay(_ condition: @autoclosure () -> Bool, _ message: @autoclosure () -> String) {
+    guard condition() else { fatalError(message()) }
+}
+
 private struct ReceiverDepthInputs {
     let current, previous: [Athlete]
     let currentByID, previousByID: [Int: Athlete]
@@ -54,14 +62,20 @@ private struct ReceiverDepthInputs {
         var sharedOrder = order.filter { shared.contains($0.id) }[...]
         let result = members.map { member in
             guard shared.contains(member.id) else { return member }
-            let identity = sharedOrder.popFirst()!
-            var chosen = talent[identity.id]!
-            chosen.weeksOut = health[identity.id]!.weeksOut
+            guard let identity = sharedOrder.popFirst(), var chosen = talent[identity.id],
+                  let availability = health[identity.id] else {
+                fatalError("Incomplete shared receiver \(member.id) for mask \(mask)")
+            }
+            chosen.weeksOut = availability.weeksOut
             return chosen
         }
-        precondition(sharedOrder.isEmpty)
-        if mask & receiverSources == 0 { precondition(result == current) }
-        if mask & receiverSources == receiverSources { precondition(result == previous) }
+        requireSupportingReplay(sharedOrder.isEmpty, "Shared receiver order left unused in mask \(mask)")
+        if mask & receiverSources == 0 {
+            requireSupportingReplay(result == current, "Could not reproduce the later receiver depth")
+        }
+        if mask & receiverSources == receiverSources {
+            requireSupportingReplay(result == previous, "Could not reproduce the earlier receiver depth")
+        }
         return result
     }
 }
@@ -72,8 +86,10 @@ private func supportingClub(current: GameClub, previous: GameClub, receivers: [A
     var assembled = templateIsEarlier ? previous : current
     for position in Position.allCases {
         if position == .wr {
-            assembled = exchangingDepth(at: position, on: assembled, with: receivers)
-            precondition(assembled.depth(at: .wr) == receivers)
+            if assembled.depth(at: .wr) != receivers {
+                assembled = exchangingDepth(at: position, on: assembled, with: receivers)
+            }
+            requireSupportingReplay(assembled.depth(at: .wr) == receivers, "Receiver depth differed for mask \(mask)")
             continue
         }
         let fromEarlier = WeeklySupportingGroup.rosterGroup(for: position).map(takesEarlier) ?? false
@@ -81,14 +97,20 @@ private func supportingClub(current: GameClub, previous: GameClub, receivers: [A
         if fromEarlier != templateIsEarlier {
             assembled = exchangingDepth(at: position, on: assembled, from: donor)
         }
-        precondition(assembled.depth(at: position) == donor.depth(at: position))
+        requireSupportingReplay(assembled.depth(at: position) == donor.depth(at: position),
+                                "\(position) depth differed in mask \(mask)")
     }
     let sourceOfPlan = takesEarlier(.staff) ? previous : current
     assembled.plan = sourceOfPlan.plan
     assembled.kickReturnerID = sourceOfPlan.kickReturnerID
     assembled.puntReturnerID = sourceOfPlan.puntReturnerID
-    if mask == 0 { precondition(assembled == current) }
-    if mask == 511 { precondition(assembled == exchangingQuarterbacks(on: previous, from: current)) }
+    if mask == 0 {
+        requireSupportingReplay(assembled == current, "The later kickoff roster changed in mask 0")
+    }
+    if mask == 511 {
+        requireSupportingReplay(assembled == exchangingQuarterbacks(on: previous, from: current),
+                                "The earlier supporting roster changed in mask 511")
+    }
     return assembled
 }
 
@@ -162,16 +184,19 @@ struct SupportingComparison: Encodable {
 func replaySupportingScoring(_ earlier: WeeklyScoringSeason, _ latest: WeeklyScoringSeason,
                             engine: ScoringRelease) throws -> SupportingComparison {
     let selection = earlier.selection
-    precondition(selection.seed == latest.selection.seed && selection.club == latest.selection.club
-                 && selection.job == latest.selection.job)
-    precondition(earlier.fixtures.count == 17 && earlier.fixtures.map(\.fixture) == latest.fixtures.map(\.fixture))
+    supportLog("Supporting replay \(engine.rawValue), \(selection.name), seed \(selection.seed)")
+    requireSupportingReplay(selection.seed == latest.selection.seed && selection.club == latest.selection.club
+                            && selection.job == latest.selection.job, "The source club changed")
+    requireSupportingReplay(earlier.fixtures.count == 17 && earlier.fixtures.map(\.fixture) == latest.fixtures.map(\.fixture),
+                            "The original schedules do not match")
     let pairs = zip(earlier.fixtures, latest.fixtures).map { WeeklyFixturePair(earlier: $0, latest: $1) }
 
     if engine == .earlier {
         for pair in pairs {
             let input = pair.earlier
             var match = try FootballGame(home: input.home, away: input.away, seed: input.seed)
-            precondition(ScoringFinal(match.finish()) == input.observed, "Earlier original score differed")
+            requireSupportingReplay(ScoringFinal(match.finish()) == input.observed,
+                                    "Earlier original score differed for fixture \(pair.fixture.id)")
         }
     }
 
@@ -184,9 +209,11 @@ func replaySupportingScoring(_ earlier: WeeklyScoringSeason, _ latest: WeeklySco
     let receiverDepth = receivers.map { input in
         Dictionary(uniqueKeysWithValues: receiverMasks.map { ($0, input.depth(mask: $0)) })
     }
+    supportLog("Prepared receiver depth for \(pairs.count) fixtures and \(receiverMasks.count) receiver combinations")
     let arms = try ScoringRelease.allCases.flatMap { anchor in
         var cached: [Int: [Int: [(setup: GameClub, game: SupportingGame)]]] = [:]
         return try (0..<512).map { mask in
+            if mask.isMultiple(of: 64) { supportLog("Fixture anchor \(anchor.rawValue), mask \(mask)") }
             let supportingMask = mask & ~receiverSources
             var games: [SupportingGame] = []
             var omitted: [Int] = []
@@ -196,26 +223,32 @@ func replaySupportingScoring(_ earlier: WeeklyScoringSeason, _ latest: WeeklySco
                 let atHome = selection.club == fixture.home
                 let current = atHome ? pair.latest.home : pair.latest.away
                 let previous = atHome ? pair.earlier.home : pair.earlier.away
-                let selected = supportingClub(current: current, previous: previous,
-                                              receivers: receiverDepth[index][mask & receiverSources]!, mask: mask)
+                guard let depth = receiverDepth[index][mask & receiverSources] else {
+                    fatalError("Missing receiver depth in fixture \(fixture.id), mask \(mask)")
+                }
+                let selected = supportingClub(current: current, previous: previous, receivers: depth, mask: mask)
                 let opponent = atHome ? original.away : original.home
                 let selectedIDs = Set(selected.players.map(\.id))
                 let exactControl = engine == .latest && anchor == .latest && mask == 0
                 guard selectedIDs.count == selected.players.count, selectedIDs.isDisjoint(with: opponent.players.map(\.id)) else {
-                    precondition(!exactControl, "An original fixture contains a duplicate player")
+                    requireSupportingReplay(!exactControl, "Duplicate player in original fixture \(fixture.id)")
                     omitted.append(fixture.id)
                     continue
                 }
                 // Two injury/rating/order switches can yield the very same kickoff team in a week.
                 if let prior = cached[supportingMask]?[fixture.id]?.first(where: { $0.setup == selected }) {
-                    precondition(!exactControl) // The all-later arm is always first.
+                    requireSupportingReplay(!exactControl, "Original fixture \(fixture.id) was already cached")
                     games.append(prior.game)
                     continue
                 }
                 var match = try FootballGame(home: atHome ? selected : opponent, away: atHome ? opponent : selected, seed: original.seed)
                 let final = match.finish()
-                precondition(final.final && final.homeID == fixture.home && final.awayID == fixture.away)
-                if exactControl { precondition(ScoringFinal(final) == original.observed, "Later original score differed") }
+                requireSupportingReplay(final.final && final.homeID == fixture.home && final.awayID == fixture.away,
+                                        "Incomplete or wrong matchup in fixture \(fixture.id), mask \(mask)")
+                if exactControl {
+                    requireSupportingReplay(ScoringFinal(final) == original.observed,
+                                            "Later original score differed for fixture \(fixture.id)")
+                }
                 let outcome = SupportingGame(final, fixture: fixture, selected: selected)
                 cached[supportingMask, default: [:]][fixture.id, default: []].append((selected, outcome))
                 games.append(outcome)
