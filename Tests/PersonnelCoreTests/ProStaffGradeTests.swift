@@ -171,6 +171,16 @@ final class ProStaffGradeTests: XCTestCase {
             return (x.low + x.high, x.low, -a.id) > (y.low + y.high, y.low, -b.id)
         }
         XCTAssertEqual(byGrade.map(\.id), expected.map(\.id))
+        let reports = game.rankedFreeAgentReports(for: club, at: .wr, checkingCancellation: {})
+        XCTAssertEqual(reports.map { $0.player.id }, expected.map(\.id))
+        XCTAssertEqual(reports.map { $0.report.range }, expected.map { game.marketLine(for: $0, observer: club).range })
+
+        var checks = 0
+        XCTAssertThrowsError(try game.rankedFreeAgentReports(for: club, at: .wr) {
+            checks += 1
+            if checks == 2 { throw CancellationError() }
+        }) { XCTAssertTrue($0 is CancellationError) }
+        XCTAssertEqual(checks, 2)
 
         let specialist = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .p || $0.position == .k })
         game.market?.lastSeason[specialist.id] = prior
