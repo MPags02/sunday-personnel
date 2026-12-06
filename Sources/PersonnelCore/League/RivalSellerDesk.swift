@@ -116,7 +116,7 @@ extension Career {
     }
 
     /// The buyer's least valued releasable reserve, by its staff read, when a full roster needs a spot.
-    private func saleRosterSpot(for buyer: Int, receiving position: Position) -> Athlete? {
+    func saleRosterSpot(for buyer: Int, receiving position: Position) -> Athlete? {
         guard let ledger = market else { return nil }
         let club = clubs[buyer]
         var reserves: [Athlete] = []
