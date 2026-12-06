@@ -27,6 +27,7 @@ struct RushProximity {
         let order: Int
         /// Yards a second the engaged block moves toward the passer. Nil for a rusher no one blocked.
         var pace: Double? = nil
+        var drive: BlockDrive? = nil
     }
 
     let lanes: [Lane]
@@ -39,43 +40,93 @@ struct RushProximity {
         pushPace * exp((rush - protection) * Passing.duelSensitivity) * (2.0 / 3.0 + draw * 2.0 / 3.0)
     }
 
+    struct BlockDrive {
+        private struct Track {
+            var time, width, depth: Double
+            var acrossSpeed = 0.0
+            var depthSpeed = 0.0
+        }
+
+        struct Motion {
+            let point, velocity: FieldPoint
+        }
+
+        private let lane: RushLane
+        private let setDepth, pace: Double
+        private let meeting: Track
+
+        init?(lane: RushLane, width: Double, setDepth: Double, rusher: Athlete, pace: Double) {
+            let blockDepth = lane == .interior ? 1.5 : 2.5
+            let path = hypot(width, setDepth + RushProximity.stance)
+            guard setDepth > blockDepth, path > 0 else { return nil }
+            let share = (blockDepth + RushProximity.stance) / (setDepth + RushProximity.stance)
+            self.lane = lane
+            self.setDepth = setDepth
+            self.pace = pace
+            meeting = Track(time: 0.14 + RushApproach.runTime(path * share, rusher),
+                            width: width * (1 - share), depth: blockDepth)
+        }
+
+        func pressureTime(before free: Double, passer: PocketMovement) -> Double? {
+            guard let sample = trace(until: free, passer: passer, stopsAtPressure: true),
+                  sample.time < free else { return nil }
+            return sample.time
+        }
+
+        /// Position and velocity of the engaged pair, reflected to the rusher's actual side of the pocket.
+        func motion(at time: Double, passer: PocketMovement, side: Double) -> Motion? {
+            guard time >= meeting.time,
+                  let sample = trace(until: time, passer: passer, stopsAtPressure: false) else { return nil }
+            return Motion(point: FieldPoint(depth: -sample.depth, width: side * sample.width),
+                          velocity: FieldPoint(depth: -sample.depthSpeed, width: side * sample.acrossSpeed))
+        }
+
+        private func trace(until end: Double, passer: PocketMovement, stopsAtPressure: Bool) -> Track? {
+            let interval = 0.02
+            let closing = stopsAtPressure ? pace + passer.maximumSpeed : nil
+            var sample = meeting
+            while sample.time < end {
+                let gapX = -sample.width, gapY = passer.depth(at: sample.time) - sample.depth
+                let gap = hypot(gapX, gapY)
+                if let closing {
+                    if gap <= RushProximity.reach { return sample }
+                    // Neither player's speed can close this gap before the block ends.
+                    if gap - RushProximity.reach > closing * (end - sample.time + interval) + 0.01 { return nil }
+                }
+                // The pressure clock uses 20 ms samples. A strip can occur between them.
+                let step = min(interval, end - sample.time)
+                let move = min(gap, pace * step)
+                let prior = sample
+                if lane == .interior {
+                    // The pair can reach the quarterback before the strip. Its position stops at contact.
+                    if gap > 0 {
+                        sample.width += gapX / gap * move
+                        sample.depth += gapY / gap * move
+                    }
+                } else if sample.depth < setDepth {
+                    // A tackle rides the edge rusher around the set point on his arc.
+                    let arm = hypot(sample.width, sample.depth - setDepth), turn = move / max(arm, 0.1)
+                    let outX = sample.width * cos(turn) - (sample.depth - setDepth) * sin(turn)
+                    let outY = sample.width * sin(turn) + (sample.depth - setDepth) * cos(turn)
+                    sample.width = outX
+                    sample.depth = setDepth + outY
+                } else {
+                    sample.depth += move
+                }
+                if !stopsAtPressure {
+                    sample.acrossSpeed = (sample.width - prior.width) / step
+                    sample.depthSpeed = (sample.depth - prior.depth) / step
+                }
+                sample.time += step
+            }
+            return sample
+        }
+    }
+
     static func pushed(lane: RushLane, width: Double, setDepth: Double, rusher: Athlete, pace: Double,
                        free: Double, passer: PocketMovement) -> Double? {
-        let blockDepth = lane == .interior ? 1.5 : 2.5
-        let path = hypot(width, setDepth + stance)
-        guard setDepth > blockDepth, path > 0 else { return nil }
-        let share = (blockDepth + stance) / (setDepth + stance)
-        var x = width * (1 - share), y = blockDepth
-        let step = 0.02
-        // Each step the pair moves at most pace * step and the passer at most his top speed * step, so the gap can
-        // close no faster than their sum. Once it cannot reach 2.5 yards before the rusher comes free, stop (same answer).
-        let closing = pace + passer.maximumSpeed
-        var time = 0.14 + RushApproach.runTime(path * share, rusher)
-        while time < free {
-            let gapX = -x, gapY = passer.depth(at: time) - y
-            let gap = hypot(gapX, gapY)
-            if gap <= reach { return time }
-            if gap - reach > closing * (free - time + step) + 0.01 { return nil }
-            let move = min(gap, pace * step)
-            if lane == .interior {
-                // An inside block is driven straight back into the pocket.
-                x += gapX / gap * move
-                y += gapY / gap * move
-            } else if y < setDepth {
-                // A tackle rides an engaged edge rusher around the passer's set point on his arc, at the block's
-                // pace. The arc only closes on the passer if he moves into it: drifting back, or stepping up short.
-                let arm = hypot(x, y - setDepth), turn = move / max(arm, 0.1)
-                let outX = x * cos(turn) - (y - setDepth) * sin(turn)
-                let outY = x * sin(turn) + (y - setDepth) * cos(turn)
-                x = outX
-                y = setDepth + outY
-            } else {
-                // Level with the set point, he has been run past and the block keeps going behind it.
-                y += move
-            }
-            time += step
-        }
-        return nil
+        BlockDrive(lane: lane, width: width, setDepth: setDepth, rusher: rusher, pace: pace)?
+            .pressureTime(before: free, passer: passer)
     }
 
     /// The first lane within reach. Ties go to the rusher who came free first, as the threat order does.
