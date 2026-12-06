@@ -252,7 +252,8 @@ struct SeasonStatLineRoom: View {
                 LabeledContent("Season", value: season.map { "\(String($0)) regular season" } ?? "Career totals")
                 let clubs = row.clubs.filter { game.clubs.indices.contains($0) }.map { game.clubs[$0].name }
                 if !clubs.isEmpty {
-                    LabeledContent(club == nil ? (clubs.count == 1 ? "Club" : "Clubs") : "Games for", value: clubs.joined(separator: ", "))
+                    let label: String = club == nil ? (clubs.count == 1 ? "Club" : "Clubs") : "Games for"
+                    LabeledContent(label, value: clubs.joined(separator: ", "))
                 }
                 if let position = row.position { LabeledContent("Position", value: position.rawValue) }
                 LabeledContent("Snaps", value: row.line.snaps.formatted())
