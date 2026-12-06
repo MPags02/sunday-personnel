@@ -1,4 +1,4 @@
-name: Validate calibrated potential on an unused career seed
+name: Check the current draft potential Mac queue slot
 on:
   workflow_dispatch:
 permissions:
@@ -13,11 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         arm:
-          - name: released
-            revision: eab6d51fdace165ed1d8cb0825155436762bb6eb
-          - name: projected-331
-            revision: c531529dbe2ae15f9b4c877d5fbf416ce4055ddd
-        seed: [42523]
+          - name: mac-slot
+            revision: 41bb690c15457094b3f6aee41834d3e6f960dd86
+        seed: [42517, 42519, 42523]
     env:
       ARM: ${{ matrix.arm.name }}
       REVISION: ${{ matrix.arm.revision }}
@@ -32,9 +30,7 @@ jobs:
           git -c safe.directory="$GITHUB_WORKSPACE" fetch --depth=1 --no-tags origin "$REVISION"
           mkdir "$RUNNER_TEMP/engine"
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
-          flags=()
-          if [[ "$ARM" == projected-331 ]]; then flags+=(-DCOACHING_REACH); fi
-          swiftc "${flags[@]}" -O -whole-module-optimization -swift-version 5 \
+          swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$RUNNER_TEMP/engine/Sources/PersonnelCore/"{Football,League}/*.swift \
             Tools/Experiments/RealizedPotential/main.swift -o "$RUNNER_TEMP/peak-study"
@@ -43,7 +39,7 @@ jobs:
         with:
           name: calibrated-potential-${{ matrix.arm.name }}-${{ matrix.seed }}
           path: ${{ runner.temp }}/${{ matrix.arm.name }}-${{ matrix.seed }}.json
-          retention-days: 14
+          retention-days: 2
           if-no-files-found: error
 
   core:
@@ -55,10 +51,8 @@ jobs:
       fail-fast: false
       matrix:
         arm:
-          - name: released
-            revision: eab6d51fdace165ed1d8cb0825155436762bb6eb
-          - name: projected-331
-            revision: c531529dbe2ae15f9b4c877d5fbf416ce4055ddd
+          - name: mac-slot
+            revision: 41bb690c15457094b3f6aee41834d3e6f960dd86
     env:
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:

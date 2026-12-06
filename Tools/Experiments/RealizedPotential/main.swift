@@ -175,4 +175,46 @@ for seed in CommandLine.arguments.dropFirst().compactMap(UInt64.init) {
     let report = League(seed: seed, completedSeasons: career.history.count, draftClasses: draftClasses,
                         players: traces.values.sorted { $0.id < $1.id })
     print(String(decoding: try encoder.encode(report), as: UTF8.self))
+    struct Totals {
+        var count = 0
+        var inside = 0
+        var below = 0
+        var above = 0
+        var absoluteError = 0.0
+        var width = 0
+
+        mutating func record(peak: Int, low: Int, high: Int) {
+            count += 1
+            if peak < low { below += 1 }
+            else if peak > high { above += 1 }
+            else { inside += 1 }
+            absoluteError += abs(Double(low + high) / 2 - Double(peak))
+            width += high - low
+        }
+
+        func write(seed: UInt64, observer: String, version: String) {
+            fputs("seed=\(seed) \(observer) \(version) n=\(count) inside=\(inside) below=\(below) above=\(above) absolute_error=\(absoluteError) width=\(width)\n", stderr)
+        }
+    }
+
+    let observers: [(label: String, read: KeyPath<SeasonForecast, Read>)] = [
+        ("own", \.own), ("independent", \.independent)
+    ]
+    for (label, key) in observers {
+        var legacy = Totals()
+        var calibrated = Totals()
+        for trace in report.players {
+            let rostered = trace.grades.filter(\.rostered)
+            guard rostered.contains(where: { $0.age >= 27 }) else { continue }
+            for forecast in trace.forecasts where forecast.proYear == 1 {
+                guard let peak = rostered.filter({ $0.year >= forecast.year }).map(\.overall).max() else { continue }
+                let read = forecast[keyPath: key]
+                legacy.record(peak: peak, low: read.low, high: read.high)
+                calibrated.record(peak: peak, low: read.calibratedLow, high: read.calibratedHigh)
+            }
+        }
+        precondition(legacy.count > 0 && legacy.count == calibrated.count)
+        legacy.write(seed: seed, observer: label, version: "legacy")
+        calibrated.write(seed: seed, observer: label, version: "calibrated")
+    }
 }
