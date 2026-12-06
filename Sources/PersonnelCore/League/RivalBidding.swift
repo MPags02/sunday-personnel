@@ -71,10 +71,11 @@ extension Deal {
 
 extension RivalMarketSearch {
     /// A concrete reserve search uses the same club evaluation and agent response as an offer from the GM.
-    static func reserveOffer(_ initial: Deal, player: Athlete, club: GameClub, value: Valuation, personal: Valuation,
+    static func reserveOffer(_ initial: Deal, player: Athlete, club: GameClub, value: Valuation, personal: @autoclosure () -> Valuation,
                              market: LeagueMarket, funding: [Int], budget: Int,
                              read: Skills? = nil, assessment: Int? = nil) -> (terms: Deal, priority: Double, note: String?)? {
         guard let room = funding.first, initial.fits(room: funding) else { return nil }
+        let personal = personal()
         let target = market.acceptanceTarget(for: personal)
         let ceiling = min(market.adjustedCap(for: club.id), budget, value.estimate)
         func acceptable(_ terms: Deal) -> Bool {
@@ -299,16 +300,22 @@ extension Career {
                 var priorityGain = 0.0
                 var negotiation: String?
                 if let incumbent, let limits = funding[p.position] {
-                    let agent = agentEvaluation(of: p, for: id)
+                    // Ask only if either starting offer needs an agent quote. Both checks use the same job.
+                    var agentQuote: Valuation?
+                    func quote() -> Valuation {
+                        if let agentQuote { return agentQuote }
+                        let result = agentEvaluation(of: p, for: id)
+                        agentQuote = result
+                        return result
+                    }
                     if p.age >= 30, proposedYears > 2,
                        let alternative = RivalMarketSearch.veteranStartingTerms(short: deal, years: proposedYears,
                             guaranteePercent: guarantee, player: p, club: club, incumbent: incumbent, value: value,
-                            agent: agent, room: limits, market: m),
-                       scoutedContractValue(of: p, for: id).coachPrefers == nil {
+                            agent: quote(), room: limits, market: m) {
                         deal = alternative
                     }
                     (deal, priorityGain, negotiation) = RivalMarketSearch.startingOffer(deal, player: p, club: club, gradeOfIncumbent: incumbent,
-                                                                         value: value, agent: agent, funding: limits, market: m)
+                                                                         value: value, agent: quote(), funding: limits, market: m)
                 }
                 let fraction = min(1, Double(deal.originalAnnual) / Double(value.estimate))
                 let score: Double
