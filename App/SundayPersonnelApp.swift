@@ -83,12 +83,12 @@ enum CareerFeedback {
         return true
     }
 
-    func newCareer() {
+    func newCareer(settings: CareerSettings) {
         guard !busy else { return }
         busyLabel = "Building the league and playing last season. This can take a little while."
         run { [disk] in
             let reproducible = ProcessInfo.processInfo.environment["SUNDAY_CAREER_SEED"].flatMap(UInt64.init)
-            let career = try Career.firstAppointment(seed: reproducible ?? UInt64.random(in: .min ... .max))
+            let career = try Career.firstAppointment(seed: reproducible ?? UInt64.random(in: .min ... .max), settings: settings)
             try disk.save(career)
             return (career, nil)
         }
@@ -205,7 +205,9 @@ struct JobBoard: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(team.name).font(.system(.headline, design: .serif))
                                 Text(owner.condition).font(.subheadline)
-                                Text("\(career.lastSeasonRecord(for: id)) last year · \(owner.patience)-year review")
+                                let horizon = career.effectiveSettings.sandbox
+                                    ? "Job security guaranteed" : "\(career.humanReviewHorizon(for: id))-year review"
+                                Text("\(career.lastSeasonRecord(for: id)) last year · \(horizon)")
                                     .font(.footnote).foregroundStyle(.secondary)
                                 if let market = career.market {
                                     Text("\(money(market.capRoom(for: team))) cap room").font(.footnote)
@@ -229,11 +231,13 @@ private struct InterviewBrief: View {
     var body: some View {
         let team = career.clubs[club]
         let owner = career.offices[club]
+        let horizon = career.humanReviewHorizon(for: club)
         List {
             Section(ClubIdentity.all[club].colorNames) { ClubKits(club: ClubIdentity.all[club]) }
             Section("Owner") {
                 Text(career.ownershipReport(for: club).target).font(.headline)
-                LabeledContent("Review horizon", value: "\(owner.patience) \(owner.patience == 1 ? "season" : "seasons")")
+                LabeledContent("Review horizon", value: "\(horizon) \(horizon == 1 ? "season" : "seasons")")
+                if career.effectiveSettings.sandbox { Text("Job security guaranteed") }
                 LabeledContent("Last season", value: career.lastSeasonRecord(for: club))
                 Text(owner.reason)
                 if let last = career.ownershipReport(for: club).priorReview { Text(last) }
