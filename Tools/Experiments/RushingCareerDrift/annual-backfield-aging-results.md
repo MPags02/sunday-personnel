@@ -43,3 +43,18 @@ Carry shares use designed carries attributed to a running back. Speed and rating
 The pooled share of designed running-back carries for backs aged 30 or older rose by 1.61 percentage points in season six. The mean paired improvement was 1.58 points (95% interval −2.13 to +5.88), with three seeds higher. The largest increase was 14.03 points in seed 381131. The paired change in average opening speed across all backs was +0.66 (95% interval −0.84 to +2.09). Older backs had better pooled speed and production in the treatment sample, and the eight-career comparison leaves the size of the effect uncertain.
 
 From the second season onward, the arms can have different games, drafts, same-age players and workload. These results measure the effect of the annual aging change across full careers. They leave the remaining decline unresolved. The earlier run-contact study used different engine revisions and remains a separate comparison. [Run-contact results](https://github.com/MPags02/sunday-personnel/blob/7d565bbf/Tools/Experiments/RushingCareerDrift/released-run-contact-career-trends.md)
+
+## Carry share and efficiency from season one to six
+
+Changes in yards per carry within the recorded age bands account for 0.252 of the 0.255 pooled decline among running backs under seasonal fade alone. They account for 0.202 of the 0.205 decline with the annual aging change. In both arms the shift in carry shares across the three age bands accounts for about 0.002 yards per carry. Backs age 30 and older took 9.47% of running-back carries in the first season and 19.95% and 21.56% in the two sixth-season arms.
+
+| Arm | Season-one RB YPC | Season-six RB YPC | Total change | Carry-share contribution | Within-age contribution |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Seasonal fade alone | 3.835 | 3.580 | −0.2546 | −0.0023 | −0.2523 |
+| Seasonal fade and annual aging change | 3.835 | 3.630 | −0.2046 | −0.0023 | −0.2023 |
+
+This split uses only designed carries attributed to a running back. Both arms contain 104,614 of those carries in season one. In season six the control contains 104,867 and the treatment contains 105,228. Within each age band, the carry-share contribution multiplies its share change by its average yards per carry across the two endpoints. The within-age contribution multiplies its yards-per-carry change by its average share. The two sums reconcile to the total change in every pooled arm and individual career.
+
+Across the eight treatment careers, the mean within-age contribution was −0.211 yards per carry (95% resampled interval −0.321 to −0.114). It fell in all eight careers. The mean carry-share contribution was +0.006 (95% interval −0.017 to +0.032). Relative to the control, the paired improvement within age bands averaged +0.052 (95% interval −0.172 to +0.237). These estimates weight each career equally and use 10,000 resamples of the matched seeds.
+
+The within-age contribution includes changes in the players taking the carries, their offensive lines, the defenses they face and the situations in which they run. The remaining decline shows up within every pooled age band. The three-band workload split leaves the source of that decline open. [Hosted source reports](https://github.com/MPags02/sunday-personnel/actions/runs/47703923640)
