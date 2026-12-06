@@ -13,8 +13,7 @@ actor LeagueHistoryReader {
     static let shared = LeagueHistoryReader()
 
     func rows(in game: Career, season: Int?, stat: LeaderStat) -> [LeagueLeader]? {
-        guard !Task.isCancelled else { return nil }
-        return game.leagueLeaders(in: season, for: stat)
+        try? game.leagueLeaders(in: season, for: stat, checkingCancellation: Task.checkCancellation)
     }
 
     func headlines(in career: Career) -> [LeagueHeadline]? {
@@ -22,14 +21,17 @@ actor LeagueHistoryReader {
     }
 
     func games(for source: PlayerGameLogRoom.Source, in game: Career) -> PlayerGameLogRoom.Contents? {
-        guard !Task.isCancelled else { return nil }
         switch source {
         case let .leader(leader, season, stat):
-            let rows = game.leaderGames(for: leader.id, season: season, stat: stat)
+            guard let rows = try? game.leaderGames(for: leader.id, season: season, stat: stat,
+                                                   checkingCancellation: Task.checkCancellation),
+                  !Task.isCancelled else { return nil }
             return .init(game: game, rows: rows, heading: "\(stat.label) · \(leader.total.formatted()) total",
                          coverage: game.leaderGameCoverage(for: leader, season: season, games: rows))
         case let .athlete(athlete, season):
-            let rows = game.appearances(for: athlete, season: season)
+            guard let rows = try? game.appearances(for: athlete, season: season,
+                                                   checkingCancellation: Task.checkCancellation),
+                  !Task.isCancelled else { return nil }
             return .init(game: game, rows: rows, heading: game.playerGameLogHeading(for: athlete.id, season: season),
                          coverage: game.gameLogCoverage(years: [season], games: rows))
         }
