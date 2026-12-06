@@ -40,7 +40,7 @@ struct StaffRoom: View {
                             StaffSearch(club: club, role: member.role)
                         } label: {
                             StaffFigureRow(name: member.name, detail: member.role.rawValue, salary: member.salary,
-                                           wins: member.wins, games: member.games)
+                                           wins: member.wins, games: member.games, ratings: member.ratingFigures)
                         }
                         .accessibilityIdentifier("staff-member-\(member.id)")
                     }
@@ -158,7 +158,8 @@ private struct StaffSearch: View {
                         } label: {
                             StaffFigureRow(name: candidate.name,
                                            detail: candidate.role == role ? candidate.jobProfile : "Former \(role.rawValue.lowercased()) here",
-                                           salary: candidate.salary(as: role), wins: candidate.wins, games: candidate.games)
+                                           salary: candidate.salary(as: role), wins: candidate.wins, games: candidate.games,
+                                           ratings: candidate.ratingFigures)
                         }
                     }
                 }
@@ -174,12 +175,15 @@ private struct StaffFigureRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let name, detail: String
     let salary, wins, games: Int
+    /// Teaching, adaptability and evaluation, the three ratings that set a coach's salary.
+    let ratings: String
 
     var body: some View {
         let record = games == 0 ? "No games" : "\(wins) W in \(games) G"
         let title = VStack(alignment: .leading, spacing: 3) {
             Text(verbatim: name).font(.headline).foregroundStyle(Color.primary)
             Text(verbatim: detail).font(.subheadline).foregroundStyle(Color.secondary)
+            Text(verbatim: ratings).font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(Color.primary)
         }
         Group {
             if typeSize.isAccessibilitySize {
@@ -199,9 +203,13 @@ private struct StaffFigureRow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(name), \(detail)"))
+        .accessibilityLabel(Text(verbatim: "\(name), \(detail), \(ratings)"))
         .accessibilityValue(Text(verbatim: "Salary \(money(salary)) a year, " + (games == 0 ? "no games on staff" : "\(wins) wins in \(games) games on staff")))
     }
+}
+
+private extension StaffMember {
+    var ratingFigures: String { "Teach \(teaching)\u{00A0}· Adapt \(adaptation)\u{00A0}· Eval \(evaluation)" }
 }
 
 private struct StaffHireReview: View {
@@ -223,6 +231,9 @@ private struct StaffHireReview: View {
                        let club = game.userClub, let incumbent = game.staffMember(route.role, club: club) {
                         Text("Replaces \(incumbent.name)")
                     }
+                    LabeledContent("Teaching", value: String(person.teaching))
+                    LabeledContent("Adaptability", value: String(person.adaptation))
+                    LabeledContent("Evaluation", value: String(person.evaluation))
                     LabeledContent("Salary", value: money(preview.hire.salary) + "/yr")
                     LabeledContent("Payroll change", value: preview.change == 0 ? "None" : (preview.change > 0 ? "+" : "−") + money(abs(preview.change)))
                     LabeledContent("Budget room after", value: money(preview.budget - preview.payroll))
