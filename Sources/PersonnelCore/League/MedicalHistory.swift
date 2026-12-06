@@ -232,6 +232,11 @@ extension Career {
         }
     }
 
+    /// Whether the player has a medical file without opening any stored reports.
+    public func hasMedicalHistory(for player: Int) -> Bool {
+        injuriesByPlayer?[player]?.isEmpty == false
+    }
+
     public func medicalHistory(for player: Int) -> [String] {
         guard let reports = injuriesByPlayer?[player] else { return [] }
         lazy var retirement = retirees?.first { $0.id == player }
