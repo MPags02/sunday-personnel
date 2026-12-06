@@ -59,6 +59,30 @@ final class MarkerBreakupTests: XCTestCase {
         XCTAssertGreaterThan(inFront, 0)
     }
 
+    func testAnOffTargetThrowOnlyCreditsAMarkerWhoTrackedAndReachedIt() throws {
+        let clubs = Career(seed: 39067).clubs
+        let receiver = try XCTUnwrap(clubs[0].depth(at: .wr).first)
+        let corner = try XCTUnwrap(clubs[1].depth(at: .cb).first)
+        let quarterback = try XCTUnwrap(clubs[0].depth(at: .qb).first)
+        let geometry = ThrowGeometry(depthBehindLine: 7, lateralDistance: 10, airYards: 16)
+        let trailing = arrival(corner, forward: -1.35)
+        let ahead = arrival(corner, forward: 1.35)
+        let turned = arrival(corner, forward: -1.35, watching: false)
+
+        func reaches(_ marker: FieldCatchPoint.Arrival, miss: Double = 0.15, seed: UInt64) -> Bool {
+            FieldCatchPoint.recoversOffTargetThrow(marker, receiver: receiver, geometry: geometry,
+                                                   quarterback: quarterback, miss: miss, seed: seed)
+        }
+
+        // These two draws place the miss almost straight behind and ahead of the route.
+        XCTAssertTrue(reaches(trailing, seed: 134))
+        XCTAssertFalse(reaches(ahead, seed: 134))
+        XCTAssertFalse(reaches(turned, seed: 134))
+        XCTAssertTrue(reaches(ahead, seed: 38))
+        XCTAssertFalse(reaches(trailing, seed: 38))
+        XCTAssertFalse(reaches(trailing, miss: 0.98, seed: 134))
+    }
+
     /// Ordinary games. A marker who reached an open read can knock away a catchable ball without an
     /// interception chance; nobody is credited when no defender reached the receiver.
     func testAMarkerWhoReachedAnOpenReadCanBreakUpACatchableBall() throws {
