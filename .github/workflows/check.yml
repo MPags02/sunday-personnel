@@ -1,4 +1,4 @@
-name: Replay earlier quarterback release and pocket contact in matched games
+name: Test quarterback pressure recognition and escape in matched sixth-season games
 on:
   workflow_dispatch:
 permissions:
@@ -6,7 +6,7 @@ permissions:
 
 jobs:
   replay:
-    name: Matched release and contact (${{ matrix.cohort }})
+    name: Matched post-threat decisions (${{ matrix.cohort }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 85
@@ -24,7 +24,7 @@ jobs:
             seeds: '381163 381191'
     steps:
       - uses: actions/checkout@v4
-      - name: Replay identical year-six fixtures with two timing changes
+      - name: Restore opening-season passer inputs only after the threat arrives
         shell: bash
         env:
           REVISION: dbee1d2246737319ac42d68c9c8f8f6f69923485
@@ -37,8 +37,8 @@ jobs:
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
           apt-get update -qq
           apt-get install -y -qq python3
-          python3 Tools/Experiments/SacksAcrossSeasons/instrument-timing-intervention.py "$RUNNER_TEMP/engine/Sources/PersonnelCore"
-          cp Tools/Experiments/SacksAcrossSeasons/timing-intervention.swift "$RUNNER_TEMP/main.swift"
+          python3 Tools/Experiments/SacksAcrossSeasons/instrument-pressure-decisions.py "$RUNNER_TEMP/engine/Sources/PersonnelCore"
+          cp Tools/Experiments/SacksAcrossSeasons/pressure-decision-replay.swift "$RUNNER_TEMP/main.swift"
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
@@ -47,6 +47,6 @@ jobs:
           test "$(wc -l < "$RUNNER_TEMP/$COHORT.jsonl")" -eq 2
       - uses: actions/upload-artifact@v4
         with:
-          name: year-six-sack-timing-intervention-${{ matrix.cohort }}
+          name: year-six-sack-pressure-decisions-${{ matrix.cohort }}
           path: ${{ runner.temp }}/${{ matrix.cohort }}.jsonl
           retention-days: 2
