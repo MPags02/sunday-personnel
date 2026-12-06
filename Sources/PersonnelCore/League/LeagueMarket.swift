@@ -15,6 +15,7 @@ public struct MarketOffer: Identifiable, Codable, Equatable {
     public var releasing: Int?
     var releaseTerms: ReleaseTerms?
     var negotiationNote: String?
+    var mayRestructure: Bool?
     /// The club's scouting report on the player when the bid was filed (#193). Older bids have none.
     public var filedReport: [String]?
 }
@@ -25,6 +26,7 @@ struct AssessedMarketBid {
     let appeal: OfferAppeal
     let expectedRole: Double
     let meetsAsk: Bool
+    var conversion: RivalSalaryConversion? = nil
 
     private func dominates(_ rival: AssessedMarketBid) -> Bool {
         let terms = offer.deal, other = rival.offer.deal
@@ -166,6 +168,7 @@ public struct LeagueMarket: Codable, Equatable {
     var fifthYearRivalReviewYear: Int?
     public var renewedDuringRetention: Set<Int>?
     public var dead: [Int: [Int]] = [:]
+    var bonusProration: [Int: BonusProration]?
     public internal(set) var developmentalPayEarned: [Int: Int]?
     var activePayroll: ActivePayroll?
     var lastRosterSeason: FiledRosterSeason?
@@ -273,7 +276,8 @@ public struct LeagueMarket: Codable, Equatable {
         let retained = (reserves?.practice[club.id] ?? []) + (reserves?.injured[club.id] ?? [])
         let earned = year == 0 ? (developmentalPayEarned?[club.id] ?? 0) : 0
         let activeEarned = year == 0 ? (activePayroll?.total(for: club.id) ?? 0) : 0
-        return deadCap + earned + activeEarned + (club.players + retained).reduce(0) { sum, p in
+        return deadCap + earned + activeEarned + scheduledBonuses(for: club.id, year: year)
+            + (club.players + retained).reduce(0) { sum, p in
             let term = contracts[p.id]?.salaries ?? []
             if term.indices.contains(year) { return sum + term[year] }
             let extensionYear = year - term.count
@@ -331,7 +335,9 @@ public struct LeagueMarket: Codable, Equatable {
         signed.removeAll { tenders.contains($0.id) }
         let groups = Dictionary(grouping: signed, by: { $0.position.rawValue })
         return groups.mapValues { players in
-            let top = players.compactMap { contracts[$0.id]?.tagCapNumber }.sorted(by: >).prefix(5)
+            let top = players.compactMap { player in
+                contracts[player.id]?.tagCapNumber.map { $0 + scheduledBonus(for: player.id) }
+            }.sorted(by: >).prefix(5)
             return top.reduce(0, +) / max(1, top.count)
         }
     }
@@ -433,6 +439,7 @@ public struct LeagueMarket: Codable, Equatable {
         noteCompensatoryRelease(player.id, from: club.id)
         let contract = contracts.removeValue(forKey: player.id)
         let agreed = extensions.removeValue(forKey: player.id)
+        accelerateBonus(for: player.id, from: club.id)
         rights[player.id] = nil
         if let contract { chargeRelease(contract, club: club.id) }
         if let agreed { chargeRelease(agreed, club: club.id, offset: contract?.years ?? 0) }
@@ -737,6 +744,8 @@ public extension Career {
               m.contracts[playerID] != nil else { throw DealError.notEligible }
         guard [.season,.retention,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
         guard m.phase != .season || clubs[id].players.count > 22 else { throw DealError.notEligible }
+        let savings = m.releaseSavings(for: playerID)
+        if savings < 0 && m.capRoom(for: clubs[id]) + savings < 0 { throw DealError.overCap }
         let player = clubs[id].players.remove(at: i)
         clubs[id].vacateReturns(playerID)
         m.recordRelease(player, from: clubs[id])
@@ -968,8 +977,14 @@ public extension Career {
                         searches[i].cursor += 1
                         continue
                     }
-                    let room = offerRoom(in: m, opening: opening, position: player.position, years: 4)
+                    var room = offerRoom(in: m, opening: opening, position: player.position, years: 4)
                     let pending = freeAgency ? committed[club.id, default: Array(repeating: 0, count: room.count)] : nil
+                    if next.mayRestructure == true {
+                        let shortfall = next.deal.current - room[0] + (pending?.first ?? 0)
+                        if let conversion = rivalSalaryConversion(for: club, signing: player.position, shortfall: shortfall, ledger: m) {
+                            room[0] += conversion.quote.roomCreated
+                        }
+                    }
                     let made = searches[i].nextOffers(signed: signed, room: room, committed: pending, signingWeek: regularSigningWeek) { offer, available in
                         // The club's own signing used the room behind this waiting offer (#51): keep the terms, move the timing.
                         guard let p = agents[offer.playerID],
@@ -1118,8 +1133,13 @@ public extension Career {
                 continue
             }
             let room = offerRoom(in: m, opening: opening, position: p.position, years: offer.deal.years)
+            var conversion: RivalSalaryConversion?
             if payable.fits(room: room) {
                 offer.deal = payable
+            } else if !ours, offer.mayRestructure == true, payable.years == 1,
+                      let plan = rivalSalaryConversion(for: club, signing: p.position, shortfall: payable.current - room[0], ledger: m) {
+                offer.deal = payable
+                conversion = plan
             } else if !ours, m.phase == .freeAgency,
                       let revised = Self.rescheduledTerms(payable, for: p, club: opening.club, value: value, room: room, ledger: m) {
                 // The club's own earlier signing this round used the room behind this offer.
@@ -1132,7 +1152,7 @@ public extension Career {
             if ours { userOutcome = .declined }
             let appeal = Evaluation.assess(offer.deal, for: p, club: opening.club, value: value)
             assessed.append(AssessedMarketBid(offer: offer, appeal: appeal, expectedRole: value.expectedRole,
-                                              meetsAsk: appeal.total >= m.acceptanceTarget(for: value)))
+                                              meetsAsk: appeal.total >= m.acceptanceTarget(for: value), conversion: conversion))
         }
         return (assessed, userOutcome)
     }
@@ -1194,6 +1214,11 @@ public extension Career {
                 }
                 return (nil, [winner.clubID], userOutcome, winner.clubID == user ? interested : nil)
             }
+            if let conversion = best.conversion {
+                let quote = conversion.quote
+                guard (try? postRestructure(conversion.player, club: winner.clubID, quote: quote, ledger: &m)) != nil
+                else { return (nil, Set(viable.map(\.clubID)), userOutcome, nil) }
+            }
             if userOutcome == .declined { userOutcome = winner.clubID == user ? .signed : .elsewhere }
             let finalBidders = Set(viable.map(\.clubID))
             var reason: String
@@ -1208,6 +1233,9 @@ public extension Career {
             }
             var context = ""
             if let note = winner.negotiationNote { context += " " + note }
+            if let conversion = best.conversion {
+                context += " The club restructured \(conversion.player.name)'s contract to make room."
+            }
             if let followup = followups[winner.clubID] { context += " " + followup.note }
             if let outgoing = winner.releasing,
                let index = clubs[winner.clubID].players.firstIndex(where: { $0.id == outgoing }) {
