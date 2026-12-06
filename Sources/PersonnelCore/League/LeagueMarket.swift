@@ -184,7 +184,21 @@ public struct LeagueMarket: Codable, Equatable {
     var compensatory: CompensatoryLedger?
     public var offers: [MarketOffer] = []
     public var news: [String] = []
-    public var transactionSeasons: [Int: [LeagueTransaction]]?
+    @MarketTransactionHistory public var transactionSeasons: [Int: [LeagueTransaction]]? = nil
+
+    public var transactionYears: Set<Int> { _transactionSeasons.years }
+    public func transactions(in year: Int) -> [LeagueTransaction]? { _transactionSeasons.entries(in: year) }
+    public func transactionCount(in year: Int) -> Int { _transactionSeasons.count(in: year) }
+
+    mutating func fileTransactions(before year: Int) { _transactionSeasons.fileYears(before: year) }
+
+    mutating func removeTransactionYears(_ years: Set<Int>) -> (inline: [Int: [LeagueTransaction]], filed: [Int: FiledTransactionYear]) {
+        _transactionSeasons.removeYears(years)
+    }
+
+    mutating func restoreTransactionYears(_ inline: [Int: [LeagueTransaction]], filed: [Int: FiledTransactionYear]) {
+        _transactionSeasons.restore(inline, filed: filed)
+    }
     var newsYear, newsWeek: Int?
     public var lastSeason: [Int: PlayerLine] = [:]
     var trainingThisSeason: TrainingAttendance?
@@ -366,9 +380,9 @@ public struct LeagueMarket: Codable, Equatable {
             if news.count > 100 { news.removeFirst(news.count - 100) }
         }
         if let year = newsYear {
-            if transactionSeasons == nil { transactionSeasons = [:] }
-            transactionSeasons?[year, default: []].append(LeagueTransaction(phase: phase, week: newsWeek ?? 1, summary: text,
-                clubIDs: clubs, playerIDs: players, waiver: waiver, headline: headline))
+            let entry = LeagueTransaction(phase: phase, week: newsWeek ?? 1, summary: text,
+                                          clubIDs: clubs, playerIDs: players, waiver: waiver, headline: headline)
+            _transactionSeasons.append(entry, to: year)
         }
     }
 
@@ -448,7 +462,7 @@ public extension Career {
               [.camp, .season, .draft].contains(ledger.phase), let report = ledger.lastBiddingRound,
               report.year == (ledger.phase == .season ? year : year + 1) else { return }
         let available = Set(ledger.freeAgents.map(\.id))
-        let later = (ledger.transactionSeasons?[report.year] ?? []).filter {
+        let later = (ledger.transactions(in: report.year) ?? []).filter {
             [.draft, .camp, .season].contains($0.phase)
         }
         let changed = Set(later.flatMap { $0.playerIDs ?? [] })
