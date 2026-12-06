@@ -1,0 +1,357 @@
+{
+  "appleJob": "146166911796",
+  "checkpoints": {
+    "2": {
+      "equalNextWeek": true,
+      "layout": {
+        "baseline": {
+          "initialSave": {
+            "cachedSaveSeconds": 0.5280146249999689,
+            "firstSaveSeconds": 0.9992779583333231,
+            "rawPlayerHistoryBytes": 271222
+          },
+          "nextWeek": {
+            "advanceSeconds": 0.9224273333334168,
+            "completedSeasons": 2,
+            "peakThroughSave": 118588992,
+            "peakThroughWeek": 84837952,
+            "saveSeconds": 0.907515124999918
+          },
+          "opens": [
+            {
+              "filedPlayers": 177,
+              "openSeconds": 1.0507329583333558,
+              "peakAtOpen": 69485952,
+              "readSeconds": 0.0007101250000687287,
+              "retainedAfter": 69485952,
+              "retainedBefore": 1459136
+            },
+            {
+              "filedPlayers": 177,
+              "openSeconds": 1.2312659166666435,
+              "peakAtOpen": 69879104,
+              "readSeconds": 0.0006332499999643915,
+              "retainedAfter": 69879104,
+              "retainedBefore": 1442688
+            },
+            {
+              "filedPlayers": 177,
+              "openSeconds": 1.1776964999999109,
+              "peakAtOpen": 68502784,
+              "readSeconds": 0.001754541666628029,
+              "retainedAfter": 68502784,
+              "retainedBefore": 1442688
+            },
+            {
+              "filedPlayers": 177,
+              "openSeconds": 1.103719333333288,
+              "peakAtOpen": 68797632,
+              "readSeconds": 0.0007534999999734282,
+              "retainedAfter": 68797632,
+              "retainedBefore": 1442688
+            },
+            {
+              "filedPlayers": 177,
+              "openSeconds": 1.3949657916666638,
+              "peakAtOpen": 69764352,
+              "readSeconds": 0.0007244583333658738,
+              "retainedAfter": 69764352,
+              "retainedBefore": 1442688
+            }
+          ]
+        },
+        "packed": {
+          "initialSave": {
+            "cachedSaveSeconds": 0.5772349583332925,
+            "firstSaveSeconds": 1.308330749999982,
+            "rawPlayerHistoryBytes": 271222
+          },
+          "nextWeek": {
+            "advanceSeconds": 0.7156552916667351,
+            "completedSeasons": 2,
+            "peakThroughSave": 119637632,
+            "peakThroughWeek": 85640704,
+            "saveSeconds": 0.7076956666667229
+          },
+          "opens": [
+            {
+              "filedPlayers": 177,
+              "openSeconds": 1.065821916666664,
+              "peakAtOpen": 68437248,
+              "readSeconds": 0.0009357916666203892,
+              "retainedAfter": 68437248,
+              "retainedBefore": 1426304
+            },
+            {
+              "filedPlayers": 177,
+              "openSeconds": 1.0955052083334067,
+              "peakAtOpen": 69387520,
+              "readSeconds": 0.0006933333334018243,
+              "retainedAfter": 69387520,
+              "retainedBefore": 1426304
+            },
+            {
+              "filedPlayers": 177,
+              "openSeconds": 1.1543314166666505,
+              "peakAtOpen": 69240064,
+              "readSeconds": 0.0007632083332964612,
+              "retainedAfter": 69240064,
+              "retainedBefore": 1426304
+            },
+            {
+              "filedPlayers": 177,
+              "openSeconds": 1.0655303749999803,
+              "peakAtOpen": 68502784,
+              "readSeconds": 0.0007647916667110621,
+              "retainedAfter": 68502784,
+              "retainedBefore": 1426304
+            },
+            {
+              "filedPlayers": 177,
+              "openSeconds": 1.2444783333334044,
+              "peakAtOpen": 68486336,
+              "readSeconds": 0.0007580416665859957,
+              "retainedAfter": 68486336,
+              "retainedBefore": 1426304
+            }
+          ]
+        }
+      }
+    },
+    "15": {
+      "equalNextWeek": true,
+      "layout": {
+        "baseline": {
+          "initialSave": {
+            "cachedSaveSeconds": 0.46582166666667035,
+            "firstSaveSeconds": 2.2485532083333055,
+            "rawPlayerHistoryBytes": 10665727
+          },
+          "nextWeek": {
+            "advanceSeconds": 0.7638512916666969,
+            "completedSeasons": 15,
+            "peakThroughSave": 349669504,
+            "peakThroughWeek": 297256960,
+            "saveSeconds": 1.071658166666566
+          },
+          "opens": [
+            {
+              "filedPlayers": 2840,
+              "openSeconds": 2.4921372499998142,
+              "peakAtOpen": 256280384,
+              "readSeconds": 0.003130166666551304,
+              "retainedAfter": 256280384,
+              "retainedBefore": 1459136
+            },
+            {
+              "filedPlayers": 2840,
+              "openSeconds": 2.6518045000000257,
+              "peakAtOpen": 258033408,
+              "readSeconds": 0.003186791666848876,
+              "retainedAfter": 258033408,
+              "retainedBefore": 1442688
+            },
+            {
+              "filedPlayers": 2840,
+              "openSeconds": 2.7957783333333737,
+              "peakAtOpen": 255690496,
+              "readSeconds": 0.0028109166667036334,
+              "retainedAfter": 255690496,
+              "retainedBefore": 1442688
+            },
+            {
+              "filedPlayers": 2840,
+              "openSeconds": 2.676631333333262,
+              "peakAtOpen": 256132928,
+              "readSeconds": 0.003053000000136308,
+              "retainedAfter": 256132928,
+              "retainedBefore": 1459136
+            },
+            {
+              "filedPlayers": 2840,
+              "openSeconds": 2.360437166666543,
+              "peakAtOpen": 257804032,
+              "readSeconds": 0.007135583333138129,
+              "retainedAfter": 257804032,
+              "retainedBefore": 1459136
+            }
+          ]
+        },
+        "packed": {
+          "initialSave": {
+            "cachedSaveSeconds": 0.877969124999936,
+            "firstSaveSeconds": 2.594863791666512,
+            "rawPlayerHistoryBytes": 10665727
+          },
+          "nextWeek": {
+            "advanceSeconds": 0.6297122083333306,
+            "completedSeasons": 15,
+            "peakThroughSave": 348309632,
+            "peakThroughWeek": 296568832,
+            "saveSeconds": 0.729241624999986
+          },
+          "opens": [
+            {
+              "filedPlayers": 2840,
+              "openSeconds": 3.070839541666601,
+              "peakAtOpen": 253494976,
+              "readSeconds": 0.00962341666672728,
+              "retainedAfter": 253494976,
+              "retainedBefore": 1426304
+            },
+            {
+              "filedPlayers": 2840,
+              "openSeconds": 2.5813968750001095,
+              "peakAtOpen": 255575744,
+              "readSeconds": 0.0038142083335515053,
+              "retainedAfter": 255575744,
+              "retainedBefore": 1426304
+            },
+            {
+              "filedPlayers": 2840,
+              "openSeconds": 2.881359791666682,
+              "peakAtOpen": 254019328,
+              "readSeconds": 0.003997999999910462,
+              "retainedAfter": 254019328,
+              "retainedBefore": 1426304
+            },
+            {
+              "filedPlayers": 2840,
+              "openSeconds": 3.0396988749998854,
+              "peakAtOpen": 253757184,
+              "readSeconds": 0.009275625000100263,
+              "retainedAfter": 253757184,
+              "retainedBefore": 1426304
+            },
+            {
+              "filedPlayers": 2840,
+              "openSeconds": 2.586036791666629,
+              "peakAtOpen": 255330048,
+              "readSeconds": 0.002743125000051805,
+              "retainedAfter": 255330048,
+              "retainedBefore": 1426304
+            }
+          ]
+        }
+      }
+    },
+    "30": {
+      "equalNextWeek": true,
+      "layout": {
+        "baseline": {
+          "initialSave": {
+            "cachedSaveSeconds": 1.0548698749998948,
+            "firstSaveSeconds": 3.773649916666727,
+            "rawPlayerHistoryBytes": 27892367
+          },
+          "nextWeek": {
+            "advanceSeconds": 0.7509719166664581,
+            "completedSeasons": 30,
+            "peakThroughSave": 592595520,
+            "peakThroughWeek": 534317568,
+            "saveSeconds": 1.4241472083331246
+          },
+          "opens": [
+            {
+              "filedPlayers": 5867,
+              "openSeconds": 4.002618583333515,
+              "peakAtOpen": 458148032,
+              "readSeconds": 0.0032634583335493517,
+              "retainedAfter": 458148032,
+              "retainedBefore": 1442688
+            },
+            {
+              "filedPlayers": 5867,
+              "openSeconds": 2.6299999166667476,
+              "peakAtOpen": 460081408,
+              "readSeconds": 0.007413249999899563,
+              "retainedAfter": 460081408,
+              "retainedBefore": 1442688
+            },
+            {
+              "filedPlayers": 5867,
+              "openSeconds": 4.088161333333574,
+              "peakAtOpen": 459458752,
+              "readSeconds": 0.0087796249999883,
+              "retainedAfter": 459458752,
+              "retainedBefore": 1442688
+            },
+            {
+              "filedPlayers": 5867,
+              "openSeconds": 3.718910166666319,
+              "peakAtOpen": 459835584,
+              "readSeconds": 0.004153624999617023,
+              "retainedAfter": 459835584,
+              "retainedBefore": 1442688
+            },
+            {
+              "filedPlayers": 5867,
+              "openSeconds": 3.110942958333453,
+              "peakAtOpen": 459655360,
+              "readSeconds": 0.0031879583334557537,
+              "retainedAfter": 459655360,
+              "retainedBefore": 1442688
+            }
+          ]
+        },
+        "packed": {
+          "initialSave": {
+            "cachedSaveSeconds": 0.7964032083332313,
+            "firstSaveSeconds": 3.5686206666669023,
+            "rawPlayerHistoryBytes": 27892367
+          },
+          "nextWeek": {
+            "advanceSeconds": 0.7542437083334335,
+            "completedSeasons": 30,
+            "peakThroughSave": 584043200,
+            "peakThroughWeek": 524405184,
+            "saveSeconds": 1.1795105000001058
+          },
+          "opens": [
+            {
+              "filedPlayers": 5867,
+              "openSeconds": 3.200592874999984,
+              "peakAtOpen": 449972416,
+              "readSeconds": 0.003353541666911042,
+              "retainedAfter": 449972416,
+              "retainedBefore": 1426304
+            },
+            {
+              "filedPlayers": 5867,
+              "openSeconds": 2.6610892083331237,
+              "peakAtOpen": 450463872,
+              "readSeconds": 0.00344045833344353,
+              "retainedAfter": 450463872,
+              "retainedBefore": 1426304
+            },
+            {
+              "filedPlayers": 5867,
+              "openSeconds": 3.1734739999997146,
+              "peakAtOpen": 450152576,
+              "readSeconds": 0.0047273333329940215,
+              "retainedAfter": 450152576,
+              "retainedBefore": 1426304
+            },
+            {
+              "filedPlayers": 5867,
+              "openSeconds": 3.267895416666761,
+              "peakAtOpen": 450709696,
+              "readSeconds": 0.003444208333348797,
+              "retainedAfter": 450709696,
+              "retainedBefore": 1442752
+            },
+            {
+              "filedPlayers": 5867,
+              "openSeconds": 2.953296333333583,
+              "peakAtOpen": 449284224,
+              "readSeconds": 0.004160500000125467,
+              "retainedAfter": 449284224,
+              "retainedBefore": 1426304
+            }
+          ]
+        }
+      }
+    }
+  },
+  "run": "47676327417"
+}
