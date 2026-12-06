@@ -1,4 +1,4 @@
-name: Verify the individual season table on an older iPhone save
+name: Verify both receiving charts on the previously passing legacy iPhone runtime
 on:
   workflow_dispatch:
 permissions:
@@ -25,7 +25,8 @@ jobs:
           fi
           model='iPhone 17 Pro'
           tests=(
-            -only-testing:SundayPersonnelUITests/CareerFlowTests/testRetiredPlayersKeepTheClubFilterAndCareerLinks
+            -only-testing:SundayPersonnelUITests/CareerFlowTests/testRetiredPlayerReceivingAlignmentOpensWithArchivedSeason
+            -only-testing:SundayPersonnelUITests/CareerFlowTests/testReceivingLeaderUsesSelectedSeasonAlignment
           )
           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
           device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" --arg name "$model" 'first(.devices[$rt][]? | select(.name == $name) | .udid) // empty')
