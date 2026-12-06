@@ -1290,12 +1290,19 @@ public enum Passing {
                     return play
                 }
             }
-            var miss = outcome(turnover < interception ? .intercepted : .incomplete, 0)
+            let choseInterception = turnover < interception
+            var misplacedPick: InterceptionStart?
+            if choseInterception, catchDefender == nil || catchDefender?.id == targetMarker?.id,
+               let targetMarker { misplacedPick = markerPick(targetMarker) }
+            // A short throw can go straight to its target's marker only if he saw it coming.
+            let blindShortMarker = catchDefender == nil && air < FieldCatchPoint.markerChartDepth
+                && matchup.screen == nil && misplacedPick?.drove == false
+            var miss = outcome(choseInterception && !blindShortMarker ? .intercepted : .incomplete, 0)
             miss.catchable = false
-            // The marker secures the misplaced throw unless a defender charted at the catch point was nearer.
-            if miss.result == .intercepted, catchDefender == nil || catchDefender?.id == targetMarker?.id,
-               let targetMarker { miss.interceptionStart = markerPick(targetMarker) }
-            if miss.result == .intercepted { interceptedAt() }
+            if miss.result == .intercepted {
+                miss.interceptionStart = misplacedPick
+                interceptedAt()
+            }
             // Only a reachable, otherwise catchable throw can become a breakup. A tight
             // window can also force a miss without the defender contacting ball or receiver.
             let openWindow = chance((base + (outlet ? 0.035 : 0.14) - penalty) * placementFactor)
