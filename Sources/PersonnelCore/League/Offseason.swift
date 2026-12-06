@@ -87,7 +87,7 @@ public extension Career {
         let lastReleases = m.releasingClubsForUnsignedPlayers(in: year, clubs: clubs)
         let hasTeamLines = teamStatistics != nil
         var archive = historyArchive.active ?? [:]
-        var medical = injuriesByPlayer
+        var medical = medicalArchive.live
         let checkup = "Spring \(year + 1) · before retention"
         // Older careers have a permanent identity even when the original seed was not saved.
         let leagueSeed = developmentSeed ?? id.uuidString.utf8.reduce(UInt64(0)) { ($0 &* 31) &+ UInt64($1) }
@@ -272,7 +272,7 @@ public extension Career {
         campWork = pendingCamp
         statistics = [:]
         seasonInstruction = nil
-        injuriesByPlayer = medical
+        medicalArchive.live = medical
         teamStatistics = [:]
         draft?.remainingVisits = 6
         market = m

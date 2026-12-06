@@ -689,7 +689,7 @@ public extension Career {
                              expectedRole: value.expectedRole, fit: value.fit, evidence: "Undrafted rookie pay scale.",
                              receiving: value.receiving, undraftedOffer: offer)
         }
-        let history = (injuriesByPlayer?[p.id] ?? []).filter { $0.year >= year - 2 && $0.expectedWeeks > 0 }
+        let history = (medicalArchive.records(for: p.id) ?? []).filter { $0.year >= year - 2 && $0.expectedWeeks > 0 }
         // A single short absence carries little information. Repeated, substantial absences
         // temper the projected salary even after the player returns to full availability.
         let missed = history.reduce(0) { $0 + $1.weeksForValuation }
