@@ -34,4 +34,4 @@ jobs:
           test -s "$RUNNER_TEMP/ranking.patch"
           git -c safe.directory="$GITHUB_WORKSPACE" apply "$RUNNER_TEMP/ranking.patch"
       - name: Check corruption, import confirmation, backups and unchanged pressure references
-        run: swift test -c release --jobs 2 --filter 'CareerTransferTests|SaveSafetyTests|CareerArchivePageTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+        run: swift test -c release --jobs 2 --filter 'CareerTests|CareerTransferTests|CareerArchivePageTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
