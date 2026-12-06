@@ -24,7 +24,7 @@ struct SackCounts: Codable, Equatable {
     }
 }
 
-struct RushClockBin: Encodable {
+struct RushReleaseOutcomeBin: Encodable {
     var dropbacks = 0
     var attempts = 0
     var sacks = 0
@@ -53,7 +53,7 @@ struct RushClockBin: Encodable {
     }
 }
 
-struct RushClocks: Encodable {
+struct SeasonRushReleaseTiming: Encodable {
     var measured = 0
     var firstFreeMicroseconds = 0
     var firstReleaseMicroseconds = 0
@@ -61,9 +61,9 @@ struct RushClocks: Encodable {
     var measuredSackContact = 0
     var sackContactLagMicroseconds = 0
 
-    var firstFree: [String: RushClockBin] = [:]
-    var relativeToFirstRelease: [String: RushClockBin] = [:]
-    var relativeToPlannedRelease: [String: RushClockBin] = [:]
+    var firstFree: [String: RushReleaseOutcomeBin] = [:]
+    var relativeToFirstRelease: [String: RushReleaseOutcomeBin] = [:]
+    var relativeToPlannedRelease: [String: RushReleaseOutcomeBin] = [:]
 
     mutating func record(_ play: PlayEvent) {
         guard let pass = play.pass, let first = pass.auditFirstScheduledRelease,
@@ -133,7 +133,7 @@ struct SeasonTotals: Encodable {
     var scrambles = 0
     var pressuredScrambles = 0
     var total = SackCounts()
-    var rushClocks = RushClocks()
+    var rushClocks = SeasonRushReleaseTiming()
     var situations: [String: SackCounts] = [:]
     var passerClubs: [String: SackCounts] = [:]
 }
