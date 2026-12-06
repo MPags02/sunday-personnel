@@ -642,7 +642,8 @@ public enum Passing {
         // Against pressure man the quarterback knows the coverage at the snap. A vertical route that has beaten his
         // man is thrown on the win, leading the receiver, instead of when he reaches the landmark (#312).
         let window = open && deep && !hot ? ManCoverageShot.window(routeTiming, matchup: matchup, depth: targetDepth, seed: seed) : routeTiming
-        let firstRelease = releaseTime(qb, window: window, disguise: disguise(matchup, deep: deep))
+        let firstDisguise = disguise(matchup, deep: deep)
+        let firstRelease = releaseTime(qb, window: window, disguise: firstDisguise)
         let blitz = matchup.fiveRushers ?? (matchup.shell == .press)
         var pickup = RandomSource(seed: seed ^ 0xb4c90ea74d2f1361)
         let picksUpBlitz = matchup.blitz?.helperPicksUp == true
@@ -1047,7 +1048,8 @@ public enum Passing {
         let inMotion = chosenRelease.map { $0 <= pressure + closingTime } ?? false
         if pressured && !inMotion {
             actionTime = pressure
-            let recognition = chance(0.56 + (qb.skills.awareness - 65) * 0.0065
+            // Reading a disguised coverage holds his attention while the free rusher closes.
+            let recognition = chance(0.56 + (qb.skills.awareness - firstDisguise) * 0.0065
                 + (pressure - 2.2) * 0.07 - (qb.style.patience - 0.5) * 0.20 - (matchup.shell == .disguise ? 0.09 : 0))
             let sawPressure = pressureRead < recognition
             let firstRusher = extraFirst ? matchup.blitz?.rusher :
