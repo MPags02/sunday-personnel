@@ -791,8 +791,28 @@ final class CareerFlowTests: XCTestCase {
         leaders.tap()
         let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'league-leader-'")).firstMatch
         assertVisibleWithoutScrolling(first, in: app)
-        first.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["league-leader-total"].waitForExistence(timeout: 10))
+        let passingLeader = first.identifier
+        let search = app.searchFields["Find a leader"]
+        if !search.isHittable { app.swipeDown() }
+        tap(search, app: app)
+        let missingName = "NoSuchLeader443"
+        search.typeText(missingName)
+        XCTAssertTrue(app.descendants(matching: .any)["leaders-no-results"].waitForExistence(timeout: 10))
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: missingName.count))
+        XCTAssertTrue(app.buttons[passingLeader].waitForExistence(timeout: 10))
+        search.typeText("\n")
+
+        tap(app.buttons["leader-statistic"], app: app)
+        tap(app.buttons["Rushing yards"], app: app)
+        tap(first, app: app)
+        let total = app.descendants(matching: .any)["league-leader-total"]
+        XCTAssertTrue(total.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Rushing yards"].exists || total.label.contains("Rushing yards"))
+
+        tap(app.buttons["Games"], app: app)
+        let appearance = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'player-game-log-entry-'")).firstMatch
+        XCTAssertTrue(appearance.waitForExistence(timeout: 15))
+        XCTAssertTrue(appearance.isHittable)
     }
 
     func testSeasonStatsTableSortsSwitchesGroupsAndOpensAPlayersSeasons() throws {
@@ -1306,6 +1326,13 @@ final class CareerFlowTests: XCTestCase {
         // The league plays a full season before the GM is hired, and that work counts toward the career total.
         XCTAssertEqual(try chartedBlocks(counts), try chartedBlocks(firstWeek) + chartedBlocks(previous.label),
                        "\(counts) | \(firstWeek) | \(previous.label)")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(season, app: app)
+        tap(app.buttons["player-game-log-2026"], app: app)
+        let game = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'player-game-log-entry-'")).firstMatch
+        XCTAssertTrue(game.waitForExistence(timeout: 15))
+        XCTAssertTrue(game.isHittable)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["WR"], app: app)
