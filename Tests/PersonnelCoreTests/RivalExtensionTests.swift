@@ -11,7 +11,9 @@ final class RivalExtensionTests: XCTestCase {
 
         let extensionDeal = try XCTUnwrap(career.market?.extensions[player.id])
         XCTAssertEqual(extensionDeal.years, 5)
-        XCTAssertEqual(extensionDeal.releaseCharges.prefix(2), extensionDeal.salaries.prefix(2))
+        // Releasing it would charge the whole guarantee, its unpaid signing bonus up front (#349).
+        XCTAssertEqual(extensionDeal.releaseCharges.reduce(0, +), extensionDeal.guaranteed)
+        XCTAssertEqual(extensionDeal.releaseCharges.prefix(2).reduce(0, +), extensionDeal.salaries.prefix(2).reduce(0, +))
         XCTAssertEqual(career.market?.contracts[player.id], old)
         XCTAssertNil(career.market?.extensions[ownStarter.id])
         XCTAssertEqual(career.market?.committed(club, year: 0), ledger.committed(club, year: 0))
