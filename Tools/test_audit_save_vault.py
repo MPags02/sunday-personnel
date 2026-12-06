@@ -57,6 +57,29 @@ class SaveVaultTests(unittest.TestCase):
         self.assertEqual(career["playerHistory"], {"5": []})
 
 
+    def test_filed_medical_reports_precede_live_reports_and_check_their_count(self):
+        closed = [{"year": 2026, "week": 5}, {"year": 2026, "week": 8}]
+        pending = [{"year": 2027, "week": 2}]
+        page = plistlib.dumps(closed, fmt=plistlib.FMT_BINARY)
+        checksum = ((page_checksum(page) ^ len(closed)) * 1099511628211) & 0xffffffffffffffff
+        medical = {"bytes": page, "count": len(closed), "checksum": checksum}
+        vault = {"cutoff": 2027, "injuries": {"3": pending}, "filedMedical": {"2": medical}}
+        live = {"injuriesByPlayer": {"2": pending}}
+        dynasty = {"live": plistlib.dumps(live), "pages": [], "players": 0}
+        envelope = {"version": 8, "dynasty": dynasty}
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "save.career"
+            dynasty["vault"] = plistlib.dumps(vault, fmt=plistlib.FMT_BINARY)
+            path.write_bytes(plistlib.dumps(envelope, fmt=plistlib.FMT_BINARY))
+            self.assertEqual(read_career(path)["injuriesByPlayer"], {"2": closed + pending, "3": pending})
+
+            medical["count"] += 1
+            dynasty["vault"] = plistlib.dumps(vault, fmt=plistlib.FMT_BINARY)
+            path.write_bytes(plistlib.dumps(envelope, fmt=plistlib.FMT_BINARY))
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                read_career(path)
+
     def test_filed_transaction_year_merges_with_live_and_checks_its_count(self):
         old = [{"phase": "Season", "week": 19, "summary": "The club made a waiver claim."}]
         page = plistlib.dumps(old, fmt=plistlib.FMT_BINARY)
