@@ -73,11 +73,13 @@ def load_archive_page(data, expanded_size=None):
     raise ValueError("Archive block has no final literal sequence")
 
 
-def checked_archive_bytes(page, field):
+def checked_archive_bytes(page, field, *, count=None):
     data = page[field]
     checksum = 14695981039346656037
     for byte in data:
         checksum = ((checksum ^ byte) * 1099511628211) & 0xffffffffffffffff
+    if count is not None:
+        checksum = ((checksum ^ count) * 1099511628211) & 0xffffffffffffffff
     if checksum != page["checksum"]:
         raise ValueError("Archive page checksum does not match")
     return data
@@ -101,9 +103,23 @@ def restore_vault(career, vault):
     for key, field in (("leagueGames", "leagueGameSeasons"), ("draftClasses", "draftArchive")):
         if vault.get(key):
             career[field] = {**vault[key], **career.get(field, {})}
-    if vault.get("transactions"):
+    transactions = vault.get("transactions", {})
+    if "filedTransactions" in vault:
+        filed = vault["filedTransactions"]
+        if transactions or not filed:
+            raise ValueError("Invalid filed transaction archive")
+        transactions = {}
+        for year, page in filed.items():
+            count = page["count"]
+            if type(count) is not int or count < 0:
+                raise ValueError("Invalid filed transaction count")
+            rows = plistlib.loads(checked_archive_bytes(page, "bytes", count=count))
+            if not isinstance(rows, list) or len(rows) != count:
+                raise ValueError("Invalid filed transaction rows")
+            transactions[year] = rows
+    if transactions:
         market = career["market"]
-        market["transactionSeasons"] = {**vault["transactions"], **market.get("transactionSeasons", {})}
+        market["transactionSeasons"] = {**transactions, **market.get("transactionSeasons", {})}
     if vault.get("injuries"):
         reports = career.setdefault("injuriesByPlayer", {})
         for player, records in vault["injuries"].items():

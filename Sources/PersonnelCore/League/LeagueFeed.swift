@@ -41,8 +41,8 @@ public extension Career {
     var leagueFeed: [LeagueHeadline] {
         let fromYear = year - 1
         var headlines: [LeagueHeadline] = []
-        for (season, transactions) in market?.transactionSeasons ?? [:] where season >= fromYear {
-            for (index, entry) in transactions.enumerated() {
+        for season in market?.transactionYears ?? [] where season >= fromYear {
+            for (index, entry) in (market?.transactions(in: season) ?? []).enumerated() {
                 guard let kind = entry.headline else { continue }
                 headlines.append(LeagueHeadline(id: "wire-\(season)-\(index)", kind: kind, summary: wireLine(entry),
                                                 year: season, phase: entry.phase, week: entry.week,

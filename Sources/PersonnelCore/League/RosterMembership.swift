@@ -45,7 +45,7 @@ extension Career {
     // Read the closed year's receipts once, independently of current team and training time.
     mutating func recoverPracticeContracts(for completedYear: Int) {
         guard let ledger = market, ledger.priorPracticeReceipts?.year != completedYear,
-              let records = ledger.transactionSeasons?[completedYear] else { return }
+              let records = ledger.transactions(in: completedYear) else { return }
         let candidates = records.filter {
             $0.phase == .season && (1...22).contains($0.week) && $0.summary.hasSuffix("practice squad.")
                 && $0.clubIDs?.count == 1 && $0.playerIDs?.count == 1

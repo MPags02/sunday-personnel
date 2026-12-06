@@ -13,9 +13,8 @@ struct LeagueFeedRoom: View {
             year = career.year
             week = career.week
             phase = career.market?.phase
-            let wire = career.market?.transactionSeasons
             let year = career.year
-            wireCounts = ((year - 1)...(year + 1)).map { wire?[$0]?.count ?? 0 }
+            wireCounts = ((year - 1)...(year + 1)).map { career.market?.transactionCount(in: $0) ?? 0 }
             completedSeasons = career.history.count
             retiredPlayers = career.retirees?.count ?? 0
         }
