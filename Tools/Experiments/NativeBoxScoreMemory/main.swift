@@ -120,8 +120,11 @@ case "stage":
 case "inspect":
     precondition(arguments.count == 4)
     let before = footprint()
-    let (career, openSeconds) = try timed { try autoreleasepool { try load(arguments[3]) } }
-    let opened = withExtendedLifetime(career) { footprint() }
+    let disk = CareerDisk(directory: folder(arguments[3]))
+    let (loaded, openSeconds) = try timed { try autoreleasepool { try disk.resume(id) } }
+    precondition(loaded.notice == nil)
+    let career = loaded.career
+    let opened = withExtendedLifetime((career, disk)) { footprint() }
     let archived = books(career)
     precondition(!archived.isEmpty)
     let indices = [0, archived.count / 2, archived.count - 1]
@@ -300,6 +303,14 @@ case "cache-pages":
         }
     }
 
+case "recover-archive":
+    precondition(arguments.count == 5)
+    let expected = try load(arguments[2])
+    let restored = try CareerDisk(directory: folder(arguments[3])).resume(id)
+    let usesBackup = arguments[4] == "backup"
+    precondition((restored.notice != nil) == usesBackup && restored.career == expected)
+    print("Verified the complete career from the \(usesBackup ? "backup" : "primary").")
+
 case "compare":
     precondition(arguments.count == 4)
     let first = try load(arguments[2])
@@ -308,5 +319,5 @@ case "compare":
     print("Verified equal complete next-week careers.")
 
 default:
-    fatalError("Use stage, inspect, verify, prepare, advance, compare, cache-write or cache-pages")
+    fatalError("Use stage, inspect, verify, prepare, advance, recover-archive, compare, cache-write or cache-pages")
 }
