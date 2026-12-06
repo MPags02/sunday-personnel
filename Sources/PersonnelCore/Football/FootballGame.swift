@@ -470,7 +470,12 @@ public struct FootballGame {
                         timeouts[clockManager] -= 1
                         event.timeoutTeam = rosters[clockManager].club.id
                     }
-                } else if atWhistle > 0 && timeouts[1 - side] > 0 && defenseStopsClock(margin: margin, atWhistle: atWhistle) {
+                } else if atWhistle > 0 && timeouts[1 - side] > 0 && event.kind != .kneel
+                            && Self.defenseStillChases(deficit: margin, atWhistle: atWhistle, down: down,
+                                aggression: defenders.club.plan.aggression)
+                            && defenseStopsClock(margin: margin, atWhistle: atWhistle) {
+                    // The early stop (#376) follows the same chase rule as the two-minute one (#432): a beaten
+                    // defense keeps its timeouts and lets the leader kneel.
                     timeouts[1 - side] -= 1
                     event.timeoutTeam = defenders.club.id
                 } else {
