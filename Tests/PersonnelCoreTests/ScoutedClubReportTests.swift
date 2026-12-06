@@ -52,6 +52,43 @@ final class ScoutedClubReportTests: XCTestCase {
         XCTAssertFalse(young.first?.contains(other.name) == true)
     }
 
+    func testClubReportCancelsBetweenFiledTransactionYears() throws {
+        var career = Career(seed: 918)
+        let club = career.openings[0]
+        try career.acceptJob(club)
+        var market = try XCTUnwrap(career.market)
+        let year = career.year
+        market.transactionSeasons = [
+            year: [LeagueTransaction(phase: .season, week: 5, summary: "Current signing", clubIDs: [club])],
+            year - 1: [LeagueTransaction(phase: .season, week: 8, summary: "Another club's signing",
+                                       clubIDs: [(club + 1) % career.clubs.count])],
+            year - 2: [LeagueTransaction(phase: .season, week: 3, summary: "Filed signing", clubIDs: [club])]
+        ]
+        market.fileTransactions(before: year)
+        career.market = market
+        var archivedMarket = market
+        let archived = archivedMarket.removeTransactionYears([year - 1, year - 2])
+        XCTAssertEqual(Set(archived.filed.keys), [year - 1, year - 2])
+
+        let complete = career.clubReport(club, checkingCancellation: {})
+        XCTAssertEqual(complete.map(\.title), career.clubReport(club).map(\.title))
+        XCTAssertEqual(complete.map(\.lines), career.clubReport(club).map(\.lines))
+        XCTAssertEqual(complete.first { $0.title == "Recent moves" }?.lines, [
+            "\(year) · Week 5 · Current signing",
+            "\(year - 2) · Week 3 · Filed signing"
+        ])
+
+        var checks = 0
+        XCTAssertThrowsError(try career.clubReport(club, checkingCancellation: {
+            checks += 1
+            // Cancel before the second filed year, after reading a live and a filed year.
+            if checks == 4 { throw CancellationError() }
+        })) { error in
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertEqual(checks, 4)
+    }
+
     func testComparableDealsAreGroupedByThePublicReadNotTheHiddenOverall() throws {
         var game = Career(seed: 918)
         try game.acceptJob(game.openings[1])
