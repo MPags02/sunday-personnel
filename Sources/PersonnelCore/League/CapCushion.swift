@@ -3,8 +3,11 @@ import Foundation
 extension Career {
     /// Cap room a rival keeps unspent (#348). NFL clubs open the season with room for injury replacements and
     /// waiver claims, and a club told to rebuild banks more, since unused room carries into the next league year
-    /// (#271). In season the reserve pays for a lost starter: a signing at a position short of healthy starters may
-    /// spend it, while depth moves and upgrades leave it alone. The GM's club keeps whatever room the GM chooses.
+    /// (#271). The reserve comes out of planned room, never out of a veteran's deal: in spring it trims what a club plans
+    /// to spend on depth and what its camp roster fill may pay, while any deal the club agrees still fits its full room, so
+    /// productive veterans are not left unsigned to keep it. In season it pays for a lost starter: a signing at a position
+    /// short of healthy starters may spend it, other moves leave it alone, and a minimum deal always fits. The GM's club
+    /// keeps whatever room the GM chooses.
     func rivalCapCushion(for club: GameClub, signing position: Position? = nil, in ledger: LeagueMarket) -> Int {
         guard club.id != userClub, offices.indices.contains(club.id) else { return 0 }
         if !ledger.phase.preparesNextSeason {
