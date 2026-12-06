@@ -64,6 +64,12 @@ enum CareerFeedback {
         run { [disk] in try disk.resume(id) }
     }
 
+    func closeCareer() {
+        guard !busy else { return }
+        career = nil
+        disk.closeSession()
+    }
+
     func importCareer(_ incoming: CareerDisk.Import) {
         run { [disk] in (try disk.install(incoming, replacing: incoming.replacesLocal), nil) }
     }
@@ -148,7 +154,7 @@ struct CareerHome: View {
             if let career = store.career {
                 if career.staffOffice?.retired == true {
                     NavigationStack {
-                        LeagueHistoryRoom().toolbar { Button("Careers") { store.career = nil } }
+                        LeagueHistoryRoom().toolbar { Button("Careers") { store.closeCareer() } }
                     }
                 } else if let club = career.userClub {
                     ClubTabs(career: career, club: club)
@@ -202,7 +208,7 @@ struct JobBoard: View {
                 }
             }
             .navigationTitle("Job offers")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Careers") { store.career = nil } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Careers") { store.closeCareer() } } }
         }
     }
 }
