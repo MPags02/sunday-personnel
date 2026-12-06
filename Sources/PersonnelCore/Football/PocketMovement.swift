@@ -36,6 +36,9 @@ struct PocketMovement {
     /// A five-step drop to seven yards takes about a second and a half.
     static func dropTime(depth: Double) -> Double { 0.45 + depth * 0.14 }
 
+    /// The inside pass set forms the front of the pocket.
+    static func frontDepth(setDepth: Double) -> Double { max(2.0, setDepth - 3.4) }
+
     /// Forward progress: a passer still moving forward falls through part of the wrap,
     /// while one moving backward is marked where the first rusher reached him.
     func depth(contact: Double, secured: Double) -> Double {
@@ -81,7 +84,7 @@ struct PocketMovement {
         let held = max(0, runFrom - dropTime)
         if holdRate < 0 {
             // The pocket's front is the line's backs. He climbs at most a few yards inside it.
-            let front = min(depth, max(2.0, setDepth - 3.4))
+            let front = min(depth, Self.frontDepth(setDepth: setDepth))
             depth = max(front, depth + holdRate * held)
         } else {
             depth += holdRate * held
