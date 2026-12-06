@@ -1,0 +1,518 @@
+{
+  "heldOut": {
+    "calendarsPerArm": 24,
+    "deskDisabledComparedWith": {
+      "before": {
+        "calendarsWithDifferentPlayerMovements": 0,
+        "calendarsWithDifferentScores": 0,
+        "differentScorelines": 0,
+        "pointsPerClubGameChange": {
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "mean": 0.0
+        }
+      },
+      "released": {
+        "calendarsWithDifferentPlayerMovements": 24,
+        "calendarsWithDifferentScores": 24,
+        "differentScorelines": 3844,
+        "pointsPerClubGameChange": {
+          "interval95": [
+            -0.28079044117647056,
+            0.01409313725490196
+          ],
+          "mean": -0.13511029411764705
+        }
+      }
+    },
+    "groups": {
+      "before": {
+        "league": {
+          "clubGamesFromWeek8": 7902,
+          "clubSeasons": 768,
+          "gamesBelow12FromWeek8": 1845,
+          "pointsFromWeek8": 160449,
+          "seasonPoints": 265425,
+          "seasonsBelow200": 56,
+          "seasonsBelow236": 108
+        },
+        "lowestOpeningOffense": {
+          "clubGamesFromWeek8": 1978,
+          "clubSeasons": 192,
+          "gamesBelow12FromWeek8": 755,
+          "pointsFromWeek8": 30762,
+          "seasonPoints": 50515,
+          "seasonsBelow200": 45,
+          "seasonsBelow236": 73
+        },
+        "lowestReleasedSellerOnly": {
+          "clubGamesFromWeek8": 1053,
+          "clubSeasons": 102,
+          "gamesBelow12FromWeek8": 441,
+          "pointsFromWeek8": 15295,
+          "seasonPoints": 24434,
+          "seasonsBelow200": 32,
+          "seasonsBelow236": 49
+        },
+        "releasedSellerOnly": {
+          "clubGamesFromWeek8": 2697,
+          "clubSeasons": 262,
+          "gamesBelow12FromWeek8": 849,
+          "pointsFromWeek8": 47018,
+          "seasonPoints": 75820,
+          "seasonsBelow200": 41,
+          "seasonsBelow236": 70
+        }
+      },
+      "deskDisabled": {
+        "league": {
+          "clubGamesFromWeek8": 7902,
+          "clubSeasons": 768,
+          "gamesBelow12FromWeek8": 1845,
+          "pointsFromWeek8": 160449,
+          "seasonPoints": 265425,
+          "seasonsBelow200": 56,
+          "seasonsBelow236": 108
+        },
+        "lowestOpeningOffense": {
+          "clubGamesFromWeek8": 1978,
+          "clubSeasons": 192,
+          "gamesBelow12FromWeek8": 755,
+          "pointsFromWeek8": 30762,
+          "seasonPoints": 50515,
+          "seasonsBelow200": 45,
+          "seasonsBelow236": 73
+        },
+        "lowestReleasedSellerOnly": {
+          "clubGamesFromWeek8": 1053,
+          "clubSeasons": 102,
+          "gamesBelow12FromWeek8": 441,
+          "pointsFromWeek8": 15295,
+          "seasonPoints": 24434,
+          "seasonsBelow200": 32,
+          "seasonsBelow236": 49
+        },
+        "releasedSellerOnly": {
+          "clubGamesFromWeek8": 2697,
+          "clubSeasons": 262,
+          "gamesBelow12FromWeek8": 849,
+          "pointsFromWeek8": 47018,
+          "seasonPoints": 75820,
+          "seasonsBelow200": 41,
+          "seasonsBelow236": 70
+        }
+      },
+      "released": {
+        "league": {
+          "clubGamesFromWeek8": 7902,
+          "clubSeasons": 768,
+          "gamesBelow12FromWeek8": 1933,
+          "pointsFromWeek8": 162213,
+          "seasonPoints": 267189,
+          "seasonsBelow200": 60,
+          "seasonsBelow236": 123
+        },
+        "lowestOpeningOffense": {
+          "clubGamesFromWeek8": 1978,
+          "clubSeasons": 192,
+          "gamesBelow12FromWeek8": 800,
+          "pointsFromWeek8": 30956,
+          "seasonPoints": 50709,
+          "seasonsBelow200": 45,
+          "seasonsBelow236": 83
+        },
+        "lowestReleasedSellerOnly": {
+          "clubGamesFromWeek8": 1053,
+          "clubSeasons": 102,
+          "gamesBelow12FromWeek8": 507,
+          "pointsFromWeek8": 14337,
+          "seasonPoints": 23476,
+          "seasonsBelow200": 34,
+          "seasonsBelow236": 59
+        },
+        "releasedSellerOnly": {
+          "clubGamesFromWeek8": 2697,
+          "clubSeasons": 262,
+          "gamesBelow12FromWeek8": 980,
+          "pointsFromWeek8": 44004,
+          "seasonPoints": 72806,
+          "seasonsBelow200": 43,
+          "seasonsBelow236": 90
+        }
+      }
+    },
+    "trades": {
+      "before": {
+        "playerMovesByPosition": {
+          "C": 20,
+          "CB": 46,
+          "DT": 34,
+          "EDGE": 26,
+          "K": 5,
+          "LB": 27,
+          "OG": 36,
+          "OT": 42,
+          "P": 17,
+          "QB": 19,
+          "RB": 9,
+          "S": 25,
+          "TE": 17,
+          "WR": 51
+        },
+        "playersByWeek": {
+          "2": 106,
+          "4": 91,
+          "6": 83,
+          "8": 94
+        },
+        "receiverMovesByWeek": {
+          "2": 23,
+          "4": 7,
+          "6": 11,
+          "8": 10
+        },
+        "tradesByWeek": {
+          "2": 71,
+          "4": 71,
+          "6": 68,
+          "8": 67
+        }
+      },
+      "deskDisabled": {
+        "playerMovesByPosition": {
+          "C": 20,
+          "CB": 46,
+          "DT": 34,
+          "EDGE": 26,
+          "K": 5,
+          "LB": 27,
+          "OG": 36,
+          "OT": 42,
+          "P": 17,
+          "QB": 19,
+          "RB": 9,
+          "S": 25,
+          "TE": 17,
+          "WR": 51
+        },
+        "playersByWeek": {
+          "2": 106,
+          "4": 91,
+          "6": 83,
+          "8": 94
+        },
+        "receiverMovesByWeek": {
+          "2": 23,
+          "4": 7,
+          "6": 11,
+          "8": 10
+        },
+        "tradesByWeek": {
+          "2": 71,
+          "4": 71,
+          "6": 68,
+          "8": 67
+        }
+      },
+      "released": {
+        "playerMovesByPosition": {
+          "C": 58,
+          "CB": 82,
+          "DT": 75,
+          "EDGE": 62,
+          "K": 5,
+          "LB": 57,
+          "OG": 91,
+          "OT": 90,
+          "P": 17,
+          "QB": 153,
+          "RB": 18,
+          "S": 64,
+          "TE": 61,
+          "WR": 86
+        },
+        "playersByWeek": {
+          "2": 106,
+          "4": 91,
+          "6": 83,
+          "8": 340,
+          "9": 299
+        },
+        "receiverMovesByWeek": {
+          "2": 23,
+          "4": 7,
+          "6": 11,
+          "8": 27,
+          "9": 18
+        },
+        "tradesByWeek": {
+          "2": 71,
+          "4": 71,
+          "6": 68,
+          "8": 283,
+          "9": 247
+        }
+      }
+    }
+  },
+  "matched": {
+    "calendarsPerArm": 24,
+    "deskDisabledComparedWith": {
+      "before": {
+        "calendarsWithDifferentPlayerMovements": 0,
+        "calendarsWithDifferentScores": 0,
+        "differentScorelines": 0,
+        "pointsPerClubGameChange": {
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "mean": 0.0
+        }
+      },
+      "released": {
+        "calendarsWithDifferentPlayerMovements": 24,
+        "calendarsWithDifferentScores": 24,
+        "differentScorelines": 3867,
+        "pointsPerClubGameChange": {
+          "interval95": [
+            -0.45128676470588236,
+            -0.1095281862745098
+          ],
+          "mean": -0.2633272058823529
+        }
+      }
+    },
+    "groups": {
+      "before": {
+        "league": {
+          "clubGamesFromWeek8": 7918,
+          "clubSeasons": 768,
+          "gamesBelow12FromWeek8": 1948,
+          "pointsFromWeek8": 157682,
+          "seasonPoints": 260568,
+          "seasonsBelow200": 56,
+          "seasonsBelow236": 107
+        },
+        "lowestOpeningOffense": {
+          "clubGamesFromWeek8": 1974,
+          "clubSeasons": 192,
+          "gamesBelow12FromWeek8": 763,
+          "pointsFromWeek8": 30427,
+          "seasonPoints": 49987,
+          "seasonsBelow200": 45,
+          "seasonsBelow236": 70
+        },
+        "lowestReleasedSellerOnly": {
+          "clubGamesFromWeek8": 1051,
+          "clubSeasons": 102,
+          "gamesBelow12FromWeek8": 467,
+          "pointsFromWeek8": 14853,
+          "seasonPoints": 23905,
+          "seasonsBelow200": 35,
+          "seasonsBelow236": 48
+        },
+        "releasedSellerOnly": {
+          "clubGamesFromWeek8": 2798,
+          "clubSeasons": 271,
+          "gamesBelow12FromWeek8": 962,
+          "pointsFromWeek8": 47265,
+          "seasonPoints": 75999,
+          "seasonsBelow200": 43,
+          "seasonsBelow236": 71
+        }
+      },
+      "deskDisabled": {
+        "league": {
+          "clubGamesFromWeek8": 7918,
+          "clubSeasons": 768,
+          "gamesBelow12FromWeek8": 1948,
+          "pointsFromWeek8": 157682,
+          "seasonPoints": 260568,
+          "seasonsBelow200": 56,
+          "seasonsBelow236": 107
+        },
+        "lowestOpeningOffense": {
+          "clubGamesFromWeek8": 1974,
+          "clubSeasons": 192,
+          "gamesBelow12FromWeek8": 763,
+          "pointsFromWeek8": 30427,
+          "seasonPoints": 49987,
+          "seasonsBelow200": 45,
+          "seasonsBelow236": 70
+        },
+        "lowestReleasedSellerOnly": {
+          "clubGamesFromWeek8": 1051,
+          "clubSeasons": 102,
+          "gamesBelow12FromWeek8": 467,
+          "pointsFromWeek8": 14853,
+          "seasonPoints": 23905,
+          "seasonsBelow200": 35,
+          "seasonsBelow236": 48
+        },
+        "releasedSellerOnly": {
+          "clubGamesFromWeek8": 2798,
+          "clubSeasons": 271,
+          "gamesBelow12FromWeek8": 962,
+          "pointsFromWeek8": 47265,
+          "seasonPoints": 75999,
+          "seasonsBelow200": 43,
+          "seasonsBelow236": 71
+        }
+      },
+      "released": {
+        "league": {
+          "clubGamesFromWeek8": 7918,
+          "clubSeasons": 768,
+          "gamesBelow12FromWeek8": 1921,
+          "pointsFromWeek8": 161120,
+          "seasonPoints": 264006,
+          "seasonsBelow200": 54,
+          "seasonsBelow236": 121
+        },
+        "lowestOpeningOffense": {
+          "clubGamesFromWeek8": 1974,
+          "clubSeasons": 192,
+          "gamesBelow12FromWeek8": 766,
+          "pointsFromWeek8": 30733,
+          "seasonPoints": 50293,
+          "seasonsBelow200": 40,
+          "seasonsBelow236": 79
+        },
+        "lowestReleasedSellerOnly": {
+          "clubGamesFromWeek8": 1051,
+          "clubSeasons": 102,
+          "gamesBelow12FromWeek8": 496,
+          "pointsFromWeek8": 14092,
+          "seasonPoints": 23144,
+          "seasonsBelow200": 31,
+          "seasonsBelow236": 58
+        },
+        "releasedSellerOnly": {
+          "clubGamesFromWeek8": 2798,
+          "clubSeasons": 271,
+          "gamesBelow12FromWeek8": 1028,
+          "pointsFromWeek8": 45468,
+          "seasonPoints": 74202,
+          "seasonsBelow200": 43,
+          "seasonsBelow236": 89
+        }
+      }
+    },
+    "trades": {
+      "before": {
+        "playerMovesByPosition": {
+          "C": 24,
+          "CB": 42,
+          "DT": 37,
+          "EDGE": 16,
+          "K": 6,
+          "LB": 38,
+          "OG": 25,
+          "OT": 35,
+          "P": 12,
+          "QB": 11,
+          "RB": 13,
+          "S": 24,
+          "TE": 33,
+          "WR": 54
+        },
+        "playersByWeek": {
+          "2": 107,
+          "4": 84,
+          "6": 90,
+          "8": 89
+        },
+        "receiverMovesByWeek": {
+          "2": 22,
+          "4": 13,
+          "6": 11,
+          "8": 8
+        },
+        "tradesByWeek": {
+          "2": 70,
+          "4": 69,
+          "6": 68,
+          "8": 68
+        }
+      },
+      "deskDisabled": {
+        "playerMovesByPosition": {
+          "C": 24,
+          "CB": 42,
+          "DT": 37,
+          "EDGE": 16,
+          "K": 6,
+          "LB": 38,
+          "OG": 25,
+          "OT": 35,
+          "P": 12,
+          "QB": 11,
+          "RB": 13,
+          "S": 24,
+          "TE": 33,
+          "WR": 54
+        },
+        "playersByWeek": {
+          "2": 107,
+          "4": 84,
+          "6": 90,
+          "8": 89
+        },
+        "receiverMovesByWeek": {
+          "2": 22,
+          "4": 13,
+          "6": 11,
+          "8": 8
+        },
+        "tradesByWeek": {
+          "2": 70,
+          "4": 69,
+          "6": 68,
+          "8": 68
+        }
+      },
+      "released": {
+        "playerMovesByPosition": {
+          "C": 71,
+          "CB": 66,
+          "DT": 78,
+          "EDGE": 63,
+          "K": 6,
+          "LB": 79,
+          "OG": 78,
+          "OT": 89,
+          "P": 12,
+          "QB": 134,
+          "RB": 25,
+          "S": 65,
+          "TE": 77,
+          "WR": 87
+        },
+        "playersByWeek": {
+          "2": 107,
+          "4": 84,
+          "6": 90,
+          "8": 345,
+          "9": 304
+        },
+        "receiverMovesByWeek": {
+          "2": 22,
+          "4": 13,
+          "6": 11,
+          "8": 20,
+          "9": 21
+        },
+        "tradesByWeek": {
+          "2": 70,
+          "4": 69,
+          "6": 68,
+          "8": 290,
+          "9": 259
+        }
+      }
+    }
+  }
+}
