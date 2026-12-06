@@ -123,7 +123,8 @@ public extension Career {
         }
         let coach = staffMember(.head, club: id)?.name ?? office.coach
         add("Front office", ["\(office.mandate) · \(lastSeasonWins(for: id)) wins last season",
-                             "\(coach) · \(club.plan.offense.rawValue) / \(club.plan.defense.rawValue)"])
+                             "\(coach) · \(club.plan.offense.rawValue) / \(club.plan.defense.rawValue)",
+                             "Home stadium · \(StadiumRoof.of(club: id).label)"])
         add("Opening depth chart", openingDepthHeadlines(for: id).map(openingDepthNote))
         let matches = schedule.filter { $0.includes(id) }
         let recent = matches.filter(\.played).suffix(4).reversed().map { fixture -> String in
@@ -135,7 +136,7 @@ public extension Career {
         add("Recent results", recent)
         if let user = userClub, user != id {
             add("Meetings with your club", matches.filter { !$0.played && $0.includes(user) }.map {
-                "Week \($0.week) · \(clubs[$0.away].name) at \(clubs[$0.home].name)"
+                "Week \($0.week) · \(clubs[$0.away].name) at \(clubs[$0.home].name) · \(StadiumRoof.of(club: $0.home).label)"
             })
         }
         // The GM's screens name each player with the GM club's overall (#260).
