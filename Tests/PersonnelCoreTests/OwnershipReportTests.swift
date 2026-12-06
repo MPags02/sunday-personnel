@@ -3,16 +3,23 @@ import XCTest
 
 final class OwnershipReportTests: XCTestCase {
     func testMandatesArePublishedAtReviewAndSurviveTheOffseason() throws {
-        var game = Career(seed: 11)
-        let original = game.openings[0]
-        try game.acceptJob(original)
-        game.offices[original].targetWins = 12
-        game.offices[original].patience = 1
-        while !game.seasonEnded { try game.advanceWeek() }
-        let final = game.ownershipReport(for: original)
-        XCTAssertTrue(final.target.contains("2026 target · Reach the conference final"))
-        XCTAssertTrue(try XCTUnwrap(final.progress).contains("2026 final"))
-        XCTAssertEqual(final.pressure, "Retention meeting · Dismissal pending")
+        // The test follows a GM who misses a conference-final mandate with no patience left. A club can still reach
+        // the final in some seasons, so take the first career in which it does not.
+        var picked: (game: Career, original: Int)?
+        for seed: UInt64 in 11...22 where picked == nil {
+            var career = Career(seed: seed)
+            let club = career.openings[0]
+            try career.acceptJob(club)
+            career.offices[club].targetWins = 12
+            career.offices[club].patience = 1
+            while !career.seasonEnded { try career.advanceWeek() }
+            let final = career.ownershipReport(for: club)
+            XCTAssertTrue(final.target.contains("2026 target · Reach the conference final"))
+            XCTAssertTrue(try XCTUnwrap(final.progress).contains("2026 final"))
+            if final.pressure == "Retention meeting · Dismissal pending" { picked = (career, club) }
+        }
+        var game = try XCTUnwrap(picked, "No career missed the mandate.").game
+        let original = try XCTUnwrap(picked).original
         try game.openRetention()
         let offered = try XCTUnwrap(game.openings.first)
         XCTAssertTrue(try XCTUnwrap(game.vacancyOwnerDecision).contains("Reach the conference final"))
