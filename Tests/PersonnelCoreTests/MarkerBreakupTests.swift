@@ -96,4 +96,42 @@ final class MarkerBreakupTests: XCTestCase {
         }
         XCTAssertEqual(seen, ["open and caught", "marker breakup"])
     }
+
+    func testDislodgedCatchesCreditTheArrivingDefenderAndKeepGenuineDropsSeparate() throws {
+        var sawDrop = false
+        var sawBreakup = false
+        schedules: for seasonSeed in [39_067, 64_513] as [UInt64] {
+            let league = Career(seed: seasonSeed)
+            for fixture in league.schedule {
+                var match = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
+                                             seed: seasonSeed * 1_000 + UInt64(fixture.id))
+                while let play = match.advance() {
+                    guard play.kind == .incompletion, let pass = play.pass, pass.catchable == true else { continue }
+                    if pass.drop == true {
+                        XCTAssertNil(pass.breakupByID)
+                        XCTAssertNil(pass.breakupContact)
+                        sawDrop = true
+                    } else if pass.breakupContact == .receiver {
+                        let defender = try XCTUnwrap(pass.breakupByID)
+                        let receiver = try XCTUnwrap(play.targetID)
+                        XCTAssertEqual(pass.targetOpen, false)
+                        XCTAssertEqual(defender, pass.catchPointDefenderID)
+                        XCTAssertTrue(play.defensiveUnit.contains(defender))
+                        let before = match.record.through(play.id).players
+                        let after = match.record.players
+                        XCTAssertEqual(after[defender]?.passBreakups, (before[defender]?.passBreakups ?? 0) + 1)
+                        XCTAssertEqual(after[receiver]?.film?.drops ?? 0, before[receiver]?.film?.drops ?? 0)
+                        let film = play.film(name: String.init)
+                        XCTAssertEqual(film.result, "Pass broken up")
+                        XCTAssertTrue(film.credits.contains { $0.label == "Breakup" && $0.value == String(defender) })
+                        XCTAssertTrue(play.detail.contains(" broke up the pass to "))
+                        sawBreakup = true
+                    }
+                    if sawDrop && sawBreakup { break schedules }
+                }
+            }
+        }
+        XCTAssertTrue(sawDrop)
+        XCTAssertTrue(sawBreakup)
+    }
 }
