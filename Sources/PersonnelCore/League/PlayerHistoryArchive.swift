@@ -79,9 +79,13 @@ struct FiledPlayerSeasons: Codable, Equatable {
         return active?[id]?.last(where: { $0.name != nil })?.name
     }
 
-    func visit(in year: Int?, _ visit: (Int, [PlayerSeason]) -> Void) {
-        for (id, rows) in active ?? [:] { visit(id, rows) }
+    func visit(in year: Int?, while needsMore: () throws -> Bool, _ visit: (Int, [PlayerSeason]) -> Void) rethrows {
+        for (id, rows) in active ?? [:] {
+            guard try needsMore() else { return }
+            visit(id, rows)
+        }
         for (id, entry) in filed where year.map(entry.contains) != false {
+            guard try needsMore() else { return }
             if let rows = entry.read() { visit(id, rows) }
         }
     }
@@ -104,7 +108,7 @@ extension Career {
     func filedSeasons(for id: Int) -> [PlayerSeason]? { historyArchive.history(for: id) }
 
     func forEachPlayerHistory(in year: Int? = nil, _ visit: (Int, [PlayerSeason]) -> Void) {
-        historyArchive.visit(in: year, visit)
+        historyArchive.visit(in: year, while: { true }, visit)
     }
 
     /// Returns the decoded rows that were filed so a later save can identify the same legacy input.
