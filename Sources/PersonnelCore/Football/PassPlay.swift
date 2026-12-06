@@ -1338,7 +1338,17 @@ public enum Passing {
                   let marker = targetMarker,
                   let reach = FieldCatchPoint.adjustToShortThrow(geometry: geometry, flight: travel, quarterback: qb,
                       receiver: catcher, marker: arrival, miss: (ball - completion) / (1 - completion), seed: seed)
-            else { return miss }
+            else {
+                // The throw will remain incomplete. Even outside a clean receiver's window,
+                // a marker who got to the ball first can earn the breakup.
+                if miss.result == .incomplete, miss.breakupByID == nil, ball >= openWindow, let arrival,
+                   FieldCatchPoint.recoversOffTargetThrow(arrival, receiver: catcher, geometry: geometry,
+                       quarterback: qb, miss: (ball - openWindow) / (1 - openWindow), seed: seed) {
+                    miss.breakupByID = arrival.defender.id
+                    miss.breakupContact = .ball
+                }
+                return miss
+            }
             air -= reach.short
             targetAirYards = air
             // He caught it at the shorter spot, so the run after the catch and any help start there.
