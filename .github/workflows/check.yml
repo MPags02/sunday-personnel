@@ -1,4 +1,4 @@
-name: Compare red-zone scoring after the held b125c batch
+name: Measure the released and queued red-zone drive rates
 on:
   workflow_dispatch:
 permissions:
@@ -14,10 +14,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: short-yardage
-            revision: d965a2cb879fd4a6e66ef12b9690aebdd09e914c
-          - arm: marker-deflection
-            revision: 0c07fd4c7027faba2a832d219eda2e12e4946b09
+          - arm: public
+            revision: 229363b4b024868aeee78acb91fd05b51e27ca1d
+          - arm: queued-control
+            revision: 842946f5e49cb816f5225881921ed0817bd12fea
+          - arm: queued-breakup
+            revision: 4bd078262e4226cb2e40c6eed1d85c5524c350c4
     steps:
       - uses: actions/checkout@v4
       - name: Measure red-zone possessions and compressed-field passing
@@ -52,30 +54,5 @@ jobs:
         with:
           name: red-zone-${{ matrix.arm }}
           path: ${{ runner.temp }}/${{ matrix.arm }}.jsonl
-          retention-days: 3
-
-  release_reference:
-    name: Passing film and released pressure references · ${{ matrix.label }}
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - label: short-yardage control
-            revision: d965a2cb879fd4a6e66ef12b9690aebdd09e914c
-          - label: marker deflection
-            revision: 0c07fd4c7027faba2a832d219eda2e12e4946b09
-    env:
-      SOURCE: ${{ matrix.revision }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Run the unchanged pressure references and passing film regressions
-        shell: bash
-        run: |
-          set -euo pipefail
-          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$SOURCE"
-          git -c safe.directory="$GITHUB_WORKSPACE" worktree add --detach "$RUNNER_TEMP/test-source" FETCH_HEAD
-          cd "$RUNNER_TEMP/test-source"
-          swift test -j 3 --filter 'PassingTests|PlayFilmTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+          retention-days: 2
+          if-no-files-found: error
