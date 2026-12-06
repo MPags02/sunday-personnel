@@ -76,43 +76,43 @@ enum ScoringInputsAudit {
     }
 }
 
-struct WeeklyScoringArm: Encodable {
-    let selectedClub, opponent, draws: ScoringRelease
-    let fixtures: [ReplayOffenseFixture]
+enum WeeklyQuarterbackArm: String, CaseIterable, Encodable {
+    case latestRoster
+    case earlierQuarterbacks
+    case earlierOtherPersonnel
+    case earlierRoster
+    case restoredAvailability
 }
 
-struct KickoffDepthProfile: Encodable {
-    struct Player: Encodable {
-        let id, grade: Int
-    }
+struct KickoffQuarterback: Encodable {
+    let id, grade, weeksOut: Int
+    let name: String
 
-    let offense, defense: String
-    let unavailable: Int
-    let depth: [String: [Player]]
-
-    init(_ club: GameClub) {
-        offense = String(describing: club.plan.offense)
-        defense = String(describing: club.plan.defense)
-        unavailable = club.players.filter { $0.weeksOut > 0 }.count
-        depth = Dictionary(uniqueKeysWithValues: Position.allCases.map { position in
-            let starters = club.depth(at: position).filter { $0.weeksOut == 0 }
-                .prefix(position.startingJobs(in: club.plan))
-            return (position.rawValue, starters.map { Player(id: $0.id, grade: $0.grade) })
-        })
+    init(_ player: Athlete) {
+        id = player.id
+        grade = player.grade
+        weeksOut = player.weeksOut
+        name = player.name
     }
 }
 
-struct WeeklyScoringFixture: Encodable {
-    let fixture: ScoringFixture
-    let selectedEarlier, selectedLatest, opponentEarlier, opponentLatest: KickoffDepthProfile
-    let crossClubConflicts: [Int]
+struct WeeklyQuarterbackGame: Encodable {
+    let result: ReplayOffenseFixture
+    let quarterbackDepth: [KickoffQuarterback]
+    let quarterbackDropbacks: [Int: Int]
 }
 
-struct WeeklyScoringComparison: Encodable {
+struct WeeklyQuarterbackResult: Encodable {
+    let anchor: ScoringRelease
+    let arm: WeeklyQuarterbackArm
+    let games: [WeeklyQuarterbackGame]
+    let omittedFixtures: [Int]
+}
+
+struct WeeklyQuarterbackComparison: Encodable {
     let selection: FrozenRosterSelection
     let engine: ScoringRelease
-    let kickoff: [WeeklyScoringFixture]
-    let arms: [WeeklyScoringArm]
+    let arms: [WeeklyQuarterbackResult]
 }
 
 private struct WeeklyFixturePair {
@@ -122,63 +122,106 @@ private struct WeeklyFixturePair {
 
     func input(_ release: ScoringRelease) -> WeeklyScoringInput { release == .earlier ? earlier : latest }
 
-    func teams(for club: Int, selected: ScoringRelease, opponent: ScoringRelease) -> (home: GameClub, away: GameClub) {
-        if fixture.home == club {
-            return (input(selected).home, input(opponent).away)
+    func teams(for club: Int, arm: WeeklyQuarterbackArm, anchor: ScoringRelease) -> (home: GameClub, away: GameClub) {
+        let atHome = fixture.home == club
+        let current = atHome ? latest.home : latest.away
+        let previous = atHome ? earlier.home : earlier.away
+        let rival = atHome ? input(anchor).away : input(anchor).home
+        let selected: GameClub
+        switch arm {
+        case .latestRoster: selected = current
+        case .earlierQuarterbacks: selected = exchangingQuarterbacks(on: current, from: previous)
+        case .earlierOtherPersonnel: selected = exchangingQuarterbacks(on: previous, from: current)
+        case .earlierRoster: selected = previous
+        case .restoredAvailability: selected = restoringQuarterbackAvailability(on: current, from: previous)
         }
-        return (input(opponent).home, input(selected).away)
-    }
-
-    func profile(for club: Int) -> WeeklyScoringFixture {
-        let selectedAtHome = fixture.home == club
-        let selectedEarlier = selectedAtHome ? earlier.home : earlier.away
-        let selectedLatest = selectedAtHome ? latest.home : latest.away
-        let opponentEarlier = selectedAtHome ? earlier.away : earlier.home
-        let opponentLatest = selectedAtHome ? latest.away : latest.home
-        let conflicts = Set(selectedEarlier.players.map(\.id)).intersection(opponentLatest.players.map(\.id))
-            .union(Set(selectedLatest.players.map(\.id)).intersection(opponentEarlier.players.map(\.id)))
-        return .init(fixture: fixture, selectedEarlier: KickoffDepthProfile(selectedEarlier),
-                     selectedLatest: KickoffDepthProfile(selectedLatest), opponentEarlier: KickoffDepthProfile(opponentEarlier),
-                     opponentLatest: KickoffDepthProfile(opponentLatest), crossClubConflicts: conflicts.sorted())
+        return atHome ? (selected, rival) : (rival, selected)
     }
 }
 
+private func exchangingQuarterbacks(on club: GameClub, from donor: GameClub) -> GameClub {
+    var team = club
+    let replacements = donor.depth(at: .qb)
+    guard let lastSlot = club.players.lastIndex(where: { $0.position == .qb }) else {
+        team.players += replacements
+        return team
+    }
+
+    var remaining = replacements[...]
+    team.players = []
+    for (index, player) in club.players.enumerated() {
+        if player.position == .qb {
+            if let quarterback = remaining.popFirst() { team.players.append(quarterback) }
+            if index == lastSlot { team.players.append(contentsOf: remaining) }
+        } else {
+            team.players.append(player)
+        }
+    }
+    return team
+}
+
+private func restoringQuarterbackAvailability(on club: GameClub, from donor: GameClub) -> GameClub {
+    let previouslyHealthy = Set(donor.depth(at: .qb).filter { $0.weeksOut == 0 }.map(\.id))
+    var team = club
+    for index in team.players.indices where team.players[index].position == .qb
+        && previouslyHealthy.contains(team.players[index].id) {
+        team.players[index].weeksOut = 0
+    }
+    return team
+}
+
 func replayWeeklyScoring(_ earlier: WeeklyScoringSeason, _ latest: WeeklyScoringSeason,
-                         engine: ScoringRelease) throws -> WeeklyScoringComparison {
+                         engine: ScoringRelease) throws -> WeeklyQuarterbackComparison {
     let selection = earlier.selection
     precondition(selection.seed == latest.selection.seed && selection.club == latest.selection.club
                  && selection.job == latest.selection.job)
     precondition(earlier.fixtures.count == 17 && earlier.fixtures.map(\.fixture) == latest.fixtures.map(\.fixture))
     let pairs = zip(earlier.fixtures, latest.fixtures).map { WeeklyFixturePair(earlier: $0, latest: $1) }
-    let kickoff = pairs.map { $0.profile(for: selection.club) }
-    let sharedRosterConflicts = Set(kickoff.filter { !$0.crossClubConflicts.isEmpty }.map(\.fixture.id))
-    var arms: [WeeklyScoringArm] = []
-    for selected in ScoringRelease.allCases {
-        for opponent in ScoringRelease.allCases {
-            let playable = selected == opponent ? pairs : pairs.filter { !sharedRosterConflicts.contains($0.fixture.id) }
-            for draws in ScoringRelease.allCases {
-                let matches = try playable.map { pair -> ReplayOffenseFixture in
-                    let fixture = pair.fixture
-                    let teams = pair.teams(for: selection.club, selected: selected, opponent: opponent)
-                    precondition(Set(teams.home.players.map(\.id)).isDisjoint(with: teams.away.players.map(\.id)))
-                    var game = try FootballGame(home: teams.home, away: teams.away, seed: pair.input(draws).seed)
-                    let final = game.finish()
-                    precondition(final.final && final.homeID == fixture.home && final.awayID == fixture.away)
-                    let rival = selection.club == fixture.home ? fixture.away : fixture.home
-                    if selected == engine && opponent == engine && draws == engine {
-                        precondition(ScoringFinal(final) == pair.input(engine).observed,
-                                     "Original score failed to reproduce for \(selection.name), week \(fixture.week)")
-                    }
-                    var sample = UnitArm()
-                    sample.record(final, club: selection.club)
-                    return ReplayOffenseFixture(id: fixture.id, opponent: rival,
-                        pointsAllowed: ScoringFinal(final).points(for: rival, in: fixture), team: sample)
+    var arms: [WeeklyQuarterbackResult] = []
+    for anchor in ScoringRelease.allCases {
+        for arm in WeeklyQuarterbackArm.allCases {
+            var games: [WeeklyQuarterbackGame] = []
+            var omitted: [Int] = []
+            for pair in pairs {
+                let fixture = pair.fixture
+                let teams = pair.teams(for: selection.club, arm: arm, anchor: anchor)
+                let homeIDs = Set(teams.home.players.map(\.id))
+                let awayIDs = Set(teams.away.players.map(\.id))
+                let actual = engine == anchor && ((anchor == .latest && arm == .latestRoster)
+                                                  || (anchor == .earlier && arm == .earlierRoster))
+                guard homeIDs.count == teams.home.players.count, awayIDs.count == teams.away.players.count,
+                      homeIDs.isDisjoint(with: awayIDs) else {
+                    precondition(!actual, "An original fixture contains duplicate player identities")
+                    omitted.append(fixture.id)
+                    continue
                 }
-                arms.append(.init(selectedClub: selected, opponent: opponent, draws: draws, fixtures: matches))
+                let setup = pair.input(anchor)
+                var game = try FootballGame(home: teams.home, away: teams.away, seed: setup.seed)
+                let final = game.finish()
+                precondition(final.final && final.homeID == fixture.home && final.awayID == fixture.away)
+                if actual {
+                    precondition(ScoringFinal(final) == setup.observed,
+                                 "Original score failed to reproduce for \(selection.name), week \(fixture.week)")
+                }
+
+                let atHome = selection.club == fixture.home
+                let rival = atHome ? fixture.away : fixture.home
+                let selected = atHome ? teams.home : teams.away
+                var sample = UnitArm()
+                sample.record(final, club: selection.club)
+                var dropbacks: [Int: Int] = [:]
+                for play in final.events where play.offenseID == selection.club && play.pass != nil {
+                    if let id = play.passerID { dropbacks[id, default: 0] += 1 }
+                }
+                let result = ReplayOffenseFixture(id: fixture.id, opponent: rival,
+                    pointsAllowed: ScoringFinal(final).points(for: rival, in: fixture), team: sample)
+                games.append(.init(result: result, quarterbackDepth: selected.depth(at: .qb).map(KickoffQuarterback.init),
+                                   quarterbackDropbacks: dropbacks))
             }
+            arms.append(.init(anchor: anchor, arm: arm, games: games, omittedFixtures: omitted))
         }
     }
-    return .init(selection: selection, engine: engine, kickoff: kickoff, arms: arms)
+    return .init(selection: selection, engine: engine, arms: arms)
 }
 
 let arguments = CommandLine.arguments
