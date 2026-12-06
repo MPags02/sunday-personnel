@@ -1,4 +1,4 @@
-name: Replay scoring with the actual weekly teams and draws
+name: Separate selected teams from opponents in the weekly scoring replay
 on:
   workflow_dispatch:
 permissions:
