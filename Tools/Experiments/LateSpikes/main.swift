@@ -33,6 +33,14 @@ struct SpikeCalendar: Encodable {
     let seed: UInt64
     var games = 0
     var totalPoints = 0
+    var fixtureDigest: UInt64 = 0xcbf29ce484222325
+
+    mutating func includeFixture(_ values: [Int]) {
+        for value in values {
+            fixtureDigest ^= UInt64(bitPattern: Int64(value))
+            fixtureDigest = fixtureDigest &* 0x100000001b3
+        }
+    }
     var firstHalf = Spikes()
     var fourth = Spikes()
 
@@ -78,8 +86,10 @@ for index in 0..<count {
     let career = Career(seed: seed)
     var report = SpikeCalendar(seed: seed)
     for fixture in career.schedule where fixture.week <= 18 {
-        var game = try FootballGame(home: career.clubs[fixture.home], away: career.clubs[fixture.away],
-                                    seed: seed * 10_000 + UInt64(fixture.id))
+        let home = career.clubs[fixture.home], away = career.clubs[fixture.away]
+        report.includeFixture([fixture.id, fixture.week, fixture.home, fixture.away, home.players.count]
+                              + home.players.map(\.id) + [away.players.count] + away.players.map(\.id))
+        var game = try FootballGame(home: home, away: away, seed: seed * 10_000 + UInt64(fixture.id))
         report.record(game.finish())
     }
     precondition(report.games == 272)

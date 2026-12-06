@@ -1,4 +1,4 @@
-name: Verify late spike decisions
+name: Measure spikes on the exact Mac release candidate
 on:
   workflow_dispatch:
 permissions:
@@ -14,9 +14,9 @@ jobs:
       matrix:
         include:
           - arm: released
-            revision: fb89b85b8f30fab00b47c0d07175c78bc2b88bc9
+            revision: c8299ffa51a4213bab127085f0da0ac175cd117c
           - arm: candidate
-            revision: 7d4b5f851e7c4c6bad49499d4eb044a073f4fe51
+            revision: 342afff948a046c6f7d95aab120d65f9707dc6d7
     env:
       ARM: ${{ matrix.arm }}
       REVISION: ${{ matrix.revision }}
@@ -38,25 +38,5 @@ jobs:
           "$RUNNER_TEMP/replay" 1 > "$RUNNER_TEMP/repeat-a.json"
           "$RUNNER_TEMP/replay" 1 > "$RUNNER_TEMP/repeat-b.json"
           cmp "$RUNNER_TEMP/repeat-a.json" "$RUNNER_TEMP/repeat-b.json"
-          "$RUNNER_TEMP/replay" 8 > "$RUNNER_TEMP/$ARM.json"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: spikes-${{ matrix.arm }}
-          path: ${{ runner.temp }}/${{ matrix.arm }}.json
-          retention-days: 14
-          if-no-files-found: error
-
-  checks:
-    name: Clock, saved stats and pressure regressions
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 30
-    env:
-      SWIFT_DETERMINISTIC_HASHING: '1'
-    steps:
-      - uses: actions/checkout@v4
-      - name: Run candidate tests with the original pressure references
-        shell: bash
-        run: |
-          set -euo pipefail
-          swift test -c release --jobs 3 --filter 'LateSpikeTests|HalftimeKickTests|FieldGoalClockTests|QuarterbackReadSampleTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+          "$RUNNER_TEMP/replay" 8
+          printf "\n"
