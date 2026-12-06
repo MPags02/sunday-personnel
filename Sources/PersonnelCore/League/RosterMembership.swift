@@ -47,7 +47,7 @@ extension Career {
         guard let ledger = market, ledger.priorPracticeReceipts?.year != completedYear,
               let records = ledger.transactionSeasons?[completedYear] else { return }
         let candidates = records.filter {
-            $0.phase == .season && (1...22).contains($0.week) && $0.summary.hasSuffix("practice squad.")
+            $0.phase == .season && (1...championshipWeek).contains($0.week) && $0.summary.hasSuffix("practice squad.")
                 && $0.clubIDs?.count == 1 && $0.playerIDs?.count == 1
         }
         guard !candidates.isEmpty else { return }

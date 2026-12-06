@@ -10,9 +10,9 @@ struct FilmIndex: View {
         let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
         let matches = archive.reversed().filter { entry in
             guard season == nil || season == entry.year else { return false }
-            let label = "\(entry.year) \(Career.weekName(entry.week)) \(game.clubs[entry.away].name) \(game.clubs[entry.home].name)"
+            let label = "\(entry.year) \(game.weekName(for: entry.week)) \(game.clubs[entry.away].name) \(game.clubs[entry.home].name)"
             return words.allSatisfy { word in
-                if let number = Int(word) { return number == entry.year || (entry.week <= 18 && number == entry.week) }
+                if let number = Int(word) { return number == entry.year || (entry.week <= game.regularSeasonWeeks && number == entry.week) }
                 return label.localizedCaseInsensitiveContains(word)
             }
         }
@@ -29,7 +29,7 @@ struct FilmIndex: View {
                     ArchivedGameRoom(game: game, entry: entry)
                 } label: {
                     VStack(alignment: .leading) {
-                        Text("\(String(entry.year)) · \(Career.weekName(entry.week))").font(.caption)
+                        Text("\(String(entry.year)) · \(game.weekName(for: entry.week))").font(.caption)
                         Text("\(game.clubs[entry.away].name) \(entry.awayPoints) at \(game.clubs[entry.home].name) \(entry.homePoints)")
                     }
                 }
@@ -49,7 +49,7 @@ struct ArchivedGameRoom: View {
             Section {
                 ClubScoreLine(club: game.clubs[entry.away], points: entry.awayPoints, away: true)
                 ClubScoreLine(club: game.clubs[entry.home], points: entry.homePoints, away: false)
-            } header: { Text("\(String(entry.year)) · \(Career.weekName(entry.week))") }
+            } header: { Text("\(String(entry.year)) · \(game.weekName(for: entry.week))") }
             ScoringSummaryLink(career: game, archive: entry)
             if let saved = entry.gameBook {
                 NavigationLink("Box score") {
@@ -121,7 +121,7 @@ struct ArchivedBoxRoom: View {
                 }
             }
         }
-        .navigationTitle("\(String(entry.year)) · \(Career.weekName(entry.week))")
+        .navigationTitle("\(String(entry.year)) · \(game.weekName(for: entry.week))")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: away) { _, _ in position = nil }
     }

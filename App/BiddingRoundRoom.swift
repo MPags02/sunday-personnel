@@ -64,7 +64,7 @@ struct BiddingRoundRoom: View {
                 // The agent's reasons for this round's answer, in his own figures (#468).
                 if ours, let answer = (currentRoundCareer ?? career).offerAnswer(for: entry.id),
                    answer.phase == .freeAgency, answer.round == round.number, answer.leagueYear == round.year {
-                    OfferAnswerSections(answer: answer)
+                    OfferAnswerSections(answer: answer, regularSeasonWeeks: career.regularSeasonWeeks)
                 }
             }.navigationTitle(entry.player.name).navigationBarTitleDisplayMode(.inline)
         } label: {

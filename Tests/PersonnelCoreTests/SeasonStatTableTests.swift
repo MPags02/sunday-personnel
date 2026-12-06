@@ -109,6 +109,57 @@ final class SeasonStatTableTests: XCTestCase {
         XCTAssertTrue(StatColumn.interceptions.lowerIsBetter)
     }
 
+    func testRateQualificationUsesShortAndLongCustomCalendars() throws {
+        for games in [8, 21] {
+            var career = Career(seed: 39457, rules: LeagueRules(regularSeasonGames: games))
+            let starter = career.clubs[0].depth(at: .qb)[0]
+            let year = career.year
+            let seasonAttempts = games * 14
+            let line = passing(seasonAttempts / 2, of: seasonAttempts, yards: 1_000, touchdowns: 8, interceptions: 4)
+            career.history = []
+            career.playerHistory = [starter.id: [
+                PlayerSeason(year: year - 1, club: 0, line: line, name: starter.name, position: .qb),
+            ]]
+            career.teamStatistics = nil
+            career.statistics = [starter.id: line]
+
+            for index in career.schedule.indices where career.schedule[index].week <= 3 {
+                career.schedule[index].homeScore = 20
+                career.schedule[index].awayScore = 17
+            }
+            XCTAssertEqual(career.seasonStatTable(.passing, season: year).qualifier?.minimum, 42)
+            XCTAssertEqual(career.seasonStatTable(.passing, season: nil).qualifier?.minimum, seasonAttempts + 42)
+
+            for index in career.schedule.indices {
+                career.schedule[index].homeScore = 20
+                career.schedule[index].awayScore = 17
+            }
+            let playoffID = try XCTUnwrap(career.schedule.map(\.id).max()) + 1
+            career.schedule.append(Fixture(id: playoffID, week: career.firstPlayoffWeek, home: 0, away: 1,
+                                           homeScore: 20, awayScore: 17))
+
+            let data = try JSONEncoder().encode(career)
+            let reopened = try JSONDecoder().decode(Career.self, from: data)
+            for season in [year - 1, year] {
+                let table = reopened.seasonStatTable(.passing, season: season, club: 0)
+                XCTAssertEqual(table.qualifier?.minimum, seasonAttempts)
+                XCTAssertTrue(table.qualifies(try XCTUnwrap(table.rows.first)))
+            }
+            let careerTable = reopened.seasonStatTable(.passing, season: nil)
+            XCTAssertEqual(careerTable.qualifier?.minimum, seasonAttempts * 2)
+            XCTAssertTrue(careerTable.qualifies(try XCTUnwrap(careerTable.rows.first)))
+        }
+    }
+
+    func testRateQualificationDefaultsToSeventeenGamesOnLegacySaves() throws {
+        let career = Career(seed: 39457)
+        let data = try JSONEncoder().encode(career)
+        let saved = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertNil(saved["customGameCount"])
+        let restored = try JSONDecoder().decode(Career.self, from: data)
+        XCTAssertEqual(restored.seasonStatTable(.passing, season: restored.year - 1).qualifier?.minimum, 238)
+    }
+
     func testEveryGroupKeepsItsTableColumnsAndDefaultSortAmongItsColumns() {
         for group in StatGroup.allCases {
             XCTAssertTrue(group.tableColumns.allSatisfy(group.columns.contains), group.label)

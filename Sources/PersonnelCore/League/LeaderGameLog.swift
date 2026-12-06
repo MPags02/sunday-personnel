@@ -280,7 +280,9 @@ public extension Career {
         let counts = Dictionary((leagueGameStats ?? []).filter { years.contains($0.year) }.map { ($0.year, 1) },
                                 uniquingKeysWith: +)
         let partial = years.contains { season in
-            let expected = season == year ? schedule.filter { (1...18).contains($0.week) && $0.played }.count : 272
+            let expected = season == year
+                ? schedule.filter { (1...regularSeasonWeeks).contains($0.week) && $0.played }.count
+                : regularSeasonGames * clubs.count / 2
             return (counts[season] ?? 0) + (leagueGameSeasons?[season]?.count ?? 0) < expected
         }
         return partial ? "\(games.count) \(games.count == 1 ? "game" : "games") on file · Earlier weeks cover featured games only." : nil
@@ -311,7 +313,7 @@ public extension Career {
         }
         // The full game book has the position-specific box line, including special-teams-only appearances.
         for entry in filmArchive ?? [] where years?.contains(entry.year) != false
-            && (1...18).contains(entry.week) && (!recorded.contains(entry.id) || (position != nil && rows[entry.id] != nil)) {
+            && (1...regularSeasonWeeks).contains(entry.week) && (!recorded.contains(entry.id) || (position != nil && rows[entry.id] != nil)) {
             guard let book = entry.gameBook?.read() else { continue }
             let visitor = book.away.first { $0.id == player }
             guard let saved = visitor ?? book.home.first(where: { $0.id == player }), saved.line.snaps > 0 else { continue }
