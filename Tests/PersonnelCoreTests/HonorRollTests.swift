@@ -227,6 +227,9 @@ final class HonorRollTests: XCTestCase {
         }
         XCTAssertEqual(checks, 3)
         XCTAssertEqual(game.clubCareerLeaders(categories, club: 0), clubLeaders)
+        let archivedLeader = try XCTUnwrap(game.recordBook(.passYards, span: .career, club: 0, limit: 1).first)
+        XCTAssertEqual(archivedLeader.name, "Ray Holt")
+        XCTAssertEqual(archivedLeader.position, .qb)
     }
 
     func testHallOfFameInductsDecoratedRetiredCareersAndRanksFinalists() throws {
