@@ -581,13 +581,21 @@ public extension Career {
         contractAssessment(of: p, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: club, workload: workload)
     }
 
+    internal func evaluation(of player: Athlete, for club: Int, releasing: Int? = nil,
+                             scoutingFilm: ProScoutingFilmEvidence?) -> Valuation {
+        contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: nil,
+                           scout: club, scoutingFilm: scoutingFilm)
+    }
+
     /// The agent's price of this job uses public film, signed comparables and actual roster competition.
-    internal func agentEvaluation(of player: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil) -> Valuation {
-        contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: nil)
+    internal func agentEvaluation(of player: Athlete, for club: Int, releasing: Int? = nil,
+                                  extensionMarket: LeagueMarket? = nil, scoutingFilm: ProScoutingFilmEvidence? = nil) -> Valuation {
+        contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket,
+                           scout: nil, scoutingFilm: scoutingFilm)
     }
 
     private func contractAssessment(of p: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?,
-                                    workload: Double? = nil) -> Valuation {
+                                    workload: Double? = nil, scoutingFilm: ProScoutingFilmEvidence? = nil) -> Valuation {
         var team = clubs[club].includingInjuredReserve(market?.reserves) { staffGrade(of: $0, for: club) }
         if let releasing { team.players.removeAll { $0.id == releasing } }
         var weeks = market?.phase == .season ? max(1, (week > 18 ? 23 : 19) - week) : 18
@@ -613,7 +621,7 @@ public extension Career {
         }
         let current = statistics[p.id]
         let evidence = recentContractFilm(p.id)
-        let read = personnelRead(of: p, by: scout)
+        let read = personnelRead(of: p, by: scout, scoutingFilm: scoutingFilm)
         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
         let priorFilm = priorSeasons(p.id)
         let hasDesignedRuns = p.position == .qb && (evidence.rushUsage?.runs[.optionKeep] != nil ||
