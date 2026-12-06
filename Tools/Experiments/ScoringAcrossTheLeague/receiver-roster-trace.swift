@@ -82,7 +82,7 @@ enum ReceiverRosterAudit {
         precondition(team.name == selection.name && starters.count == 11)
         let gradeSum = starters.reduce(0) { $0 + career.staffGrade(of: $1, for: team.id) }
         precondition(gradeSum == selection.openingGradeSum)
-        let managedClub = try requireManagedClub(in: career)
+        guard let managedClub = career.userClub else { throw CareerError.chooseJob }
         club = selection.club
         snapshots = []
         kickoff = []
@@ -107,10 +107,6 @@ enum ReceiverRosterAudit {
                                     transactions: transactions)
     }
 
-    private static func requireManagedClub(in career: Career) throws -> Int {
-        guard let managedClub = career.userClub else { throw CareerError.chooseJob }
-        return managedClub
-    }
 }
 
 let arguments = CommandLine.arguments
