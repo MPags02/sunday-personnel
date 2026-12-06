@@ -1,4 +1,4 @@
-name: Compare record-leading kickers and their teams
+name: Replay the reliable fourth-down kick premium on the same draw
 on:
   workflow_dispatch:
 permissions:
@@ -6,7 +6,7 @@ permissions:
 
 jobs:
   simulation:
-    name: Released field-goal records and fourth-down opportunities
+    name: Match original records and trace long fourth downs
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 45
@@ -40,6 +40,11 @@ jobs:
             END { if (found != 1) exit 1 }
           ' "$career" > "$career.audit"
           mv "$career.audit" "$career"
+          if ! command -v python3 >/dev/null; then
+            apt-get update -qq
+            apt-get install -y -qq python3
+          fi
+          python3 Tools/Experiments/SeasonRecordVolume/trace-kick-decision.py "$audit/Sources/PersonnelCore"
           cp Tools/Experiments/SeasonRecordVolume/leader-kick-opportunities.swift "$audit/main.swift"
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
@@ -49,32 +54,7 @@ jobs:
           test "$(wc -l < "leader-situations/$SEED.jsonl")" -eq 16
       - uses: actions/upload-artifact@v4
         with:
-          name: simulated-leader-situations-${{ matrix.seed }}
+          name: kick-decision-trace-${{ matrix.seed }}
           path: leader-situations/
-          retention-days: 2
-          if-no-files-found: error
-
-  reference:
-    name: Kick leaders and fourth-down opportunities in the 2021–25 NFL
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-      - name: Fetch historical play-by-play and count the leading teams
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/pbp" leader-situations
-          root=https://github.com/nflverse/nflverse-data/releases/download/pbp
-          for season in 2021 2022 2023 2024 2025; do
-            curl --fail --silent --show-error --location --retry 2 "$root/play_by_play_$season.csv.gz" \
-              --output "$RUNNER_TEMP/pbp/pbp-$season.csv.gz"
-          done
-          python3 Tools/Experiments/SeasonRecordVolume/kick_choices.py "$RUNNER_TEMP/pbp" --leaders > leader-situations/nfl.jsonl
-          test "$(wc -l < leader-situations/nfl.jsonl)" -eq 5
-      - uses: actions/upload-artifact@v4
-        with:
-          name: nfl-leader-situations
-          path: leader-situations/nfl.jsonl
           retention-days: 2
           if-no-files-found: error

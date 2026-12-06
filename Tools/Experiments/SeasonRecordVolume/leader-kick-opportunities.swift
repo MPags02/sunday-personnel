@@ -4,7 +4,33 @@ struct KickBand: Encodable {
     var opportunities = 0, attempts = 0, makes = 0
 }
 
+struct ReliableKickChoices: Encodable {
+    var comparedKicks = 0, switchingToOffense = 0
+
+    mutating func add(_ other: Self) {
+        comparedKicks += other.comparedKicks
+        switchingToOffense += other.switchingToOffense
+    }
+}
+
 enum RecordVolumeAudit {
+    static var collectChoices = false
+    static var reliabilityChoicesByTeam: [Int: [String: ReliableKickChoices]] = [:]
+
+    static func recordChoice(club: Int, kickDistance: Int, switchToOffense: Bool) {
+        let key: String
+        switch kickDistance {
+        case ..<30: key = "under 30"
+        case 30..<40: key = "30–39"
+        case 40..<50: key = "40–49"
+        case 50..<60: key = "50–59"
+        case 60..<70: key = "60–69"
+        default: key = "70+"
+        }
+        reliabilityChoicesByTeam[club, default: [:]][key, default: ReliableKickChoices()]
+            .add(ReliableKickChoices(comparedKicks: 1, switchingToOffense: switchToOffense ? 1 : 0))
+    }
+
     static var games = 0
     static var byDistance: [String: KickBand] = [:]
     static var byKicker: [Int: [String: KickBand]] = [:]
@@ -133,6 +159,8 @@ struct Season: Encodable {
     let kickerLeaderSituations: [String: KickBand]
     let leaderClubAttempts: Int
     let attemptsByTeam: [Int]
+    let reliableKickChoices: [String: ReliableKickChoices]
+    let leaderReliableKickChoices: [String: ReliableKickChoices]
 }
 
 func regularSeason(seed: UInt64, offset: Int, career: Career) -> Season {
@@ -174,6 +202,13 @@ func regularSeason(seed: UInt64, offset: Int, career: Career) -> Season {
     }
     let leaderSituations = kickerLeaderClub.flatMap { all[$0] } ?? [:]
     let attemptsByTeam = all.values.map { $0.values.reduce(0) { $0 + $1.attempts } }.sorted()
+    var reliableKickChoices: [String: ReliableKickChoices] = [:]
+    for club in RecordVolumeAudit.reliabilityChoicesByTeam.values {
+        for (band, choices) in club {
+            reliableKickChoices[band, default: ReliableKickChoices()].add(choices)
+        }
+    }
+    let leaderReliableKickChoices = kickerLeaderClub.flatMap { RecordVolumeAudit.reliabilityChoicesByTeam[$0] } ?? [:]
 
     precondition(RecordVolumeAudit.games == 272, "A regular season must contain 272 games")
     let league = SeasonTotals(lines: lines.values)
@@ -186,7 +221,8 @@ func regularSeason(seed: UInt64, offset: Int, career: Career) -> Season {
                   kickDistances: RecordVolumeAudit.byDistance, recordsExceeded: recordsExceeded,
                   kickingSituations: kickingSituations, kickerLeaderSituations: leaderSituations,
                   leaderClubAttempts: kickerLeaderClub.flatMap { id in kicker.flatMap { split[id]?[$0]?.fieldGoalAttempts } } ?? 0,
-                  attemptsByTeam: attemptsByTeam)
+                  attemptsByTeam: attemptsByTeam, reliableKickChoices: reliableKickChoices,
+                  leaderReliableKickChoices: leaderReliableKickChoices)
 }
 
 let encoder = JSONEncoder()
@@ -202,6 +238,7 @@ for argument in CommandLine.arguments.dropFirst() {
         RecordVolumeAudit.byDistance = [:]
         RecordVolumeAudit.byKicker = [:]
         RecordVolumeAudit.byTeam = [:]
+        RecordVolumeAudit.reliabilityChoicesByTeam = [:]
         while career.week <= 18 { try career.advanceWeek() }
         print(String(decoding: try encoder.encode(regularSeason(seed: seed, offset: offset, career: career)), as: UTF8.self))
         guard offset < 15 else { continue }
