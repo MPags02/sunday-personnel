@@ -179,11 +179,13 @@ public struct FootballGame {
             }
         } else if down == 4 && !chaseFourth {
             resolvePunt(&event)
-        } else if Self.preSnapFoul(down: down, decisionDraw: draw, randomState: random.state) && !kneel {
-            let offensive = random.unit() < 0.57
-            event.kind = offensive ? .offensivePenalty : .defensivePenalty
-            event.yards = offensive ? -min(5, max(0, spot / 2)) : min(5, max(0, (100 - spot) / 2))
-            event.detail = offensive ? "False start. Replay the down." : "Offside. Five yards or half the distance."
+        } else if !kneel, let foul = preSnapFoul(attackers: attackers, defenders: defenders, distance: distance) {
+            event.kind = foul.offensive ? .offensivePenalty : .defensivePenalty
+            event.yards = foul.offensive ? -min(5, max(0, spot / 2)) : min(5, max(0, (100 - spot) / 2))
+            event.preSnapFoul = foul
+            let offender = foul.playerID.flatMap { id in (attackers.healthy + defenders.healthy).first { $0.id == id }?.name }
+            event.detail = foul.kind.rawValue + (offender.map { " on \($0)" } ?? "") + "."
+                + (foul.offensive ? " Replay the down." : " Five yards or half the distance.")
             spot += event.yards
             if spot >= lineToGain { firstDown(&event) }
         } else {
@@ -855,10 +857,23 @@ public struct FootballGame {
         }
     }
 
-    static func preSnapFoul(down: Int, decisionDraw: Double, randomState: UInt64) -> Bool {
-        // A coach's low-probability fourth-down attempt must still be able to get a legal snap.
-        var whistle = RandomSource(seed: randomState ^ 0x7d2d7144a12eb909)
-        return (down == 4 ? whistle.unit() : decisionDraw) < 0.035
+    /// The players who broke the huddle: the units from this offense's last snap, or the top of each depth chart.
+    /// The whistle has its own stream, so a coach's rare fourth-down choice can still get a legal snap.
+    private func preSnapFoul(attackers: AvailableRoster, defenders: AvailableRoster, distance: Int) -> PreSnapFoul? {
+        let last = record.events.last { $0.offenseID == attackers.club.id && $0.offensiveUnit.count == 11
+            && $0.defensiveUnit.count == 11 && ($0.pass != nil || $0.kind == .run) }
+        func unit(_ ids: [Int]?, _ roster: AvailableRoster, _ shape: [(Position, Int)]) -> [Athlete] {
+            if let ids {
+                let players = ids.compactMap { id in roster.healthy.first { $0.id == id } }
+                if players.count == 11 { return players }
+            }
+            return shape.flatMap { position, count in (roster.byPosition[position] ?? []).prefix(count) }
+        }
+        let offense = unit(last?.offensiveUnit, attackers, [(.qb, 1), (.rb, 1), (.wr, 3), (.te, 1), (.ot, 2), (.og, 2), (.c, 1)])
+        let defense = unit(last?.defensiveUnit, defenders, [(.edge, 2), (.dt, 2), (.lb, 2), (.cb, 3), (.s, 2)])
+        let snap = PreSnapFoul.Snap(down: down, toGo: distance, yardsToGoal: 100 - spot,
+                                    twoMinute: (quarter == 2 || quarter >= 4) && seconds <= 120, road: side == 1)
+        return PreSnapFoul.resolve(offense: offense, defense: defense, snap: snap, seed: random.state)
     }
 
     private mutating func chooseSneak(_ group: Formation, front: ShortYardageFront?, inPlaceOfPass: Bool,
