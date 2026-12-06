@@ -166,17 +166,13 @@ private struct RecordRead: Equatable {
     let year, week: Int
     let phase: LeaguePhase?
     let club: Int?
-    let span: RecordSpan?
-    let category: RecordCategory?
 
-    init(_ game: Career, club: Int?, span: RecordSpan? = nil, category: RecordCategory? = nil) {
+    init(_ game: Career, club: Int?) {
         careerID = game.id
         year = game.year
         week = game.week
         phase = game.market?.phase
         self.club = club
-        self.span = span
-        self.category = category
     }
 }
 
@@ -212,8 +208,12 @@ extension LeagueHistoryReader {
         try? game.honorRoll(year: year, checkingCancellation: { try Task.checkCancellation() })
     }
 
-    fileprivate func recordRows(in game: Career, category: RecordCategory, span: RecordSpan, club: Int?) -> [RecordEntry]? {
-        try? game.recordBook(category, span: span, club: club, checkingCancellation: { try Task.checkCancellation() })
+    fileprivate func seasonAndCareerRecords(in game: Career, club: Int?) -> [RecordSpan: CategorizedRecords]? {
+        try? game.seasonAndCareerRecords(club: club, checkingCancellation: { try Task.checkCancellation() })
+    }
+
+    fileprivate func categorizedGameRecords(in game: Career, club: Int?) -> CategorizedRecords? {
+        try? game.categorizedGameRecords(club: club, checkingCancellation: { try Task.checkCancellation() })
     }
 
     fileprivate func recordSummary(in game: Career, club: Int?) -> RecordSummary? {
@@ -232,14 +232,18 @@ struct RecordBookRoom: View {
     var club: Int? = nil
     @State private var span = RecordSpan.season
     @State private var category = RecordCategory.passYards
-    @State private var playerResults: (RecordRead, [RecordEntry])?
+    @State private var seasonResults: (RecordRead, [RecordSpan: CategorizedRecords])?
+    @State private var gameResults: (RecordRead, CategorizedRecords)?
     @State private var summaryResults: (RecordRead, RecordSummary)?
 
     var body: some View {
-        let request = RecordRead(game, club: club, span: span, category: category)
-        let summaryRequest = RecordRead(game, club: club)
-        let records = playerResults.flatMap { $0.0 == request ? $0.1 : nil }
-        let summary = summaryResults.flatMap { $0.0 == summaryRequest ? $0.1 : nil }
+        let request = RecordRead(game, club: club)
+        let seasonRequest = span == .game ? nil : request
+        let gameRequest = span == .game ? request : nil
+        let seasons = seasonResults.flatMap { $0.0 == request ? $0.1 : nil }
+        let games = gameResults.flatMap { $0.0 == request ? $0.1 : nil }
+        let records = span == .game ? games?[category] : seasons?[span]?[category]
+        let summary = summaryResults.flatMap { $0.0 == request ? $0.1 : nil }
         List {
             Picker("Span", selection: $span) {
                 ForEach(RecordSpan.allCases) { Text($0.rawValue).tag($0) }
@@ -247,6 +251,7 @@ struct RecordBookRoom: View {
             Picker("Category", selection: $category) {
                 ForEach(RecordCategory.allCases) { Text($0.rawValue).tag($0) }
             }
+            .accessibilityIdentifier("record-book-category")
             Section(span == .game ? "Regular-season games on file" : "Regular seasons on file") {
                 if let records {
                     if records.isEmpty { Text("No record on file yet.").foregroundStyle(.secondary) }
@@ -290,17 +295,23 @@ struct RecordBookRoom: View {
                 }
             }
         }
-        .task(id: request) { [category, span] in
-            guard playerResults?.0 != request,
-                  let records = await LeagueHistoryReader.shared.recordRows(in: game, category: category, span: span, club: club),
-                  !Task.isCancelled else { return }
-            playerResults = (request, records)
-        }
-        .task(id: span == .game ? nil : summaryRequest) {
-            guard span != .game, summaryResults?.0 != summaryRequest,
+        .task(id: seasonRequest) {
+            guard let seasonRequest else { return }
+            if seasonResults?.0 != seasonRequest {
+                guard let records = await LeagueHistoryReader.shared.seasonAndCareerRecords(in: game, club: club),
+                      !Task.isCancelled else { return }
+                seasonResults = (seasonRequest, records)
+            }
+            guard summaryResults?.0 != seasonRequest,
                   let summary = await LeagueHistoryReader.shared.recordSummary(in: game, club: club),
                   !Task.isCancelled else { return }
-            summaryResults = (summaryRequest, summary)
+            summaryResults = (seasonRequest, summary)
+        }
+        .task(id: gameRequest) {
+            guard let gameRequest, gameResults?.0 != gameRequest,
+                  let records = await LeagueHistoryReader.shared.categorizedGameRecords(in: game, club: club),
+                  !Task.isCancelled else { return }
+            gameResults = (gameRequest, records)
         }
         .navigationTitle(club.map { "\(clubName(game, $0)) records" } ?? "Record book")
     }
