@@ -128,6 +128,20 @@ final class HonorRollTests: XCTestCase {
         XCTAssertEqual(club.map(\.value), [4_500, 4_100, 1_000])
         XCTAssertEqual(game.recordBook(.passYards, span: .career, club: 0).map(\.value), [5_100, 4_500])
         XCTAssertEqual(game.recordBook(.passYards, span: .career, club: 1).map(\.value), [4_000])
+
+        var current = PlayerLine()
+        current.rushYards = 106
+        current.passYards = 600
+        game.year = 2028
+        game.teamStatistics = [0: [900_002: current]]
+        let categories: [RecordCategory] = [.passYards, .rushYards, .sacks]
+        let clubLeaders = game.clubCareerLeaders(categories, club: 0)
+        for category in categories {
+            XCTAssertEqual(clubLeaders[category], game.recordBook(category, span: .career, club: 0, limit: 1).first)
+        }
+        XCTAssertEqual(clubLeaders[.passYards]?.player, 900_001)
+        XCTAssertEqual(clubLeaders[.rushYards]?.player, 900_002)
+        XCTAssertNil(clubLeaders[.sacks])
     }
 
     func testHallOfFameInductsDecoratedRetiredCareersAndRanksFinalists() throws {
