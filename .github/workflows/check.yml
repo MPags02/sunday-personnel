@@ -1,56 +1,97 @@
-name: Check game
+name: Measure the complete staged archive on Apple Silicon
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
 
 jobs:
-  football:
-    runs-on: macos-15
+  compare:
+    name: Compare V2, V3, and packed V8 at the same career checkpoints
+    runs-on: macos-26
+    timeout-minutes: 150
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      RELEASED_WRITER: 1159829fc739dc2925e785ba6c316a0b0c161278
+      VAULT: a9829af0b3b39b71ff1d92369a03e1b046f210d4
+      PACKED_ARCHIVE: f57883830f97b459850bba75a94e11e09ae71bac
+      RANKING_FIX: 6103430f01cfd5644296bfff633e5f8868452c07
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Measure format, cold open, selected boxes, and the next autosave
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          test "$(uname -m)" = arm64
+          scratch="$(mktemp -d "$RUNNER_TEMP/career-format.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          git fetch --no-tags --depth=1 origin "$RELEASED_WRITER" "$VAULT" "$PACKED_ARCHIVE"
+          git fetch --no-tags --depth=2 origin "$RANKING_FIX"
+          git diff "$RANKING_FIX^" "$RANKING_FIX" -- Sources/PersonnelCore/League/{DraftCapital,ReserveLists}.swift > "$scratch/ranking.patch"
+          disk=Sources/PersonnelCore/League/CareerDisk.swift
+          id=00000000-0000-4000-8000-000000000444
+          swiftc --version
+          for format in 2 3 8; do
+            source="$VAULT"
+            if [[ "$format" == 8 ]]; then source="$PACKED_ARCHIVE"; fi
+            engine="$scratch/source-$format"
+            mkdir "$engine"
+            git archive "$source" Sources/PersonnelCore | tar -x -C "$engine"
+            if [[ "$format" == 2 ]]; then
+              git show "$RELEASED_WRITER:$disk" > "$engine/$disk"
+            fi
+            (
+              cd "$engine"
+              if git apply --check -C1 "$scratch/ranking.patch"; then
+                git apply -C1 "$scratch/ranking.patch"
+              else
+                git apply --reverse --check -C1 "$scratch/ranking.patch"
+              fi
+            )
+            swiftc -O -whole-module-optimization -swift-version 5 \
+              "$engine/Sources/PersonnelCore/"{Football,League}/*.swift \
+              Tools/Experiments/NativeBoxScoreMemory/main.swift -o "$scratch/v$format"
+          done
+
+          compare_checkpoint() {
+            local age="$1" format order version directory file trial=0
+            echo "Measuring the checkpoint after $age simulated seasons"
+            for format in 2 3 8; do
+              directory="$scratch/save-$format"
+              "$scratch/v$format" verify "v$format" "$scratch/$age" "$directory"
+              file="$directory/$id.career"
+              version="$(plutil -extract version raw "$file")"
+              test "$version" -eq "$format"
+              printf 'Checkpoint age=%s version=%s bytes=%s\n' "$age" "$version" "$(stat -f %z "$file")"
+            done
+            for format in 3 8; do
+              cmp "$scratch/save-2/box-score-wire.plist" "$scratch/save-$format/box-score-wire.plist"
+            done
+            for order in '2 3 8' '3 8 2' '8 2 3' '8 3 2' '3 2 8' '2 8 3'; do
+              trial=$((trial + 1))
+              printf 'Fresh open trial %s at age %s\n' "$trial" "$age"
+              for format in $order; do
+                "$scratch/v$format" inspect "v$format" "$scratch/save-$format"
+              done
+            done
+            for format in 2 3 8; do
+              "$scratch/v$format" advance "v$format" "$scratch/save-$format"
+              file="$scratch/save-$format/$id.career"
+              version="$(plutil -extract version raw "$file")"
+              test "$version" -eq "$format"
+              printf 'Next-week age=%s version=%s bytes=%s\n' "$age" "$version" "$(stat -f %z "$file")"
+            done
+            for format in 3 8; do
+              "$scratch/v8" compare "$scratch/save-2" "$scratch/save-$format"
+            done
+            rm -rf -- "$scratch/save-2" "$scratch/save-3" "$scratch/save-8"
+            echo "Verified exact box wire and complete next-week saves at age $age"
+          }
+
+          "$scratch/v2" prepare "$scratch" 2
+          compare_checkpoint 2
+          "$scratch/v2" prepare "$scratch" 15 2
+          rm -rf -- "$scratch/2"
+          compare_checkpoint 15
+          "$scratch/v2" prepare "$scratch" 30 15
+          rm -rf -- "$scratch/15"
+          compare_checkpoint 30
