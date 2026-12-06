@@ -3,11 +3,12 @@ import Foundation
 extension AvailableRoster {
     /// The healthy depth chart supplies the opening tight ends (#419). As with receivers, a rested reserve relieves a
     /// starter who is worn past what the drop-off to the reserve is worth, so the lead tight end no longer plays every
-    /// snap of a single-tight-end set. The club judges its own players by their true ratings.
+    /// snap of a single-tight-end set. The club judges its own players by their true ratings. The human GM's
+    /// starting tight ends are never sat: his depth chart is his lineup.
     func tightEnds(for slots: Int, wear: [Int: Double]) -> [Athlete] {
         let group = byPosition[.te] ?? []
         var unit = Array(group.prefix(slots))
-        guard group.count > slots else { return unit }
+        guard group.count > slots, club.plan.gmLineup != true else { return unit }
         let starters = unit
         for relief in group.dropFirst(slots) {
             let rested = wear[relief.id, default: 0]
