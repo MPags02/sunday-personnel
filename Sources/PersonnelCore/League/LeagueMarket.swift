@@ -914,8 +914,13 @@ public extension Career {
             m.lastUpgradeReviewWeek = week
         }
         let agents = Dictionary(uniqueKeysWithValues: priority.map { ($0.id, $0) })
-        let rank = marketSettlementRank(priority)
         var userOffers = holdOffers ? [] : m.offers
+        // Later passes can reach any candidate in a search, but players outside the bid lists never settle.
+        var settlementCandidates = Set(userOffers.lazy.map(\.playerID))
+        for search in searches {
+            settlementCandidates.formUnion(search.candidates.lazy.map(\.playerID))
+        }
+        let rank = marketSettlementRank(settlementCandidates.compactMap { agents[$0] })
         var outcomes: [Int: BidOutcome] = [:]
         var interestedClubs: [Int: Int] = [:]
         var earlierResponses: [Int: BidOutcome] = [:]
