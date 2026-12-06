@@ -214,7 +214,7 @@ public extension Career {
             var after = team
             after.players.removeAll { $0.id == release.id }
             // The returning player's contract already counts on IR.
-            let room = ledger.capRoom(for: after) - (release.charges.first ?? 0)
+            let room = ledger.capRoom(for: after) - (release.charges.first ?? 0) - ledger.bonusAcceleration(for: release.id)
             let rank = ledger.reserves?.returnRank(for: id, among: after.depth(at: player.position))
             after.activate(player, restoring: rank)
             let slot = after.depth(at: player.position).firstIndex { $0.id == id }!
@@ -531,7 +531,7 @@ public extension Career {
                     }
                     guard let replacement = exit,
                           let opening = try? signingOpening(in: ledger, club: team, for: returning, releasing: replacement.id),
-                          (opening.releaseCharges.first ?? 0) <= ledger.capRoom(for: opening.club) else { continue }
+                          opening.capExpense(in: ledger, year: 0) <= ledger.capRoom(for: opening.club) else { continue }
                     try release(replacement.id, from: id)
                 }
                 try activateReserve(returning.id, for: id)
