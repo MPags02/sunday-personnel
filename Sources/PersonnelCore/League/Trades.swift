@@ -25,8 +25,6 @@ public struct TradeAssessment: Equatable {
     public var reason: String
     public var difference: Int
     public var feasible = true
-    /// True when the seller will not move a player in the package at any price (#467).
-    public var offLimits = false
 }
 
 /// How one club values both sides of a package. Another club can value the same assets differently.
@@ -50,7 +48,7 @@ public struct TradePrice: Equatable {
     /// The buyer's view of the price, in the order it adds up.
     public var rows: [(label: String, value: Int)] {
         var rows = [("Your offer", values.offered), ("Their assets", values.wanted)]
-        if premium > 0 { rows.append(("Core starter premium", premium)) }
+        if premium > 0 { rows.append(("Core or franchise premium", premium)) }
         if margin != 0 { rows.append(("Negotiating margin", margin)) }
         if cover > 0 { rows.append(("Replacing a starter", cover)) }
         rows.append(("Asking price", asking))
@@ -556,10 +554,6 @@ public extension Career {
         let (coverage, vacancy) = coverCosts(trade)
         for charge in coverage { cost += charge }
         let gap = Int(cost - incoming)
-        if pricingCore, let kept = notForSale(sentPlayers, seller: trade.seller) {
-            return TradeAssessment(acceptable: false, reason: "\(seller.name) will not trade \(kept.name), its starting quarterback.",
-                                   difference: max(1, gap), offLimits: true)
-        }
         let reason: String
         if gap <= 0 { reason = "\(seller.name) sees enough value in the incoming assets." }
         else if let vacancy { reason = "\(seller.name) needs cover. " + vacancy }
