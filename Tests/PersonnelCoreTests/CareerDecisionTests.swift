@@ -53,6 +53,12 @@ final class CareerDecisionTests: XCTestCase {
         XCTAssertTrue(reports.contains { $0.contains("starts ahead of") })
         XCTAssertTrue(reports.contains { $0.contains("approaching free agency") })
         XCTAssertTrue(reports.contains { $0.contains("team control") })
+        // Each item of the brief carries a headline that names the call the GM will face once he accepts.
+        for club in game.clubs.map(\.id) {
+            let brief = game.interviewBrief(for: club)
+            XCTAssertEqual(brief.map(\.detail), game.interviewQuestions(for: club))
+            XCTAssertTrue(brief.allSatisfy { $0.headline.hasSuffix("?") && !$0.headline.contains("\u{2014}") })
+        }
         let user = game.openings[0]
         XCTAssertEqual(game.lastSeasonWins(for: user), game.offices[user].lastWins)
         try game.acceptJob(user)
