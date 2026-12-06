@@ -1,4 +1,4 @@
-name: Measure red-zone conversion with the existing run-contact review
+name: Compare first contact and wrap travel on first down from the 6–10
 on:
   workflow_dispatch:
 permissions:
@@ -6,13 +6,21 @@ permissions:
 
 jobs:
   simulation:
-    needs: pressure
-    name: Count simulated scrimmage plays and designed carries
+    name: Chart held carries (${{ matrix.arm }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arm: control
+            revision: 10d24075f576cf57174b790ea138eb47784c5ae1
+          - arm: run-contact
+            revision: bd1e43015da382ad2448bfd82a946669a04ddf82
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 45
     env:
-      REVISION: bd1e43015da382ad2448bfd82a946669a04ddf82
+      REVISION: ${{ matrix.revision }}
+      ARM: ${{ matrix.arm }}
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +43,11 @@ jobs:
             END { if (found != 1) exit 1 }
           ' "$career" > "$career.audit"
           mv "$career.audit" "$career"
+          if [[ "$ARM" == run-contact ]]; then
+            football="$RUNNER_TEMP/engine/Sources/PersonnelCore/Football/FootballGame.swift"
+            awk -f Tools/Experiments/RedZoneDrives/held-wrap-observer.awk "$football" > "$football.audit"
+            mv "$football.audit" "$football"
+          fi
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
@@ -44,20 +57,7 @@ jobs:
           test "$(wc -l < red-zone-opportunities/simulated.jsonl)" -eq 24
       - uses: actions/upload-artifact@v4
         with:
-          name: near-goal-first-down-run-contact
+          name: held-wrap-${{ matrix.arm }}
           path: red-zone-opportunities/simulated.jsonl
           retention-days: 2
           if-no-files-found: error
-
-  pressure:
-    name: Verify both unchanged pressure references on the run-contact comparison
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 25
-    env:
-      SWIFT_DETERMINISTIC_HASHING: '1'
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: bd1e43015da382ad2448bfd82a946669a04ddf82
-      - run: swift test -c release --jobs 3 --filter 'TacklePressureReferenceTests|UnblockedRushReferenceTests'

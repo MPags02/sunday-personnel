@@ -158,6 +158,34 @@ struct RedZoneOffensiveSnaps: Encodable {
     }
 }
 
+struct HeldWrapTrace {
+    let home, away, firstDefender, contact, goal, resolved, earlierWrap, revisedWrap: Int
+    let earlierDepthAndWrap: Int?
+    let route: String
+}
+
+struct HeldWrapOutcomes: Encodable {
+    var carries = 0, actualTouchdowns = 0
+    var earlierWrapCrossesGoal = 0, revisedWrapCrossesGoal = 0
+    var earlierOnly = 0, revisedOnly = 0
+    var earlierDepthAndWrapSamples = 0, earlierDepthAndWrapCrossesGoal = 0
+
+    mutating func add(_ trace: HeldWrapTrace, on play: PlayEvent) {
+        carries += 1
+        if play.scoredOffensiveTouchdown { actualTouchdowns += 1 }
+        let earlier = trace.earlierWrap >= trace.goal
+        let revised = trace.revisedWrap >= trace.goal
+        if earlier { earlierWrapCrossesGoal += 1 }
+        if revised { revisedWrapCrossesGoal += 1 }
+        if earlier && !revised { earlierOnly += 1 }
+        if revised && !earlier { revisedOnly += 1 }
+        if let spot = trace.earlierDepthAndWrap {
+            earlierDepthAndWrapSamples += 1
+            if spot >= trace.goal { earlierDepthAndWrapCrossesGoal += 1 }
+        }
+    }
+}
+
 struct NearGoalFirstDown: Encodable {
     var opportunities = RedZoneOffensiveSnaps()
     var finalYards: [Int: Int] = [:]
@@ -165,6 +193,7 @@ struct NearGoalFirstDown: Encodable {
     var byRushingType: [String: DesignedRunOutcomes] = [:]
     var byContact: [String: DesignedRunOutcomes] = [:]
     var byLane: [String: DesignedRunOutcomes] = [:]
+    var heldFinishByDistance: [Int: DesignedRunOutcomes] = [:]
 
     mutating func add(_ play: PlayEvent, run: RushingType?) {
         opportunities.add(play, designedRun: run != nil)
@@ -174,7 +203,13 @@ struct NearGoalFirstDown: Encodable {
         let contact = play.runRead?.firstContact ?? play.receiverMotion?.firstContact
         let key: String
         if let contact {
-            if let depth = contact.yardsFromLine { firstContactYards[depth, default: 0] += 1 }
+            if let depth = contact.yardsFromLine {
+                firstContactYards[depth, default: 0] += 1
+                if !contact.escaped {
+                    let remaining = 100 - play.spot - depth
+                    heldFinishByDistance[remaining, default: .init()].add(play)
+                }
+            }
             key = contact.escaped ? "escaped charted contact" : "charted contact held"
         } else {
             key = "no charted first contact"
@@ -187,6 +222,8 @@ struct NearGoalFirstDown: Encodable {
 
 struct SeasonRedZone: Encodable {
     var nearGoalFirstDown: [String: NearGoalFirstDown] = [:]
+    var heldWraps: [String: HeldWrapOutcomes] = [:]
+    var wrapTraceDiscarded: [String: Int] = [:]
     var games = 0, points = 0, possessions = 0, offensiveTouchdowns = 0
     var reachedRedZone = 0, snappedInRedZone = 0, redZoneTouchdowns = 0
     var touchdownsAfterRedZoneSnap = 0
@@ -199,8 +236,38 @@ struct SeasonRedZone: Encodable {
 
 enum RedZoneReplay {
     static var report = SeasonRedZone()
+    static var traceWraps = false
+    static var pendingWraps: [Int: HeldWrapTrace] = [:]
+
+    static func recordHeldWraps(in game: GameRecord) {
+        guard !pendingWraps.isEmpty else { return }
+        defer { pendingWraps.removeAll(keepingCapacity: true) }
+        for (event, trace) in pendingWraps {
+            precondition(trace.home == game.homeID && trace.away == game.awayID,
+                         "Held wrap must belong to the game just completed")
+            precondition(game.events.indices.contains(event) && game.events[event].id == event)
+            let play = game.events[event]
+            if play.kind == .fumble || play.contactFumble != nil {
+                report.wrapTraceDiscarded["fumble", default: 0] += 1
+            } else if let contact = play.runRead?.firstContact, play.kind == .run,
+                      contact.defenderID == trace.firstDefender, !contact.escaped,
+                      contact.yardsFromLine == trace.contact,
+                      100 - play.spot == trace.goal, play.down == 1 {
+                if min(trace.goal, trace.resolved) == play.yards {
+                    precondition(play.scoredOffensiveTouchdown == (trace.resolved >= trace.goal))
+                    let key = "\(trace.route) · \(trace.goal - trace.contact)"
+                    report.heldWraps[key, default: .init()].add(trace, on: play)
+                } else {
+                    report.wrapTraceDiscarded["changed official finish", default: 0] += 1
+                }
+            } else {
+                report.wrapTraceDiscarded["no matching final run", default: 0] += 1
+            }
+        }
+    }
 
     static func record(_ game: GameRecord) {
+        recordHeldWraps(in: game)
         report.games += 1
         report.points += game.homePoints + game.awayPoints
         for drive in possessions(game) {
@@ -269,7 +336,12 @@ for seed in CommandLine.arguments.dropFirst().compactMap(UInt64.init) {
     career.staffOffice?.secureJob = true
     for season in 1...4 {
         RedZoneReplay.report = SeasonRedZone()
-        for _ in 1...22 { try career.advanceWeek() }
+        for _ in 1...22 {
+            RedZoneReplay.traceWraps = career.week <= 18
+            try career.advanceWeek()
+            precondition(RedZoneReplay.pendingWraps.isEmpty)
+        }
+        RedZoneReplay.traceWraps = false
         precondition(career.history.count == season && RedZoneReplay.report.games == 272)
         let result = RedZoneRecord(seed: seed, season: season, report: RedZoneReplay.report)
         print(String(decoding: try encoder.encode(result), as: UTF8.self))
