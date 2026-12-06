@@ -712,6 +712,12 @@ public struct FootballGame {
                                                         staffInside: event.pressureResponse == .protectInside,
                                                         backOnEdge: help && matchup.frontHelpLane == .edge, draw: &slideDraw)
             }
+            if !help {
+                let protectors = Set([outside.blocker.id, inside.blocker.id, farSide.blocker.id, blitzer?.blocker?.id,
+                                      matchup.lineSupport?.helper.id, matchup.edgeSupport?.helper.id].compactMap { $0 })
+                matchup.runLookLineman = group.runLookLineman(on: event, attack: attack, keeping: protectors,
+                                                             safetyDown: safetyDown, seed: random.state)
+            }
         }
         matchup.backReadAlignment = group.backReadAlignment
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
@@ -759,9 +765,10 @@ public struct FootballGame {
         contactFacts = PassContactFacts()
         let draw = random.next()
         observePass?(event.offenseID, event.id, matchup, draw)
-        var pass = Passing.resolve(matchup, seed: draw, onContact: { contactFacts = $0 }, onTackle: { credit in
-            event.tackle = credit
-        })
+        var foul: OffensivePassFoul?
+        var pass = Passing.resolve(matchup, seed: draw, onContact: { contactFacts = $0 },
+                                   onOffensiveFoul: { foul = $0 }, onTackle: { event.tackle = $0 })
+        event.offensivePassFoul = foul
         let farLed = pass.farEdgeLed == true
         let leadingEdge = farLed ? farSide : outside
         let secondLed = pass.secondInteriorLed == true
@@ -1153,9 +1160,13 @@ public struct FootballGame {
                 read.firstContact = RunRead.Contact(defenderID: defender.id, escaped: escaped, yardsFromLine: mark >= -spot ? mark : nil)
                 read.fitTrack = track
                 if event.receiverMotion == nil, event.shortYardage == nil, event.readOption == nil {
-                    read.receiverBlock = arrival.receiverBlock(in: group, before: contactDepth,
+                    // Receiver blocks can matter on the yards the runner gains after breaking contact.
+                    let end = min(Double(100 - spot), max(contactDepth, jointFinish?.spot ?? yards))
+                    let perimeter = arrival.receiverBlocks(in: group, before: contactDepth, through: end,
                         shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown,
                         pressed: read.pressed, seed: random.state)
+                    read.receiverBlock = perimeter.sealed
+                    read.shedReceiverBlock = perimeter.shed
                 }
             }
             event.detail = read.pressed ? "\(back.name) pressed the block before cutting upfield." : "\(back.name) got downhill immediately."
@@ -1352,8 +1363,21 @@ public struct FootballGame {
         let targetOpen = event.pass?.targetOpen
         let interfered = event.pass?.target != nil && targetOpen == true
             && [.incompletion,.interception].contains(originalKind)
-        if contact < holding && ![.interception,.fumble].contains(originalKind) && !carryFumbled && event.yards > -10 {
-            let call = OffensiveHolding(on: event, frontRunBlock: frontRunBlock, draw: contact / holding)
+        if var flag = event.offensivePassFoul {
+            let offender = group.offense.first { $0.id == flag.offenderID }
+            let name = offender.map { " on \($0.name)" } ?? ""
+            let lossOfDown = flag.kind == .grounding
+            if originalKind == .interception || (!lossOfDown && down == 4 && spot + event.yards < lineToGain) {
+                flag.declined = true
+                event.offensivePassFoul = flag
+                event.detail += " \(flag.kind.call)\(name), declined."
+                return false
+            }
+            event.kind = .offensivePenalty
+            event.yards = flag.enforcedYards(from: spot)
+            event.detail = "\(flag.kind.call)\(name). " + (lossOfDown ? "Loss of down." : "The down is replayed.")
+        } else if contact < holding && ![.interception,.fumble].contains(originalKind) && !carryFumbled && event.yards > -10 {
+            let call = OffensiveHolding(on: event, frontRunBlock: frontRunBlock, group: group, draw: contact / holding)
             event.offensiveHolding = call
             let offender = call.block.flatMap { block in group.offense.first { $0.id == block.blockerID } }
             if down == 4 && spot + event.yards < lineToGain {
@@ -1406,8 +1430,12 @@ public struct FootballGame {
         event.receiverMotion = nil
         event.passerID = nil; event.carrierID = nil; event.targetID = nil; event.defenderID = nil
         event.blockerID = nil; event.rusherID = nil; event.firstReadID = nil; event.coverID = nil
-        spot += event.yards
-        if event.kind == .defensivePenalty { firstDown(&event) }
+        if event.offensivePassFoul?.kind == .grounding {
+            handleBall(&event, group: group)
+        } else {
+            spot += event.yards
+            if event.kind == .defensivePenalty { firstDown(&event) }
+        }
         return true
     }
 
