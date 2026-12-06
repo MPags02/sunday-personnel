@@ -15,7 +15,7 @@ extension Career {
         }
         guard market.freeAgents.contains(where: { $0.id == player.id }) else { return false }
         // An old active release can predate its signing report. A practice agreement is a separate contract.
-        let recorded = market.transactionSeasons?[classYear] ?? []
+        let recorded = market.transactions(in: classYear) ?? []
         return !recorded.contains { move in
             (move.phase == .camp || move.phase == .season) && move.playerIDs?.contains(player.id) == true
                 && (move.waiver != nil || move.summary.hasSuffix(" released \(player.name)."))
