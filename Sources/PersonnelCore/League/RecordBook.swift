@@ -68,6 +68,24 @@ public struct RecordEntry: Identifiable, Equatable {
     public var id: String { "\(player)-\(year ?? 0)-\(week ?? 0)-\(club)" }
 }
 
+private typealias RecordPerson = (name: String, position: Position?)
+
+private struct RecordCandidate {
+    let player, club: Int
+    let year, week: Int?
+    let value: Double
+
+    static func ranksBefore(_ left: Self, _ right: Self) -> Bool {
+        if left.value != right.value { return left.value > right.value }
+        return (left.year ?? 0, left.week ?? 0, left.player) < (right.year ?? 0, right.week ?? 0, right.player)
+    }
+
+    func entry(for person: RecordPerson?) -> RecordEntry {
+        RecordEntry(player: player, name: person?.name ?? "Player \(player)", position: person?.position,
+                    club: club, year: year, week: week, value: value)
+    }
+}
+
 public struct TeamRecordEntry: Identifiable, Equatable {
     public let title: String
     public let club: Int
@@ -92,17 +110,30 @@ public struct CoachRecord: Identifiable, Equatable {
 }
 
 public extension Career {
-    /// Names and positions for everyone in the league's records, current and retired.
-    internal func recordPeople() -> [Int: (name: String, position: Position?)] {
-        var people: [Int: (String, Position?)] = [:]
-        for (id, seasons) in historyArchive.active ?? [:] {
-            if let last = seasons.last(where: { $0.name != nil }) { people[id] = (last.name ?? "", last.position) }
+    /// Resolve the displayed record holders using their latest known identity.
+    private func recordPeople(for players: Set<Int>, checkingCancellation: () throws -> Void)
+        rethrows -> [Int: RecordPerson] {
+        guard !players.isEmpty else { return [:] }
+        try checkingCancellation()
+        var people: [Int: RecordPerson] = [:]
+        for id in players {
+            try checkingCancellation()
+            if let entry = historyArchive.filed[id], let name = entry.lastName {
+                people[id] = (name, entry.lastNamedPosition)
+            } else if let last = historyArchive.active?[id]?.last(where: { $0.name != nil }) {
+                people[id] = (last.name ?? "", last.position)
+            }
         }
-        for (id, entry) in historyArchive.filed {
-            if let name = entry.lastName { people[id] = (name, entry.lastNamedPosition) }
+        for retired in retirees ?? [] where players.contains(retired.id) {
+            try checkingCancellation()
+            people[retired.id] = (retired.athlete.name, retired.athlete.position)
         }
-        for retired in retirees ?? [] { people[retired.id] = (retired.athlete.name, retired.athlete.position) }
-        for (id, entry) in currentPersonnel() { people[id] = (entry.player.name, entry.player.position) }
+        try checkingCancellation()
+        let current = currentPersonnel()
+        for id in players {
+            try checkingCancellation()
+            if let player = current[id]?.player { people[id] = (player.name, player.position) }
+        }
         return people
     }
 
@@ -154,21 +185,14 @@ public extension Career {
                     checkingCancellation: () throws -> Void) rethrows -> [RecordEntry] {
         guard limit > 0 else { return [] }
         try checkingCancellation()
-        let people = recordPeople()
-        func entry(_ id: Int, club: Int, year: Int?, week: Int?, value: Double) -> RecordEntry {
-            RecordEntry(player: id, name: people[id]?.name ?? "Player \(id)", position: people[id]?.position,
-                        club: club, year: year, week: week, value: value)
-        }
-        func ranksBefore(_ left: RecordEntry, _ right: RecordEntry) -> Bool {
-            if left.value != right.value { return left.value > right.value }
-            return (left.year ?? 0, left.week ?? 0, left.player) < (right.year ?? 0, right.week ?? 0, right.player)
-        }
-        var entries: [RecordEntry] = []
+        var entries: [RecordCandidate] = []
         switch span {
         case .season:
             try forEachSeasonLine(club: club, checkingCancellation: checkingCancellation) { player, year, team, line in
                 let value = category.value(line)
-                if value > 0 { entries.append(entry(player, club: team, year: year, week: nil, value: value)) }
+                if value > 0 {
+                    entries.append(RecordCandidate(player: player, club: team, year: year, week: nil, value: value))
+                }
             }
         case .career:
             var totals: [Int: Double] = [:], teams: [Int: Set<Int>] = [:]
@@ -180,26 +204,27 @@ public extension Career {
                 try checkingCancellation()
                 guard value > 0 else { return nil }
                 let only = teams[id]?.count == 1 ? teams[id]?.first : nil
-                return entry(id, club: club ?? only ?? -1, year: nil, week: nil, value: value)
+                return RecordCandidate(player: id, club: club ?? only ?? -1, year: nil, week: nil, value: value)
             }
         case .game:
             let keys = category.gameKeys
             try forEachGameLogPage(checkingCancellation: checkingCancellation) { games in
-                var seasonEntries: [RecordEntry] = []
+                var seasonEntries: [RecordCandidate] = []
                 for game in games {
                     try checkingCancellation()
                     for (id, team, value) in game.values(for: keys) where value > 0 {
                         guard club == nil || club == team else { continue }
-                        seasonEntries.append(entry(id, club: team, year: game.year, week: game.week, value: value))
+                        seasonEntries.append(RecordCandidate(player: id, club: team, year: game.year, week: game.week, value: value))
                     }
                 }
-                entries += seasonEntries.sorted(by: ranksBefore).prefix(limit)
-                entries = Array(entries.sorted(by: ranksBefore).prefix(limit))
+                entries += seasonEntries.sorted(by: RecordCandidate.ranksBefore).prefix(limit)
+                entries = Array(entries.sorted(by: RecordCandidate.ranksBefore).prefix(limit))
             }
-            return entries
         }
         try checkingCancellation()
-        return Array(entries.sorted(by: ranksBefore).prefix(limit))
+        let ranked = entries.sorted(by: RecordCandidate.ranksBefore).prefix(limit)
+        let people = try recordPeople(for: Set(ranked.map(\.player)), checkingCancellation: checkingCancellation)
+        return ranked.map { $0.entry(for: people[$0.player]) }
     }
 
     /// Resolve several leaders from the same club's career lines in one pass through the archive.
@@ -211,7 +236,6 @@ public extension Career {
                            checkingCancellation: () throws -> Void) rethrows -> [RecordCategory: RecordEntry] {
         guard !categories.isEmpty else { return [:] }
         try checkingCancellation()
-        let people = recordPeople()
         let empty = Array(repeating: 0.0, count: categories.count)
         var totals: [Int: [Double]] = [:]
         try forEachSeasonLine(club: club, checkingCancellation: checkingCancellation) { player, _, _, line in
@@ -219,18 +243,17 @@ public extension Career {
                 totals[player, default: empty][index] += category.value(line)
             }
         }
-        var leaders: [RecordCategory: RecordEntry] = [:]
+        var leaders: [RecordCategory: RecordCandidate] = [:]
         for (index, category) in categories.enumerated() {
             try checkingCancellation()
             guard let top = totals.max(by: { left, right in
                 let lhs = left.value[index], rhs = right.value[index]
                 return lhs == rhs ? left.key > right.key : lhs < rhs
             }), top.value[index] > 0 else { continue }
-            let person = people[top.key]
-            leaders[category] = RecordEntry(player: top.key, name: person?.name ?? "Player \(top.key)", position: person?.position,
-                                            club: club, year: nil, week: nil, value: top.value[index])
+            leaders[category] = RecordCandidate(player: top.key, club: club, year: nil, week: nil, value: top.value[index])
         }
-        return leaders
+        let people = try recordPeople(for: Set(leaders.values.map(\.player)), checkingCancellation: checkingCancellation)
+        return leaders.mapValues { $0.entry(for: people[$0.player]) }
     }
 
     /// Club records from closed seasons: wins, points and single-game scoring.
