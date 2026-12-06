@@ -63,7 +63,11 @@ final class CareerTransferTests: XCTestCase {
         XCTAssertThrowsError(try home.previewImport(future))
         XCTAssertThrowsError(try home.previewImport(Data([0])))
         XCTAssertEqual(try home.export(game.id).data, weekTwo.data)
+        let pendingBeforeFutureSave = try home.previewImport(weekOne.data)
         try future.write(to: base.appendingPathExtension("career"))
+        XCTAssertThrowsError(try home.install(pendingBeforeFutureSave, replacing: true)) {
+            XCTAssertTrue($0.localizedDescription.contains("newer version"))
+        }
         XCTAssertThrowsError(try home.previewImport(weekOne.data))
         XCTAssertThrowsError(try home.export(game.id))
         XCTAssertEqual(try Data(contentsOf: base.appendingPathExtension("career")), future)
