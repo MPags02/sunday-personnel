@@ -25,6 +25,23 @@ STATS = {
 LEADERS = ("passing", "rushing", "receiving", "catches", "sacks")
 
 
+def restore_vault(career, vault):
+    """Put completed seasons that a version 3 save stores once back in front of the live career's lists."""
+    for key, field in (("film", "filmArchive"), ("playoffBooks", "otherPlayoffBooks"), ("retirees", "retirees")):
+        if vault.get(key):
+            career[field] = vault[key] + career.get(field, [])
+    for key, field in (("leagueGames", "leagueGameSeasons"), ("draftClasses", "draftArchive")):
+        if vault.get(key):
+            career[field] = {**vault[key], **career.get(field, {})}
+    if vault.get("transactions"):
+        market = career["market"]
+        market["transactionSeasons"] = {**vault["transactions"], **market.get("transactionSeasons", {})}
+    if vault.get("injuries"):
+        reports = career.setdefault("injuriesByPlayer", {})
+        for player, records in vault["injuries"].items():
+            reports[player] = records + reports.get(player, [])
+
+
 def read_career(path, *, include_history=True):
     with path.open("rb") as file:
         try:
@@ -35,6 +52,8 @@ def read_career(path, *, include_history=True):
     if "dynasty" in envelope:
         dynasty = envelope["dynasty"]
         career = plistlib.loads(dynasty["live"])
+        if "vault" in dynasty:
+            restore_vault(career, plistlib.loads(dynasty["vault"]))
         if not include_history:
             return career
         history = {}
