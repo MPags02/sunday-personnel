@@ -323,7 +323,9 @@ public struct Career: Codable, Equatable, Identifiable {
         let rivalVacancy = try prepareRivalRosters()
         if week == 1 { reviewRivalVeteranExtensions() }
         if week.isMultiple(of: 2) && week <= 9 { runTradeDesk() }
-        if (6...9).contains(week) { runSellerDesk() }
+        // Selling clubs shop veterans in the two weeks before the deadline, when NFL deadline deals bunch up
+        // (2021-25: 10 of 17 in-season player trades came after Week 8's games began).
+        if (8...9).contains(week) { runSellerDesk() }
         if rivalVacancy || dueForUpgradeReview || market?.offers.isEmpty == false { try resolveMarketRound(settlingWaivers: false) }
         try finishPracticeInvitations(practice)
         reviewRivalQuarterbackRooms()
