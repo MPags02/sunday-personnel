@@ -88,7 +88,7 @@ public extension Career {
     var briefingWire: [String] {
         guard let m = market else { return [] }
         var filed: [String: [Int]] = [:]
-        for entry in m.transactionSeasons?[m.newsYear ?? year] ?? [] where entry.playerIDs != nil {
+        for entry in m.transactions(in: m.newsYear ?? year) ?? [] where entry.playerIDs != nil {
             filed[entry.summary] = entry.playerIDs
         }
         return m.briefingNews.map { wireLine($0, players: filed[$0]) }

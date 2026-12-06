@@ -550,9 +550,9 @@ struct LeagueHistoryRoom: View {
                         }.navigationTitle("GM career").navigationBarTitleDisplayMode(.inline)
                     }
                 }
-                if let seasons = game.market?.transactionSeasons, !seasons.isEmpty {
+                if let seasons = game.market?.transactionYears, !seasons.isEmpty {
                     NavigationLink("Transaction history") {
-                        List(seasons.keys.sorted(by: >), id: \.self) { year in
+                        List(seasons.sorted(by: >), id: \.self) { year in
                             NavigationLink(String(year)) { TransactionHistoryRoom(game: game, year: year) }
                         }.navigationTitle("Transactions").navigationBarTitleDisplayMode(.inline)
                     }
@@ -597,7 +597,7 @@ private struct TransactionHistoryRow: Identifiable {
 extension LeagueHistoryReader {
     fileprivate func transactions(in game: Career, year: Int) -> [TransactionHistoryRow]? {
         guard !Task.isCancelled else { return nil }
-        let entries = Array((game.market?.transactionSeasons?[year] ?? []).reversed())
+        let entries = Array((game.market?.transactions(in: year) ?? []).reversed())
         let summaries = game.wireLines(entries)
         return zip(entries, summaries).enumerated().map { offset, pair in
             let (entry, summary) = pair
