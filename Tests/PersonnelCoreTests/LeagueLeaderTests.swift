@@ -175,6 +175,8 @@ final class LeagueLeaderTests: XCTestCase {
         let leaders = career.recordBook(.passYards, span: .game, club: 1, limit: 2)
         XCTAssertEqual(leaders.map(\.year), [career.year, earliest.year])
         XCTAssertEqual(leaders.map(\.value), [340, 320])
+        XCTAssertEqual(leaders.map(\.name), [passer.name, passer.name])
+        XCTAssertEqual(leaders.map(\.position), [.qb, .qb])
         XCTAssertTrue(career.recordBook(.passYards, span: .game, club: 2).isEmpty)
         let scoring = career.teamRecords(club: 1).first { $0.title == "Most points in a game" }
         XCTAssertEqual(scoring?.year, earliest.year)
