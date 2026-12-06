@@ -952,7 +952,7 @@ final class CareerFlowTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         leaders.tap()
-        let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'league-leader-'")).firstMatch
+        let first = app.buttons.matching(NSPredicate(format: "identifier MATCHES %@", "league-leader-[0-9]+")).firstMatch
         assertVisibleWithoutScrolling(first, in: app)
         let passingLeader = first.identifier
         let search = app.searchFields["Find a leader"]
@@ -967,6 +967,7 @@ final class CareerFlowTests: XCTestCase {
 
         tap(app.buttons["leader-statistic"], app: app)
         tap(app.buttons["Rushing yards"], app: app)
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
         tap(first, app: app)
         let total = app.descendants(matching: .any)["league-leader-total"]
         XCTAssertTrue(total.waitForExistence(timeout: 10))
