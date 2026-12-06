@@ -5,6 +5,17 @@ from audit_simulation import audit_plays, record_scramble_arrival, recorded_tack
 
 
 class RecordedTackleAuditTests(unittest.TestCase):
+    def test_boundary_catch_credits_only_the_defender_who_pushed_the_receiver_out(self):
+        play = {"id": 13, "kind": "completion", "defensiveUnit": [7, 9], "ranOutOfBounds": True,
+                "completionBoundary": {"catchDistanceTenths": 34, "forcedBy": 9}, "tackle": {"playerID": 9}}
+        self.assertEqual(recorded_tackle_credits(play), ((9, "solo"),))
+        voluntary_exit = {**play, "completionBoundary": {"catchDistanceTenths": 20}, "tackle": None}
+        self.assertEqual(recorded_tackle_credits(voluntary_exit), ())
+        for change in ({"tackle": {"playerID": 7}}, {"tackle": {"playerID": 9, "assistID": 7}},
+                       {"tackle": None}, {"ranOutOfBounds": False}, {"completionBoundary": None}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                recorded_tackle_credits({**play, **change})
+
     def test_same_sack_can_have_a_primary_and_assist_or_two_equal_partners(self):
         play = {"id": 18, "kind": "sack", "defensiveUnit": [7, 9], "tackle": {"playerID": 7, "assistID": 9}}
         for field, first_stat in (("sharedID", "assists"), ("tackleAssistID", "withAssist")):
