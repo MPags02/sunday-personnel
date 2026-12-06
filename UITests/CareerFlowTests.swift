@@ -803,10 +803,11 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(kits.label.contains("Home and away uniforms"))
         capture("Club identity at interview", in: app)
         XCTAssertTrue(accept.isHittable)
-        // The roster questions name players by the club staff's read.
-        let decisions = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Roster decisions'")).firstMatch
-        for _ in 0..<6 where !(decisions.exists && decisions.isHittable) { app.swipeUp() }
-        capture("Roster decisions at interview", in: app)
+        // The roster outlook names players by the club staff's read and says nothing is decided yet.
+        let outlook = app.staticTexts["roster-outlook-intro"]
+        for _ in 0..<6 where !(outlook.exists && outlook.isHittable) { app.swipeUp() }
+        XCTAssertTrue(outlook.label.contains("after you accept"))
+        capture("Roster outlook at interview", in: app)
         tap(accept, app: app)
         XCTAssertTrue(app.buttons["Advance week 1"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.navigationBars["Front office"].waitForExistence(timeout: 30))
