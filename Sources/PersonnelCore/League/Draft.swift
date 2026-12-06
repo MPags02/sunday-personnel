@@ -63,6 +63,21 @@ public struct ScoutingEstimate: Equatable {
     }
 }
 
+public extension Career {
+    /// The displayed scouting range for this GM's draft file.
+    func prospectEstimate(for prospect: Prospect, observer: Int, role: PlayerRole? = nil, professionalReps: Int = 0) -> ScoutingEstimate {
+        let estimate = prospect.scoutingEstimate(observer: observer, role: role, professionalReps: professionalReps)
+        let scale = scoutingRangeScale(for: observer)
+        guard scale != 1 else { return estimate }
+        let uncertainty = max(1, Int((Double(estimate.uncertainty) * scale).rounded()))
+        return ScoutingEstimate(midpoint: estimate.midpoint, uncertainty: uncertainty)
+    }
+
+    func marketLine(for prospect: Prospect, observer: Int) -> MarketLine {
+        prospect.marketLine(estimate: prospectEstimate(for: prospect, observer: observer))
+    }
+}
+
 public struct Prospect: Identifiable, Codable, Equatable {
     public var id: Int { athlete.id }
     public var athlete: Athlete
@@ -590,7 +605,7 @@ public extension Career {
             draft?.board[i].openQuestion = note(openQuestion)
             let prospect = office.board[i]
             let role = prospect.evaluationRole(in: clubs[club].plan)
-            let grade = prospect.scoutingEstimate(observer: club, role: role)
+            let grade = prospectEstimate(for: prospect, observer: club, role: role)
             draft?.board[i].selectionProjection = DraftRoleProjection(year: office.year, low: grade.low, high: grade.high, role: role.name)
             let read = prospect.scoutingBrief(for: role, observer: club)
             draft?.board[i].selectionProjection?.takeaway = read.takeaway
