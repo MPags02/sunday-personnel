@@ -160,7 +160,7 @@ struct DraftClockMarket {
                 let bid = DraftClockBid(slot: draft.cursor + 1, buyer: buyer, seller: current.owner,
                                         offered: [back.id] + extra.ids, currentRight: current.id, target: target.id,
                                         sellerInitiated: extra.cost > callingLimit ? true : nil)
-                // Each rival side must still fit its rookie pool and the 53-man floor under the cap after the trade.
+                // Each rival side must still fit its rookie pool and the active roster floor under the cap after the trade.
                 guard game.draftTradeFits(bid, draft: draft, user: user) else { continue }
                 guard let review = try? game.assess(game.proposal(for: bid)), review.feasible && review.acceptable else { continue }
                 let gain = extra.cost - floor
@@ -196,7 +196,7 @@ struct DraftClockMarket {
 
 extension Career {
     /// A draft-day call changes both clubs' rookie classes. A rival takes it only if, afterward, camp can still field a
-    /// legal 53-man roster under the cap: its committed pay, the rookies it will sign and the 53-man floor, less what camp
+    /// legal active roster under the cap: its committed pay, the rookies it will sign and the active roster floor, less what camp
     /// cuts could save, fit under the cap, or, already short, the trade does not leave it shorter (#265). The GM's own
     /// club makes its own choice.
     func draftTradeFits(_ bid: DraftClockBid, draft board: DraftOffice, user: Int?) -> Bool {

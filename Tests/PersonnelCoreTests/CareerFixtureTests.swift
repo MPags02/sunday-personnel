@@ -81,7 +81,12 @@ final class CareerFixtureTests: XCTestCase {
                                "week1-31", "week1-650", "week1-72431", "week1-918", "week1-918-first", "week2-918",
                                "week2-918-first"])
         var ids = Set<UUID>()
-        for name in names { XCTAssertTrue(ids.insert(try open(name).id).inserted, "\(name) shares a career ID.") }
+        for name in names {
+            let career = try open(name)
+            XCTAssertTrue(ids.insert(career.id).inserted, "\(name) shares a career ID.")
+            // Fixtures follow standard, unedited leagues (#279).
+            XCTAssertTrue(career.isStudyEligible, "\(name) is a custom or edited league.")
+        }
     }
 
     func testWeekOneFixturesAreFreshHires() throws {

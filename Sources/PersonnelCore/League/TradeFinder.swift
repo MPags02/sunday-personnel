@@ -75,7 +75,7 @@ public struct TradePartnerLine: Equatable, Identifiable {
 
 public extension Career {
     /// The roster limit trades must respect in the current phase.
-    var tradeRosterLimit: Int { market?.phase == .season ? 53 : 90 }
+    var tradeRosterLimit: Int { market?.rosterLimit ?? LeagueMarket.offseasonRoster }
 
     /// A trade value as the nearest draft round at the middle of next year's order: "R2" for about 12,000.
     func pickEquivalent(_ value: Int) -> String {
