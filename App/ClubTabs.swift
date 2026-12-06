@@ -875,10 +875,7 @@ struct AthleteCard: View {
 
     private func gameLogLink(year: Int, career: Career) -> some View {
         NavigationLink("Game log") {
-            let rows = career.appearances(for: athlete, season: year)
-            PlayerGameLogRoom(game: career, playerID: athlete.id, name: athlete.name, rows: rows,
-                heading: career.playerGameLogHeading(for: athlete.id, season: year), stat: nil,
-                coverage: career.gameLogCoverage(years: [year], games: rows))
+            PlayerGameLogRoom(game: career, source: .athlete(athlete, season: year))
         }.accessibilityIdentifier("player-game-log-\(year)")
     }
 
