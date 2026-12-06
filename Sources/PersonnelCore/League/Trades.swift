@@ -54,6 +54,12 @@ public struct TradePrice: Equatable {
     }
 }
 
+/// A proposal's price, and the roster or cap limit that blocks it when there is one.
+public struct TradeQuote: Equatable {
+    public let price: TradePrice
+    public let blocker: String?
+}
+
 struct TradeArrivalRecord: Codable, Equatable {
     let club, year, week, number: Int
     let phase: LeaguePhase
@@ -330,8 +336,19 @@ public extension Career {
 
     /// The seller's price, or nil when the package is incomplete or cannot fit its rosters and cap.
     func tradePrice(_ trade: TradeProposal) -> TradePrice? {
-        guard let review = try? assess(trade), review.feasible,
-              let values = tradeValues(trade, for: trade.seller) else { return nil }
+        guard let review = try? assess(trade), review.feasible else { return nil }
+        return tradePrice(trade, review: review)
+    }
+
+    /// The seller's price whether or not the rosters and caps allow the deal, with whatever blocks it.
+    func tradeQuote(_ trade: TradeProposal) -> TradeQuote? {
+        guard let review = try? assess(trade), let priced = try? assess(trade, ignoringLimits: true),
+              let price = tradePrice(trade, review: priced) else { return nil }
+        return TradeQuote(price: price, blocker: review.feasible ? nil : review.reason)
+    }
+
+    private func tradePrice(_ trade: TradeProposal, review: TradeAssessment) -> TradePrice? {
+        guard let values = tradeValues(trade, for: trade.seller) else { return nil }
         let cover = Int(coverCosts(trade).costs.reduce(0, +).rounded())
         return TradePrice(values: values, margin: values.offered + review.difference - values.wanted - cover,
                           cover: cover, shortfall: max(0, review.difference))
@@ -441,7 +458,7 @@ public extension Career {
     }
 
     /// The seller charges for each player whose departure leaves his position short of healthy starters.
-    private func coverCosts(_ trade: TradeProposal) -> (costs: [Double], vacancy: String?) {
+    internal func coverCosts(_ trade: TradeProposal) -> (costs: [Double], vacancy: String?) {
         let seller = clubs[trade.seller], sentPlayers = trade.wanted.players
         var costs: [Double] = []
         var vacancy: String?
@@ -459,7 +476,9 @@ public extension Career {
         return (costs, vacancy)
     }
 
-    func assess(_ trade: TradeProposal) throws -> TradeAssessment {
+    /// The seller's decision on a proposal. `ignoringLimits` prices it without the roster and cap checks, so the
+    /// trade desk can show a price beside whatever still blocks the deal (#464).
+    func assess(_ trade: TradeProposal, ignoringLimits: Bool = false) throws -> TradeAssessment {
         guard tradeWindowOpen else { throw TradeError.deadline }
         guard let m = market, clubs.indices.contains(trade.buyer), clubs.indices.contains(trade.seller),
               trade.buyer != trade.seller, trade.year == year, !trade.offered.empty, !trade.wanted.empty else { throw TradeError.package }
@@ -469,7 +488,7 @@ public extension Career {
         // A rival listening on a veteran it has decided to sell asks only part of its value (#367).
         let outgoing = fullPrice > 0 ? fullPrice * saleAskingShare(trade) : fullPrice
         let capYears = max(7, m.extensions.map { id, extensionDeal in (m.contracts[id]?.years ?? 0) + extensionDeal.years }.max() ?? 0)
-        for (id, sent, received) in [(trade.buyer, trade.offered, trade.wanted), (trade.seller, trade.wanted, trade.offered)] {
+        for (id, sent, received) in [(trade.buyer, trade.offered, trade.wanted), (trade.seller, trade.wanted, trade.offered)] where !ignoringLimits {
             let roster = clubs[id]
             let total = roster.players.count - sent.players.count + received.players.count
             guard total <= (m.phase == .season ? 53 : 90), total >= 11 else {
