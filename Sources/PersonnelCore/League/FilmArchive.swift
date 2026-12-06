@@ -21,11 +21,6 @@ public struct FilmEntry: Codable, Equatable, Identifiable {
 
     var hasFiledPlays: Bool { _plays.page != nil }
 
-    mutating func fileArchivedPlays() {
-        guard !hasFiledPlays, let page = try? _plays.archive() else { return }
-        _plays = FilmPlays(page: page)
-    }
-
     struct Filed: Codable, Equatable {
         private let header: FilmEntry
         private let keyPlays: FilmPlays.Page?
@@ -187,14 +182,6 @@ public extension Career {
         let beforeHiring = Set(history.filter { $0.beforeFirstAppointment == true }.map(\.year))
         return (filmArchive ?? []).filter { entry in
             !beforeHiring.contains(entry.year) || entry.week == 22 || entry.home == userClub || entry.away == userClub
-        }
-    }
-
-    internal mutating func fileCompletedFilm() {
-        guard let indices = filmArchive?.indices else { return }
-        for index in indices {
-            guard let season = filmArchive?[index].year, season < year else { break }
-            filmArchive?[index].fileArchivedPlays()
         }
     }
 

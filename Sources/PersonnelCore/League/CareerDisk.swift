@@ -159,14 +159,6 @@ public struct CareerDisk {
             for page in filedTransactions.values { try page.validate() }
         }
 
-        func filingFilm() throws -> SeasonVault {
-            guard !film.isEmpty else { return self }
-            var stored = self
-            stored.filedFilm = try film.map(FilmEntry.Filed.init)
-            stored.film = []
-            return stored
-        }
-
         func openingFilm(filed: Bool) throws -> SeasonVault {
             guard filed == (filedFilm != nil) else { throw CocoaError(.fileReadCorruptFile) }
             guard let filedFilm else { return self }
@@ -476,13 +468,11 @@ public struct CareerDisk {
             let unsplit = live
             var vault = SeasonVault.split(&live, like: cached?.vault)
             var vaultPage: CareerArchivePage?
-            var vaultFilmIsFiled = false
             var vaultTransactionsAreFiled = false
             if let cached, let page = cached.vaultPage, cached.vault == vault,
-               cached.vaultFilmIsFiled || vault.film.isEmpty,
+               !cached.vaultFilmIsFiled,
                cached.vaultTransactionsAreFiled || vault.transactions.isEmpty {
                 vaultPage = page
-                vaultFilmIsFiled = cached.vaultFilmIsFiled
                 vaultTransactionsAreFiled = cached.vaultTransactionsAreFiled
             } else {
                 live = unsplit
@@ -499,8 +489,7 @@ public struct CareerDisk {
                     archived = HistoryCache(records: records, pages: pages)
                 }
                 if vaultPage == nil, !vault.isEmpty {
-                    let stored = try vault.filingFilm().filingTransactions()
-                    vaultFilmIsFiled = stored.filedFilm != nil
+                    let stored = try vault.filingTransactions()
                     vaultTransactionsAreFiled = stored.filedTransactions != nil
                     vaultPage = CareerArchivePage.storing(try encoder.encode(stored))
                 }
@@ -520,12 +509,10 @@ public struct CareerDisk {
                                       vault: vaultPage?.bytes, retiredHistory: retiredPage,
                                       expandedPages: expandedPages.isEmpty ? nil : expandedPages, expandedVault: vaultPage?.expandedSize)
                 let rawVersion = retiredPage == nil ? (vaultPage == nil ? 2 : 3) : 4
-                let filmVersion = vaultFilmIsFiled ? 6 : (dynasty.hasCompressedArchives ? 5 : rawVersion)
-                let version = vaultTransactionsAreFiled ? 7 : filmVersion
+                let version = vaultTransactionsAreFiled ? 7 : (dynasty.hasCompressedArchives ? 5 : rawVersion)
                 envelope = Envelope(version: version, dynasty: dynasty)
                 history = HistoryCache(records: records, pages: archived.pages, vault: vaultPage == nil ? nil : vault,
-                                       vaultPage: vaultPage, vaultFilmIsFiled: vaultFilmIsFiled,
-                                       vaultTransactionsAreFiled: vaultTransactionsAreFiled,
+                                       vaultPage: vaultPage, vaultTransactionsAreFiled: vaultTransactionsAreFiled,
                                        retired: retired, retiredPage: retiredPage, legacyRetiredRows: legacyRows)
             } else {
                 envelope = Envelope(version: 1, career: career)
@@ -671,7 +658,6 @@ public struct CareerDisk {
                         guard let page = vaultPage else { return }
                         let stored = try decoder.decode(SeasonVault.self, from: page.read())
                         try stored.validateTransactions(filed: transactionsAreFiled)
-                        if transactionsAreFiled && !stored.film.isEmpty { throw CocoaError(.fileReadCorruptFile) }
                         let filmIsFiled = filmIsRequired || (transactionsAreFiled && stored.filedFilm != nil)
                         let vault = try stored.openingFilm(filed: filmIsFiled)
                         restored.lock.withLock { restored.vault = vault }
