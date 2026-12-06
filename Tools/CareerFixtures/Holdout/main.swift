@@ -10,6 +10,7 @@ struct ExpectedHoldout: Codable {
 enum FixtureError: Error {
     case missingRivalHoldout
     case importChangedHoldout
+    case invalidFiledHonorsFixture
 }
 
 let id = UUID(uuidString: "5D0E0010-0000-4000-8000-000000000387")!
@@ -60,3 +61,22 @@ let expected = ExpectedHoldout(headlineID: headline.id, playerName: player.name,
 try saved.write(to: output.appendingPathComponent("camp-holdout-387.career"))
 try JSONEncoder().encode(expected).write(to: output.appendingPathComponent("camp-holdout-387.json"))
 print("\(expected.period) · \(expected.playerName) · \(expected.clubName)")
+
+
+let honorsFixture = output.appendingPathComponent("week1-918-first.career.lzma")
+let honorsBytes = try (Data(contentsOf: honorsFixture) as NSData).decompressed(using: .lzma) as Data
+let honorsDisk = CareerDisk(directory: scratch.appendingPathComponent("honors"))
+let honorsCareer = try honorsDisk.install(honorsDisk.previewImport(honorsBytes))
+let expectedHeadlines = honorsCareer.leagueFeed
+try honorsDisk.save(honorsCareer)
+let filedHonors = try Data(contentsOf: honorsDisk.directory
+    .appendingPathComponent(honorsCareer.id.uuidString).appendingPathExtension("career"))
+let plist = try PropertyListSerialization.propertyList(from: filedHonors, format: nil)
+let reopenedHonors = try honorsDisk.resume(honorsCareer.id).career
+guard (plist as? [String: Any])?["version"] as? Int == 5,
+      expectedHeadlines.contains(where: { $0.id == "honors-2025" }),
+      reopenedHonors.leagueFeed == expectedHeadlines else {
+    throw FixtureError.invalidFiledHonorsFixture
+}
+try ((filedHonors as NSData).compressed(using: .lzma) as Data).write(to: honorsFixture, options: .atomic)
+print("Verified existing Season Honors links after filing the fixture as version 5")
