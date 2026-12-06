@@ -1,0 +1,125 @@
+import XCTest
+@testable import PersonnelCore
+
+final class SeasonStatTableTests: XCTestCase {
+    private func passing(_ completions: Int, of attempts: Int, yards: Int, touchdowns: Int, interceptions: Int) -> PlayerLine {
+        var line = PlayerLine()
+        line.snaps = attempts + 10
+        line.attempts = attempts
+        line.completions = completions
+        line.passYards = yards
+        line.passTD = touchdowns
+        line.interceptions = interceptions
+        return line
+    }
+
+    func testPasserRatingFollowsTheNFLFormulaAndItsLimits() throws {
+        XCTAssertNil(PlayerLine().passerRating)
+        let perfect = try XCTUnwrap(passing(10, of: 10, yards: 200, touchdowns: 3, interceptions: 0).passerRating)
+        XCTAssertEqual(perfect, 158.33, accuracy: 0.01)
+        let floor = try XCTUnwrap(passing(0, of: 10, yards: 0, touchdowns: 0, interceptions: 5).passerRating)
+        XCTAssertEqual(floor, 0, accuracy: 0.001)
+        let typical = passing(20, of: 30, yards: 250, touchdowns: 2, interceptions: 1)
+        XCTAssertEqual(try XCTUnwrap(typical.passerRating), 100.69, accuracy: 0.01)
+        XCTAssertEqual(StatColumn.passerRating.text(typical), "100.7")
+        XCTAssertEqual(StatColumn.completionPercentage.text(typical), "66.7")
+        XCTAssertEqual(StatColumn.yardsPerAttempt.text(typical), "8.3")
+    }
+
+    func testUnrecordedStatisticsStayUnknownInsteadOfZero() {
+        var line = PlayerLine()
+        line.defensiveSacks = 2.5
+        line.pressures = 9
+        XCTAssertEqual(StatColumn.sacks.text(line), "2.5")
+        XCTAssertNil(StatColumn.tackles.value(line))
+        XCTAssertEqual(StatColumn.tackles.text(line), StatColumn.unrecorded)
+        XCTAssertEqual(StatColumn.passesDefended.text(line), StatColumn.unrecorded)
+        line.recordedTackles = TackleLine(solo: 40, withAssist: 6, assists: 12)
+        line.passBreakups = 3
+        XCTAssertEqual(StatColumn.tackles.text(line), "58")
+        XCTAssertEqual(StatColumn.soloTackles.text(line), "40")
+        XCTAssertEqual(StatColumn.passesDefended.text(line), "3")
+        XCTAssertTrue(StatGroup.defense.includes(line))
+        XCTAssertFalse(StatGroup.passing.includes(line))
+    }
+
+    func testClubTablesCountOnlyATradedPlayersGamesForThatClub() throws {
+        var career = Career(seed: 39457)
+        let runner = career.clubs[2].depth(at: .rb)[0]
+        let year = career.year
+        career.statistics = [:]
+        career.teamStatistics = nil
+        var early = PlayerLine(), late = PlayerLine(), current = PlayerLine()
+        early.rushes = 100; early.rushYards = 420; early.rushTD = 2; early.snaps = 300
+        late.rushes = 80; late.rushYards = 400; late.rushTD = 5; late.snaps = 260
+        current.rushes = 50; current.rushYards = 260; current.snaps = 150
+        var whole = early
+        whole.add(late)
+        career.playerHistory = [runner.id: [PlayerSeason(year: year - 1, club: 5, line: whole, name: runner.name,
+                                                         position: .rb, splits: [9: early, 5: late])]]
+        career.statistics[runner.id] = current
+        career.teamStatistics = [2: [runner.id: current]]
+
+        let league = career.seasonStatTable(.rushing, season: year - 1).rows
+        let row = try XCTUnwrap(league.first { $0.id == runner.id })
+        XCTAssertEqual(row.line.rushYards, 820)
+        XCTAssertEqual(Set(row.clubs), [5, 9])
+        let former = try XCTUnwrap(career.seasonStatTable(.rushing, season: year - 1, club: 9).rows.first { $0.id == runner.id })
+        XCTAssertEqual(former.line.rushYards, 420)
+        XCTAssertEqual(former.clubs, [9])
+        XCTAssertNil(career.seasonStatTable(.rushing, season: year - 1, club: 2).rows.first { $0.id == runner.id })
+        XCTAssertEqual(career.seasonStatTable(.rushing, season: year, club: 2).rows.first { $0.id == runner.id }?.line.rushYards, 260)
+
+        let totals = try XCTUnwrap(career.seasonStatTable(.rushing, season: nil).rows.first { $0.id == runner.id })
+        XCTAssertEqual(totals.line.rushYards, 1_080)
+        XCTAssertEqual(totals.line.rushTD, 7)
+        XCTAssertEqual(career.seasonStatTable(.rushing, season: nil, club: 5).rows.first { $0.id == runner.id }?.line.rushYards, 400)
+        XCTAssertTrue(career.seasonStatTable(.passing, season: nil).rows.allSatisfy { $0.id != runner.id })
+
+        let seasons = career.playerStatSeasons(runner.id)
+        XCTAssertEqual(seasons.map(\.year), [year - 1, year])
+        XCTAssertEqual(seasons.map(\.clubs), [[5, 9], [2]])
+        XCTAssertEqual(PlayerStatSeason.total(seasons).rushYards, 1_080)
+        XCTAssertEqual(career.statSeasons.prefix(2), [year, year - 1])
+    }
+
+    func testRateSortsRankQualifiedPlayersBeforeASmallSample() throws {
+        var career = Career(seed: 39457)
+        let starter = career.clubs[0].depth(at: .qb)[0], backup = career.clubs[0].depth(at: .qb)[1]
+        let year = career.year
+        career.teamStatistics = nil
+        career.playerHistory = nil
+        for index in career.schedule.indices where career.schedule[index].week <= 4 {
+            career.schedule[index].homeScore = 20
+            career.schedule[index].awayScore = 17
+        }
+        career.statistics = [starter.id: passing(330, of: 500, yards: 3_900, touchdowns: 28, interceptions: 11),
+                             backup.id: passing(1, of: 1, yards: 40, touchdowns: 1, interceptions: 0)]
+        let table = career.seasonStatTable(.passing, season: year)
+        XCTAssertEqual(table.rows.count, 2)
+        XCTAssertEqual(table.sorted(by: .passYards, ascending: false).map(\.id), [starter.id, backup.id])
+        let qualifier = try XCTUnwrap(table.qualifier)
+        XCTAssertEqual(qualifier.column, .attempts)
+        XCTAssertEqual(qualifier.minimum, 56) // 14 attempts in each of four club games.
+        XCTAssertEqual(table.sorted(by: .passerRating, ascending: false).map(\.id), [starter.id, backup.id])
+        XCTAssertTrue(table.qualifies(table.rows.first { $0.id == starter.id }!))
+        XCTAssertFalse(table.qualifies(table.rows.first { $0.id == backup.id }!))
+        // A count needs no qualifier, and fewer interceptions sorts first when ascending.
+        XCTAssertEqual(table.sorted(by: .interceptions, ascending: true).map(\.id), [backup.id, starter.id])
+        XCTAssertTrue(StatColumn.interceptions.lowerIsBetter)
+    }
+
+    func testEveryGroupKeepsItsTableColumnsAndDefaultSortAmongItsColumns() {
+        for group in StatGroup.allCases {
+            XCTAssertTrue(group.tableColumns.allSatisfy(group.columns.contains), group.label)
+            XCTAssertTrue(group.columns.contains(group.defaultSort), group.label)
+            XCTAssertLessThanOrEqual(group.tableColumns.count, 5, group.label)
+        }
+        XCTAssertEqual(Set(StatGroup.allCases.flatMap(\.columns)).count, StatColumn.allCases.count)
+        var line = PlayerLine()
+        line.rushes = 4
+        line.targets = 2
+        XCTAssertEqual(StatGroup.groups(for: .wr, lines: [line]), [.receiving, .rushing])
+        XCTAssertEqual(StatGroup.groups(for: .qb, lines: [line]), [.rushing, .receiving])
+    }
+}

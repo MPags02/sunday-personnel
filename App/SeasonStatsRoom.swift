@@ -1,0 +1,390 @@
+import SwiftUI
+
+/// Sortable regular-season stat tables for the league or one club (#452). A stats page, so names stand alone.
+struct SeasonStatsRoom: View {
+    let game: Career
+    @State private var group: StatGroup
+    @State private var season: Int?
+    @State private var club: Int?
+    @State private var sort: StatColumn
+    @State private var ascending: Bool
+    @State private var query = ""
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(game: Career, startingYear: Int? = nil, club: Int? = nil, group: StatGroup = .passing) {
+        self.game = game
+        _group = State(initialValue: group)
+        _season = State(initialValue: startingYear ?? game.statSeasons.first ?? game.year)
+        _club = State(initialValue: club)
+        _sort = State(initialValue: group.defaultSort)
+        _ascending = State(initialValue: false)
+    }
+
+    private var showsTable: Bool { typeSize < .xxLarge }
+
+    var body: some View {
+        let table = game.seasonStatTable(group, season: season, club: club)
+        let ranked = table.sorted(by: sort, ascending: ascending)
+        let matching = query.isEmpty ? ranked : ranked.filter { $0.name.localizedCaseInsensitiveContains(query) }
+        let columns = StatTableColumns.shown(for: group, sortedBy: sort)
+        List {
+            Section {
+                StatGroupBar(selection: $group)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                Picker("Season", selection: $season) {
+                    ForEach(game.statSeasons, id: \.self) { year in
+                        Text(String(year)).tag(Optional(year))
+                    }
+                    Text("Career totals").tag(Optional<Int>.none)
+                }
+                .accessibilityIdentifier("season-stats-season")
+                Picker("Clubs", selection: $club) {
+                    Text("Whole league").tag(Optional<Int>.none)
+                    if let own = game.userClub { Text(game.clubs[own].name).tag(Optional(own)) }
+                    ForEach(game.clubs.indices.filter { $0 != game.userClub }.sorted { game.clubs[$0].name < game.clubs[$1].name }, id: \.self) { index in
+                        Text(game.clubs[index].name).tag(Optional(index))
+                    }
+                }
+                .accessibilityIdentifier("season-stats-club")
+                Picker("Sort by", selection: Binding(get: { sort }, set: { sort = $0; ascending = $0.lowerIsBetter })) {
+                    ForEach(group.columns) { Text($0.title).tag($0) }
+                }
+                .accessibilityIdentifier("season-stats-sort")
+            }
+            Section {
+                if table.rows.isEmpty {
+                    Text("No \(group.label.lowercased()) statistics recorded yet.").foregroundStyle(.secondary)
+                } else if matching.isEmpty {
+                    ContentUnavailableView.search(text: query)
+                }
+                ForEach(Array(matching.enumerated()), id: \.element.id) { index, row in
+                    let rank = (ranked.firstIndex { $0.id == row.id } ?? index) + 1
+                    let qualified = !sort.isRate || table.qualifies(row)
+                    NavigationLink {
+                        SeasonStatLineRoom(game: game, row: row, season: season, club: club, lead: group)
+                    } label: {
+                        StatTableRow(rank: qualified ? String(rank) : "", title: row.name,
+                                     subtitle: subtitle(for: row), line: row.line, columns: columns,
+                                     sort: sort, showsTable: showsTable)
+                    }
+                    .accessibilityIdentifier("season-stats-row-\(row.id)")
+                }
+            } header: {
+                if showsTable, !table.rows.isEmpty {
+                    StatTableHeader(columns: columns, sort: $sort, ascending: $ascending, leading: "Player")
+                }
+            } footer: {
+                footer(table)
+            }
+        }
+        .listStyle(.plain)
+        .navigationTitle(club.map { game.clubs[$0].name + " stats" } ?? "Season stats")
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $query, prompt: "Find a player")
+        .onChange(of: group) { _, next in
+            sort = next.defaultSort
+            ascending = false
+        }
+    }
+
+    private func subtitle(for row: SeasonStatRow) -> String {
+        let clubs = row.clubs.filter { game.clubs.indices.contains($0) }.map { game.clubs[$0].name }
+        return ([row.position?.rawValue] + [clubs.isEmpty ? nil : clubs.joined(separator: ", ")]).compactMap { $0 }.joined(separator: " · ")
+    }
+
+    @ViewBuilder private func footer(_ table: SeasonStatTable) -> some View {
+        let scope = season.map { "\(String($0)) regular season" } ?? "Regular seasons on file"
+        let count = "\(table.rows.count) \(table.rows.count == 1 ? "player" : "players")"
+        if sort.isRate, let qualifier = table.qualifier {
+            Text("\(scope) · \(count). \(sort.title) ranks players with at least \(qualifier.minimum) \(qualifier.column.title.lowercased()) first; the rest follow unranked.")
+        } else {
+            Text("\(scope) · \(count). Tap a column to sort; tap it again to reverse.")
+        }
+    }
+}
+
+/// The stat groups as a row of buttons, so every group stays one tap away.
+private struct StatGroupBar: View {
+    @Binding var selection: StatGroup
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(StatGroup.allCases) { group in
+                    let selected = group == selection
+                    Button { selection = group } label: {
+                        Text(group.label)
+                            .font(.subheadline.weight(selected ? .semibold : .regular))
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
+                            .foregroundStyle(selected ? Palette.prominentLabel : Color.primary)
+                            .background(Capsule().fill(selected ? Color.accentColor : Color(uiColor: .tertiarySystemFill)))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .accessibilityIdentifier("stat-group-\(group.rawValue)")
+                }
+            }
+        }
+    }
+}
+
+enum StatTableColumns {
+    /// The group's table columns, with the sorted column swapped in for the last one when it is not already shown.
+    static func shown(for group: StatGroup, sortedBy sort: StatColumn) -> [StatColumn] {
+        var columns = group.tableColumns
+        if !columns.contains(sort), group.columns.contains(sort) { columns[columns.count - 1] = sort }
+        return columns
+    }
+}
+
+/// Column headers that sort the table when tapped. Tapping the sorted column reverses it.
+struct StatTableHeader: View {
+    let columns: [StatColumn]
+    @Binding var sort: StatColumn
+    @Binding var ascending: Bool
+    let leading: String
+    @ScaledMetric(relativeTo: .caption) private var columnWidth: CGFloat = 44
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(leading).frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
+            ForEach(columns) { column in
+                let sorted = column == sort
+                Button {
+                    if sorted { ascending.toggle() }
+                    else {
+                        ascending = column.lowerIsBetter
+                        sort = column
+                    }
+                } label: {
+                    HStack(spacing: 1) {
+                        Text(column.short).lineLimit(1).minimumScaleFactor(0.7)
+                        if sorted {
+                            Image(systemName: ascending ? "chevron.up" : "chevron.down")
+                                .font(.system(size: 8, weight: .bold))
+                        }
+                    }
+                    .frame(width: columnWidth, alignment: .trailing)
+                    .frame(minHeight: 32)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(sorted ? Color.primary : Color.secondary)
+                .fontWeight(sorted ? .bold : .regular)
+                .accessibilityLabel(Text("Sort by \(column.title)"))
+                .accessibilityValue(Text(sorted ? (ascending ? "Sorted lowest first" : "Sorted highest first") : ""))
+                .accessibilityAddTraits(sorted ? .isSelected : [])
+                .accessibilityIdentifier("stat-sort-\(column.rawValue)")
+            }
+        }
+        .font(.caption)
+        .textCase(nil)
+        .padding(.trailing, 18) // Lines the headers up over the values, clear of the rows' chevrons.
+    }
+}
+
+/// One line of a stat table: rank and name on the left, the shown columns on the right. At the largest text
+/// sizes the values wrap below the name with their labels.
+struct StatTableRow: View {
+    let rank: String
+    let title: String
+    let subtitle: String
+    let line: PlayerLine
+    let columns: [StatColumn]
+    let sort: StatColumn
+    let showsTable: Bool
+    @ScaledMetric(relativeTo: .caption) private var columnWidth: CGFloat = 44
+    @ScaledMetric(relativeTo: .caption) private var rankWidth: CGFloat = 22
+
+    var body: some View {
+        Group {
+            if showsTable {
+                HStack(spacing: 4) {
+                    Text(rank).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                        .frame(width: rankWidth, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.85)
+                        if !subtitle.isEmpty {
+                            Text(subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    ForEach(columns) { column in
+                        Text(column.text(line))
+                            .font(.caption.weight(column == sort ? .bold : .regular)).monospacedDigit()
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(width: columnWidth, alignment: .trailing)
+                    }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(rank.isEmpty ? title : "\(rank). \(title)").font(.headline)
+                    if !subtitle.isEmpty { Text(subtitle).font(.subheadline).foregroundStyle(.secondary) }
+                    Text(columns.map { "\($0.short) \($0.text(line))" }.joined(separator: "\u{00A0}· "))
+                        .font(.subheadline)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text([rank.isEmpty ? nil : "\(rank).", title, subtitle.isEmpty ? nil : subtitle].compactMap { $0 }.joined(separator: " ")))
+        .accessibilityValue(Text(columns.map { "\($0.title) \(spoken($0))" }.joined(separator: ", ")))
+    }
+
+    private func spoken(_ column: StatColumn) -> String {
+        column.value(line) == nil ? "not recorded" : column.text(line)
+    }
+}
+
+/// A player's full line for the season and scope he was opened from, with every group he filed.
+struct SeasonStatLineRoom: View {
+    let game: Career
+    let row: SeasonStatRow
+    let season: Int?
+    let club: Int?
+    let lead: StatGroup
+
+    var body: some View {
+        let groups = [lead] + StatGroup.groups(for: row.position, lines: [row.line]).filter { $0 != lead }
+        List {
+            Section {
+                LabeledContent("Season", value: season.map { "\(String($0)) regular season" } ?? "Career totals")
+                let clubs = row.clubs.filter { game.clubs.indices.contains($0) }.map { game.clubs[$0].name }
+                if !clubs.isEmpty {
+                    LabeledContent(club == nil ? (clubs.count == 1 ? "Club" : "Clubs") : "Games for", value: clubs.joined(separator: ", "))
+                }
+                if let position = row.position { LabeledContent("Position", value: position.rawValue) }
+                LabeledContent("Snaps", value: row.line.snaps.formatted())
+            }
+            ForEach(groups) { group in
+                Section(group.label) {
+                    ForEach(group.columns) { column in
+                        LabeledContent(column.title, value: column.text(row.line))
+                            .accessibilityValue(Text(column.value(row.line) == nil ? "Not recorded" : column.text(row.line)))
+                    }
+                }
+            }
+            Section {
+                NavigationLink("Stats by season") {
+                    PlayerSeasonStatsRoom(game: game, playerID: row.id, name: row.name, position: row.position, athlete: row.athlete)
+                }
+                .accessibilityIdentifier("season-stats-by-season")
+                if let season, let athlete = row.athlete {
+                    NavigationLink("Game log") {
+                        let games = game.appearances(for: athlete, season: season)
+                        PlayerGameLogRoom(game: game, playerID: row.id, name: row.name, rows: games,
+                            heading: game.playerGameLogHeading(for: row.id, season: season), stat: nil,
+                            coverage: game.gameLogCoverage(years: [season], games: games))
+                    }
+                }
+                if let athlete = row.athlete {
+                    NavigationLink("Player file") { AthleteCard(athlete: athlete, line: game.statistics[row.id]) }
+                }
+            }
+        }
+        .navigationTitle(row.name)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// One player's regular seasons side by side, with a career total, one stat group at a time.
+struct PlayerSeasonStatsRoom: View {
+    let game: Career
+    let playerID: Int
+    let name: String
+    let position: Position?
+    let athlete: Athlete?
+
+    var body: some View {
+        List {
+            if game.playerStatSeasons(playerID).isEmpty {
+                ContentUnavailableView("No regular-season statistics", systemImage: "chart.bar")
+            } else {
+                PlayerSeasonStatsSection(game: game, playerID: playerID, name: name, position: position, athlete: athlete)
+            }
+        }
+        .navigationTitle(name)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The rows of a player's season table, for any List: a group picker when he filed more than one group, then a
+/// section with one row per season (newest first, each opening its game log) and a career total. Shows nothing
+/// for a player with no regular-season statistics.
+struct PlayerSeasonStatsSection: View {
+    let game: Career
+    let playerID: Int
+    let name: String
+    let position: Position?
+    let athlete: Athlete?
+    @State private var group: StatGroup?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let seasons = game.playerStatSeasons(playerID)
+        let groups = StatGroup.groups(for: position, lines: seasons.map(\.line))
+        if let shown = group.flatMap({ groups.contains($0) ? $0 : nil }) ?? groups.first {
+            let columns = shown.tableColumns
+            if groups.count > 1 {
+                Picker("Statistics", selection: Binding(get: { shown }, set: { group = $0 })) {
+                    ForEach(groups) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(groups.count <= 4 ? .segmented : .menu)
+                .accessibilityIdentifier("player-stats-group")
+            }
+            Section {
+                ForEach(seasons.reversed()) { season in
+                    let clubs = season.clubs.filter { game.clubs.indices.contains($0) }.map { game.clubs[$0].name }.joined(separator: ", ")
+                    let row = StatTableRow(rank: "", title: String(season.year), subtitle: clubs, line: season.line,
+                                           columns: columns, sort: columns[0], showsTable: typeSize < .xxLarge)
+                    if let athlete {
+                        NavigationLink {
+                            let games = game.appearances(for: athlete, season: season.year)
+                            PlayerGameLogRoom(game: game, playerID: playerID, name: name, rows: games,
+                                heading: game.playerGameLogHeading(for: playerID, season: season.year), stat: nil,
+                                coverage: game.gameLogCoverage(years: [season.year], games: games))
+                        } label: { row }
+                        .accessibilityIdentifier("player-stat-season-\(season.year)")
+                    } else {
+                        row.accessibilityIdentifier("player-stat-season-\(season.year)")
+                    }
+                }
+                if seasons.count > 1 {
+                    StatTableRow(rank: "", title: "Career", subtitle: "\(seasons.count) seasons", line: PlayerStatSeason.total(seasons),
+                                 columns: columns, sort: columns[0], showsTable: typeSize < .xxLarge)
+                        .accessibilityIdentifier("player-stat-career")
+                }
+            } header: {
+                if typeSize < .xxLarge {
+                    StatTableColumnLabels(columns: columns, leading: "Season")
+                }
+            } footer: {
+                Text(athlete == nil ? "Regular season." : "Regular season. Tap a season for its game log.")
+            }
+        }
+    }
+}
+
+/// Fixed column labels for a table that does not sort.
+private struct StatTableColumnLabels: View {
+    let columns: [StatColumn]
+    let leading: String
+    @ScaledMetric(relativeTo: .caption) private var columnWidth: CGFloat = 44
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(leading).frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(columns) { column in
+                Text(column.short).lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(width: columnWidth, alignment: .trailing)
+                    .accessibilityLabel(Text(column.title))
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .textCase(nil)
+        .padding(.trailing, 18)
+        .accessibilityElement(children: .ignore)
+    }
+}
