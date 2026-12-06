@@ -83,20 +83,33 @@ extension Career {
     /// The last regular season whose player files are closed.
     var lastFiledSeason: Int { market?.phase.preparesNextSeason == true ? year : year - 1 }
 
+    /// Whether the history link has a recorded season or unsigned attendance to show.
+    public func hasCareerYears(for player: Int) -> Bool {
+        let archive = historyArchive
+        let active = archive.active?[player]
+        let hasSeasons = active.map { !$0.isEmpty } ?? (archive.filed[player] != nil)
+        return hasSeasons || unsignedSeasons?.players[player]?.isEmpty == false || heldUnsignedYear(for: player) != nil
+    }
+
+    /// A save made before the archive still holds the season that closed most recently.
+    private func heldUnsignedYear(for player: Int) -> Int? {
+        market?.lastTrainingSeason.flatMap { ($0.unsignedWeeks[player] ?? 0) > 0 ? $0.year : nil }
+    }
+
     /// Every year from a player's first record to his last, oldest first. Years with no
     /// season file show the weekly attendance when the league kept it, and are otherwise unknown.
     public func careerYears(for player: Int) -> [CareerYear] {
         let seasons = priorSeasons(player)
         let unsigned = unsignedSeasons?.players[player] ?? []
-        // A save made before the archive still holds the season that closed most recently.
-        let held = market?.lastTrainingSeason.flatMap { ($0.unsignedWeeks[player] ?? 0) > 0 ? $0.year : nil }
+        let held = heldUnsignedYear(for: player)
         let years = seasons.map(\.year) + unsigned.map(\.year) + [held].compactMap { $0 }
         guard let first = years.min(), let recorded = years.max() else { return [] }
         let last: Int
         if let retired = retirees?.last(where: { $0.id == player }) {
             last = max(recorded, retired.year)
-        } else if currentPersonnel()[player] != nil {
-            last = max(recorded, lastFiledSeason)
+        } else if recorded < lastFiledSeason,
+                  playerAffiliation(player).club != nil || market?.freeAgents.contains(where: { $0.id == player }) == true {
+            last = lastFiledSeason
         } else {
             last = recorded
         }
