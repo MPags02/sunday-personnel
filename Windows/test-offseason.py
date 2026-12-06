@@ -305,9 +305,15 @@ def test_injury_return(send, saves):
             state = plistlib.loads(save_path.read_bytes())["career"]
             reserves = state["market"]["reserves"]["injured"][str(state["userClub"])]
             recovering = next(p for p in reserves if str(p["id"]) == key)
-            if recovering["weeksOut"] == 0:
+            # A player placed in season returns once he is cleared and his club has played four games (#334).
+            placed = state["market"]["reserves"]["injuredReserveSeason"]["placements"][key]["firstWeek"]
+            served = sum(1 for f in state["schedule"] if f.get("homeScore") is not None and f["week"] >= placed
+                         and state["userClub"] in (f["home"], f["away"]))
+            if recovering["weeksOut"] == 0 and served >= 4:
                 assert office["actions"][0].get("option") == "IR return/" + key
                 return starter, fill
+            # Cleared too soon to come back: the Office does not offer a return yet.
+            assert all(a.get("option") != "IR return/" + key for a in office["actions"])
         return None
 
     eligible = find_returning_starter()
@@ -673,7 +679,10 @@ def test(engine, saves):
                 if calls:
                     groups = []
                     def charted(p):
-                        # Charts count the first rusher within reach before the play ends; older tape the first one free (#242).
+                        # From #446 charts count a free rusher who forced the passer's hand. Tape filed between #242 and
+                        # #446 counts the first rusher within reach before the play ends; older tape the first one free.
+                        if p.get("forcedPressure") is not None:
+                            return p["forcedPressure"]
                         near = p.get("proximity")
                         if near is None:
                             return p["pressured"]
@@ -730,6 +739,9 @@ def test(engine, saves):
                         if help_lane == "Edge" and p.get("farEdgeLed"):
                             # The far edge led his side. The help still went to the near edge.
                             opponent = p["oppositeEdge"]["rusherID"]
+                        elif help_lane == "Interior" and p.get("secondInteriorLed"):
+                            # The second tackle led the interior (#430). The help still went to the near guard's tackle.
+                            opponent = p["oppositeInterior"]["rusherID"]
                         elif help_lane != p["rushLane"]:
                             opponent = p["otherRush"]["rusherID"]
                         elif blitz.get("arrivedFirst"):
@@ -974,7 +986,9 @@ def test(engine, saves):
             assert future["key"].startswith(partner["key"] + "/pick/") and future["cells"][0].startswith(str(page["year"] + 2) + " R")
             assert future["actions"][0]["code"] == "addTradeAsset"
             assert selling in opened["subtitle"]
-            assert opened["actions"][0]["option"] == "Draft trade"
+            # A proposal with an asset in it leads with the partner's answer to what would close it (#464).
+            assert opened["actions"][0]["code"] == "tradeAsk"
+            assert any(a["code"] == "navigate" and a.get("option") == "Draft trade" for a in opened["actions"])
         assert send("view", screen="Scouting")["subtitle"] == page["subtitle"]
         signed = {}
         while page["phase"] == "Draft":
