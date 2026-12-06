@@ -97,10 +97,19 @@ enum ReceiverRosterAudit {
         let total = gameRows.reduce(0) { $0 + $1.result.points }
         precondition(total == (engine == "earlier" ? selection.previousPoints : selection.latestPoints))
 
-        let rosterIDs = Set(snapshots.flatMap { ($0.active + $0.injured + $0.practice + $0.waivers).map(\.id) }
-                            + kickoff.flatMap { $0.receivers.map(\.id) })
-        let transactions = (career.market?.transactionSeasons?[career.year] ?? []).filter {
-            $0.clubIDs?.contains(team.id) == true || $0.playerIDs?.contains(where: rosterIDs.contains) == true
+        var rosterIDs = Set<Int>()
+        for stage in snapshots {
+            rosterIDs.formUnion(stage.active.lazy.map(\.id))
+            rosterIDs.formUnion(stage.injured.lazy.map(\.id))
+            rosterIDs.formUnion(stage.practice.lazy.map(\.id))
+            rosterIDs.formUnion(stage.waivers.lazy.map(\.id))
+        }
+        for game in kickoff { rosterIDs.formUnion(game.receivers.lazy.map(\.id)) }
+
+        let transactions = (career.market?.transactionSeasons?[career.year] ?? []).filter { move in
+            let involvesClub = move.clubIDs?.contains(team.id) ?? false
+            let involvesReceiver = move.playerIDs?.contains(where: rosterIDs.contains) ?? false
+            return involvesClub || involvesReceiver
         }
         return ReceiverRosterSeason(engine: engine, selection: selection, year: career.year,
                                     managedClub: managedClub, snapshots: snapshots, kickoff: kickoff,
