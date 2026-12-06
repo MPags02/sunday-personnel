@@ -1,11 +1,33 @@
 import SwiftUI
 
 struct LeagueFeedRoom: View {
+    private struct Request: Equatable {
+        let careerID: UUID
+        let year, week: Int
+        let phase: LeaguePhase?
+        let wireCounts: [Int]
+        let completedSeasons, retiredPlayers: Int
+
+        init(_ career: Career) {
+            careerID = career.id
+            year = career.year
+            week = career.week
+            phase = career.market?.phase
+            let wire = career.market?.transactionSeasons
+            let year = career.year
+            wireCounts = ((year - 1)...(year + 1)).map { wire?[$0]?.count ?? 0 }
+            completedSeasons = career.history.count
+            retiredPlayers = career.retirees?.count ?? 0
+        }
+    }
+
     let career: Career
+    @State private var loaded: (request: Request, headlines: [LeagueHeadline])?
 
     var body: some View {
-        let headlines = career.leagueFeed
-        List(headlines) { headline in
+        let request = Request(career)
+        let headlines = loaded.flatMap { $0.request == request ? $0.headlines : nil }
+        List(headlines ?? []) { headline in
             if let player = headline.playerID {
                 HonoreeLink(game: career, player: player) { row(headline) }
                     .accessibilityIdentifier("league-feed-\(headline.id)")
@@ -18,8 +40,16 @@ struct LeagueFeedRoom: View {
                 row(headline)
             }
         }
+        .task(id: request) {
+            guard loaded?.request != request,
+                  let headlines = await LeagueHistoryReader.shared.headlines(in: career),
+                  !Task.isCancelled else { return }
+            loaded = (request, headlines)
+        }
         .overlay {
-            if headlines.isEmpty {
+            if headlines == nil {
+                ProgressView("Loading league feed…")
+            } else if headlines?.isEmpty == true {
                 ContentUnavailableView("No league headlines yet", systemImage: "newspaper")
             }
         }
