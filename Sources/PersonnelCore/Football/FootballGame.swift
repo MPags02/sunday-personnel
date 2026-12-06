@@ -1108,6 +1108,14 @@ public struct FootballGame {
                         jointFinish = (support.depth, TackleCredit(playerID: defender.id, assistID: support.player.id,
                                                                    shared: support.shared))
                     }
+                    if fittedDepth >= 0, Int(fittedDepth.rounded()) < 100 - spot, let blocks = event.runBlocks,
+                       let trailer = arrival.trailingFit(in: group, at: fittedDepth, soloTravel: wrap.gained,
+                           blocks: RunBlocking.time(blocks, in: group, read: read, safetyDown: safetyDown, zone: zone, seed: blockSeed),
+                           safetyDown: safetyDown, pressed: read.pressed, tired: tired, seed: random.state),
+                       trailer.depth < jointFinish?.spot ?? .infinity {
+                        jointFinish = (trailer.depth, TackleCredit(playerID: defender.id, assistID: trailer.player.id,
+                                                                   shared: trailer.shared))
+                    }
                 }
             }
             yards = contactDepth + wrap.gained + (escaped ? 4 + 7 * stride * stride : 0)
