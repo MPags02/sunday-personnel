@@ -34,7 +34,7 @@ func draftPicks(for career: inout Career) throws -> [Double] {
 }
 
 let arguments = CommandLine.arguments
-if arguments.count == 5 && arguments[1] == "resume" {
+if arguments.count == 6 && arguments[1] == "resume" {
     var game = try JSONDecoder().decode(Career.self, from: Data(contentsOf: URL(fileURLWithPath: arguments[3])))
     let timings: [Double]
     switch arguments[2] {
@@ -56,7 +56,7 @@ if arguments.count == 5 && arguments[1] == "resume" {
     result.outputFormatting = [.sortedKeys]
     try result.encode(game).write(to: URL(fileURLWithPath: arguments[4]))
     let row = timings.map { String($0) }.joined(separator: " ") + "\n"
-    try FileHandle.standardOutput.write(contentsOf: Data(row.utf8))
+    try Data(row.utf8).write(to: URL(fileURLWithPath: arguments[5]), options: .atomic)
     exit(0)
 }
 

@@ -8,13 +8,13 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 95
     env:
-      BASELINE: 19706699e3dc96d75dd22f41e8c810e1487001a9
-      OPTIMIZED: 4916b7f566425af60c3712a9c0104efd18462368
+      BASELINE: e5cb780300eae935aad937a85b17fa44132b759f
+      OPTIMIZED: 5d94857f10b59243d610c27090b67104df2341c3
       RANKING_FIX: 6103430f01cfd5644296bfff633e5f8868452c07
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Time the same age-thirty week, bidding stage and draft with both engines
+      - name: Compare the same week, bidding rounds and draft on Apple Silicon
         shell: bash
         run: |
           set -euo pipefail
@@ -49,8 +49,9 @@ jobs:
                 order='baseline snapshot'
                 if ((index % 2 == 0)); then order='snapshot baseline'; fi
                 for variant in $order; do
-                  timing="$("$scratch/$variant/run" resume "$phase" "$checkpoints/$phase.json" "$trial_dir/result.json")"
-                  if [[ -z "$timing" ]]; then
+                  timing="$trial_dir/timing.txt"
+                  "$scratch/$variant/run" resume "$phase" "$checkpoints/$phase.json" "$trial_dir/result.json" "$timing"
+                  if [[ ! -s "$timing" ]]; then
                     printf 'No timing for season %s %s trial %s on %s\n' "$age" "$phase" "$index" "$variant" >&2
                     return 1
                   fi
@@ -64,7 +65,11 @@ jobs:
                   else
                     mv "$trial_dir/result.json" "$trial_dir/reference.json"
                   fi
-                  printf '%s %s %s\n' "$variant" "$index" "$timing" | tee -a "$trial_dir/trials.txt"
+                  {
+                    printf '%s %s ' "$variant" "$index"
+                    cat "$timing"
+                  } | tee -a "$trial_dir/trials.txt"
+                  rm "$timing"
                 done
               done
               python3 Tools/Experiments/DraftQuoteTiming/phase-timings.py "$trial_dir/trials.txt" "$pairs" "$phase"
