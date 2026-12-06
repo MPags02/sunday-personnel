@@ -1,0 +1,186 @@
+{
+  "381021": {
+    "control": {
+      "chartedDropbacks": 20346,
+      "games": 272,
+      "passAttempts": 18509,
+      "sacksTaken": 1177
+    },
+    "seasonOne": {
+      "chartedDropbacks": 19844,
+      "games": 272,
+      "passAttempts": 17122,
+      "sacksTaken": 1739
+    },
+    "techniqueGrowth": {
+      "C": 7.196147835942028,
+      "DT": 2.2656009082813,
+      "EDGE": 3.393880544203185,
+      "LB": 4.850347803813108,
+      "OG": 4.47430325837432,
+      "OT": 9.03376950502988,
+      "QB": 1.7312029527972896
+    }
+  },
+  "381047": {
+    "control": {
+      "chartedDropbacks": 20986,
+      "games": 272,
+      "passAttempts": 19394,
+      "sacksTaken": 946
+    },
+    "seasonOne": {
+      "chartedDropbacks": 20879,
+      "games": 272,
+      "passAttempts": 18641,
+      "sacksTaken": 1397
+    },
+    "techniqueGrowth": {
+      "C": 3.6180578219887565,
+      "DT": 1.9299945079163763,
+      "EDGE": 4.885894363933517,
+      "LB": 3.8950266199641135,
+      "OG": 2.905309603328149,
+      "OT": 3.243721961604564,
+      "QB": 7.8230150694704434
+    }
+  },
+  "381073": {
+    "control": {
+      "chartedDropbacks": 20865,
+      "games": 272,
+      "passAttempts": 19126,
+      "sacksTaken": 1090
+    },
+    "seasonOne": {
+      "chartedDropbacks": 20768,
+      "games": 272,
+      "passAttempts": 18294,
+      "sacksTaken": 1557
+    },
+    "techniqueGrowth": {
+      "C": -2.8167372328264264,
+      "DT": 1.71742646857264,
+      "EDGE": 3.8058589440201303,
+      "LB": 5.639252548020423,
+      "OG": 3.046844769537387,
+      "OT": 4.787744408636939,
+      "QB": 5.558212402083527
+    }
+  },
+  "381091": {
+    "control": {
+      "chartedDropbacks": 20244,
+      "games": 272,
+      "passAttempts": 18383,
+      "sacksTaken": 1187
+    },
+    "seasonOne": {
+      "chartedDropbacks": 20090,
+      "games": 272,
+      "passAttempts": 17776,
+      "sacksTaken": 1432
+    },
+    "techniqueGrowth": {
+      "C": 3.2921122690826223,
+      "DT": 5.560790853971909,
+      "EDGE": 3.735163850239587,
+      "LB": 2.120717342662246,
+      "OG": 3.6762474892358767,
+      "OT": 1.1687157157673909,
+      "QB": 7.630525212697606
+    }
+  },
+  "381107": {
+    "control": {
+      "chartedDropbacks": 20206,
+      "games": 272,
+      "passAttempts": 18051,
+      "sacksTaken": 1364
+    },
+    "seasonOne": {
+      "chartedDropbacks": 20418,
+      "games": 272,
+      "passAttempts": 17830,
+      "sacksTaken": 1526
+    },
+    "techniqueGrowth": {
+      "C": 0.7793203349694551,
+      "DT": 5.648412827234225,
+      "EDGE": 1.6835876013864493,
+      "LB": 5.777643989827922,
+      "OG": 2.2019813970250794,
+      "OT": 5.752714524761458,
+      "QB": 4.120669470532761
+    }
+  },
+  "381131": {
+    "control": {
+      "chartedDropbacks": 20679,
+      "games": 272,
+      "passAttempts": 18650,
+      "sacksTaken": 1255
+    },
+    "seasonOne": {
+      "chartedDropbacks": 20738,
+      "games": 272,
+      "passAttempts": 18472,
+      "sacksTaken": 1373
+    },
+    "techniqueGrowth": {
+      "C": 0.07075817906626014,
+      "DT": 4.864340138752667,
+      "EDGE": 6.193711274187038,
+      "LB": 4.424157403309081,
+      "OG": 5.361483498687662,
+      "OT": 5.188668782060489,
+      "QB": 7.79318890423653
+    }
+  },
+  "381163": {
+    "control": {
+      "chartedDropbacks": 20933,
+      "games": 272,
+      "passAttempts": 18801,
+      "sacksTaken": 1448
+    },
+    "seasonOne": {
+      "chartedDropbacks": 20940,
+      "games": 272,
+      "passAttempts": 18482,
+      "sacksTaken": 1621
+    },
+    "techniqueGrowth": {
+      "C": 0.12368153250015723,
+      "DT": 5.080700974361221,
+      "EDGE": 4.484542749664158,
+      "LB": 1.1707496287409924,
+      "OG": 4.578214489104127,
+      "OT": 4.318033733289127,
+      "QB": 5.754886974750349
+    }
+  },
+  "381191": {
+    "control": {
+      "chartedDropbacks": 20969,
+      "games": 272,
+      "passAttempts": 19115,
+      "sacksTaken": 1219
+    },
+    "seasonOne": {
+      "chartedDropbacks": 20743,
+      "games": 272,
+      "passAttempts": 18223,
+      "sacksTaken": 1734
+    },
+    "techniqueGrowth": {
+      "C": 3.729399971627032,
+      "DT": -0.3088669236675514,
+      "EDGE": 1.6937559310446915,
+      "LB": 5.381229998372049,
+      "OG": 4.370429611414636,
+      "OT": 2.911888552065605,
+      "QB": 5.875309036527071
+    }
+  }
+}

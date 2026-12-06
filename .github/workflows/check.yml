@@ -1,41 +1,33 @@
-name: Trace rushing and sacks after the published talent changes
+name: Isolate the technique contribution to the season-six sack decline
 on:
   workflow_dispatch:
 permissions:
   contents: read
 
 jobs:
-  career:
-    name: Career trends (${{ matrix.arm }}, ${{ matrix.cohort }})
+  replay:
+    name: Matched late-career sacks (${{ matrix.cohort }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 55
+    timeout-minutes: 85
     strategy:
       fail-fast: false
       matrix:
         include:
-          - arm: released
-            revision: 4064ddf84a6a7cfa9e5c7b0aeda8a98b95ff2da1
-            cohort: first-four
-            seeds: '381021 381047 381073 381091'
-          - arm: released
-            revision: 4064ddf84a6a7cfa9e5c7b0aeda8a98b95ff2da1
-            cohort: second-four
-            seeds: '381107 381131 381163 381191'
-          - arm: seasonal-longevity-preview
-            revision: 741e2700b3ba73b9f8a9683abe8d367e04f06fac
-            cohort: first-four
-            seeds: '381021 381047 381073 381091'
-          - arm: seasonal-longevity-preview
-            revision: 741e2700b3ba73b9f8a9683abe8d367e04f06fac
-            cohort: second-four
-            seeds: '381107 381131 381163 381191'
+          - cohort: first-two
+            seeds: '381021 381047'
+          - cohort: second-two
+            seeds: '381073 381091'
+          - cohort: third-two
+            seeds: '381107 381131'
+          - cohort: fourth-two
+            seeds: '381163 381191'
     steps:
       - uses: actions/checkout@v4
-      - name: Measure six seasons of rushing, sacks and skill movement
+      - name: Replay year six with measured technique growth reversed independently
         shell: bash
         env:
-          REVISION: ${{ matrix.revision }}
+          REVISION: 4064ddf84a6a7cfa9e5c7b0aeda8a98b95ff2da1
           SEEDS: ${{ matrix.seeds }}
           COHORT: ${{ matrix.cohort }}
         run: |
@@ -45,24 +37,33 @@ jobs:
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
           career="$RUNNER_TEMP/engine/Sources/PersonnelCore/League/Career.swift"
           awk '
+            /var match = try FootballGame\(home: home.team, away: away.team,/ {
+              print "            let originalFixtureSeed = random.next()"
+              found++
+            }
+            /seed: random.next\(\), playoff: week > 18\)/ {
+              sub(/seed: random.next\(\)/, "seed: originalFixtureSeed")
+              reused++
+            }
             /game.playedFixture = .scheduled\(year: year, week: fixture.week, fixture: fixture.id\)/ {
               print
-              print "            if week <= 18 { RushingCareerAudit.record(game, home: home.team, away: away.team) }"
-              found++
+              print "            try SackTechniqueReplay.measure(game, home: home.team, away: away.team, seed: originalFixtureSeed, year: year, week: week)"
+              audited++
               next
             }
             { print }
-            END { if (found != 1) exit 1 }
+            END { if (found != 1 || reused != 1 || audited != 1) exit 1 }
           ' "$career" > "$career.audit"
           mv "$career.audit" "$career"
+          cp Tools/Experiments/SacksAcrossSeasons/season-six-technique-replay.swift "$RUNNER_TEMP/main.swift"
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
-            Tools/Experiments/RushingCareerDrift/main.swift -o "$RUNNER_TEMP/audit"
-          SWIFT_DETERMINISTIC_HASHING=1 "$RUNNER_TEMP/audit" $SEEDS > "$RUNNER_TEMP/$COHORT.jsonl"
-          test "$(wc -l < "$RUNNER_TEMP/$COHORT.jsonl")" -eq 24
+            "$RUNNER_TEMP/main.swift" -o "$RUNNER_TEMP/audit"
+          SWIFT_DETERMINISTIC_HASHING=1 "$RUNNER_TEMP/audit" "Tools/Experiments/SacksAcrossSeasons/season-six-technique-input.json" $SEEDS | tee "$RUNNER_TEMP/$COHORT.jsonl"
+          test "$(wc -l < "$RUNNER_TEMP/$COHORT.jsonl")" -eq 2
       - uses: actions/upload-artifact@v4
         with:
-          name: career-trends-${{ matrix.arm }}-${{ matrix.cohort }}
+          name: year-six-sack-replay-${{ matrix.cohort }}
           path: ${{ runner.temp }}/${{ matrix.cohort }}.jsonl
           retention-days: 2
