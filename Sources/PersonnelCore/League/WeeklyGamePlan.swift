@@ -52,6 +52,7 @@ public extension Career {
         if team.plan.receiverMotionPreference == nil {
             team.plan.receiverMotionPreference = staffOffice?.offensiveCaller(at: id)?.receiverMotionPreference
         }
+        if team.plan.backfieldLean == nil { team.plan.backfieldLean = staffOffice?.offensiveCaller(at: id)?.backfieldLean }
         if team.plan.fourthDownWillingness == nil { team.plan.fourthDownWillingness = staffMember(.head, club: id)?.fourthDownWillingness }
         let adjustment = team.plan.adaptation ?? 0.5
         let coordinator = staffMember(.defense, club: id)
