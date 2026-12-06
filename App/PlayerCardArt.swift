@@ -145,6 +145,8 @@ struct PlayerHeadshot: View {
 
 struct FootballPlayerCard: View {
     let face: PlayerCardFace
+    /// A second figure between the grade and the context, such as the club's potential read on a player file.
+    var middle: (label: String, value: String)? = nil
     var body: some View {
         let names = face.name.split(separator: " ")
         let accent = Color(uiColor: cardColor(face.portrait.accent))
@@ -164,6 +166,10 @@ struct FootballPlayerCard: View {
             }.background(LinearGradient(colors:[Color(uiColor:cardColor(face.portrait.ground)),Color(uiColor:cardColor(face.portrait.field))],startPoint:.leading,endPoint:.trailing))
             HStack {
                 VStack(alignment:.leading) { Text(face.gradeLabel.uppercased()).font(.caption2); Text(face.grade).bold().foregroundStyle(accent) }
+                if let middle {
+                    VStack(alignment:.leading) { Text(middle.label.uppercased()).font(.caption2); Text(middle.value).bold().foregroundStyle(accent) }
+                        .padding(.leading,14)
+                }
                 Spacer()
                 VStack(alignment:.trailing) { Text(face.contextLabel.uppercased()).font(.caption2); Text(face.context).bold() }
             }.padding(.horizontal,12).padding(.vertical,5).background(Color(red:0.09,green:0.14,blue:0.15))
