@@ -445,6 +445,73 @@ struct MarketLineText: View {
     }
 }
 
+private struct FreeAgentBoardRequest: Equatable {
+    let snapshot: UUID
+    let club: Int
+    let position: Position
+}
+
+private struct FreeAgentBoardLoad: Equatable {
+    let board: FreeAgentBoardRequest
+    let needsValues: Bool
+}
+
+private struct FreeAgentQuote {
+    let estimate: Int
+    let role: String
+
+    init(_ value: Valuation) {
+        estimate = value.estimate
+        role = value.roleIncludingReturns
+    }
+}
+
+private struct FreeAgentBoard {
+    struct Row: Identifiable {
+        let player: Athlete
+        let line: MarketLine
+        var id: Int { player.id }
+    }
+
+    struct Quotes {
+        let order: [Row]
+        let players: [Int: FreeAgentQuote]
+    }
+
+    let staff, youngest: [Row]
+    var quotes: Quotes?
+}
+
+private actor FreeAgentBoardReader {
+    static let shared = FreeAgentBoardReader()
+
+    func board(in career: Career, club: Int, position: Position) -> FreeAgentBoard? {
+        guard let reports = try? career.rankedFreeAgentReports(for: club, at: position,
+                                                              checkingCancellation: { try Task.checkCancellation() }),
+              !Task.isCancelled else { return nil }
+        let staff = reports.map { player, report in
+            FreeAgentBoard.Row(player: player, line: MarketLine(position: player.position, name: player.name, range: report.range))
+        }
+        let youngest = staff.enumerated().sorted {
+            ($0.element.player.age, $0.offset) < ($1.element.player.age, $1.offset)
+        }.map(\.element)
+        return FreeAgentBoard(staff: staff, youngest: youngest)
+    }
+
+    func quotes(in career: Career, club: Int, rows: [FreeAgentBoard.Row]) -> FreeAgentBoard.Quotes? {
+        var values: [Int: FreeAgentQuote] = [:]
+        for row in rows {
+            guard !Task.isCancelled else { return nil }
+            values[row.id] = FreeAgentQuote(career.scoutedContractValue(of: row.player, for: club))
+        }
+        let order = rows.enumerated().sorted {
+            let left = values[$0.element.id]!.estimate, right = values[$1.element.id]!.estimate
+            return left == right ? $0.offset < $1.offset : left > right
+        }.map(\.element)
+        return FreeAgentBoard.Quotes(order: order, players: values)
+    }
+}
+
 struct FreeAgentsRoom: View {
     /// How the list is ordered. Each order uses only what the club's staff already shows the GM.
     private enum Order: String, CaseIterable {
@@ -455,46 +522,38 @@ struct FreeAgentsRoom: View {
     let club: Int
     @State private var position: Position = .wr
     @State private var order = Order.read
+    @State private var snapshot = UUID()
+    @State private var loaded: (request: FreeAgentBoardRequest, board: FreeAgentBoard)?
+
     var body: some View {
+        let career = store.career
+        let request = FreeAgentBoardRequest(snapshot: snapshot, club: club, position: position)
+        let load = FreeAgentBoardLoad(board: request, needsValues: order == .value)
+        let board = loaded.flatMap { $0.request == request ? $0.board : nil }
+        let rows: [FreeAgentBoard.Row]? = switch order {
+        case .read: board?.staff
+        case .age: board?.youngest
+        case .value: board?.quotes?.order
+        }
         List {
             PositionStrip(selection: $position)
-            if let career = store.career, let market = career.market {
+            if let career, let market = career.market {
                 if let round = market.lastBiddingRound {
                     NavigationLink("Last bidding round") { BiddingRoundRoom(round: round, career: career, club: club) }
-                }
-                let ranked = career.freeAgentsByStaffGrade(for: club, at: position)
-                // The staff's read is the starting order and breaks every tie, so the list never reorders at random.
-                let players: [Athlete] = switch order {
-                case .read: ranked
-                case .age: ranked.enumerated().sorted { ($0.element.age, $0.offset) < ($1.element.age, $1.offset) }.map(\.element)
-                case .value:
-                    ranked.enumerated().map { (rank: $0.offset, player: $0.element, value: career.scoutedContractValue(of: $0.element, for: club).estimate) }
-                        .sorted { ($1.value, $0.rank) < ($0.value, $1.rank) }.map(\.player)
                 }
                 if market.phase == .freeAgency, let supply = career.draft?.remainingSupply[position] {
                     LabeledContent("Draft alternatives", value: supply.summary)
                 }
-                if players.isEmpty {
-                    Text("No free agents at this position. Try another position.")
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(players) { p in
-                    NavigationLink {
-                        FreeAgentFile(player: p, club: club)
-                    } label: {
-                        HStack {
-                            PlayerHeadshot(athlete: p, career: career, affiliation: "Free agent")
-                            VStack(alignment: .leading, spacing: 2) {
-                                let value = career.scoutedContractValue(of: p, for: club)
-                                MarketLineText(line: career.marketLine(for: p, observer: club))
-                                Text(value.roleIncludingReturns)
-                                    .font(.subheadline).foregroundStyle(.secondary)
-                                // The figures the GM compares down the list, in one fixed order.
-                                Text("Age \(p.age)\u{00A0}· Pot \(career.potentialRead(of: p, observer: club).text)\u{00A0}· Value \(money(value.estimate))/yr")
-                                    .font(.footnote.weight(.semibold)).foregroundStyle(Color.primary).monospacedDigit()
-                            }
-                        }
-                    }.accessibilityIdentifier("free-agent-\(p.id)")
+                if let rows {
+                    if rows.isEmpty {
+                        Text("No free agents at this position. Try another position.")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(rows) { row in
+                        agentRow(row, career: career, quote: board?.quotes?.players[row.id])
+                    }
+                } else {
+                    ProgressView(load.needsValues ? "Loading staff valuations…" : "Loading free agents…")
                 }
             }
         }
@@ -509,6 +568,53 @@ struct FreeAgentsRoom: View {
                 .accessibilityIdentifier("free-agent-order")
             }
         }
+        .onReceive(store.$career) { _ in
+            // Same-week roster, practice and staff edits can alter the list or its valuations.
+            snapshot = UUID()
+            loaded = nil
+        }
+        .task(id: load) {
+            if let career, career.market != nil { await loadBoard(load, career: career) }
+        }
+    }
+
+    private func loadBoard(_ load: FreeAgentBoardLoad, career: Career) async {
+        let request = load.board
+        var board: FreeAgentBoard
+        if let loaded, loaded.request == request {
+            board = loaded.board
+        } else {
+            guard let prepared = await FreeAgentBoardReader.shared.board(in: career, club: request.club, position: request.position),
+                  !Task.isCancelled, request.snapshot == snapshot, request.position == position else { return }
+            board = prepared
+            loaded = (request, board)
+        }
+        if load.needsValues, board.quotes == nil,
+           let quotes = await FreeAgentBoardReader.shared.quotes(in: career, club: request.club, rows: board.staff),
+           !Task.isCancelled, request.snapshot == snapshot, request.position == position {
+            board.quotes = quotes
+            loaded = (request, board)
+        }
+    }
+
+    private func agentRow(_ row: FreeAgentBoard.Row, career: Career, quote: FreeAgentQuote?) -> some View {
+        let player = row.player
+        return NavigationLink {
+            FreeAgentFile(player: player, club: club)
+        } label: {
+            HStack {
+                PlayerHeadshot(athlete: player, career: career, affiliation: "Free agent")
+                VStack(alignment: .leading, spacing: 2) {
+                    let value = quote ?? FreeAgentQuote(career.scoutedContractValue(of: player, for: club))
+                    MarketLineText(line: row.line)
+                    Text(value.role)
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    // The figures the GM compares down the list, in one fixed order.
+                    Text("Age \(player.age)\u{00A0}· Pot \(career.potentialRead(of: player, observer: club).text)\u{00A0}· Value \(money(value.estimate))/yr")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(Color.primary).monospacedDigit()
+                }
+            }
+        }.accessibilityIdentifier("free-agent-\(player.id)")
     }
 }
 
