@@ -842,6 +842,26 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(quarterback.waitForExistence(timeout: 15))
     }
 
+    func testTransactionHistoryShowsTheSelectedSeason() throws {
+        let app = try launch(fixture: "review-731")
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["Transaction history"], app: app)
+        tap(app.buttons["2026"], app: app)
+        XCTAssertTrue(app.navigationBars["2026 transactions"].waitForExistence(timeout: 10))
+        let current = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Samuel Farley")).firstMatch
+        XCTAssertTrue(current.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Week 22"].firstMatch.exists)
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["2025"], app: app)
+        XCTAssertTrue(app.navigationBars["2025 transactions"].waitForExistence(timeout: 10))
+        let previous = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "André Hart")).firstMatch
+        XCTAssertTrue(previous.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Week 22"].firstMatch.exists)
+        XCTAssertFalse(current.exists)
+    }
+
     func testLeagueHistoryAfterTheSeason() throws {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
