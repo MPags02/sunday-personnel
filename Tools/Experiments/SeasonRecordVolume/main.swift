@@ -1,185 +1,154 @@
 import Foundation
 
-struct KickBand: Encodable {
-    var opportunities = 0, attempts = 0, makes = 0
+struct PassTotals: Encodable, Equatable {
+    var opportunities = 0, catches = 0, yards = 0
+    var chartedCatches = 0, chartedYards = 0, air = 0, afterCatch = 0
+
+    mutating func record(_ play: PlayEvent) {
+        opportunities += 1
+        guard play.kind == .completion else { return }
+        catches += 1
+        yards += play.yards
+        guard let targetDepth = play.pass?.targetAirYards else { return }
+        // A catch in the end zone receives credit only to the goal line.
+        let caughtDepth = min(targetDepth, 100 - play.spot)
+        chartedCatches += 1
+        chartedYards += play.yards
+        air += caughtDepth
+        afterCatch += play.yards - caughtDepth
+    }
+}
+
+struct PassProfile: Encodable {
+    var total = PassTotals()
+    var byDepth: [String: PassTotals] = [:]
+    var byScheme: [String: PassTotals] = [:]
+    var byConcept: [String: PassTotals] = [:]
+
+    mutating func record(_ play: PlayEvent) {
+        let depth: String
+        switch play.pass?.targetAirYards {
+        case let value? where value < 0: depth = "behind line"
+        case let value? where value < 10: depth = "0–9"
+        case let value? where value < 20: depth = "10–19"
+        case _?: depth = "20+"
+        case nil: depth = "untraced"
+        }
+
+        let concept: String
+        if play.spike == true { concept = "spike" }
+        else if play.pass?.result == .thrownAway { concept = "throwaway" }
+        else if play.pass?.screen != nil { concept = "screen" }
+        else if play.pass?.hotAnswer == true { concept = "hot answer" }
+        else if play.pass?.target == .outlet { concept = "outlet" }
+        else if play.pass?.lookedDeep == true { concept = "downfield read" }
+        else if play.pass != nil { concept = "short read" }
+        else { concept = "untraced" }
+
+        total.record(play)
+        byDepth[depth, default: PassTotals()].record(play)
+        byScheme[play.attack?.rawValue ?? "untraced", default: PassTotals()].record(play)
+        byConcept[concept, default: PassTotals()].record(play)
+    }
+
+    func validate(_ opportunities: Int, _ catches: Int, _ yards: Int, _ description: String) {
+        precondition(total.opportunities == opportunities && total.catches == catches && total.yards == yards,
+                     "\(description): booked (\(opportunities), \(catches), \(yards)), film \(total)")
+        for split in [byDepth, byScheme, byConcept] {
+            precondition(split.values.map(\.opportunities).reduce(0, +) == opportunities)
+            precondition(split.values.map(\.catches).reduce(0, +) == catches)
+            precondition(split.values.map(\.yards).reduce(0, +) == yards)
+            precondition(split.values.map(\.air).reduce(0, +) == total.air)
+            precondition(split.values.map(\.afterCatch).reduce(0, +) == total.afterCatch)
+        }
+        precondition(total.air + total.afterCatch == total.chartedYards)
+    }
 }
 
 enum RecordVolumeAudit {
     static var games = 0
-    static var byDistance: [String: KickBand] = [:]
-    static var byKicker: [Int: [String: KickBand]] = [:]
+    static var passing = PassProfile(), receiving = PassProfile()
+    static var byPasser: [Int: PassProfile] = [:], byReceiver: [Int: PassProfile] = [:]
 
-    static var byTeam: [Int: [String: KickBand]] = [:]
-
-    static func recordSituations(_ game: GameRecord) {
-        var score = [game.homeID: 0, game.awayID: 0]
-        for play in game.events {
-            defer { if let team = play.scoringTeam { score[team, default: 0] += play.points } }
-            let kick = play.kind == .fieldGoal || play.kind == .missedKick
-            if !kick {
-                guard play.down == 4,
-                      [.run, .completion, .incompletion, .interception, .sack, .scramble, .fumble, .punt].contains(play.kind) else { continue }
-            }
-            let club = play.offenseID
-            let rival = club == game.homeID ? game.awayID : game.homeID
-            let margin = score[club, default: 0] - score[rival, default: 0]
-            let distance = 117 - play.spot
-            let band: String
-            switch distance {
-            case ..<30: band = "under 30"
-            case 30..<40: band = "30–39"
-            case 40..<50: band = "40–49"
-            case 50..<60: band = "50–59"
-            case 60..<70: band = "60–69"
-            default: band = "70+"
-            }
-            let clock: String
-            if play.quarter == 2 && play.seconds <= 120 {
-                clock = "end of first half"
-            } else if (play.quarter == 4 && play.seconds <= 300) || play.quarter > 4 {
-                if margin < -8 { clock = "late down by more than eight" }
-                else if margin < 0 { clock = "late trailing" }
-                else if margin == 0 { clock = "late tied" }
-                else { clock = "late leading" }
-            } else {
-                clock = "ordinary"
-            }
-            let down: String
-            if play.down != 4 { down = "early down" }
-            else if play.toGo <= 2 { down = "1–2" }
-            else if play.toGo <= 5 { down = "3–5" }
-            else { down = "6+" }
-
-            let key = "\(band) · \(down) · \(clock)"
-            var line = byTeam[club, default: [:]][key, default: KickBand()]
-            if play.down == 4 { line.opportunities += 1 }
-            if kick { line.attempts += 1 }
-            if play.kind == .fieldGoal { line.makes += 1 }
-            byTeam[club, default: [:]][key] = line
-        }
+    static func reset() {
+        games = 0
+        passing = PassProfile()
+        receiving = PassProfile()
+        byPasser.removeAll(keepingCapacity: true)
+        byReceiver.removeAll(keepingCapacity: true)
     }
 
     static func record(_ game: GameRecord) {
         games += 1
-        recordSituations(game)
-        for play in game.events where play.down == 4 || play.kind == .fieldGoal || play.kind == .missedKick {
-            guard ![.offensivePenalty, .defensivePenalty, .kickoff].contains(play.kind) else { continue }
-            let band: String
-            switch 117 - play.spot {
-            case ..<30: band = "under 30"
-            case 30..<40: band = "30–39"
-            case 40..<50: band = "40–49"
-            case 50..<60: band = "50–59"
-            case 60..<70: band = "60–69"
-            default: band = "70+"
+        for play in game.events {
+            switch play.kind {
+            case .completion, .incompletion, .interception:
+                if let passer = play.passerID {
+                    passing.record(play)
+                    byPasser[passer, default: PassProfile()].record(play)
+                }
+            default: break
             }
-            if play.down == 4 { byDistance[band, default: KickBand()].opportunities += 1 }
-            guard play.kind == .fieldGoal || play.kind == .missedKick else { continue }
-            let made = play.kind == .fieldGoal
-            byDistance[band, default: KickBand()].attempts += 1
-            if made { byDistance[band, default: KickBand()].makes += 1 }
-            if let kicker = play.carrierID {
-                byKicker[kicker, default: [:]][band, default: KickBand()].attempts += 1
-                if made { byKicker[kicker, default: [:]][band, default: KickBand()].makes += 1 }
+            if let target = play.targetID {
+                receiving.record(play)
+                byReceiver[target, default: PassProfile()].record(play)
             }
-        }
-    }
-}
-
-struct SeasonTotals: Encodable {
-    var attempts = 0, completions = 0, passingYards = 0, targets = 0, receptions = 0, receivingYards = 0
-    var fieldGoalAttempts = 0, fieldGoals = 0
-
-    init(_ line: PlayerLine) {
-        attempts = line.attempts
-        completions = line.completions
-        passingYards = line.passYards
-        targets = line.targets
-        receptions = line.catches
-        receivingYards = line.receivingYards
-        fieldGoalAttempts = line.fieldGoalAttempts
-        fieldGoals = line.fieldGoals
-    }
-
-    init(lines: some Sequence<PlayerLine>) {
-        for line in lines {
-            attempts += line.attempts
-            completions += line.completions
-            passingYards += line.passYards
-            targets += line.targets
-            receptions += line.catches
-            receivingYards += line.receivingYards
-            fieldGoalAttempts += line.fieldGoalAttempts
-            fieldGoals += line.fieldGoals
         }
     }
 }
 
 struct Leader: Encodable {
-    let produced: SeasonTotals
-    let primaryClub: SeasonTotals?
-    let kickDistances: [String: KickBand]?
+    let playerID: Int
+    let profile: PassProfile
+    let primaryClubOpportunities: Int?
 }
 
 struct Season: Encodable {
     let seed: UInt64
     let offset: Int
     let games: Int
-    let league: SeasonTotals
+    let passing: PassProfile
+    let receiving: PassProfile
     let leaders: [String: Leader]
-    let kickDistances: [String: KickBand]
     let recordsExceeded: [String: Int]
-    let kickingSituations: [String: KickBand]
-    let kickerLeaderSituations: [String: KickBand]
-    let attemptsByTeam: [Int]
 }
 
 func regularSeason(seed: UInt64, offset: Int, career: Career) -> Season {
     let lines = career.statistics
-    let keys: [(String, KeyPath<PlayerLine, Int>, Int)] = [
-        ("passingYards", \.passYards, 5477), ("receptions", \.catches, 149),
-        ("receivingYards", \.receivingYards, 1964), ("fieldGoals", \.fieldGoals, 44)
+    let definitions: [(String, KeyPath<PlayerLine, Int>, Int)] = [
+        ("passingYards", \.passYards, 5477), ("receptions", \.catches, 149), ("receivingYards", \.receivingYards, 1964)
     ]
     let split = career.teamStatistics ?? [:]
     var leaders: [String: Leader] = [:]
     var recordsExceeded: [String: Int] = [:]
-    for (key, metric, record) in keys {
+    for (key, metric, record) in definitions {
         guard let leader = lines.max(by: {
             ($0.value[keyPath: metric], -$0.key) < ($1.value[keyPath: metric], -$1.key)
         }) else { preconditionFailure("No season stats") }
         let club = split.filter { $0.value[leader.key] != nil }.max {
             ($0.value[leader.key]?.snaps ?? 0, -$0.key) < ($1.value[leader.key]?.snaps ?? 0, -$1.key)
         }
-        leaders[key] = Leader(produced: SeasonTotals(leader.value),
-                              primaryClub: club.map { SeasonTotals(lines: $0.value.values) },
-                              kickDistances: key == "fieldGoals" ? RecordVolumeAudit.byKicker[leader.key] : nil)
+        let passer = key == "passingYards"
+        let opportunities = passer ? \PlayerLine.attempts : \PlayerLine.targets
+        let catches = passer ? \PlayerLine.completions : \PlayerLine.catches
+        let yards = passer ? \PlayerLine.passYards : \PlayerLine.receivingYards
+        guard let profile = (passer ? RecordVolumeAudit.byPasser : RecordVolumeAudit.byReceiver)[leader.key] else {
+            preconditionFailure("Missing film for \(key) leader")
+        }
+        profile.validate(leader.value[keyPath: opportunities], leader.value[keyPath: catches],
+                         leader.value[keyPath: yards], key)
+        let clubTotal = club.map { $0.value.values.map { $0[keyPath: opportunities] }.reduce(0, +) }
+        leaders[key] = Leader(playerID: leader.key, profile: profile, primaryClubOpportunities: clubTotal)
         recordsExceeded[key] = lines.values.filter { $0[keyPath: metric] > record }.count
     }
-
-    let all = RecordVolumeAudit.byTeam
-    let kicker = lines.max { ($0.value.fieldGoals, -$0.key) < ($1.value.fieldGoals, -$1.key) }?.key
-    let kickerLeaderClub = split.max { first, second in
-        let firstAttempts = kicker.flatMap { first.value[$0]?.fieldGoalAttempts } ?? 0
-        let secondAttempts = kicker.flatMap { second.value[$0]?.fieldGoalAttempts } ?? 0
-        return (firstAttempts, -first.key) < (secondAttempts, -second.key)
-    }?.key
-    var kickingSituations: [String: KickBand] = [:]
-    for team in all.values {
-        for (key, row) in team {
-            kickingSituations[key, default: KickBand()].opportunities += row.opportunities
-            kickingSituations[key, default: KickBand()].attempts += row.attempts
-            kickingSituations[key, default: KickBand()].makes += row.makes
-        }
-    }
-    let leaderSituations = kickerLeaderClub.flatMap { all[$0] } ?? [:]
-    let attemptsByTeam = all.values.map { $0.values.reduce(0) { $0 + $1.attempts } }.sorted()
-
+    let passing = RecordVolumeAudit.passing, receiving = RecordVolumeAudit.receiving
+    passing.validate(lines.values.map(\.attempts).reduce(0, +), lines.values.map(\.completions).reduce(0, +),
+                     lines.values.map(\.passYards).reduce(0, +), "league passing")
+    receiving.validate(lines.values.map(\.targets).reduce(0, +), lines.values.map(\.catches).reduce(0, +),
+                       lines.values.map(\.receivingYards).reduce(0, +), "league receiving")
     precondition(RecordVolumeAudit.games == 272, "A regular season must contain 272 games")
-    return Season(seed: seed, offset: offset, games: RecordVolumeAudit.games,
-                  league: SeasonTotals(lines: lines.values), leaders: leaders,
-                  kickDistances: RecordVolumeAudit.byDistance, recordsExceeded: recordsExceeded,
-                  kickingSituations: kickingSituations, kickerLeaderSituations: leaderSituations,
-                  attemptsByTeam: attemptsByTeam)
+    return Season(seed: seed, offset: offset, games: RecordVolumeAudit.games, passing: passing,
+                  receiving: receiving, leaders: leaders, recordsExceeded: recordsExceeded)
 }
 
 let encoder = JSONEncoder()
@@ -191,9 +160,7 @@ for argument in CommandLine.arguments.dropFirst() {
     try career.acceptJob(user)
     career.staffOffice?.secureJob = true
     for offset in 0..<4 {
-        RecordVolumeAudit.games = 0
-        RecordVolumeAudit.byDistance = [:]
-        RecordVolumeAudit.byKicker = [:]
+        RecordVolumeAudit.reset()
         RecordVolumeAudit.byTeam = [:]
         while career.week <= 18 { try career.advanceWeek() }
         print(String(decoding: try encoder.encode(regularSeason(seed: seed, offset: offset, career: career)), as: UTF8.self))
