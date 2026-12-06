@@ -1109,7 +1109,7 @@ struct ProspectCard: View {
                             TextField("What do you want to learn in camp?", text: $question, axis: .vertical)
                         }
                     }
-                    NavigationLink("Individual ratings") {
+                    NavigationLink("Rating sources and growth") {
                         ProspectRatings(prospect: p, observer: club)
                     }.accessibilityIdentifier("individual-ratings")
                     DisclosureGroup("Scout’s evidence") {
@@ -1131,6 +1131,22 @@ struct ProspectCard: View {
                     DisclosureGroup("College production · \(String(p.collegeSnaps)) snaps") {
                         if let production = p.collegeProduction { Text(production) }
                         Text(p.collegeNote)
+                    }
+                }
+                let drafted = p.draftSlot != nil
+                let ratings = drafted ? p.originalSkillRatings(observer: club) : p.boardSkillRatings(observer: club)
+                if !ratings.isEmpty {
+                    // Every scouted rating on the report itself (#459). Sources and growth stay one tap away.
+                    Section {
+                        ForEach(ratings) { rating in
+                            let estimate = if let low = rating.low, let high = rating.high { "\(low)–\(high)" } else { "Unscouted" }
+                            LabeledContent(rating.label, value: estimate)
+                                .monospacedDigit()
+                                .accessibilityElement(children: .combine)
+                                .accessibilityIdentifier("prospect-rating-\(rating.id)")
+                        }
+                    } header: {
+                        Text(drafted ? "Ratings · draft day read" : "Ratings · staff read")
                     }
                 }
                 Section("Projected football roles") {
