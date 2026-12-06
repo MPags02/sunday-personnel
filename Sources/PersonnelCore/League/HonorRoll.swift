@@ -296,16 +296,25 @@ public extension Career {
     }
 
     private func honorBallot(year season: Int, checkingCancellation: () throws -> Void) rethrows -> [HonorBallotLine] {
-        var fallback = Dictionary((retirees ?? []).map { ($0.id, $0.athlete) }, uniquingKeysWith: { _, last in last })
-        for (id, entry) in currentPersonnel() { fallback[id] = entry.player }
+        var fallback: [Int: (name: String, position: Position)]?
+        func legacyIdentity(for id: Int) -> (name: String, position: Position)? {
+            if fallback == nil {
+                var people: [Int: (name: String, position: Position)] = [:]
+                for retired in retirees ?? [] { people[retired.id] = (retired.athlete.name, retired.athlete.position) }
+                for (player, entry) in currentPersonnel() { people[player] = (entry.player.name, entry.player.position) }
+                fallback = people
+            }
+            return fallback?[id]
+        }
         var lines: [HonorBallotLine] = []
         try historyArchive.visit(in: season, while: {
             try checkingCancellation()
             return true
         }) { id, seasons in
             guard let row = seasons.last(where: { $0.year == season }) else { return }
-            guard let position = row.position ?? fallback[id]?.position else { return }
-            let name = row.name ?? fallback[id]?.name ?? "Player \(id)"
+            let identity = row.name == nil || row.position == nil ? legacyIdentity(for: id) : nil
+            guard let position = row.position ?? identity?.position else { return }
+            let name = row.name ?? identity?.name ?? "Player \(id)"
             lines.append(HonorBallotLine(player: id, name: name, position: position, club: row.club, line: row.line))
         }
         return lines.sorted { $0.player < $1.player }

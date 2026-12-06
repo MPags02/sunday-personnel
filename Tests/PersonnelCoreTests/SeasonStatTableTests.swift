@@ -154,6 +154,10 @@ final class SeasonStatTableTests: XCTestCase {
                 XCTAssertEqual(newLeaders.map { $0.rows.map(\.line) }, oldLeaders.map { $0.rows.map(\.line) })
             }
         }
+        let retiredRow = try XCTUnwrap(filed.seasonStatTable(.passing, season: year - 3).rows.first)
+        XCTAssertEqual(retiredRow.athlete?.id, veteran.id)
+        XCTAssertEqual(retiredRow.position, .qb)
+        XCTAssertTrue(filed.seasonStatTable(.kicking, season: year - 3).rows.isEmpty)
         let liveLeaders = filed.seasonStatTable(.passing, season: year).rows
         XCTAssertEqual(liveLeaders.first { $0.id == starter.id }?.line.passYards, 430)
     }
