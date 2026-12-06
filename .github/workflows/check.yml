@@ -1,4 +1,4 @@
-name: Compare red-zone carry choice and scoring on matched situations
+name: Measure first-down carry conversion from the 6 to the 10
 on:
   workflow_dispatch:
 permissions:
@@ -43,7 +43,7 @@ jobs:
           test "$(wc -l < red-zone-opportunities/simulated.jsonl)" -eq 24
       - uses: actions/upload-artifact@v4
         with:
-          name: red-zone-simulated-opportunities
+          name: near-goal-first-down-simulation
           path: red-zone-opportunities/simulated.jsonl
           retention-days: 2
           if-no-files-found: error
@@ -61,7 +61,7 @@ jobs:
           test -s red-zone-opportunities/nfl.json
       - uses: actions/upload-artifact@v4
         with:
-          name: red-zone-nfl-opportunities
+          name: near-goal-first-down-nfl
           path: red-zone-opportunities/nfl.json
           retention-days: 2
           if-no-files-found: error

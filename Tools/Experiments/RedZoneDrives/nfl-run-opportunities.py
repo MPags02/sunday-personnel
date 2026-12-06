@@ -22,6 +22,7 @@ def distance_band(yards, last_band):
 def measure(year):
     cells = collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(collections.Counter)))
     games = set()
+    near_goal = collections.defaultdict(collections.Counter)
     url = f"{ROOT}/play_by_play_{year}.csv.gz"
     with urllib.request.urlopen(url, timeout=75) as body, gzip.GzipFile(fileobj=body) as data:
         for play in csv.DictReader(io.TextIOWrapper(data, encoding="utf-8")):
@@ -44,9 +45,21 @@ def measure(year):
             cell = cells[distance_band(goal, "11–20")][down][distance_band(to_go, "11+")]
             cell["snaps"] += 1
             cell["designedRuns"] += designed
-            cell["rushingTouchdowns"] += designed and play["rush_touchdown"] == "1" and play["td_team"] == play["posteam"]
+            touchdown = designed and play["rush_touchdown"] == "1" and play["td_team"] == play["posteam"]
+            cell["rushingTouchdowns"] += touchdown
+            if down == 1 and 6 <= goal <= 10:
+                first_down = near_goal[f"{goal} · {to_go}"]
+                first_down["snaps"] += 1
+                first_down["designedRuns"] += designed
+                first_down["rushingTouchdowns"] += touchdown
+                if designed:
+                    yards = play["yards_gained"]
+                    if yards in MISSING:
+                        first_down["missingRushYards"] += 1
+                    else:
+                        first_down[f"yards:{int(float(yards))}"] += 1
     assert len(games) == (271 if year == 2022 else 272), (year, len(games))
-    return {"games": len(games), "source": url, "opportunities": cells}
+    return {"games": len(games), "source": url, "opportunities": cells, "nearGoalFirstDown": near_goal}
 
 
 print(json.dumps({year: measure(year) for year in range(2021, 2025)}, sort_keys=True))

@@ -158,7 +158,35 @@ struct RedZoneOffensiveSnaps: Encodable {
     }
 }
 
+struct NearGoalFirstDown: Encodable {
+    var opportunities = RedZoneOffensiveSnaps()
+    var finalYards: [Int: Int] = [:]
+    var firstContactYards: [Int: Int] = [:]
+    var byRushingType: [String: DesignedRunOutcomes] = [:]
+    var byContact: [String: DesignedRunOutcomes] = [:]
+    var byLane: [String: DesignedRunOutcomes] = [:]
+
+    mutating func add(_ play: PlayEvent, run: RushingType?) {
+        opportunities.add(play, designedRun: run != nil)
+        guard let run else { return }
+        finalYards[play.yards, default: 0] += 1
+        byRushingType[run.rawValue, default: .init()].add(play)
+        let contact = play.runRead?.firstContact ?? play.receiverMotion?.firstContact
+        let key: String
+        if let contact {
+            if let depth = contact.yardsFromLine { firstContactYards[depth, default: 0] += 1 }
+            key = contact.escaped ? "escaped charted contact" : "charted contact held"
+        } else {
+            key = "no charted first contact"
+        }
+        byContact[key, default: .init()].add(play)
+        let lane = play.runRead?.lane.label ?? "no charted lane"
+        byLane[lane, default: .init()].add(play)
+    }
+}
+
 struct SeasonRedZone: Encodable {
+    var nearGoalFirstDown: [String: NearGoalFirstDown] = [:]
     var games = 0, points = 0, possessions = 0, offensiveTouchdowns = 0
     var reachedRedZone = 0, snappedInRedZone = 0, redZoneTouchdowns = 0
     var touchdownsAfterRedZoneSnap = 0
@@ -202,6 +230,10 @@ enum RedZoneReplay {
                     let distance = RedZoneOffensiveSnaps.distanceBand(play.toGo)
                     report.opportunities[band, default: [:]][play.down, default: [:]][distance, default: .init()]
                         .add(play, designedRun: designedRun)
+                    if play.down == 1 && (6...10).contains(toGoal) {
+                        report.nearGoalFirstDown["\(toGoal) · \(play.toGo)", default: .init()]
+                            .add(play, run: designedRun ? play.rushingType : nil)
+                    }
                 }
             }
             guard play.spot >= 65, let pass = play.pass else { continue }
