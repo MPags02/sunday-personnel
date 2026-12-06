@@ -778,6 +778,40 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["league-leader-total"].waitForExistence(timeout: 10))
     }
 
+    func testSeasonStatsTableSortsSwitchesGroupsAndOpensAPlayersSeasons() throws {
+        let app = try launch(fixture: "review-731", arguments: ["-welcomeTourSeen", "YES"])
+        selectTab("League", in: app)
+        tap(app.buttons["league-season-stats"], app: app)
+        XCTAssertTrue(app.navigationBars["Season stats"].waitForExistence(timeout: 10))
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'season-stats-row-'"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
+        assertVisibleWithoutScrolling(rows.firstMatch, in: app)
+        XCTAssertTrue((rows.firstMatch.value as? String ?? "").contains("Passing yards"))
+        capture("Season stats passing", in: app)
+
+        // A header tap re-ranks the table by that column.
+        let touchdowns = app.buttons["stat-sort-passTouchdowns"]
+        XCTAssertTrue(touchdowns.exists)
+        touchdowns.tap()
+        XCTAssertTrue(touchdowns.isSelected)
+
+        let rushing = app.buttons["stat-group-rushing"]
+        XCTAssertTrue(rushing.exists)
+        rushing.tap()
+        XCTAssertTrue(rushing.isSelected)
+        XCTAssertTrue(app.buttons["stat-sort-rushYards"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["stat-sort-rushYards"].isSelected)
+        capture("Season stats rushing", in: app)
+
+        rows.firstMatch.tap()
+        let bySeason = app.buttons["season-stats-by-season"]
+        XCTAssertTrue(app.staticTexts["Rushing yards"].waitForExistence(timeout: 10))
+        tap(bySeason, app: app)
+        let season = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'player-stat-season-'")).firstMatch
+        XCTAssertTrue(season.waitForExistence(timeout: 10))
+        capture("Player stats by season", in: app)
+    }
+
     func testStartACareerAndHireFromTheJobBoard() throws {
         // The one test that still builds a new career from a seed, so the first appointment stays covered.
         let app = XCUIApplication()
