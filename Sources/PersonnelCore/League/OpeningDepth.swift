@@ -52,10 +52,29 @@ public extension Career {
     /// A league wire line as the GM's screens show it: each player it names carries the GM club's overall (#260).
     /// The filed line is unchanged. A line with no recorded players, or a save with no GM club, shows as filed.
     func wireLine(_ text: String, players ids: [Int]?) -> String {
-        guard let observer = userClub, let ids else { return text }
+        guard let observer = userClub else { return text }
+        return wireLine(text, players: ids, observer: observer, lookup: knownAthlete)
+    }
+
+    /// Format one archived year without repeating the same personnel lookup on every row.
+    func wireLines(_ entries: [LeagueTransaction]) -> [String] {
+        guard let observer = userClub else { return entries.map(\.summary) }
+        var lookups: [Int: Athlete?] = [:]
+        return entries.map { entry in
+            wireLine(entry.summary, players: entry.playerIDs, observer: observer) { id in
+                if let stored = lookups[id] { return stored }
+                let player = knownAthlete(id)
+                lookups.updateValue(player, forKey: id)
+                return player
+            }
+        }
+    }
+
+    private func wireLine(_ text: String, players ids: [Int]?, observer: Int, lookup: (Int) -> Athlete?) -> String {
+        guard let ids else { return text }
         var line = text
         for id in ids {
-            guard let player = knownAthlete(id), let range = line.range(of: player.name),
+            guard let player = lookup(id), let range = line.range(of: player.name),
                   !line[range.upperBound...].hasPrefix(" (") else { continue }
             line.replaceSubrange(range, with: inlineNameWithOverall(player, observer: observer))
         }
@@ -69,7 +88,7 @@ public extension Career {
     var briefingWire: [String] {
         guard let m = market else { return [] }
         var filed: [String: [Int]] = [:]
-        for entry in m.transactionSeasons?[m.newsYear ?? year] ?? [] where entry.playerIDs != nil {
+        for entry in m.transactions(in: m.newsYear ?? year) ?? [] where entry.playerIDs != nil {
             filed[entry.summary] = entry.playerIDs
         }
         return m.briefingNews.map { wireLine($0, players: filed[$0]) }
