@@ -210,18 +210,17 @@ extension LeagueHistoryReader {
     }
 
     fileprivate func recordRows(in game: Career, category: RecordCategory, span: RecordSpan, club: Int?) -> [RecordEntry]? {
-        guard !Task.isCancelled else { return nil }
-        return game.recordBook(category, span: span, club: club)
+        try? game.recordBook(category, span: span, club: club, checkingCancellation: { try Task.checkCancellation() })
     }
 
     fileprivate func recordSummary(in game: Career, club: Int?) -> RecordSummary? {
-        guard !Task.isCancelled else { return nil }
-        return RecordSummary(teams: game.teamRecords(club: club), coaches: Array(game.coachRecords(club: club).prefix(10)))
+        guard let teams = try? game.teamRecords(club: club, checkingCancellation: { try Task.checkCancellation() }),
+              let coaches = try? game.coachRecords(club: club, checkingCancellation: { try Task.checkCancellation() }) else { return nil }
+        return RecordSummary(teams: teams, coaches: Array(coaches.prefix(10)))
     }
 
     fileprivate func clubCareerLeaders(in game: Career, categories: [RecordCategory], club: Int) -> [RecordCategory: RecordEntry]? {
-        guard !Task.isCancelled else { return nil }
-        return game.clubCareerLeaders(categories, club: club)
+        try? game.clubCareerLeaders(categories, club: club, checkingCancellation: { try Task.checkCancellation() })
     }
 }
 
