@@ -222,12 +222,8 @@ extension Career {
             var proposal = TradeProposal(id: id, buyer: buyer, seller: seller, offered: package.offered,
                                          wanted: wanted, year: year, week: week)
             guard (try? base.assess(proposal))?.acceptable == true else { continue }
-            if let before = base.saleFloorRoom(buyer) {
-                // An offseason buyer must still fund its rookies and a legal 53 without relying on camp cuts (#265).
-                var after = base
-                after.transferAssets(proposal)
-                guard let room = after.saleFloorRoom(buyer), room >= min(0, before) else { continue }
-            }
+            // Both offseason clubs must still fund their rookies and a legal 53 without relying on camp cuts (#265).
+            guard base.offseasonFloorsHold(after: proposal) else { continue }
             let reason: String
             switch rivalSaleReason(for: seller) {
             case nil: reason = "The \(clubs[seller].name) front office traded a quarterback it no longer starts."
