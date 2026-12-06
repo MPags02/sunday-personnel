@@ -34,6 +34,8 @@ public struct TradeTarget: Equatable, Identifiable {
     public let asking: Int
     /// True when his club has put him up for sale and asks less than its full value.
     public let listed: Bool
+    /// Whether his club would move him at all, and on what terms (#467).
+    public let availability: TradeAvailability
     public let capHit, years: Int
     public var id: Int { player.id }
 }
@@ -54,6 +56,8 @@ public struct TradeClubBooks: Equatable, Identifiable {
     public let season: Int
     public let roomBefore, roomAfter, nextRoomBefore, nextRoomAfter: Int
     public let rosterBefore, rosterAfter, rosterLimit: Int
+    /// The reserves this club waives to make room for the players it receives.
+    public let waived: [Athlete]
     public var id: Int { club }
 }
 
@@ -78,7 +82,9 @@ public extension Career {
         let capScale = Double(market?.cap ?? LeagueMarket.standardCap) / Double(LeagueMarket.standardCap)
         guard value > 0 else { return "–" }
         let rounds = (1...7).map { ($0, 29_000 * capScale / pow(Double($0), 1.25)) }
-        if Double(value) > rounds[0].1 * 1.5 { return "R1+" }
+        // Above a first-round pick the price is counted in first-round picks, to the nearest half.
+        let firsts = (Double(value) / rounds[0].1 * 2).rounded() / 2
+        if firsts >= 1.5 { return (firsts == firsts.rounded() ? String(Int(firsts)) : String(firsts)) + "×R1" }
         if Double(value) < rounds[6].1 * 0.6 { return "<R7" }
         return "R\(rounds.min { abs($0.1 - Double(value)) < abs($1.1 - Double(value)) }!.0)"
     }
@@ -89,7 +95,6 @@ public extension Career {
     func tradeOffers(for assets: TradeAssets, wanting position: Position? = nil) -> TradeFinderReplies {
         guard let user = userClub, tradeWindowOpen, let market, !assets.empty else { return TradeFinderReplies(offers: [], passes: []) }
         var offers: [TradeFinderOffer] = [], passes: [TradeFinderPass] = []
-        let sentPositions = clubs[user].players.filter { assets.players.contains($0.id) }.map(\.position)
         for club in clubs.indices where club != user {
             guard let incoming = try? tradeValue(assets, from: user, for: club) else { continue }
             guard incoming > 0 else {
@@ -120,22 +125,6 @@ public extension Career {
                     passes.append(TradeFinderPass(club: club, reason: "No \(position.rawValue) it would move for this"))
                     continue
                 }
-            }
-            let overflow = clubs[club].players.count + assets.players.count - wanted.players.count - tradeRosterLimit
-            if overflow > 0 {
-                // A full roster sends back its last player at each arriving position.
-                var back: [Int] = []
-                for place in sentPositions.prefix(overflow) {
-                    if let last = clubs[club].depth(at: place).last(where: {
-                        !back.contains($0.id) && !wanted.players.contains($0.id) && (market.contracts[$0.id]?.years ?? 0) > 0
-                    }) { back.append(last.id) }
-                }
-                guard back.count == overflow else {
-                    passes.append(TradeFinderPass(club: club, reason: "Needs a roster spot"))
-                    continue
-                }
-                budget -= (try? tradeValue(TradeAssets(players: back), from: club, for: club)) ?? 0
-                wanted.players += back
             }
             for pick in pricedPicks(of: club, richestFirst: true) where wanted.picks.count < 3 && pick.value <= budget {
                 wanted.picks.append(pick.right.id)
@@ -184,7 +173,7 @@ public extension Career {
                                   wanted: TradeAssets(players: [playerID]), year: year, week: week)
         let cover = coverCosts(trade).costs.reduce(0, +)
         // A club that has put the player up for sale asks only part of its value (#367).
-        let price = own > 0 ? Double(own) * saleAskingShare(trade) : Double(own)
+        let price = (own > 0 ? Double(own) * saleAskingShare(trade) : Double(own)) + corePremium([playerID], seller: club)
         return Int((price + abs(price) * 0.05 + cover).rounded(.up))
     }
 
@@ -205,7 +194,8 @@ public extension Career {
                 guard let deal = market.contracts[player.id], deal.years > 0,
                       let asking = tradeAsk(for: player.id, from: club.id) else { continue }
                 targets.append(TradeTarget(club: club.id, player: player, asking: asking,
-                                           listed: tradeListed(player.id, by: club.id), capHit: deal.current,
+                                           listed: tradeListed(player.id, by: club.id),
+                                           availability: tradeAvailability(of: player.id, from: club.id), capHit: deal.current,
                                            years: deal.years + (market.extensions[player.id]?.years ?? 0)))
             }
         }
@@ -220,6 +210,10 @@ public extension Career {
             return TradeCounter(kind: .refused, proposal: nil, note: "Choose an asset on either side first.")
         }
         let seller = clubs[trade.seller].name
+        if let kept = notForSale(trade.wanted.players, seller: trade.seller) {
+            return TradeCounter(kind: .refused, proposal: nil,
+                                note: "\(seller) will not trade \(kept.name), its starting quarterback, for any package.")
+        }
         let mine = pricedPicks(of: trade.buyer, excluding: trade.offered.picks, richestFirst: false)
         let theirs = pricedPicks(of: trade.seller, excluding: trade.wanted.picks, richestFirst: true)
         var probe = trade
@@ -300,8 +294,38 @@ public extension Career {
                 return named(counter, kind: .add, note: "\(seller) would do it if you add this.")
             }
         }
+        // Picks alone cannot close it. The club names the player of the GM's it would take, with up to two picks:
+        // the package it values least that still gets the deal done.
+        var packages: [(player: Int, picks: [Int], sum: Double)] = []
+        for player in clubs[trade.buyer].players where !base.offered.players.contains(player.id) {
+            guard let worth = tradeValue(ofPlayer: player.id, from: trade.buyer, for: trade.seller), worth > 0 else { continue }
+            let rest = needed - Double(worth)
+            var best: (picks: [Int], sum: Double)? = rest <= 0 ? (picks: [], sum: 0) : nil
+            if best == nil {
+                for i in mine.indices {
+                    if mine[i].value >= rest, mine[i].value < (best?.sum ?? .infinity) { best = (picks: [mine[i].right.id], sum: mine[i].value) }
+                    for j in mine.indices.dropFirst(i + 1) {
+                        let pair = mine[i].value + mine[j].value
+                        if pair >= rest, pair < (best?.sum ?? .infinity) { best = (picks: [mine[i].right.id, mine[j].right.id], sum: pair) }
+                    }
+                }
+            }
+            if let best { packages.append((player: player.id, picks: best.picks, sum: Double(worth) + best.sum)) }
+        }
+        packages.sort { first, second in
+            if first.sum != second.sum { return first.sum < second.sum }
+            return first.player < second.player
+        }
+        for choice in packages.prefix(8) {
+            var counter = base
+            counter.offered.players.append(choice.player)
+            counter.offered.picks += choice.picks
+            if (try? assess(counter, ignoringLimits: true))?.acceptable == true {
+                return named(counter, kind: .add, note: "Your picks cannot close the gap. \(seller) would do it for this player.")
+            }
+        }
         return TradeCounter(kind: .refused, proposal: nil,
-                            note: "Your picks cannot close the gap. \(review.reason) Add a player to your side.")
+                            note: "Nothing on your roster closes the gap. \(review.reason)")
     }
 
     /// A club's tradable picks with their expected values, in a stable order.
@@ -333,14 +357,15 @@ public extension Career {
         let sides = [(trade.buyer, trade.offered, trade.wanted, trade.seller), (trade.seller, trade.wanted, trade.offered, trade.buyer)]
         let books = sides.map { club, sent, received, other -> TradeClubBooks in
             var projected = clubs[club]
-            projected.players.removeAll { sent.players.contains($0.id) }
+            let waived = club == trade.seller ? tradeRoomReleases(trade) ?? [] : []
+            projected.players.removeAll { player in sent.players.contains(player.id) || waived.contains { $0.id == player.id } }
             projected.players.append(contentsOf: clubs[other].players.filter { received.players.contains($0.id) })
             return TradeClubBooks(club: club, season: season,
                                   roomBefore: market.capRoom(for: clubs[club]), roomAfter: market.capRoom(for: projected),
                                   nextRoomBefore: market.capRoom(for: clubs[club], year: 1),
                                   nextRoomAfter: market.capRoom(for: projected, year: 1),
                                   rosterBefore: clubs[club].players.count, rosterAfter: projected.players.count,
-                                  rosterLimit: tradeRosterLimit)
+                                  rosterLimit: tradeRosterLimit, waived: waived)
         }
         return trade.seller == userClub ? [books[1], books[0]] : books
     }
