@@ -652,7 +652,7 @@ public extension Career {
 
     /// A rival's college scouting read of every prospect still on the board, and of the players it expects to remain
     /// at each position when it picks next, best first. Prospects are judged only by the club's scouting read.
-    internal func rivalDraftReads(for club: GameClub, on board: DraftOffice)
+    internal func rivalDraftReads(for club: GameClub, on board: DraftOffice, reusing estimates: [Int: ScoutingEstimate] = [:])
         -> (reports: [Int: ScoutingEstimate], later: [Position: [(id: Int, grade: Int)]]) {
         let evaluator = staffMember(.scouting, club: club.id)
         let nextSlot = board.order.indices.dropFirst(board.cursor + 1).first { board.order[$0].owner == club.id }
@@ -660,7 +660,8 @@ public extension Career {
         var later: [Position: [(id: Int, grade: Int)]] = [:]
         for prospect in board.board where prospect.teamID == nil {
             let position = prospect.athlete.position
-            let report = prospect.rivalDraftEstimate(for: PlayerRole.preferred(at: position, in: club.plan), club: club.id, scout: evaluator)
+            let report = estimates[prospect.id] ??
+                prospect.rivalDraftEstimate(for: PlayerRole.preferred(at: position, in: club.plan), club: club.id, scout: evaluator)
             reports[prospect.id] = report
             if (prospect.publicRank ?? 0) >= (nextSlot.map { $0 + 1 } ?? 225) {
                 later[position, default: []].append((id: prospect.id, grade: report.midpoint))
@@ -701,7 +702,8 @@ public extension Career {
             let evaluator = staffMember(.scouting, club: owner)
             let depth = Dictionary(grouping: club.includingInjuredReserve(market?.reserves) { staffGrade(of: $0, for: owner) }.players, by: \.position)
             let veteran = calls.veteranAlternatives(for: club, game: self)
-            let (reports, laterGrades) = rivalDraftReads(for: club, on: board)
+            let estimates = calls.scoutingReports(for: club, scout: evaluator, draft: board)
+            let (reports, laterGrades) = rivalDraftReads(for: club, on: board, reusing: estimates)
             let schemeRoles = Dictionary(uniqueKeysWithValues: Position.allCases.map { ($0, PlayerRole.preferred(at: $0, in: club.plan)) })
             let fundedQuarterbacks = draftQuarterbackRoom(on: depth[.qb] ?? [], for: club, selected: board.selected, scout: evaluator)
             let floor = draftJobFloors(for: club, depth: depth, quarterbacks: fundedQuarterbacks)

@@ -34,6 +34,35 @@ final class RivalDraftReadTests: XCTestCase {
         }
     }
 
+    func testClockReportsStillGiveTheSameUnpickedAndLaterReadsAfterASelection() throws {
+        var game = Career(seed: 33_804)
+        try game.acceptJob(game.openings[0])
+        var board = try XCTUnwrap(game.draft)
+        let club = game.clubs[try XCTUnwrap(game.clubs.indices.first { $0 != game.userClub })]
+        board.order = game.clubs.indices.map { PickRight(year: board.year, round: 1, original: $0, owner: $0) }
+        let scout = game.staffMember(.scouting, club: club.id)
+        var clock = DraftClockMarket(game: game)
+        let original = clock.scoutingReports(for: club, scout: scout, draft: board)
+        XCTAssertEqual(original, game.rivalDraftReads(for: club, on: board).reports)
+
+        let draftedIndex = try XCTUnwrap(board.board.firstIndex { $0.teamID == nil })
+        let drafted = board.board[draftedIndex].id
+        board.board[draftedIndex].teamID = club.id
+        board.cursor += 1
+        clock.rosterChanged(for: club.id)
+
+        let cached = clock.scoutingReports(for: club, scout: scout, draft: board)
+        XCTAssertEqual(cached, original)
+        let reused = game.rivalDraftReads(for: club, on: board, reusing: cached)
+        let direct = game.rivalDraftReads(for: club, on: board)
+        XCTAssertNil(reused.reports[drafted])
+        XCTAssertEqual(reused.reports, direct.reports)
+        for position in Position.allCases {
+            XCTAssertEqual(reused.later[position]?.map(\.id), direct.later[position]?.map(\.id))
+            XCTAssertEqual(reused.later[position]?.map(\.grade), direct.later[position]?.map(\.grade))
+        }
+    }
+
     /// A sharper scouting director's college read errs less, and a weaker one's more, across a whole class (#424).
     /// The read before any film carries the director's quality, so a good director is not pulled back onto the
     /// same noisy tape every club sees.

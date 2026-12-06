@@ -24,6 +24,7 @@ struct DraftClockMarket {
     let unit: Double
     var rooms: [Int: [Int: Double]] = [:]
     private var veteransByClub: [Int: [Position: Int]] = [:]
+    private var scoutingByClub: [Int: [Int: ScoutingEstimate]] = [:]
 
     init(game: Career) {
         prices = Dictionary((game.pickRights ?? []).map { ($0.id, game.livePickPrice($0)) }, uniquingKeysWith: { first, _ in first })
@@ -37,6 +38,18 @@ struct DraftClockMarket {
         let alternatives = game.affordableDraftAlternatives(for: club)
         veteransByClub[club.id] = alternatives
         return alternatives
+    }
+
+    /// The director and role reads stay fixed while advanceDraft only trades picks and removes selected players.
+    mutating func scoutingReports(for club: GameClub, scout: StaffMember?, draft: DraftOffice) -> [Int: ScoutingEstimate] {
+        if let cached = scoutingByClub[club.id] { return cached }
+        var reports: [Int: ScoutingEstimate] = [:]
+        for prospect in draft.board where prospect.teamID == nil {
+            let role = PlayerRole.preferred(at: prospect.athlete.position, in: club.plan)
+            reports[prospect.id] = prospect.rivalDraftEstimate(for: role, club: club.id, scout: scout)
+        }
+        scoutingByClub[club.id] = reports
+        return reports
     }
 
     mutating func rosterChanged(for owner: Int) {
@@ -54,10 +67,12 @@ struct DraftClockMarket {
         let veteran = veteranAlternatives(for: club, game: game)
         let quarterbacks = game.draftQuarterbackRoom(on: depth[.qb] ?? [], for: club, selected: draft.selected, scout: scout)
         let floor = game.draftJobFloors(for: club, depth: depth, quarterbacks: quarterbacks)
+        let reports = scoutingReports(for: club, scout: scout, draft: draft)
         var scores: [Int: Double] = [:]
         for prospect in draft.board where prospect.teamID == nil {
             let position = prospect.athlete.position
-            let report = prospect.rivalDraftEstimate(for: PlayerRole.preferred(at: position, in: club.plan), club: owner, scout: scout)
+            let report = reports[prospect.id] ??
+                prospect.rivalDraftEstimate(for: PlayerRole.preferred(at: position, in: club.plan), club: owner, scout: scout)
             let job = DraftCapital.competition(grade: report.midpoint, at: position, seats: position.startingJobs(in: club.plan),
                                                incumbent: floor[position] ?? 43, veteran: veteran[position])
             let reserve = position == .qb ? DraftCapital.quarterbackReserveCompetition(report, rankedRoom: quarterbacks) : 0
