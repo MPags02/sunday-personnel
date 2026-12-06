@@ -1,55 +1,37 @@
-name: Measure memory retained by an open Apple career
+name: Verify the measured Apple save signature and portable recovery
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  compare:
-    runs-on: macos-15
-    timeout-minutes: 65
-    env:
-      BASELINE: 5e6d3a7406cfcbc0e00c05ac0c8c633bb08d7670
-      REVIEW: 2976b8e2d788a5f5cc418482d25b1f90f54ba81f
-      RANKING_FIX: 6103430f01cfd5644296bfff633e5f8868452c07
-      SWIFT_DETERMINISTIC_HASHING: '1'
+  recovery:
+    name: Save recovery (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Apple digest
+            runner: macos-15
+          - platform: portable exact bytes
+            runner: ubuntu-latest
+            container: swift:6.2-noble
     steps:
       - uses: actions/checkout@v4
-      - name: Compare the same long career in fresh native processes
+        with:
+          ref: 2976b8e2d788a5f5cc418482d25b1f90f54ba81f
+      - name: Apply the same ranking annotations used by the memory comparison
         shell: bash
+        env:
+          RANKING_FIX: 6103430f01cfd5644296bfff633e5f8868452c07
         run: |
           set -euo pipefail
-          bench="$(mktemp -d "$RUNNER_TEMP/save-signature.XXXXXX")"
-          trap 'rm -rf -- "$bench"' EXIT
-          cp Tools/Experiments/SaveSessionSignature.swift "$bench/main.swift"
-          git fetch --no-tags --depth=1 origin "$BASELINE" "$REVIEW"
-          git fetch --no-tags --depth=2 origin "$RANKING_FIX"
-          git diff "$RANKING_FIX^" "$RANKING_FIX" -- \
-            Sources/PersonnelCore/League/{DraftCapital,ReserveLists}.swift > "$bench/ranking.patch"
-          test -s "$bench/ranking.patch"
-          for variant in before after; do
-            revision="$BASELINE"
-            if [[ "$variant" == after ]]; then revision="$REVIEW"; fi
-            mkdir "$bench/$variant"
-            git archive "$revision" Sources/PersonnelCore | tar -x -C "$bench/$variant"
-            # The two equivalent rankings need explicit types with this Apple compiler.
-            (cd "$bench/$variant" && git apply --check "$bench/ranking.patch" && git apply "$bench/ranking.patch")
-            echo "Building $variant"
-            swiftc -O -whole-module-optimization -swift-version 5 \
-              "$bench/$variant/Sources/PersonnelCore/"{Football,League}/*.swift \
-              "$bench/main.swift" -o "$bench/$variant/run"
-          done
-          "$bench/before/run" prepare "$bench/reference" 10
-          save="$bench/reference/00000000-0000-4000-8000-000000000445.career"
-          test "$(plutil -extract version raw "$save")" = 5
-          trial=0
-          for order in 'before after' 'after before' 'before after'; do
-            trial=$((trial + 1))
-            for variant in $order; do
-              output="$bench/$variant/trial-$trial"
-              mkdir "$output"
-              cp "$save" "$output/"
-              result="$("$bench/$variant/run" measure "$output" "$save")"
-              printf 'Trial %s %s %s\n' "$trial" "$variant" "$result"
-            done
-            "$bench/after/run" verify "$bench/before/trial-$trial" "$bench/after/trial-$trial"
-          done
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=2 origin "$RANKING_FIX"
+          git -c safe.directory="$GITHUB_WORKSPACE" diff "$RANKING_FIX^" "$RANKING_FIX" -- \
+            Sources/PersonnelCore/League/{DraftCapital,ReserveLists}.swift > "$RUNNER_TEMP/ranking.patch"
+          test -s "$RUNNER_TEMP/ranking.patch"
+          git -c safe.directory="$GITHUB_WORKSPACE" apply "$RUNNER_TEMP/ranking.patch"
+      - name: Check corruption, import confirmation, backups and unchanged pressure references
+        run: swift test -c release --jobs 2 --filter 'CareerTransferTests|SaveSafetyTests|CareerArchivePageTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
