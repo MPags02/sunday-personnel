@@ -1263,11 +1263,7 @@ private struct SeasonScheduleRoom: View {
                     } else if fixture.week > 18, fixture.played,
                               let saved = career.opposingPlayoffBook(year: career.year, fixture: fixture.id) {
                         NavigationLink("Box score") {
-                            if let book = saved.book.read() {
-                                ArchivedBoxRoom(game: career, entry: saved, book: book)
-                            } else {
-                                ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
-                            }
+                            ArchivedBoxDestination(game: career, entry: saved, saved: saved.book)
                         }
                     }
                 }
