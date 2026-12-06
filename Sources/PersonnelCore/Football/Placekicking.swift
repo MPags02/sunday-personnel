@@ -124,13 +124,6 @@ struct Placekicking {
         let qb = offense.byPosition[.qb]?.first
         let passing = qb.map { ($0.skills.technique + $0.skills.awareness) / 2 } ?? 30
         let cover = defense.byPosition[.cb]?.first.map { offense.read($0).technique } ?? 48
-        // Receivers have less room to separate near the end line.
-        let compression = 0.09 * Double(max(0, 12 - toGoal))
-        let matchup = (passing - cover) * 0.012
-        let convert = 1 / (1 + exp((Double(toGo) - 4.3) * 0.22 - matchup + compression))
-        let success = toGo == toGoal ? 7 - kickoffValue : Self.possessionValue(at: Double(min(99, spot + toGo + 3)))
-        let goValue = convert * success - (1 - convert) * Self.possessionValue(at: Double(toGoal))
-
         var alternative = max(puntValue, kickValue)
         if quarter == 4 && scoreMargin < 0 {
             // A punt spends an opponent's drive. A useful field goal can still leave the next kick or touchdown in play.
@@ -138,15 +131,51 @@ struct Placekicking {
             let kickCost = chaseCost(spot: spot, margin: scoreMargin, seconds: seconds, timeouts: timeouts, points: 3)
             alternative = max(puntValue - puntCost, kickValue - (make * kickCost + (1 - make) * puntCost))
         }
+        let keep = Self.longFourthDownGoChance(spot: spot, toGo: toGo, quarter: quarter, seconds: seconds,
+                                              scoreMargin: scoreMargin, passing: passing, cover: cover,
+                                              alternative: alternative, staff: staff)
+        if draw < keep { return .offense }
+        return kicking ? .kick : .punt
+    }
+
+    /// From its own 45 or deeper on fourth-and-three or longer, the offense is outside kick range.
+    /// Forecast the punt using the receiving staff's reads and no knowledge of the offense's decision draw.
+    func likelyHalftimePuntStart(spot: Int, toGo: Int, seconds: Int,
+                                 offense: AvailableRoster, defense: AvailableRoster) -> Double? {
+        let staff = offense.club.plan
+        var punter = offense.specialist(.p)
+        punter.skills = defense.read(punter)
+        let puntStart = staff.puntFlight(for: punter, toGoal: 100 - spot).expectedReceivingStart
+        guard experience == .specialist else { return puntStart }
+        let passing = offense.byPosition[.qb]?.first.map {
+            let read = defense.read($0)
+            return (read.technique + read.awareness) / 2
+        } ?? 30
+        let cover = defense.byPosition[.cb]?.first?.skills.technique ?? 48
+        let go = Self.longFourthDownGoChance(spot: spot, toGo: toGo, quarter: 2, seconds: seconds, scoreMargin: 0,
+                                            passing: passing, cover: cover, alternative: -Self.possessionValue(at: puntStart),
+                                            staff: staff)
+        return go <= 0.10 ? puntStart : nil
+    }
+
+    private static func longFourthDownGoChance(spot: Int, toGo: Int, quarter: Int, seconds: Int, scoreMargin: Int,
+                                               passing: Double, cover: Double, alternative: Double,
+                                               staff: StaffPlan) -> Double {
+        let toGoal = 100 - spot
+        // Receivers have less room to separate near the end line.
+        let compression = 0.09 * Double(max(0, 12 - toGoal))
+        let matchup = (passing - cover) * 0.012
+        let convert = 1 / (1 + exp((Double(toGo) - 4.3) * 0.22 - matchup + compression))
+        let success = toGo == toGoal ? 7 - possessionValue(at: 30) : possessionValue(at: Double(min(99, spot + toGo + 3)))
+        let goValue = convert * success - (1 - convert) * possessionValue(at: Double(toGoal))
+
         // Below midfield, a failure can give the opponent a scoring drive from a short field.
         let shortFieldRisk = Double(min(12, max(0, 54 - spot))) / 12
         let halftimeClock = quarter == 2 ? 0.55 * Double(max(0, 50 - seconds)) / 42 : 0
         let willingness = (staff.fourthDownWillingness ?? staff.aggression) - 0.5
         let protectField = quarter == 4 && scoreMargin > 0 ? 0.15 : 0
         let hurdle = 0.89 + shortFieldRisk * 1.1 + halftimeClock + protectField - willingness * 0.75
-        let keep = 1 / (1 + exp((hurdle + alternative - goValue) / 0.34))
-        if draw < keep { return .offense }
-        return kicking ? .kick : .punt
+        return 1 / (1 + exp((hurdle + alternative - goValue) / 0.34))
     }
 
     /// Net first-down value increases with field position and more steeply near the goal line.
