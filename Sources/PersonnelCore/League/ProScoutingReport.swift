@@ -82,6 +82,8 @@ struct ProScoutingFilmEvidence {
     let olderYear, olderAbility: Int?
     let olderWeight: Double
     let weightedOlderSnaps: Int
+    let playedSchemes: PlayedSchemeFilm
+    let rosterSeason: ArchivedRosterSeason
 }
 
 public extension Career {
@@ -172,9 +174,10 @@ public extension Career {
     }
 
     internal func proScoutingReport(for player: Athlete, observer: Int?, quality: Int) -> ProScoutingReport {
-        let knowledge = observer.flatMap { rosterKnowledge(of: player.id, club: $0) }
+        let film = proScoutingFilm(for: player)
+        let knowledge = observer.flatMap { rosterKnowledge(of: player.id, club: $0, archivedSeason: film.rosterSeason) }
         return scoutingReport(for: player, observer: observer, quality: quality, knowledge: knowledge,
-                              exhibitionWork: exhibitionWorkIfOnlyGameFilm(for: player))
+                              exhibitionWork: exhibitionWorkIfOnlyGameFilm(for: player), film: film)
     }
 
     internal func proScoutingFilm(for player: Athlete) -> ProScoutingFilmEvidence {
@@ -182,9 +185,10 @@ public extension Career {
                      (market?.lastSeason[player.id]?.positionSnaps(at: player.position) ?? 0)
         let preseason = preseasonStatistics?[player.id]?.positionSnaps(at: player.position) ?? 0
         let previousYear = personnelYear - 1
+        let seasons = priorSeasons(player.id)
         var older: PlayerSeason?
         var olderSnaps = 0, olderWeight = 0.0, totalOlderWeight = 0.0
-        for season in priorSeasons(player.id) where season.year < previousYear {
+        for season in seasons where season.year < previousYear {
             guard season.position == nil || season.position == player.position else { continue }
             let snaps = season.line.positionSnaps(at: player.position)
             guard snaps > 0 else { continue }
@@ -202,9 +206,12 @@ public extension Career {
         // Several seasons corroborate the strongest old tape, with diminishing returns after a layoff.
         let otherSeasons = totalOlderWeight - olderWeight
         let corroboration = 96 * otherSeasons / (96 + otherSeasons)
+        let rosterYear = previousRosterSeasonYear
+        let rosterSeason = ArchivedRosterSeason(season: seasons.last { $0.year == rosterYear })
         return ProScoutingFilmEvidence(recentSnaps: recent, preseasonSnaps: preseason, olderSnaps: olderSnaps,
                                        olderYear: older?.year, olderAbility: older?.abilityOnFilm,
-                                       olderWeight: olderWeight, weightedOlderSnaps: Int((olderWeight + corroboration).rounded()))
+                                       olderWeight: olderWeight, weightedOlderSnaps: Int((olderWeight + corroboration).rounded()),
+                                       playedSchemes: playedSchemeFilm(for: player, seasons: seasons), rosterSeason: rosterSeason)
     }
 
     private func scoutingReport(for player: Athlete, observer: Int?, quality: Int, knowledge: RosterKnowledge?,
@@ -227,7 +234,7 @@ public extension Career {
             disagreement = abs(share * change)
         }
         let known = knowledge != nil
-        let matching = known ? 0 : (observer.map { matchingSchemeSnaps(for: player, observer: $0) } ?? 0)
+        let matching = known ? 0 : (observer.map { matchingSchemeSnaps(for: player, observer: $0, film: film.playedSchemes) } ?? 0)
         // Film of the same assignments makes the estimate more precise without changing the player's talent.
         let scale = 1 - 0.40 * Double(matching) / (96 + Double(matching))
         let reading = Evaluation.scoutReading(baseline, player: player.id, observer: observer ?? Evaluation.independentObserver, margin: margin * scale)
@@ -257,7 +264,9 @@ public extension Career {
     }
 
     internal func overallRead(of player: Athlete, by observer: Int?, film: ProScoutingFilmEvidence?) -> Int {
-        if let observer, rosterKnowledge(of: player.id, club: observer) != nil { return player.grade }
+        if let observer, rosterKnowledge(of: player.id, club: observer, archivedSeason: film?.rosterSeason) != nil {
+            return player.grade
+        }
         return unfamiliarPlayerReport(for: player, observer: observer, film: film).assessment
     }
 
