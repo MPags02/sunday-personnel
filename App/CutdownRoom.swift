@@ -86,7 +86,7 @@ struct CutdownRoom: View {
                     NavigationLink("Review cap and contracts") { PayrollRoom(club: club) }
                 }
             }
-        }.navigationTitle("Opening roster")
+        }.navigationTitle("Opening roster").navigationBarTitleDisplayMode(.inline)
             .confirmationDialog("Approve staff releases and signings?", isPresented: $confirm) {
                 Button("Confirm opening roster") {
                     approved = true
@@ -144,7 +144,7 @@ struct CampReportRoom: View {
             } else {
                 Text("The camp report appears when training camp opens after the draft.")
             }
-        }.navigationTitle("Camp report")
+        }.navigationTitle("Camp report").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -191,6 +191,6 @@ struct DevelopmentUpdateRoom: View {
             } else {
                 Text("Development updates arrive after Weeks 4, 8, 12 and 16.")
             }
-        }.navigationTitle("Development update")
+        }.navigationTitle("Development update").navigationBarTitleDisplayMode(.inline)
     }
 }
