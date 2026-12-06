@@ -121,9 +121,12 @@ final class OpenFieldChaseTests: XCTestCase {
                     }
                     let finisher = ask { chase.finisher(receiver: $0, excluded: $1, geometry: $2, flight: $3, firstContact: $4,
                                                         yardsAfterCatch: $5, shell: $6, release: $7, seed: $8) }
-                    let tackler = try XCTUnwrap(ask { chase.tackler(receiver: $0, excluded: $1, geometry: $2, flight: $3,
-                        firstContact: $4, yardsAfterCatch: $5, shell: $6, release: $7, seed: $8) })
+                    let stop = try XCTUnwrap(chase.tackler(receiver: slow, excluded: excluded, geometry: catchPoint, flight: 0.8,
+                        firstContact: 2, yardsAfterCatch: yards, shell: .quarters, release: 2.4, seed: seed))
+                    let tackler = stop.defender
                     XCTAssertFalse(excluded.contains(tackler.id))
+                    // He is said to have got there in time exactly when he is the finisher.
+                    XCTAssertEqual(stop.reached, finisher != nil)
                     if let finisher {
                         inTime += 1
                         XCTAssertEqual(tackler.id, finisher.id)
