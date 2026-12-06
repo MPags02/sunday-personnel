@@ -1227,6 +1227,7 @@ private struct SeasonScheduleRoom: View {
                 VStack(alignment: .leading) {
                     LabeledContent(scheduleName(fixture.away, fields), value: fixture.awayScore.map(String.init) ?? "Away")
                     LabeledContent(scheduleName(fixture.home, fields), value: fixture.homeScore.map(String.init) ?? "Home")
+                    Text("Stadium · \(StadiumRoof.of(club: fixture.home).label)").font(.caption)
                     if let film = career.archivedGame(for: fixture) {
                         NavigationLink("Open game film") { ArchivedGameRoom(game: career, entry: film) }
                     } else if fixture.week > 18, fixture.played,
