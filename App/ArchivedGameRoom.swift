@@ -1,30 +1,99 @@
 import SwiftUI
 
+private struct FilmArchiveRead: Equatable {
+    let career: UUID
+    let year, week, films: Int
+    let club: Int?
+
+    init(_ game: Career) {
+        career = game.id
+        year = game.year
+        week = game.week
+        films = game.filmArchive?.count ?? 0
+        club = game.userClub
+    }
+}
+
+private struct FilmArchiveRow: Identifiable {
+    let entry: FilmEntry
+    let searchLabel: String
+
+    var id: Int { entry.id }
+}
+
+private struct FilmArchiveDirectory {
+    let rows: [FilmArchiveRow]
+    let seasons: [Int]
+}
+
+private struct FilmArchiveFilter: Equatable {
+    let archive: FilmArchiveRead
+    let season: Int?
+    let words: [String]
+
+    var isUnfiltered: Bool { season == nil && words.isEmpty }
+
+    func includes(_ row: FilmArchiveRow) -> Bool {
+        let entry = row.entry
+        guard season == nil || season == entry.year else { return false }
+        return words.allSatisfy { word in
+            if let number = Int(word) { return number == entry.year || (entry.week <= 18 && number == entry.week) }
+            return row.searchLabel.localizedCaseInsensitiveContains(word)
+        }
+    }
+}
+
+extension LeagueHistoryReader {
+    fileprivate func filmDirectory(in game: Career) -> FilmArchiveDirectory? {
+        guard !Task.isCancelled else { return nil }
+        var rows: [FilmArchiveRow] = []
+        var seasons: Set<Int> = []
+        for entry in game.clubFilmArchive.reversed() {
+            guard !Task.isCancelled else { return nil }
+            let label = "\(entry.year) \(Career.weekName(entry.week)) \(game.clubs[entry.away].name) \(game.clubs[entry.home].name)"
+            rows.append(FilmArchiveRow(entry: entry, searchLabel: label))
+            seasons.insert(entry.year)
+        }
+        return FilmArchiveDirectory(rows: rows, seasons: seasons.sorted(by: >))
+    }
+
+    fileprivate func filmRows(in directory: FilmArchiveDirectory, matching filter: FilmArchiveFilter) -> [FilmArchiveRow]? {
+        var matches: [FilmArchiveRow] = []
+        for row in directory.rows {
+            guard !Task.isCancelled else { return nil }
+            if filter.includes(row) { matches.append(row) }
+        }
+        return matches
+    }
+}
+
 struct FilmIndex: View {
     let game: Career
     @State private var season: Int?
     @State private var query = ""
+    @State private var loaded: (request: FilmArchiveRead, directory: FilmArchiveDirectory)?
+    @State private var filtered: (request: FilmArchiveFilter, rows: [FilmArchiveRow])?
 
     var body: some View {
-        let archive = game.clubFilmArchive
-        let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
-        let matches = archive.reversed().filter { entry in
-            guard season == nil || season == entry.year else { return false }
-            let label = "\(entry.year) \(Career.weekName(entry.week)) \(game.clubs[entry.away].name) \(game.clubs[entry.home].name)"
-            return words.allSatisfy { word in
-                if let number = Int(word) { return number == entry.year || (entry.week <= 18 && number == entry.week) }
-                return label.localizedCaseInsensitiveContains(word)
-            }
-        }
+        let request = FilmArchiveRead(game)
+        let directory = loaded.flatMap { $0.request == request ? $0.directory : nil }
+        let filter = FilmArchiveFilter(archive: request, season: season,
+                                       words: query.split(whereSeparator: \.isWhitespace).map(String.init))
+        let filterRequest = directory != nil && !filter.isUnfiltered ? filter : nil
+        let rows = filter.isUnfiltered ? directory?.rows : filtered.flatMap { $0.request == filter ? $0.rows : nil }
         List {
             Picker("Season", selection: $season) {
                 Text("All seasons").tag(Optional<Int>.none)
-                ForEach(Set(archive.map(\.year)).sorted(by: >), id: \.self) { year in
+                ForEach(directory?.seasons ?? [], id: \.self) { year in
                     Text(String(year)).tag(Optional(year))
                 }
             }
-            if matches.isEmpty { ContentUnavailableView.search(text: query) }
-            ForEach(matches) { entry in
+            .accessibilityIdentifier("film-archive-season")
+            if let rows, rows.isEmpty {
+                ContentUnavailableView.search(text: query).accessibilityIdentifier("film-archive-empty")
+            }
+            ForEach(rows ?? []) { row in
+                let entry = row.entry
                 NavigationLink {
                     ArchivedGameRoom(game: game, entry: entry)
                 } label: {
@@ -33,7 +102,23 @@ struct FilmIndex: View {
                         Text("\(game.clubs[entry.away].name) \(entry.awayPoints) at \(game.clubs[entry.home].name) \(entry.homePoints)")
                     }
                 }
+                .accessibilityIdentifier("film-archive-game-\(entry.id)")
             }
+        }
+        .overlay {
+            if rows == nil { ProgressView(directory == nil ? "Loading film archive…" : "Finding games…") }
+        }
+        .task(id: request) {
+            guard loaded?.request != request,
+                  let directory = await LeagueHistoryReader.shared.filmDirectory(in: game),
+                  !Task.isCancelled else { return }
+            loaded = (request, directory)
+        }
+        .task(id: filterRequest) {
+            guard let filterRequest, let directory, filtered?.request != filterRequest,
+                  let matches = await LeagueHistoryReader.shared.filmRows(in: directory, matching: filterRequest),
+                  !Task.isCancelled else { return }
+            filtered = (filterRequest, matches)
         }
         .navigationTitle("Film archive").navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, prompt: "Club, week or playoff round")
