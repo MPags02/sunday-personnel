@@ -11,8 +11,10 @@ struct ScoringSummaryLink: View {
         away = game.awayID; home = game.homeID; awayScore = game.awayPoints; homeScore = game.homePoints
     }
 
-    init(career: Career, archive: FilmEntry) {
-        self.career = career; summary = archive.recordedScoringSummary; clips = archive.plays
+    init(career: Career, archive: FilmEntry, playback: ArchivedFilmPlayback) {
+        self.career = career
+        summary = playback.summary
+        clips = playback.clips
         away = archive.away; home = archive.home; awayScore = archive.awayPoints; homeScore = archive.homePoints
     }
 
