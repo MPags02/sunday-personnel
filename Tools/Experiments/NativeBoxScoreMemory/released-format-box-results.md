@@ -15,7 +15,7 @@ The initial 315-box fixture used 93.22 MiB after opening with raw buffers and 87
 | First save | 3.210 → 3.326 s | 7.752 → 9.920 s |
 | Repeat save | 1.529 → 1.439 s | 3.052 → 4.224 s |
 | Peak through the next week | 375.99 → 366.81 MiB | 703.38 → 685.71 MiB |
-| Peak through the ensuing autosave | 531.52 → 530.83 MiB | 965.24 → 979.23 MiB |
+| Peak through the ensuing autosave | 531.52 → 530.83 MiB | 965.24 → 979.22 MiB |
 | Ensuing autosave | 1.733 → 1.678 s | 3.137 → 3.332 s |
 
 Each save or advance row is one observation per arm and age. Cold-open changes varied in both directions. The pre-vault encoder must expand the packed buffers to retain its original save representation. This run measures the total impact without isolating the transient allocation that drove the higher autosave peak.
