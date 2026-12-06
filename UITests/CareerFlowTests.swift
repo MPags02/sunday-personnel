@@ -850,12 +850,18 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["stat-sort-rushYards"].isSelected)
         capture("Season stats rushing", in: app)
 
-        rows.firstMatch.tap()
+        tap(rows.firstMatch, app: app)
         let bySeason = app.buttons["season-stats-by-season"]
+        let logRows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'player-game-log-entry-'"))
+        tap(app.buttons["season-stats-game-log"], app: app)
+        XCTAssertTrue(logRows.firstMatch.waitForExistence(timeout: 15))
+        tap(app.navigationBars.firstMatch.buttons.firstMatch, app: app)
         tap(bySeason, app: app)
-        let season = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'player-stat-season-'")).firstMatch
+        let season = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'player-stat-season-'")).firstMatch
         XCTAssertTrue(season.waitForExistence(timeout: 10))
         capture("Player stats by season", in: app)
+        tap(season, app: app)
+        XCTAssertTrue(logRows.firstMatch.waitForExistence(timeout: 15))
     }
 
     func testTeamLeadersOpenFromTheTeamTabAndSwitchToTheLeague() throws {
