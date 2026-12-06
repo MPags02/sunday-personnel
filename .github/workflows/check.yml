@@ -1,4 +1,4 @@
-name: Recheck the scoring lower tail after the latest engine releases
+name: Recheck the low-scoring tail after the released talent and personnel changes
 on:
   workflow_dispatch:
 
@@ -28,7 +28,7 @@ jobs:
             first: 914355
             repeat: 'no'
     env:
-      ENGINE: 48907726eeafd46ae039365bce77662596c9b5c1
+      ENGINE: 10686853c0b4808125685fc0cd4dc210e2f0aa9d
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
@@ -83,7 +83,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: calendars
     env:
-      ENGINE: 48907726eeafd46ae039365bce77662596c9b5c1
+      ENGINE: 10686853c0b4808125685fc0cd4dc210e2f0aa9d
       OBSERVER: 5f790cf8
     steps:
       - uses: actions/checkout@v4
