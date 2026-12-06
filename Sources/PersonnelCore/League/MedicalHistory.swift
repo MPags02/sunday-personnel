@@ -232,6 +232,11 @@ extension Career {
         }
     }
 
+    /// Whether the player has a medical file without opening any stored reports.
+    public func hasMedicalHistory(for player: Int) -> Bool {
+        medicalArchive.live?[player]?.isEmpty == false || medicalArchive.filed[player] != nil
+    }
+
     public func medicalHistory(for player: Int) -> [String] {
         guard let reports = medicalArchive.records(for: player) else { return [] }
         lazy var retirement = retirees?.first { $0.id == player }
