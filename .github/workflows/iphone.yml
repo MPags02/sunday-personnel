@@ -1,4 +1,4 @@
-name: Search the retired-player directory with the legacy save
+name: Verify the individual season table on an older iPhone save
 on:
   workflow_dispatch:
 permissions:

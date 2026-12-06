@@ -825,6 +825,7 @@ final class CareerFlowTests: XCTestCase {
         waitUntilHidden(own)
         tap(sought, app: app)
         XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["player-stat-season-2025"].waitForExistence(timeout: 15))
     }
 
     func testLegacyHonorsFromLeagueHistoryAndSeason() throws {
