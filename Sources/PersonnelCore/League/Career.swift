@@ -97,6 +97,9 @@ public struct Career: Codable, Equatable, Identifiable {
     var callFilm: [Int: OffensiveCallFilm]?
     var otherPlayoffBooks: [PlayoffGameBook]?
     var leagueGameStats: [LeagueGameStats]?
+    /// Each rival staff's division practice read on its healthy passers, kept until its offensive starters change.
+    /// Saves made before it rebuild the read at their next quarterback review.
+    var rivalPracticeReads: [Int: RivalPracticeRead]?
     var leagueGameSeasons: [Int: ArchivedLeagueGames]?
     public var injuriesByPlayer: [Int: [InjuryRecord]]?
     // Weekly between-teams checks after each season closes. Older saves have none.
