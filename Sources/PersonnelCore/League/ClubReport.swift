@@ -197,7 +197,7 @@ public extension Career {
             }.joined(separator: ", ")
         })
         add("Compensatory picks", compensatoryReport(for: id, named: named))
-        let moves = market?.recentMoves(limit: 8) { entry in
+        let moves = market?.recentMoves(limit: 8, checkingCancellation: {}) { entry in
             if let teams = entry.clubIDs { return teams.contains(id) }
             // Historical transactions held only text. Keep public, named club moves.
             return entry.summary.contains(club.name) && ["traded ", "signed ", "selected ", "chose ", "hired ", "appointed ", "claimed ", "activated ", "released ", "joined ", "extension with", "franchise tag"].contains(where: entry.summary.contains)
@@ -208,7 +208,7 @@ public extension Career {
 }
 
 private extension LeagueMarket {
-    func recentMoves(limit: Int, checkingCancellation: () throws -> Void = {},
+    func recentMoves(limit: Int, checkingCancellation: () throws -> Void,
                      matching: (LeagueTransaction) -> Bool) rethrows -> [String] {
         guard limit > 0 else { return [] }
         var result: [String] = []
