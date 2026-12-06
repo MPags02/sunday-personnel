@@ -86,6 +86,7 @@ final class LeagueFeedTests: XCTestCase {
     func testClosedSeasonsFileMilestoneAndTrueRecordBreakOnce() throws {
         var game = Career(seed: 834)
         game.year = 2029
+        game.market = nil
         let player = 90_001
         let seasons = [2025: 6_000, 2026: 6_100, 2027: 6_200, 2028: 6_800]
         game.history = seasons.keys.sorted().map { season in
@@ -97,13 +98,35 @@ final class LeagueFeedTests: XCTestCase {
             return PlayerSeason(year: season, club: 0, line: line, name: "Robin Hart", position: .qb)
         }]
 
-        let records = game.leagueFeed.filter { $0.kind == .record }
-        let milestones = game.leagueFeed.filter { $0.kind == .milestone }
+        let expected = game.leagueFeed
+        let records = expected.filter { $0.kind == .record }
+        let milestones = expected.filter { $0.kind == .milestone }
         XCTAssertEqual(records.map(\.year), [2028])
         XCTAssertEqual(milestones.map(\.year), [2028])
         let headline = try XCTUnwrap(records.first)
         XCTAssertEqual(headline.playerID, player)
         XCTAssertTrue(headline.summary.contains("6800"))
+
+        let seasonsToFile = try XCTUnwrap(game.playerHistory?[player])
+        game.historyArchive.active?[player] = nil
+        game.historyArchive.filed[player] = try XCTUnwrap(FiledPlayerSeasons(seasonsToFile))
+        var checks = 0
+        XCTAssertThrowsError(try game.leagueFeed(checkingCancellation: {
+            checks += 1
+            // The request and its one recent completed season precede the first filed page.
+            if checks == 3 { throw CancellationError() }
+        })) { error in
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertEqual(checks, 3)
+
+        var withoutHistory = game
+        withoutHistory.playerHistory = nil
+        var checksWithoutHistory = 0
+        _ = withoutHistory.leagueFeed(checkingCancellation: { checksWithoutHistory += 1 })
+        checks = 0
+        XCTAssertEqual(game.leagueFeed(checkingCancellation: { checks += 1 }), expected)
+        XCTAssertEqual(checks, checksWithoutHistory + 1)
     }
 
     func testLegacyTransactionDefaultsToAnOrdinaryWireEntry() throws {

@@ -35,8 +35,7 @@ actor LeagueHistoryReader {
     }
 
     func headlines(in career: Career) -> [LeagueHeadline]? {
-        guard !Task.isCancelled else { return nil }
-        return career.leagueFeed
+        try? career.leagueFeed(checkingCancellation: Task.checkCancellation)
     }
 
     func receivingAlignment(in game: Career, player: Int) -> [ReceivingAlignmentPeriod]? {
