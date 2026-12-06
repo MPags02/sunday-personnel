@@ -46,6 +46,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var quarterbackChange: QuarterbackChange?
     public var defensiveUnit: [Int] = []
     public var pass: PassEvidence?
+    public var offensivePassFoul: OffensivePassFoul?
     public var extraPointKickerID: Int?
     public var extraPointPersonnel: ExtraPointPersonnel?
     public var scrimmageTry: ScrimmageTry?

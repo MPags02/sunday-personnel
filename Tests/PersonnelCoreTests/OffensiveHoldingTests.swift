@@ -112,6 +112,34 @@ final class OffensiveHoldingTests: XCTestCase {
         XCTAssertEqual(help.duty, "Protection help")
     }
 
+    func testHoldingWeightsTheDecisiveRusherAndKeepsTheOtherInteriorDuelEligible() throws {
+        let clubs = Career(seed: 53253).clubs
+        var game = try FootballGame(home: clubs[2], away: clubs[10], seed: 79121)
+        var play = try XCTUnwrap(game.finish().events.first {
+            $0.blockerID != nil && $0.rusherID != nil && $0.pass?.oppositeInterior != nil
+        })
+        var pass = try XCTUnwrap(play.pass)
+        let first = try XCTUnwrap(play.rusherID)
+        let otherInterior = try XCTUnwrap(pass.oppositeInterior)
+        pass.otherRush = nil
+        pass.oppositeEdge = nil
+        pass.screenBlock = nil
+        pass.pickup = nil
+        pass.blitz = nil
+        pass.forcedPressure = true
+        pass.proximity = ProximityPressure(time: 0, lane: .interior, rusherID: otherInterior.rusherID)
+        play.pass = pass
+
+        let current = try XCTUnwrap(OffensiveHolding(on: play, frontRunBlock: nil, draw: 0.55).block)
+        XCTAssertEqual(current.defenderID, first)
+
+        pass.forcedPressure = nil
+        play.pass = pass
+        let older = try XCTUnwrap(OffensiveHolding(on: play, frontRunBlock: nil, draw: 0.55).block)
+        XCTAssertEqual(older.blockerID, otherInterior.blockerID)
+        XCTAssertEqual(older.defenderID, otherInterior.rusherID)
+    }
+
     func testUnknownEngagementAndLegacyPenaltyKeepTheirActualInformation() throws {
         var play = PlayEvent(id: 18, quarter: 2, seconds: 78, offenseID: 1, down: 4,
                              toGo: 3, spot: 39, kind: .run, yards: 1)
