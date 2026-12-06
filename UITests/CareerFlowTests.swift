@@ -784,6 +784,10 @@ final class CareerFlowTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         finalFilm.tap()
         XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 10))
+        tap(app.buttons["Scoring plays"], app: app)
+        XCTAssertTrue(app.navigationBars["Scoring plays"].waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 10))
         let box = app.buttons["Box score"]
         assertVisibleWithoutScrolling(box, in: app)
         box.tap()
