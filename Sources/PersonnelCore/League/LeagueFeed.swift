@@ -38,11 +38,16 @@ extension LeagueMarket {
 }
 
 public extension Career {
-    var leagueFeed: [LeagueHeadline] {
+    var leagueFeed: [LeagueHeadline] { leagueFeed(checkingCancellation: {}) }
+
+    func leagueFeed(checkingCancellation: () throws -> Void) rethrows -> [LeagueHeadline] {
+        try checkingCancellation()
         let fromYear = year - 1
         var headlines: [LeagueHeadline] = []
         for season in market?.transactionYears ?? [] where season >= fromYear {
+            try checkingCancellation()
             for (index, entry) in (market?.transactions(in: season) ?? []).enumerated() {
+                try checkingCancellation()
                 guard let kind = entry.headline else { continue }
                 headlines.append(LeagueHeadline(id: "wire-\(season)-\(index)", kind: kind, summary: wireLine(entry),
                                                 year: season, phase: entry.phase, week: entry.week,
@@ -54,6 +59,7 @@ public extension Career {
         var decorated = Set((honors ?? []).flatMap(\.recipients).map(\.player))
         for roll in honorRolls ?? [] { decorated.formUnion(roll.firstTeam.map(\.player)) }
         for season in closed where season >= fromYear {
+            try checkingCancellation()
             if let roll = honorRoll(year: season), !roll.firstTeam.isEmpty {
                 decorated.formUnion(roll.firstTeam.map(\.player))
                 headlines.append(LeagueHeadline(id: "honors-\(season)", kind: .honors,
@@ -62,6 +68,7 @@ public extension Career {
             }
         }
         for player in retirees ?? [] where player.year + 1 >= fromYear {
+            try checkingCancellation()
             let seasons = priorSeasons(player.id).filter { $0.line.snaps > 0 }.count
             guard seasons >= 8 || decorated.contains(player.id) else { continue }
             let name = player.athlete.name
@@ -71,7 +78,9 @@ public extension Career {
                 year: player.year + 1, phase: .retention, week: 0, playerID: player.id, clubID: player.clubID))
         }
 
-        headlines += productionHeadlines(closed: closed, fromYear: fromYear)
+        let production = try productionHeadlines(closed: closed, fromYear: fromYear, checkingCancellation: checkingCancellation)
+        headlines.append(contentsOf: production)
+        try checkingCancellation()
         return Array(headlines.sorted {
             if $0.year != $1.year { return $0.year > $1.year }
             if $0.dateOrder != $1.dateOrder { return $0.dateOrder > $1.dateOrder }
@@ -79,13 +88,18 @@ public extension Career {
         }.prefix(30))
     }
 
-    private func productionHeadlines(closed: Set<Int>, fromYear: Int) -> [LeagueHeadline] {
+    private func productionHeadlines(closed: Set<Int>, fromYear: Int,
+                                     checkingCancellation: () throws -> Void) rethrows -> [LeagueHeadline] {
+        guard closed.contains(where: { $0 >= fromYear }) else { return [] }
         let categories: [(RecordCategory, Double)] = [(.passYards, 25_000), (.rushYards, 5_000),
             (.receivingYards, 5_000), (.sacks, 50), (.interceptions, 25)]
         typealias Leader = (player: Int, name: String?, club: Int, value: Double)
         var leaders = Array(repeating: [Int: Leader](), count: categories.count)
         var headlines: [LeagueHeadline] = []
-        forEachPlayerHistory { player, history in
+        try historyArchive.visit(in: nil, while: {
+            try checkingCancellation()
+            return true
+        }) { player, history in
             var careerTotals = Array(repeating: 0.0, count: categories.count)
             for season in history.sorted(by: { $0.year < $1.year }) where closed.contains(season.year) {
                 for index in categories.indices {
@@ -110,6 +124,7 @@ public extension Career {
             }
         }
         for index in categories.indices {
+            try checkingCancellation()
             let category = categories[index].0
             let best = leaders[index]
             var previousRecord: Double?
