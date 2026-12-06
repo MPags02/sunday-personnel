@@ -87,11 +87,13 @@ func tradeFinderPage(_ game: Career, _ club: GameClub) -> Page {
             let pick = game.pickEquivalent(target.asking)
             let contract = game.market?.contracts[player.id].map(offerText) ?? ""
             let detail = ["\(position.rawValue) · Age \(player.age) · \(grade.label) \(grade.grade)", contract,
-                          "Asking price · \(target.asking.formatted())" + (pick == "–" ? "" : " (about a \(pick) pick)"),
+                          "Asking price · \(target.asking.formatted())" + (pick == "–" ? "" : " (about a \(pick) pick)")
+                              + (target.listed ? "\n\(game.clubs[target.club].name) has put him up for sale and asks less than its full value." : ""),
                           "Build an offer, then ask what it would take."]
             page.rows.append(Entry(key: String(player.id),
                                    cells: ["\(position.rawValue) · " + game.nameWithOverall(player, observer: club.id), game.clubs[target.club].name,
-                                           "Age \(player.age) · \(money(target.capHit)) · \(target.years) yr", target.asking.formatted()],
+                                           "Age \(player.age) · \(money(target.capHit)) · \(target.years) yr" + (target.listed ? " · For sale" : ""),
+                                           target.asking.formatted()],
                                    detail: detail.joined(separator: "\n\n"),
                                    actions: [Choice("tradeTarget", "Build offer for player", option: String(target.club))], clubID: target.club))
         }
