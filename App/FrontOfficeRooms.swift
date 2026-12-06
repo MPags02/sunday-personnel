@@ -960,18 +960,40 @@ private struct HistoricalPlayoffsRoom: View {
     }
 }
 
+private struct AwardSeasonRead: Equatable {
+    let history: HistoryHonorsRead
+    let player: Int
+}
+
+private struct AwardSeasonDetails {
+    let athlete: Athlete?
+    let season: PlayerSeason?
+}
+
+extension LeagueHistoryReader {
+    fileprivate func awardSeason(in game: Career, player: Int, year: Int) -> AwardSeasonDetails? {
+        guard !Task.isCancelled else { return nil }
+        let athlete = game.currentPersonnel()[player]?.player ?? game.retirees?.first { $0.id == player }?.athlete
+        let season = game.priorSeasons(player).first { $0.year == year }
+        return AwardSeasonDetails(athlete: athlete, season: season)
+    }
+}
+
 private struct AwardSeasonFile: View {
     let game: Career
     let year: Int
     let title: String
     let playerID: Int
     let name: String
+    @State private var loaded: (request: AwardSeasonRead, details: AwardSeasonDetails)?
 
     var body: some View {
-        let player = game.currentPersonnel()[playerID]?.player ?? game.retirees?.first { $0.id == playerID }?.athlete
+        let request = AwardSeasonRead(history: HistoryHonorsRead(game, season: year), player: playerID)
+        let details = loaded.flatMap { $0.request == request ? $0.details : nil }
+        let player = details?.athlete
         List {
             Section(title) {
-                if let season = game.priorSeasons(playerID).first(where: { $0.year == year }) {
+                if let season = details?.season {
                     let lines = game.seasonStatLines(season, at: player?.position)
                     Text(lines[0]).font(.headline)
                     Text(lines[1]).accessibilityIdentifier("award-season-stats")
@@ -983,13 +1005,22 @@ private struct AwardSeasonFile: View {
                             ForEach(facts, id: \.self) { Text($0) }
                         }
                     }
-                } else {
+                } else if details != nil {
                     Text("\(String(year)) · Season statistics unavailable").foregroundStyle(.secondary)
+                } else {
+                    ProgressView("Loading season statistics…")
                 }
             }
             if let player {
                 NavigationLink("Career player card") { AthleteCard(athlete: player, line: nil) }
             }
-        }.navigationTitle(name)
+        }
+        .task(id: request) {
+            guard loaded?.request != request,
+                  let details = await LeagueHistoryReader.shared.awardSeason(in: game, player: playerID, year: year),
+                  !Task.isCancelled else { return }
+            loaded = (request, details)
+        }
+        .navigationTitle(name)
     }
 }
