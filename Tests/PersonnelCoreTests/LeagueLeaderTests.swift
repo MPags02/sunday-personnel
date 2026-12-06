@@ -118,6 +118,36 @@ final class LeagueLeaderTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(checkpoints, filedRows.count + 3)
     }
 
+    func testCompressedLeaguePagesKeepTheLegacyDataOnDisk() throws {
+        struct LegacyPage: Codable, Equatable {
+            let count: Int
+            let data: Data
+        }
+        let games = try (0..<272).map { index in
+            let fixture = Fixture(id: index, week: 1 + index / 16, home: 1, away: 2)
+            var game = GameRecord(homeID: 1, awayID: 2)
+            var passing = PlayerLine()
+            passing.snaps = 1
+            passing.passYards = index
+            game.players[10] = passing
+            return try XCTUnwrap(LeagueGameStats(game, year: 2025, fixture: fixture, homeRoster: [10]))
+        }
+        let binary = PropertyListEncoder()
+        binary.outputFormat = .binary
+        let raw = try binary.encode(games)
+        XCTAssertGreaterThan(raw.count, 4_096)
+        let legacy = LegacyPage(count: games.count, data: raw)
+        let decoder = PropertyListDecoder()
+        let restored = try decoder.decode(ArchivedLeagueGames.self, from: binary.encode(legacy))
+        let recorded = try XCTUnwrap(ArchivedLeagueGames(games))
+        XCTAssertEqual(restored, recorded)
+        XCTAssertEqual(restored.read(), games)
+        XCTAssertEqual(try decoder.decode(LegacyPage.self, from: binary.encode(restored)), legacy)
+        let written = try decoder.decode(LegacyPage.self, from: binary.encode(recorded))
+        XCTAssertEqual(written.count, 272)
+        XCTAssertEqual(try decoder.decode([LeagueGameStats].self, from: written.data), games)
+    }
+
     func testGameRecordsRankLiveAndArchivedSeasonPagesTogether() throws {
         var career = Career(seed: 39457)
         let passer = career.clubs[1].depth(at: .qb)[0]
