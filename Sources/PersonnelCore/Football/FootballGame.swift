@@ -411,8 +411,17 @@ public struct FootballGame {
                     let pattern = pass?.secondRead?.targeted == true ? pass?.secondRead?.verticalPattern : pass?.firstVerticalPattern
                     event.completionBoundary = CompletionBoundary.resolve(run: run, speed: OpenFieldChase.topSpeed(receiver),
                         pattern: pass?.target == .outlet ? nil : pattern, leverage: pass?.catchLeverage,
-                        tackler: event.tackle?.playerID, clockPressure: exitChance - 0.12, seed: random.state)
-                    if event.completionBoundary != nil { event.ranOutOfBounds = true }
+                        tackler: run.stopUnreached ? nil : event.tackle?.playerID, clockPressure: exitChance - 0.12, seed: random.state)
+                    if event.completionBoundary != nil {
+                        event.ranOutOfBounds = true
+                        if run.stopUnreached {
+                            // Nobody reached him before the sideline: he went out untouched (#435).
+                            if let pursuit = event.pass?.catchPursuit, pursuit.supportTacklerID == event.tackle?.playerID {
+                                event.pass?.catchPursuit = CatchPursuit(beatenDefenderID: pursuit.beatenDefenderID, supportTacklerID: nil)
+                            }
+                            event.tackle = nil
+                        }
+                    }
                 }
             } else {
                 let outOfBounds = event.receiverMotion?.handoff == true ? event.receiverMotion?.leftField == true
