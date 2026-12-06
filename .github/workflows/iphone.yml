@@ -1,4 +1,4 @@
-name: Verify filed player playoff records on iPhone
+name: Verify individual season tables with a filed career on iPhone
 on:
   workflow_dispatch:
 permissions:
@@ -14,7 +14,7 @@ jobs:
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - run: swift test -c release --jobs 3 --filter 'PlayerPlayoffRecordTests|CareerArchivePageTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+      - run: swift test -c release --jobs 3 --filter 'SeasonStatTableTests|PlayerPlayoffRecordTests|CareerArchivePageTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
   play:
     runs-on: macos-26
     timeout-minutes: 80
@@ -43,6 +43,7 @@ jobs:
           fi
           model='iPhone 17 Pro'
           tests=(
+            -only-testing:SundayPersonnelUITests/CareerFlowTests/testSeasonStatsTableSortsSwitchesGroupsAndOpensAPlayersSeasons
             -only-testing:SundayPersonnelUITests/CareerFlowTests/testRetiredPlayerPlayoffStatisticsSwitchSeasons
           )
           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"

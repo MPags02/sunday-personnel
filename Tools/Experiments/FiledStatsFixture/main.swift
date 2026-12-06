@@ -37,6 +37,8 @@ let reopened = try transfer.install(transfer.previewImport(exported.data))
 guard (document as? [String: Any])?["version"] as? Int == 8,
       !exported.fromBackup, reopened == legacy, !reopened.historyArchive.filed.isEmpty,
       reopened.statSeasons == legacy.statSeasons,
+      reopened.historyArchive.filed[250]?.contains(2025) == true,
+      reopened.playerStatSeasons(250).contains(where: { $0.year == 2025 }),
       try reopened.medicalArchive.filed[player.id]?.read().contains(injury) == true,
       reopened.hasMedicalHistory(for: player.id),
       reopened.medicalHistory(for: player.id).contains(where: { $0.contains("Cleared · Week 11") }),

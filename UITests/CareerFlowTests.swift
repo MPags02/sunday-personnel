@@ -850,6 +850,7 @@ final class CareerFlowTests: XCTestCase {
         search.typeText("Spencer Morgan")
         tap(app.buttons["retired-player-250"], app: app)
         XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["player-stat-season-2025"].waitForExistence(timeout: 15))
         let playoffs = app.buttons["player-playoff-record"]
         for _ in 0..<6 where !playoffs.isHittable { app.swipeUp(velocity: .slow) }
         tap(playoffs, app: app)
