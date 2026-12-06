@@ -106,11 +106,15 @@ struct ExpiringContractsRoom: View {
                                     VStack(alignment: .leading, spacing: 4) {
                                         MarketLineText(line: career.marketLine(for: player, observer: club))
                                         // The numbers that decide a re-signing, in the same order on every row (#458).
-                                        FigureStrip(items: [
+                                        let snaps: String = market.lastSeason[player.id].map { $0.snaps.formatted() } ?? "None"
+                                        let tag: [(label: String, value: String)] = career.franchiseTagQuote(for: player)
+                                            .map { [(label: "Tag", value: money($0.price))] } ?? []
+                                        let figures: [(label: String, value: String)] = [
                                             (label: "Age", value: String(player.age)),
-                                            (label: "Snaps", value: market.lastSeason[player.id].map { $0.snaps.formatted() } ?? "None"),
+                                            (label: "Snaps", value: snaps),
                                             (label: "Club estimate", value: money(value.estimate) + "/yr"),
-                                        ] + (career.franchiseTagQuote(for: player).map { [(label: "Tag", value: money($0.price))] } ?? []))
+                                        ]
+                                        FigureStrip(items: figures + tag)
                                         if let read = career.resignRead(of: player, club: club) {
                                             Text(read.outlook.rawValue).font(.caption)
                                         }
