@@ -131,6 +131,38 @@ struct AvailableRoster {
                     assigned: assigned, resting: restingBack.map { [$0] } ?? [])
     }
 
+    func offensiveUnit(for package: OffensivePackage, using regular: [Athlete],
+                       wear: [Int: Double], heavyJumbo: Bool = false, restingBack: Int? = nil) -> [Athlete]? {
+        let fixed = Array(regular.prefix(7))
+        var used = Set(fixed.map(\.id))
+        var eligible: [Athlete] = []
+        let hasTwoEnds = heavyJumbo && package == .jumbo
+            && (byPosition[.te] ?? []).filter { !used.contains($0.id) }.count >= 2
+        let assignments = package.extraSlots(twoEnds: hasTwoEnds)
+        let endCount = assignments.filter { $0 == .te }.count
+        var ends = tightEnds(for: endCount, wear: wear).filter { !used.contains($0.id) }[...]
+        for position in assignments {
+            let player: Athlete?
+            if position == .rb {
+                guard regular[1].position == .rb else { return nil }
+                // Look for a lead blocker among the next backs without disturbing the series carrier.
+                let backs = (byPosition[.rb] ?? []).filter { !used.contains($0.id) && $0.id != restingBack }.prefix(2)
+                func leadGrade(_ back: Athlete) -> Double {
+                    back.passProtectionHelp * 0.65 + back.skills.power * 0.35 - 8 * wear[back.id, default: 0]
+                }
+                player = backs.max { leadGrade($0) < leadGrade($1) }
+            } else if position == .te {
+                player = ends.popFirst() ?? firstAvailable(.te, excluding: used, wear: wear)
+            } else {
+                player = firstAvailable(position, excluding: used, wear: wear)
+            }
+            guard let player else { return nil }
+            used.insert(player.id)
+            eligible.append(player)
+        }
+        return fixed + eligible
+    }
+
     func defensiveUnit(personnel: ScrimmagePersonnel, against offense: [Athlete], wear: [Int: Double],
                        frontLoad: [Int: Double] = [:]) -> [Athlete] {
         var personnel = personnel
@@ -429,11 +461,14 @@ enum DefensivePackage {
 
 extension StaffPlan {
     func package(against offense: [Athlete], quarter: Int, seconds: Int, margin: Int,
-                 down: Int, distance: Int, spot: Int, draw: Double) -> DefensivePackage {
-        let subRate = nickelRate(against: offense, quarter: quarter, seconds: seconds, margin: margin,
+                 down: Int, distance: Int, spot: Int, draw: Double,
+                 offensivePackage: OffensivePackage? = nil, empty: Bool = false) -> DefensivePackage {
+        var subRate = nickelRate(against: offense, quarter: quarter, seconds: seconds, margin: margin,
                                  down: down, distance: distance, spot: spot)
+        if empty { subRate += (1 - subRate) * 0.65 }
+        else if offensivePackage?.usesLeadBack == true || offensivePackage == .jumbo { subRate *= 0.77 }
         guard draw < subRate else { return .base }
-        let wide = offense.suffix(4).filter { $0.position == .wr }.count >= 3
+        let wide = empty || offense.suffix(4).filter { $0.position == .wr }.count >= 3
         let passingDown = down >= 3 && distance >= 4
         let dimeRate: Double
         if passingDown {
@@ -472,14 +507,32 @@ struct ScrimmagePersonnel: Codable, Equatable {
     var outsideTackle: InteriorEdgeSide?
     var emergencyPlayers: [Int]?
     var underCenter: Bool?
+    var offensivePackage: OffensivePackage?
+    var emptyBackfield: Bool?
 
-    private static let offenseBase: [Position] = [.qb,.rb,.ot,.og,.c,.og,.ot,.wr,.wr,.te]
+    private static let offensiveFront: [Position] = [.qb,.rb,.ot,.og,.c,.og,.ot]
+    private static let offenseBase = offensiveFront + [.wr,.wr,.te]
     private static let twoEndOffense = offenseBase + [.te]
     private static let threeWideOffense = offenseBase + [.wr]
     private static let baseDefense: [Position] = [.edge,.dt,.dt,.edge,.lb,.lb,.lb,.cb,.cb,.s,.s]
     private static let nickelDefense: [Position] = [.edge,.dt,.dt,.edge,.lb,.lb,.cb,.cb,.cb,.s,.s]
 
-    var offenseSlots: [Position] { twoTightEnds ? Self.twoEndOffense : Self.threeWideOffense }
+    var offenseSlots: [Position] {
+        if let offensivePackage { return Self.offensiveFront + offensivePackage.extraSlots(twoEnds: twoTightEnds) }
+        return twoTightEnds ? Self.twoEndOffense : Self.threeWideOffense
+    }
+
+    func routeEligible(at slot: Int) -> Bool {
+        (7...10).contains(slot) && (slot != 10 || offensivePackage != .jumbo)
+    }
+
+    func boundaryReceiver(at slot: Int) -> Bool {
+        slot == 7 || (slot == 8 && offenseSlots[8] == .wr)
+    }
+
+    func initialRouteEligible(at slot: Int) -> Bool {
+        routeEligible(at: slot) && (slot != 10 || offensivePackage?.usesLeadBack != true)
+    }
     var defenseSlots: [Position] {
         var slots = nickel ? Self.nickelDefense : Self.baseDefense
         if nickel, let dimeBack { slots[5] = dimeBack }
@@ -595,7 +648,7 @@ struct Formation {
         let near = defense[left ? 9 : 10]
         // The box safety has already committed. The other safety can still take the deep handoff.
         let middle = safetyDown ? defense[10] : near
-        let inside = target.id == back.id || target.id == offense[9].id || target.id == offense[10].id
+        let inside = target.id != offense[7].id && (target.id != offense[8].id || !personnel.boundaryReceiver(at: 8))
         let deepShare: Double
         switch shell {
         case .quarters: deepShare = inside ? 0.77 : 0.48
@@ -614,6 +667,14 @@ struct Formation {
     }
 
     func secondaryReceiver(keptIn: Bool, draw: Double, reserved: Int? = nil) -> Athlete {
+        if personnel.offensivePackage != nil || personnel.emptyBackfield == true {
+            let receivers = (7...10).filter { personnel.routeEligible(at: $0) }.map { offense[$0] }
+            let available = ([back] + receivers).filter { $0.id != target.id && $0.id != reserved }
+            let ends = available.filter { $0.position == .te || $0.position == .rb }
+            let preferred = ends.isEmpty ? available : ends
+            let ranked = preferred.sorted { fit($0) > fit($1) }
+            return draw < 0.76 ? ranked[0] : ranked[min(1, ranked.count - 1)]
+        }
         let eligible = offense.suffix(2).filter { $0.position == .te && $0.id != target.id && $0.id != reserved }
         func fit(_ p: Athlete) -> Double {
             if keptIn { return p.passProtectionHelp }
@@ -649,7 +710,7 @@ struct Formation {
         for (slot, frequency) in alignments {
             let start = previous
             previous += frequency
-            guard (personnel.offenseSlots[slot] == .te) == attached else { continue }
+            guard personnel.initialRouteEligible(at: slot), (personnel.offenseSlots[slot] == .te) == attached else { continue }
             ticket += max(0, min(frequency, receiverDraw - start))
             share += frequency
             // The coordinator weighs the opposing marker through his staff's film read.
@@ -665,7 +726,7 @@ struct Formation {
                 + receiver.skills.technique * (0.72 - speedWeight)
             let coverage = marker.speed * speedWeight + marker.awareness * 0.28
                 + marker.technique * (0.72 - speedWeight)
-            let boundary = sideline && (slot == 7 || slot == 8) ? 1.7 : 1.0
+            let boundary = sideline && personnel.boundaryReceiver(at: slot) ? 1.7 : 1.0
             let weight = boundary * frequency * exp(min(1.1, max(-1.1, (route - coverage) / 21)))
             choices.append((slot, weight))
         }
@@ -705,7 +766,8 @@ struct Formation {
         let fit = max(0.4, min(1.8, backWindow / shortWindow(for: target, against: corner)))
         guard draw.unit() < base * fit else { return }
         // A flexed back draws the defense's slot assignment, a nickel back or a base linebacker.
-        backReadAlignment = draw.unit() < slotShare ? .slot : .backfield
+        let slotDraw = draw.unit()
+        backReadAlignment = personnel.emptyBackfield == true || slotDraw < slotShare ? .slot : .backfield
         target = back
         corner = defense[backReadAlignment == .slot ? 6 : 4]
     }
@@ -713,8 +775,10 @@ struct Formation {
     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
          targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double],
          selectedOffense: [Athlete]? = nil, requestDime: Bool = false, passingFront: Bool = false,
-         dimeDraw: Double = 0, frontLoad: [Int: Double] = [:], frontDraw: Double? = nil, nickelDraw: Double? = nil) {
-        var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
+         dimeDraw: Double = 0, frontLoad: [Int: Double] = [:], frontDraw: Double? = nil, nickelDraw: Double? = nil,
+         offensivePackage: OffensivePackage? = nil, empty: Bool = false) {
+        var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel,
+                                           offensivePackage: offensivePackage, emptyBackfield: empty ? true : nil)
         let offense = selectedOffense ?? attackers.offensiveUnit(twoEnds: heavy, wear: offensiveWear)
         var defense = defenders.defensiveUnit(personnel: &personnel, against: offense, wear: defensiveWear,
                                                frontLoad: frontLoad, nickelDraw: requestDime ? nil : nickelDraw,
@@ -748,7 +812,7 @@ struct Formation {
         switch targetDraw {
         case 0..<0.56: receiverIndex = outside
         case 0.56..<0.76: receiverIndex = 9
-        default: receiverIndex = 10
+        default: receiverIndex = personnel.initialRouteEligible(at: 10) ? 10 : 7
         }
         target = offense[receiverIndex]
         edge = defense[leftEdge ? 3 : 0]
