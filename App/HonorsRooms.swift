@@ -121,14 +121,60 @@ private struct HallOfFameVoteRoom: View {
     }
 }
 
+private struct RecordRead: Equatable {
+    let careerID: UUID
+    let year, week: Int
+    let phase: LeaguePhase?
+    let club: Int?
+    let span: RecordSpan?
+    let category: RecordCategory?
+
+    init(_ game: Career, club: Int?, span: RecordSpan? = nil, category: RecordCategory? = nil) {
+        careerID = game.id
+        year = game.year
+        week = game.week
+        phase = game.market?.phase
+        self.club = club
+        self.span = span
+        self.category = category
+    }
+}
+
+private struct RecordSummary {
+    let teams: [TeamRecordEntry]
+    let coaches: [CoachRecord]
+}
+
+extension LeagueHistoryReader {
+    fileprivate func recordRows(in game: Career, category: RecordCategory, span: RecordSpan, club: Int?) -> [RecordEntry]? {
+        guard !Task.isCancelled else { return nil }
+        return game.recordBook(category, span: span, club: club)
+    }
+
+    fileprivate func recordSummary(in game: Career, club: Int?) -> RecordSummary? {
+        guard !Task.isCancelled else { return nil }
+        return RecordSummary(teams: game.teamRecords(club: club), coaches: Array(game.coachRecords(club: club).prefix(10)))
+    }
+
+    fileprivate func clubCareerLeaders(in game: Career, categories: [RecordCategory], club: Int) -> [RecordCategory: RecordEntry]? {
+        guard !Task.isCancelled else { return nil }
+        return game.clubCareerLeaders(categories, club: club)
+    }
+}
+
 struct RecordBookRoom: View {
     let game: Career
     var club: Int? = nil
     @State private var span = RecordSpan.season
     @State private var category = RecordCategory.passYards
+    @State private var playerResults: (RecordRead, [RecordEntry])?
+    @State private var summaryResults: (RecordRead, RecordSummary)?
 
     var body: some View {
-        let records = game.recordBook(category, span: span, club: club)
+        let request = RecordRead(game, club: club, span: span, category: category)
+        let summaryRequest = RecordRead(game, club: club)
+        let records = playerResults.flatMap { $0.0 == request ? $0.1 : nil }
+        let summary = summaryResults.flatMap { $0.0 == summaryRequest ? $0.1 : nil }
         List {
             Picker("Span", selection: $span) {
                 ForEach(RecordSpan.allCases) { Text($0.rawValue).tag($0) }
@@ -137,31 +183,39 @@ struct RecordBookRoom: View {
                 ForEach(RecordCategory.allCases) { Text($0.rawValue).tag($0) }
             }
             Section(span == .game ? "Regular-season games on file" : "Regular seasons on file") {
-                if records.isEmpty { Text("No record on file yet.").foregroundStyle(.secondary) }
-                ForEach(Array(records.enumerated()), id: \.element.id) { index, record in
-                    HonoreeLink(game: game, player: record.player) {
-                        let when = record.year.map { year in record.week.map { "\(String(year)) · \(Career.weekName($0))" } ?? String(year) }
-                        VStack(alignment: .leading) {
-                            Text("\(index + 1). \(record.name) · \(category.format(record.value))").font(.headline)
-                            Text([when, record.club >= 0 ? clubName(game, record.club) : "Several clubs"].compactMap { $0 }.joined(separator: " · "))
-                                .font(.subheadline).foregroundStyle(.secondary)
+                if let records {
+                    if records.isEmpty { Text("No record on file yet.").foregroundStyle(.secondary) }
+                    ForEach(Array(records.enumerated()), id: \.element.id) { index, record in
+                        HonoreeLink(game: game, player: record.player) {
+                            let when = record.year.map { year in record.week.map { "\(String(year)) · \(Career.weekName($0))" } ?? String(year) }
+                            VStack(alignment: .leading) {
+                                Text("\(index + 1). \(record.name) · \(category.format(record.value))").font(.headline)
+                                Text([when, record.club >= 0 ? clubName(game, record.club) : "Several clubs"].compactMap { $0 }.joined(separator: " · "))
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }
                         }
+                        .accessibilityIdentifier("record-entry-\(span.rawValue)-\(record.id)")
                     }
+                } else {
+                    ProgressView("Loading player records…")
                 }
             }
             if span != .game {
                 Section("Team records") {
-                    ForEach(game.teamRecords(club: club)) { record in
-                        VStack(alignment: .leading) {
-                            Text(record.title).font(.headline)
-                            Text("\(clubName(game, record.club)) · \(String(record.year)) · \(record.detail)").font(.subheadline)
+                    if let summary {
+                        ForEach(summary.teams) { record in
+                            VStack(alignment: .leading) {
+                                Text(record.title).font(.headline)
+                                Text("\(clubName(game, record.club)) · \(String(record.year)) · \(record.detail)").font(.subheadline)
+                            }
                         }
+                    } else {
+                        ProgressView("Loading team records…")
                     }
                 }
-                let coaches = Array(game.coachRecords(club: club).prefix(10))
-                if !coaches.isEmpty {
+                if let summary, !summary.coaches.isEmpty {
                     Section("Head coaches") {
-                        ForEach(coaches) { coach in
+                        ForEach(summary.coaches) { coach in
                             VStack(alignment: .leading) {
                                 Text(coach.name).font(.headline)
                                 Text(coach.summary).font(.subheadline)
@@ -170,7 +224,20 @@ struct RecordBookRoom: View {
                     }
                 }
             }
-        }.navigationTitle(club.map { "\(clubName(game, $0)) records" } ?? "Record book").navigationBarTitleDisplayMode(.inline)
+        }
+        .task(id: request) { [category, span] in
+            guard playerResults?.0 != request,
+                  let records = await LeagueHistoryReader.shared.recordRows(in: game, category: category, span: span, club: club),
+                  !Task.isCancelled else { return }
+            playerResults = (request, records)
+        }
+        .task(id: span == .game ? nil : summaryRequest) {
+            guard span != .game, summaryResults?.0 != summaryRequest,
+                  let summary = await LeagueHistoryReader.shared.recordSummary(in: game, club: club),
+                  !Task.isCancelled else { return }
+            summaryResults = (summaryRequest, summary)
+        }
+        .navigationTitle(club.map { "\(clubName(game, $0)) records" } ?? "Record book").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -184,14 +251,21 @@ struct ClubHistoryIndex: View {
                     LabeledContent(team.name, value: "\(game.clubChampionships(team.id).count) titles")
                 }
             }
+            .accessibilityIdentifier("club-history-\(team.id)")
         }.navigationTitle("Club histories").navigationBarTitleDisplayMode(.inline)
     }
 }
 
 struct ClubHistoryRoom: View {
+    private static let categories: [RecordCategory] = [.passYards, .rushYards, .receivingYards, .sacks, .interceptions]
+
     let game: Career
     let club: Int
+    @State private var loadedLeaders: (RecordRead, [RecordCategory: RecordEntry])?
+
     var body: some View {
+        let request = RecordRead(game, club: club)
+        let leaders = loadedLeaders.flatMap { $0.0 == request ? $0.1 : nil }
         let titles = game.clubChampionships(club)
         List {
             Section("Championships") {
@@ -228,15 +302,27 @@ struct ClubHistoryRoom: View {
                 }
             }
             Section("Career leaders") {
-                ForEach([RecordCategory.passYards, .rushYards, .receivingYards, .sacks, .interceptions]) { category in
-                    if let leader = game.recordBook(category, span: .career, club: club, limit: 1).first {
-                        HonoreeLink(game: game, player: leader.player) {
-                            LabeledContent(category.rawValue, value: "\(leader.name) · \(category.format(leader.value))")
+                if let leaders {
+                    ForEach(Self.categories) { category in
+                        if let leader = leaders[category] {
+                            HonoreeLink(game: game, player: leader.player) {
+                                LabeledContent(category.rawValue, value: "\(leader.name) · \(category.format(leader.value))")
+                            }
+                            .accessibilityIdentifier("club-career-leader-\(category.rawValue)")
                         }
                     }
+                } else {
+                    ProgressView("Loading career leaders…")
                 }
             }
-        }.navigationTitle("\(game.clubs[club].name) history").navigationBarTitleDisplayMode(.inline)
+        }
+        .task(id: request) {
+            guard loadedLeaders?.0 != request,
+                  let leaders = await LeagueHistoryReader.shared.clubCareerLeaders(in: game, categories: Self.categories, club: club),
+                  !Task.isCancelled else { return }
+            loadedLeaders = (request, leaders)
+        }
+        .navigationTitle("\(game.clubs[club].name) history").navigationBarTitleDisplayMode(.inline)
     }
 }
 
