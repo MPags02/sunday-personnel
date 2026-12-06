@@ -175,8 +175,13 @@ func regularSeason(seed: UInt64, offset: Int, career: Career) -> Season {
     let attemptsByTeam = all.values.map { $0.values.reduce(0) { $0 + $1.attempts } }.sorted()
 
     precondition(RecordVolumeAudit.games == 272, "A regular season must contain 272 games")
+    let league = SeasonTotals(lines: lines.values)
+    precondition(kickingSituations.values.reduce(0) { $0 + $1.attempts } == league.fieldGoalAttempts,
+                 "Gamebook field-goal attempts match the season stats")
+    precondition(kickingSituations.values.reduce(0) { $0 + $1.makes } == league.fieldGoals,
+                 "Gamebook field goals made match the season stats")
     return Season(seed: seed, offset: offset, games: RecordVolumeAudit.games,
-                  league: SeasonTotals(lines: lines.values), leaders: leaders,
+                  league: league, leaders: leaders,
                   kickDistances: RecordVolumeAudit.byDistance, recordsExceeded: recordsExceeded,
                   kickingSituations: kickingSituations, kickerLeaderSituations: leaderSituations,
                   attemptsByTeam: attemptsByTeam)

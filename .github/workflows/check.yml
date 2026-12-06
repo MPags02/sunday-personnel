@@ -1,4 +1,4 @@
-name: Measure the queued long-kick changes before adding a second decision patch
+name: Measure seasonal kicking after the roster and range changes
 on:
   workflow_dispatch:
 permissions:
@@ -13,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         arm:
-          - label: released
-            revision: 6f214b46b91bacb3447cc0729e20d26c45aeda05
-          - label: queued 402
-            revision: 0a4734efec607cb929a67c4fd9ba75e30bce55ad
+          - label: roster update
+            revision: 4242f020d627a133f86d3535550ad57a6b16e0b1
+          - label: roster and kick range update
+            revision: 4139d8bc9fa9f1ce06919c0d0445e434242e36bd
         cohort: [first, second]
     env:
       REVISION: ${{ matrix.arm.revision }}
