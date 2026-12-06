@@ -41,6 +41,70 @@ final class HonorRollTests: XCTestCase {
         for (player, resume) in resumeBefore { XCTAssertEqual(game.hallOfFameResume(for: player), resume) }
     }
 
+    func testHonorLinksMatchSavedAndLegacyBallots() throws {
+        var game = Career(seed: 404)
+        let standings = Standings.table(game.schedule)
+        game.history = (2021...2026).map { SeasonFinish(year: $0, champion: 3, runnerUp: 4, standings: standings) }
+        let active = try XCTUnwrap(game.clubs[0].players.first)
+        let retired = game.clubs[1].players.removeLast()
+        game.retirees = [RetiredPlayer(athlete: retired, clubID: 1, year: 2024)]
+        game.honorRolls = [HonorBallot.vote(year: 2026, lines: [])]
+        func row(_ year: Int, _ position: Position? = nil, name: String? = nil) -> PlayerSeason {
+            PlayerSeason(year: year, club: 0, line: PlayerLine(), name: name, position: position)
+        }
+        game.playerHistory = [
+            active.id: [row(2024, .qb, name: "Recorded Name")],
+            retired.id: [row(2023)],
+            900_001: [row(2020, .qb), row(2021, .qb), row(2022), row(2025, .qb), row(2025)]
+        ]
+
+        func verify(_ career: Career) {
+            XCTAssertEqual(career.honorSeasons, [2026, 2024, 2023, 2021])
+            for year in 2020...2027 {
+                XCTAssertEqual(career.hasSeasonHonors(year: year), career.honorRoll(year: year) != nil, "Year \(year)")
+            }
+        }
+        verify(game)
+
+        for id in [retired.id, 900_001] {
+            let rows = try XCTUnwrap(game.filedSeasons(for: id))
+            game.historyArchive.active?[id] = nil
+            game.historyArchive.filed[id] = try XCTUnwrap(FiledPlayerSeasons(rows))
+        }
+        verify(game)
+
+        // Each legacy lookup should stop after starting a filed history read.
+        func assertStops(after limit: Int = 3, _ read: (() throws -> Void) throws -> Void,
+                         file: StaticString = #filePath, line: UInt = #line) {
+            var checks = 0
+            XCTAssertThrowsError(try read {
+                checks += 1
+                if checks == limit { throw CancellationError() }
+            }, file: file, line: line) { error in
+                XCTAssertTrue(error is CancellationError, file: file, line: line)
+            }
+            XCTAssertEqual(checks, limit, file: file, line: line)
+        }
+        assertStops { _ = try game.honorSeasons(checkingCancellation: $0) }
+        assertStops { _ = try game.hasSeasonHonors(year: 2023, checkingCancellation: $0) }
+        assertStops { _ = try game.honorRoll(year: 2023, checkingCancellation: $0) }
+        assertStops(after: 5) { _ = try game.awardHistory(for: retired.id, checkingCancellation: $0) }
+
+        XCTAssertEqual(game.honorSeasons(checkingCancellation: {}), [2026, 2024, 2023, 2021])
+        XCTAssertTrue(game.hasSeasonHonors(year: 2023, checkingCancellation: {}))
+        let rebuilt = try XCTUnwrap(game.honorRoll(year: 2023))
+        XCTAssertEqual(game.honorRoll(year: 2023, checkingCancellation: {}), rebuilt)
+        let legacy = try XCTUnwrap(game.honorBallot(year: 2023).first)
+        XCTAssertEqual(legacy.name, retired.name)
+        XCTAssertEqual(legacy.position, retired.position)
+        let named = try XCTUnwrap(game.honorBallot(year: 2024).first)
+        XCTAssertEqual(named.name, "Recorded Name")
+        XCTAssertEqual(named.position, .qb)
+        XCTAssertTrue(game.honorBallot(year: 2025).isEmpty)
+        XCTAssertEqual(game.honorRoll(year: 2026, checkingCancellation: {}), game.honorRolls?.first)
+        XCTAssertEqual(game.awardHistory(for: retired.id, checkingCancellation: {}), game.awardHistory(for: retired.id))
+    }
+
     func testSeasonAwardsComeFromTheProductionBallotAndTheClubsRecord() throws {
         let game = try league()
         let closed = try XCTUnwrap(game.history.last)
@@ -128,6 +192,44 @@ final class HonorRollTests: XCTestCase {
         XCTAssertEqual(club.map(\.value), [4_500, 4_100, 1_000])
         XCTAssertEqual(game.recordBook(.passYards, span: .career, club: 0).map(\.value), [5_100, 4_500])
         XCTAssertEqual(game.recordBook(.passYards, span: .career, club: 1).map(\.value), [4_000])
+
+        var current = PlayerLine()
+        current.rushYards = 106
+        current.passYards = 600
+        game.year = 2028
+        game.teamStatistics = [0: [900_002: current]]
+        let categories: [RecordCategory] = [.passYards, .rushYards, .sacks]
+        let clubLeaders = game.clubCareerLeaders(categories, club: 0)
+        for category in categories {
+            XCTAssertEqual(clubLeaders[category], game.recordBook(category, span: .career, club: 0, limit: 1).first)
+        }
+        XCTAssertEqual(clubLeaders[.passYards]?.player, 900_001)
+        XCTAssertEqual(clubLeaders[.rushYards]?.player, 900_002)
+        XCTAssertNil(clubLeaders[.sacks])
+
+        let filed = try XCTUnwrap(game.playerHistory?[900_001])
+        game.historyArchive.active?[900_001] = nil
+        game.historyArchive.filed[900_001] = try XCTUnwrap(FiledPlayerSeasons(filed))
+        var checks = 0
+        func stopAtTheFiledPlayer() throws {
+            checks += 1
+            if checks == 3 { throw CancellationError() }
+        }
+        XCTAssertThrowsError(try game.recordBook(.passYards, span: .career, club: 0,
+                                                checkingCancellation: stopAtTheFiledPlayer)) {
+            XCTAssertTrue($0 is CancellationError)
+        }
+        XCTAssertEqual(checks, 3)
+        checks = 0
+        XCTAssertThrowsError(try game.clubCareerLeaders(categories, club: 0,
+                                                       checkingCancellation: stopAtTheFiledPlayer)) {
+            XCTAssertTrue($0 is CancellationError)
+        }
+        XCTAssertEqual(checks, 3)
+        XCTAssertEqual(game.clubCareerLeaders(categories, club: 0), clubLeaders)
+        let archivedLeader = try XCTUnwrap(game.recordBook(.passYards, span: .career, club: 0, limit: 1).first)
+        XCTAssertEqual(archivedLeader.name, "Ray Holt")
+        XCTAssertEqual(archivedLeader.position, .qb)
     }
 
     func testHallOfFameInductsDecoratedRetiredCareersAndRanksFinalists() throws {

@@ -37,6 +37,16 @@ final class PlayerPlayoffRecordTests: XCTestCase {
         XCTAssertEqual([opponent.awayPoints, opponent.homePoints], [second.awayPoints, second.homePoints])
         let box = try XCTUnwrap(opponent.book.read())
         XCTAssertEqual(box, GameBook(game: second, clubs: career.clubs))
+
+        struct LegacyArchive: Codable { let data: Data }
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        let raw = try encoder.encode(box)
+        let legacy = try encoder.encode(LegacyArchive(data: raw))
+        let packed = try PropertyListDecoder().decode(ArchivedGameBook.self, from: legacy)
+        XCTAssertEqual(packed.read(), box)
+        let saved = try PropertyListDecoder().decode(LegacyArchive.self, from: encoder.encode(packed))
+        XCTAssertEqual(saved.data, raw)
         XCTAssertNil(reopened.opposingPlayoffBook(year: career.year - 1, fixture: 278))
         XCTAssertNil(reopened.opposingPlayoffBook(year: career.year, fixture: 272))
         let rounds = reopened.recordedPlayoffGames(in: career.year)
@@ -44,6 +54,14 @@ final class PlayerPlayoffRecordTests: XCTestCase {
         if case .box(let saved) = rounds[1] {
             XCTAssertEqual(saved.fixture, 278)
         } else { XCTFail("The other club's divisional game has a stored box.") }
+        var checks = 0
+        XCTAssertThrowsError(try reopened.playoffRecord(for: runner.id, season: career.year, checkingCancellation: {
+            checks += 1
+            if checks == 3 { throw CancellationError() }
+        })) { error in
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertEqual(checks, 3)
         let record = reopened.playoffRecord(for: runner.id, season: career.year)
         XCTAssertEqual(record.total, expected)
         XCTAssertEqual(record.games.map(\.week), [22, 20, 19])

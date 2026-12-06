@@ -64,6 +64,7 @@ public extension Career {
         // Price the new tenders while last spring's tag marks still identify the tender contracts
         // and before this league year's salaries are paid.
         m.frozenTagPrices = m.closeTagSalaryYear(year, clubs: clubs)
+        m.advanceBonusYear()
         m.taggedPlayers = [:]
         m.rights = [:]
         m.offers = []
@@ -85,8 +86,8 @@ public extension Career {
         let teachers = clubs.map { staffMember(.development, club: $0.id) }
         let lastReleases = m.releasingClubsForUnsignedPlayers(in: year, clubs: clubs)
         let hasTeamLines = teamStatistics != nil
-        var archive = playerHistory ?? [:]
-        var medical = injuriesByPlayer
+        var archive = historyArchive.active ?? [:]
+        var medical = medicalArchive.live
         let checkup = "Spring \(year + 1) · before retention"
         // Older careers have a permanent identity even when the original seed was not saved.
         let leagueSeed = developmentSeed ?? id.uuidString.utf8.reduce(UInt64(0)) { ($0 &* 31) &+ UInt64($1) }
@@ -164,6 +165,7 @@ public extension Career {
                 let away = TrainingAttendance.shareAway(attendance, player: p, line: line, signed: true)
                 var preparation = individualReview(p.id)
                 if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away, standing: overallRead(of: p, by: nil)) {
+                    m.accelerateBonus(for: p.id, from: id)
                     var deal = m.contracts[p.id]
                     deal?.payYear()
                     if let deal {
@@ -266,11 +268,11 @@ public extension Career {
             }
             return p
         }
-        playerHistory = archive
+        historyArchive.active = archive
         campWork = pendingCamp
         statistics = [:]
         seasonInstruction = nil
-        injuriesByPlayer = medical
+        medicalArchive.live = medical
         teamStatistics = [:]
         draft?.remainingVisits = 6
         market = m
@@ -531,5 +533,7 @@ public extension Career {
         market?.round = 0
         market?.offseasonDepartures = nil
         finishRivalQuarterbackCompetitions()
+        fileRetiredPlayerHistories()
+        market?.fileTransactions(before: year)
     }
 }

@@ -86,15 +86,21 @@ extension Career {
         guard room >= 750 else { return [:] }
         let recovery = MedicalCalendar.beforeContract(phase: .draft, week: week, played: completedPreseasonGames, offset: 0)
         let options = Dictionary(grouping: market.freeAgents.filter { $0.weeksOut <= recovery }, by: \.position)
+        guard !options.isEmpty else { return [:] }
+        let veteranPrice = draftVeteranPrices(for: club.id)
         var fallback: [Position: Int] = [:]
         for (position, players) in options {
             let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
-            let candidates = players.map { (player: $0, grade: staffGrade(of: $0, for: club.id)) }
-                .sorted { $0.grade == $1.grade ? $0.player.id < $1.player.id : $0.grade > $1.grade }
+            var candidates: [(player: Athlete, grade: Int)] = players.map { player in
+                (player, staffGrade(of: player, for: club.id))
+            }
+            candidates.sort { left, right in
+                if left.grade != right.grade { return left.grade > right.grade }
+                return left.player.id < right.player.id
+            }
             let bridge = try! Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)
             let available = candidates.first { candidate in
-                let value = evaluation(of: candidate.player, for: club.id)
-                guard value.estimate <= budget else { return false }
+                guard veteranPrice(candidate.player) <= budget else { return false }
                 let personal = agentEvaluation(of: candidate.player, for: club.id)
                 return Evaluation.appeal(of: bridge, to: candidate.player, club: club, value: personal) >= market.acceptanceTarget(for: personal)
             }

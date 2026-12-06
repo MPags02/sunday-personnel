@@ -22,7 +22,7 @@ public struct Deal: Codable, Equatable {
     /// not regular-season salaries, so they cannot set a tag.
     var tagCapNumber: Int? {
         guard developmentalPay == nil, (activeSalary?.firstWeek ?? 1) <= 18 else { return nil }
-        let salary = activeSalary?.bookedSalary ?? salaries.first ?? 0
+        let salary = activeSalary?.seasonSalary ?? salaries.first ?? 0
         return salary > 0 ? salary : nil
     }
     var firstActiveRookieTerm: Int?
@@ -119,6 +119,7 @@ public enum DealError: String, Error, LocalizedError {
     case expired = "The offer has expired."
     case fullRoster = "Make room on the roster before completing this transaction."
     case replacementUnavailable = "Choose an active player under contract whose departure leaves the starting positions covered."
+    case restructureDeclined = "The player declined the proposed salary conversion."
     case activeOffer = "His agent is pursuing an active-roster contract."
     public var errorDescription: String? { rawValue }
 }
@@ -431,7 +432,7 @@ public enum Evaluation {
                              lastFullSeason: Int? = nil, weeksRemaining: Int = 18,
                              quarterbackRuns: QuarterbackRunContext? = nil, assessedGrade: Int? = nil, depthObserver: Int? = nil,
                              workload: Double? = nil, skillRead: Skills? = nil, outlookClub: GameClub? = nil,
-                             depthRead: ((Athlete) -> Int)? = nil) -> Valuation {
+                             includesReceivingOutlook: Bool = true, depthRead: ((Athlete) -> Int)? = nil) -> Valuation {
         let film = line ?? PlayerLine()
         let evidence = film.positionSnaps(at: player.position)
         let observed = Double(assessedGrade ?? grade(player, observer: club.id, evidence: evidence, scoutQuality: scoutQuality))
@@ -532,7 +533,7 @@ public enum Evaluation {
         let projected = observed + fit + performance
         let estimate = annualEstimate(for: player, grade: projected, opportunity: opportunity, cap: cap)
         // The receiving outlook uses the club's read of the receiver, its passers and its line, never their true skills.
-        let receiving = [.wr, .te].contains(player.position)
+        let receiving = includesReceivingOutlook && [.wr, .te].contains(player.position)
             ? ReceivingOutlook(seen, club: outlookClub ?? Self.passingRead(of: club, observer: club.id, scoutQuality: scoutQuality),
                                weeks: weeksRemaining) : nil
         return Valuation(estimate: estimate, projectedGrade: projected,

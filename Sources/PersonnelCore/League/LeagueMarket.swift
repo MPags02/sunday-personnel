@@ -15,6 +15,7 @@ public struct MarketOffer: Identifiable, Codable, Equatable {
     public var releasing: Int?
     var releaseTerms: ReleaseTerms?
     var negotiationNote: String?
+    var mayRestructure: Bool?
     /// The club's scouting report on the player when the bid was filed (#193). Older bids have none.
     public var filedReport: [String]?
 }
@@ -25,6 +26,7 @@ struct AssessedMarketBid {
     let appeal: OfferAppeal
     let expectedRole: Double
     let meetsAsk: Bool
+    var conversion: RivalSalaryConversion? = nil
 
     private func dominates(_ rival: AssessedMarketBid) -> Bool {
         let terms = offer.deal, other = rival.offer.deal
@@ -166,6 +168,7 @@ public struct LeagueMarket: Codable, Equatable {
     var fifthYearRivalReviewYear: Int?
     public var renewedDuringRetention: Set<Int>?
     public var dead: [Int: [Int]] = [:]
+    var bonusProration: [Int: BonusProration]?
     public internal(set) var developmentalPayEarned: [Int: Int]?
     var activePayroll: ActivePayroll?
     var lastRosterSeason: FiledRosterSeason?
@@ -184,7 +187,21 @@ public struct LeagueMarket: Codable, Equatable {
     var compensatory: CompensatoryLedger?
     public var offers: [MarketOffer] = []
     public var news: [String] = []
-    public var transactionSeasons: [Int: [LeagueTransaction]]?
+    @MarketTransactionHistory public var transactionSeasons: [Int: [LeagueTransaction]]? = nil
+
+    public var transactionYears: Set<Int> { _transactionSeasons.years }
+    public func transactions(in year: Int) -> [LeagueTransaction]? { _transactionSeasons.entries(in: year) }
+    public func transactionCount(in year: Int) -> Int { _transactionSeasons.count(in: year) }
+
+    mutating func fileTransactions(before year: Int) { _transactionSeasons.fileYears(before: year) }
+
+    mutating func removeTransactionYears(_ years: Set<Int>) -> (inline: [Int: [LeagueTransaction]], filed: [Int: FiledTransactionYear]) {
+        _transactionSeasons.removeYears(years)
+    }
+
+    mutating func restoreTransactionYears(_ inline: [Int: [LeagueTransaction]], filed: [Int: FiledTransactionYear]) {
+        _transactionSeasons.restore(inline, filed: filed)
+    }
     var newsYear, newsWeek: Int?
     public var lastSeason: [Int: PlayerLine] = [:]
     var trainingThisSeason: TrainingAttendance?
@@ -269,7 +286,8 @@ public struct LeagueMarket: Codable, Equatable {
         let retained = (reserves?.practice[club.id] ?? []) + (reserves?.injured[club.id] ?? [])
         let earned = year == 0 ? (developmentalPayEarned?[club.id] ?? 0) : 0
         let activeEarned = year == 0 ? (activePayroll?.total(for: club.id) ?? 0) : 0
-        return deadCap + earned + activeEarned + (club.players + retained).reduce(0) { sum, p in
+        return deadCap + earned + activeEarned + scheduledBonuses(for: club.id, year: year)
+            + (club.players + retained).reduce(0) { sum, p in
             let term = contracts[p.id]?.salaries ?? []
             if term.indices.contains(year) { return sum + term[year] }
             let extensionYear = year - term.count
@@ -327,7 +345,9 @@ public struct LeagueMarket: Codable, Equatable {
         signed.removeAll { tenders.contains($0.id) }
         let groups = Dictionary(grouping: signed, by: { $0.position.rawValue })
         return groups.mapValues { players in
-            let top = players.compactMap { contracts[$0.id]?.tagCapNumber }.sorted(by: >).prefix(5)
+            let top = players.compactMap { player in
+                contracts[player.id]?.tagCapNumber.map { $0 + scheduledBonus(for: player.id) }
+            }.sorted(by: >).prefix(5)
             return top.reduce(0, +) / max(1, top.count)
         }
     }
@@ -366,9 +386,9 @@ public struct LeagueMarket: Codable, Equatable {
             if news.count > 100 { news.removeFirst(news.count - 100) }
         }
         if let year = newsYear {
-            if transactionSeasons == nil { transactionSeasons = [:] }
-            transactionSeasons?[year, default: []].append(LeagueTransaction(phase: phase, week: newsWeek ?? 1, summary: text,
-                clubIDs: clubs, playerIDs: players, waiver: waiver, headline: headline))
+            let entry = LeagueTransaction(phase: phase, week: newsWeek ?? 1, summary: text,
+                                          clubIDs: clubs, playerIDs: players, waiver: waiver, headline: headline)
+            _transactionSeasons.append(entry, to: year)
         }
     }
 
@@ -429,6 +449,7 @@ public struct LeagueMarket: Codable, Equatable {
         noteCompensatoryRelease(player.id, from: club.id)
         let contract = contracts.removeValue(forKey: player.id)
         let agreed = extensions.removeValue(forKey: player.id)
+        accelerateBonus(for: player.id, from: club.id)
         rights[player.id] = nil
         if let contract { chargeRelease(contract, club: club.id) }
         if let agreed { chargeRelease(agreed, club: club.id, offset: contract?.years ?? 0) }
@@ -448,7 +469,7 @@ public extension Career {
               [.camp, .season, .draft].contains(ledger.phase), let report = ledger.lastBiddingRound,
               report.year == (ledger.phase == .season ? year : year + 1) else { return }
         let available = Set(ledger.freeAgents.map(\.id))
-        let later = (ledger.transactionSeasons?[report.year] ?? []).filter {
+        let later = (ledger.transactions(in: report.year) ?? []).filter {
             [.draft, .camp, .season].contains($0.phase)
         }
         let changed = Set(later.flatMap { $0.playerIDs ?? [] })
@@ -586,32 +607,66 @@ public extension Career {
         contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: nil)
     }
 
-    private func contractAssessment(of p: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?,
+    /// Reuse the club's opening-day roster while pricing the current pool of draft alternatives.
+    internal func draftVeteranPrices(for club: Int) -> (Athlete) -> Int {
+        let roster = contractRoster(for: club, releasing: nil, extensionMarket: nil, playerID: nil)
+        let depth = Dictionary(grouping: roster.team.players, by: \.position)
+        let grades = roster.team.players.reduce(into: [Int: Int]()) { grades, player in
+            grades[player.id] = staffGrade(of: player, for: club)
+        }
+        return { player in
+            contractAssessment(of: player, on: roster, extensionMarket: nil, scout: club,
+                               projectedDepth: depth[player.position] ?? [], includesReport: false,
+                               depthRead: { grades[$0.id] ?? staffGrade(of: $0, for: club) }).estimate
+        }
+    }
+
+    private struct ContractRoster {
+        let team: GameClub
+        let weeks: Int
+        let recovery: Int
+    }
+
+    private func contractAssessment(of player: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?,
                                     workload: Double? = nil) -> Valuation {
+        let roster = contractRoster(for: club, releasing: releasing, extensionMarket: extensionMarket, playerID: player.id)
+        return contractAssessment(of: player, on: roster, extensionMarket: extensionMarket, scout: scout, workload: workload)
+    }
+
+    private func contractRoster(for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, playerID: Int?) -> ContractRoster {
         var team = clubs[club].includingInjuredReserve(market?.reserves) { staffGrade(of: $0, for: club) }
         if let releasing { team.players.removeAll { $0.id == releasing } }
         var weeks = market?.phase == .season ? max(1, (week > 18 ? 23 : 19) - week) : 18
         var contractOffset = 0
-        if let ledger = extensionMarket {
-            let replacesTag = (ledger.phase == .retention && ledger.taggedPlayers?[club] == p.id) || ledger.isHoldingOut(p.id)
-            let offset = replacesTag ? 0 : (ledger.contracts[p.id]?.years ?? 0)
+        if let ledger = extensionMarket, let playerID {
+            let replacesTag = (ledger.phase == .retention && ledger.taggedPlayers?[club] == playerID) || ledger.isHoldingOut(playerID)
+            let offset = replacesTag ? 0 : (ledger.contracts[playerID]?.years ?? 0)
             team.players.removeAll { player in
                 let signed = (ledger.contracts[player.id]?.years ?? 0) + (ledger.extensions[player.id]?.years ?? 0)
-                return player.id != p.id && signed <= offset
+                return player.id != playerID && signed <= offset
             }
             contractOffset = offset
             if offset > 0 { weeks = 18 }
         }
         let recovery = MedicalCalendar.beforeContract(phase: market?.phase ?? .season, week: week,
                                                      played: completedPreseasonGames, offset: contractOffset)
-        var atStart = p
         if recovery > 0 {
             for i in team.players.indices where team.players[i].weeksOut > 0 {
                 team.players[i].weeksOut = max(0, team.players[i].weeksOut - recovery)
             }
-            atStart.weeksOut = max(0, p.weeksOut - recovery)
         }
-        let current = statistics[p.id]
+        return ContractRoster(team: team, weeks: weeks, recovery: recovery)
+    }
+
+    private func contractAssessment(of p: Athlete, on roster: ContractRoster, extensionMarket: LeagueMarket?, scout: Int?,
+                                    workload: Double? = nil, projectedDepth: [Athlete]? = nil, includesReport: Bool = true,
+                                    depthRead: ((Athlete) -> Int)? = nil) -> Valuation {
+        let team = roster.team
+        let weeks = roster.weeks
+        var atStart = p
+        if roster.recovery > 0 {
+            atStart.weeksOut = max(0, p.weeksOut - roster.recovery)
+        }
         let evidence = recentContractFilm(p.id)
         let read = personnelRead(of: p, by: scout)
         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
@@ -620,37 +675,42 @@ public extension Career {
             priorFilm.suffix(3).contains { $0.line.rushUsage?.runs[.optionKeep] != nil })
         let running = hasDesignedRuns ? QuarterbackRunContext(passer: atStart, club: team, film: recentContractFilm) : nil
         let value = Evaluation.value(atStart, to: team, line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
-                                     priorSeasons: priorFilm, lastFullSeason: lastFullSeason, weeksRemaining: weeks,
+                                     projectedDepth: projectedDepth, priorSeasons: priorFilm,
+                                     lastFullSeason: lastFullSeason, weeksRemaining: weeks,
                                      quarterbackRuns: running, assessedGrade: read.grade,
                                      depthObserver: scout ?? Evaluation.independentObserver, workload: workload,
                                      skillRead: read.skills,
-                                     outlookClub: [.wr, .te].contains(p.position) ? passingView(of: team, for: scout) : nil,
-                                     depthRead: { overallRead(of: $0, by: scout) })
+                                     outlookClub: includesReport && [.wr, .te].contains(p.position) ? passingView(of: team, for: scout) : nil,
+                                     includesReceivingOutlook: includesReport,
+                                     depthRead: depthRead ?? { overallRead(of: $0, by: scout) })
         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
            let offer = RookieScale.undraftedOffer(for: value) {
             return Valuation(estimate: offer.originalAnnual, projectedGrade: value.projectedGrade,
                              expectedRole: value.expectedRole, fit: value.fit, evidence: "Undrafted rookie pay scale.",
                              receiving: value.receiving, undraftedOffer: offer)
         }
-        let history = (injuriesByPlayer?[p.id] ?? []).filter { $0.year >= year - 2 && $0.expectedWeeks > 0 }
+        let history = (medicalArchive.records(for: p.id) ?? []).filter { $0.year >= year - 2 && $0.expectedWeeks > 0 }
         // A single short absence carries little information. Repeated, substantial absences
         // temper the projected salary even after the player returns to full availability.
         let missed = history.reduce(0) { $0 + $1.weeksForValuation }
         let durability = history.count >= 2 ? 1.0 - min(0.12, Double(max(0, missed - 6)) * 0.007) : 1
         let asking = max(750, Int(Double(value.estimate) * durability / 50) * 50)
-        let health = history.isEmpty ? "" : " The medical file lists \(history.count) injury \(history.count == 1 ? "absence" : "absences") in three seasons."
-        let period = contractFilmPeriod(p.id).map { $0 + " · " } ?? ""
-        var notes = period + value.evidence + health
-        let previousWork = market?.lastTrainingSeason?.note(for: p.id)
-        let currentWork = market?.trainingThisSeason?.note(for: p.id)
-        if previousWork != nil || currentWork != nil {
-            if let previousWork { notes += " " + previousWork }
-            if let currentWork { notes += " " + currentWork }
-            if (current?.snaps ?? 0) == 0 {
-                if let last = playerHistory?[p.id]?.last(where: { $0.line.snaps > 0 }) {
-                    if last.year != value.earlierFilmYear { notes += " Most recent game snaps on file came in \(last.year)." }
-                } else if evidence.snaps == 0 {
-                    notes += " No regular-season snaps on file."
+        var notes = ""
+        if includesReport {
+            let health = history.isEmpty ? "" : " The medical file lists \(history.count) injury \(history.count == 1 ? "absence" : "absences") in three seasons."
+            let period = contractFilmPeriod(p.id).map { $0 + " · " } ?? ""
+            notes = period + value.evidence + health
+            let previousWork = market?.lastTrainingSeason?.note(for: p.id)
+            let currentWork = market?.trainingThisSeason?.note(for: p.id)
+            if previousWork != nil || currentWork != nil {
+                if let previousWork { notes += " " + previousWork }
+                if let currentWork { notes += " " + currentWork }
+                if (statistics[p.id]?.snaps ?? 0) == 0 {
+                    if let last = filedSeasons(for: p.id)?.last(where: { $0.line.snaps > 0 }) {
+                        if last.year != value.earlierFilmYear { notes += " Most recent game snaps on file came in \(last.year)." }
+                    } else if evidence.snaps == 0 {
+                        notes += " No regular-season snaps on file."
+                    }
                 }
             }
         }
@@ -661,12 +721,12 @@ public extension Career {
         let seasonAsk = springRound.map { _ in SeasonAsk(round: LeagueMarket.seasonOpeningStage, fromWeek: 1, week: week) }
             ?? release.map { SeasonAsk(round: $0.round, fromWeek: $0.week, week: week) }
         let reference = market?.comparablePay(for: atStart, value: value, durability: durability)
-        if let reference { notes += " Based on \(reference.deals) comparable deals." }
+        if includesReport, let reference { notes += " Based on \(reference.deals) comparable deals." }
         let job = ReturnJobValue.assess(atStart, club: team, film: evidence, weeks: weeks, filmFor: recentContractFilm) {
             overallRead(of: $0, by: scout)
         }
         let extra = job?.annual(cap: market?.cap ?? LeagueMarket.standardCap, durability: durability) ?? 0
-        if extra > 0, let job { notes += " Projected return job · " + job.label + "." }
+        if includesReport, extra > 0, let job { notes += " Projected return job · " + job.label + "." }
         let estimate = (reference?.pay ?? asking) + extra
         return Valuation(estimate: estimate, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
                          fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
@@ -674,7 +734,7 @@ public extension Career {
                          returnJob: extra > 0 ? job : nil,
                          provingYear: unsigned ? seasonAsk != nil : extensionMarket == nil && market?.contracts[p.id] == nil
                             && market?.phase.preparesNextSeason == true && (market?.askStage ?? 0) >= 2,
-                         situation: contractSituation(of: p, club: club, estimate: estimate))
+                         situation: includesReport ? contractSituation(of: p, club: team.id, estimate: estimate) : nil)
     }
 
     mutating func release(_ playerID: Int) throws {
@@ -687,6 +747,8 @@ public extension Career {
               m.contracts[playerID] != nil else { throw DealError.notEligible }
         guard [.season,.retention,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
         guard m.phase != .season || clubs[id].players.count > 22 else { throw DealError.notEligible }
+        let savings = m.releaseSavings(for: playerID)
+        if savings < 0 && m.capRoom(for: clubs[id]) + savings < 0 { throw DealError.overCap }
         let player = clubs[id].players.remove(at: i)
         clubs[id].vacateReturns(playerID)
         m.recordRelease(player, from: clubs[id])
@@ -727,8 +789,11 @@ public extension Career {
         m.counters?[p.id] = nil
         // An existing trade call priced the previous contract. The other club must make a new offer.
         tradeInbox?.removeAll { $0.wanted.players.contains(p.id) || $0.offered.players.contains(p.id) }
-        m.appendNews("\(p.name) agreed to a \(deal.years)-year extension with \(clubs[id].name).", clubs: [id], players: [p.id],
-                     headline: m.contractHeadline(for: deal))
+        let summary = holdout
+            ? "\(p.name) ended his holdout with a \(deal.years)-year extension with \(clubs[id].name)."
+            : "\(p.name) agreed to a \(deal.years)-year extension with \(clubs[id].name)."
+        m.appendNews(summary, clubs: [id], players: [p.id],
+                     headline: holdout ? .holdout : m.contractHeadline(for: deal))
         market = m
     }
 
@@ -896,6 +961,8 @@ public extension Career {
             } : Array(searches.indices)
             for i in order where searches[i].active {
                 let club = clubs[searches[i].club]
+                // An in-season conversion is sized to one candidate and that candidate's roster opening.
+                let onlyCurrent = m.phase == .season && searches[i].candidates.contains { $0.mayRestructure == true }
                 while searches[i].active {
                     let next = searches[i].candidates[searches[i].cursor]
                     guard let player = agents[next.playerID],
@@ -903,9 +970,18 @@ public extension Career {
                         searches[i].cursor += 1
                         continue
                     }
-                    let room = offerRoom(in: m, opening: opening, position: player.position, years: 4)
+                    var room = offerRoom(in: m, opening: opening, position: player.position, years: 4)
                     let pending = freeAgency ? committed[club.id, default: Array(repeating: 0, count: room.count)] : nil
-                    let made = searches[i].nextOffers(signed: signed, room: room, committed: pending, signingWeek: regularSigningWeek) { offer, available in
+                    if next.mayRestructure == true,
+                       let payable = try? next.deal.starting(in: regularSigningWeek, guaranteeIsCash: false) {
+                        let shortfall = payable.current - room[0] + (pending?.first ?? 0)
+                        if let conversion = rivalSalaryConversion(for: club, signing: player.position, shortfall: shortfall, ledger: m) {
+                            room[0] += conversion.quote.roomCreated
+                        }
+                    }
+                    let cursor = searches[i].cursor
+                    let made = searches[i].nextOffers(signed: signed, room: room, committed: pending,
+                                                      signingWeek: regularSigningWeek, onlyCurrent: onlyCurrent) { offer, available in
                         // The club's own signing used the room behind this waiting offer (#51): keep the terms, move the timing.
                         guard let p = agents[offer.playerID],
                               let terms = try? signingOpening(in: m, club: club, for: p, releasing: offer.releasing),
@@ -925,6 +1001,7 @@ public extension Career {
                         bids[bid.offer.playerID, default: []].append(bid.offer)
                         pursuers[bid.offer.playerID, default: []].append((i, bid.after))
                     }
+                    if onlyCurrent, made.isEmpty, searches[i].cursor != cursor { continue }
                     break
                 }
             }
@@ -1043,8 +1120,13 @@ public extension Career {
                 continue
             }
             let room = offerRoom(in: m, opening: opening, position: p.position, years: offer.deal.years)
+            var conversion: RivalSalaryConversion?
             if payable.fits(room: room) {
                 offer.deal = payable
+            } else if !ours, offer.mayRestructure == true, payable.years == 1,
+                      let plan = rivalSalaryConversion(for: club, signing: p.position, shortfall: payable.current - room[0], ledger: m) {
+                offer.deal = payable
+                conversion = plan
             } else if !ours, m.phase == .freeAgency,
                       let revised = Self.rescheduledTerms(payable, for: p, club: opening.club, value: value, room: room, ledger: m) {
                 // The club's own earlier signing this round used the room behind this offer.
@@ -1057,7 +1139,7 @@ public extension Career {
             if ours { userOutcome = .declined }
             let appeal = Evaluation.assess(offer.deal, for: p, club: opening.club, value: value)
             assessed.append(AssessedMarketBid(offer: offer, appeal: appeal, expectedRole: value.expectedRole,
-                                              meetsAsk: appeal.total >= m.acceptanceTarget(for: value)))
+                                              meetsAsk: appeal.total >= m.acceptanceTarget(for: value), conversion: conversion))
         }
         return (assessed, userOutcome)
     }
@@ -1098,6 +1180,11 @@ public extension Career {
             if viable.count == 1, let interested = betterStartingInquiry(for: p, than: winner, appeal: best.appeal, inquiries: inquiries, ledger: m) {
                 return (nil, [winner.clubID], winner.clubID == user ? .waiting : userOutcome, winner.clubID == user ? interested : nil)
             }
+            if let conversion = best.conversion {
+                let quote = conversion.quote
+                guard (try? postRestructure(conversion.player, club: winner.clubID, quote: quote, ledger: &m)) != nil
+                else { return (nil, Set(viable.map(\.clubID)), userOutcome, nil) }
+            }
             if userOutcome == .declined { userOutcome = winner.clubID == user ? .signed : .elsewhere }
             let finalBidders = Set(viable.map(\.clubID))
             var reason: String
@@ -1112,6 +1199,9 @@ public extension Career {
             }
             var context = ""
             if let note = winner.negotiationNote { context += " " + note }
+            if let conversion = best.conversion {
+                context += " The club restructured \(conversion.player.name)'s contract to make room."
+            }
             if let followup = followups[winner.clubID] { context += " " + followup.note }
             if let outgoing = winner.releasing,
                let index = clubs[winner.clubID].players.firstIndex(where: { $0.id == outgoing }) {

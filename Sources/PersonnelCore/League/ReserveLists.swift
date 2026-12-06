@@ -214,7 +214,7 @@ public extension Career {
             var after = team
             after.players.removeAll { $0.id == release.id }
             // The returning player's contract already counts on IR.
-            let room = ledger.capRoom(for: after) - (release.charges.first ?? 0)
+            let room = ledger.capRoom(for: after) - (release.charges.first ?? 0) - ledger.bonusAcceleration(for: release.id)
             let rank = ledger.reserves?.returnRank(for: id, among: after.depth(at: player.position))
             after.activate(player, restoring: rank)
             let slot = after.depth(at: player.position).firstIndex { $0.id == id }!
@@ -432,10 +432,17 @@ public extension Career {
         let current = market?.freeAgents.filter {
             $0.position == position && !excluding.contains($0.id) && acceptsPracticePay($0, club: club.id)
         } ?? []
-        return current.map { player in
-            (player, CampDepth.score(player, club: club, film: preseasonStatistics?[player.id], read: staffSkills(of: player, for: club.id),
-                                     assessment: staffGrade(of: player, for: club.id)))
-        }.max { $0.1 == $1.1 ? $0.0.id > $1.0.id : $0.1 < $1.1 }?.0
+        let scored: [(player: Athlete, score: Double)] = current.map { player in
+            let film = preseasonStatistics?[player.id]
+            let read = staffSkills(of: player, for: club.id)
+            let assessment = staffGrade(of: player, for: club.id)
+            let score = CampDepth.score(player, club: club, film: film, read: read, assessment: assessment)
+            return (player, score)
+        }
+        return scored.max { left, right in
+            if left.score != right.score { return left.score < right.score }
+            return left.player.id > right.player.id
+        }?.player
     }
 
     /// Hold the practice invitation and the bidding club's payroll only where an active offer and a practice job compete.
@@ -524,7 +531,7 @@ public extension Career {
                     }
                     guard let replacement = exit,
                           let opening = try? signingOpening(in: ledger, club: team, for: returning, releasing: replacement.id),
-                          (opening.releaseCharges.first ?? 0) <= ledger.capRoom(for: opening.club) else { continue }
+                          opening.capExpense(in: ledger, year: 0) <= ledger.capRoom(for: opening.club) else { continue }
                     try release(replacement.id, from: id)
                 }
                 try activateReserve(returning.id, for: id)

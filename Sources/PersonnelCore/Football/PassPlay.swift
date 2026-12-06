@@ -298,6 +298,7 @@ public struct PassMatchup {
     public var safetyInRunSupport = false
     var secondRoute: SecondRoute?
     var screen: ScreenPass?
+    var runLookLineman: OffensivePassFoul.ReleasingLineman?
     var interiorRush: (protection: Double, rush: Double)?
     /// The other tackle's duel with the other edge, resolved on its own clock.
     var farEdge: ProtectionDuel?
@@ -334,6 +335,8 @@ public struct PassMatchup {
     var conversionDistance: Int?
     var primaryAlignment, secondAlignment, outletAlignment: ReceiverAlignment?
     var coverageLearning = 0.0
+    /// How far the stadium's air moves a thrown ball, relative to the league's usual (#438).
+    var throwScatter = 1.0
 
     public init(quarterback: Athlete, receiver: Athlete, outlet: Athlete, protection: Double,
                 rush: Double, coverage: Double, attack: Attack, shell: Coverage, yardsToGoal: Int = 100, holdsOutlet: Bool? = nil) {
@@ -421,11 +424,21 @@ public enum Passing {
     /// chance, capped at one.
     static let protectionShare = 1.6
 
+    /// The opening league's average starting center and passer awareness, (center + passer) / 2, over 65: 73.93 - 65,
+    /// measured on opening leagues for seeds 320001-320004 and 320101-320104 with the talent tiers of #251 (#448).
+    static let openingReadingEdge = 8.93
+    /// The same average over 65 in the league `protectionShare` was chosen in, before #251 thinned the talent tiers:
+    /// 76.02 - 65, on the same seeds. The average opening reader keeps the miss he had there (#448).
+    static let calibratedReadingEdge = 11.02
+
     /// How likely the protection call breaks down against this look: the center's and passer's awareness against a
-    /// twist, a disguised shell and a blitz. A sound call is the norm (0.35 for an even look and average readers);
-    /// each part of a harder look adds to it, and every awareness point above 65 between them takes 1.2 points off.
+    /// twist, a disguised shell and a blitz. An even look starts from 0.35 for readers at the pivot; each part of a
+    /// harder look adds to it, and every awareness point the pair averages above the pivot takes 1.2 points off. The
+    /// pivot follows the league (#448): the average opening reader misses an even look about 0.22 of the time, as he
+    /// did in the league `protectionShare` was chosen in, wherever the league's awareness now sits.
     static func protectionCallMiss(center: Athlete, quarterback: Athlete, stunt: Bool, disguise: Bool, blitz: Bool) -> Double {
-        let reading = ((center.skills.awareness + quarterback.skills.awareness) / 2 - 65) * 0.012
+        let pivot = 65 + openingReadingEdge - calibratedReadingEdge
+        let reading = ((center.skills.awareness + quarterback.skills.awareness) / 2 - pivot) * 0.012
         return chance(0.35 + (stunt ? 0.15 : 0) + (disguise ? 0.10 : 0) + (blitz ? 0.10 : 0) - reading)
     }
 
@@ -555,6 +568,7 @@ public enum Passing {
     }
 
     static func resolve(_ matchup: PassMatchup, seed: UInt64, onContact: (PassContactFacts) -> Void = { _ in },
+                        onOffensiveFoul: (OffensivePassFoul) -> Void = { _ in },
                         onTackle: (TackleCredit) -> Void) -> PassEvidence {
         var random = RandomSource(seed: seed)
         let preference = random.unit()
@@ -779,10 +793,10 @@ public enum Passing {
             func lane(_ lane: RushLane, _ rusher: Athlete, width: Double, protection: Double, rush: Double,
                       free: Double, order: Int) -> RushProximity.Lane {
                 let pace = RushProximity.pace(protection: protection, rush: rush, draw: push.unit())
-                let pushed = RushProximity.pushed(lane: lane, width: width, setDepth: depth, rusher: rusher, pace: pace,
-                                                  free: free, passer: passer)
+                let drive = RushProximity.BlockDrive(lane: lane, width: width, setDepth: depth, rusher: rusher, pace: pace)
+                let pushed = drive?.pressureTime(before: free, passer: passer)
                 return .init(lane: lane, rusherID: rusher.id, free: free, near: min(max(0.65, free), pushed ?? .infinity),
-                             order: order, pace: pace)
+                             order: order, pace: pace, drive: drive)
             }
             var lanes = [lane(.edge, front.edge, width: 3.65 + 3.25 * matchup.edgeWidth, protection: matchup.protection,
                               rush: matchup.rush, free: protectedEdge, order: 0)]
@@ -865,12 +879,14 @@ public enum Passing {
             if let chase {
                 // Only the rusher who ran him down reaches him before he is stopped.
                 finish = SackFinish.resolve(quarterback: qb, rushers: [.init(player: chase.pursuer, contact: chase.contact)], seed: seed)
-                onContact(PassContactFacts(rushes: [PocketRush(rusher: chase.pursuer, lastStep: chase.contact - chase.freeAt, contact: chase.contact)]))
+                let rush = PocketRush(rusher: chase.pursuer, lastStep: chase.contact - chase.freeAt, contact: chase.contact)
+                onContact(PassContactFacts(rushes: [rush], sackSetDepth: depth))
             } else if result == .sacked, let rushes = pocketRushes(pocket) {
                 finish = SackFinish.resolve(quarterback: qb, rushers: rushes.map(\.0), seed: seed)
-                onContact(PassContactFacts(rushes: rushes.map {
-                    PocketRush(rusher: $0.0.player, lastStep: $0.1, contact: $0.0.contact, entry: $0.2)
-                }))
+                onContact(PassContactFacts(rushes: rushes.map { rush in
+                    let block = proximity?.lanes.first { $0.rusherID == rush.0.player.id }
+                    return PocketRush(rusher: rush.0.player, lastStep: rush.1, contact: rush.0.contact, entry: rush.2, block: block)
+                }, sackSetDepth: pocket?.setDepth ?? depth, sackPocket: pocket))
             }
             let contact = finish?.firstContact ?? actionTime
             let sackDepth = chase.map { $0.spot(secured: finish?.securedAt ?? $0.contact) }
@@ -1073,9 +1089,18 @@ public enum Passing {
                 }
                 actionTime = release
                 pressureAction = .discard
-                if outletAvailable(at: pressure) && matchup.screen == nil && pressure >= 1.35 {
+                let hasOutlet = outletAvailable(at: pressure)
+                if hasOutlet && matchup.screen == nil && pressure >= 1.35 {
                     target = .outlet
                 } else {
+                    // The hurried throw leaves from the passer's actual depth before any escape.
+                    if let firstRusher, matchup.screen == nil {
+                        if let flag = OffensivePassFoul.rushedDiscard(qb: qb, rusher: firstRusher,
+                                                                      depth: planted.depth(at: actionTime),
+                                                                      hasOutlet: hasOutlet, seed: seed) {
+                            onOffensiveFoul(flag)
+                        }
+                    }
                     target = nil
                     return outcome(.thrownAway, 0)
                 }
@@ -1164,6 +1189,18 @@ public enum Passing {
                 shell: matchup.shell, alignment: routeAlignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow,
                 lead: lead, releaseTime: actionTime, travel: travel, seed: seed, bracket: targetBracket)
         }
+        if air > 0, let flag = matchup.runLookLineman?.downfield(at: actionTime) {
+            onOffensiveFoul(flag)
+        } else if let targetMarker, !outlet, matchup.screen == nil, air > 1 {
+            let contest = FieldCatchPoint.markerLeverage(receiver: catcher, defender: targetMarker, shell: matchup.shell,
+                                                        air: air, vertical: longThrow, lead: lead, seed: seed)
+            let closeAtBall = arrival?.defender.id == targetMarker.id ? arrival?.distance : nil
+            let room = min(contest.initial, closeAtBall ?? .infinity)
+            if let flag = OffensivePassFoul.pushOff(receiver: catcher, marker: targetMarker,
+                                                     distanceAtBreak: room, air: air, seed: seed) {
+                onOffensiveFoul(flag)
+            }
+        }
         var catchWindow = secondTarget == nil ? open : (next?.read.open == true)
         var windowEffect = outlet ? 0 : (catchWindow ? 0.14 : -0.21)
         if let chart = outletRead?.chart {
@@ -1173,11 +1210,16 @@ public enum Passing {
                                          expectedOpenHundredths: chart.expectedOpenHundredths)
             windowEffect = catchWindow ? 0.035 : -0.14
         }
+        let canAdjustToUnderthrow = catchWindow && longThrow && air >= 20 && air < matchup.yardsToGoal
+            && targetBracket == nil && matchup.screen == nil && [.wr, .te].contains(catcher.position)
+        // Help that arrives after release can play the short ball, but cannot change where it was thrown.
+        let placementDefender = canAdjustToUnderthrow ? targetMarker : catchDefender ?? targetMarker
         let base = placement(qb, deep: longThrow, outlet: outlet || matchup.screen != nil, airYards: air,
-                             against: matchup.screen == nil ? catchDefender ?? targetMarker : nil)
+                             against: matchup.screen == nil ? placementDefender : nil)
         let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
-        let placementFactor = geometry.placementFactor(technique: qb.skills.technique)
+        let placementFactor = geometry.placementFactor(technique: qb.skills.technique, elements: matchup.throwScatter)
         let completion = chance((base + windowEffect - penalty) * placementFactor)
+        let uncontestedDropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022)
         func markerPick(_ defender: Athlete) -> InterceptionStart {
             InterceptionStart.chart(receiver: catcher, marker: defender, shell: matchup.shell, air: air, vertical: longThrow,
                 lead: lead, placement: ball / completion, pattern: (secondTarget == nil ? primary : secondary)?.pattern,
@@ -1255,17 +1297,23 @@ public enum Passing {
                     return play
                 }
             }
-            var miss = outcome(turnover < interception ? .intercepted : .incomplete, 0)
+            let choseInterception = turnover < interception
+            var misplacedPick: InterceptionStart?
+            if choseInterception, catchDefender == nil || catchDefender?.id == targetMarker?.id,
+               let targetMarker { misplacedPick = markerPick(targetMarker) }
+            // A short throw can go straight to its target's marker only if he saw it coming.
+            let blindShortMarker = catchDefender == nil && air < FieldCatchPoint.markerChartDepth
+                && matchup.screen == nil && misplacedPick?.drove == false
+            var miss = outcome(choseInterception && !blindShortMarker ? .intercepted : .incomplete, 0)
             miss.catchable = false
-            // The marker secures the misplaced throw unless a defender charted at the catch point was nearer.
-            if miss.result == .intercepted, catchDefender == nil || catchDefender?.id == targetMarker?.id,
-               let targetMarker { miss.interceptionStart = markerPick(targetMarker) }
-            if miss.result == .intercepted { interceptedAt() }
+            if miss.result == .intercepted {
+                miss.interceptionStart = misplacedPick
+                interceptedAt()
+            }
             // Only a reachable, otherwise catchable throw can become a breakup. A tight
             // window can also force a miss without the defender contacting ball or receiver.
             let openWindow = chance((base + (outlet ? 0.035 : 0.14) - penalty) * placementFactor)
-            let openDropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022)
-            if miss.result == .incomplete && !catchWindow && ball < openWindow && catchDraw >= openDropRate,
+            if miss.result == .incomplete && !catchWindow && ball < openWindow && catchDraw >= uncontestedDropRate,
                let defender = catchDefender ?? (outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned)) {
                 var contest = RandomSource(seed: seed ^ 0x991c4d158fba20e7)
                 let reach = chance(0.62 + (defender.skills.technique - catcher.skills.technique) * 0.008
@@ -1282,12 +1330,30 @@ public enum Passing {
                 }
             }
             // An open receiver on a deep route can come back for a ball thrown short of him in the field.
-            guard miss.result == .incomplete, miss.breakupByID == nil, catchWindow, longThrow,
-                  air >= 20, air < matchup.yardsToGoal, targetBracket == nil, matchup.screen == nil,
-                  [.wr, .te].contains(catcher.position), let marker = targetMarker,
+            guard miss.result == .incomplete, miss.breakupByID == nil, canAdjustToUnderthrow,
+                  let marker = targetMarker,
                   let reach = FieldCatchPoint.adjustToShortThrow(geometry: geometry, flight: travel, quarterback: qb,
-                      receiver: catcher, marker: arrival, miss: (ball - completion) / (1 - completion), seed: seed)
-            else { return miss }
+                      receiver: catcher, marker: arrival, miss: (ball - completion) / (1 - completion), elements: matchup.throwScatter, seed: seed)
+            else {
+                // The throw will remain incomplete. Even outside a clean receiver's window,
+                // a marker who got to the ball first can earn the breakup.
+                if miss.result == .incomplete, miss.breakupByID == nil, ball >= openWindow {
+                    let error = (ball - openWindow) / (1 - openWindow)
+                    if let arrival, FieldCatchPoint.recoversOffTargetThrow(arrival, receiver: catcher, geometry: geometry,
+                                                                          quarterback: qb, miss: error, elements: matchup.throwScatter, seed: seed) {
+                        miss.breakupByID = arrival.defender.id
+                        miss.breakupContact = .ball
+                    } else if matchup.screen == nil, let help = matchup.catchHelp, !help.pursuers.isEmpty {
+                        let spot = FieldCatchPoint.offTargetBall(geometry: geometry, quarterback: qb, miss: error, elements: matchup.throwScatter, seed: seed)
+                        if let defender = help.defenderAtOffTargetBall(receiver: catcher, geometry: geometry, flight: travel,
+                                                                      miss: spot, yardsToGoal: matchup.yardsToGoal, seed: seed) {
+                            miss.breakupByID = defender
+                            miss.breakupContact = .ball
+                        }
+                    }
+                }
+                return miss
+            }
             air -= reach.short
             targetAirYards = air
             // He caught it at the shorter spot, so the run after the catch and any help start there.
@@ -1311,10 +1377,17 @@ public enum Passing {
         let handsAnchor = (contested ? catchDefender ?? targetMarker : nil).map { contestHit($0) - openingContestHitEdge } ?? 65
         let dropRate = max(0.008, 0.046 - (catcher.skills.hands - handsAnchor) * 0.0022 + (contested ? 0.025 : 0))
         if catchDraw < dropRate {
-            var dropped = outcome(.incomplete, 0)
-            dropped.catchable = true
-            dropped.drop = true
-            return dropped
+            var incomplete = outcome(.incomplete, 0)
+            incomplete.catchable = true
+            // When a charted defender's contest dislodges a catch the receiver otherwise makes,
+            // file the existing incompletion as a breakup instead of a drop.
+            if contested, catchDraw >= uncontestedDropRate, let catchDefender {
+                incomplete.breakupByID = catchDefender.id
+                incomplete.breakupContact = .receiver
+            } else {
+                incomplete.drop = true
+            }
+            return incomplete
         }
         if !adjustedToShortThrow, catchWindow, let arrival, arrival.defender.id == targetMarker?.id,
            FieldCatchPoint.recoversToBall(arrival, receiver: catcher, placement: ball / completion, seed: seed) {
@@ -1334,6 +1407,24 @@ public enum Passing {
                 defended.breakupContact = .ball
             }
             return defended
+        }
+        if !adjustedToShortThrow, !outlet, matchup.screen == nil, (1...10).contains(matchup.yardsToGoal),
+           air >= matchup.yardsToGoal, let marker = targetMarker {
+            // Open the extra short-window contest only after the normal interception and drop decisions.
+            let endZoneArrival = arrival ?? FieldCatchPoint.arrival(receiver: catcher, defender: marker, support: support,
+                shell: matchup.shell, alignment: routeAlignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow,
+                lead: lead, releaseTime: actionTime, travel: travel, seed: seed, bracket: targetBracket,
+                includeShortEndZoneMarker: true)
+            if let endZoneArrival, endZoneArrival.defender.id == marker.id, endZoneArrival.position.forward > 0.30,
+               FieldCatchPoint.challenge(endZoneArrival, receiver: catcher, quarterback: qb,
+                                         placement: ball / completion, seed: seed) != nil {
+                arrival = endZoneArrival
+                var defended = outcome(.incomplete, 0)
+                defended.catchable = false
+                defended.breakupByID = endZoneArrival.defender.id
+                defended.breakupContact = .ball
+                return defended
+            }
         }
         let block = matchup.screen?.block(receiver: catcher, seed: seed)
         let afterCatch: Int

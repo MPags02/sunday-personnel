@@ -299,9 +299,30 @@ struct DraftTradePartnersRoom: View {
     }
 }
 
+private struct HistoryHonorsRead: Equatable {
+    let career: UUID
+    let year, week, seasons, ballots: Int
+    let phase: LeaguePhase?
+    let season: Int?
+
+    init(_ game: Career, season: Int? = nil) {
+        career = game.id
+        year = game.year
+        week = game.week
+        seasons = game.history.count
+        ballots = game.honorRolls?.count ?? 0
+        phase = game.market?.phase
+        self.season = season
+    }
+}
+
 struct LeagueHistoryRoom: View {
     @EnvironmentObject var store: FrontOffice
+    @State private var honors: (request: HistoryHonorsRead, seasons: [Int])?
+
     var body: some View {
+        let request = store.career.map { HistoryHonorsRead($0) }
+        let honorYears = honors.flatMap { $0.request == request ? $0.seasons : nil } ?? []
         List {
             if let game = store.career {
                 Section("Championships") {
@@ -316,7 +337,7 @@ struct LeagueHistoryRoom: View {
                 }
                 NavigationLink("Season stats") { SeasonStatsRoom(game: game) }
                 NavigationLink("League leaders") { LeagueLeaders(game: game) }
-                HonorsHistoryLinks(game: game)
+                HonorsHistoryLinks(game: game, seasons: honorYears)
                 if let honors = game.honors, !honors.isEmpty {
                     NavigationLink("Award winners") {
                         List(honors.reversed()) { award in
@@ -347,17 +368,10 @@ struct LeagueHistoryRoom: View {
                         }.navigationTitle("GM career")
                     }
                 }
-                if let seasons = game.market?.transactionSeasons, !seasons.isEmpty {
+                if let seasons = game.market?.transactionYears, !seasons.isEmpty {
                     NavigationLink("Transaction history") {
-                        List(seasons.keys.sorted(by: >), id: \.self) { year in
-                            NavigationLink(String(year)) {
-                                List(Array((seasons[year] ?? []).reversed().enumerated()), id: \.offset) { _, entry in
-                                    VStack(alignment: .leading) {
-                                        Text(entry.phase == .season ? "Week \(entry.week)" : entry.phase.rawValue).font(.caption)
-                                        Text(game.wireLine(entry))
-                                    }
-                                }.navigationTitle("\(String(year)) transactions")
-                            }
+                        List(seasons.sorted(by: >), id: \.self) { year in
+                            NavigationLink(String(year)) { TransactionHistoryRoom(game: game, year: year) }
                         }.navigationTitle("Transactions")
                     }
                 }
@@ -382,7 +396,100 @@ struct LeagueHistoryRoom: View {
                     NavigationLink("Retired players") { RetirementDirectoryRoom(game: game) }
                 }
             }
-        }.navigationTitle("League history")
+        }
+        .task(id: request) {
+            guard let request, let game = store.career, honors?.request != request,
+                  let seasons = await LeagueHistoryReader.shared.honorYears(in: game), !Task.isCancelled else { return }
+            honors = (request, seasons)
+        }
+        .navigationTitle("League history")
+    }
+}
+
+private struct TransactionHistoryRow: Identifiable {
+    let id: Int
+    let period: String
+    let summary: String
+}
+
+extension LeagueHistoryReader {
+    fileprivate func transactions(in game: Career, year: Int) -> [TransactionHistoryRow]? {
+        guard !Task.isCancelled else { return nil }
+        let entries = Array((game.market?.transactions(in: year) ?? []).reversed())
+        let summaries = game.wireLines(entries)
+        return zip(entries, summaries).enumerated().map { offset, pair in
+            let (entry, summary) = pair
+            let period = entry.phase == .season ? "Week \(entry.week)" : entry.phase.rawValue
+            return TransactionHistoryRow(id: offset, period: period, summary: summary)
+        }
+    }
+}
+
+private struct TransactionHistoryRoom: View {
+    let game: Career
+    let year: Int
+    @State private var loaded: (year: Int, rows: [TransactionHistoryRow])?
+
+    var body: some View {
+        let rows = loaded.flatMap { $0.year == year ? $0.rows : nil }
+        List(rows ?? []) { row in
+            VStack(alignment: .leading) {
+                Text(row.period).font(.caption)
+                Text(row.summary)
+            }
+        }
+        .overlay {
+            if rows == nil { ProgressView("Loading transactions…") }
+        }
+        .task(id: year) {
+            guard loaded?.year != year,
+                  let rows = await LeagueHistoryReader.shared.transactions(in: game, year: year),
+                  !Task.isCancelled else { return }
+            loaded = (year, rows)
+        }
+        .navigationTitle("\(String(year)) transactions").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct RetirementDirectoryRow: Identifiable {
+    let player: RetiredPlayer
+    let position, club, year: String
+
+    var id: Int { player.id }
+
+    func matches(_ term: String) -> Bool {
+        player.athlete.name.localizedStandardContains(term)
+            || position.localizedStandardContains(term)
+            || club.localizedStandardContains(term)
+            || year.localizedStandardContains(term)
+    }
+}
+
+private struct RetirementDirectorySearch: Equatable {
+    let terms: [String]
+    let club: Int?
+
+    var isUnfiltered: Bool { terms.isEmpty && club == nil }
+}
+
+extension LeagueHistoryReader {
+    fileprivate func retirementRows(in game: Career) -> [RetirementDirectoryRow]? {
+        guard !Task.isCancelled else { return nil }
+        return game.retirementDirectory.map { player in
+            RetirementDirectoryRow(player: player, position: player.athlete.position.rawValue,
+                                   club: game.retirementClub(player), year: String(player.year))
+        }
+    }
+
+    fileprivate func retiredPlayers(matching search: RetirementDirectorySearch,
+                                    in directory: [RetirementDirectoryRow]) -> [RetirementDirectoryRow]? {
+        var matches: [RetirementDirectoryRow] = []
+        for row in directory {
+            guard !Task.isCancelled else { return nil }
+            if let club = search.club, row.player.clubID != club { continue }
+            if search.terms.allSatisfy(row.matches) { matches.append(row) }
+        }
+        return matches
     }
 }
 
@@ -390,30 +497,47 @@ private struct RetirementDirectoryRoom: View {
     let game: Career
     @State private var query = ""
     @State private var ownClub = false
+    @State private var directory: [RetirementDirectoryRow]?
+    @State private var loadedMatches: (search: RetirementDirectorySearch, rows: [RetirementDirectoryRow])?
 
     var body: some View {
-        let terms = query.split(whereSeparator: { $0.isWhitespace }).map(String.init)
-        let players = game.retirementDirectory.filter { player in
-            let fields = [player.athlete.name, player.athlete.position.rawValue, game.retirementClub(player), String(player.year)]
-            return (!ownClub || player.clubID == game.userClub)
-                && terms.allSatisfy { term in fields.contains { $0.localizedStandardContains(term) } }
-        }
+        let terms = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        let search = RetirementDirectorySearch(terms: terms, club: ownClub ? game.userClub : nil)
+        let request = directory != nil && !search.isUnfiltered ? search : nil
+        let rows = search.isUnfiltered ? directory : loadedMatches.flatMap { $0.search == search ? $0.rows : nil }
         List {
             if game.userClub != nil { Toggle("My club only", isOn: $ownClub) }
-            if players.isEmpty { ContentUnavailableView.search(text: query) }
-            ForEach(players) { player in
+            if let rows, rows.isEmpty { ContentUnavailableView.search(text: query) }
+            ForEach(rows ?? []) { row in
                 NavigationLink {
-                    AthleteCard(athlete: player.athlete, line: nil)
+                    AthleteCard(athlete: row.player.athlete, line: nil)
                 } label: {
                     VStack(alignment: .leading) {
-                        Text(player.athlete.name).font(.headline)
-                        Text("\(player.athlete.position.rawValue) · \(game.retirementClub(player)) · \(String(player.year))")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                        Text(row.player.athlete.name).font(.headline)
+                        Text("\(row.position) · \(row.club) · \(row.year)").font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
+                .accessibilityIdentifier("retired-player-\(row.id)")
             }
         }
-        .navigationTitle("Retired players").searchable(text: $query, prompt: "Player, position, last club or year")
+        .overlay {
+            if rows == nil {
+                ProgressView(directory == nil ? "Loading retired players…" : "Searching retired players…")
+            }
+        }
+        .task {
+            guard directory == nil, let rows = await LeagueHistoryReader.shared.retirementRows(in: game),
+                  !Task.isCancelled else { return }
+            directory = rows
+        }
+        .task(id: request) {
+            guard let request, let directory, loadedMatches?.search != request,
+                  let rows = await LeagueHistoryReader.shared.retiredPlayers(matching: request, in: directory),
+                  !Task.isCancelled else { return }
+            loadedMatches = (request, rows)
+        }
+        .navigationTitle("Retired players")
+        .searchable(text: $query, prompt: "Player, position, last club or year")
     }
 }
 
@@ -439,8 +563,10 @@ private struct ChampionshipIndex: View {
 private struct SeasonHistoryLink: View {
     let game: Career
     let season: SeasonFinish
+    @State private var honors: (request: HistoryHonorsRead, available: Bool)?
 
     var body: some View {
+        let request = HistoryHonorsRead(game, season: season.year)
         NavigationLink {
             List {
                 NavigationLink("Season stats") { SeasonStatsRoom(game: game, startingYear: season.year) }
@@ -457,7 +583,7 @@ private struct SeasonHistoryLink: View {
                 if let award = game.honors?.first(where: { $0.year == season.year }) {
                     Section("Awards") { SeasonAwardRows(game: game, award: award) }
                 }
-                if game.honorRoll(year: season.year) != nil {
+                if let honors, honors.request == request, honors.available {
                     NavigationLink("All-Pro and Pro Bowl") { SeasonHonorsRoom(game: game, year: season.year) }
                 }
                 ForEach(0..<8) { division in
@@ -469,7 +595,14 @@ private struct SeasonHistoryLink: View {
                         }
                     }
                 }
-            }.navigationTitle("\(String(season.year)) season")
+            }
+            .task(id: request) {
+                guard honors?.request != request else { return }
+                guard let available = await LeagueHistoryReader.shared.hasHonors(in: game, year: season.year),
+                      !Task.isCancelled else { return }
+                honors = (request, available)
+            }
+            .navigationTitle("\(String(season.year)) season")
         } label: {
             VStack(alignment: .leading) {
                 Text("\(String(season.year)) · \(game.clubs[season.champion].name)").font(.headline)
@@ -524,11 +657,7 @@ private struct HistoricalPlayoffsRoom: View {
                     NavigationLink { ArchivedGameRoom(game: game, entry: entry) } label: { label }
                 case .box(let entry):
                     NavigationLink {
-                        if let book = entry.book.read() {
-                            ArchivedBoxRoom(game: game, entry: entry, book: book)
-                        } else {
-                            ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
-                        }
+                        ArchivedBoxDestination(game: game, entry: entry, saved: entry.book)
                     } label: { label }
                 }
             }

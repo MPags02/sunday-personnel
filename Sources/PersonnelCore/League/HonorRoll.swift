@@ -292,13 +292,29 @@ struct AwardBallot {
 public extension Career {
     /// The season's ballot, read from archived season lines. A season without a recorded position is left off.
     func honorBallot(year season: Int) -> [HonorBallotLine] {
-        var fallback = Dictionary((retirees ?? []).map { ($0.id, $0.athlete) }, uniquingKeysWith: { _, last in last })
-        for (id, entry) in currentPersonnel() { fallback[id] = entry.player }
+        honorBallot(year: season, checkingCancellation: {})
+    }
+
+    private func honorBallot(year season: Int, checkingCancellation: () throws -> Void) rethrows -> [HonorBallotLine] {
+        var fallback: [Int: (name: String, position: Position)]?
+        func legacyIdentity(for id: Int) -> (name: String, position: Position)? {
+            if fallback == nil {
+                var people: [Int: (name: String, position: Position)] = [:]
+                for retired in retirees ?? [] { people[retired.id] = (retired.athlete.name, retired.athlete.position) }
+                for (player, entry) in currentPersonnel() { people[player] = (entry.player.name, entry.player.position) }
+                fallback = people
+            }
+            return fallback?[id]
+        }
         var lines: [HonorBallotLine] = []
-        for (id, seasons) in playerHistory ?? [:] {
-            guard let row = seasons.last(where: { $0.year == season }) else { continue }
-            guard let position = row.position ?? fallback[id]?.position else { continue }
-            let name = row.name ?? fallback[id]?.name ?? "Player \(id)"
+        try historyArchive.visit(in: season, while: {
+            try checkingCancellation()
+            return true
+        }) { id, seasons in
+            guard let row = seasons.last(where: { $0.year == season }) else { return }
+            let identity = row.name == nil || row.position == nil ? legacyIdentity(for: id) : nil
+            guard let position = row.position ?? identity?.position else { return }
+            let name = row.name ?? identity?.name ?? "Player \(id)"
             lines.append(HonorBallotLine(player: id, name: name, position: position, club: row.club, line: row.line))
         }
         return lines.sorted { $0.player < $1.player }
@@ -306,15 +322,67 @@ public extension Career {
 
     /// The season's All-Pro and Pro Bowl teams. Seasons closed before honors were kept are rebuilt from season lines.
     func honorRoll(year season: Int) -> SeasonHonorRoll? {
+        honorRoll(year: season, checkingCancellation: {})
+    }
+
+    func honorRoll(year season: Int, checkingCancellation: () throws -> Void) rethrows -> SeasonHonorRoll? {
+        try checkingCancellation()
         if let saved = honorRolls?.first(where: { $0.year == season }) { return saved }
         guard history.contains(where: { $0.year == season }) else { return nil }
-        let ballot = honorBallot(year: season)
+        let ballot = try honorBallot(year: season, checkingCancellation: checkingCancellation)
         guard !ballot.isEmpty else { return nil }
+        try checkingCancellation()
         return HonorBallot.vote(year: season, lines: ballot)
     }
 
+    /// Seasons whose awards can be opened without building a ballot just to check whether one exists.
     var honorSeasons: [Int] {
-        history.map(\.year).filter { honorRoll(year: $0) != nil }.sorted(by: >)
+        honorSeasons(checkingCancellation: {})
+    }
+
+    func honorSeasons(checkingCancellation: () throws -> Void) rethrows -> [Int] {
+        try checkingCancellation()
+        let completed = history.map(\.year)
+        let saved = Set((honorRolls ?? []).map(\.year))
+        let rebuilt = try archivedHonorYears(in: Set(completed).subtracting(saved), checkingCancellation: checkingCancellation)
+        let recorded = saved.union(rebuilt)
+        return completed.filter(recorded.contains).sorted(by: >)
+    }
+
+    func hasSeasonHonors(year season: Int) -> Bool {
+        hasSeasonHonors(year: season, checkingCancellation: {})
+    }
+
+    func hasSeasonHonors(year season: Int, checkingCancellation: () throws -> Void) rethrows -> Bool {
+        try checkingCancellation()
+        if honorRolls?.contains(where: { $0.year == season }) == true { return true }
+        guard history.contains(where: { $0.year == season }) else { return false }
+        return try archivedHonorYears(in: [season], checkingCancellation: checkingCancellation).contains(season)
+    }
+
+    private func archivedHonorYears(in years: Set<Int>, checkingCancellation: () throws -> Void) rethrows -> Set<Int> {
+        guard !years.isEmpty else { return [] }
+        var found = Set<Int>()
+        var people: Set<Int>?
+        func visit(_ player: Int, _ seasons: [PlayerSeason]) {
+            var checked = Set<Int>()
+            for row in seasons.reversed() where years.contains(row.year) && !found.contains(row.year)
+                && checked.insert(row.year).inserted {
+                if row.position == nil {
+                    // As in the ballot, older rows can take their position from an active or retired athlete.
+                    if people == nil {
+                        people = Set(currentPersonnel().keys).union((retirees ?? []).map(\.id))
+                    }
+                    guard people?.contains(player) == true else { continue }
+                }
+                found.insert(row.year)
+            }
+        }
+        try historyArchive.visit(in: years.count == 1 ? years.first : nil, while: {
+            try checkingCancellation()
+            return found.count < years.count
+        }, visit)
+        return found
     }
 
     internal mutating func fileHonorRolls() {
@@ -329,9 +397,13 @@ public extension Career {
 
     /// Season-by-season honor lines for a player card, newest first.
     func positionHonors(for player: Int) -> [String] {
+        positionHonors(for: player, checkingCancellation: {})
+    }
+
+    internal func positionHonors(for player: Int, checkingCancellation: () throws -> Void) rethrows -> [String] {
         guard player >= 0 else { return [] }
-        return honorSeasons.flatMap { season -> [String] in
-            guard let roll = honorRoll(year: season) else { return [] }
+        return try history.map(\.year).sorted(by: >).flatMap { season -> [String] in
+            guard let roll = try honorRoll(year: season, checkingCancellation: checkingCancellation) else { return [] }
             return roll.selections(for: player).map { "\(season) · \($0.team.rawValue) · \($0.slot.rawValue)" }
         }
     }

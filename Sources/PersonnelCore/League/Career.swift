@@ -119,7 +119,11 @@ public struct Career: Codable, Equatable, Identifiable {
     public var tradeInbox: [TradeProposal]?
     var lastTradeArrival: TradeArrivalRecord?
     public var staffOffice: StaffOffice?
-    public var playerHistory: [Int: [PlayerSeason]]?
+    @PlayerHistoryArchive public var playerHistory: [Int: [PlayerSeason]]? = nil
+    var historyArchive: PlayerHistoryArchive {
+        get { _playerHistory }
+        set { _playerHistory = newValue }
+    }
     public var honors: [LeagueHonors]?
     /// All-Pro and Pro Bowl teams. Saves made before them rebuild each season from its archived lines.
     public var honorRolls: [SeasonHonorRoll]?
@@ -143,7 +147,11 @@ public struct Career: Codable, Equatable, Identifiable {
     /// Saves made before it rebuild the read at their next quarterback review.
     var rivalPracticeReads: [Int: RivalPracticeRead]?
     var leagueGameSeasons: [Int: ArchivedLeagueGames]?
-    public var injuriesByPlayer: [Int: [InjuryRecord]]?
+    @MedicalReportArchive public var injuriesByPlayer: [Int: [InjuryRecord]]?
+    var medicalArchive: MedicalReportArchive {
+        get { _injuriesByPlayer }
+        _modify { yield &_injuriesByPlayer }
+    }
     // Weekly between-teams checks after each season closes. Older saves have none.
     public var unsignedSeasons: UnsignedSeasonArchive?
     var seasonInstruction: SeasonInstruction?
@@ -342,8 +350,8 @@ public struct Career: Codable, Equatable, Identifiable {
             let fixture = schedule[index]
             let home = weeklyPlan(for: fixture.home, against: fixture.away)
             let away = weeklyPlan(for: fixture.away, against: fixture.home)
-            var match = try FootballGame(home: home.team, away: away.team,
-                                         seed: random.next(), playoff: week > 18)
+            var match = try FootballGame(home: home.team, away: away.team, seed: random.next(),
+                                         playoff: week > 18, roof: StadiumRoof.of(club: fixture.home))
             var game = match.finish()
             if week <= 18 { game.fileSchemeFilm(home: home.team.plan, away: away.team.plan) }
             game.playedFixture = .scheduled(year: year, week: fixture.week, fixture: fixture.id)
@@ -426,14 +434,14 @@ public struct Career: Codable, Equatable, Identifiable {
     }
 
     mutating func recoverMedicalTime(weeks: Int = 1, ending date: String) {
-        var reports = injuriesByPlayer
+        var reports = medicalArchive.live
         market?.recoverOffRosterPlayers { InjuryRecord.recover(&$0, weeks: weeks, date: date, reports: &reports) }
         for club in clubs.indices {
             for index in clubs[club].players.indices where clubs[club].players[index].weeksOut > 0 {
                 InjuryRecord.recover(&clubs[club].players[index], weeks: weeks, date: date, reports: &reports)
             }
         }
-        injuriesByPlayer = reports
+        medicalArchive.live = reports
     }
 
     private var clubsPreparingThisWeek: [Int] {
