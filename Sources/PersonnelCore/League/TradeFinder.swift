@@ -210,10 +210,6 @@ public extension Career {
             return TradeCounter(kind: .refused, proposal: nil, note: "Choose an asset on either side first.")
         }
         let seller = clubs[trade.seller].name
-        if let kept = notForSale(trade.wanted.players, seller: trade.seller) {
-            return TradeCounter(kind: .refused, proposal: nil,
-                                note: "\(seller) will not trade \(kept.name), its starting quarterback, for any package.")
-        }
         let mine = pricedPicks(of: trade.buyer, excluding: trade.offered.picks, richestFirst: false)
         let theirs = pricedPicks(of: trade.seller, excluding: trade.wanted.picks, richestFirst: true)
         var probe = trade
