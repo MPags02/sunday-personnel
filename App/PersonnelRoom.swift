@@ -64,6 +64,16 @@ struct PersonnelRoom: View {
                         }
                     }
                 }
+                // Every offer is answered: yes or no, and why (#468).
+                let answers = career.offerAnswers
+                if !answers.isEmpty {
+                    Section {
+                        OfferAnswerRows(career: career, club: club, answers: Array(answers.prefix(8)))
+                        if answers.count > 8 {
+                            NavigationLink("All \(answers.count) answers this year") { OfferAnswersRoom(club: club) }
+                        }
+                    } header: { Text("Offer answers") }
+                }
                 let replies = m.freeAgents.filter { career.agentCounter(for: $0.id, extending: false) != nil }
                 if !replies.isEmpty {
                     Section("Agent counteroffers") {
@@ -641,6 +651,9 @@ struct DealEditor: View {
                             }
                         }
                     }
+                    if !extending, let answer = career.offerAnswer(for: player.id) {
+                        OfferAnswerSections(answer: answer, title: "His last answer")
+                    }
                     Section("Offer") {
                         if let term = career.initialRookieTerm(for: player, club: club), !extending {
                             LabeledContent("First rookie contract", value: "\(term) years")
@@ -816,6 +829,16 @@ struct DealEditor: View {
                 Button("Withdraw offer") { store.edit { $0.withdrawOffer(to: player.id) } }
                     .frame(minHeight: 44)
             }
+          }
+          // In season and at camp an offer waits for the week or the next game. The GM can ask for the answer now.
+          if pending, !extending, [.season, .camp].contains(market.phase) {
+              Button {
+                  store.edit(feedback: .signing) { try $0.resolveMarketRound() }
+              } label: {
+                  Text("Get his answer now").frame(maxWidth: .infinity, minHeight: 44)
+              }
+              .buttonStyle(.bordered)
+              .accessibilityIdentifier("offer-answer-now")
           }
         }
         .disabled(store.busy)
