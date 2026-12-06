@@ -821,6 +821,10 @@ public struct FootballGame {
             event.kind = .incompletion
             if pass.result == .thrownAway { description = "\(group.passer.name) threw it away" }
             else if pass.drop == true { description = "\(receiver.name) dropped a catchable ball" }
+            else if pass.catchable == true, pass.breakupContact == .receiver, let credited = pass.breakupByID,
+                    let defender = group.defense.first(where: { $0.id == credited }) {
+                description = "\(defender.name) broke up the pass to \(receiver.name)"
+            }
             else if let batted = pass.lineDeflection, let batter = group.defense.first(where: { $0.id == batted.batterID }) {
                 description = "\(batter.name) batted down the pass to \(receiver.name) at the line"
             }
