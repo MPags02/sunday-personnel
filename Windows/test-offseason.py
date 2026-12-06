@@ -1170,3 +1170,4 @@ if __name__ == "__main__":
         hiring = Path(__file__).resolve().parents[1] / "Tools/Experiments/FirstAppointment/play_hiring_week.py"
         runpy.run_path(str(hiring))["play"](engine, Path(saves) / "first-appointment", 826529, True)
         test(engine, Path(saves))
+        runpy.run_path(str(Path(__file__).with_name("test-offer-answers.py")))["test"](engine, Path(saves) / "offer-answers")
