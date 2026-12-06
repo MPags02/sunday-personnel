@@ -990,6 +990,7 @@ struct GameRoom: View {
                 let facts = line.supportingFacts(at: position)
                 Section("Game line · \(game.periodLabel)") {
                     Text(headline).accessibilityIdentifier("individual-game-line")
+                    StatLineTables(line: line, position: position, rowName: "Game")
                     if !facts.isEmpty {
                         DisclosureGroup("Full box score") {
                             ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in Text(fact) }

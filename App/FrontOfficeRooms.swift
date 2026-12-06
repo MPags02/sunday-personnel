@@ -883,6 +883,7 @@ private struct AwardSeasonFile: View {
                     let lines = game.seasonStatLines(season, at: player?.position)
                     Text(lines[0]).font(.headline)
                     Text(lines[1]).accessibilityIdentifier("award-season-stats")
+                    StatLineTables(line: season.line, position: season.position ?? player?.position, rowName: String(year))
                     ForEach(Array(lines.dropFirst(2)), id: \.self) { Text($0).font(.subheadline) }
                     let facts = season.line.supportingFacts(at: season.position ?? player?.position)
                     if !facts.isEmpty {
