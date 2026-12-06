@@ -222,8 +222,9 @@ public struct FootballGame {
                                                     restingBack: restingBack[side])
             var look = RandomSource(seed: random.state ^ 0xe9846cf12a7b530d)
             let hurry = (quarter == 2 || quarter >= 4) && seconds <= 120 && margin <= 0
+            let backfieldLean = strength.backfieldLean ?? 1
             let call = kneel ? nil : OffensivePackage.call(down: down, distance: distance, spot: spot,
-                                                           hurry: hurry, draw: look.unit())
+                                                           hurry: hurry, draw: look.unit(), backfieldLean: backfieldLean)
             let alternate = call.flatMap {
                 attackers.offensiveUnit(for: $0, using: personnel, wear: wear, heavyJumbo: heavy, restingBack: restingBack[side])
             }
@@ -274,10 +275,24 @@ public struct FootballGame {
                                                  down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side],
                                                  shortCall: shortCall, withinKickRange: withinRange, spot: spot)
             // The coordinator calls the play and its personnel together. A short-yardage call already weighs the group.
-            let regularRate = shortCall == nil
-                ? strength.personnelPassRate(situationRate, heavy: heavy, heavyShare: heavyShare, ends: attackers.byPosition[.te] ?? [])
-                : situationRate
-            let personnelRate = offensivePackage?.passRate(from: situationRate) ?? regularRate
+            // Each group's pass odds carry the run tell of the men who replace 11's receivers (#420), and the caller's
+            // mix of 11, 12, 21, 13 and 22 in this situation keeps the situation's pass rate. 10 and jumbo keep their
+            // own leans, and a short-yardage call already weighs the group.
+            let groupCall = PersonnelGroupCall(package: offensivePackage, twoEnds: heavy)
+            let personnelRate: Double
+            if shortCall == nil, offensivePackage != .ten, offensivePackage != .jumbo {
+                let packageShares = Dictionary(uniqueKeysWithValues: OffensivePackage.shares(down: down, distance: distance,
+                    spot: spot, hurry: hurry, backfieldLean: backfieldLean))
+                let regular = max(0, 1 - packageShares.values.reduce(0, +))
+                let shares: [PersonnelGroupCall: Double] = [
+                    .eleven: regular * (1 - heavyShare), .twelve: regular * heavyShare,
+                    .twentyOne: packageShares[.twentyOne] ?? 0, .thirteen: packageShares[.thirteen] ?? 0,
+                    .twentyTwo: packageShares[.twentyTwo] ?? 0]
+                personnelRate = strength.personnelPassRate(situationRate, group: groupCall, shares: shares,
+                    tells: attackers.personnelTells(plan: strength, carrier: seriesBackID, resting: restingBack[side]))
+            } else {
+                personnelRate = offensivePackage?.passRate(from: situationRate) ?? situationRate
+            }
             // Empty calls take their share from the coordinator's intended pass volume.
             let passRate = (personnelRate - emptyShare) / (1 - emptyShare)
             var frontRunBlock: RushAssignment?
