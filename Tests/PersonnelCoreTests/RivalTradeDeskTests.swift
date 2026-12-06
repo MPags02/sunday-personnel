@@ -127,15 +127,37 @@ final class RivalTradeDeskTests: XCTestCase {
             XCTAssertEqual(need.position, position)
             XCTAssertEqual(need.purpose, .successor)
             XCTAssertTrue(need.reason.contains(game.clubs[rival].players[starter].name))
-            // A young reserve the club's staff reads within six points of the veteran ends the search.
-            let veteranRead = game.staffGrade(of: game.clubs[rival].players[starter], for: rival)
+            // A young reserve within six points of the veteran, by the club's exact ratings of its own players, ends the search.
+            let veteranRead = game.clubs[rival].players[starter].grade
             let level = try XCTUnwrap(stride(from: 70.0, through: 99.0, by: 1.0).first { level in
                 var trial = game
                 trial.clubs[rival].players[successor].skills = skills(level)
-                return trial.staffGrade(of: trial.clubs[rival].players[successor], for: rival) >= veteranRead - 6
+                return trial.clubs[rival].players[successor].grade >= veteranRead - 6
             })
             game.clubs[rival].players[successor].skills = skills(level)
             XCTAssertNil(game.rivalTradeNeed(for: rival))
+        }
+    }
+
+    func testOffseasonDeskTradesOnlyBetweenRivalsAndDrawsNoRandomNumbers() throws {
+        var career = Career(seed: 918)
+        let user = career.openings[0]
+        try career.acceptJob(user)
+        while !career.seasonEnded { try career.advanceWeek() }
+        try career.openRetention()
+        try career.openFreeAgency()
+        XCTAssertEqual(career.market?.phase, .freeAgency)
+        let before = career.random
+        let gmRoster = career.clubs[user].players.map(\.id)
+        let gmPicks = career.availablePicks(user).map(\.id)
+        career.runOffseasonTradeDesk(window: 9)
+        XCTAssertEqual(career.random, before, "The offseason desk takes no draws from the league's stream.")
+        XCTAssertEqual(career.clubs[user].players.map(\.id), gmRoster, "The GM's roster never changes without him.")
+        XCTAssertEqual(career.availablePicks(user).map(\.id), gmPicks)
+        let ledger = try XCTUnwrap(career.market)
+        for club in career.clubs {
+            XCTAssertLessThanOrEqual(club.players.count, 90)
+            XCTAssertGreaterThanOrEqual(ledger.capRoom(for: club), 0)
         }
     }
 }
