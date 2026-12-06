@@ -151,6 +151,53 @@ final class SeasonStatTableTests: XCTestCase {
         }
     }
 
+    func testFiledPlayerKeepsLiveAndArchivedCustomCalendarQualifications() throws {
+        for games in [8, 21] {
+            var career = Career(seed: 39457, rules: LeagueRules(regularSeasonGames: games))
+            let former = try XCTUnwrap(career.clubs[0].depth(at: .qb).last)
+            career.clubs[0].players.removeAll { $0.id == former.id }
+            let active = try XCTUnwrap(career.clubs[0].depth(at: .qb).first)
+            let year = career.year
+            let seasonAttempts = games * 14
+            let line = passing(seasonAttempts / 2, of: seasonAttempts, yards: 1_000, touchdowns: 8, interceptions: 4)
+            career.history = []
+            career.retirees = [.init(athlete: former, clubID: 0, year: year - 1)]
+            career.playerHistory = [former.id: [
+                PlayerSeason(year: year - 1, club: 0, line: line, name: former.name, position: .qb),
+            ]]
+            career.statistics = [active.id: line]
+            career.teamStatistics = [0: [active.id: line]]
+
+            for index in career.schedule.indices where career.schedule[index].week <= 3 {
+                career.schedule[index].homeScore = 20
+                career.schedule[index].awayScore = 17
+            }
+            let original = career.seasonStatTable(.passing, season: nil, club: 0)
+            XCTAssertEqual(original.qualifier?.minimum, seasonAttempts + 42)
+            XCTAssertEqual(career.fileRetiredPlayerHistories().keys.sorted(), [former.id])
+            XCTAssertNil(career.historyArchive.active?[former.id])
+            XCTAssertEqual(career.historyArchive.filed[former.id]?.lastYear, year - 1)
+            XCTAssertEqual(career.seasonStatTable(.passing, season: nil, club: 0).qualifier?.minimum, original.qualifier?.minimum)
+
+            for index in career.schedule.indices {
+                career.schedule[index].homeScore = 20
+                career.schedule[index].awayScore = 17
+            }
+            let playoffID = try XCTUnwrap(career.schedule.map(\.id).max()) + 1
+            career.schedule.append(Fixture(id: playoffID, week: career.firstPlayoffWeek, home: 0, away: 1,
+                                           homeScore: 20, awayScore: 17))
+            for (season, player) in [(year - 1, former.id), (year, active.id)] {
+                let table = career.seasonStatTable(.passing, season: season, club: 0)
+                XCTAssertEqual(table.qualifier?.minimum, seasonAttempts)
+                let visible = try XCTUnwrap(table.rows.first { $0.id == player })
+                XCTAssertTrue(table.qualifies(visible))
+            }
+            let grouped = career.seasonStatTable(.passing, season: nil)
+            XCTAssertEqual(grouped.qualifier?.minimum, seasonAttempts * 2)
+            XCTAssertEqual(Set(grouped.rows.map(\.id)), [former.id, active.id])
+        }
+    }
+
     func testRateQualificationDefaultsToSeventeenGamesOnLegacySaves() throws {
         let career = Career(seed: 39457)
         let data = try JSONEncoder().encode(career)

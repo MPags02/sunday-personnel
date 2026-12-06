@@ -131,7 +131,11 @@ public struct Career: Codable, Equatable, Identifiable {
     public var tradeInbox: [TradeProposal]?
     var lastTradeArrival: TradeArrivalRecord?
     public var staffOffice: StaffOffice?
-    public var playerHistory: [Int: [PlayerSeason]]?
+    @PlayerHistoryArchive public var playerHistory: [Int: [PlayerSeason]]? = nil
+    var historyArchive: PlayerHistoryArchive {
+        get { _playerHistory }
+        set { _playerHistory = newValue }
+    }
     public var honors: [LeagueHonors]?
     /// All-Pro and Pro Bowl teams. Saves made before them rebuild each season from its archived lines.
     public var honorRolls: [SeasonHonorRoll]?
