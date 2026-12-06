@@ -34,7 +34,9 @@ jobs:
           trap 'rm -rf -- "$scratch"' EXIT
           git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$scratch"
-          python3 "$experiments/receiver-roster-instrument.py" "$scratch/Sources/PersonnelCore/League/Career.swift"
+          career="$scratch/Sources/PersonnelCore/League/Career.swift"
+          awk -f "$experiments/receiver-roster-instrument.awk" "$career" > "$career.audit"
+          mv "$career.audit" "$career"
           cp "$experiments/receiver-roster-trace.swift" "$scratch/main.swift"
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
