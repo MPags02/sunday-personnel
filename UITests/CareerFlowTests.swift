@@ -920,6 +920,37 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(relaunched.buttons[promotedID].label.hasPrefix("QB1"))
     }
 
+    func testPotentialAppearsInScoutingAndPlayerFiles() throws {
+        let app = try launch(fixture: "week1-918-first")
+        func readPotential(_ identifier: String, allowPeak: Bool) {
+            let reading = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+            for _ in 0..<5 where !reading.isHittable { app.swipeUp() }
+            XCTAssertTrue(reading.exists && reading.isHittable)
+            let values = [reading.label, reading.value as? String ?? ""] + reading.staticTexts.allElementsBoundByIndex.map(\.label)
+            if allowPeak, values.contains(where: { $0.contains("At peak") }) { return }
+            let grade = #/\b(\d{1,2})(?:[–-](\d{1,2}))?\b/#
+            guard let range = values.lazy.compactMap({ $0.firstMatch(of: grade) }).first,
+                  let low = Int(range.1) else {
+                return XCTFail("Potential should expose an overall grade or ordered range. Found \(values).")
+            }
+            let high = range.2.flatMap { Int($0) } ?? low
+            XCTAssertTrue((1...99).contains(low) && (low...99).contains(high), "Potential read \(low)–\(high)")
+        }
+
+        selectTab("Team", in: app)
+        let quarterback = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH 'QB2'")).firstMatch
+        tap(quarterback, app: app)
+        readPotential("player-potential", allowPeak: true)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        selectTab("Personnel", in: app)
+        tap(app.buttons["College scouting and draft"], app: app)
+        let prospect = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch
+        tap(prospect, app: app)
+        XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 20))
+        readPotential("prospect-potential", allowPeak: false)
+    }
+
     func testScoutDraftBoardAndCompareProspects() throws {
         let app = try launch(fixture: "week1-918-first")
         selectTab("Personnel", in: app)
