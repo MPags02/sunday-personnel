@@ -1,4 +1,4 @@
-name: Measure the released and queued red-zone drive rates
+name: Measure red-zone drives with the queued snap bookkeeping
 on:
   workflow_dispatch:
 permissions:
@@ -14,8 +14,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: public
-            revision: 229363b4b024868aeee78acb91fd05b51e27ca1d
           - arm: queued-control
             revision: 842946f5e49cb816f5225881921ed0817bd12fea
           - arm: queued-breakup

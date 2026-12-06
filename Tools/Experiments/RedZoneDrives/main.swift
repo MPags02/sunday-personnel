@@ -16,6 +16,10 @@ private extension PlayEvent {
             return true
         case .kickoff, .punt, .fieldGoal, .missedKick, .offensivePenalty, .defensivePenalty:
             return false
+        default:
+            // An aborted snap is charted as a quarterback rush on the queued engine.
+            precondition(kind.rawValue == "abortedSnap", "Unclassified play kind \(kind.rawValue)")
+            return true
         }
     }
 
