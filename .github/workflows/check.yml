@@ -1,4 +1,4 @@
-name: Check the halftime punt timeout after the kicker release changes
+name: Check the halftime punt timeout with the held kick-range batch
 on:
   workflow_dispatch:
 permissions:
@@ -15,10 +15,10 @@ jobs:
       matrix:
         include:
           - name: Queue control reproduces the wasted timeout
-            revision: c8e1ff512f7103be29e4f8425bb3bae993e2eff9
+            revision: a31001fb029f52142f9e0d6b076a81b1b81de0f7
             expect_wasted_timeout: 'true'
           - name: Forecast preserves the timeout
-            revision: c7d5def37c822ad2cb38d6aa996b2dcc21758755
+            revision: a77979a619c20db7a97e8564f2be27cf21e87a64
             expect_wasted_timeout: 'false'
     env:
       REVISION: ${{ matrix.revision }}
