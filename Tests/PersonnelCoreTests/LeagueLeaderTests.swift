@@ -200,6 +200,12 @@ final class LeagueLeaderTests: XCTestCase {
         career.leagueGameStats?.append(contentsOf: moreGames)
         let all = career.recordBook(.passYards, span: .game, club: 1, limit: .max)
         XCTAssertEqual(all.count, 19)
+        for club: Int? in [nil, 1, 2] {
+            let grouped = career.categorizedGameRecords(club: club, limit: 2, checkingCancellation: {})
+            for category in RecordCategory.allCases {
+                XCTAssertEqual(grouped[category], career.recordBook(category, span: .game, club: club, limit: 2))
+            }
+        }
         XCTAssertEqual(Array(all.prefix(2)), leaders)
         for limit in [0, 1, 2, 3, 10, 19] {
             XCTAssertEqual(career.recordBook(.passYards, span: .game, club: 1, limit: limit), Array(all.prefix(limit)))
@@ -237,6 +243,41 @@ final class LeagueLeaderTests: XCTestCase {
         XCTAssertEqual(game.leaderGames(for: both.id, season: nil, stat: .sacksAllowed).map(\.week), [2, 1])
         game.year += 1
         XCTAssertNil(game.previousClubGame(job))
+    }
+
+    func testSeasonAndCareerRecordsMatchIndividualQueriesOnFiledAndLiveYears() throws {
+        var game = Career(seed: 31)
+        let first = game.clubs[0].depth(at: .qb)[0]
+        let second = game.clubs[1].depth(at: .qb)[0]
+        var early = PlayerLine(), late = PlayerLine(), live = PlayerLine()
+        early.passYards = 120
+        early.passTD = 2
+        late.passYards = -10
+        late.rushYards = 45
+        live.passYards = 120
+        live.rushTD = 1
+        let filed = PlayerSeason(year: game.year - 1, club: 0, line: early, name: first.name, position: .qb)
+        let transferred = PlayerSeason(year: game.year - 1, club: 1, line: late, name: second.name, position: .qb,
+                                       splits: [0: late, 1: early])
+        game.historyArchive.filed[first.id] = try XCTUnwrap(FiledPlayerSeasons([filed]))
+        game.historyArchive.active = [second.id: [transferred]]
+        game.statistics = [first.id: live, second.id: late]
+        game.teamStatistics = [0: [first.id: early], 1: [first.id: live, second.id: late]]
+
+        for club: Int? in [nil, 0, 1] {
+            let grouped = game.seasonAndCareerRecords(club: club, limit: 2, checkingCancellation: {})
+            for span in [RecordSpan.season, .career] {
+                for category in RecordCategory.allCases {
+                    XCTAssertEqual(grouped[span]?[category], game.recordBook(category, span: span, club: club, limit: 2))
+                }
+            }
+        }
+        var checkpoints = 0
+        XCTAssertThrowsError(try game.seasonAndCareerRecords(club: nil) {
+            checkpoints += 1
+            if checkpoints == 3 { throw CancellationError() }
+        }) { XCTAssertTrue($0 is CancellationError) }
+        XCTAssertEqual(checkpoints, 3)
     }
 
     func testTransferredPlayerAndTiedLeaderKeepTheirTotalsAfterRollover() {
