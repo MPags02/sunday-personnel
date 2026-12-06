@@ -480,6 +480,8 @@ struct DepthChart: View {
                 if editable {
                     NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
                         .accessibilityIdentifier("return-depth")
+                    NavigationLink("Team leaders") { StatLeadersRoom(game: career, club: club, showsTeam: true) }
+                        .accessibilityIdentifier("team-leaders")
                 }
                 if position == .k, let duty = team.emergencyPlacekickDuty {
                     NavigationLink {
@@ -978,7 +980,8 @@ struct LeagueRoom: View {
             NavigationLink("League history") { LeagueHistoryRoom() }
             NavigationLink("Season stats") { SeasonStatsRoom(game: career) }
                 .accessibilityIdentifier("league-season-stats")
-            NavigationLink("League leaders") { LeagueLeaders(game: career) }
+            NavigationLink("League leaders") { StatLeadersRoom(game: career) }
+                .accessibilityIdentifier("league-leaders")
             NavigationLink("Season schedule") { SeasonScheduleRoom(career: career) }
             NavigationLink("Playoff picture") { PlayoffPictureRoom(career: career, conference: conference) }
             ForEach(0..<4) { division in

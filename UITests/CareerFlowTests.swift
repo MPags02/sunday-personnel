@@ -858,6 +858,20 @@ final class CareerFlowTests: XCTestCase {
         capture("Player stats by season", in: app)
     }
 
+    func testTeamLeadersOpenFromTheTeamTabAndSwitchToTheLeague() throws {
+        let app = try launch(fixture: "review-731", arguments: ["-welcomeTourSeen", "YES"])
+        selectTab("Team", in: app)
+        tap(app.buttons["team-leaders"], app: app)
+        XCTAssertTrue(app.navigationBars["Team leaders"].waitForExistence(timeout: 10))
+        let leader = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'leader-'")).firstMatch
+        XCTAssertTrue(leader.waitForExistence(timeout: 10))
+        capture("Team leaders", in: app)
+        app.buttons["League"].tap()
+        XCTAssertTrue(app.navigationBars["League leaders"].waitForExistence(timeout: 10))
+        XCTAssertTrue(leader.waitForExistence(timeout: 10))
+        capture("League leaders", in: app)
+    }
+
     func testStartACareerAndHireFromTheJobBoard() throws {
         // The one test that still builds a new career from a seed, so the first appointment stays covered.
         let app = XCUIApplication()
