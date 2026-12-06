@@ -65,7 +65,7 @@ extension Career {
             }
         }
         guard season.line.snaps == 0 else { return parts.isEmpty ? nil : parts.joined(separator: " · ") }
-        let injured = (injuriesByPlayer?[player] ?? []).contains {
+        let injured = (medicalArchive.records(for: player) ?? []).contains {
             $0.year == season.year && $0.club == season.club && $0.expectedWeeks > 0
         }
         if season.development?.practiceSquad == true {
