@@ -1,5 +1,11 @@
 import Foundation
 
+/// A rival staff's practice projections for its healthy passers, valid while the same offense would take the field.
+struct RivalPracticeRead: Codable, Equatable {
+    let lineup: [Int]
+    let reads: [Int: PassingProjection]
+}
+
 struct QuarterbackOpponentWork {
     let club, opponent: Int
     let plays, yards: Double
@@ -20,7 +26,9 @@ extension Career {
     /// A weekly review from Week 5 through Week 17, after signings and before the next opponent (#356). A new
     /// starter needs enough local film of his own before the staff has grounds to reopen the competition.
     mutating func reviewRivalQuarterbackRooms() {
-        guard (5...17).contains(week), let local = teamStatistics, let recorded = leagueGameStats else { return }
+        // The season simulated before the GM's first appointment skips these reviews: nobody watches it, and
+        // weekly practice simulations for every club made starting a career slow.
+        guard userClub != nil, (5...17).contains(week), let local = teamStatistics, let recorded = leagueGameStats else { return }
         let work = recorded.filter { $0.year == year && $0.week < week }.flatMap { $0.quarterbackWork() }
         let byClub = Dictionary(grouping: work, by: \.club)
         let byOpponent = Dictionary(grouping: work, by: \.opponent)
@@ -40,8 +48,8 @@ extension Career {
             }
             let film = gap / plays
             guard plays >= 140, film < -0.6 else { continue }
-            let practice = passingEnvironment(for: club.id)
-            guard let current = practice.rosterProjection(for: incumbent.id) else { continue }
+            let reads = practiceReads(for: club)
+            guard let current = reads[incumbent.id] else { continue }
             let upcoming = schedule.first { $0.week >= week && $0.includes(club.id) && !$0.played }
             let opponent = upcoming.map { $0.home == club.id ? $0.away : $0.home }
             let edge = opponent.flatMap { clubs[$0].depth(at: .edge).first { $0.weeksOut == 0 } }
@@ -58,7 +66,7 @@ extension Career {
                     let newShare = ReadOption.callShare(quarterback: reserve, back: back, plan: club.plan, edge: edge)
                     missingRun = line.missingKeeperYards(currentShare: oldShare, challengerShare: newShare)
                 }
-                guard let read = practice.rosterProjection(for: reserve.id) else { continue }
+                guard let read = reads[reserve.id] else { continue }
                 let practiceEdge = read.turnoverAdjustedPracticeYards - current.turnoverAdjustedPracticeYards - missingRun
                 guard practiceEdge > bestEdge else { continue }
                 winner = (reserve, read)
@@ -70,5 +78,21 @@ extension Career {
             market?.appendNews("\(club.name) promoted \(passer.name) over \(incumbent.name) at QB. \(reason) Same practice calls · " +
                 read.campComparison(with: current), clubs: [club.id], players: [passer.id, incumbent.id])
         }
+    }
+
+    /// The staff reuses its division practice read while the same healthy passers, offensive starters and scheme
+    /// would take the field this season. Any change to that lineup reruns the practice games.
+    mutating func practiceReads(for club: GameClub) -> [Int: PassingProjection] {
+        func available(_ position: Position) -> [Athlete] { club.depth(at: position).filter { $0.weeksOut == 0 } }
+        let passers = available(.qb)
+        let slots: [(Position, Int)] = [(.ot, 2), (.og, 2), (.c, 1), (.wr, 2), (.rb, 1), (.te, 1)]
+        let lineup = [year, Attack.allCases.firstIndex(of: club.plan.offense) ?? -1, passers.count] + passers.map(\.id) +
+            slots.flatMap { position, count in available(position).prefix(count).map(\.id) }
+        if let saved = rivalPracticeReads?[club.id], saved.lineup == lineup { return saved.reads }
+        let practice = passingEnvironment(for: club.id)
+        var reads: [Int: PassingProjection] = [:]
+        for passer in passers { reads[passer.id] = practice.rosterProjection(for: passer.id) }
+        rivalPracticeReads = (rivalPracticeReads ?? [:]).merging([club.id: RivalPracticeRead(lineup: lineup, reads: reads)]) { $1 }
+        return reads
     }
 }
