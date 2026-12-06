@@ -111,6 +111,34 @@ final class ContractPrioritiesTests: XCTestCase {
         XCTAssertEqual(career.straightSeasons(of: -1, with: club), 0)
     }
 
+    func testFiledVeteranHistoryKeepsTheReportAndPreparedDraftPrice() throws {
+        var career = Career(seed: 918)
+        let club = career.openings[0]
+        try career.acceptJob(club)
+        career.market?.phase = .draft
+        let player = try XCTUnwrap(career.market?.freeAgents.first)
+        career.market?.lastSeason[player.id] = nil
+        career.statistics[player.id] = nil
+
+        let previousYear = career.year - 5
+        var oldLine = PlayerLine()
+        oldLine.snaps = 240
+        let rows = [PlayerSeason(year: previousYear, club: club, line: oldLine)]
+        var attendance = TrainingAttendance(year: career.year - 1)
+        attendance.observedWeeks = 3
+        attendance.unsignedWeeks[player.id] = 3
+        career.market?.lastTrainingSeason = attendance
+        career.playerHistory = [player.id: rows]
+        let inline = career.evaluation(of: player, for: club)
+        XCTAssertTrue(inline.evidence.contains("Most recent game snaps on file came in \(previousYear)."))
+        XCTAssertEqual(career.draftVeteranPrices(for: club)(player), inline.estimate)
+
+        career.historyArchive.active?[player.id] = nil
+        career.historyArchive.filed[player.id] = try XCTUnwrap(FiledPlayerSeasons(rows))
+        XCTAssertEqual(career.evaluation(of: player, for: club), inline)
+        XCTAssertEqual(career.draftVeteranPrices(for: club)(player), inline.estimate)
+    }
+
     func testResignReadFollowsResultsRoleAndPay() throws {
         let game = Career(seed: 64511)
         let p = try XCTUnwrap(game.clubs.flatMap(\.players).first {
