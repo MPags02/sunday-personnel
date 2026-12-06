@@ -7,18 +7,46 @@ struct HonoreeLink<Label: View>: View {
     @ViewBuilder let label: () -> Label
 
     var body: some View {
-        let athlete = game.currentPersonnel()[player]?.player ?? game.retirees?.last { $0.id == player }?.athlete
-        if let athlete {
-            NavigationLink { AthleteCard(athlete: athlete, line: nil) } label: { label() }
-        } else {
-            NavigationLink {
+        NavigationLink {
+            HonoreeFileRoom(game: game, player: player)
+        } label: {
+            label()
+        }
+    }
+}
+
+private enum HonoreeFile {
+    case athlete(Athlete)
+    case history(awards: [String], seasons: [PlayerSeason])
+}
+
+private struct HonoreeFileRoom: View {
+    let game: Career
+    let player: Int
+    @State private var loaded: (player: Int, file: HonoreeFile)?
+
+    var body: some View {
+        let file = loaded.flatMap { $0.player == player ? $0.file : nil }
+        Group {
+            switch file {
+            case .athlete(let athlete):
+                AthleteCard(athlete: athlete, line: nil)
+            case .history(let awards, let seasons):
                 List {
-                    ForEach(game.awardHistory(for: player), id: \.self) { Text($0) }
-                    ForEach(game.priorSeasons(player).reversed()) { season in
+                    ForEach(awards, id: \.self) { Text($0) }
+                    ForEach(seasons.reversed()) { season in
                         Text(game.seasonStatLines(season, at: season.position).joined(separator: "\n"))
                     }
                 }.navigationTitle("Career file").navigationBarTitleDisplayMode(.inline)
-            } label: { label() }
+            case nil:
+                ProgressView("Loading career file…")
+            }
+        }
+        .task(id: player) {
+            guard loaded?.player != player,
+                  let file = await LeagueHistoryReader.shared.honoreeFile(in: game, player: player),
+                  !Task.isCancelled else { return }
+            loaded = (player, file)
         }
     }
 }
@@ -45,6 +73,7 @@ struct SeasonHonorsRoom: View {
     let game: Career
     let year: Int
     @State private var team = HonorTeam.firstTeam
+    @State private var ballot: (year: Int, roll: SeasonHonorRoll?)?
 
     var body: some View {
         List {
@@ -53,7 +82,7 @@ struct SeasonHonorsRoom: View {
                 Text("Second team").tag(HonorTeam.secondTeam)
                 Text("Pro Bowl").tag(HonorTeam.proBowl)
             }.pickerStyle(.segmented)
-            if let roll = game.honorRoll(year: year) {
+            if let ballot, ballot.year == year, let roll = ballot.roll {
                 ForEach(HonorSlot.allCases) { slot in
                     let picks = roll.team(team).filter { $0.slot == slot }
                     if !picks.isEmpty {
@@ -66,12 +95,22 @@ struct SeasonHonorsRoom: View {
                                             .font(.subheadline).foregroundStyle(.secondary)
                                     }
                                 }
+                                .accessibilityIdentifier("season-honoree-\(pick.id)")
                             }
                         }
                     }
                 }
+            } else if ballot?.year != year {
+                ProgressView("Loading season honors…")
             }
-        }.navigationTitle("\(String(year)) honors").navigationBarTitleDisplayMode(.inline)
+        }
+        .task(id: year) {
+            guard ballot?.year != year else { return }
+            let roll = await LeagueHistoryReader.shared.seasonHonorRoll(in: game, year: year)
+            guard !Task.isCancelled else { return }
+            ballot = (year, roll)
+        }
+        .navigationTitle("\(String(year)) honors").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -146,6 +185,19 @@ private struct RecordSummary {
 }
 
 extension LeagueHistoryReader {
+    fileprivate func honoreeFile(in game: Career, player: Int) -> HonoreeFile? {
+        guard !Task.isCancelled else { return nil }
+        if let athlete = game.currentPersonnel()[player]?.player ?? game.retirees?.last(where: { $0.id == player })?.athlete {
+            return .athlete(athlete)
+        }
+        return .history(awards: game.awardHistory(for: player), seasons: game.priorSeasons(player))
+    }
+
+    fileprivate func seasonHonorRoll(in game: Career, year: Int) -> SeasonHonorRoll? {
+        guard !Task.isCancelled else { return nil }
+        return game.honorRoll(year: year)
+    }
+
     fileprivate func recordRows(in game: Career, category: RecordCategory, span: RecordSpan, club: Int?) -> [RecordEntry]? {
         guard !Task.isCancelled else { return nil }
         return game.recordBook(category, span: span, club: club)
