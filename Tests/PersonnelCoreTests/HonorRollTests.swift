@@ -65,6 +65,13 @@ final class HonorRollTests: XCTestCase {
             }
         }
         verify(game)
+
+        for id in [retired.id, 900_001] {
+            let rows = try XCTUnwrap(game.filedSeasons(for: id))
+            game.historyArchive.active?[id] = nil
+            game.historyArchive.filed[id] = try XCTUnwrap(FiledPlayerSeasons(rows))
+        }
+        verify(game)
     }
 
     func testSeasonAwardsComeFromTheProductionBallotAndTheClubsRecord() throws {
