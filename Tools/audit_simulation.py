@@ -120,9 +120,22 @@ def restore_vault(career, vault):
     if transactions:
         market = career["market"]
         market["transactionSeasons"] = {**transactions, **market.get("transactionSeasons", {})}
-    if vault.get("injuries"):
+    injuries = vault.get("injuries", {}).copy()
+    if "filedMedical" in vault:
+        filed = vault["filedMedical"]
+        if not filed or set(injuries) & set(filed):
+            raise ValueError("Invalid filed medical archive")
+        for player, page in filed.items():
+            count = page["count"]
+            if type(count) is not int or count < 1:
+                raise ValueError("Invalid filed medical count")
+            records = plistlib.loads(checked_archive_bytes(page, "bytes", count=count))
+            if not isinstance(records, list) or len(records) != count:
+                raise ValueError("Invalid filed medical reports")
+            injuries[player] = records
+    if injuries:
         reports = career.setdefault("injuriesByPlayer", {})
-        for player, records in vault["injuries"].items():
+        for player, records in injuries.items():
             reports[player] = records + reports.get(player, [])
 
 
