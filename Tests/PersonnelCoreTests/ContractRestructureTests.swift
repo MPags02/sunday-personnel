@@ -92,6 +92,54 @@ final class ContractRestructureTests: XCTestCase {
         XCTAssertEqual(releasing.market?.dead[club]?.first, priorDead + 4_000)
     }
 
+    func testTradeBooksAndCapCheckIncludeRestructureAndAutomaticWaiverCharges() throws {
+        var career = Career(seed: 4_641)
+        let club = career.openings[0]
+        try career.acceptJob(club)
+        career.market?.phase = .season
+        career.week = 3
+
+        let roster = career.clubs[club].players.filter { (career.market?.contracts[$0.id]?.years ?? 0) > 0 }
+        let offers = stride(from: 0, to: roster.count, by: 9).lazy.flatMap { index in
+            career.tradeOffers(for: TradeAssets(players: [roster[index].id])).offers
+        }
+        let offer = try XCTUnwrap(offers.first { !(career.tradeRoomReleases($0.proposal) ?? []).isEmpty })
+        let proposal = offer.proposal
+        let outgoing = try XCTUnwrap(proposal.offered.players.first)
+        let reserve = try XCTUnwrap(career.tradeRoomReleases(proposal)?.first)
+        career.market?.contracts[reserve.id] = try Deal(annual: 900, years: 2, guaranteed: 500, shape: .even)
+        career.market?.bonusProration = [
+            outgoing: BonusProration(club: club, charges: [1_000, 2_000]),
+            reserve.id: BonusProration(club: offer.club, charges: [200, 300])
+        ]
+
+        let books = career.tradeBooks(proposal)
+        XCTAssertEqual(books.map(\.club), [club, offer.club])
+        XCTAssertEqual(books[1].waived.map(\.id), [reserve.id])
+        var traded = career
+        try traded.submitTrade(proposal)
+        let market = try XCTUnwrap(traded.market)
+        XCTAssertEqual(market.remainingBonus(for: outgoing), 0)
+        XCTAssertEqual(market.remainingBonus(for: reserve.id), 0)
+        for side in books {
+            XCTAssertEqual(side.roomAfter, market.capRoom(for: traded.clubs[side.club]))
+            XCTAssertEqual(side.nextRoomAfter, market.capRoom(for: traded.clubs[side.club], year: 1))
+        }
+
+        var tight = career
+        var dead = tight.market?.dead[offer.club] ?? []
+        if dead.isEmpty { dead = [0] }
+        dead[0] += books[1].roomAfter + 1
+        tight.market?.dead[offer.club] = dead
+        XCTAssertEqual(tight.tradeBooks(proposal)[1].roomAfter, -1)
+        let assessment = try tight.assess(proposal)
+        XCTAssertFalse(assessment.feasible)
+        XCTAssertEqual(assessment.reason, "\(career.clubs[offer.club].name) needs cap room.")
+        var rejected = tight
+        XCTAssertThrowsError(try rejected.submitTrade(proposal))
+        XCTAssertEqual(rejected, tight)
+    }
+
     func testConvertingSalaryKeepsExistingSigningBonusesAndQuotesTheirReleaseCharges() throws {
         var (career, club, player) = try careerWithVeteran()
         let team = career.clubs[club]
