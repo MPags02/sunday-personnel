@@ -56,7 +56,7 @@ jobs:
               mkdir "$trial_dir"
               for ((index=1; index<=pairs; index++)); do
                 order='baseline reuse'
-                if ((index % 2 == 0)); then order='deferred baseline'; fi
+                if ((index % 2 == 0)); then order='reuse baseline'; fi
                 for variant in $order; do
                   timing="$trial_dir/$variant-$index.json"
                   "$scratch/$variant/run" resume "$phase" "$checkpoints/$phase.json" "$trial_dir/result.json" "$timing"
