@@ -696,14 +696,16 @@ public struct CareerDisk {
             let pages = dynasty.pages.enumerated().map { index, bytes in CareerArchivePage(bytes, expandedSize: sizes[index]) }
             let vaultPage = dynasty.vault.map { CareerArchivePage($0, expandedSize: dynasty.expandedVault) }
             let restored = Restore()
-            DispatchQueue.concurrentPerform(iterations: dynasty.pages.count + 3) { index in
+            let vaultIndex = pages.count + 1
+            let retiredIndex = vaultIndex + 1
+            let readPage: @Sendable (Int) -> Void = { index in
                 do {
                     let decoder = PropertyListDecoder()
-                    if index == dynasty.pages.count + 2 {
+                    if index == retiredIndex {
                         guard let page = dynasty.retiredHistory else { return }
                         let retired = try page.read(with: decoder)
                         restored.lock.withLock { restored.retired = retired }
-                    } else if index == dynasty.pages.count + 1 {
+                    } else if index == vaultIndex {
                         guard let page = vaultPage else { return }
                         let stored = try decoder.decode(SeasonVault.self, from: page.read())
                         let transactionsAreFiled = transactionsAreRequired || (medicalIsRequired && stored.filedTransactions != nil)
@@ -725,6 +727,11 @@ public struct CareerDisk {
                         restored.lock.withLock { restored.records.merge(page) { existing, _ in existing } }
                     }
                 } catch { restored.lock.withLock { restored.failure = error } }
+            }
+            DispatchQueue.concurrentPerform(iterations: retiredIndex) { index in
+                readPage(index)
+                // Do not keep two expanded history buffers alive while their contents are decoded.
+                if index == vaultIndex { readPage(retiredIndex) }
             }
             if let failure = restored.failure { throw failure }
             guard let live = restored.live, restored.records.count + restored.retired.count == dynasty.players,
