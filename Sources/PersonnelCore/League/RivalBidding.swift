@@ -211,6 +211,7 @@ extension Career {
         let solicited = Set(m.offers.map(\.playerID))
         let draftSupply = spring ? draft?.remainingSupply ?? [:] : [:]
         let listing = LeagueMarket.neutralListing(priority)
+        let springFreeAgents = spring ? Set((market?.freeAgents ?? []).map(\.id)) : nil
         let releasedBy = spring ? [:] : m.activeReleasesSinceSpring(clubs: clubs)
         var plan = RivalMarketPlan()
         for club in clubs where club.id != user && club.players.count < limit {
@@ -247,12 +248,14 @@ extension Career {
                     openings[pos] = max(1, vacant)
                 }
             }
+            let coachDepth = spring && !listing.isEmpty ? prepareSpringCoachDepth(for: id) : nil
             var bids: [(score: Double, position: Position, offer: MarketOffer, starterUpgrade: Bool)] = []
             var reserves: [Int: SpringReserveCandidate] = [:]
             // Each club reads the pool in a neutral listing. Its own reads, not the listing, decide its bids.
             for p in listing where p.weeksOut <= weeksUntilNeeded && !reserved.contains(p.position) {
                 guard spring || solicited.contains(p.id) || (healthy[p.position]?.count ?? 0) < p.position.startingJobs(in: club.plan) else { continue }
-                let value = springBidValuation(of: p, for: id)
+                let value = springBidValuation(of: p, for: id, coachDepth: coachDepth,
+                                               freeAgentIDs: springFreeAgents)
                 let supply = draftSupply[p.position]?.veteranBidFactor(at: p.position, earlyPicks: picks) ?? 1
                 let ask = max(750, Int(Double(value.estimate * random.integer(86...113)) * supply / 100))
                 let proposedYears = m.phase == .season ? 1 : random.integer(1...4)

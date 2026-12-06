@@ -16,6 +16,14 @@ private struct OpeningCandidate {
     var score: Double { Double(fit) + seasonFilm + campFilm }
 }
 
+/// The unchanged incumbent threshold for each position during one club's spring bidding pass.
+struct SpringCoachDepth {
+    let club: Int
+    let recovery: Int
+    let roster: Set<Int>
+    let incumbents: [Position: (player: Athlete, score: Double)]
+}
+
 public extension Career {
     func openingDepthHeadlines(for club: Int) -> [OpeningDepthDecision] {
         let decisions = openingDepthReports?[club] ?? []
@@ -115,25 +123,65 @@ extension Career {
 
     /// A rival prices a spring free agent at the workload its own coach's opening ranking gives him.
     /// If the coach would start signed incumbents ahead of him, the bid buys that reserve role.
-    func springBidValuation(of player: Athlete, for club: Int) -> Valuation {
+    func springBidValuation(of player: Athlete, for club: Int, coachDepth: SpringCoachDepth? = nil,
+                            freeAgentIDs: Set<Int>? = nil) -> Valuation {
         let value = evaluation(of: player, for: club)
-        guard let view = coachPreference(for: player, club: club, value: value, releasing: nil) else { return value }
+        guard let view = coachPreference(for: player, club: club, value: value, releasing: nil,
+                                         coachDepth: coachDepth, freeAgentIDs: freeAgentIDs) else { return value }
         var priced = evaluation(of: player, for: club, workload: view.workload)
         priced.preferredIncumbent = view.incumbent
         return priced
     }
 
+    private var springCoachRecovery: Int {
+        MedicalCalendar.beforeContract(phase: .freeAgency, week: week, played: completedPreseasonGames, offset: 0)
+    }
+
+    func prepareSpringCoachDepth(for club: Int) -> SpringCoachDepth? {
+        guard let market, market.phase == .freeAgency else { return nil }
+        let recovery = springCoachRecovery
+        var team = clubs[club].includingInjuredReserve(market.reserves) { staffGrade(of: $0, for: club) }
+        for index in team.players.indices where team.players[index].weeksOut > 0 {
+            team.players[index].weeksOut = max(0, team.players[index].weeksOut - recovery)
+        }
+        var incumbents: [Position: (player: Athlete, score: Double)] = [:]
+        for position in Position.allCases where position != .k && position != .p {
+            let seats = position.startingJobs(in: team.plan)
+            guard seats > 0 else { continue }
+            let healthy = rankedOpeningCandidates(in: team, at: position, previousSeason: market.lastSeason)
+                .filter { $0.player.weeksOut == 0 }
+            if healthy.count >= seats {
+                let last = healthy[seats - 1]
+                incumbents[position] = (last.player, last.score)
+            }
+        }
+        return SpringCoachDepth(club: club, recovery: recovery, roster: Set(team.players.map(\.id)), incumbents: incumbents)
+    }
+
     /// The signed incumbent the coach would start ahead of a projected spring starter, and the workload the
     /// coach's ranking leaves him. It uses the club's staff reads and film on file before the bid.
-    private func coachPreference(for player: Athlete, club: Int, value: Valuation, releasing: Int?)
+    private func coachPreference(for player: Athlete, club: Int, value: Valuation, releasing: Int?,
+                                 coachDepth: SpringCoachDepth? = nil, freeAgentIDs: Set<Int>? = nil)
         -> (incumbent: Athlete, workload: Double)? {
         guard let market, market.phase == .freeAgency, value.expectedRole >= 0.80,
               player.position != .k, player.position != .p,
-              market.freeAgents.contains(where: { $0.id == player.id }) else { return nil }
+              freeAgentIDs?.contains(player.id) ?? market.freeAgents.contains(where: { $0.id == player.id }) else { return nil }
+        if let coachDepth, coachDepth.club == club, releasing == nil, !coachDepth.roster.contains(player.id) {
+            guard let incumbent = coachDepth.incumbents[player.position] else { return nil }
+            var recovered = player
+            if recovered.weeksOut > 0 { recovered.weeksOut = max(0, recovered.weeksOut - coachDepth.recovery) }
+            guard recovered.weeksOut == 0 else { return nil }
+            let role = PlayerRole.preferred(at: player.position, in: clubs[club].plan)
+            let candidate = openingCandidate(recovered, at: 0, role: role, observer: clubs[club].id,
+                                             previousSeason: market.lastSeason[player.id])
+            // He is appended after the signed players, so a tie keeps the incumbent ahead.
+            guard candidate.score <= incumbent.score else { return nil }
+            return (incumbent.player, springReserveWorkload(gap: candidate.score - incumbent.score))
+        }
         var team = clubs[club].includingInjuredReserve(market.reserves) { staffGrade(of: $0, for: club) }
         team.players.removeAll { $0.position != player.position || $0.id == releasing || $0.id == player.id }
         team.players.append(player)
-        let recovery = MedicalCalendar.beforeContract(phase: .freeAgency, week: week, played: completedPreseasonGames, offset: 0)
+        let recovery = springCoachRecovery
         for i in team.players.indices where team.players[i].weeksOut > 0 {
             team.players[i].weeksOut = max(0, team.players[i].weeksOut - recovery)
         }
@@ -145,7 +193,11 @@ extension Career {
         // The contract review's depth rule, read from the coach's ranking: every starting job is ahead
         // of him, and his gap to the last starter sets how much work remains.
         let gap = ranked[rank].score - incumbent.score
-        return (incumbent.player, min(1, max(0.15, 0.83 + gap * 0.032 - 0.25)))
+        return (incumbent.player, springReserveWorkload(gap: gap))
+    }
+
+    private func springReserveWorkload(gap: Double) -> Double {
+        min(1, max(0.15, 0.83 + gap * 0.032 - 0.25))
     }
 
     /// Names the coach's preferred incumbent with the observing club's scouted overall.
@@ -164,14 +216,19 @@ extension Career {
                                    previousSeason: [Int: PlayerLine]) -> [OpeningCandidate] {
         let role = PlayerRole.preferred(at: position, in: team.plan)
         return team.depth(at: position).enumerated().map { rank, player in
-            let last = previousSeason[player.id], camp = preseasonStatistics?[player.id]
-            // The staff report already weighs his game, preseason and practice film, and knows last season's roster.
-            let read = personnelRead(of: player, by: team.id)
-            let campFilm = position == .k ? camp?.campPlacekickAdjustment ?? 0 : CampDepth.positionFilm(camp)
-            return OpeningCandidate(player: player, previousRank: rank,
-                                    fit: role.estimate(player, baseline: read.grade, read: read.skills),
-                                    seasonFilm: CampDepth.positionFilm(last) * 0.8, campFilm: campFilm * 0.55)
+            openingCandidate(player, at: rank, role: role, observer: team.id, previousSeason: previousSeason[player.id])
         }
+    }
+
+    private func openingCandidate(_ player: Athlete, at rank: Int, role: PlayerRole, observer: Int,
+                                  previousSeason: PlayerLine?) -> OpeningCandidate {
+        let camp = preseasonStatistics?[player.id]
+        // The staff report already weighs his game, preseason and practice film, and knows last season's roster.
+        let read = personnelRead(of: player, by: observer)
+        let campFilm = player.position == .k ? camp?.campPlacekickAdjustment ?? 0 : CampDepth.positionFilm(camp)
+        return OpeningCandidate(player: player, previousRank: rank,
+                                fit: role.estimate(player, baseline: read.grade, read: read.skills),
+                                seasonFilm: CampDepth.positionFilm(previousSeason) * 0.8, campFilm: campFilm * 0.55)
     }
 
     /// The second end plays mostly in two-tight-end personnel, beside the lead end (#305). With a choice of healthy

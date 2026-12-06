@@ -37,6 +37,9 @@ final class SpringCoachWorkloadTests: XCTestCase {
         XCTAssertLessThan(bid.estimate, price.estimate)
         XCTAssertEqual(bid.projectedGrade, price.projectedGrade)
         XCTAssertEqual(bid.estimate, game.evaluation(of: candidate, for: buyer, workload: bid.expectedRole).estimate)
+        let coach = try XCTUnwrap(game.prepareSpringCoachDepth(for: buyer))
+        XCTAssertEqual(game.springBidValuation(of: candidate, for: buyer, coachDepth: coach, freeAgentIDs: [candidate.id]), bid)
+        XCTAssertEqual(game.springBidValuation(of: candidate, for: buyer, coachDepth: coach, freeAgentIDs: []), price)
 
         // The GM's board keeps its estimate and only names the competition. The depth chart is unchanged.
         let card = game.scoutedContractValue(of: candidate, for: buyer)
@@ -51,6 +54,22 @@ final class SpringCoachWorkloadTests: XCTestCase {
         XCTAssertNil(open.coachPrefers)
         XCTAssertEqual(open.expectedRole, game.evaluation(of: candidate, for: buyer).expectedRole)
         XCTAssertEqual(open.estimate, game.evaluation(of: candidate, for: buyer).estimate)
+        let hurt = try XCTUnwrap(game.prepareSpringCoachDepth(for: buyer))
+        XCTAssertEqual(game.springBidValuation(of: candidate, for: buyer, coachDepth: hurt, freeAgentIDs: [candidate.id]), open)
+    }
+
+    func testPreparedDepthKeepsTheIncumbentWhenTheSpringCandidateTies() throws {
+        var (game, _, buyer, _, incumbent, candidate) = try contestedCenter()
+        candidate.skills = incumbent.skills
+        game.market?.freeAgents = [candidate]
+        game.market?.lastRosterSeason = FiledRosterSeason(year: game.year, complete: true,
+                                                            playersByClub: [buyer: [incumbent.id, candidate.id]])
+        let coach = try XCTUnwrap(game.prepareSpringCoachDepth(for: buyer))
+        XCTAssertEqual(coach.incumbents[.c]?.player.id, incumbent.id)
+        let direct = game.springBidValuation(of: candidate, for: buyer)
+        let prepared = game.springBidValuation(of: candidate, for: buyer, coachDepth: coach, freeAgentIDs: [candidate.id])
+        XCTAssertEqual(direct.coachPrefers, incumbent.name)
+        XCTAssertEqual(prepared, direct)
     }
 
     func testRivalSpringOfferDoesNotPayStarterMoneyForTheCoachsReserve() throws {
