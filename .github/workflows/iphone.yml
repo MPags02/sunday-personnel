@@ -1,4 +1,4 @@
-name: Verify both receiving charts on the previously passing legacy iPhone runtime
+name: Verify Club Report background loading on iPhone
 on:
   workflow_dispatch:
 permissions:
@@ -25,8 +25,7 @@ jobs:
           fi
           model='iPhone 17 Pro'
           tests=(
-            -only-testing:SundayPersonnelUITests/CareerFlowTests/testRetiredPlayerReceivingAlignmentOpensWithArchivedSeason
-            -only-testing:SundayPersonnelUITests/CareerFlowTests/testReceivingLeaderUsesSelectedSeasonAlignment
+            -only-testing:SundayPersonnelUITests/CareerFlowTests/testClubReportShowsSavedMovesForTheSelectedClub
           )
           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
           device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" --arg name "$model" 'first(.devices[$rt][]? | select(.name == $name) | .udid) // empty')
