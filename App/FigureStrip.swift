@@ -31,3 +31,20 @@ struct FigureStrip: View {
         .accessibilityLabel(Text(verbatim: items.map { "\($0.label) \($0.value)" }.joined(separator: ", ")))
     }
 }
+
+/// One game's or one season's statistics for a player as small tables (#461): a table for each group he
+/// filed, his position's group first, with the same columns as the season stats screen.
+struct StatLineTables: View {
+    let line: PlayerLine
+    let position: Position?
+    /// What the row is, such as "Game" or "2027".
+    let rowName: String
+
+    var body: some View {
+        ForEach(StatGroup.groups(for: position, lines: [line])) { group in
+            FigureTable(columns: [group.label] + group.tableColumns.map(\.short),
+                        rows: [[rowName] + group.tableColumns.map { $0.text(line) }])
+                .accessibilityIdentifier("stat-line-\(group.rawValue)")
+        }
+    }
+}
