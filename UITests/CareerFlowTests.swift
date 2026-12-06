@@ -750,6 +750,29 @@ final class CareerFlowTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
     }
 
+    func testRetiredPlayersKeepTheClubFilterAndCareerLinks() throws {
+        let app = try launch(fixture: "review-731")
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["Retired players"], app: app)
+        let rival = app.buttons["retired-player-2917"]
+        let own = app.buttons["retired-player-1833"]
+        let sought = app.buttons["retired-player-1829"]
+        XCTAssertTrue(rival.waitForExistence(timeout: 15))
+        tap(app.switches["My club only"], app: app)
+        XCTAssertTrue(own.waitForExistence(timeout: 10))
+        XCTAssertFalse(rival.exists)
+
+        let search = app.searchFields["Player, position, last club or year"]
+        if !search.isHittable { app.swipeDown() }
+        tap(search, app: app)
+        search.typeText("Pablo Andrade")
+        XCTAssertTrue(sought.waitForExistence(timeout: 10))
+        XCTAssertFalse(own.exists)
+        tap(sought, app: app)
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+    }
+
     func testTransactionHistoryShowsTheSelectedSeason() throws {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
