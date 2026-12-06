@@ -65,7 +65,6 @@ final class SpecialTeamsCoachingTests: XCTestCase {
         let career = Career(seed: 23_003)
         // Same rosters and seeds; only the home coordinator's teaching changes.
         var strongReturns = (0, 0), weakReturns = (0, 0), strongAllowed = (0, 0), weakAllowed = (0, 0)
-        var strongNet = 0, weakNet = 0, strongPunts = 0, weakPunts = 0
         for game in 0..<120 {
             let home = career.clubs[(2 * game) % 32], away = career.clubs[(2 * game + 1) % 32]
             for teaching in [0.93, 0.46] {
@@ -83,18 +82,34 @@ final class SpecialTeamsCoachingTests: XCTestCase {
                         }
                     }
                 }
-                for (id, line) in record.players where home.players.contains(where: { $0.id == id }) {
-                    guard let punting = line.punting else { continue }
-                    if teaching > 0.7 { strongNet += punting.net; strongPunts += punting.punts }
-                    else { weakNet += punting.net; weakPunts += punting.punts }
-                }
             }
         }
         func average(_ line: (Int, Int)) -> Double { Double(line.1) / Double(max(1, line.0)) }
         XCTAssertGreaterThan(strongReturns.0, 300)
         XCTAssertGreaterThan(average(strongReturns), average(weakReturns) + 0.5)
         XCTAssertLessThan(average(strongAllowed), average(weakAllowed) - 0.5)
-        XCTAssertGreaterThan(Double(strongNet) / Double(strongPunts), Double(weakNet) / Double(weakPunts))
+    }
+
+    func testPuntCoverageTeachingImprovesNetFromTheSameFieldPosition() throws {
+        let career = Career(seed: 23_003)
+        var strongNet = 0, weakNet = 0
+        // Pair the first punt itself. Earlier scrimmage results can otherwise change which
+        // team punts, the field position and the decisions available to the punting unit.
+        for trial in 0..<384 {
+            let home = career.clubs[trial % 32], away = career.clubs[(trial + 1) % 32]
+            let spot = 22 + (trial % 16)
+            func net(teaching: Double) throws -> Int {
+                var game = try FootballGame(home: coached(home, teaching: teaching), away: coached(away, teaching: 0.70),
+                                            seed: UInt64(9_000 + trial), fourthQuarterSeconds: 65,
+                                            homeDriveAt: spot, homeTimeouts: 0, homeDown: 4, yardsToGo: 9)
+                let punt = try XCTUnwrap(game.advance())
+                XCTAssertEqual(punt.kind, .punt)
+                return try XCTUnwrap(punt.puntFieldPosition?.netYards)
+            }
+            strongNet += try net(teaching: 0.93)
+            weakNet += try net(teaching: 0.46)
+        }
+        XCTAssertGreaterThan(strongNet, weakNet)
     }
 
     func testAnAdaptableCoordinatorKicksAwayFromAReturnerTheFilmFlags() throws {
