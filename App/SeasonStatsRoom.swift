@@ -330,6 +330,41 @@ struct SeasonStatLineRoom: View {
     }
 }
 
+private struct PlayerSeasonTableRequest: Equatable {
+    let career: UUID
+    let year, week, completedSeasons, player: Int
+    let phase: LeaguePhase?
+    let position: Position?
+    let currentLine: PlayerLine?
+
+    init(_ game: Career, player: Int, position: Position?) {
+        career = game.id
+        year = game.year
+        week = game.week
+        completedSeasons = game.history.count
+        phase = game.market?.phase
+        self.player = player
+        self.position = position
+        currentLine = game.statistics[player]
+    }
+}
+
+private struct PlayerSeasonTable {
+    let seasons: [PlayerStatSeason]
+    let groups: [StatGroup]
+    let total: PlayerLine?
+}
+
+private extension LeagueHistoryReader {
+    func playerSeasonTable(in game: Career, player: Int, position: Position?) -> PlayerSeasonTable? {
+        guard !Task.isCancelled else { return nil }
+        let seasons = game.playerStatSeasons(player)
+        guard !Task.isCancelled else { return nil }
+        return PlayerSeasonTable(seasons: seasons, groups: StatGroup.groups(for: position, lines: seasons.map(\.line)),
+                                 total: seasons.count > 1 ? PlayerStatSeason.total(seasons) : nil)
+    }
+}
+
 /// One player's regular seasons side by side, with a career total, one stat group at a time.
 struct PlayerSeasonStatsRoom: View {
     let game: Career
@@ -340,11 +375,8 @@ struct PlayerSeasonStatsRoom: View {
 
     var body: some View {
         List {
-            if game.playerStatSeasons(playerID).isEmpty {
-                ContentUnavailableView("No regular-season statistics", systemImage: "chart.bar")
-            } else {
-                PlayerSeasonStatsSection(game: game, playerID: playerID, name: name, position: position, athlete: athlete)
-            }
+            PlayerSeasonStatsSection(game: game, playerID: playerID, name: name, position: position, athlete: athlete,
+                                     showsEmptyState: true)
         }
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
@@ -360,12 +392,33 @@ struct PlayerSeasonStatsSection: View {
     let name: String
     let position: Position?
     let athlete: Athlete?
+    var showsEmptyState = false
     @State private var group: StatGroup?
+    @State private var loaded: (request: PlayerSeasonTableRequest, table: PlayerSeasonTable)?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let seasons = game.playerStatSeasons(playerID)
-        let groups = StatGroup.groups(for: position, lines: seasons.map(\.line))
+        let request = PlayerSeasonTableRequest(game, player: playerID, position: position)
+        if let loaded, loaded.request == request {
+            if loaded.table.seasons.isEmpty && showsEmptyState {
+                ContentUnavailableView("No regular-season statistics", systemImage: "chart.bar")
+            } else {
+                table(loaded.table)
+            }
+        } else {
+            ProgressView("Loading season statistics…")
+                .task(id: request) {
+                    guard let result = await LeagueHistoryReader.shared.playerSeasonTable(in: game, player: request.player,
+                                                                                        position: request.position),
+                          !Task.isCancelled else { return }
+                    loaded = (request, result)
+                }
+        }
+    }
+
+    @ViewBuilder private func table(_ contents: PlayerSeasonTable) -> some View {
+        let seasons = contents.seasons
+        let groups = contents.groups
         if let shown = group.flatMap({ groups.contains($0) ? $0 : nil }) ?? groups.first {
             let columns = shown.tableColumns
             if groups.count > 1 {
@@ -389,8 +442,8 @@ struct PlayerSeasonStatsSection: View {
                         row.accessibilityIdentifier("player-stat-season-\(season.year)")
                     }
                 }
-                if seasons.count > 1 {
-                    StatTableRow(rank: "", title: "Career", subtitle: "\(seasons.count) seasons", line: PlayerStatSeason.total(seasons),
+                if let total = contents.total {
+                    StatTableRow(rank: "", title: "Career", subtitle: "\(seasons.count) seasons", line: total,
                                  columns: columns, sort: columns[0], showsTable: typeSize < .xxLarge)
                         .accessibilityIdentifier("player-stat-career")
                 }
