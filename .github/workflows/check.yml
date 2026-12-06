@@ -1,71 +1,48 @@
-name: Follow drafted quarterbacks into the Week 1 depth chart
+name: Recheck young quarterbacks on the released talent engine
 on:
   workflow_dispatch:
-    inputs:
-      replay_run:
-        description: Use the archived room samples from this run
-        type: string
-        required: false
 permissions:
   contents: read
-  actions: read
 jobs:
-  rooms:
-    if: ${{ inputs.replay_run == '' }}
-    name: ${{ matrix.arm.name }} · ${{ matrix.shard.name }}
+  careers:
+    name: Released passer development (${{ matrix.shard }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 18
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        arm:
-          - name: released
-            revision: 34f27789db2dffb0e459c98a3169948e23edd150
-          - name: draft-and-camp
-            revision: 5b8778816b63615d63bc12801d8897785bf6411a
-        shard:
-          - name: first
+        include:
+          - shard: first
             seeds: '39011 39013'
-          - name: second
+          - shard: second
             seeds: '39017 39019'
-          - name: third
+          - shard: third
             seeds: '39023 39029'
     env:
-      ARM: ${{ matrix.arm.name }}
-      REVISION: ${{ matrix.arm.revision }}
-      SHARD: ${{ matrix.shard.name }}
-      SEEDS: ${{ matrix.shard.seeds }}
+      REVISION: 387877a22977761a228606a83bede5e99f605fd1
+      SHARD: ${{ matrix.shard }}
+      SEEDS: ${{ matrix.seeds }}
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - shell: bash
+      - name: Replay the established adjacent-season cohorts
+        shell: bash
         run: |
           set -euo pipefail
           git -c safe.directory="$GITHUB_WORKSPACE" fetch --depth=1 --no-tags origin "$REVISION"
-          mkdir "$RUNNER_TEMP/engine"
+          mkdir "$RUNNER_TEMP/engine" passer-results
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
-            "$RUNNER_TEMP/engine/Sources/PersonnelCore/"{Football,League}/*.swift \
+            "$RUNNER_TEMP/engine"/Sources/PersonnelCore/{Football,League}/*.swift \
             Tools/Experiments/YoungPasserDevelopment/main.swift -o "$RUNNER_TEMP/replay"
-          "$RUNNER_TEMP/replay" $SEEDS > "$RUNNER_TEMP/$ARM-$SHARD.jsonl"
-          wc -l "$RUNNER_TEMP/$ARM-$SHARD.jsonl"
+          read -r first second <<< "$SEEDS"
+          "$RUNNER_TEMP/replay" "$first" "$second" > "passer-results/$SHARD.jsonl"
+          test "$(wc -l < "passer-results/$SHARD.jsonl")" -eq 18
       - uses: actions/upload-artifact@v4
         with:
-          name: draft-rooms-${{ matrix.arm.name }}-${{ matrix.shard.name }}
-          path: ${{ runner.temp }}/${{ matrix.arm.name }}-${{ matrix.shard.name }}.jsonl
+          name: released-passer-results-${{ matrix.shard }}
+          path: passer-results/
           retention-days: 3
           if-no-files-found: error
-  summary:
-    needs: rooms
-    if: ${{ !cancelled() && (needs.rooms.result == 'success' || inputs.replay_run != '') }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          path: ${{ runner.temp }}/rooms
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.replay_run || github.run_id }}
-      - run: python3 Tools/Experiments/YoungPasserDevelopment/opening_room.py "$RUNNER_TEMP/rooms"
