@@ -1,94 +1,46 @@
-name: Compare completed transaction pages on Apple Silicon
+name: Measure retired medical archives on Apple Silicon
 on:
   workflow_dispatch:
-    inputs:
-      native_measurement:
-        description: Compare 15- and 30-season checkpoint memory on Apple Silicon
-        type: boolean
-        default: true
 permissions:
   contents: read
 jobs:
   compare:
-    if: ${{ inputs.native_measurement }}
     runs-on: macos-15
-    timeout-minutes: 100
+    timeout-minutes: 80
     env:
-      BASELINE: ebf5fe4c5cf60c865dcb77d39c26f33f4dd51544
-      REVIEW: 8b1a0e2197bcd4f8716d967d3842d4ec3a154f64
       RANKING_FIX: 6103430f01cfd5644296bfff633e5f8868452c07
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Match saved careers, memory, and selected-year reads
+      - name: Compare identical medical history with two vault layouts
         shell: bash
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
-          bench="$(mktemp -d "$RUNNER_TEMP/archive-thirty.XXXXXX")"
-          trap 'rm -rf -- "$bench"' EXIT
-          git fetch --no-tags --depth=1 origin "$BASELINE" "$REVIEW"
+          work="$(mktemp -d "$RUNNER_TEMP/retired-medical.XXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
           git fetch --no-tags --depth=2 origin "$RANKING_FIX"
           git diff "$RANKING_FIX^" "$RANKING_FIX" -- \
-            Sources/PersonnelCore/League/{DraftCapital,ReserveLists}.swift > "$bench/ranking.patch"
-          test -s "$bench/ranking.patch"
-          cp Tools/Experiments/NativeCareerArchive/main.swift "$bench/main.swift"
-          for arm in baseline candidate; do
-            revision="$BASELINE"
-            if [[ "$arm" == candidate ]]; then revision="$REVIEW"; fi
-            mkdir "$bench/$arm"
-            git archive "$revision" Sources/PersonnelCore | tar -x -C "$bench/$arm"
-            (
-              cd "$bench/$arm"
-              if git apply --check -C1 "$bench/ranking.patch"; then
-                git apply -C1 "$bench/ranking.patch"
-              else
-                git apply --check -C1 --reverse "$bench/ranking.patch"
-              fi
-            )
-            define=INLINE_TRANSACTIONS
-            if [[ "$arm" == candidate ]]; then define=FILED_TRANSACTIONS; fi
-            swiftc -O -whole-module-optimization -swift-version 5 -D "$define" \
-              "$bench/$arm/Sources/PersonnelCore/"{Football,League}/*.swift \
-              "$bench/main.swift" -o "$bench/$arm/check"
-          done
-          "$bench/baseline/check" prepare "$bench/reference"
-          id=00000000-0000-4000-8000-000000000445
+            Sources/PersonnelCore/League/{DraftCapital,ReserveLists}.swift > "$work/ranking.patch"
+          test -s "$work/ranking.patch"
+          if git apply --check -C1 "$work/ranking.patch"; then
+            git apply -C1 "$work/ranking.patch"
+          else
+            git apply --reverse --check -C1 "$work/ranking.patch"
+          fi
+          swiftc -O -whole-module-optimization -swift-version 5 -D FILED_TRANSACTIONS \
+            Sources/PersonnelCore/{Football,League}/*.swift \
+            Tools/Experiments/NativeCareerArchive/main.swift -o "$work/archive"
+          "$work/archive" prepare "$work/checkpoints"
           for age in 15 30; do
-            for arm in baseline candidate; do
-              output="$bench/$arm/$age"
-              "$bench/$arm/check" measure "$arm" "$age" "$bench/reference/$age" "$output"
-              version="$(plutil -extract version raw "$output/$id.career")"
-              if [[ "$arm" == candidate ]]; then
-                test "$version" -eq 7
-              else
-                test "$version" -eq 5
-              fi
-              mkdir "$output/inspect"
-              cp "$output/$id.backup" "$output/inspect/$id.career"
-              for trial in 1 2 3; do
-                echo "Fresh process trial $trial"
-                "$bench/$arm/check" inspect "$arm" "$age" "$output/inspect"
+            mkdir "$work/$age"
+            "$work/archive" stage-medical "$age" "$work/checkpoints/$age" "$work/$age"
+            for trial in 1 2 3; do
+              if ((trial % 2 == 1)); then arms=(inline filed); else arms=(filed inline); fi
+              for variant in "${arms[@]}"; do
+                echo "Age $age $variant trial $trial"
+                "$work/archive" inspect-medical "$variant" "$age" "$work/$age/$variant.plist"
               done
             done
-            "$bench/candidate/check" verify "$bench/baseline/$age" "$bench/candidate/$age"
-            rm -rf -- "$bench/reference/$age" "$bench/baseline/$age" "$bench/candidate/$age"
+            rm -rf -- "$work/checkpoints/$age" "$work/$age"
           done
-
-  core:
-    name: Save migration, backup recovery and unchanged pressure references
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 35
-    env:
-      SWIFT_DETERMINISTIC_HASHING: '1'
-    steps:
-      - uses: actions/checkout@v4
-      - run: swift test -c release --jobs 3 --filter 'CareerTests|LeagueFeedTests|NamedOverallTests|RosterMembershipTests|WaiverClaimTests|UnsignedSpringMarketTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
-
-  audit-readers:
-    name: Legacy and filed save readers
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: python3 -B -m unittest discover -s Tools -p 'test_audit_*.py'

@@ -54,7 +54,130 @@ struct ArchiveMeasurement: Encodable {
     let warmSaveSeconds: Double
 }
 
-if args.count == 3 && args[1] == "prepare" {
+
+// This representation is only used by the benchmark. Both arms use the same native vault
+// encoder and keep the film, player history, market and other vault data the save already held.
+struct MedicalVaultProbe: Codable {
+    var vault: CareerDisk.SeasonVault
+    var retiredMedical: [Int: Data]? = nil
+    let samplePlayer: Int
+
+    func records(for player: Int, decoder: PropertyListDecoder) throws -> [InjuryRecord] {
+        if let file = retiredMedical?[player] {
+            return try decoder.decode([InjuryRecord].self, from: file)
+        }
+        return vault.injuries[player] ?? []
+    }
+}
+
+struct MedicalVaultBlock: Codable {
+    let bytes: Data
+    let expandedSize: Int?
+
+    init(_ probe: MedicalVaultProbe, encoder: PropertyListEncoder) throws {
+        let page = CareerArchivePage.storing(try encoder.encode(probe))
+        bytes = page.bytes
+        expandedSize = page.expandedSize
+    }
+
+    func open(with decoder: PropertyListDecoder) throws -> MedicalVaultProbe {
+        let raw = try CareerArchivePage(bytes, expandedSize: expandedSize).read()
+        return try decoder.decode(MedicalVaultProbe.self, from: raw)
+    }
+}
+
+struct MedicalVaultSample: Encodable {
+    let variant: String
+    let seasons: Int
+    let vaultBytes: Int
+    let retainedBytes: UInt64
+    let peakFootprint: Int64
+    let openSeconds: Double
+    let selectedReadSeconds: Double
+    let selectedRecords: Int
+}
+
+func medicalVaults(from source: URL, to destination: URL, age: Int) throws {
+    let opened = try CareerDisk(directory: source).resume(id)
+    guard opened.notice == nil, opened.career.history.count >= age else {
+        fatalError("The original checkpoint could not reopen")
+    }
+    let career = opened.career
+    var live = career
+    let stock = CareerDisk.SeasonVault.split(&live)
+    let inactiveRetirees = Set((career.retirees ?? []).map(\.id)).subtracting(career.currentPersonnel().keys)
+    let oldPlayers = stock.injuries.filter { inactiveRetirees.contains($0.key) && !$0.value.isEmpty }
+        .sorted { ($0.value.count, $0.key) < ($1.value.count, $1.key) }
+    guard !oldPlayers.isEmpty else { fatalError("Expected completed medical history for retired players") }
+    let samplePlayer = oldPlayers[oldPlayers.count / 2].key
+    let inline = MedicalVaultProbe(vault: stock, samplePlayer: samplePlayer)
+    let plist = PropertyListEncoder()
+    plist.outputFormat = .binary
+    let decoder = PropertyListDecoder()
+    var filed = inline
+    var files: [Int: Data] = [:]
+    for (player, records) in oldPlayers {
+        files[player] = try plist.encode(records)
+        filed.vault.injuries[player] = nil
+    }
+    filed.retiredMedical = files
+
+    for (variant, probe) in [("inline", inline), ("filed", filed)] {
+        let block = try MedicalVaultBlock(probe, encoder: plist)
+        let data = try plist.encode(block)
+        let output = destination.appendingPathComponent(variant + ".plist")
+        try data.write(to: output, options: .atomic)
+        let restored = try decoder.decode(MedicalVaultBlock.self, from: Data(contentsOf: output)).open(with: decoder)
+        var reconstructed = restored.vault
+        for player in restored.retiredMedical?.keys.sorted() ?? [] {
+            guard reconstructed.injuries[player] == nil else { fatalError("Medical history was stored twice") }
+            reconstructed.injuries[player] = try restored.records(for: player, decoder: decoder)
+        }
+        guard reconstructed == stock, restored.samplePlayer == samplePlayer else {
+            fatalError("A medical layout changed a record in the complete season vault")
+        }
+    }
+    let retiredRecordCount = oldPlayers.reduce(0) { $0 + $1.value.count }
+    let totalRecordCount = stock.injuries.values.reduce(0) { $0 + $1.count }
+    print("Season \(age): \(retiredRecordCount) of \(totalRecordCount) archived medical reports are for \(oldPlayers.count) retired players.")
+    print("Sample player \(samplePlayer) has \(oldPlayers[oldPlayers.count / 2].value.count) archived reports.")
+}
+
+func inspectMedicalVault(_ path: URL, variant: String, age: Int) throws {
+    let decoder = PropertyListDecoder()
+    let before = footprint()
+    let started = ProcessInfo.processInfo.systemUptime
+    let blockSize = try path.resourceValues(forKeys: [.fileSizeKey]).fileSize!
+    let probe = try autoreleasepool {
+        let block = try decoder.decode(MedicalVaultBlock.self, from: Data(contentsOf: path))
+        return try block.open(with: decoder)
+    }
+    let seconds = ProcessInfo.processInfo.systemUptime - started
+    let opened = withExtendedLifetime(probe) { footprint() }
+    var selectedCount = 0
+    let repeatCount = 20
+    let selected = try measure {
+        for _ in 0..<repeatCount {
+            selectedCount += try autoreleasepool { try probe.records(for: probe.samplePlayer, decoder: decoder).count }
+        }
+    }
+    guard selectedCount > 0, selectedCount.isMultiple(of: repeatCount) else {
+        fatalError("The selected medical file had no consistent records")
+    }
+    let sample = MedicalVaultSample(variant: variant, seasons: age, vaultBytes: blockSize,
+                                   retainedBytes: opened.bytes - min(opened.bytes, before.bytes),
+                                   peakFootprint: opened.peak, openSeconds: seconds,
+                                   selectedReadSeconds: selected / Double(repeatCount),
+                                   selectedRecords: selectedCount / repeatCount)
+    FileHandle.standardOutput.write(try encoder.encode(sample))
+    FileHandle.standardOutput.write(Data([10]))
+}
+
+if args.count == 5 && args[1] == "stage-medical", let age = Int(args[2]) {
+    try medicalVaults(from: folder(args[3]), to: folder(args[4]), age: age)
+} else if args.count == 5 && args[1] == "inspect-medical", let age = Int(args[3]) {
+    try inspectMedicalVault(URL(fileURLWithPath: args[4]), variant: args[2], age: age)
+} else if args.count == 3 && args[1] == "prepare" {
     let ages = [15, 30]
     var career = Career(seed: 64511, id: id)
     let club = career.openings[1]
@@ -154,5 +277,5 @@ if args.count == 3 && args[1] == "prepare" {
     FileHandle.standardOutput.write(try encoder.encode(row))
     FileHandle.standardOutput.write(Data([10]))
 } else {
-    fatalError("Use prepare DIRECTORY, inspect VARIANT YEARS SOURCE, measure VARIANT YEARS SOURCE OUTPUT, or verify BASELINE CANDIDATE")
+    fatalError("Use prepare DIRECTORY, inspect VARIANT YEARS SOURCE, measure VARIANT YEARS SOURCE OUTPUT, verify BASELINE CANDIDATE, stage-medical YEARS SOURCE OUTPUT, or inspect-medical VARIANT YEARS FILE")
 }
