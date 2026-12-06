@@ -617,10 +617,13 @@ final class FootballGameTests: XCTestCase {
             for (prior, next) in zip(plays, plays.dropFirst()) where prior.quarter == next.quarter {
                 if let kick = prior.kickoffPlacement, kick.finish == .returned, prior.points == 0 {
                     let gain = try XCTUnwrap(prior.returnYards)
-                    XCTAssertEqual(next.spot, prior.spot + gain)
+                    XCTAssertEqual(next.spot, prior.kickReturnFoul?.enforcedSpot ?? prior.spot + gain)
                     XCTAssertEqual(next.offenseID, prior.offenseID)
                 }
-                if prior.kind == .kickoff && prior.returnerID == nil && prior.onside == nil { XCTAssertEqual(next.seconds, prior.seconds) }
+                if prior.kind == .kickoff && prior.returnerID == nil && prior.onside == nil
+                    || prior.kickSnapFoul != nil && prior.extraPointKickerID == nil {
+                    XCTAssertEqual(next.seconds, prior.seconds)
+                }
                 else { XCTAssertLessThan(next.seconds, prior.seconds) }
             }
             points += result.homePoints + result.awayPoints
