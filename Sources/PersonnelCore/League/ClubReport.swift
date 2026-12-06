@@ -6,6 +6,12 @@ public struct ClubReportSection: Identifiable {
     public let lines: [String]
 }
 
+/// One item of the job interview brief: a short headline and the staff's detail behind it.
+public struct InterviewQuestion: Hashable {
+    public let headline: String
+    public let detail: String
+}
+
 public extension Career {
     func lastSeasonWins(for club: Int) -> Int {
         history.last?.standings.first { $0.id == club }?.wins ?? offices[club].lastWins
@@ -18,6 +24,12 @@ public extension Career {
     }
 
     func interviewQuestions(for club: Int) -> [String] {
+        interviewBrief(for: club).map(\.detail)
+    }
+
+    /// The first roster calls a club's staff expects a new GM to face, most urgent first.
+    /// Nothing here is a choice at the interview: the GM makes these calls after he accepts the job.
+    func interviewBrief(for club: Int) -> [InterviewQuestion] {
         guard let m = market else { return [] }
         let team = clubs[club]
         var candidates: [(urgency: Int, topic: String, position: Position, detail: String)] = []
@@ -78,7 +90,20 @@ public extension Career {
         let ranked = candidates.sorted { a, b in a.urgency == b.urgency ? a.detail < b.detail : a.urgency > b.urgency }
         guard let first = ranked.first else { return [] }
         let second = ranked.first { $0.topic != first.topic && $0.position != first.position }
-        return [first.detail] + (second.map { [$0.detail] } ?? [])
+        return ([first] + (second.map { [$0] } ?? [])).map {
+            InterviewQuestion(headline: Self.interviewHeadline(topic: $0.topic, position: $0.position), detail: $0.detail)
+        }
+    }
+
+    private static func interviewHeadline(topic: String, position: Position) -> String {
+        switch topic {
+        case "payroll": return "Tight payroll: what to keep?"
+        case "renewals": return "Expiring \(position.rawValue) starters: re-sign or replace?"
+        case "injury": return "Injured \(position.rawValue) starter: who covers?"
+        case "succession": return "Aging \(position.rawValue) starter: when to hand over?"
+        case "young starter": return "Young \(position.rawValue) starter: build around him?"
+        default: return "What to do at \(position.rawValue)?"
+        }
     }
 
     func playerAffiliation(_ player: Int) -> (club: Int?, status: String?, retired: Bool) {
