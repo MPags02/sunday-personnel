@@ -68,7 +68,19 @@ final class InterceptionReturnFumbleTests: XCTestCase {
         default: scoring = nil
         }
         XCTAssertEqual(play.scoringTeam, scoring)
-        XCTAssertEqual(play.points, restart == .safety ? 2 : scoring == nil ? 0 : 6)
+        if restart == .safety {
+            XCTAssertEqual(play.points, 2)
+        } else if scoring == nil {
+            XCTAssertEqual(play.points, 0)
+        } else {
+            // A touchdown event also carries the result of its conversion.
+            switch play.points {
+            case 6: break
+            case 7: XCTAssertNotNil(play.extraPointKickerID)
+            case 8: XCTAssertNotNil(play.scrimmageTry)
+            default: XCTFail("Unexpected touchdown total: \(play.points)")
+            }
+        }
         if index + 1 < game.events.count, game.events[index + 1].quarter == play.quarter, scoring == nil {
             let next = game.events[index + 1]
             switch restart {
