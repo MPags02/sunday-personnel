@@ -13,9 +13,9 @@ struct SeasonTiming: Encodable {
 }
 
 func elapsed(_ step: () throws -> Void) rethrows -> Double {
-    let start = ProcessInfo.processInfo.systemUptime
+    let start = DispatchTime.now().uptimeNanoseconds
     try step()
-    return ProcessInfo.processInfo.systemUptime - start
+    return Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000_000
 }
 
 func draftPicks(for career: inout Career) throws -> [Double] {
@@ -33,30 +33,43 @@ func draftPicks(for career: inout Career) throws -> [Double] {
     return picks
 }
 
-let arguments = CommandLine.arguments
-if arguments.count == 6 && arguments[1] == "resume" {
+private func resumeBenchmark(_ arguments: [String]) throws {
+    let phase = arguments[2]
     var game = try JSONDecoder().decode(Career.self, from: Data(contentsOf: URL(fileURLWithPath: arguments[3])))
     let timings: [Double]
-    switch arguments[2] {
+    switch phase {
     case "week":
         precondition(game.week == 8 && !game.seasonEnded)
-        timings = [try elapsed { try autoreleasepool { try game.advanceWeek() } }]
+        let week = try elapsed { try autoreleasepool { try game.advanceWeek() } }
         precondition(game.week == 9)
+        timings = [week]
     case "spring":
         precondition(game.market?.phase == .freeAgency)
         timings = try (1...6).map { _ in try elapsed { try autoreleasepool { try game.resolveMarketRound() } } }
     case "draft":
         precondition(game.market?.phase == .draft)
         timings = try draftPicks(for: &game)
-        precondition(!timings.isEmpty)
     default:
-        fatalError("Unknown benchmark phase")
+        fatalError("Unknown benchmark phase \(phase)")
     }
-    let result = JSONEncoder()
-    result.outputFormatting = [.sortedKeys]
-    try result.encode(game).write(to: URL(fileURLWithPath: arguments[4]))
-    let row = timings.map { String($0) }.joined(separator: " ") + "\n"
-    try Data(row.utf8).write(to: URL(fileURLWithPath: arguments[5]), options: .atomic)
+    guard !timings.isEmpty, timings.allSatisfy({ $0.isFinite && $0 > 0 }) else {
+        fatalError("Invalid \(phase) samples before writing: \(timings)")
+    }
+
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    try encoder.encode(game).write(to: URL(fileURLWithPath: arguments[4]))
+    let timingURL = URL(fileURLWithPath: arguments[5])
+    let data = try encoder.encode(timings)
+    try data.write(to: timingURL, options: .atomic)
+    guard try JSONDecoder().decode([Double].self, from: Data(contentsOf: timingURL)) == timings else {
+        fatalError("Saved \(phase) timings did not round-trip")
+    }
+}
+
+let arguments = CommandLine.arguments
+if arguments.count == 6 && arguments[1] == "resume" {
+    try resumeBenchmark(arguments)
     exit(0)
 }
 

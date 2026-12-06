@@ -4,23 +4,30 @@ import statistics
 import sys
 from pathlib import Path
 
+directory = Path(sys.argv[1])
 pairs = int(sys.argv[2])
 phase = sys.argv[3]
+variants = ("baseline", "snapshot")
 groups = {}
 step_counts = set()
-for line in Path(sys.argv[1]).read_text().splitlines():
-    variant, trial, *times = line.split()
-    steps = [float(time) for time in times]
-    if not steps or not all(math.isfinite(time) and time > 0 for time in steps):
-        raise ValueError(f"Invalid {phase} timings for {variant} trial {trial}")
-    step_counts.add(len(steps))
-    groups.setdefault(variant, []).append(sum(steps))
+for variant in variants:
+    totals = []
+    for trial in range(1, pairs + 1):
+        path = directory / f"{variant}-{trial}.json"
+        steps = json.loads(path.read_bytes())
+        if (
+            not isinstance(steps, list)
+            or not steps
+            or not all(type(step) in (int, float) and math.isfinite(step) and step > 0 for step in steps)
+        ):
+            raise ValueError(f"Invalid {phase} timing array in {path.name}: {steps!r}")
+        step_counts.add(len(steps))
+        totals.append(sum(steps))
+    groups[variant] = totals
 
-assert len(step_counts) == 1
-assert set(groups) == {"baseline", "snapshot"}
-assert all(len(values) == pairs for values in groups.values())
-if phase != "draft":
-    assert step_counts == {{"week": 1, "spring": 6}[phase]}
+expected_steps = {"week": 1, "spring": 6}.get(phase)
+if len(step_counts) != 1 or (expected_steps is not None and step_counts != {expected_steps}):
+    raise ValueError(f"Inconsistent {phase} sample sizes: {sorted(step_counts)}")
 print(json.dumps({
     "steps": step_counts.pop(),
     "median": {variant: statistics.median(values) for variant, values in groups.items()},

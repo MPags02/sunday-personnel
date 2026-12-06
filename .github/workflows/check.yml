@@ -5,7 +5,7 @@ permissions:
   contents: read
 jobs:
   compare:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 95
     env:
       BASELINE: e5cb780300eae935aad937a85b17fa44132b759f
@@ -20,6 +20,7 @@ jobs:
           set -euo pipefail
           scratch="$(mktemp -d "$RUNNER_TEMP/draft-timing.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
+          swiftc --version
           git fetch --no-tags --depth=1 origin "$BASELINE" "$OPTIMIZED"
           git fetch --no-tags --depth=2 origin "$RANKING_FIX"
           git diff "$RANKING_FIX^" "$RANKING_FIX" -- Sources/PersonnelCore/League/{DraftCapital,ReserveLists}.swift > "$scratch/ranking.patch"
@@ -44,12 +45,11 @@ jobs:
               test -s "$checkpoints/$phase.json"
               trial_dir="$checkpoints/$phase-trials"
               mkdir "$trial_dir"
-              : > "$trial_dir/trials.txt"
               for ((index=1; index<=pairs; index++)); do
                 order='baseline snapshot'
                 if ((index % 2 == 0)); then order='snapshot baseline'; fi
                 for variant in $order; do
-                  timing="$trial_dir/timing.txt"
+                  timing="$trial_dir/$variant-$index.json"
                   "$scratch/$variant/run" resume "$phase" "$checkpoints/$phase.json" "$trial_dir/result.json" "$timing"
                   if [[ ! -s "$timing" ]]; then
                     printf 'No timing for season %s %s trial %s on %s\n' "$age" "$phase" "$index" "$variant" >&2
@@ -65,14 +65,9 @@ jobs:
                   else
                     mv "$trial_dir/result.json" "$trial_dir/reference.json"
                   fi
-                  {
-                    printf '%s %s ' "$variant" "$index"
-                    cat "$timing"
-                  } | tee -a "$trial_dir/trials.txt"
-                  rm "$timing"
                 done
               done
-              python3 Tools/Experiments/DraftQuoteTiming/phase-timings.py "$trial_dir/trials.txt" "$pairs" "$phase"
+              python3 Tools/Experiments/DraftQuoteTiming/phase-timings.py "$trial_dir" "$pairs" "$phase"
               printf 'Verified season %s %s timing\n' "$age" "$phase"
               shasum -a 256 "$checkpoints/$phase.json" "$trial_dir/reference.json"
               rm "$trial_dir/reference.json" "$checkpoints/$phase.json"
