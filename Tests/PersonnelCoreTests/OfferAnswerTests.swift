@@ -129,6 +129,30 @@ final class OfferAnswerTests: XCTestCase {
         XCTAssertNil(game.agentCounter(for: veteran.id, extending: false))
     }
 
+    func testAWeeklyCounterUsesTheLastRegularWeekOfAShortSeason() throws {
+        var game = Career(seed: 6184, rules: LeagueRules(regularSeasonGames: 8))
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        var ledger = try XCTUnwrap(game.market)
+        let player = try XCTUnwrap(ledger.freeAgents.first)
+        ledger.phase = .season
+        let annual = try Deal(annual: 8_000, years: 1, guaranteed: 0, shape: .even)
+        let dated = try annual.starting(in: 7, guaranteeIsCash: false, regularSeasonWeeks: 8)
+        ledger.counters = [player.id: AgentCounter(club: club, year: game.year, week: 7, round: ledger.round,
+            phase: .season, extensionOffer: false, terms: dated, reason: "Counteroffer", releasing: nil)]
+        game.market = ledger
+        game.week = 8
+
+        let last = try XCTUnwrap(game.agentCounter(for: player.id, extending: false))
+        XCTAssertEqual(last.terms.current, 1_000)
+        XCTAssertEqual(last.terms.activeSalary?.firstWeek, 8)
+        XCTAssertEqual(last.terms.activeSalary?.regularSeasonWeeks, 8)
+
+        game.market?.counters?[player.id] = last
+        game.week = 9
+        XCTAssertNil(game.agentCounter(for: player.id, extending: false))
+    }
+
     func testAWithdrawnFallbackIsAnsweredAsNotSent() throws {
         var found = false
         for seed in [6184, 6185, 6186] as [UInt64] where !found {

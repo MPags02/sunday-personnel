@@ -14,4 +14,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Verify the calendar, league editor, salary and unchanged pressure references
-        run: swift test -c release --jobs 3 --filter 'ScheduleTests|LeagueEditorTests|PlayoffPictureTests|SeasonStatTableTests|ActiveSalaryTests|DevelopmentalPayrollTests|FreeAgencyAskCalendarTests|PreseasonCalendarTests|RivalSellerDeskTests|RivalTradeDeskTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+        run: swift test -c release --jobs 3 --filter 'ScheduleTests|LeagueEditorTests|PlayoffPictureTests|SeasonStatTableTests|ActiveSalaryTests|DevelopmentalPayrollTests|FreeAgencyAskCalendarTests|PreseasonCalendarTests|RivalSellerDeskTests|RivalTradeDeskTests|OfferAnswerTests|TradeFinderTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
