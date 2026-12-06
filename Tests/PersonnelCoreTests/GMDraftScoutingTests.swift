@@ -13,8 +13,8 @@ final class GMDraftScoutingTests: XCTestCase {
         for prospect in board.board.prefix(150) where prospect.visits.isEmpty {
             let overall = sharp.prospectEstimate(for: prospect, observer: club)
             let other = weak.prospectEstimate(for: prospect, observer: club)
-            sharpError += abs(overall.midpoint - prospect.scoutedAthlete.grade)
-            weakError += abs(other.midpoint - prospect.scoutedAthlete.grade)
+            sharpError += abs(overall.midpoint - prospect.athlete.grade)
+            weakError += abs(other.midpoint - prospect.athlete.grade)
             XCTAssertLessThan(overall.uncertainty, other.uncertainty)
             XCTAssertEqual(sharp.marketLine(for: prospect, observer: club).range, "\(overall.low)–\(overall.high)")
             let role = prospect.evaluationRole(in: career.clubs[club].plan)
