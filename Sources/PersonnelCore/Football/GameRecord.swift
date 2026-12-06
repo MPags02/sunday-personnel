@@ -41,6 +41,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var onside: OnsideKick?
     public var safetyKick: SafetyKick?
     public var kickoffPlacement: KickoffPlacement?
+    public var kickReturnFoul: KickReturnFoul?
+    public var kickSnapFoul: KickSnapFoul?
     public var attack: Attack?
     public var coverage: Coverage?
     var personnel: ScrimmagePersonnel?
@@ -89,8 +91,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
             return (spotAfter, 100 - spot - spotAfter)
         }
         let landing = 100 - spot - yards
-        let receivingSpot = landing <= 0 ? 20 : landing + (returnYards ?? 0)
-        return (receivingSpot, 100 - spot - receivingSpot)
+        let creditedFinish = landing <= 0 ? 20 : landing + (returnYards ?? 0)
+        return (kickReturnFoul?.enforcedSpot ?? creditedFinish, 100 - spot - creditedFinish)
     }
 }
 
