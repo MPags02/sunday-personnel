@@ -74,6 +74,46 @@ final class UnsignedSeasonTests: XCTestCase {
         XCTAssertEqual(game.careerYears(for: injured.id).map(\.status), ["Injury on file · No game snaps"])
     }
 
+    func testCareerHistoryAvailabilityKeepsFiledAndUnsignedYears() throws {
+        var game = Career(seed: 742)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let players = game.clubs[club].players
+        let (active, retired, unsigned, reserve, practice, waived, withoutHistory) =
+            (players[0], players[1], players[2], players[3], players[4], players[5], players[6])
+        let free = try XCTUnwrap(game.market?.freeAgents.first)
+        let last = game.year - 1
+        let old = PlayerSeason(year: last - 2, club: club, line: PlayerLine())
+        let waiverContract = try XCTUnwrap(game.market?.contracts[waived.id])
+        var lists = ReserveLists()
+        lists.injured[club] = [reserve]
+        lists.practice[club] = [practice]
+        lists.waivers = [WaiverPlayer(athlete: waived, formerClub: club, contract: waiverContract, claims: [])]
+        game.market?.reserves = lists
+        game.clubs[club].players.removeAll { [retired.id, reserve.id, practice.id, waived.id].contains($0.id) }
+        game.retirees = [RetiredPlayer(athlete: retired, clubID: club, year: last - 1)]
+        let unknown = Int.max
+        game.playerHistory = Dictionary(uniqueKeysWithValues:
+            [active.id, retired.id, reserve.id, practice.id, waived.id, free.id, unknown].map { ($0, [old]) })
+        game.playerHistory?[withoutHistory.id] = []
+        game.market?.lastTrainingSeason =
+            TrainingAttendance(year: last, observedWeeks: 18, unsignedWeeks: [unsigned.id: 18])
+        game.fileRetiredPlayerHistories()
+        XCTAssertNotNil(game.historyArchive.filed[retired.id])
+        for player in [active, reserve, practice, waived, free] {
+            XCTAssertTrue(game.hasCareerYears(for: player.id))
+            XCTAssertEqual(game.careerYears(for: player.id).map(\.year), [last - 2, last - 1, last])
+        }
+        XCTAssertTrue(game.hasCareerYears(for: retired.id))
+        XCTAssertEqual(game.careerYears(for: retired.id).map(\.year), [last - 2, last - 1])
+        XCTAssertTrue(game.hasCareerYears(for: unsigned.id))
+        XCTAssertEqual(game.careerYears(for: unsigned.id).map(\.status), ["Between teams at all 18 weekly checks"])
+        XCTAssertTrue(game.hasCareerYears(for: unknown))
+        XCTAssertEqual(game.careerYears(for: unknown).map(\.year), [last - 2])
+        XCTAssertFalse(game.hasCareerYears(for: withoutHistory.id))
+        XCTAssertTrue(game.careerYears(for: withoutHistory.id).isEmpty)
+    }
+
     func testSaveWithoutTheFileLoadsAndLeavesGapsUnknown() throws {
         var game = Career(seed: 741)
         let club = game.openings[0]
