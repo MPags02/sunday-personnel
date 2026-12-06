@@ -1,6 +1,6 @@
 import Foundation
 
-public struct PassingProjection: Equatable {
+public struct PassingProjection: Codable, Equatable {
     public let name, scouting: String
     public let netYards, deepRate, sackRate, pickRate: Double
     public let scrambleRate: Double

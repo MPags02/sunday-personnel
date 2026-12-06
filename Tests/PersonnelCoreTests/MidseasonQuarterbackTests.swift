@@ -124,4 +124,44 @@ final class MidseasonQuarterbackTests: XCTestCase {
         staff.reviewRivalQuarterbackRooms()
         XCTAssertEqual(staff.clubs[club].depth(at: .qb)[0].id, starter)
     }
+
+    func testTheSeasonBeforeTheFirstAppointmentHasNoQuarterbackReviews() throws {
+        let (snapshot,club,starter,_) = try recordedCompetition()
+        var unappointed = snapshot
+        unappointed.userClub = nil
+        unappointed.reviewRivalQuarterbackRooms()
+        XCTAssertEqual(unappointed.clubs[club].depth(at: .qb)[0].id, starter)
+        XCTAssertNil(unappointed.rivalPracticeReads)
+    }
+
+    func testStaffReusesItsPracticeReadUntilTheOffenseOnTheFieldChanges() throws {
+        let (snapshot,club,starter,reserve) = try recordedCompetition()
+        var game = snapshot
+        let first = game.practiceReads(for: game.clubs[club])
+        XCTAssertNotNil(first[starter])
+        XCTAssertNotNil(first[reserve])
+        let lineup = try XCTUnwrap(game.rivalPracticeReads?[club]).lineup
+        // The same healthy passers and starters reuse the stored read: an empty marker comes back unchanged.
+        game.rivalPracticeReads?[club] = RivalPracticeRead(lineup: lineup, reads: [:])
+        XCTAssertTrue(game.practiceReads(for: game.clubs[club]).isEmpty)
+        // An injured passer changes who can take the field, so the staff practices again.
+        let seat = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.id == reserve })
+        game.clubs[club].players[seat].weeksOut = 2
+        let rerun = game.practiceReads(for: game.clubs[club])
+        XCTAssertNotNil(rerun[starter])
+        XCTAssertNil(rerun[reserve])
+        // So does a new season, and a changed offensive starter.
+        game.clubs[club].players[seat].weeksOut = 0
+        game.rivalPracticeReads?[club] = RivalPracticeRead(lineup: lineup, reads: [:])
+        var nextYear = game
+        nextYear.year += 1
+        XCTAssertFalse(nextYear.practiceReads(for: nextYear.clubs[club]).isEmpty)
+        var newReceiver = game
+        let receivers = newReceiver.clubs[club].depth(at: .wr)
+        newReceiver.clubs[club].move(receivers[2].id, to: 0)
+        XCTAssertFalse(newReceiver.practiceReads(for: newReceiver.clubs[club]).isEmpty)
+        // The read is saved with the career.
+        let restored = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(game))
+        XCTAssertEqual(restored.rivalPracticeReads, game.rivalPracticeReads)
+    }
 }
