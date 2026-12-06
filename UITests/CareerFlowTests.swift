@@ -933,7 +933,27 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertGreaterThan(start.frame.width, start.frame.height * 2, "Show the button's title beside its icon.")
         capture("Start a career", in: app)
         start.tap()
+        XCTAssertTrue(app.navigationBars["New career"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Standard scouting ranges and owner review horizons."].exists)
+        capture("New career settings", in: app)
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .contrast])
+        let difficulty = app.buttons["career-difficulty"]
+        XCTAssertTrue(difficulty.exists, app.debugDescription)
+        tap(difficulty, app: app)
+        tap(app.buttons["Challenging"], app: app)
+        let sandbox = app.switches["career-sandbox"]
+        XCTAssertTrue(sandbox.exists, app.debugDescription)
+        XCTAssertEqual(sandbox.value as? String, "0")
+        // SwiftUI reports the whole form row as the switch. The control is at its trailing edge.
+        sandbox.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertEqual(sandbox.value as? String, "1")
+        tap(app.buttons["Create career"], app: app)
         let accept = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch
+        XCTAssertTrue(app.navigationBars["Job offers"].waitForExistence(timeout: 45))
+        tap(app.buttons["Careers"], app: app)
+        let saved = app.buttons.matching(NSPredicate(format:
+            "label BEGINSWITH 'Job interviews' AND label CONTAINS 'Challenging · Sandbox'")).firstMatch
+        tap(saved, app: app)
         XCTAssertTrue(app.navigationBars["Job offers"].waitForExistence(timeout: 30))
         let offers = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'"))
         XCTAssertEqual(offers.count, 3)
