@@ -37,6 +37,6 @@ struct PlayoffPictureRoom: View {
                     }
                 }
             }
-        }.navigationTitle(field.title)
+        }.navigationTitle(field.title).navigationBarTitleDisplayMode(.inline)
     }
 }
