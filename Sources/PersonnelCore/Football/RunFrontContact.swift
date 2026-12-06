@@ -88,7 +88,9 @@ struct RunFrontContact {
 
         let inside = duel(interior.anchor, interior.tackle,
                           landmark: interior.shade, edge: false, reaction: random.unit())
-        let outside = duel(group.tackle, group.edge, landmark: 4.6, edge: true, reaction: random.unit())
+        let edgeBlocker = group.runEdgeBlocker
+        let outside = duel(edgeBlocker, group.edge, landmark: edgeBlocker.id == group.tackle.id ? 4.6 : 5.6,
+                           edge: true, reaction: random.unit())
         let first = !optionGive && outside.arrival < inside.arrival ? outside : inside
         onFirstThreat(first.blocker, first.defender)
         blocker = first.blocker

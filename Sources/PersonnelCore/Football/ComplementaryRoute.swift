@@ -10,7 +10,9 @@ extension Formation {
         case .zone: call = (0.38, 0.65, 0.80)
         }
         let deep = draw.unit() < call.vertical
-        let slots = (7...10).filter { offense[$0].id != target.id && offense[$0].id != reserved }
+        let slots = (7...10).filter {
+            personnel.routeEligible(at: $0) && offense[$0].id != target.id && offense[$0].id != reserved
+        }
         let weights = slots.map { slot -> Double in
             let player = offense[slot]
             let positionWeight = slot <= 8 ? 1 : (player.position == .te ? call.tightEnd : call.slot)
@@ -28,7 +30,8 @@ extension Formation {
             remaining -= weight
             if remaining <= 0 { break }
         }
-        return (selected, deep)
+        let backRelease = selected == 10 && personnel.offensivePackage?.usesLeadBack == true
+        return (selected, deep && !backRelease)
     }
 
     func progressionRoute(for attack: Attack, outlet: Athlete, duties: CoverageDuties,
