@@ -215,17 +215,7 @@ struct PlayerContract: View {
                     } else if m.phase == .retention && m.taggedPlayers?[club] == p.id {
                         Text("Playing on franchise tag · \(FranchiseTagQuote.extensionDeadline)").font(.subheadline)
                     }
-                    LabeledContent(m.extensions[p.id] == nil ? "Guarantee remaining" : "Current deal guarantee remaining", value: money(deal.guaranteed))
-                    if let first = deal.salaries.first {
-                        LabeledContent(deal.activeSalary == nil ? "Year 1" : "Remaining this season", value: money(first))
-                    }
-                    if deal.years > 1 {
-                        DisclosureGroup("Later salaries") {
-                            ForEach(Array(deal.salaries.dropFirst().enumerated()), id: \.offset) { i, salary in
-                                LabeledContent("Year \(i + 2)", value: money(salary))
-                            }
-                        }
-                    }
+                    ContractTermsRows(career: career, playerID: p.id)
                     if let next = m.extensions[p.id] {
                         Text("Extension agreed · \(next.years) yr · \(money(next.originalAnnual))/yr · \(money(next.guaranteed)) guaranteed")
                     }
@@ -249,20 +239,13 @@ struct PlayerContract: View {
                     NavigationLink("Review trade calls") { TradeDesk(club: club) }
                 }
                 if [.season,.camp,.freeAgency,.retention].contains(m.phase) {
-                    Section {
-                        LabeledContent("Owed after release", value: money(deal.guaranteed + (m.extensions[p.id]?.guaranteed ?? 0)))
-                        Button("Release player", role: .destructive) { release = true }
-                    }
+                    Section { ReleaseRow(career: career, playerID: p.id, releasing: $release) }
                 }
             } else { Text("Player has left the roster.") }
         }.navigationTitle("Contract")
             .navigationBarTitleDisplayMode(.inline)
-            .confirmationDialog("Release this player?", isPresented: $release) {
-                Button("Release", role: .destructive) { store.edit { try $0.release(playerID) } }
-                Button("Keep player", role: .cancel) {}
-            } message: {
-                if let impact = store.career?.market?.releaseImpact(playerID) { Text(impact) }
-            }
+            // The release sheet shows the cap consequences before the GM confirms (#453).
+            .sheet(isPresented: $release) { ReleaseSheet(playerID: playerID) }
     }
 }
 
