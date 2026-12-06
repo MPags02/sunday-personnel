@@ -635,6 +635,10 @@ try {
     (WaitControl 'League leaders' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     $null = WaitControl 'Season' -ByName
     if ((WaitControl Heading).Current.Name -ne 'Passing yards') { throw 'The historical season did not open its passing leaderboard.' }
+    # The record book has four columns, one more than the generic history widths.
+    Click room-History
+    (WaitControl 'Record book' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $null = WaitControl 'Total' -ByName
     Click room-Archive
     SearchBoard '2026 Championship'
     (WaitControl 'Open game film' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
