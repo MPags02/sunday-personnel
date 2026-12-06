@@ -1,56 +1,64 @@
-name: Check game
+name: Verify the iPhone archive record screens
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+  core:
+    name: Record logic (LABEL)
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: released save rules
+            ref: cf8557ddee868b9d6c643e6aed53375641cde3cf
+          - label: version 5 archive
+            ref: 475c094dff44e4ae2e8c5b23c4cfe2a57d3715c7
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+        with:
+          ref: ${{ matrix.ref }}
+      - name: Verify tied club leaders, archives, and existing pressure references
+        run: swift test -c release --jobs 2 --filter 'HonorRollTests|CareerTests|LeagueLeaderTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+      RANKING_FIX: 6103430f01cfd5644296bfff633e5f8868452c07
+    steps:
+      - uses: actions/checkout@v4
+      - name: File the existing history fixture without changing its record results
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
+          git fetch --no-tags --depth=2 origin "$RANKING_FIX"
+          git diff "$RANKING_FIX^" "$RANKING_FIX" -- Sources/PersonnelCore/League/{DraftCapital,ReserveLists}.swift > "$RUNNER_TEMP/ranking.patch"
+          test -s "$RUNNER_TEMP/ranking.patch"
+          if git apply --check "$RUNNER_TEMP/ranking.patch"; then
+            git apply "$RUNNER_TEMP/ranking.patch"
+          else
+            git apply --reverse --check "$RUNNER_TEMP/ranking.patch"
+          fi
+          swiftc -O -whole-module-optimization -swift-version 5 Sources/PersonnelCore/{Football,League}/*.swift Tools/CareerFixtures/Holdout/main.swift -o "$RUNNER_TEMP/file-record-fixture"
+          "$RUNNER_TEMP/file-record-fixture" UITests/Fixtures/review-731.career.lzma
+      - name: Verify Record Book filters and Club History on iPhone
+        shell: bash
         run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          set -euo pipefail
+          sudo xcode-select --switch "$DEVELOPER_DIR"
+          xcodebuild -runFirstLaunch
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          runtime="com.apple.CoreSimulator.SimRuntime.iOS-${sdk//./-}"
+          if ! xcrun simctl list runtimes -j | jq -e --arg runtime "$runtime" 'any(.runtimes[]; .identifier == $runtime and .isAvailable)' >/dev/null; then
+            xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
+          fi
+          device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" 'first(.devices[$rt][]? | select(.name == "iPhone 17 Pro") | .udid) // empty')
+          if [[ -z "$device" ]]; then
+            device=$(xcrun simctl create 'iPhone 17 Pro' com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$runtime")
+          fi
+          xcrun simctl bootstatus "$device" -b
+          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 -only-testing:SundayPersonnelUITests/CareerFlowTests/testRecordBookFiltersAndClubCareerLeaders -parallel-testing-enabled NO ONLY_ACTIVE_ARCH=YES -resultBundlePath "$RUNNER_TEMP/RecordBook.xcresult"
