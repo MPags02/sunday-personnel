@@ -100,13 +100,6 @@ struct LeagueLeaders: View {
                         NavigationLink {
                             LeagueLeaderDetail(game: game, row: row, season: season, stat: stat)
                         } label: {
-                                            Text(name ?? "Club unrecorded")
-                                            Text(String(part.year))
-                                        }
-                                    }
-                                }
-                            }.navigationTitle(row.name).navigationBarTitleDisplayMode(.inline)
-                        } label: {
                             LabeledContent("\(row.rank). \(row.name)", value: row.total.formatted())
                         }.accessibilityIdentifier("league-leader-\(row.id)")
                     }
