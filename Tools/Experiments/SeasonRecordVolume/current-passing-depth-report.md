@@ -23,4 +23,21 @@ The 16 engine seasons produced zero passing-yard record crossings, three recepti
 | Receiving-yard leaders’ targets in that band | 66.90% | 44.57% |
 | Receiving-yard leaders’ targets 10–19 yards downfield | 13.07% | 27.49% |
 
-The passing leaders get a larger share of their production from throws 0–9 yards downfield. In that band, yards after the catch account for 1.14 of the 1.37 additional yards per attempt. Less volume and lower yardage in the 10–19 band offset that gain. Reception leaders also concentrate more of their targets at short depths, while receiving-yard leaders lack intermediate and deep production. These comparisons keep the play-calling and receiving changes on their existing tracks. A full-length career comparison can establish whether the record frequencies persist later in saves.
+The passing leaders get a larger share of their production from throws 0–9 yards downfield. In that band, yards after the catch account for 1.14 of the 1.37 additional yards per attempt. Less volume and lower yardage in the 10–19 band offset that gain. Reception leaders also concentrate more of their targets at short depths, while receiving-yard leaders lack intermediate and deep production. These comparisons keep the play-calling and receiving changes on their existing tracks. The full-length comparison continues below.
+
+## Sixteen seasons per career
+
+The [full-length hosted replay](https://github.com/MPags02/sunday-personnel/actions/runs/47589425524) ran 17,408 regular-season games on the same shared-engine revision and seeds. Each career ran for 16 seasons. Every passing and receiving profile in the opening four seasons matched the short run exactly. These four career trajectories share a seed set with the [original issue audit](https://github.com/MPags02/sunday-personnel/issues/436).
+
+| Category | Original seasons above the record, out of 64 | Replayed seasons above the record, out of 64 | Replayed player-seasons above the record | Median season leader |
+| --- | ---: | ---: | ---: | ---: |
+| Passing yards | 22 | 1 | 1 | 4,654 |
+| Receptions | 17 | 10 | 12 | 130 |
+| Receiving yards | 21 | 4 | 4 | 1,574.5 |
+| Field goals made | 21 | 8 | 9 | 40 |
+
+The total dropped from 81 category-season crossings to 23, or from 1.27 to 0.36 per league-season. The replay still had 18 distinct league seasons with at least one crossing. Passing and receiving accounted for 12 distinct seasons, including four in ages 1–4 and five in ages 13–16.
+
+One of the four careers accounted for eight of the 12 reception crossings. Its highest-volume receiver reached 190 catches on 254 targets, 205 of them from 0–9 air yards. Across the ten seasons that exceeded the receptions record, the receptions leader had 190–254 targets and 135–205 targets at 0–9 yards. This concentrates the remaining reception concern in high short-target volume. The four careers offer limited evidence for extrapolating the long-run record frequency.
+
+The median made-field-goal leader made 40 on 45.5 attempts, compared with 40 makes and 43 attempts in the earlier [modern NFL comparison](https://github.com/MPags02/sunday-personnel/blob/dd0f9cafa6a86d3e0f6e9c1842f72a76f54853f6/Tools/Experiments/SeasonRecordVolume/README.md). The field-goal tail still merits checking after [the #402 release candidate](https://github.com/MPags02/sunday-personnel/issues/402). The measured receiving tail also gives the [#358 workload change](https://github.com/MPags02/sunday-personnel/issues/358) a concrete follow-up denominator.
