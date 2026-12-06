@@ -237,7 +237,13 @@ extension Career {
                 evaluations[player.id] = value
                 return value
             }
-            let spares = surplusForStartingUpgrade(club: club, ledger: ledger, assessment: currentAssessment)
+            var cachedSpares: [UpgradeReserve]?
+            func spares() -> [UpgradeReserve] {
+                if let cachedSpares { return cachedSpares }
+                let reserves = surplusForStartingUpgrade(club: club, ledger: ledger, assessment: currentAssessment)
+                cachedSpares = reserves
+                return reserves
+            }
             // Give an optional kicking improvement room to compete after the club has healthy starters.
             let reviewKicker = scheduled && missingStarters[club.id]?.contains(where: { $0 != .k }) != true
                 && !Position.allCases.contains { position in
@@ -245,13 +251,15 @@ extension Career {
                 }
             var options: [(score: Double, order: Int, position: Position, offer: MarketOffer)] = []
             for pos in Position.allCases where scope?[club.id]?.contains(pos) ?? true {
+                guard let availableAtPosition = available[pos] else { continue }
+                let eligible = availableAtPosition.filter { releasedBy[$0.id] != club.id }
+                guard !eligible.isEmpty else { continue }
                 let healthy = club.depth(at: pos).filter { $0.weeksOut == 0 }
                 let seats = pos.startingJobs(in: club.plan)
                 // The club's own starters get the staff read built on the film and practice it has of them.
                 let incumbent = weakestStarterRead(club, at: pos, ledger: ledger) ?? 50
                 // Each club ranks and screens the free agents by its own scouting read, never their true overalls.
-                let reads = (available[pos] ?? []).filter { releasedBy[$0.id] != club.id }
-                    .map { (player: $0, read: overallRead(of: $0, by: club.id, film: film[$0.id])) }
+                let reads = eligible.map { (player: $0, read: overallRead(of: $0, by: club.id, film: film[$0.id])) }
                 let pool = reads.filter { $0.read + 8 >= incumbent + 6 }
                     .sorted { $0.read == $1.read ? $0.player.id < $1.player.id : $0.read > $1.read }.map(\.player)
                 guard let first = pool.first else { continue }
@@ -260,7 +268,7 @@ extension Career {
                 // `nil` is the club's open roster spot, filled without a release.
                 var exits: [UpgradeReserve?] = club.players.count < 53 ? [nil] : []
                 exits += same.map { [UpgradeReserve(player: $0, savings: positionalSavings, cost: 0, samePositionCost: 0)] } ?? []
-                exits += spares.filter { $0.savings > positionalSavings }.map { Optional($0) }
+                exits += spares().filter { $0.savings > positionalSavings }.map { Optional($0) }
                 guard !exits.isEmpty else { continue }
                 let incumbentKicker = reviewKicker && pos == .k ? healthy.first : nil
                 let kickingGain: [Int: Double]
@@ -273,8 +281,14 @@ extension Career {
                     kickingGain = [:]
                 }
                 // A move in another room also has to improve on an available teammate who could take this job.
-                let internalCandidates = healthy.map { currentAssessment($0).projectedGrade }.sorted(by: >)
-                let internalStarter = internalCandidates.count >= seats ? internalCandidates[seats - 1] : Double(incumbent)
+                var cachedStarter: Double?
+                func internalStarter() -> Double {
+                    if let cachedStarter { return cachedStarter }
+                    let grades = healthy.map { currentAssessment($0).projectedGrade }.sorted(by: >)
+                    let grade = grades.count >= seats ? grades[seats - 1] : Double(incumbent)
+                    cachedStarter = grade
+                    return grade
+                }
                 var fundedAtPosition = Set<Int>()
                 for exit in exits {
                     let outgoing = exit?.player
@@ -282,7 +296,7 @@ extension Career {
                     let funds = annualOfferRoom(offerRoom(in: ledger, opening: opening, position: pos, years: RookieScale.undraftedYears))
                     guard funds[0] >= 750 else { continue }
                     let standardExit = outgoing == nil || outgoing?.id == same?.id
-                    let inHouse = standardExit ? Double(incumbent) : max(Double(incumbent), internalStarter)
+                    let inHouse = standardExit ? Double(incumbent) : max(Double(incumbent), internalStarter())
                     let cost = exit.map { $0.player.position == pos ? $0.samePositionCost : $0.cost } ?? 0
                     var adjustedIncumbent = inHouse + cost / sqrt(Double(pos.starterSalary) / 14_500)
                     if !standardExit, let outgoing, outgoing.position == pos {
