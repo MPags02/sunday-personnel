@@ -286,13 +286,15 @@ struct OpenFieldChase {
 
     /// The defender credited with ending a run that stopped short of the goal: the finisher when one reaches the end spot
     /// in time, otherwise the pursuer nearest that spot when the receiver gets there, the first of them to reach him.
-    /// Only the credit is decided here; the run itself never changes.
+    /// `reached` says whether he got there in time. Only the credit is decided here; the run itself never changes.
     func tackler(receiver: Athlete, excluded: Set<Int>, geometry: ThrowGeometry, flight: Double, firstContact: Int,
-                 yardsAfterCatch: Int, shell: Coverage, release: Double, seed: UInt64, yardsToGoal: Int? = nil) -> Athlete? {
+                 yardsAfterCatch: Int, shell: Coverage, release: Double, seed: UInt64,
+                 yardsToGoal: Int? = nil) -> (defender: Athlete, reached: Bool)? {
         let race = endOfRun(receiver: receiver, excluded: excluded, geometry: geometry, flight: flight, firstContact: firstContact,
                             yardsAfterCatch: yardsAfterCatch, shell: shell, release: release, seed: seed, yardsToGoal: yardsToGoal)
         let gaps = race.order.map { ($0.defender, $0.distanceAtArrival(width: race.width, depth: race.end, flight: race.atFinish)) }
-        return (gaps.first { $0.1 <= 1 } ?? gaps.min { $0.1 < $1.1 })?.0
+        if let first = gaps.first(where: { $0.1 <= 1 }) { return (first.0, true) }
+        return gaps.min { $0.1 < $1.1 }.map { ($0.0, false) }
     }
 
     /// The pursuers in order, and the end spot and the time the receiver gets there.
