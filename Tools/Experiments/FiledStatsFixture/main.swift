@@ -22,6 +22,13 @@ wire[filedYear, default: []].append(LeagueTransaction(phase: .season, week: 4,
     summary: "Pablo Andrade signed his first reserve contract.", clubIDs: [player.clubID], playerIDs: [player.id]))
 market.transactionSeasons = wire
 legacy.market = market
+var injuries = legacy.injuriesByPlayer ?? [:]
+let medicalYear = min(filedYear, player.year - 1, (injuries[player.id]?.first?.year ?? legacy.year) - 1)
+let injury = InjuryRecord(year: medicalYear, week: 4, club: player.clubID, expectedWeeks: 7, preseason: false,
+                          followUp: .init(position: player.athlete.position, otherStarters: nil, adjustment: 0,
+                                          elapsed: 7, clearance: "Week 11"))
+injuries[player.id, default: []].insert(injury, at: 0)
+legacy.injuriesByPlayer = injuries
 try disk.save(legacy)
 let exported = try disk.export(legacy.id)
 let document = try PropertyListSerialization.propertyList(from: exported.data, format: nil)
@@ -30,6 +37,9 @@ let reopened = try transfer.install(transfer.previewImport(exported.data))
 guard (document as? [String: Any])?["version"] as? Int == 8,
       !exported.fromBackup, reopened == legacy, !reopened.historyArchive.filed.isEmpty,
       reopened.statSeasons == legacy.statSeasons,
+      try reopened.medicalArchive.filed[player.id]?.read().contains(injury) == true,
+      reopened.hasMedicalHistory(for: player.id),
+      reopened.medicalHistory(for: player.id).contains(where: { $0.contains("Cleared · Week 11") }),
       reopened.market?.transactions(in: filedYear)?.last?.playerIDs == [player.id],
       reopened.playerMoves(player.id).contains("\(filedYear) · Week 4 · Pablo Andrade signed his first reserve contract.")
     else { throw FixtureError.invalidFiledExport }

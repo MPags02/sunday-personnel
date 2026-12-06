@@ -830,6 +830,10 @@ final class CareerFlowTests: XCTestCase {
             "Pablo Andrade signed his first reserve contract.")).firstMatch
         for _ in 0..<10 where !filedMove.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(filedMove.waitForExistence(timeout: 15))
+        let filedMedical = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@",
+            "Opening estimate · 7 weeks out", "Cleared · Week 11")).firstMatch
+        for _ in 0..<8 where !filedMedical.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(filedMedical.waitForExistence(timeout: 15))
     }
 
     func testLegacyHonorsFromLeagueHistoryAndSeason() throws {

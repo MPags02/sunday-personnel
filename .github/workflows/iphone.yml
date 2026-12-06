@@ -1,10 +1,20 @@
-name: Verify the Career History link with saved seasons and attendance on iPhone
+name: Read saved career records and filed medical reports on iPhone
 on:
   workflow_dispatch:
 permissions:
   contents: read
 
 jobs:
+  core:
+    name: Verify career and medical history with unchanged pressure references
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 28
+    env:
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test -c release --jobs 3 --filter 'testRetiredMedicalReportsRestoreInOrderAndRecoverFromDamage|MedicalHistoryTests|CareerPlayerFileTests|UnsignedSeason|TacklePressureReferenceTests|UnblockedRushReferenceTests'
   play:
     runs-on: macos-26
     timeout-minutes: 80
