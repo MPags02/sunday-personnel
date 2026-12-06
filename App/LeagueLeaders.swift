@@ -9,12 +9,17 @@ private struct LeagueLeaderRequest: Equatable {
 }
 
 /// Serialize archive reads so a quick series of filter changes doesn't load several seasons at once.
-private actor LeagueHistoryReader {
+actor LeagueHistoryReader {
     static let shared = LeagueHistoryReader()
 
     func rows(in game: Career, season: Int?, stat: LeaderStat) -> [LeagueLeader]? {
         guard !Task.isCancelled else { return nil }
         return game.leagueLeaders(in: season, for: stat)
+    }
+
+    func headlines(in career: Career) -> [LeagueHeadline]? {
+        guard !Task.isCancelled else { return nil }
+        return career.leagueFeed
     }
 
     func games(for source: PlayerGameLogRoom.Source, in game: Career) -> PlayerGameLogRoom.Contents? {
