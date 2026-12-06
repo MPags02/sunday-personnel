@@ -27,6 +27,9 @@ struct CatchRun {
     var marker: (defender: Athlete, distance: Double)?
     /// The passer's depth behind the line at the throw.
     let pocketDepth: Double
+    /// The defender credited with the stop after a missed tackle was not there in time (#435). A receiver who
+    /// reaches the sideline first goes out untouched, so he is credited with nothing.
+    var stopUnreached = false
 }
 
 /// Where a scramble left the pocket.
