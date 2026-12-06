@@ -69,3 +69,15 @@ class RunBlockAuditTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_a_helper_on_the_tackle_has_got_off_his_block(self):
+        blocks = [{"blockerID": 70, "defenderID": 91, "kind": "edge", "contactTenths": 3, "shedTenths": 21},
+                  {"blockerID": 71, "defenderID": 92, "kind": "combo", "contactTenths": 3},
+                  {"blockerID": 72, "defenderID": 92, "kind": "combo", "climbsTo": 52, "climbTenths": 8, "contactTenths": 12}]
+        check_run_blocks(self.handoff(blocks, tackle={"playerID": 54, "assistID": 91}))
+        check_run_blocks(self.handoff(blocks, tackle={"playerID": 54}))
+        # Untimed film says nothing about who was still blocked.
+        check_run_blocks(self.handoff([{"blockerID": 71, "defenderID": 92, "kind": "edge"}], tackle={"playerID": 54, "assistID": 92}))
+        for helper in (92, 52):
+            with self.assertRaisesRegex(ValueError, "still blocked helped"):
+                check_run_blocks(self.handoff(blocks, tackle={"playerID": 54, "assistID": helper}))
