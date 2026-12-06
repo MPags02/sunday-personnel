@@ -3,7 +3,7 @@ func leagueFeedPage(_ career: Career) -> Page {
     let room = "League feed"
     var page = Page(screen: room, title: room, subtitle: headlines.isEmpty ? "No league headlines yet." : "",
                     columns: ["When", "Event", "Headline"])
-    page.actions = [Choice("navigate", "Back to Office", option: "Office")]
+    page.actions = [Choice("navigate", "Back to office", option: "Office")]
     let people = career.currentPersonnel()
     page.rows = headlines.map { headline in
         let cells = [headline.period, headline.kind.rawValue, headline.summary]
