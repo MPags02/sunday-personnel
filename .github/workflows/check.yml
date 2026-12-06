@@ -1,4 +1,4 @@
-name: Measure the queued draft-price fallback on Apple Silicon
+name: Measure the queued market speedups in season thirty on Apple Silicon
 on:
   workflow_dispatch:
 permissions:
@@ -6,27 +6,27 @@ permissions:
 jobs:
   compare:
     runs-on: macos-15
-    timeout-minutes: 62
+    timeout-minutes: 95
     env:
-      BASELINE: 370cc7080e27b93672ac9b35ad383397234a26c2
-      FALLBACK: 6175f42bcc81947e8f0a0e83a23bd53e6b3106dc
+      BASELINE: e1b4bcc91a7da46e7fd4b7b7d015f7a6eaf160ed
+      OPTIMIZED: 5d276657ee32feecfb07720adc11e1948ee5b29a
       RANKING_FIX: 6103430f01cfd5644296bfff633e5f8868452c07
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Replay identical year-one and year-ten drafts with both engines
+      - name: Time the same age-thirty week, bidding stage and draft with both engines
         shell: bash
         run: |
           set -euo pipefail
           scratch="$(mktemp -d "$RUNNER_TEMP/draft-timing.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
-          git fetch --no-tags --depth=1 origin "$BASELINE" "$FALLBACK"
+          git fetch --no-tags --depth=1 origin "$BASELINE" "$OPTIMIZED"
           git fetch --no-tags --depth=2 origin "$RANKING_FIX"
           git diff "$RANKING_FIX^" "$RANKING_FIX" -- Sources/PersonnelCore/League/{DraftCapital,ReserveLists}.swift > "$scratch/ranking.patch"
           test -s "$scratch/ranking.patch"
           for variant in baseline snapshot; do
             revision="$BASELINE"
-            if [[ "$variant" == snapshot ]]; then revision="$FALLBACK"; fi
+            if [[ "$variant" == snapshot ]]; then revision="$OPTIMIZED"; fi
             mkdir "$scratch/$variant"
             git archive "$revision" Sources/PersonnelCore | tar -x -C "$scratch/$variant"
             (cd "$scratch/$variant" && git apply --check -C1 "$scratch/ranking.patch" && git apply -C1 "$scratch/ranking.patch")
@@ -34,19 +34,28 @@ jobs:
               "$scratch/$variant/Sources/PersonnelCore/"{Football,League}/*.swift \
               Tools/Experiments/DraftQuoteTiming/main.swift -o "$scratch/$variant/run"
           done
-          "$scratch/baseline/run" 10 64511 "$scratch"
-          for year in 1 10; do
-            trials="$scratch/year-$year-trials"
+          test "$(uname -m)" = arm64
+          "$scratch/snapshot/run" 30 64511 "$scratch"
+          for phase in week spring draft; do
+            test -s "$scratch/$phase.json"
+            trials="$scratch/$phase-trials"
             mkdir "$trials"
-            cp "$scratch/year-$year.json" "$trials/opening.json"
             : > "$trials/trials.txt"
             for order in 'baseline snapshot' 'snapshot baseline' 'baseline snapshot' 'snapshot baseline'; do
               for variant in $order; do
                 index="$(awk -v variant="$variant" '$1 == variant { count++ } END { print count + 1 }' "$trials/trials.txt")"
-                timing="$("$scratch/$variant/run" resume "$trials/opening.json" "$trials/$variant-$index.json")"
+                timing="$("$scratch/$variant/run" resume "$phase" "$scratch/$phase.json" "$trials/result.json")"
+                if [[ -e "$trials/reference.json" ]]; then
+                  cmp -s "$trials/reference.json" "$trials/result.json"
+                  rm "$trials/result.json"
+                else
+                  mv "$trials/result.json" "$trials/reference.json"
+                fi
                 printf '%s %s %s\n' "$variant" "$index" "$timing" | tee -a "$trials/trials.txt"
               done
             done
-            printf 'Verified year %s draft timing\n' "$year"
-            python3 Tools/Experiments/DraftQuoteTiming/summarize.py "$trials"
+            printf 'Verified season thirty %s timing\n' "$phase"
+            shasum -a 256 "$scratch/$phase.json" "$trials/reference.json"
+            python3 Tools/Experiments/DraftQuoteTiming/phase-timings.py "$trials/trials.txt"
+            rm "$trials/reference.json" "$scratch/$phase.json"
           done

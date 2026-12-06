@@ -34,14 +34,28 @@ func draftPicks(for career: inout Career) throws -> [Double] {
 }
 
 let arguments = CommandLine.arguments
-if arguments.count == 4 && arguments[1] == "resume" {
-    var game = try JSONDecoder().decode(Career.self, from: Data(contentsOf: URL(fileURLWithPath: arguments[2])))
-    let picks = try draftPicks(for: &game)
-    guard !picks.isEmpty else { fatalError("No draft selections in this checkpoint") }
+if arguments.count == 5 && arguments[1] == "resume" {
+    var game = try JSONDecoder().decode(Career.self, from: Data(contentsOf: URL(fileURLWithPath: arguments[3])))
+    let timings: [Double]
+    switch arguments[2] {
+    case "week":
+        precondition(game.week == 8 && !game.seasonEnded)
+        timings = [try elapsed { try autoreleasepool { try game.advanceWeek() } }]
+        precondition(game.week == 9)
+    case "spring":
+        precondition(game.market?.phase == .freeAgency)
+        timings = try (1...6).map { _ in try elapsed { try autoreleasepool { try game.resolveMarketRound() } } }
+    case "draft":
+        precondition(game.market?.phase == .draft)
+        timings = try draftPicks(for: &game)
+        precondition(!timings.isEmpty)
+    default:
+        fatalError("Unknown benchmark phase")
+    }
     let result = JSONEncoder()
     result.outputFormatting = [.sortedKeys]
-    try result.encode(game).write(to: URL(fileURLWithPath: arguments[3]))
-    print(picks.map { String($0) }.joined(separator: " "))
+    try result.encode(game).write(to: URL(fileURLWithPath: arguments[4]))
+    print(timings.map { String($0) }.joined(separator: " "))
     exit(0)
 }
 
@@ -58,10 +72,17 @@ let club = career.openings[1]
 try career.acceptJob(club)
 career.staffOffice?.secureJob = true
 
+func save(_ game: Career, phase: String) throws {
+    let checkpoint = URL(fileURLWithPath: arguments[3], isDirectory: true)
+        .appendingPathComponent("\(phase).json")
+    try autoreleasepool { try encoder.encode(game).write(to: checkpoint) }
+}
+
 for season in 1...seasons {
     let year = career.year
     var weeks: [Double] = []
     while !career.seasonEnded {
+        if season == seasons && career.week == 8 { try save(career, phase: "week") }
         let regularSeason = career.week <= 18
         let duration = try elapsed { try autoreleasepool { try career.advanceWeek() } }
         if regularSeason { weeks.append(duration) }
@@ -70,18 +91,17 @@ for season in 1...seasons {
         try career.openRetention()
         try career.openFreeAgency()
     }
+    if season == seasons { try save(career, phase: "spring") }
     var bidding: [Double] = []
     for _ in 1...6 {
         bidding.append(try elapsed { try career.resolveMarketRound() })
     }
     let freeAgents = career.market?.freeAgents.count ?? 0
     let draft = try elapsed { try career.beginDraft() }
-    if season == 1 || season == seasons {
-        guard career.market?.phase == .draft else { fatalError("Expected a live draft") }
-        let checkpoint = URL(fileURLWithPath: arguments[3], isDirectory: true)
-            .appendingPathComponent("year-\(season).json")
-        try autoreleasepool { try encoder.encode(career).write(to: checkpoint) }
-        if season == seasons { exit(0) }
+    if season == seasons {
+        precondition(career.market?.phase == .draft)
+        try save(career, phase: "draft")
+        break
     }
     let picks = try draftPicks(for: &career)
     let camp = try elapsed {
