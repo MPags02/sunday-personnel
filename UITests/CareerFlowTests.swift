@@ -1238,10 +1238,18 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["retired-player-\(expected.retiree)"], app: app)
         XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 20))
         tap(app.buttons["player-area-Stats"], app: app)
-        let line = app.buttons["player-season-headline"]
-        XCTAssertTrue(line.waitForExistence(timeout: 30))
-        XCTAssertTrue(line.label.contains("\(expected.statYear) regular season"))
-        XCTAssertTrue(line.label.contains(expected.statHeadline))
+        let file = app.descendants(matching: .any)
+        let season = file["player-stat-season-\(expected.statYear)"].firstMatch
+        _ = season.waitForExistence(timeout: 10)
+        for _ in 0..<10 where !season.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(season.isHittable, "Expected \(expected.retireeName)'s filed \(expected.statYear) statistics. \(app.debugDescription)")
+
+        // The summary follows the whole season table, so long careers must scroll to materialize its row.
+        let line = file["player-season-headline"].firstMatch
+        for _ in 0..<18 where !line.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(line.isHittable, "Expected the saved season summary below the table. \(app.debugDescription)")
+        XCTAssertTrue(line.label.contains("\(expected.statYear) regular season"), line.label)
+        XCTAssertTrue(line.label.contains(expected.statHeadline), line.label)
 
         selectTab("Office", in: app)
         tap(app.buttons["Advance week 1"], app: app)

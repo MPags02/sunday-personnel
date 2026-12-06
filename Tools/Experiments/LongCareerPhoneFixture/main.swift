@@ -102,6 +102,7 @@ case "fixture":
     let result = retired.lazy.compactMap { player -> (RetiredPlayer, Int, String)? in
         guard let stat = career.latestStatSeason(for: player.id), stat.year <= cutoff,
               stat.line.snaps > 0, filed[player.id]?.contains(stat.year) == true,
+              !StatGroup.groups(for: player.athlete.position, lines: [stat.line]).isEmpty,
               career.exhibitionWorkIfOnlyGameFilm(for: player.athlete) == nil else { return nil }
         return (player, stat.year, stat.line.headline(at: player.athlete.position))
     }.first
