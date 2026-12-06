@@ -55,13 +55,14 @@ private func clubName(_ game: Career, _ club: Int) -> String {
     game.clubs.indices.contains(club) ? game.clubs[club].name : "Club unrecorded"
 }
 
-struct HonorSeasonsRoom: View {
+private struct HonorSeasonsRoom: View {
     let game: Career
+    let seasons: [Int]
     var body: some View {
         List {
             Text("Chosen from each season's recorded production. Ratings never enter the vote.")
                 .font(.footnote).foregroundStyle(.secondary)
-            ForEach(game.honorSeasons, id: \.self) { season in
+            ForEach(seasons, id: \.self) { season in
                 NavigationLink(String(season)) { SeasonHonorsRoom(game: game, year: season) }
                     .accessibilityIdentifier("honor-season-\(season)")
             }
@@ -185,6 +186,16 @@ private struct RecordSummary {
 }
 
 extension LeagueHistoryReader {
+    func honorYears(in game: Career) -> [Int]? {
+        guard !Task.isCancelled else { return nil }
+        return game.honorSeasons
+    }
+
+    func hasHonors(in game: Career, year: Int) -> Bool? {
+        guard !Task.isCancelled else { return nil }
+        return game.hasSeasonHonors(year: year)
+    }
+
     fileprivate func honoreeFile(in game: Career, player: Int) -> HonoreeFile? {
         guard !Task.isCancelled else { return nil }
         if let athlete = game.currentPersonnel()[player]?.player ?? game.retirees?.last(where: { $0.id == player })?.athlete {
@@ -381,9 +392,10 @@ struct ClubHistoryRoom: View {
 /// Links into honors, the Hall of Fame, record books and club histories for the league history screen.
 struct HonorsHistoryLinks: View {
     let game: Career
+    let seasons: [Int]
     var body: some View {
-        if !game.honorSeasons.isEmpty {
-            NavigationLink("All-Pro and Pro Bowl") { HonorSeasonsRoom(game: game) }
+        if !seasons.isEmpty {
+            NavigationLink("All-Pro and Pro Bowl") { HonorSeasonsRoom(game: game, seasons: seasons) }
                 .accessibilityIdentifier("history-honors")
         }
         if game.hallOfFame?.isEmpty == false {
