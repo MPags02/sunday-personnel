@@ -74,7 +74,7 @@ extension Career {
         let room: [Int]
         if extending {
             guard let current = ledger.contracts[player.id], ledger.canExtend(player.id) else { throw DealError.notEligible }
-            if ledger.phase == .retention && ledger.taggedPlayers?[id] == player.id {
+            if (ledger.phase == .retention && ledger.taggedPlayers?[id] == player.id) || ledger.isHoldingOut(player.id) {
                 ledger.contracts[player.id] = nil
             } else { offset = current.years }
             room = (0..<deal.years).map { signingRoom(ledger, club: club, signing: player.position, offset: offset + $0) }
