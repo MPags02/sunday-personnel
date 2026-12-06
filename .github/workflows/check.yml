@@ -1,4 +1,4 @@
-name: Measure archived draft scouting files on Apple Silicon
+name: Measure prospect and medical archives from the same career on Apple Silicon
 on:
   workflow_dispatch:
 permissions:
@@ -6,12 +6,13 @@ permissions:
 jobs:
   compare:
     runs-on: macos-15
-    timeout-minutes: 110
+    timeout-minutes: 125
     env:
+      MEDICAL: dc30ab4fe4d5e9e78db3aa616e8d67cabb894ed5
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Compare identical scouting files with two vault layouts
+      - name: Compare scouting and medical archive layouts
         shell: bash
         run: |
           set -euo pipefail
@@ -21,7 +22,16 @@ jobs:
           swiftc -O -whole-module-optimization -swift-version 5 -D FILED_TRANSACTIONS \
             Sources/PersonnelCore/{Football,League}/*.swift \
             Tools/Experiments/NativeProspectArchive/main.swift -o "$work/archive"
-          measure_age() {
+          git fetch --no-tags --depth=1 origin "$MEDICAL"
+          mkdir "$work/medical-source"
+          git archive "$MEDICAL" Sources/PersonnelCore | tar -x -C "$work/medical-source"
+          swiftc -O -whole-module-optimization -swift-version 5 -D FILED_TRANSACTIONS \
+            Sources/PersonnelCore/{Football,League}/*.swift \
+            Tools/Experiments/NativeCareerArchive/main.swift -o "$work/inline-medical"
+          swiftc -O -whole-module-optimization -swift-version 5 -D FILED_TRANSACTIONS \
+            "$work/medical-source/Sources/PersonnelCore/"{Football,League}/*.swift \
+            Tools/Experiments/NativeCareerArchive/main.swift -o "$work/filed-medical"
+          measure_prospects() {
             local age="$1" trial variant
             local arms=()
             mkdir "$work/$age"
@@ -35,11 +45,37 @@ jobs:
             done
             rm -rf -- "$work/$age"
           }
+          measure_medical() {
+            local age="$1" trial variant output version
+            local id=00000000-0000-4000-8000-000000000445
+            local arms=()
+            local directory="$work/medical-$age"
+            mkdir "$directory"
+            for variant in inline filed; do
+              output="$directory/$variant"
+              "$work/$variant-medical" measure "$variant" "$age" "$work/checkpoints/$age" "$output"
+              version="$(plutil -extract version raw "$output/$id.career")"
+              if [[ "$variant" == inline ]]; then test "$version" -eq 7; else test "$version" -eq 8; fi
+              mkdir "$output/inspect"
+              cp "$output/$id.backup" "$output/inspect/$id.career"
+            done
+            for trial in 1 2 3; do
+              if ((trial % 2 == 1)); then arms=(inline filed); else arms=(filed inline); fi
+              for variant in "${arms[@]}"; do
+                echo "Medical age $age $variant trial $trial"
+                "$work/$variant-medical" inspect "$variant" "$age" "$directory/$variant/inspect"
+              done
+            done
+            "$work/filed-medical" verify "$directory/inline" "$directory/filed"
+            rm -rf -- "$directory"
+          }
           "$work/archive" prepare "$work/checkpoints" 2
           "$work/archive" prepare "$work/checkpoints" 15 2
           rm -rf -- "$work/checkpoints/2"
-          measure_age 15
+          measure_prospects 15
+          measure_medical 15
           "$work/archive" prepare "$work/checkpoints" 30 15
           rm -rf -- "$work/checkpoints/15"
-          measure_age 30
+          measure_prospects 30
+          measure_medical 30
           rm -rf -- "$work/checkpoints/30"
