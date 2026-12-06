@@ -851,6 +851,18 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["retired-player-250"], app: app)
         XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["player-stat-season-2025"].waitForExistence(timeout: 15))
+        let card = app.descendants(matching: .any).matching(identifier: "player-card").firstMatch
+        let filedGrade = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS %@", "last filed grade", "66"),
+            object: card)
+        XCTAssertEqual(XCTWaiter.wait(for: [filedGrade], timeout: 10), .completed, card.label)
+        let headline = app.buttons["player-season-headline"]
+        XCTAssertTrue(headline.waitForExistence(timeout: 15))
+        XCTAssertTrue(headline.label.contains("2025 regular season"), headline.label)
+        tap(app.buttons["player-area-Development"], app: app)
+        let grades = app.descendants(matching: .any).matching(identifier: "player-overall-history").firstMatch
+        XCTAssertTrue(grades.waitForExistence(timeout: 10))
+        tap(app.buttons["player-area-Stats"], app: app)
         let playoffs = app.buttons["player-playoff-record"]
         for _ in 0..<6 where !playoffs.isHittable { app.swipeUp(velocity: .slow) }
         tap(playoffs, app: app)
