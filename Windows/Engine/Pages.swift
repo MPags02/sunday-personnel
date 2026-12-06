@@ -24,7 +24,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
             interview.subtitle = "\(g.ownershipReport(for: candidate).target) · \(job.patience)-season evaluation horizon"
             interview.actions = [Choice("job", "Accept \(team.name) job", option: String(candidate)), Choice("navigate", "Back to job offers", option: "Office")]
             var brief = [job.reason, interviewFinances(g, team: team, market: m)]
-            brief += g.interviewQuestions(for: candidate)
+            brief += g.interviewBrief(for: candidate).map { "\($0.headline)\n\($0.detail)" }
             if let review = g.ownershipReport(for: candidate).priorReview { brief.append(review) }
             interview.rows.insert(Entry(key: "offer", cells: ["Owner's offer", "Interview", ""], detail: brief.joined(separator: "\n\n")), at: 0)
             interview.context = "\(g.personnelYear)   /   GM vacancies"
