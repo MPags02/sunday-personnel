@@ -566,16 +566,23 @@ public extension Career {
     }
 
     func freeAgentsByStaffGrade(for club: Int, at position: Position? = nil) -> [Athlete] {
+        rankedFreeAgentReports(for: club, at: position, checkingCancellation: {}).map(\.player)
+    }
+
+    internal func rankedFreeAgentReports(for club: Int, at position: Position?,
+                                         checkingCancellation: () throws -> Void)
+        rethrows -> [(player: Athlete, report: ProScoutingReport)] {
         let pool = market?.freeAgents ?? []
-        return pool.compactMap { player -> (player: Athlete, report: ProScoutingReport)? in
+        return try pool.compactMap { player -> (player: Athlete, report: ProScoutingReport)? in
             guard position == nil || player.position == position else { return nil }
+            try checkingCancellation()
             return (player, proScoutingReport(for: player, observer: club))
         }.sorted { first, second in
             let firstSum = first.report.low + first.report.high, secondSum = second.report.low + second.report.high
             if firstSum != secondSum { return firstSum > secondSum }
             if first.report.low != second.report.low { return first.report.low > second.report.low }
             return first.player.id < second.player.id
-        }.map(\.player)
+        }
     }
 
     func evaluation(of p: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil,
