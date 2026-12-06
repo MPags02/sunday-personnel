@@ -540,8 +540,8 @@ public extension Career {
     }
 
     internal var upcomingDraftPriority: [Int] {
-        let standings = Standings.table(schedule)
-        let rounds = clubs.map { club in schedule.filter { $0.week > 18 && $0.includes(club.id) }.map(\.week).max() ?? 0 }
+        let standings = self.standings
+        let rounds = clubs.map { club in schedule.filter { $0.week >= firstPlayoffWeek && $0.includes(club.id) }.map(\.week).max() ?? 0 }
         let champion = history.last?.champion
         return clubs.indices.sorted { a,b in
             if rounds[a] != rounds[b] { return rounds[a] < rounds[b] }

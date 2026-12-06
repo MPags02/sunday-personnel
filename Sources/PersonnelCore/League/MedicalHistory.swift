@@ -237,7 +237,7 @@ extension Career {
         lazy var retirement = retirees?.first { $0.id == player }
         return reports.reversed().map { report in
             let club = clubs.indices.contains(report.club) ? clubs[report.club].name : "Former club"
-            let date = report.preseason ? "Preseason \(report.week)" : Self.weekName(report.week)
+            let date = report.preseason ? "Preseason \(report.week)" : weekName(for: report.week)
             let estimate = "\(report.expectedWeeks) \(report.expectedWeeks == 1 ? "week" : "weeks")"
             var lines = ["\(report.year) · \(date) · \(club)"]
             if let exit = report.exit {

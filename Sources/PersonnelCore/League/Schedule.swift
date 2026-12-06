@@ -16,9 +16,10 @@ public struct Fixture: Codable, Equatable, Identifiable {
 public enum CalendarMaker {
     /// IDs are grouped into two conferences, four divisions each, four clubs per division.
     /// Use last year's division finish to draw the three standing-based opponents.
-    public static func regularSeason(year: Int, finish: [Int]) -> [Fixture] {
+    public static func regularSeason(year: Int, finish: [Int], gamesPerClub: Int = LeagueRules.standardGameCount) -> [Fixture] {
         precondition(finish.count == 32 && Set(finish) == Set(0..<32))
-        var rounds = Array(repeating: [(Int, Int)](), count: 17)
+        precondition(LeagueRules.scheduleRange.contains(gamesPerClub))
+        var rounds = Array(repeating: [(Int, Int)](), count: LeagueRules.standardGameCount)
         let rotation = year % 3 + 1
         let other = [1,2,3].filter { $0 != rotation }
         for conf in 0..<2 {
@@ -64,6 +65,9 @@ public enum CalendarMaker {
                 rounds[13].append(year.isMultiple(of: 2) ? (first, second) : (second, first))
             }
         }
+        if gamesPerClub != LeagueRules.standardGameCount {
+            return compactSeason(rounds: rounds, gamesPerClub: gamesPerClub)
+        }
         var fixtures: [Fixture] = []
         for (round, games) in rounds.enumerated() {
             // Leave Week 9 open for games moved from other clubs' bye weeks.
@@ -74,6 +78,39 @@ public enum CalendarMaker {
         }
         let withByes = ByeWeeks.spread(in: fixtures, year: year, divisionFinish: finish)
         return RivalryCalendar.arrange(withByes, year: year, divisionFinish: finish)
+    }
+
+    /// Nonstandard lengths reuse whole matchup rounds and play one round per week.
+    private static func compactSeason(rounds: [[(Int, Int)]], gamesPerClub: Int) -> [Fixture] {
+        // Keep the first division meeting in short seasons and mix in other divisions and conferences.
+        let order = [0, 1, 2, 3, 7, 4, 8, 11, 5, 9, 12, 6, 10, 13, 14, 15, 16]
+        let games = (0..<gamesPerClub).flatMap { rounds[order[$0 % order.count]] }
+        var edges = games
+        // Adding one temporary edge per club in odd seasons lets each closed walk balance its venues.
+        if gamesPerClub % 2 != 0 {
+            edges += stride(from: 0, to: 32, by: 2).map { ($0, $0 + 1) }
+        }
+        var incident = Array(repeating: [Int](), count: 32)
+        for (index, game) in edges.enumerated() {
+            incident[game.0].append(index)
+            incident[game.1].append(index)
+        }
+        var venues = edges
+        var placed = Array(repeating: false, count: edges.count)
+        for start in incident.indices {
+            var home = start
+            while let index = incident[home].popLast() {
+                guard !placed[index] else { continue }
+                let game = edges[index]
+                let away = game.0 == home ? game.1 : game.0
+                venues[index] = (home, away)
+                placed[index] = true
+                home = away
+            }
+        }
+        return games.indices.map { index in
+            Fixture(id: index, week: index / 16 + 1, home: venues[index].0, away: venues[index].1)
+        }
     }
 }
 
@@ -92,9 +129,9 @@ public struct OpponentRecord: Codable, Equatable {
 }
 
 public enum Standings {
-    public static func table(_ games: [Fixture]) -> [TeamStanding] {
+    public static func table(_ games: [Fixture], through finalRegularWeek: Int = LeagueRules.standardSeasonWeeks) -> [TeamStanding] {
         var table = (0..<32).map { TeamStanding(id: $0) }
-        for game in games where game.week <= 18 {
+        for game in games where game.week <= finalRegularWeek {
             guard let home = game.homeScore, let away = game.awayScore else { continue }
             table[game.home].pointsFor += home
             table[game.home].pointsAgainst += away

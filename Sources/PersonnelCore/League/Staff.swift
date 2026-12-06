@@ -17,10 +17,10 @@ public struct StaffPlayoffRecord: Equatable, Codable {
     public private(set) var wins = 0, losses = 0, championships = 0
     var earlierResultsUnverified = false
 
-    mutating func record(_ result: Fixture, for club: Int) {
+    mutating func record(_ result: Fixture, for club: Int, championshipWeek: Int) {
         if result.winner == club {
             wins += 1
-            if result.week == 22 { championships += 1 }
+            if result.week == championshipWeek { championships += 1 }
         } else {
             losses += 1
         }
@@ -117,8 +117,9 @@ public struct StaffOffice: Codable, Equatable {
         replenish(random: &random)
     }
 
-    mutating func creditRegularSeasonGame(_ fixture: Fixture, year: Int, game: GameRecord) {
-        guard fixture.week <= 18, fixture.homeScore != nil, fixture.awayScore != nil else { return }
+    mutating func creditRegularSeasonGame(_ fixture: Fixture, year: Int, game: GameRecord,
+                                          regularSeasonWeeks: Int = LeagueRules.standardSeasonWeeks) {
+        guard fixture.week <= regularSeasonWeeks, fixture.homeScore != nil, fixture.awayScore != nil else { return }
         var homeCalls = DefensiveCalls(), awayCalls = DefensiveCalls()
         for play in game.events {
             if play.offenseID == fixture.away { homeCalls.record(play) }
@@ -141,13 +142,13 @@ public struct StaffOffice: Codable, Equatable {
         }
     }
 
-    mutating func creditPlayoffGame(_ fixture: Fixture) {
-        guard (19...22).contains(fixture.week), fixture.winner != nil else { return }
+    mutating func creditPlayoffGame(_ fixture: Fixture, regularSeasonWeeks: Int = LeagueRules.standardSeasonWeeks) {
+        guard (1...4).contains(fixture.week - regularSeasonWeeks), fixture.winner != nil else { return }
         for club in [fixture.home, fixture.away] {
             for index in staffs[club].indices {
                 staffs[club][index].recordCoordinatorService(at: club)
                 var record = staffs[club][index].playoffRecord ?? StaffPlayoffRecord()
-                record.record(fixture, for: club)
+                record.record(fixture, for: club, championshipWeek: regularSeasonWeeks + 4)
                 staffs[club][index].playoffRecord = record
             }
         }
@@ -290,7 +291,7 @@ public extension Career {
         front.creditsGamesAsPlayed = true
         if market?.phase == .season || market?.phase == .review {
             let changes = (front.appointments ?? []).filter { $0.year == year }
-            for row in Standings.table(schedule) where row.wins + row.losses + row.ties > 0 {
+            for row in standings where row.wins + row.losses + row.ties > 0 {
                 for index in front.staffs[row.id].indices {
                     let role = front.staffs[row.id][index].role
                     if changes.contains(where: { $0.club == row.id && $0.role == role }) {
@@ -308,7 +309,7 @@ public extension Career {
     private mutating func restoreStaffPlayoffs() {
         guard var front = staffOffice, front.creditsPlayoffsAsPlayed != true else { return }
         front.creditsPlayoffsAsPlayed = true
-        let playoffs = schedule.filter { (19...22).contains($0.week) && $0.winner != nil }
+        let playoffs = schedule.filter { (firstPlayoffWeek...championshipWeek).contains($0.week) && $0.winner != nil }
         let earlierSeasons = history.contains { $0.year < year }
         // Prior seasons don't retain every staff lineup. This calendar records changes by year only.
         let appointments = (front.appointments ?? []).filter { $0.year == year }
@@ -320,7 +321,7 @@ public extension Career {
                 var record = StaffPlayoffRecord()
                 record.earlierResultsUnverified = (earlierSeasons && coach.games > 0) || (changed && !results.isEmpty)
                 if !changed {
-                    for result in results { record.record(result, for: club) }
+                    for result in results { record.record(result, for: club, championshipWeek: championshipWeek) }
                 }
                 if record.earlierResultsUnverified || record.wins + record.losses > 0 {
                     front.staffs[club][index].playoffRecord = record
@@ -345,8 +346,9 @@ public extension Career {
         var vacancies: [Int] = []
         for row in finish.standings {
             let id = row.id
-            let round = schedule.filter { $0.includes(id) && $0.week > 18 }.map(\.week).max() ?? 0
-            let review = offices[id].evaluate(wins: row.wins, losses: row.losses, lastPlayoffWeek: round, champion: finish.champion == id)
+            let round = schedule.filter { $0.includes(id) && $0.week >= firstPlayoffWeek }.map(\.week).max() ?? 0
+            let review = offices[id].evaluate(wins: row.wins, losses: row.losses, lastPlayoffWeek: round, champion: finish.champion == id,
+                                              regularSeasonGames: regularSeasonGames, regularSeasonWeeks: regularSeasonWeeks)
             offices[id].lastReview = review.assessment
             offices[id].reviewedTargetWins = offices[id].targetWins
             front.pressure[id] = offices[id].pressureAfterReview(front.pressure[id], met: review.met)
@@ -437,7 +439,7 @@ extension Career {
               let finish = history.last,
               let previous = finish.standings.first(where: { dismissalEvent(club: $0.id, record: $0.label, season: finish.year) == event }) else { return nil }
         let owner = offices[previous.id]
-        let mandate = JobOpening.condition(for: owner.reviewedTargetWins ?? owner.targetWins)
+        let mandate = JobOpening.condition(for: owner.reviewedTargetWins ?? owner.targetWins, regularSeasonGames: regularSeasonGames)
         return "Dismissed by \(clubs[previous.id].name) after \(previous.label) · \(mandate) · \(humanReviewHorizon(for: previous.id))-season review"
     }
 }

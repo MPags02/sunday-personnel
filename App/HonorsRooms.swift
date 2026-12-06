@@ -140,7 +140,7 @@ struct RecordBookRoom: View {
                 if records.isEmpty { Text("No record on file yet.").foregroundStyle(.secondary) }
                 ForEach(Array(records.enumerated()), id: \.element.id) { index, record in
                     HonoreeLink(game: game, player: record.player) {
-                        let when = record.year.map { year in record.week.map { "\(String(year)) · \(Career.weekName($0))" } ?? String(year) }
+                        let when = record.year.map { year in record.week.map { "\(String(year)) · \(game.weekName(for: $0))" } ?? String(year) }
                         VStack(alignment: .leading) {
                             Text("\(index + 1). \(record.name) · \(category.format(record.value))").font(.headline)
                             Text([when, record.club >= 0 ? clubName(game, record.club) : "Several clubs"].compactMap { $0 }.joined(separator: " · "))

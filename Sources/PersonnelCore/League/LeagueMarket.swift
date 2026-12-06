@@ -120,8 +120,6 @@ public struct LeagueMarket: Codable, Equatable {
     }
     /// The league minimum salary, in thousands.
     static let minimumSalary = 750
-    /// By this regular-season week an unsigned veteran's ask has fallen to the minimum salary.
-    static let finalRegularWeek = 18
 
     /// Spring bidding rounds before the draft, by the calendar. A GM who starts the draft sooner still moves the
     /// calendar past them.
@@ -156,7 +154,7 @@ public struct LeagueMarket: Codable, Equatable {
         // released at camp keeps his camp ask, and one released in season his fresh ask. Each lowers it by the same amount
         // every week from that start, so the minimum salary meets it by the final regular-season week (#197). Each spring
         // starts a fresh ask.
-        let span = max(1, Self.finalRegularWeek - unsigned.fromWeek)
+        let span = max(1, unsigned.finalWeek - unsigned.fromWeek)
         let elapsed = Double(min(max(0, unsigned.week - unsigned.fromWeek), span)) / Double(span)
         return target - (target - minimum) * elapsed
     }
@@ -503,7 +501,8 @@ public extension Career {
             }
         }
         let openSeats = ledger.activeLimit - ranks.count - 1 - rookieCount
-        let minimum = ledger.phase == .season && offset == 0 && (2...18).contains(week) ? 750 - 750 * (week - 1) / 18 : 750
+        let minimum = ledger.phase == .season && offset == 0 && (2...regularSeasonWeeks).contains(week)
+            ? 750 - 750 * (week - 1) / regularSeasonWeeks : 750
         let replacements = max(openSeats, positionVacancies) * minimum
         let room = ledger.capRoom(for: club, year: offset) - replacements - pool
         // A rival's cap reserve (#348) shapes its spring plans and its camp roster, never a spring deal: a veteran it wants
@@ -603,7 +602,8 @@ public extension Career {
                                     workload: Double? = nil) -> Valuation {
         var team = clubs[club].includingInjuredReserve(market?.reserves) { staffGrade(of: $0, for: club) }
         if let releasing { team.players.removeAll { $0.id == releasing } }
-        var weeks = market?.phase == .season ? max(1, (week > 18 ? 23 : 19) - week) : 18
+        let nextPeriod = week >= firstPlayoffWeek ? seasonReviewWeek : firstPlayoffWeek
+        var weeks = market?.phase == .season ? max(1, nextPeriod - week) : regularSeasonWeeks
         var contractOffset = 0
         if let ledger = extensionMarket {
             let replacesTag = (ledger.phase == .retention && ledger.taggedPlayers?[club] == p.id) || ledger.isHoldingOut(p.id)
@@ -613,10 +613,11 @@ public extension Career {
                 return player.id != p.id && signed <= offset
             }
             contractOffset = offset
-            if offset > 0 { weeks = 18 }
+            if offset > 0 { weeks = regularSeasonWeeks }
         }
         let recovery = MedicalCalendar.beforeContract(phase: market?.phase ?? .season, week: week,
-                                                     played: completedPreseasonGames, offset: contractOffset)
+                                                     played: completedPreseasonGames, offset: contractOffset,
+                                                     championshipWeek: championshipWeek)
         var atStart = p
         if recovery > 0 {
             for i in team.players.indices where team.players[i].weeksOut > 0 {
@@ -671,8 +672,11 @@ public extension Career {
         let unsigned = market?.phase == .season && extensionMarket == nil && market?.contracts[p.id] == nil
         let springRound = unsigned && carried?.year == year && carried?.players.contains(p.id) == true ? carried?.round : nil
         let release = unsigned && springRound == nil && released?.year == year ? released?.players[p.id] : nil
-        let seasonAsk = springRound.map { _ in SeasonAsk(round: LeagueMarket.seasonOpeningStage, fromWeek: 1, week: week) }
-            ?? release.map { SeasonAsk(round: $0.round, fromWeek: $0.week, week: week) }
+        let seasonAsk = springRound.map { _ in
+            SeasonAsk(round: LeagueMarket.seasonOpeningStage, fromWeek: 1, week: week, finalWeek: regularSeasonWeeks)
+        } ?? release.map {
+            SeasonAsk(round: $0.round, fromWeek: $0.week, week: week, finalWeek: regularSeasonWeeks)
+        }
         let reference = market?.comparablePay(for: atStart, value: value, durability: durability)
         if let reference { notes += " Based on \(reference.deals) comparable deals." }
         let job = ReturnJobValue.assess(atStart, club: team, film: evidence, weeks: weeks, filmFor: recentContractFilm) {
@@ -816,7 +820,7 @@ public extension Career {
         guard [.season,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
         if let term = initialRookieTerm(for: p, club: id), term != deal.years { throw DealError.rookieTerm }
         let opening = try signingOpening(in: m, club: clubs[id], for: p, releasing: releasing)
-        let deal = try deal.starting(in: regularSigningWeek, guaranteeIsCash: true)
+        let deal = try deal.starting(in: regularSigningWeek, guaranteeIsCash: true, regularSeasonWeeks: regularSeasonWeeks)
         guard deal.fits(room: offerRoom(in: m, opening: opening, position: p.position, years: deal.years)) else { throw DealError.overCap }
         var offer = MarketOffer(playerID: playerID, clubID: id, deal: deal, fallbackAtPosition: fallback,
                                 releasing: releasing, releaseTerms: ReleaseTerms(releasing, ledger: m))
@@ -925,7 +929,8 @@ public extension Career {
                     }
                     let room = offerRoom(in: m, opening: opening, position: player.position, years: 4)
                     let pending = freeAgency ? committed[club.id, default: Array(repeating: 0, count: room.count)] : nil
-                    let made = searches[i].nextOffers(signed: signed, room: room, committed: pending, signingWeek: regularSigningWeek) { offer, available in
+                    let made = searches[i].nextOffers(signed: signed, room: room, committed: pending,
+                                                      signingWeek: regularSigningWeek, regularSeasonWeeks: regularSeasonWeeks) { offer, available in
                         // The club's own signing used the room behind this waiting offer (#51): keep the terms, move the timing.
                         guard let p = agents[offer.playerID],
                               let terms = try? signingOpening(in: m, club: club, for: p, releasing: offer.releasing),
@@ -1068,7 +1073,8 @@ public extension Career {
                 continue
             }
             let value = agentEvaluation(of: p, for: club.id, releasing: offer.releasing)
-            guard let payable = try? offer.deal.starting(in: regularSigningWeek, guaranteeIsCash: ours) else {
+            guard let payable = try? offer.deal.starting(in: regularSigningWeek, guaranteeIsCash: ours,
+                                                        regularSeasonWeeks: regularSeasonWeeks) else {
                 if ours { userOutcome = .cap }
                 continue
             }
@@ -1195,7 +1201,9 @@ public extension Career {
             clubs[winner.clubID].players.append(p)
             m.noteCompensatorySigning(p.id, club: winner.clubID, deal: winner.deal, leagueYear: year + 1)
             m.contracts[p.id] = winner.deal
-            if m.phase == .season { m.payPostseasonSigning(p.id, club: winner.clubID, week: week) }
+            if m.phase == .season {
+                m.payPostseasonSigning(p.id, club: winner.clubID, week: week, regularSeasonWeeks: regularSeasonWeeks)
+            }
             m.counters?[p.id] = nil
             if (freeAgency || winner.releasing != nil) && winner.clubID != user {
                 let depth = clubs[winner.clubID].depth(at: p.position)
@@ -1213,7 +1221,8 @@ public extension Career {
         } else if let user, let declined = viable.first(where: { $0.clubID == user }) {
             let value = agentEvaluation(of: p, for: user, releasing: declined.releasing)
             if let counter = Evaluation.counter(to: declined.deal.annualOffer, player: p, club: clubs[user], value: value,
-                                                target: m.acceptanceTarget(for: value), cap: m.adjustedCap(for: user), signingWeek: regularSigningWeek) {
+                                                target: m.acceptanceTarget(for: value), cap: m.adjustedCap(for: user),
+                                                signingWeek: regularSigningWeek, regularSeasonWeeks: regularSeasonWeeks) {
                 if m.counters == nil { m.counters = [:] }
                 m.counters?[p.id] = AgentCounter(club: user, year: year, week: week, round: m.round + (freeAgency ? 1 : 0),
                     phase: m.phase, extensionOffer: false, terms: counter.terms, reason: counter.reason, releasing: declined.releasing)

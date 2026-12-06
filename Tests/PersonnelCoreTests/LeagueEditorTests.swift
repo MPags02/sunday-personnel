@@ -4,7 +4,7 @@ import XCTest
 /// Custom league rules and the league editor (#279).
 final class LeagueEditorTests: XCTestCase {
     private func playSeasonAndOffseason(_ career: inout Career, user: Int) throws {
-        for _ in 1...22 { try career.advanceWeek() }
+        while !career.seasonEnded { try career.advanceWeek() }
         try career.openRetention()
         try career.openFreeAgency()
         try career.resolveMarketRound()
@@ -43,6 +43,7 @@ final class LeagueEditorTests: XCTestCase {
         XCTAssertTrue(career.isStudyEligible)
         let encoded = String(decoding: try JSONEncoder().encode(career), as: UTF8.self)
         XCTAssertFalse(encoded.contains("customActiveRoster"))
+        XCTAssertFalse(encoded.contains("customGameCount"))
         XCTAssertFalse(encoded.contains("editorLog"))
         XCTAssertEqual(try JSONDecoder().decode(Career.self, from: Data(encoded.utf8)), career)
     }
@@ -53,6 +54,121 @@ final class LeagueEditorTests: XCTestCase {
         XCTAssertEqual(LeagueRules(salaryCap: 233_400, activeRoster: 50).clamped.salaryCap, 235_000)
         XCTAssertEqual(LeagueRules.standard.summary, "Standard league rules")
         XCTAssertEqual(LeagueRules(salaryCap: 220_000, activeRoster: 48).summary, "Custom league: $220 million cap · 48-player rosters")
+    }
+
+    func testScheduleLengthDefaultsForOlderRulesAndRoundTripsWhenCustomized() throws {
+        let older = Data(#"{"salaryCap":220000,"activeRoster":48}"#.utf8)
+        var rules = try JSONDecoder().decode(LeagueRules.self, from: older)
+        XCTAssertEqual(rules.regularSeasonGames, 17)
+        rules.regularSeasonGames = 9
+        XCTAssertEqual(rules.summary, "Custom league: $220 million cap · 48-player rosters · 9-game seasons")
+        XCTAssertEqual(try JSONDecoder().decode(LeagueRules.self, from: JSONEncoder().encode(rules)), rules)
+        XCTAssertEqual(LeagueRules(regularSeasonGames: 0).clamped.regularSeasonGames, LeagueRules.scheduleRange.lowerBound)
+        XCTAssertEqual(LeagueRules(regularSeasonGames: 99).clamped.regularSeasonGames, LeagueRules.scheduleRange.upperBound)
+    }
+
+    func testCustomCalendarsBalanceGamesAndVenuesForEveryAllowedLength() {
+        let finish = Array(0..<32)
+        for count in LeagueRules.scheduleRange {
+            let fixtures = CalendarMaker.regularSeason(year: 2028, finish: finish, gamesPerClub: count)
+            XCTAssertEqual(fixtures.count, count * 16)
+            XCTAssertEqual(Set(fixtures.map(\.id)).count, fixtures.count)
+            XCTAssertEqual(fixtures, CalendarMaker.regularSeason(year: 2028, finish: finish, gamesPerClub: count))
+            for club in finish {
+                let games = fixtures.filter { $0.includes(club) }
+                let home = games.count { $0.home == club }
+                XCTAssertEqual(games.count, count)
+                XCTAssertEqual(Set(games.map(\.week)).count, count)
+                XCTAssertLessThanOrEqual(abs(2 * home - count), 1)
+            }
+        }
+        XCTAssertEqual(CalendarMaker.regularSeason(year: 2028, finish: finish),
+                       CalendarMaker.regularSeason(year: 2028, finish: finish, gamesPerClub: 17))
+    }
+
+    func testStandingsUseTheConfiguredRegularSeasonAndExcludePostseasonGames() {
+        for count in [4, 24] {
+            let fixtures = CalendarMaker.regularSeason(year: 2028, finish: Array(0..<32), gamesPerClub: count)
+            let games = fixtures.map { fixture in
+                Fixture(id: fixture.id, week: fixture.week, home: fixture.home, away: fixture.away, homeScore: 14, awayScore: 7)
+            } + [Fixture(id: fixtures.count, week: count + 1, home: 0, away: 1, homeScore: 999, awayScore: 0)]
+            let table = Standings.table(games, through: count)
+            XCTAssertTrue(table.allSatisfy { $0.wins + $0.losses + $0.ties == count })
+            XCTAssertEqual(table.reduce(0) { $0 + $1.pointsFor }, fixtures.count * 21)
+            let seeds = Standings.seeds(table, conference: 0)
+            XCTAssertEqual(seeds.count, 7)
+            XCTAssertEqual(Set(seeds).count, 7)
+        }
+    }
+
+    func testCareerSavesItsScheduleAndUsesTheConfiguredPlayoffDates() throws {
+        let rules = LeagueRules(regularSeasonGames: 12)
+        let career = Career(seed: 44, rules: rules)
+        var restored = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(career))
+        XCTAssertEqual(restored, career)
+        XCTAssertEqual(restored.leagueRules, rules)
+        XCTAssertEqual(restored.schedule.count, 12 * 16)
+        XCTAssertEqual(restored.schedule.map(\.week).max(), 12)
+        XCTAssertTrue(restored.isCustomLeague)
+        XCTAssertEqual(restored.championshipWeek, 16)
+        restored.week = 12
+        XCTAssertEqual(restored.weekName, "Week 12")
+        restored.week += 1
+        XCTAssertEqual(restored.weekName, "Wild card")
+        restored.week = restored.championshipWeek
+        XCTAssertFalse(restored.seasonEnded)
+        XCTAssertEqual(restored.weekName, "Championship")
+        restored.week += 1
+        XCTAssertTrue(restored.seasonEnded)
+        XCTAssertEqual(restored.weekName, "Season review")
+    }
+
+    func testCustomScheduleAndEditedMarkersSurviveAShelfOpen() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let disk = CareerDisk(directory: directory)
+        let rules = LeagueRules(regularSeasonGames: 12)
+        let settings = CareerSettings(difficulty: .challenging, sandbox: true)
+        var career = Career(seed: 44, rules: rules, settings: settings)
+        try disk.save(career)
+        let original = try disk.shelfOverview(for: career.id)
+        XCTAssertTrue(original.checkpoint.contains("Custom league"))
+        XCTAssertFalse(original.checkpoint.contains("Edited"))
+        XCTAssertEqual(original.settings, settings.label)
+
+        let player = career.clubs[3].players[0]
+        var edit = try XCTUnwrap(career.playerEdit(for: player.id))
+        edit.name = "Sam Editor"
+        try career.applyPlayerEdit(player.id, edit)
+        try disk.save(career)
+        disk.closeSession()
+
+        let edited = try disk.shelfOverview(for: career.id)
+        XCTAssertTrue(edited.checkpoint.contains("Custom league · Edited"))
+        XCTAssertEqual(edited.settings, original.settings)
+        XCTAssertEqual(try disk.load(career.id).leagueRules, rules)
+    }
+
+    func testShortCalendarCarriesThroughTwoSeasonsAndArchivesRegularGames() throws {
+        let rules = LeagueRules(regularSeasonGames: 4)
+        var career = Career(seed: 3_141, rules: rules)
+        let user = try XCTUnwrap(career.openings.first)
+        try career.acceptJob(user)
+        career.staffOffice?.secureJob = true
+        for _ in 0..<2 {
+            let year = career.year
+            try playSeasonAndOffseason(&career, user: user)
+            let season = try XCTUnwrap(career.history.last)
+            XCTAssertEqual(season.year, year)
+            XCTAssertEqual(career.year, year + 1)
+            XCTAssertEqual(career.week, 1)
+            XCTAssertEqual(career.leagueRules, rules)
+            XCTAssertEqual(career.schedule.count, 4 * 16)
+            XCTAssertTrue(season.standings.allSatisfy { $0.wins + $0.losses + $0.ties == 4 })
+            XCTAssertEqual(career.leagueGameSeasons?[year]?.count, 4 * 16)
+            XCTAssertEqual(career.recordedPlayoffGames(in: year).count, 13)
+            XCTAssertTrue(career.recordedPlayoffGames(in: year).contains { $0.result.week == 8 })
+        }
     }
 
     func testGeneratedRostersFitACustomLimitFromTheirOwnStream() {

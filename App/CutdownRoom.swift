@@ -188,9 +188,10 @@ struct DevelopmentUpdateRoom: View {
                             CampChangeRow(change: change)
                         }
                     }
-                } header: { Text("After \(Career.weekName(update.week))") }
-            } else {
-                Text("Development updates arrive after Weeks 4, 8, 12 and 16.")
+                } header: { Text("After \(career.weekName(for: update.week))") }
+            } else if let career = store.career {
+                let dates = career.developmentCheckpointWeeks.map(String.init).joined(separator: ", ")
+                Text("Development updates arrive after weeks \(dates).")
             }
         }.navigationTitle("Development update")
     }
