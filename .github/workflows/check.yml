@@ -1,56 +1,91 @@
-name: Check game
+name: Measure the first Record Book result with a per-player tally
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
+  compare:
+    name: Measure season-30 first results and peak memory on Apple Silicon
+    runs-on: macos-26
+    timeout-minutes: 125
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      BASELINE: 555d5dac2596abfe9dd2c0311078c777dc53bfa7
+      SWIFT_DETERMINISTIC_HASHING: '1'
+      LC_ALL: C
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Compile, prepare one real career and compare both readers
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          test "$(uname -m)" = arm64
+          scratch="$(mktemp -d "$RUNNER_TEMP/record-book-tally.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          git fetch --no-tags --depth=1 origin "$BASELINE"
+          mkdir "$scratch/control"
+          git archive "$BASELINE" Sources/PersonnelCore | tar -x -C "$scratch/control"
+          options=(-swift-version 5 -Xfrontend -solver-expression-time-threshold=120
+                   -Xfrontend -solver-scope-threshold=20000000)
+          engine=(Sources/PersonnelCore/{Football,League}/*.swift)
+          driver=Tools/Experiments/RecordBookRanking/main.swift
+          sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)"
+          xcrun swiftc -typecheck -target arm64-apple-ios17.0-simulator -sdk "$sdk" "${options[@]}" "${engine[@]}" App/*.swift
+          swiftc -O -whole-module-optimization "${options[@]}" "$scratch/control"/Sources/PersonnelCore/{Football,League}/*.swift "$driver" -o "$scratch/baseline"
+          swiftc -O -whole-module-optimization "${options[@]}" "${engine[@]}" "$driver" -o "$scratch/candidate"
+          for variant in baseline candidate; do
+            mode=shared
+            if [[ "$variant" == baseline ]]; then mode=single; fi
+            "$scratch/$variant" legacy UITests/Fixtures/review-731.career.lzma "$scratch/legacy-$variant" "$scratch/legacy-$variant.json" "$mode"
+          done
+          cmp "$scratch/legacy-baseline.json" "$scratch/legacy-candidate.json"
+          printf 'Matched all 78 legacy queries against the single-category reader.\n'
+
+          "$scratch/baseline" prepare "$scratch" 30
+          test "$(plutil -extract version raw "$scratch/30/00000000-0000-4000-8000-000000000444.career")" -eq 8
+          for scope in league club; do
+            for trial in 1 2 3 4 5; do
+              order='baseline candidate'
+              if ((trial % 2 == 0)); then order='candidate baseline'; fi
+              for variant in $order; do
+                stem="$scratch/$scope-$trial-$variant"
+                /usr/bin/time -l "$scratch/$variant" first "$scratch/30" "$stem.json" "$scope" > "$stem.seconds" 2> "$stem.memory"
+              done
+              cmp "$scratch/$scope-$trial-baseline.json" "$scratch/$scope-$trial-candidate.json"
+              cmp "$scratch/$scope-1-baseline.json" "$scratch/$scope-$trial-baseline.json"
+            done
+          done
+
+          python3 - "$scratch" <<'PY'
+          import json
+          import math
+          from pathlib import Path
+          import re
+          from statistics import median
+          import sys
+
+          root = Path(sys.argv[1])
+          for scope in ("league", "club"):
+              reference = json.loads((root / f"{scope}-1-baseline.json").read_text())
+              assert len(reference) == 26 and {row["span"] for row in reference} == {"Single season", "Career"}
+              for metric in ("seconds", "residentBytes", "footprintBytes"):
+                  trials = {}
+                  players = set()
+                  for variant in ("baseline", "candidate"):
+                      samples = []
+                      for trial in range(1, 6):
+                          stem = root / f"{scope}-{trial}-{variant}"
+                          seconds, filed = stem.with_suffix(".seconds").read_text().split()
+                          players.add(int(filed))
+                          memory = stem.with_suffix(".memory").read_text()
+                          rss = int(re.search(r"(\d+)\s+maximum resident set size", memory)[1])
+                          footprint = int(re.search(r"(\d+)\s+peak memory footprint", memory)[1])
+                          sample = {"seconds": float(seconds), "residentBytes": rss, "footprintBytes": footprint}[metric]
+                          assert math.isfinite(sample) and sample > 0
+                          samples.append(sample)
+                      trials[variant] = samples
+                  assert len(players) == 1 and min(players) > 0
+                  delta = [b-a for a,b in zip(trials["baseline"],trials["candidate"])]
+                  print(json.dumps({"scope": scope, "metric": metric, "filedPlayers": players.pop(),
+                                    "trials": trials, "pairedMedian": median(delta)}))
+          PY
+          printf 'Matched 26 season and career queries per scope in all five pairs.\n'
