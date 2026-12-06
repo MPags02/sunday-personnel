@@ -29,10 +29,17 @@ final class ClosingRunFitTests: XCTestCase {
     }
 
     func testLiveAssistedRunUsesOneFilmLineAndBothActualPlayerRecords() throws {
+        // Take the first opening play, over a range of game seeds, that is a run finished by its first tackler with help.
         let clubs = Career(seed: 64513).clubs
-        var game = try FootballGame(home: clubs[23], away: clubs[30], seed: 25634, fourthQuarterSeconds: 525,
-                                    homeDriveAt: 42, homeTimeouts: 3)
-        let play = try XCTUnwrap(game.advance())
+        var found: (game: FootballGame, play: PlayEvent)?
+        for seed: UInt64 in 25634...25833 where found == nil {
+            var game = try FootballGame(home: clubs[23], away: clubs[30], seed: seed, fourthQuarterSeconds: 525,
+                                        homeDriveAt: 42, homeTimeouts: 3)
+            guard let play = game.advance(), play.kind == .run, let first = play.firstRunContact, !first.escaped,
+                  play.tackle?.playerID == first.defenderID, play.tackle?.assistID != nil else { continue }
+            found = (game, play)
+        }
+        let (game, play) = try XCTUnwrap(found)
         let first = try XCTUnwrap(play.firstRunContact)
         let tackle = try XCTUnwrap(play.tackle)
         let assist = try XCTUnwrap(tackle.assistID)
