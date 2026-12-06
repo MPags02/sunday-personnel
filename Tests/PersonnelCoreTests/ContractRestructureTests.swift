@@ -185,6 +185,74 @@ final class ContractRestructureTests: XCTestCase {
         XCTAssertEqual(rejected, tight)
     }
 
+    func testTradeCanFundItsAutomaticWaiverWithAnOutgoingContract() throws {
+        var season = Career(seed: 4_641)
+        let user = season.openings[0]
+        try season.acceptJob(user)
+        season.market?.phase = .season
+        season.week = 3
+        let send = Array(season.clubs[user].players.filter { (season.market?.contracts[$0.id]?.years ?? 0) > 0 }.prefix(2))
+        XCTAssertEqual(send.count, 2)
+        let pickIDs = season.availablePicks(user).map(\.id)
+        XCTAssertFalse(pickIDs.isEmpty)
+        let arrivingDeal = try Deal(annual: 900, years: 1, guaranteed: 0, shape: .even)
+        for player in send { season.market?.contracts[player.id] = arrivingDeal }
+
+        var chosen: (Career, TradeProposal, Athlete)?
+        for rival in season.clubs where rival.id != user && rival.players.count == season.tradeRosterLimit {
+            guard let outgoing = rival.players.first(where: {
+                $0.position != .qb && (season.market?.contracts[$0.id]?.years ?? 0) > 0
+            }) else { continue }
+            let proposal = TradeProposal(id: 1, buyer: user, seller: rival.id,
+                                         offered: TradeAssets(players: send.map(\.id), picks: pickIDs),
+                                         wanted: TradeAssets(players: [outgoing.id]), year: season.year, week: season.week)
+            guard let reserve = season.tradeRoomReleases(proposal)?.first else { continue }
+            var trial = season
+            var ledger = try XCTUnwrap(trial.market)
+            ledger.contracts[outgoing.id] = try Deal(annual: 8_000, years: 1, guaranteed: 0, shape: .even)
+            ledger.contracts[reserve.id] = try Deal(annual: 900, years: 2, guaranteed: 500, shape: .even)
+            ledger.bonusProration = [reserve.id: BonusProration(club: rival.id, charges: [800, 1_600])]
+            let room = ledger.capRoom(for: rival)
+            guard room >= 0 else { continue }
+            var dead = ledger.dead[rival.id] ?? []
+            if dead.isEmpty { dead = [0] }
+            dead[0] += room
+            ledger.dead[rival.id] = dead
+            trial.market = ledger
+            guard trial.tradeRoomReleases(proposal)?.map(\.id) == [reserve.id] else { continue }
+            let assessment = try trial.assess(proposal)
+            guard assessment.acceptable, assessment.feasible else { continue }
+            chosen = (trial, proposal, reserve)
+            break
+        }
+
+        let (career, proposal, reserve) = try XCTUnwrap(chosen, "A cap-tight rival can afford this complete trade")
+        let rival = proposal.seller
+        let preview = try XCTUnwrap(career.tradeBooks(proposal).first { $0.club == rival })
+        XCTAssertEqual(preview.roomBefore, 0)
+        XCTAssertGreaterThan(preview.roomAfter, 0)
+        XCTAssertEqual(preview.waived.map(\.id), [reserve.id])
+        var waiverOnly = career
+        XCTAssertThrowsError(try waiverOnly.release(reserve.id, from: rival)) { error in
+            XCTAssertEqual(error as? DealError, .overCap)
+        }
+        XCTAssertEqual(waiverOnly, career)
+
+        var traded = career
+        do {
+            try traded.submitTrade(proposal)
+        } catch DealError.overCap {
+            XCTFail("The accepted trade hit the standalone waiver cap check.")
+            return
+        }
+        let market = try XCTUnwrap(traded.market)
+        XCTAssertFalse(traded.clubs[rival].players.contains { $0.id == reserve.id })
+        XCTAssertEqual(market.remainingBonus(for: reserve.id), 0)
+        XCTAssertEqual(market.capRoom(for: traded.clubs[rival]), preview.roomAfter)
+        XCTAssertEqual(market.capRoom(for: traded.clubs[rival], year: 1), preview.nextRoomAfter)
+        XCTAssertEqual(traded.clubs[rival].players.count, preview.rosterAfter)
+    }
+
     func testConvertingSalaryKeepsExistingSigningBonusesAndQuotesTheirReleaseCharges() throws {
         var (career, club, player) = try careerWithVeteran()
         let team = career.clubs[club]
