@@ -125,6 +125,34 @@ final class LooseBallTests: XCTestCase {
         XCTAssertEqual(Set(screen.keys), Set([group.passer, edge, tackle, blitzer, beaten, engaged].map(\.id)))
     }
 
+    func testAnEngagedPairReachesTheFumbleFromItsRecordedDrive() throws {
+        let group = try formation()
+        let edge = group.defense[0], tackle = group.defense[1], guardPlayer = group.offense[3]
+        let pocket = PocketMovement(setDepth: 7, release: 2.5, pressure: 2.3, interiorFirst: true,
+                                    sawPressure: false, quarterback: group.passer, seed: 411)
+        let drive = try XCTUnwrap(RushProximity.BlockDrive(lane: .interior, width: 1.3, setDepth: 7, rusher: tackle, pace: 1.2))
+        let lane = RushProximity.Lane(lane: .interior, rusherID: tackle.id, free: 3, near: 3, order: 1, pace: 1.2, drive: drive)
+        var event = play(.sack, yards: -7, group: group, result: .sacked)
+        event.pass?.sackFinish = SackFinish(firstID: edge.id, sharedID: nil, tackleAssistID: nil,
+                                            firstContact: 2.3, sharedContact: nil, securedAt: 2.5)
+        event.pass?.otherRush = RushAssignment(blockerID: guardPlayer.id, rusherID: tackle.id)
+        let facts = PassContactFacts(rushes: [.init(rusher: tackle, lastStep: 0.25, contact: 3.25, block: lane)],
+                                     sackSetDepth: 7, sackPocket: pocket)
+        var assumptions = LooseBall.Assumptions()
+        assumptions.strip = 0
+        assumptions.turn = 0.4...0.4
+        let pool = LooseBall.contenders(event, group: group, carrier: group.passer, tacklers: [edge], forcer: edge,
+                                        facts: facts, draws: .init(key: 3), assuming: assumptions)
+        let marker = try XCTUnwrap(pool.first { $0.player.id == tackle.id })
+        let blocker = try XCTUnwrap(pool.first { $0.player.id == guardPlayer.id })
+        let start = try XCTUnwrap(drive.motion(at: 2.3, passer: pocket, side: -1))
+        XCTAssertEqual(marker.role, .engagedRusher)
+        XCTAssertEqual(blocker.role, .engagedBlocker)
+        XCTAssertEqual(marker.arrival(at: start.point), 0, accuracy: 1e-9)
+        XCTAssertGreaterThan(marker.arrival(at: FieldPoint(depth: start.point.depth, width: start.point.width + 3)), 0)
+        XCTAssertGreaterThanOrEqual(blocker.arrival, 0.4)
+    }
+
     func testCatchesAndScramblesUseOnlyPlayersThePlayPlaces() throws {
         let group = try formation()
         let tackler = group.defense[6], missed = group.defense[7], escort = group.offense[8]
