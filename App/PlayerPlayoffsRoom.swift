@@ -1,13 +1,23 @@
 import SwiftUI
 
 struct PlayerPlayoffsRoom: View {
+    private struct Request: Equatable {
+        let career: UUID
+        let year, week, completedSeasons, player: Int
+    }
+
     let game: Career
     let athlete: Athlete
     @State private var season: Int?
-    @State private var loaded: (season: Int?, record: PlayerPlayoffRecord)?
+    @State private var loaded: (request: Request, record: PlayerPlayoffRecord)?
 
     var body: some View {
-        let record = loaded.flatMap { $0.season == season ? $0.record : nil }
+        let request = Request(career: game.id, year: game.year, week: game.week,
+                              completedSeasons: game.history.count, player: athlete.id)
+        let careerRecord = loaded.flatMap { $0.request == request ? $0.record : nil }
+        let record = careerRecord.map { record in
+            season.map { record.duringSeason($0) } ?? record
+        }
         List {
             Picker("Period", selection: $season) {
                 Text("Career playoffs").tag(Optional<Int>.none)
@@ -23,12 +33,11 @@ struct PlayerPlayoffsRoom: View {
                 ProgressView("Loading playoff statistics…")
             }
         }
-        .task(id: season) {
-            let selected = season
-            if let loaded, loaded.season == selected { return }
-            guard let record = await LeagueHistoryReader.shared.playerPlayoffs(in: game, player: athlete.id, season: selected),
+        .task(id: request) {
+            guard loaded?.request != request,
+                  let record = await LeagueHistoryReader.shared.playerPlayoffs(in: game, player: athlete.id),
                   !Task.isCancelled else { return }
-            loaded = (selected, record)
+            loaded = (request, record)
         }
         .navigationTitle("Playoff statistics").navigationBarTitleDisplayMode(.inline)
     }
@@ -77,7 +86,7 @@ struct PlayerPlayoffsRoom: View {
 }
 
 private extension LeagueHistoryReader {
-    func playerPlayoffs(in game: Career, player: Int, season: Int?) -> PlayerPlayoffRecord? {
-        try? game.playoffRecord(for: player, season: season, checkingCancellation: Task.checkCancellation)
+    func playerPlayoffs(in game: Career, player: Int) -> PlayerPlayoffRecord? {
+        try? game.playoffRecord(for: player, season: nil, checkingCancellation: Task.checkCancellation)
     }
 }
