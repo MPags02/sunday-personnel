@@ -770,6 +770,32 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(quarterback.waitForExistence(timeout: 15))
     }
 
+    func testRetiredPlayerDisplaysFiledAndPendingMedicalReports() throws {
+        let app = try launch(fixture: "review-731")
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["Retired players"], app: app)
+
+        let search = app.searchFields["Player, position, last club or year"]
+        if !search.isHittable { app.swipeDown() }
+        tap(search, app: app)
+        search.typeText("Pablo Andrade")
+        let player = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Pablo Andrade")).firstMatch
+        tap(player, app: app)
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        tap(app.buttons["Career history"], app: app)
+        XCTAssertTrue(app.navigationBars["Career history"].waitForExistence(timeout: 10))
+
+        let closed = app.staticTexts.matching(NSPredicate(
+            format: "label CONTAINS %@", "Cleared · Week 8 · 3 weeks out")).firstMatch
+        let pending = app.staticTexts.matching(NSPredicate(
+            format: "label CONTAINS %@ AND label CONTAINS %@",
+            "Opening estimate · 8 weeks out", "clearance unrecorded.")).firstMatch
+        for _ in 0..<8 where !closed.exists || !pending.exists { app.swipeUp() }
+        XCTAssertTrue(closed.waitForExistence(timeout: 10))
+        XCTAssertTrue(pending.waitForExistence(timeout: 10))
+    }
+
     func testTransactionHistoryShowsTheSelectedSeason() throws {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
