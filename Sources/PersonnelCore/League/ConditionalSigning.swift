@@ -206,9 +206,10 @@ extension Career {
     static let upgradeChoices = 3
 
     /// Estimate field-goal accuracy from the club's scouting read.
-    private func scoutedFieldGoalAccuracy(_ kicker: Athlete, for club: Int) -> Double {
+    private func scoutedFieldGoalAccuracy(_ kicker: Athlete, for club: Int,
+                                          scoutingFilm: ProScoutingFilmEvidence? = nil) -> Double {
         var scouted = kicker
-        scouted.skills = staffSkills(of: kicker, for: club)
+        scouted.skills = personnelRead(of: kicker, by: club, scoutingFilm: scoutingFilm).skills
         let kicks = Placekicking(scouted)
         return (kicks.accuracy(from: 35) + kicks.accuracy(from: 45) + kicks.accuracy(from: 55)) / 3
     }
@@ -233,7 +234,7 @@ extension Career {
             var evaluations: [Int: Valuation] = [:]
             func currentAssessment(_ player: Athlete) -> Valuation {
                 if let existing = evaluations[player.id] { return existing }
-                let value = evaluation(of: player, for: club.id)
+                let value = evaluation(of: player, for: club.id, scoutingFilm: film[player.id])
                 evaluations[player.id] = value
                 return value
             }
@@ -267,7 +268,7 @@ extension Career {
                 if let incumbentKicker {
                     let accuracy = scoutedFieldGoalAccuracy(incumbentKicker, for: club.id)
                     kickingGain = Dictionary(uniqueKeysWithValues: pool.map {
-                        ($0.id, scoutedFieldGoalAccuracy($0, for: club.id) - accuracy)
+                        ($0.id, scoutedFieldGoalAccuracy($0, for: club.id, scoutingFilm: film[$0.id]) - accuracy)
                     })
                 } else {
                     kickingGain = [:]
@@ -293,10 +294,13 @@ extension Career {
                         // A receiving forecast includes the rest of the offense. Other positions price the
                         // same job when the roster opening comes from a different position.
                         let recalculate = outgoing?.position == pos || pos == .wr || pos == .te
-                        let value = recalculate ? evaluation(of: player, for: club.id, releasing: outgoing?.id) : currentAssessment(player)
+                        let playerFilm = film[player.id]
+                        let value = recalculate
+                            ? evaluation(of: player, for: club.id, releasing: outgoing?.id, scoutingFilm: playerFilm)
+                            : currentAssessment(player)
                         guard value.projectedGrade >= adjustedIncumbent + 6, value.expectedRole >= requiredRole else { continue }
                         let salary = min(funds[0], value.estimate)
-                        let personal = agentEvaluation(of: player, for: club.id, releasing: outgoing?.id)
+                        let personal = agentEvaluation(of: player, for: club.id, releasing: outgoing?.id, scoutingFilm: playerFilm)
                         if value.undraftedOffer == nil {
                             // Only a one-year veteran offer is funded here. Test its greatest possible guarantee first.
                             let maximum = try Deal(annual: salary, years: 1, guaranteed: salary, shape: .even)

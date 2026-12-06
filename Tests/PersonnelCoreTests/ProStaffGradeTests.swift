@@ -34,6 +34,14 @@ final class ProStaffGradeTests: XCTestCase {
         career.playerHistory = [player.id: Array(archived.reversed())]
         XCTAssertLessThan(width(), oneSeason)
         XCTAssertGreaterThan(width(), widths.last!)
+
+        let film = career.proScoutingFilm(for: player)
+        XCTAssertEqual(film.olderSnaps, 900)
+        let outgoing = try XCTUnwrap(career.clubs[observer].depth(at: .wr).last)
+        XCTAssertEqual(career.evaluation(of: player, for: observer, releasing: outgoing.id, scoutingFilm: film),
+                       career.evaluation(of: player, for: observer, releasing: outgoing.id))
+        XCTAssertEqual(career.agentEvaluation(of: player, for: observer, releasing: outgoing.id, scoutingFilm: film),
+                       career.agentEvaluation(of: player, for: observer, releasing: outgoing.id))
     }
 
     func testOnlyTheClubThatSawHealthyPracticeAddsItToItsFilmEstimate() throws {

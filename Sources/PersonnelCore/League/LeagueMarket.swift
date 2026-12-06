@@ -581,9 +581,17 @@ public extension Career {
         contractAssessment(of: p, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: club, workload: workload)
     }
 
+    internal func evaluation(of player: Athlete, for club: Int, releasing: Int? = nil,
+                             scoutingFilm: ProScoutingFilmEvidence?) -> Valuation {
+        contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: nil,
+                           scout: club, scoutingFilm: scoutingFilm)
+    }
+
     /// The agent's price of this job uses public film, signed comparables and actual roster competition.
-    internal func agentEvaluation(of player: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil) -> Valuation {
-        contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: nil)
+    internal func agentEvaluation(of player: Athlete, for club: Int, releasing: Int? = nil,
+                                  extensionMarket: LeagueMarket? = nil, scoutingFilm: ProScoutingFilmEvidence? = nil) -> Valuation {
+        contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket,
+                           scout: nil, scoutingFilm: scoutingFilm)
     }
 
     /// Reuse the club's opening-day roster while pricing the current pool of draft alternatives.
@@ -607,9 +615,10 @@ public extension Career {
     }
 
     private func contractAssessment(of player: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?,
-                                    workload: Double? = nil) -> Valuation {
+                                    workload: Double? = nil, scoutingFilm: ProScoutingFilmEvidence? = nil) -> Valuation {
         let roster = contractRoster(for: club, releasing: releasing, extensionMarket: extensionMarket, playerID: player.id)
-        return contractAssessment(of: player, on: roster, extensionMarket: extensionMarket, scout: scout, workload: workload)
+        return contractAssessment(of: player, on: roster, extensionMarket: extensionMarket, scout: scout,
+                                  workload: workload, scoutingFilm: scoutingFilm)
     }
 
     private func contractRoster(for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, playerID: Int?) -> ContractRoster {
@@ -639,7 +648,8 @@ public extension Career {
 
     private func contractAssessment(of p: Athlete, on roster: ContractRoster, extensionMarket: LeagueMarket?, scout: Int?,
                                     workload: Double? = nil, projectedDepth: [Athlete]? = nil, includesReport: Bool = true,
-                                    depthRead: ((Athlete) -> Int)? = nil) -> Valuation {
+                                    depthRead: ((Athlete) -> Int)? = nil,
+                                    scoutingFilm: ProScoutingFilmEvidence? = nil) -> Valuation {
         let team = roster.team
         let weeks = roster.weeks
         var atStart = p
@@ -647,7 +657,7 @@ public extension Career {
             atStart.weeksOut = max(0, p.weeksOut - roster.recovery)
         }
         let evidence = recentContractFilm(p.id)
-        let read = personnelRead(of: p, by: scout)
+        let read = personnelRead(of: p, by: scout, scoutingFilm: scoutingFilm)
         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
         let priorFilm = priorSeasons(p.id)
         let hasDesignedRuns = p.position == .qb && (evidence.rushUsage?.runs[.optionKeep] != nil ||
