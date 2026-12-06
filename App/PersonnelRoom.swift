@@ -1,8 +1,9 @@
 import SwiftUI
 import UIKit
 
+/// Money in millions, written the way the engine's own reports write it: "$12.50M" (#463).
 func money(_ thousands: Int) -> String {
-    (Double(thousands) / 1_000).formatted(.currency(code: "USD").precision(.fractionLength(1...2))) + "m"
+    String(format: "$%.2fM", Double(thousands) / 1_000)
 }
 
 struct PersonnelRoom: View {
@@ -590,7 +591,7 @@ struct DealEditor: View {
                         FootballPlayerCard(face: PlayerCardFace(player, career: career.id, affiliation: affiliation,
                             edition: "\(career.personnelYear) \(extending ? "contract extension" : "free agency")",
                             grade: grade.grade, gradeLabel: grade.label,
-                            context: money(value.estimate) + " / yr", contextLabel: "Staff valuation"))
+                            context: money(value.estimate) + "/yr", contextLabel: "Staff valuation"))
                         if let prospect = career.collegeFile(for: player.id) {
                             NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
                         }
@@ -640,7 +641,7 @@ struct DealEditor: View {
                             LabeledContent("First rookie contract", value: "\(term) years")
                         } else { Stepper("Years · \(years)", value: $years, in: 1...7) }
                         // Each amount can be typed or stepped. The steppers give way to the label at accessibility text sizes.
-                        LabeledContent("Annual salary ($m)") {
+                        LabeledContent("Annual salary ($M)") {
                             HStack(spacing: 8) {
                                 TextField("Salary", value: $annual, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityIdentifier("annual-offer")
                                 if !typeSize.isAccessibilitySize {
@@ -648,7 +649,7 @@ struct DealEditor: View {
                                 }
                             }
                         }
-                        LabeledContent("Total guarantee ($m)") {
+                        LabeledContent("Total guarantee ($M)") {
                             HStack(spacing: 8) {
                                 TextField("Guarantee", value: $guarantee, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                                 if !typeSize.isAccessibilitySize {
@@ -704,7 +705,7 @@ struct DealEditor: View {
                             let band = "\(player.position.rawValue)-\(Int(value.projectedGrade) / 8)"
                             if let sample = market.comparables?[band], sample.count >= 4,
                                let low = sample.lowerQuartile, let high = sample.upperQuartile {
-                                LabeledContent("Middle half of comparable deals", value: "\(money(low))–\(money(high)) / yr")
+                                LabeledContent("Middle half of comparable deals", value: "\(money(low))–\(money(high))/yr")
                             }
                             Text(value.fit)
                             Text(value.evidence).foregroundStyle(.secondary)
