@@ -1380,6 +1380,14 @@ def check_run_blocks(game):
             raise ValueError(f"A defender left unblocked by the call was also blocked on play {play['id']}")
         if set(on_defender) & targets:
             raise ValueError(f"A player charted in two run blocks on play {play['id']}")
+        # A defender who helps finish the run has got off any block on him. A climber's times are with his
+        # second-level target. Blocks charted before they were timed say nothing about this.
+        helper = (play.get("tackle") or {}).get("assistID")
+        if helper is not None:
+            on_helper = [b for b in blocks if b.get("contactTenths") is not None
+                         and (b.get("climbsTo") if b.get("climbTenths") is not None else b["defenderID"]) == helper]
+            if any(b.get("shedTenths") is None for b in on_helper):
+                raise ValueError(f"A defender still blocked helped finish the run on play {play['id']}")
 
 
 def record_scrimmage_fumbles(ledger, game):
