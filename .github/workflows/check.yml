@@ -1,4 +1,4 @@
-name: Compare defensive snaps with a safety in the nickel slot
+name: Check the current defensive personnel Mac queue slot
 on:
   workflow_dispatch:
 permissions:
@@ -14,9 +14,9 @@ jobs:
       matrix:
         engine:
           - arm: released
-            revision: 12fa665aeb5d235401780ddda8f8857822608bc9
+            revision: fa0e3bffbe1b257d4f67f41f744bef19456e32a3
           - arm: big-nickel
-            revision: dae279cf2d609fb33076e0a0ba9e0cf1f284520d
+            revision: cd55c928cc14ae9307f80818fcb0974dd557decc
         cohort: [matched, heldout]
     env:
       ARM: ${{ matrix.engine.arm }}
@@ -41,11 +41,12 @@ jobs:
           if [[ "$COHORT" == matched ]]; then seeds=(42101 42119 42127 42131); else seeds=(52101 52119 52127 52131); fi
           "$RUNNER_TEMP/nickel-study" "${seeds[@]}" > "$RUNNER_TEMP/$ARM-$COHORT.jsonl"
           test "$(wc -l < "$RUNNER_TEMP/$ARM-$COHORT.jsonl")" -eq 4
+          cat "$RUNNER_TEMP/$ARM-$COHORT.jsonl"
       - uses: actions/upload-artifact@v4
         with:
           name: big-nickel-${{ matrix.engine.arm }}-${{ matrix.cohort }}
           path: ${{ runner.temp }}/${{ matrix.engine.arm }}-${{ matrix.cohort }}.jsonl
-          retention-days: 14
+          retention-days: 2
           if-no-files-found: error
   tests:
     name: Nickel and dime jobs, coverage, gamebook and released pressure references
@@ -57,5 +58,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: dae279cf2d609fb33076e0a0ba9e0cf1f284520d
+          ref: cd55c928cc14ae9307f80818fcb0974dd557decc
       - run: swift test -c release --filter 'CornerPackageTests|DimePersonnelTests|BlitzTests|PersonnelGroupingTests|CoverageCallTests|FrontRotationTests|CoordinatorCallRecordTests|TryPassWindowTests|ProximityPressureTests|UnblockedRushReferenceTests|TacklePressureReferenceTests|ClosingRunFitTests'
