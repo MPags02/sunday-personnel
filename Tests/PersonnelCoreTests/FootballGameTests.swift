@@ -340,7 +340,8 @@ final class FootballGameTests: XCTestCase {
                 XCTAssertEqual(play.pass?.deepSafetyID, play.coverID)
                 XCTAssertEqual(people.first { $0.id == play.coverID }?.position, .s)
             }
-            XCTAssertEqual(Set(people.filter { helpers.contains($0.id) }.map(\.position)), [.rb,.te])
+            let backsAndEnds = people.filter { helpers.contains($0.id) && $0.position != .wr }
+            XCTAssertEqual(Set(backsAndEnds.map(\.position)), [.rb, .te])
             for player in people where helpers.contains(player.id) {
                 let snaps = held.filter { $0.pass?.pickup?.playerID == player.id }
                 let chart = try XCTUnwrap(game.players[player.id]?.film?.assignments?.pickups)
@@ -349,6 +350,22 @@ final class FootballGameTests: XCTestCase {
                 XCTAssertEqual(chart.releases, snaps.filter { $0.pass?.pickup?.boughtRelease == true }.count)
                 for snap in snaps {
                     XCTAssertNotEqual(snap.firstReadID, player.id)
+                    if player.position == .wr {
+                        let personnel = try XCTUnwrap(snap.personnel)
+                        let slot = try XCTUnwrap(snap.offensiveUnit.firstIndex(of: player.id))
+                        if personnel.offenseSlots[slot] == .wr {
+                            // A receiver aligned wide helps only when every eligible back or end is on the first read.
+                            XCTAssertTrue(personnel.routeEligible(at: slot))
+                            let available = snap.offensiveUnit.enumerated().compactMap { index, id in
+                                (index == 1 || personnel.routeEligible(at: index)) && id != snap.firstReadID ? id : nil
+                            }
+                            XCTAssertFalse(people.contains {
+                                available.contains($0.id) && ($0.position == .rb || $0.position == .te)
+                            })
+                        } else {
+                            XCTAssertTrue([.rb, .te].contains(personnel.offenseSlots[slot]))
+                        }
+                    }
                     // He is thrown to only after a chip he made, once he has released (#246).
                     if snap.targetID == player.id {
                         XCTAssertEqual(snap.pass?.pickup?.madeContact, true)
