@@ -877,12 +877,13 @@ public enum Passing {
             if let chase {
                 // Only the rusher who ran him down reaches him before he is stopped.
                 finish = SackFinish.resolve(quarterback: qb, rushers: [.init(player: chase.pursuer, contact: chase.contact)], seed: seed)
-                onContact(PassContactFacts(rushes: [PocketRush(rusher: chase.pursuer, lastStep: chase.contact - chase.freeAt, contact: chase.contact)]))
+                let rush = PocketRush(rusher: chase.pursuer, lastStep: chase.contact - chase.freeAt, contact: chase.contact)
+                onContact(PassContactFacts(rushes: [rush], sackSetDepth: depth))
             } else if result == .sacked, let rushes = pocketRushes(pocket) {
                 finish = SackFinish.resolve(quarterback: qb, rushers: rushes.map(\.0), seed: seed)
                 onContact(PassContactFacts(rushes: rushes.map {
                     PocketRush(rusher: $0.0.player, lastStep: $0.1, contact: $0.0.contact, entry: $0.2)
-                }))
+                }, sackSetDepth: pocket?.setDepth ?? depth))
             }
             let contact = finish?.firstContact ?? actionTime
             let sackDepth = chase.map { $0.spot(secured: finish?.securedAt ?? $0.contact) }
