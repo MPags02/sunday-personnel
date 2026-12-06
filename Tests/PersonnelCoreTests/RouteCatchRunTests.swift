@@ -68,7 +68,9 @@ final class RouteCatchRunTests: XCTestCase {
         let clubs = Career(seed: 64511).clubs
         var trailing = (catches: 0, yards: 0)
         var inFront = (catches: 0, yards: 0)
-        for index in 0..<256 where trailing.catches < 12 || inFront.catches < 8 {
+        // A deep catch outside the marker's contest is rare. Keep the same schedule and stop
+        // when both leverage groups have enough catches to compare the runs behind them.
+        for index in 0..<1024 where trailing.catches < 12 || inFront.catches < 8 {
             let home = index % clubs.count
             let away = (index + 5) % clubs.count
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 385_001 + UInt64(index))
