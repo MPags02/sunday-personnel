@@ -25,8 +25,12 @@ struct StaffRoom: View {
                         }
                         .accessibilityIdentifier("former-coordinators")
                     }
-                    LabeledContent("Staff payroll", value: money(office.staffs[club].reduce(0) { $0 + $1.salary }))
+                    let payroll = office.staffs[club].reduce(0) { $0 + $1.salary }
                     LabeledContent("Owner's budget", value: money(office.budgets[club]))
+                    LabeledContent("Staff payroll", value: money(payroll))
+                    LabeledContent("Budget room", value: money(office.budgets[club] - payroll))
+                        .fontWeight(.semibold)
+                        .accessibilityIdentifier("staff-budget-room")
                 }
                 ForEach(office.staffs[club]) { member in
                     if let job = career.actingCoordinatorJobs.first(where: { $0.interim == member.id }) {
@@ -35,11 +39,10 @@ struct StaffRoom: View {
                         NavigationLink {
                             StaffSearch(club: club, role: member.role)
                         } label: {
-                            VStack(alignment: .leading) {
-                                Text(member.name).font(.headline)
-                                Text(member.role.rawValue).foregroundStyle(.secondary)
-                            }
+                            StaffFigureRow(name: member.name, detail: member.role.rawValue, salary: member.salary,
+                                           wins: member.wins, games: member.games)
                         }
+                        .accessibilityIdentifier("staff-member-\(member.id)")
                     }
                 }
             }
@@ -153,12 +156,9 @@ private struct StaffSearch: View {
                         NavigationLink {
                             StaffHireReview(person: candidate, route: .available(candidate.id, as: role))
                         } label: {
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(candidate.name).font(.headline)
-                                Text(candidate.role == role ? candidate.jobProfile : "Former \(role.rawValue.lowercased()) here")
-                                Text("\(money(candidate.salary(as: role)))/yr · \(candidate.recordSummary)")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
+                            StaffFigureRow(name: candidate.name,
+                                           detail: candidate.role == role ? candidate.jobProfile : "Former \(role.rawValue.lowercased()) here",
+                                           salary: candidate.salary(as: role), wins: candidate.wins, games: candidate.games)
                         }
                     }
                 }
@@ -166,6 +166,42 @@ private struct StaffSearch: View {
         }.navigationTitle(role.rawValue)
     }
 
+}
+
+/// A coach as a row of figures (#460): name and job on the left, yearly salary and his regular-season wins
+/// out of games on staff on the right. At accessibility text sizes the figures move under the name.
+private struct StaffFigureRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let name, detail: String
+    let salary, wins, games: Int
+
+    var body: some View {
+        let record = games == 0 ? "No games" : "\(wins) W in \(games) G"
+        let title = VStack(alignment: .leading, spacing: 3) {
+            Text(verbatim: name).font(.headline).foregroundStyle(Color.primary)
+            Text(verbatim: detail).font(.subheadline).foregroundStyle(Color.secondary)
+        }
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 3) {
+                    title
+                    Text(verbatim: "\(money(salary))/yr · \(record)").font(.subheadline).foregroundStyle(Color.primary)
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    title.frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .trailing, spacing: 3) {
+                        Text(verbatim: money(salary)).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
+                        Text(verbatim: record).font(.caption).foregroundStyle(Color.secondary)
+                    }
+                    .monospacedDigit().fixedSize()
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(name), \(detail)"))
+        .accessibilityValue(Text(verbatim: "Salary \(money(salary)) a year, " + (games == 0 ? "no games on staff" : "\(wins) wins in \(games) games on staff")))
+    }
 }
 
 private struct StaffHireReview: View {
@@ -187,7 +223,12 @@ private struct StaffHireReview: View {
                        let club = game.userClub, let incumbent = game.staffMember(route.role, club: club) {
                         Text("Replaces \(incumbent.name)")
                     }
-                    ForEach(preview.summary, id: \.self) { Text($0) }
+                    LabeledContent("Salary", value: money(preview.hire.salary) + "/yr")
+                    LabeledContent("Payroll change", value: preview.change == 0 ? "None" : (preview.change > 0 ? "+" : "−") + money(abs(preview.change)))
+                    LabeledContent("Budget room after", value: money(preview.budget - preview.payroll))
+                        .fontWeight(.semibold)
+                        .accessibilityIdentifier("staff-hire-room-after")
+                    ForEach(Array(preview.summary.dropFirst(2)), id: \.self) { Text($0) }
                     Button("Appoint \(person.name)") {
                         store.edit { try $0.fillStaffJob(route) }
                     }.disabled(!preview.canHire)
