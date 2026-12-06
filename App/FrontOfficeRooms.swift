@@ -427,6 +427,13 @@ private struct RetirementDirectoryRow: Identifiable {
     }
 }
 
+private struct RetirementDirectorySearch: Equatable {
+    let terms: [String]
+    let club: Int?
+
+    var isUnfiltered: Bool { terms.isEmpty && club == nil }
+}
+
 extension LeagueHistoryReader {
     fileprivate func retirementRows(in game: Career) -> [RetirementDirectoryRow]? {
         guard !Task.isCancelled else { return nil }
@@ -435,6 +442,17 @@ extension LeagueHistoryReader {
                                    club: game.retirementClub(player), year: String(player.year))
         }
     }
+
+    fileprivate func retiredPlayers(matching search: RetirementDirectorySearch,
+                                    in directory: [RetirementDirectoryRow]) -> [RetirementDirectoryRow]? {
+        var matches: [RetirementDirectoryRow] = []
+        for row in directory {
+            guard !Task.isCancelled else { return nil }
+            if let club = search.club, row.player.clubID != club { continue }
+            if search.terms.allSatisfy(row.matches) { matches.append(row) }
+        }
+        return matches
+    }
 }
 
 private struct RetirementDirectoryRoom: View {
@@ -442,16 +460,17 @@ private struct RetirementDirectoryRoom: View {
     @State private var query = ""
     @State private var ownClub = false
     @State private var directory: [RetirementDirectoryRow]?
+    @State private var loadedMatches: (search: RetirementDirectorySearch, rows: [RetirementDirectoryRow])?
 
     var body: some View {
         let terms = query.split(whereSeparator: \.isWhitespace).map(String.init)
-        let rows = (directory ?? []).filter { row in
-            (!ownClub || row.player.clubID == game.userClub) && terms.allSatisfy(row.matches)
-        }
+        let search = RetirementDirectorySearch(terms: terms, club: ownClub ? game.userClub : nil)
+        let request = directory != nil && !search.isUnfiltered ? search : nil
+        let rows = search.isUnfiltered ? directory : loadedMatches.flatMap { $0.search == search ? $0.rows : nil }
         List {
             if game.userClub != nil { Toggle("My club only", isOn: $ownClub) }
-            if directory != nil && rows.isEmpty { ContentUnavailableView.search(text: query) }
-            ForEach(rows) { row in
+            if let rows, rows.isEmpty { ContentUnavailableView.search(text: query) }
+            ForEach(rows ?? []) { row in
                 NavigationLink {
                     AthleteCard(athlete: row.player.athlete, line: nil)
                 } label: {
@@ -464,12 +483,20 @@ private struct RetirementDirectoryRoom: View {
             }
         }
         .overlay {
-            if directory == nil { ProgressView("Loading retired players…") }
+            if rows == nil {
+                ProgressView(directory == nil ? "Loading retired players…" : "Searching retired players…")
+            }
         }
         .task {
             guard directory == nil, let rows = await LeagueHistoryReader.shared.retirementRows(in: game),
                   !Task.isCancelled else { return }
             directory = rows
+        }
+        .task(id: request) {
+            guard let request, let directory, loadedMatches?.search != request,
+                  let rows = await LeagueHistoryReader.shared.retiredPlayers(matching: request, in: directory),
+                  !Task.isCancelled else { return }
+            loadedMatches = (request, rows)
         }
         .navigationTitle("Retired players")
         .searchable(text: $query, prompt: "Player, position, last club or year")
