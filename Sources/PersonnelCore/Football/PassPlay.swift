@@ -424,11 +424,21 @@ public enum Passing {
     /// chance, capped at one.
     static let protectionShare = 1.6
 
+    /// The opening league's average starting center and passer awareness, (center + passer) / 2, over 65: 73.93 - 65,
+    /// measured on opening leagues for seeds 320001-320004 and 320101-320104 with the talent tiers of #251 (#448).
+    static let openingReadingEdge = 8.93
+    /// The same average over 65 in the league `protectionShare` was chosen in, before #251 thinned the talent tiers:
+    /// 76.02 - 65, on the same seeds. The average opening reader keeps the miss he had there (#448).
+    static let calibratedReadingEdge = 11.02
+
     /// How likely the protection call breaks down against this look: the center's and passer's awareness against a
-    /// twist, a disguised shell and a blitz. A sound call is the norm (0.35 for an even look and average readers);
-    /// each part of a harder look adds to it, and every awareness point above 65 between them takes 1.2 points off.
+    /// twist, a disguised shell and a blitz. An even look starts from 0.35 for readers at the pivot; each part of a
+    /// harder look adds to it, and every awareness point the pair averages above the pivot takes 1.2 points off. The
+    /// pivot follows the league (#448): the average opening reader misses an even look about 0.22 of the time, as he
+    /// did in the league `protectionShare` was chosen in, wherever the league's awareness now sits.
     static func protectionCallMiss(center: Athlete, quarterback: Athlete, stunt: Bool, disguise: Bool, blitz: Bool) -> Double {
-        let reading = ((center.skills.awareness + quarterback.skills.awareness) / 2 - 65) * 0.012
+        let pivot = 65 + openingReadingEdge - calibratedReadingEdge
+        let reading = ((center.skills.awareness + quarterback.skills.awareness) / 2 - pivot) * 0.012
         return chance(0.35 + (stunt ? 0.15 : 0) + (disguise ? 0.10 : 0) + (blitz ? 0.10 : 0) - reading)
     }
 
