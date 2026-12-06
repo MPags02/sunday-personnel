@@ -73,8 +73,14 @@ func tradeFinderPage(_ game: Career, _ club: GameClub) -> Page {
     page.actions = [Choice("navigate", "Back to trade calls", option: "Trade calls")]
     guard game.tradeWindowOpen else { return page }
     for position in Position.allCases {
-        let targets = game.tradeTargets(at: position).map { ($0, game.staffGrade(of: $0.player, for: club.id)) }
-            .sorted { $0.1 == $1.1 ? $0.0.id < $1.0.id : $0.1 > $1.1 }
+        var targets: [(target: TradeTarget, read: Int)] = []
+        for target in game.tradeTargets(at: position) {
+            targets.append((target: target, read: game.staffGrade(of: target.player, for: club.id)))
+        }
+        targets.sort { first, second in
+            if first.read != second.read { return first.read > second.read }
+            return first.target.id < second.target.id
+        }
         for (target, _) in targets {
             let player = target.player
             let grade = game.displayedProGrade(player, observer: club.id)
