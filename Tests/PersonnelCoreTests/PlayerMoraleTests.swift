@@ -85,6 +85,31 @@ final class PlayerMoraleTests: XCTestCase {
         XCTAssertEqual(feeling.reasons.first, "feels underpaid")
     }
 
+    func testUnderpaymentUsesTheSameSeasonCountInActiveAndFiledHistory() throws {
+        var (game, club) = try offseason()
+        let player = try XCTUnwrap(game.clubs[club].players.first)
+        game.market?.contracts[player.id] = try Deal(annual: 2_000, years: 2, guaranteed: 0, shape: .even)
+        game.historyArchive = PlayerHistoryArchive(wrappedValue: nil)
+        XCTAssertEqual(game.moralePay(of: player, estimate: 10_000), -0.3, accuracy: 0.000001)
+
+        let seasons = (0..<4).reversed().map { PlayerSeason(year: game.year - $0, club: club, line: PlayerLine()) }
+        for (count, expectedPay) in [(2, -0.3), (3, -0.7), (4, -1.0)] {
+            let history = Array(seasons.suffix(count))
+            var archive = game.historyArchive
+            archive.filed[player.id] = nil
+            archive.active = [player.id: history]
+            game.historyArchive = archive
+            let inline = game.moralePay(of: player, estimate: 10_000)
+            XCTAssertEqual(inline, expectedPay, accuracy: 0.000001)
+
+            archive.active?[player.id] = nil
+            archive.filed[player.id] = try XCTUnwrap(FiledPlayerSeasons(history))
+            game.historyArchive = archive
+            XCTAssertEqual(game.moralePay(of: player, estimate: 10_000), inline)
+            XCTAssertEqual(game.moralePay(of: player, estimate: 2_000), 0.1, accuracy: 0.000001)
+        }
+    }
+
     /// Morale counts only at his own club, and moves both the offer appeal and the re-sign lean.
     func testMoraleMovesTheResignLeanAndOnlyAtHisOwnClub() throws {
         let (game, club) = try offseason()

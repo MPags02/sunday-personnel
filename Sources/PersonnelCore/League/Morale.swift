@@ -130,12 +130,10 @@ extension Career {
     func moralePay(of p: Athlete, estimate: Int) -> Double {
         guard let deal = market?.contracts[p.id], estimate > 0 else { return 0 }
         let share = (Double(deal.originalAnnual) - Double(estimate)) / Double(estimate)
-        var pay = share >= -0.1 ? min(0.2, 0.1 + share * 0.5) : max(-1, (share + 0.1) * 2)
-        let seasons = playerHistory?[p.id]?.count ?? 0
-        if pay < 0, seasons < 4 {
-            pay *= seasons < 3 ? 0.3 : 0.7
-        }
-        return pay
+        let pay = share >= -0.1 ? min(0.2, 0.1 + share * 0.5) : max(-1, (share + 0.1) * 2)
+        guard pay < 0 else { return pay }
+        let seasons = priorSeasons(p.id).count
+        return seasons < 4 ? pay * (seasons < 3 ? 0.3 : 0.7) : pay
     }
 
     /// The share of his market value that morale adds to staying with his club, and to his re-sign lean.
