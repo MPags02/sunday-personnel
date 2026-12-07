@@ -41,6 +41,25 @@ public extension Career {
         }
     }
 
+    /// This year's cap savings for each player the GM can release from the active payroll.
+    func payrollReleaseSavings() -> [Int: Int] {
+        guard let clubID = userClub, let ledger = market else { return [:] }
+        let club = clubs[clubID]
+        let room = ledger.capRoom(for: club)
+        let assignments = ledger.payrollPlayers(in: club).reduce(into: [Int: Int]()) {
+            $0[$1.id, default: 0] += 1
+        }
+        return club.players.reduce(into: [:]) { result, player in
+            let id = player.id
+            guard (try? ledger.checkActiveRelease(id, from: club, availableRoom: room)) != nil else { return }
+            let outgoingSalary = ledger.committedSalary(for: id, year: 0) * assignments[id, default: 1]
+            let guaranteedCharge = ledger.releaseCharges(for: id).first ?? 0
+            // Unpaid restructure charges accelerate only for the club that holds them.
+            let bonus = ledger.bonusProration?[id]?.club == clubID ? ledger.bonusAcceleration(for: id) : 0
+            result[id] = outgoingSalary - guaranteedCharge - bonus
+        }
+    }
+
     /// The cap consequences of releasing one of the GM's own players today.
     func releaseQuote(for player: Int) -> ReleaseQuote? {
         guard let club = userClub, let ledger = market, let deal = ledger.contracts[player],
