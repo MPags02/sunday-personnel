@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UIKit
 
@@ -95,52 +96,114 @@ struct PersonnelRoom: View {
     }
 }
 
+private struct ExpiringContractQuote {
+    let line: MarketLine
+    let estimate: Int
+    let tagPrice: Int?
+    let outlook: ResignOutlook?
+}
+
+private actor ExpiringContractReader {
+    func quotes(in career: Career, club: Int, players: [Athlete]) -> [Int: ExpiringContractQuote]? {
+        guard let market = career.market, market.phase == .retention else { return nil }
+        var quotes: [Int: ExpiringContractQuote] = [:]
+        for player in players {
+            guard !Task.isCancelled else { return nil }
+            quotes[player.id] = ExpiringContractQuote(
+                line: career.marketLine(for: player, observer: club),
+                estimate: career.evaluation(of: player, for: club, extensionMarket: market).estimate,
+                tagPrice: career.franchiseTagQuote(for: player)?.price,
+                outlook: career.resignRead(of: player, club: club)?.outlook
+            )
+        }
+        return quotes
+    }
+}
+
 struct ExpiringContractsRoom: View {
+    private struct Request: Equatable {
+        let career: UUID
+        let revision: UUID
+        let club: Int
+    }
+
     @EnvironmentObject var store: FrontOffice
     let club: Int
+    @State private var revision = UUID()
+    @State private var reader = ExpiringContractReader()
+    @State private var loaded: (request: Request, quotes: [Int: ExpiringContractQuote])?
+
     var body: some View {
+        let career = store.career
+        let market = career?.market
+        let request = market?.phase == .retention ? career.map { Request(career: $0.id, revision: revision, club: club) } : nil
         List {
-            if let career = store.career, let market = career.market, market.phase == .retention {
+            if let career, let market, let request {
                 let review = market.retentionReview(for: career.clubs[club])
+                let quotes = loaded.flatMap { $0.request == request ? $0.quotes : nil }
                 Section {
                     Text(review.deadline)
                     LabeledContent("Franchise tag", value: review.tagStatus)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Franchise tag")
+                        .accessibilityValue(review.tagStatus)
+                        .accessibilityIdentifier("retention-tag-status")
                 }
                 if !review.players.isEmpty {
                     Section("By last season’s snaps") {
                         ForEach(review.players) { player in
-                            let value = career.evaluation(of: player, for: club, extensionMarket: market)
-                            NavigationLink {
-                                PlayerContract(club: club, playerID: player.id)
-                            } label: {
-                                HStack {
-                                    PlayerHeadshot(athlete: player, career: career, affiliation: career.clubs[club].name)
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        MarketLineText(line: career.marketLine(for: player, observer: club))
-                                        // The numbers that decide a re-signing, in the same order on every row (#458).
-                                        let snaps: String = market.lastSeason[player.id].map { $0.snaps.formatted() } ?? "None"
-                                        let tag: [(label: String, value: String)] = career.franchiseTagQuote(for: player)
-                                            .map { [(label: "Tag", value: money($0.price))] } ?? []
-                                        let figures: [(label: String, value: String)] = [
-                                            (label: "Age", value: String(player.age)),
-                                            (label: "Snaps", value: snaps),
-                                            (label: "Club estimate", value: money(value.estimate) + "/yr"),
-                                        ]
-                                        FigureStrip(items: figures + tag)
-                                        if let read = career.resignRead(of: player, club: club) {
-                                            Text(read.outlook.rawValue).font(.caption)
-                                        }
-                                        if career.agentCounter(for: player.id, extending: true) != nil {
-                                            Text("Agent counteroffer").font(.caption)
-                                        }
-                                    }
-                                }
-                            }.accessibilityIdentifier("expiring-player-\(player.id)")
+                            playerLink(player, career: career, market: market, quote: quotes?[player.id])
                         }
                     }
                 }
             } else { Text("Retention has ended.") }
-        }.navigationTitle("Expiring contracts")
+        }
+        .navigationTitle("Expiring contracts")
+        .onReceive(store.$career.dropFirst()) { _ in
+            revision = UUID()
+            loaded = nil
+        }
+        .task(id: request) {
+            guard let request, let career, let market, loaded?.request != request else { return }
+            let players = market.retentionReview(for: career.clubs[club]).players
+            guard let quotes = await reader.quotes(in: career, club: club, players: players),
+                  !Task.isCancelled, revision == request.revision else { return }
+            loaded = (request, quotes)
+        }
+    }
+
+    private func playerLink(_ player: Athlete, career: Career, market: LeagueMarket, quote: ExpiringContractQuote?) -> some View {
+        NavigationLink {
+            PlayerContract(club: club, playerID: player.id)
+        } label: {
+            HStack {
+                PlayerHeadshot(athlete: player, career: career, affiliation: career.clubs[club].name)
+                VStack(alignment: .leading, spacing: 4) {
+                    if let quote {
+                        MarketLineText(line: quote.line)
+                    } else {
+                        Text(verbatim: "\(player.position.rawValue) · \(player.name)")
+                            .font(.headline).foregroundStyle(Color.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    FigureStrip(items: figures(for: player, market: market, quote: quote))
+                    if let outlook = quote?.outlook { Text(outlook.rawValue).font(.caption) }
+                    if career.agentCounter(for: player.id, extending: true) != nil {
+                        Text("Agent counteroffer").font(.caption)
+                    }
+                }
+            }
+        }.accessibilityIdentifier("expiring-player-\(player.id)")
+    }
+
+    private func figures(for player: Athlete, market: LeagueMarket, quote: ExpiringContractQuote?) -> [(label: String, value: String)] {
+        let snaps = market.lastSeason[player.id].map { $0.snaps.formatted() } ?? "None"
+        var figures = [(label: "Age", value: String(player.age)), (label: "Snaps", value: snaps)]
+        if let quote {
+            figures.append((label: "Club estimate", value: money(quote.estimate) + "/yr"))
+            if let price = quote.tagPrice { figures.append((label: "Tag", value: money(price))) }
+        }
+        return figures
     }
 }
 

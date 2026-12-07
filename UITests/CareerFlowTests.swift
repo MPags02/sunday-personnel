@@ -596,6 +596,37 @@ final class CareerFlowTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
     }
 
+    func testRetentionBoardRefreshesQuotesAfterUsingTheTag() throws {
+        let app = try launch(fixture: "retention-731", arguments: ["-welcomeTourSeen", "YES"])
+        tap(app.buttons["Review expiring contracts"], app: app)
+        let board = app.navigationBars["Expiring contracts"]
+        XCTAssertTrue(board.waitForExistence(timeout: 10))
+
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'expiring-player-'"))
+        let first = rows.firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        let player = app.buttons[first.identifier]
+        let estimates = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Club estimate $"))
+        let tagFigures = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Tag $"))
+        XCTAssertTrue(estimates.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(tagFigures.firstMatch.waitForExistence(timeout: 10))
+
+        tap(player, app: app)
+        let tag = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Franchise tag ·")).firstMatch
+        tap(tag, app: app)
+        tap(app.buttons["Apply franchise tag"], app: app)
+        awaitIdle(app)
+        if !board.exists { app.navigationBars.buttons.element(boundBy: 0).tap() }
+
+        XCTAssertTrue(board.waitForExistence(timeout: 10))
+        let status = app.descendants(matching: .any)["retention-tag-status"]
+        let used = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH %@", "Used on "), object: status)
+        XCTAssertEqual(XCTWaiter.wait(for: [used], timeout: 10), .completed)
+        XCTAssertFalse(player.exists)
+        XCTAssertTrue(estimates.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(tagFigures.firstMatch.exists)
+    }
+
     func testFreeAgencyBiddingRoundFromTheOffice() throws {
         // Retention is open, after any dismissal and new job.
         let app = try launch(fixture: "retention-731")
