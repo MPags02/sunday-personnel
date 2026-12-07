@@ -53,30 +53,68 @@ public extension Career {
     /// The filed line is unchanged. A line with no recorded players, or a save with no GM club, shows as filed.
     func wireLine(_ text: String, players ids: [Int]?) -> String {
         guard let observer = userClub else { return text }
-        return wireLine(text, players: ids, observer: observer, lookup: knownAthlete)
+        return wireLine(text, players: ids, lookup: knownAthlete) { player in
+            inlineNameWithOverall(player, observer: observer)
+        }
     }
 
-    /// Format one archived year without repeating the same personnel lookup on every row.
+    /// Format one archived year with one personnel index and one annotation per named player.
     func wireLines(_ entries: [LeagueTransaction]) -> [String] {
-        guard let observer = userClub else { return entries.map(\.summary) }
-        var lookups: [Int: Athlete?] = [:]
-        return entries.map { entry in
-            wireLine(entry.summary, players: entry.playerIDs, observer: observer) { id in
-                if let stored = lookups[id] { return stored }
-                let player = knownAthlete(id)
-                lookups.updateValue(player, forKey: id)
-                return player
+        wireLines(entries, checkingCancellation: {})
+    }
+
+    internal func wireLines<Entries: Collection>(_ entries: Entries, checkingCancellation: () throws -> Void) rethrows -> [String]
+        where Entries.Element == LeagueTransaction {
+        try checkingCancellation()
+        guard !entries.isEmpty else { return [] }
+        guard let observer = userClub else {
+            return try entries.map { entry in
+                try checkingCancellation()
+                return entry.summary
+            }
+        }
+
+        var players: [Int: Athlete] = [:]
+        func include(_ group: [Athlete]) {
+            for player in group where players[player.id] == nil { players[player.id] = player }
+        }
+        for club in clubs {
+            try checkingCancellation()
+            include(club.players)
+        }
+        if let reserves = market?.reserves {
+            for group in reserves.injured.values {
+                try checkingCancellation()
+                include(group)
+            }
+            for group in reserves.practice.values {
+                try checkingCancellation()
+                include(group)
+            }
+        }
+        try checkingCancellation()
+        include(market?.freeAgents ?? [])
+
+        var annotations: [Int: String] = [:]
+        return try entries.map { entry in
+            try checkingCancellation()
+            return wireLine(entry.summary, players: entry.playerIDs, lookup: { players[$0] }) { player in
+                if let annotation = annotations[player.id] { return annotation }
+                let annotation = inlineNameWithOverall(player, observer: observer)
+                annotations[player.id] = annotation
+                return annotation
             }
         }
     }
 
-    private func wireLine(_ text: String, players ids: [Int]?, observer: Int, lookup: (Int) -> Athlete?) -> String {
+    private func wireLine(_ text: String, players ids: [Int]?, lookup: (Int) -> Athlete?,
+                          annotate: (Athlete) -> String) -> String {
         guard let ids else { return text }
         var line = text
         for id in ids {
             guard let player = lookup(id), let range = line.range(of: player.name),
                   !line[range.upperBound...].hasPrefix(" (") else { continue }
-            line.replaceSubrange(range, with: inlineNameWithOverall(player, observer: observer))
+            line.replaceSubrange(range, with: annotate(player))
         }
         return line
     }
