@@ -851,7 +851,9 @@ struct AthleteCard: View {
                 NavigationLink("Development · \(String(recent.year))") {
                     List {
                         Section("Season review · \(String(recent.year))") {
-                            ForEach(review.findings(for: recent, at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
+                            ForEach(Array(review.summaryRows(for: recent, at: athlete.position, observer: career.userClub).enumerated()), id: \.offset) { _, row in
+                                LabeledContent(row.label, value: row.value)
+                            }
                         }
                         if let call = prospect?.selectionProjection {
                             Section("Draft night · \(String(call.year))") {
@@ -860,10 +862,6 @@ struct AthleteCard: View {
                             }
                         } else if let filed = prospect?.filedBoardRole {
                             Section("College scouting") { Text(filed) }
-                        }
-                        Section("Evidence") {
-                            if let sample = prospect?.professionalRoleSample(in: recent) { Text(sample) }
-                            ForEach(review.evidence(for: recent, at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
                         }
                     }.navigationTitle("Development")
                 }
