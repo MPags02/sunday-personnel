@@ -70,4 +70,8 @@ jobs:
           pattern: kickoff-coverage-*
           merge-multiple: true
           path: ${{ runner.temp }}/kickoff-results
-      - run: python3 Tools/Experiments/KickoffCoverage/current-coverage.py "$RUNNER_TEMP/kickoff-results" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Reconcile both kickoff cohorts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Tools/Experiments/KickoffCoverage/current-coverage.py "$RUNNER_TEMP/kickoff-results" | tee -a "$GITHUB_STEP_SUMMARY"
