@@ -218,7 +218,8 @@ struct DepthLadderSection: View {
     let position: Position
     let editable: Bool
     @Binding var columns: DepthColumns
-    @Binding var openPlayer: Int?
+    /// Opens a player's file.
+    let open: (Athlete) -> Void
     @State private var drag: DepthDrag?
     @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 58
 
@@ -248,7 +249,7 @@ struct DepthLadderSection: View {
             if showsTable { heads(columns == .skills ? labels.map(DepthColumns.short) : DepthColumns.figureHeads) }
             ForEach(Array(players.enumerated()), id: \.element.id) { rank, player in
                 HStack(spacing: 4) {
-                    Button { openPlayer = player.id } label: {
+                    Button { open(player) } label: {
                         DepthLadderRow(career: career, player: player, job: "\(position.rawValue)\(rank + 1)", rank: rank + 1,
                                        starter: rank < jobs, affiliation: team.name, observer: observer,
                                        columns: columns, readings: readings[player.id] ?? [], best: best, showsTable: showsTable)

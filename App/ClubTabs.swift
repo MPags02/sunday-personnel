@@ -495,6 +495,8 @@ struct DepthChart: View {
     @State private var view = TeamView.depth
     @State private var columns = DepthColumns.figures
     @State private var openPlayer: Int?
+    /// The player whose file is open, kept so the file stays up after he leaves the roster (a release from his file).
+    @State private var opened: Athlete?
     @State private var route: TeamRoute?
     init(career: Career, club: Int, editable: Bool, startingAt position: Position = .qb) {
         self.career = career
@@ -528,7 +530,7 @@ struct DepthChart: View {
                 }
             }
             DepthLadderSection(career: career, club: club, position: position, editable: editable,
-                               columns: $columns, openPlayer: $openPlayer)
+                               columns: $columns, open: { opened = $0; openPlayer = $0.id })
           }
           .onChange(of: unit) { _, next in
               if !next.positions.contains(position), let first = next.positions.first { position = first }
@@ -536,7 +538,7 @@ struct DepthChart: View {
           }
         }.navigationTitle("Depth chart")
             .navigationDestination(item: $openPlayer) { id in
-                if let player = team.players.first(where: { $0.id == id }) {
+                if let player = team.players.first(where: { $0.id == id }) ?? (opened?.id == id ? opened : nil) {
                     AthleteCard(athlete: player, line: career.statistics[player.id], depthClub: editable ? club : nil)
                 }
             }
