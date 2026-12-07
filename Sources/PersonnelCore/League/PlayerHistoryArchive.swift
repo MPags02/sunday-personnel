@@ -2,7 +2,11 @@ import Foundation
 
 /// A permanent retiree's seasons, read as one file when a historical report needs them.
 struct FiledPlayerSeasons: Codable, Equatable {
-    private let data: Data
+    private enum CodingKeys: String, CodingKey {
+        case data, firstYear, lastYear, lastName, lastNamedPosition
+    }
+
+    private let page: CareerArchivePage
     let firstYear, lastYear: Int
     let lastName: String?
     let lastNamedPosition: Position?
@@ -12,7 +16,7 @@ struct FiledPlayerSeasons: Codable, Equatable {
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
         guard let data = try? encoder.encode(seasons) else { return nil }
-        self.data = data
+        page = .storing(data, trimBackingStorage: true)
         self.firstYear = firstYear
         self.lastYear = lastYear
         let named = seasons.last { $0.name != nil }
@@ -20,14 +24,34 @@ struct FiledPlayerSeasons: Codable, Equatable {
         lastNamedPosition = named?.position
     }
 
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        firstYear = try values.decode(Int.self, forKey: .firstYear)
+        lastYear = try values.decode(Int.self, forKey: .lastYear)
+        lastName = try values.decodeIfPresent(String.self, forKey: .lastName)
+        lastNamedPosition = try values.decodeIfPresent(Position.self, forKey: .lastNamedPosition)
+        let data = try values.decode(Data.self, forKey: .data)
+        page = .storing(data, trimBackingStorage: true)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        // Leave the original plist on disk so saves work with all existing archive readers.
+        try values.encode(page.read(), forKey: .data)
+        try values.encode(firstYear, forKey: .firstYear)
+        try values.encode(lastYear, forKey: .lastYear)
+        try values.encodeIfPresent(lastName, forKey: .lastName)
+        try values.encodeIfPresent(lastNamedPosition, forKey: .lastNamedPosition)
+    }
+
     func contains(_ season: Int) -> Bool { firstYear <= season && season <= lastYear }
 
     func read() -> [PlayerSeason]? {
-        try? PropertyListDecoder().decode([PlayerSeason].self, from: data)
+        try? PropertyListDecoder().decode([PlayerSeason].self, from: page.read())
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.data == rhs.data || lhs.read() == rhs.read()
+        lhs.page == rhs.page || lhs.read() == rhs.read()
     }
 }
 
