@@ -343,7 +343,7 @@ public struct PassMatchup {
     var finalPassingChance = false
     var verticalCall: VerticalPlayCall?
     var conversionDistance: Int?
-    /// The defense's read of how likely a pass is on this down and distance (PassExpectation). Nil plays as first and ten.
+    /// The defense's read of how likely a pass is on this down and distance (PassExpectation). Nil plays as average.
     var passExpectation: Double?
     var primaryAlignment, secondAlignment, outletAlignment: ReceiverAlignment?
     var coverageLearning = 0.0
@@ -474,8 +474,8 @@ public enum Passing {
     static func disguise(of defender: Athlete) -> Double { defender.skills.awareness - openingCoverDisguiseEdge }
 
     /// Separation lost per unit of the defense's lean toward the pass, and rush time saved (seconds).
-    static let passDownCoverage = 0.50
-    static let passDownRush = 0.25
+    static let passDownCoverage = 1.00
+    static let passDownRush = 0.50
 
     static func rushArrival(protection: Double, rush: Double, draw: Double) -> Double {
         // Even a clean win has a path to the pocket. Technique changes how long contact lasts.
