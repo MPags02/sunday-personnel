@@ -1,0 +1,667 @@
+{
+  "engineRevision": "025639936ac6f16a4b1024d682cfd59890f812d5",
+  "fixtureDigests": {
+    "31401": "993e28f878b9c4f60aa90f90cea443a6e371562fa653e0e3f0baddd08b47ecbf",
+    "31402": "a7a820c162ebbb0fc9d03ed56fe5d7c8b43eee4345d4b321b36c00dd2a8088f1",
+    "31403": "b5bbc0d99ac7496ad730c4030ea362791076c2ce637faa5ab7e60d678137306a",
+    "31411": "08a86a1e0125fcd1b6d53f0510fa54ffd09d2a78b532dade8480e2c78cb948e2",
+    "31412": "4d0e124c1eab2d952f9b8f071eed32d7c5fe89c212b886336ada613577589134",
+    "31413": "6422cb201134c60b04abb8608f0c4dd19a433f0e28f4db0e9f7c5d3d2b3c9443"
+  },
+  "seeds": {
+    "31401": {
+      "opening": {
+        "adjustedClubYPCSD": {
+          "observed": 0.7808388971422456,
+          "remaining": 0.7224497485911884,
+          "sampling": 0.2962697150416275
+        },
+        "backYPC": 3.927400468384075,
+        "chartYardsAfterContact": {
+          "chartedEscaped": {
+            "carries": 1984,
+            "yards": 16311
+          },
+          "chartedHeld": {
+            "carries": 9449,
+            "yards": 10228
+          }
+        },
+        "chartedContact": 11433,
+        "clubGames": 544,
+        "clubVarianceByContactStage": {
+          "afterChartedContact": 0.22645381177716017,
+          "beforeChartedContact": 0.08046110210713998,
+          "withoutChartedContact": 0.14874418006315743
+        },
+        "clubsAtOrBelowThreeYPC": 5,
+        "counts": {
+          "backCarries": 12810,
+          "fumbles": 206,
+          "gains20Plus": 375,
+          "losses": 1474
+        },
+        "laneContactPaths": [
+          {
+            "carries": 750,
+            "contact": "chartedEscaped",
+            "lane": "developing",
+            "yards": 6832
+          },
+          {
+            "carries": 4193,
+            "contact": "chartedHeld",
+            "lane": "developing",
+            "yards": 9267
+          },
+          {
+            "carries": 52,
+            "contact": "noContact",
+            "lane": "developing",
+            "yards": -25
+          },
+          {
+            "carries": 855,
+            "contact": "chartedEscaped",
+            "lane": "open",
+            "yards": 10351
+          },
+          {
+            "carries": 3219,
+            "contact": "chartedHeld",
+            "lane": "open",
+            "yards": 11182
+          },
+          {
+            "carries": 649,
+            "contact": "noContact",
+            "lane": "open",
+            "yards": 11769
+          },
+          {
+            "carries": 379,
+            "contact": "chartedEscaped",
+            "lane": "penetration",
+            "yards": 1751
+          },
+          {
+            "carries": 2037,
+            "contact": "chartedHeld",
+            "lane": "penetration",
+            "yards": -495
+          },
+          {
+            "carries": 67,
+            "contact": "noContact",
+            "lane": "penetration",
+            "yards": -29
+          },
+          {
+            "carries": 609,
+            "contact": "unmarkedHeld",
+            "lane": "penetration",
+            "yards": -293
+          }
+        ],
+        "lowestQuartileClubYPC": 2.9440916219304496,
+        "pointsPerClubGame": 19.391544117647058,
+        "rawClubYPCSD": {
+          "observed": 0.736514177259894,
+          "remaining": 0.6750252543034649,
+          "sampling": 0.2946082812097465
+        },
+        "yardsAfterChartedFirstContact": 2.321263010583399,
+        "yardsAtChartedFirstContact": 1.0801189539053617
+      }
+    },
+    "31402": {
+      "opening": {
+        "adjustedClubYPCSD": {
+          "observed": 0.9203905840590759,
+          "remaining": 0.8805939129040418,
+          "sampling": 0.2677184860650376
+        },
+        "backYPC": 3.754139331458919,
+        "chartYardsAfterContact": {
+          "chartedEscaped": {
+            "carries": 2047,
+            "yards": 16243
+          },
+          "chartedHeld": {
+            "carries": 9478,
+            "yards": 10652
+          }
+        },
+        "chartedContact": 11525,
+        "clubGames": 544,
+        "clubVarianceByContactStage": {
+          "afterChartedContact": 0.3628422040675974,
+          "beforeChartedContact": 0.12805922269197878,
+          "withoutChartedContact": 0.17403774238779735
+        },
+        "clubsAtOrBelowThreeYPC": 6,
+        "counts": {
+          "backCarries": 12804,
+          "fumbles": 204,
+          "gains20Plus": 307,
+          "losses": 1523
+        },
+        "laneContactPaths": [
+          {
+            "carries": 804,
+            "contact": "chartedEscaped",
+            "lane": "developing",
+            "yards": 7373
+          },
+          {
+            "carries": 4124,
+            "contact": "chartedHeld",
+            "lane": "developing",
+            "yards": 8986
+          },
+          {
+            "carries": 58,
+            "contact": "noContact",
+            "lane": "developing",
+            "yards": -33
+          },
+          {
+            "carries": 875,
+            "contact": "chartedEscaped",
+            "lane": "open",
+            "yards": 9925
+          },
+          {
+            "carries": 3231,
+            "contact": "chartedHeld",
+            "lane": "open",
+            "yards": 11037
+          },
+          {
+            "carries": 572,
+            "contact": "noContact",
+            "lane": "open",
+            "yards": 10002
+          },
+          {
+            "carries": 368,
+            "contact": "chartedEscaped",
+            "lane": "penetration",
+            "yards": 1582
+          },
+          {
+            "carries": 2123,
+            "contact": "chartedHeld",
+            "lane": "penetration",
+            "yards": -444
+          },
+          {
+            "carries": 72,
+            "contact": "noContact",
+            "lane": "penetration",
+            "yards": -47
+          },
+          {
+            "carries": 577,
+            "contact": "unmarkedHeld",
+            "lane": "penetration",
+            "yards": -313
+          }
+        ],
+        "lowestQuartileClubYPC": 2.6606819743279466,
+        "pointsPerClubGame": 17.939338235294116,
+        "rawClubYPCSD": {
+          "observed": 0.8580879885599606,
+          "remaining": 0.8154380228732122,
+          "sampling": 0.26716254783091437
+        },
+        "yardsAfterChartedFirstContact": 2.3336225596529285,
+        "yardsAtChartedFirstContact": 1.0033839479392626
+      }
+    },
+    "31403": {
+      "opening": {
+        "adjustedClubYPCSD": {
+          "observed": 0.8103836126878714,
+          "remaining": 0.7453006837755174,
+          "sampling": 0.3181956795382242
+        },
+        "backYPC": 4.171178771378173,
+        "chartYardsAfterContact": {
+          "chartedEscaped": {
+            "carries": 2172,
+            "yards": 18793
+          },
+          "chartedHeld": {
+            "carries": 9441,
+            "yards": 11390
+          }
+        },
+        "chartedContact": 11613,
+        "clubGames": 544,
+        "clubVarianceByContactStage": {
+          "afterChartedContact": 0.2089907493203433,
+          "beforeChartedContact": 0.06572065961552374,
+          "withoutChartedContact": 0.15241330364967248
+        },
+        "clubsAtOrBelowThreeYPC": 1,
+        "counts": {
+          "backCarries": 13039,
+          "fumbles": 200,
+          "gains20Plus": 391,
+          "losses": 1380
+        },
+        "laneContactPaths": [
+          {
+            "carries": 833,
+            "contact": "chartedEscaped",
+            "lane": "developing",
+            "yards": 7955
+          },
+          {
+            "carries": 4093,
+            "contact": "chartedHeld",
+            "lane": "developing",
+            "yards": 9302
+          },
+          {
+            "carries": 63,
+            "contact": "noContact",
+            "lane": "developing",
+            "yards": -33
+          },
+          {
+            "carries": 975,
+            "contact": "chartedEscaped",
+            "lane": "open",
+            "yards": 12063
+          },
+          {
+            "carries": 3296,
+            "contact": "chartedHeld",
+            "lane": "open",
+            "yards": 11578
+          },
+          {
+            "carries": 660,
+            "contact": "noContact",
+            "lane": "open",
+            "yards": 12323
+          },
+          {
+            "carries": 364,
+            "contact": "chartedEscaped",
+            "lane": "penetration",
+            "yards": 1696
+          },
+          {
+            "carries": 2052,
+            "contact": "chartedHeld",
+            "lane": "penetration",
+            "yards": -192
+          },
+          {
+            "carries": 68,
+            "contact": "noContact",
+            "lane": "penetration",
+            "yards": -26
+          },
+          {
+            "carries": 2,
+            "contact": "unmarkedEscaped",
+            "lane": "penetration",
+            "yards": 11
+          },
+          {
+            "carries": 633,
+            "contact": "unmarkedHeld",
+            "lane": "penetration",
+            "yards": -289
+          }
+        ],
+        "lowestQuartileClubYPC": 3.300414161203296,
+        "pointsPerClubGame": 19.170955882352942,
+        "rawClubYPCSD": {
+          "observed": 0.7251225702958204,
+          "remaining": 0.6535477890602488,
+          "sampling": 0.3141305928541148
+        },
+        "yardsAfterChartedFirstContact": 2.5990700077499356,
+        "yardsAtChartedFirstContact": 1.0521828984758461
+      }
+    },
+    "31411": {
+      "opening": {
+        "adjustedClubYPCSD": {
+          "observed": 0.8189660030754551,
+          "remaining": 0.7564139780636494,
+          "sampling": 0.31391592502342297
+        },
+        "backYPC": 3.9561964146531565,
+        "chartYardsAfterContact": {
+          "chartedEscaped": {
+            "carries": 2038,
+            "yards": 16491
+          },
+          "chartedHeld": {
+            "carries": 9447,
+            "yards": 10343
+          }
+        },
+        "chartedContact": 11485,
+        "clubGames": 544,
+        "clubVarianceByContactStage": {
+          "afterChartedContact": 0.28720377962461524,
+          "beforeChartedContact": 0.09081041776223273,
+          "withoutChartedContact": 0.09215490966153622
+        },
+        "clubsAtOrBelowThreeYPC": 4,
+        "counts": {
+          "backCarries": 12830,
+          "fumbles": 188,
+          "gains20Plus": 357,
+          "losses": 1393
+        },
+        "laneContactPaths": [
+          {
+            "carries": 783,
+            "contact": "chartedEscaped",
+            "lane": "developing",
+            "yards": 7288
+          },
+          {
+            "carries": 4110,
+            "contact": "chartedHeld",
+            "lane": "developing",
+            "yards": 8933
+          },
+          {
+            "carries": 66,
+            "contact": "noContact",
+            "lane": "developing",
+            "yards": -17
+          },
+          {
+            "carries": 885,
+            "contact": "chartedEscaped",
+            "lane": "open",
+            "yards": 10259
+          },
+          {
+            "carries": 3323,
+            "contact": "chartedHeld",
+            "lane": "open",
+            "yards": 11413
+          },
+          {
+            "carries": 642,
+            "contact": "noContact",
+            "lane": "open",
+            "yards": 11905
+          },
+          {
+            "carries": 370,
+            "contact": "chartedEscaped",
+            "lane": "penetration",
+            "yards": 1560
+          },
+          {
+            "carries": 2014,
+            "contact": "chartedHeld",
+            "lane": "penetration",
+            "yards": -275
+          },
+          {
+            "carries": 70,
+            "contact": "noContact",
+            "lane": "penetration",
+            "yards": -34
+          },
+          {
+            "carries": 1,
+            "contact": "unmarkedEscaped",
+            "lane": "penetration",
+            "yards": 3
+          },
+          {
+            "carries": 566,
+            "contact": "unmarkedHeld",
+            "lane": "penetration",
+            "yards": -277
+          }
+        ],
+        "lowestQuartileClubYPC": 2.9960309262294613,
+        "pointsPerClubGame": 19.36764705882353,
+        "rawClubYPCSD": {
+          "observed": 0.752819285140713,
+          "remaining": 0.6856887829390125,
+          "sampling": 0.3107535503118026
+        },
+        "yardsAfterChartedFirstContact": 2.336438833260775,
+        "yardsAtChartedFirstContact": 1.0747932085328689
+      }
+    },
+    "31412": {
+      "opening": {
+        "adjustedClubYPCSD": {
+          "observed": 0.9369011576630205,
+          "remaining": 0.878435894986644,
+          "sampling": 0.3257823777145134
+        },
+        "backYPC": 4.137570093457944,
+        "chartYardsAfterContact": {
+          "chartedEscaped": {
+            "carries": 2205,
+            "yards": 19196
+          },
+          "chartedHeld": {
+            "carries": 9683,
+            "yards": 11385
+          }
+        },
+        "chartedContact": 11888,
+        "clubGames": 544,
+        "clubVarianceByContactStage": {
+          "afterChartedContact": 0.38081159725751706,
+          "beforeChartedContact": 0.1358842353407392,
+          "withoutChartedContact": 0.16351514614623044
+        },
+        "clubsAtOrBelowThreeYPC": 4,
+        "counts": {
+          "backCarries": 13375,
+          "fumbles": 207,
+          "gains20Plus": 417,
+          "losses": 1469
+        },
+        "laneContactPaths": [
+          {
+            "carries": 829,
+            "contact": "chartedEscaped",
+            "lane": "developing",
+            "yards": 8333
+          },
+          {
+            "carries": 4245,
+            "contact": "chartedHeld",
+            "lane": "developing",
+            "yards": 9767
+          },
+          {
+            "carries": 74,
+            "contact": "noContact",
+            "lane": "developing",
+            "yards": -35
+          },
+          {
+            "carries": 995,
+            "contact": "chartedEscaped",
+            "lane": "open",
+            "yards": 12231
+          },
+          {
+            "carries": 3262,
+            "contact": "chartedHeld",
+            "lane": "open",
+            "yards": 12049
+          },
+          {
+            "carries": 622,
+            "contact": "noContact",
+            "lane": "open",
+            "yards": 11733
+          },
+          {
+            "carries": 381,
+            "contact": "chartedEscaped",
+            "lane": "penetration",
+            "yards": 1699
+          },
+          {
+            "carries": 2176,
+            "contact": "chartedHeld",
+            "lane": "penetration",
+            "yards": -171
+          },
+          {
+            "carries": 88,
+            "contact": "noContact",
+            "lane": "penetration",
+            "yards": -14
+          },
+          {
+            "carries": 1,
+            "contact": "unmarkedEscaped",
+            "lane": "penetration",
+            "yards": 5
+          },
+          {
+            "carries": 702,
+            "contact": "unmarkedHeld",
+            "lane": "penetration",
+            "yards": -257
+          }
+        ],
+        "lowestQuartileClubYPC": 2.9172205892150056,
+        "pointsPerClubGame": 19.21323529411765,
+        "rawClubYPCSD": {
+          "observed": 0.8853628565618836,
+          "remaining": 0.8247490398566625,
+          "sampling": 0.32195715403595526
+        },
+        "yardsAfterChartedFirstContact": 2.5724259757738897,
+        "yardsAtChartedFirstContact": 1.1210464333781964
+      }
+    },
+    "31413": {
+      "opening": {
+        "adjustedClubYPCSD": {
+          "observed": 0.8136116708085913,
+          "remaining": 0.7502449888660652,
+          "sampling": 0.3147958188370762
+        },
+        "backYPC": 4.014805053871793,
+        "chartYardsAfterContact": {
+          "chartedEscaped": {
+            "carries": 2143,
+            "yards": 17973
+          },
+          "chartedHeld": {
+            "carries": 9420,
+            "yards": 10884
+          }
+        },
+        "chartedContact": 11563,
+        "clubGames": 544,
+        "clubVarianceByContactStage": {
+          "afterChartedContact": 0.26656591283957776,
+          "beforeChartedContact": 0.06318834679979565,
+          "withoutChartedContact": 0.13219006094193556
+        },
+        "clubsAtOrBelowThreeYPC": 2,
+        "counts": {
+          "backCarries": 12901,
+          "fumbles": 186,
+          "gains20Plus": 371,
+          "losses": 1485
+        },
+        "laneContactPaths": [
+          {
+            "carries": 860,
+            "contact": "chartedEscaped",
+            "lane": "developing",
+            "yards": 8416
+          },
+          {
+            "carries": 4201,
+            "contact": "chartedHeld",
+            "lane": "developing",
+            "yards": 9560
+          },
+          {
+            "carries": 70,
+            "contact": "noContact",
+            "lane": "developing",
+            "yards": -38
+          },
+          {
+            "carries": 890,
+            "contact": "chartedEscaped",
+            "lane": "open",
+            "yards": 10832
+          },
+          {
+            "carries": 3077,
+            "contact": "chartedHeld",
+            "lane": "open",
+            "yards": 10758
+          },
+          {
+            "carries": 619,
+            "contact": "noContact",
+            "lane": "open",
+            "yards": 11269
+          },
+          {
+            "carries": 393,
+            "contact": "chartedEscaped",
+            "lane": "penetration",
+            "yards": 1728
+          },
+          {
+            "carries": 2142,
+            "contact": "chartedHeld",
+            "lane": "penetration",
+            "yards": -481
+          },
+          {
+            "carries": 79,
+            "contact": "noContact",
+            "lane": "penetration",
+            "yards": -17
+          },
+          {
+            "carries": 5,
+            "contact": "unmarkedEscaped",
+            "lane": "penetration",
+            "yards": 12
+          },
+          {
+            "carries": 565,
+            "contact": "unmarkedHeld",
+            "lane": "penetration",
+            "yards": -244
+          }
+        ],
+        "lowestQuartileClubYPC": 3.015194486051909,
+        "pointsPerClubGame": 17.845588235294116,
+        "rawClubYPCSD": {
+          "observed": 0.748125943333983,
+          "remaining": 0.6796648590160513,
+          "sampling": 0.31264693586864545
+        },
+        "yardsAfterChartedFirstContact": 2.495632621292052,
+        "yardsAtChartedFirstContact": 1.0339877194499698
+      }
+    }
+  }
+}
