@@ -7,7 +7,7 @@ final class ScreenFinisherTests: XCTestCase {
     /// name who finished an escape. The catch, the yards and the missed first tackle stay identical.
     func testTheNextDefenderOnlyNamesWhoFinishedAScreenEscape() throws {
         let clubs = Career(seed: 64513).clubs
-        var finished = Set<ScreenKind>(), longFinishes = 0, unreachable = 0
+        var finished = Set<ScreenKind>(), longFinishes = 0
         for fixture in 0..<120 {
             let home = fixture % 32, away = (home + 3 + fixture / 32) % 32
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 91_000 + UInt64(fixture))
@@ -22,21 +22,26 @@ final class ScreenFinisherTests: XCTestCase {
                 XCTAssertEqual(played.yards, solo.yards)
                 XCTAssertEqual(played.screenBlock, solo.screenBlock)
                 XCTAssertEqual(played.catchPursuit?.beatenDefenderID, solo.catchPursuit?.beatenDefenderID)
-                XCTAssertNil(solo.catchPursuit?.supportTacklerID)
-                // Removing the chasers can also remove help on a held receiver, never the first tackler.
-                guard credit?.playerID != control?.playerID else {
-                    if played.catchPursuit?.beatenDefenderID != nil, played.yards < matchup.yardsToGoal { unreachable += 1 }
-                    return
+                let chaserIDs = Set(screen.chasers.map(\.player.id))
+                let stoppedEscape = played.catchPursuit?.beatenDefenderID != nil && played.yards < matchup.yardsToGoal
+                // Without chasers a stopped escape still names whoever got there first.
+                if stoppedEscape {
+                    let fallback = try? XCTUnwrap(solo.catchPursuit?.supportTacklerID, "A stopped screen escape names who stopped it.")
+                    XCTAssertEqual(control?.playerID, fallback)
+                } else {
+                    XCTAssertNil(solo.catchPursuit?.supportTacklerID)
                 }
+                // Removing the chasers can also remove help on a held receiver, never the first tackler.
+                guard stoppedEscape else { return }
                 let finisher = try? XCTUnwrap(credit?.playerID)
-                XCTAssertNil(control)
                 XCTAssertNil(credit?.assistID)
                 XCTAssertEqual(played.catchPursuit?.supportTacklerID, finisher)
                 let beaten = played.catchPursuit?.beatenDefenderID
-                XCTAssertNotNil(beaten)
                 XCTAssertNotEqual(finisher, beaten)
                 XCTAssertNotEqual(finisher, screen.force.id, "The force is either beaten or still engaged.")
-                XCTAssertTrue(screen.chasers.contains { $0.player.id == finisher })
+                // The chaser ends it when one is left; otherwise whichever other defender gets there first does.
+                let chaserLeft = screen.chasers.contains { $0.player.id != beaten && $0.player.id != screen.force.id }
+                XCTAssertEqual(finisher.map(chaserIDs.contains), chaserLeft)
                 XCTAssertLessThan(played.yards, matchup.yardsToGoal)
                 if let kind = played.screen { finished.insert(kind) }
                 if played.yards >= 20 { longFinishes += 1 }
@@ -53,14 +58,14 @@ final class ScreenFinisherTests: XCTestCase {
                     let finish = play.ranOutOfBounds == true ? "Pushed out by" : "Pursuit tackle"
                     if play.ranOutOfBounds == true { XCTAssertEqual(play.completionBoundary?.forcedBy, stop) }
                     XCTAssertTrue(chart.contains(FilmFact(label: finish, value: String(stop))))
-                } else if play.points == 0 && play.ranOutOfBounds != true {
-                    XCTAssertNil(play.tackle)
+                } else {
+                    XCTAssertFalse(play.points == 0 && play.ranOutOfBounds != true, "A stopped, in-bounds escape names its tackler.")
                 }
             }
         }
         XCTAssertEqual(finished, [.back, .tightEnd, .perimeter])
         XCTAssertGreaterThan(longFinishes, 0)
-        XCTAssertGreaterThan(unreachable, 0, "A chaser who cannot get there is not credited.")
+
     }
 
     /// The chaser must be able to run to the spot where the receiver went down.
