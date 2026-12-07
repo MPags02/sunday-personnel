@@ -29,6 +29,10 @@ extension StaffMember {
         0.07 + 0.014 * min(1, max(-1, Double(teaching - 70) / 24))
     }
 
+    /// How far a head coach's game plan misjudges an opposing player, in rating points of spread (#489). The best
+    /// evaluators add nothing to the scouting file's own error; an ordinary one misses by about 5 and the worst by 10.
+    var gameWeekMiss: Double { max(0, 93 - Double(evaluation)) * 0.213 }
+
     fileprivate func defensiveProfile(scheme: Coverage, blitz: Double, nickel: Double) -> String {
         "\(scheme.rawValue) · Base blitz \(percent(blitz)), nickel \(percent(nickel)) · Teaching \(teaching)"
     }

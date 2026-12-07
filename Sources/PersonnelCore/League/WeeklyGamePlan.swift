@@ -31,8 +31,23 @@ public extension Career {
     internal func opponentRead(by observer: Int, of opponent: GameClub) -> [Int: Skills] {
         var read: [Int: Skills] = [:]
         // A scripted stand-in (negative id) has no scouting file. The staff takes him as listed.
+        // The head coach turns the scouting file into a game plan. A poor evaluator misjudges opposing players in
+        // game week, and his calls that weigh them follow the misjudgment (#489). The miss has its own stream.
+        let miss = staffMember(.head, club: observer)?.gameWeekMiss ?? 0
         for player in opponent.players where player.weeksOut == 0 && player.id >= 0 {
-            read[player.id] = staffSkills(of: player, for: observer)
+            var seen = staffSkills(of: player, for: observer)
+            if miss > 0 {
+                let moment = UInt64(truncatingIfNeeded: year) << 40 ^ UInt64(truncatingIfNeeded: week) << 32 ^ UInt64(truncatingIfNeeded: observer) << 24
+                var stream = RandomSource(seed: UInt64(truncatingIfNeeded: player.id) &* 0x9e3779b97f4a7c15 ^ moment ^ 0x51ed270b3a6f9c1d)
+                // Four draws make a bell-shaped miss with a spread of one before scaling.
+                let offset = (stream.unit() + stream.unit() + stream.unit() + stream.unit() - 2) * 1.732 * miss
+                seen.power += offset
+                seen.speed += offset
+                seen.technique += offset
+                seen.awareness += offset
+                seen.hands += offset
+            }
+            read[player.id] = seen
         }
         return read
     }
