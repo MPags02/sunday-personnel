@@ -898,6 +898,41 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
     }
 
+    func testCustomCalendarFindsWeekTwentyOneInArchivedFilm() throws {
+        struct SavedWeek: Decodable {
+            let year, week, game, player: Int
+            let playerName: String
+        }
+        let bundle = Bundle(for: CareerFlowTests.self)
+        let info = try XCTUnwrap(bundle.url(forResource: "calendar-week-21", withExtension: "json")
+            ?? bundle.url(forResource: "calendar-week-21", withExtension: "json", subdirectory: "Fixtures"))
+        let expected = try JSONDecoder().decode(SavedWeek.self, from: Data(contentsOf: info))
+        XCTAssertEqual(expected.week, 21)
+        let app = try launch(fixture: "calendar-week-21", arguments: ["-welcomeTourSeen", "YES"])
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["Archived game film"], app: app)
+        let search = app.searchFields["Club, week or playoff round"]
+        if !search.isHittable { app.swipeDown() }
+        tap(search, app: app)
+        search.typeText("\(expected.year) \(expected.week)\n")
+
+        let game = app.buttons["film-archive-game-\(expected.game)"]
+        let label = "\(expected.year) · Week \(expected.week)"
+        XCTAssertTrue(game.waitForExistence(timeout: 20))
+        XCTAssertTrue(game.label.contains(label) || game.staticTexts[label].exists, game.label)
+        tap(game, app: app)
+        XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 20))
+        tap(app.buttons["Box score"], app: app)
+        XCTAssertTrue(app.navigationBars[label].waitForExistence(timeout: 20))
+        tap(app.buttons["Players"], app: app)
+        tap(app.buttons["saved-game-player-\(expected.player)"], app: app)
+        XCTAssertTrue(app.navigationBars[expected.playerName].waitForExistence(timeout: 20))
+        let card = app.descendants(matching: .any).matching(identifier: "saved-game-player-card").firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        XCTAssertTrue(card.label.contains("Week \(expected.week)"), card.label)
+    }
+
     func testLegacyHonorsFromLeagueHistoryAndSeason() throws {
         let app = try launch(fixture: "week1-918-first")
         selectTab("League", in: app)
