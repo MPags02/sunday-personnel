@@ -159,11 +159,10 @@ final class SeasonTapThrough {
                 app.swipeUp(velocity: .slow)
                 if digest(snapshot()) == before { break }
             }
-            guard let shot = snapshot() else { return }
-            for target in candidates(in: shot) {
-                let key = "\(stop)|\(home)|\(family(of: target))"
-                guard !visited.contains(key) else { continue }
-                visited.insert(key)
+            // A fresh look before every tap: a row that opened in place moves the ones below it.
+            while let shot = snapshot(),
+                  let target = candidates(in: shot).first(where: { !visited.contains("\(stop)|\(home)|\(family(of: $0))") }) {
+                visited.insert("\(stop)|\(home)|\(family(of: target))")
                 probe(target, from: shot, home: home, path: path, depth: depth)
                 if !returnTo(home, page: page) {
                     note(path, kind: "Lost", detail: "Could not come back after \(name(of: target)).")
@@ -189,7 +188,7 @@ final class SeasonTapThrough {
         } else if digest(after) == digest(before) {
             // A menu or popover shows outside the screen's own tree on some runs: look once more.
             Thread.sleep(forTimeInterval: 0.8)
-            if let again = snapshot(), digest(again) == digest(before), !menuIsOpen {
+            if let again = snapshot(), digest(again) == digest(before), !menuIsOpen, isReallyThere(target) {
                 note(here, kind: "Dead button", detail: "Tapping it changed nothing on the screen.")
                 capture("Dead button \(here)")
             }
@@ -197,11 +196,23 @@ final class SeasonTapThrough {
         closeMenus()
     }
 
+    /// Whether the tapped element is on screen and takes taps, so a button hidden under a sheet or a bar is
+    /// not reported as dead.
+    private func isReallyThere(_ target: XCUIElementSnapshot) -> Bool {
+        let query = target.identifier.isEmpty ? app.buttons[target.label] : app.descendants(matching: .any)[target.identifier]
+        let element = query.firstMatch
+        return element.exists && element.isHittable
+    }
+
+    /// Buttons that only close the screen they sit on, and rows that switch tabs, which the crawl cannot come back from.
+    private static let leavingWords = ["Done", "Close", "Cancel", "Not yet", "Continue career", "Back to board", "Keep browsing"]
+
     /// The buttons and rows on screen between the bars, without the back button, the tab bar or career actions.
     private func candidates(in root: XCUIElementSnapshot) -> [XCUIElementSnapshot] {
         let window = root.frame
         let navBottom = all(in: root).filter { $0.elementType == .navigationBar }.map(\.frame.maxY).max() ?? window.minY
         let tabTop = all(in: root).filter { $0.elementType == .tabBar }.map(\.frame.minY).min() ?? window.maxY
+        let segments = all(in: root).filter { $0.elementType == .segmentedControl }
         var seen = Set<String>()
         return all(in: root).filter { element in
             guard [.button, .cell, .link, .segmentedControl].contains(element.elementType) || isRowLink(element),
@@ -213,7 +224,11 @@ final class SeasonTapThrough {
             } else {
                 guard element.frame.midY > navBottom, element.frame.midY < tabTop - 4 else { return false }
             }
-            guard element.frame.minY >= window.minY, element.frame.maxY <= window.maxY else { return false }
+            guard element.frame.minY >= window.minY, element.frame.maxY <= window.maxY,
+                  element.frame.minX >= window.minX, element.frame.maxX <= window.maxX else { return false }
+            // A choice already made has nothing to do; a segment is a standard picker that the screen tests cover.
+            if element.isSelected || segments.contains(where: { $0.frame.contains(element.frame) }) { return false }
+            if Self.leavingWords.contains(element.label) || element.identifier.hasPrefix("help-route-") { return false }
             let words = (element.identifier + " " + element.label).lowercased()
             if Self.actionWords.contains(where: { words.contains($0) }) { return false }
             if element.elementType == .segmentedControl { return false }
@@ -229,8 +244,10 @@ final class SeasonTapThrough {
     }
 
     /// One tap per kind of row: "payroll-player-1832" and "payroll-player-77" are one family.
+    /// Rows that share one identifier without a number (every Office desk row is "desk-row") count once per label.
     private func family(of element: XCUIElementSnapshot) -> String {
-        let base = element.identifier.isEmpty ? element.label : element.identifier
+        let id = element.identifier
+        let base = id.isEmpty ? element.label : (id.rangeOfCharacter(from: .decimalDigits) == nil ? id + "|" + element.label : id)
         return base.replacingOccurrences(of: "[0-9]+", with: "#", options: .regularExpression)
     }
 
