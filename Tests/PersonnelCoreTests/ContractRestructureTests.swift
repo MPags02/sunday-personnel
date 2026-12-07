@@ -227,8 +227,33 @@ final class ContractRestructureTests: XCTestCase {
             break
         }
 
-        let (career, proposal, reserve) = try XCTUnwrap(chosen, "A cap-tight rival can afford this complete trade")
+        let (fixture, proposal, reserve) = try XCTUnwrap(chosen, "A cap-tight rival can afford this complete trade")
         let rival = proposal.seller
+        var prepared = fixture
+        // A closed medical report for a retiree makes the disk writer use the version 8 archive.
+        let year = prepared.year
+        let week = prepared.week
+        var draw = RandomSource(seed: 4_642)
+        let retired = RosterFactory.athlete(id: 880_002, position: .wr, age: 39, level: 65, random: &draw)
+        let report = InjuryRecord(year: year - 2, week: 5, club: rival, expectedWeeks: 3, preseason: false,
+                                  followUp: .init(position: .wr, otherStarters: nil, adjustment: 0, clearance: "Week 8"))
+        prepared.retirees = (fixture.retirees ?? []) + [.init(athlete: retired, clubID: rival, year: year - 1)]
+        prepared.injuriesByPlayer = [retired.id: [report]]
+        prepared.historyArchive.active = fixture.historyArchive.active ?? [:]
+        prepared.market?.newsYear = year
+        prepared.market?.newsWeek = week
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let disk = CareerDisk(directory: folder)
+        try disk.save(prepared)
+        let data = try Data(contentsOf: folder.appendingPathComponent(prepared.id.uuidString).appendingPathExtension("career"))
+        let envelope = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        XCTAssertEqual(envelope["version"] as? Int, 8)
+        let reopened = try disk.resume(prepared.id)
+        XCTAssertNil(reopened.notice)
+        let career = reopened.career
+        XCTAssertEqual(career.market?.bonusProration, prepared.market?.bonusProration)
+        XCTAssertEqual(try career.medicalArchive.filed[retired.id]?.read(), [report])
         let preview = try XCTUnwrap(career.tradeBooks(proposal).first { $0.club == rival })
         XCTAssertEqual(preview.roomBefore, 0)
         XCTAssertGreaterThan(preview.roomAfter, 0)
@@ -252,6 +277,19 @@ final class ContractRestructureTests: XCTestCase {
         XCTAssertEqual(market.capRoom(for: traded.clubs[rival]), preview.roomAfter)
         XCTAssertEqual(market.capRoom(for: traded.clubs[rival], year: 1), preview.nextRoomAfter)
         XCTAssertEqual(traded.clubs[rival].players.count, preview.rosterAfter)
+
+        try disk.save(traded)
+        let savedTrade = try disk.resume(traded.id)
+        XCTAssertNil(savedTrade.notice)
+        let restored = savedTrade.career
+        let ledger = try XCTUnwrap(restored.market)
+        XCTAssertEqual(ledger.dead, market.dead)
+        XCTAssertEqual(ledger.bonusProration, market.bonusProration)
+        XCTAssertEqual(ledger.capRoom(for: restored.clubs[rival]), preview.roomAfter)
+        XCTAssertEqual(ledger.capRoom(for: restored.clubs[rival], year: 1), preview.nextRoomAfter)
+        XCTAssertFalse(restored.clubs[rival].players.contains { $0.id == reserve.id })
+        XCTAssertEqual(restored.clubs[rival].players.count, preview.rosterAfter)
+        XCTAssertTrue(ledger.transactions(in: year)?.contains { $0.playerIDs?.contains(reserve.id) == true } == true)
     }
 
     func testConvertingSalaryKeepsExistingSigningBonusesAndQuotesTheirReleaseCharges() throws {
