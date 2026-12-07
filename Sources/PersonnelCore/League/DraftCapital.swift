@@ -91,8 +91,13 @@ extension Career {
         var fallback: [Position: Int] = [:]
         for (position, players) in options {
             let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
-            let candidates = players.map { (player: $0, grade: staffGrade(of: $0, for: club.id)) }
-                .sorted { $0.grade == $1.grade ? $0.player.id < $1.player.id : $0.grade > $1.grade }
+            var candidates: [(player: Athlete, grade: Int)] = players.map { player in
+                (player, staffGrade(of: player, for: club.id))
+            }
+            candidates.sort { left, right in
+                if left.grade != right.grade { return left.grade > right.grade }
+                return left.player.id < right.player.id
+            }
             let bridge = try! Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)
             let available = candidates.first { candidate in
                 guard veteranPrice(candidate.player) <= budget else { return false }
