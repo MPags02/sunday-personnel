@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UIKit
 
@@ -748,7 +749,30 @@ struct FreeAgentFile: View {
     }
 }
 
+private actor DealQuoteReader {
+    func openingQuote(for player: Athlete, club: Int, in career: Career, extending: Bool) -> Valuation? {
+        guard !Task.isCancelled else { return nil }
+        return career.evaluation(of: player, for: club, extensionMarket: extending ? career.market : nil)
+    }
+
+    func staffQuote(for player: Athlete, club: Int, in career: Career, extending: Bool, releasing: Int?) -> Valuation? {
+        guard !Task.isCancelled else { return nil }
+        return career.scoutedContractValue(of: player, for: club, releasing: releasing,
+                                           extensionMarket: extending ? career.market : nil)
+    }
+}
+
 struct DealEditor: View {
+    private struct Snapshot: Equatable {
+        let career: UUID
+        let revision: UUID
+    }
+
+    private struct QuoteRequest: Equatable {
+        let snapshot: Snapshot
+        let releasing: Int?
+    }
+
     @EnvironmentObject var store: FrontOffice
     @Environment(\.dynamicTypeSize) private var typeSize
     let player: Athlete
@@ -761,17 +785,23 @@ struct DealEditor: View {
     @State private var initialized = false
     @State private var fallback = false
     @State private var releasing: Int?
+    @State private var revision = UUID()
+    @State private var reader = DealQuoteReader()
+    @State private var loadedQuote: (request: QuoteRequest, value: Valuation)?
 
     var body: some View {
+        let career = store.career
+        let snapshot = career.map { Snapshot(career: $0.id, revision: revision) }
+        let request = initialized ? snapshot.map { QuoteRequest(snapshot: $0, releasing: releasing) } : nil
+        let value = loadedQuote.flatMap { $0.request == request ? $0.value : nil }
         Group {
-            if let career = store.career, let market = career.market {
-                let value = career.scoutedContractValue(of: player, for: club, releasing: releasing, extensionMarket: extending ? market : nil)
+            if let career, let market = career.market {
                 let cap = Double(market.adjustedCap(for: club))
                 let deal = try? Deal(annual: Int(min(cap + 1, max(0, annual * 1_000)).rounded()), years: years,
                                      guaranteed: Int(min(cap * 7 + 1, max(0, guarantee * 1_000)).rounded()), shape: shape)
-                let preview = deal.map { terms in
+                let preview = initialized ? deal.map { terms in
                     Result { try career.contractOutlook(for: player, club: club, deal: terms, extending: extending, releasing: releasing) }
-                }
+                } : nil
                 let outcome = signingStatus(in: market)
                 Form {
                     Section {
@@ -782,29 +812,34 @@ struct DealEditor: View {
                         FootballPlayerCard(face: PlayerCardFace(player, career: career.id, affiliation: affiliation,
                             edition: "\(career.personnelYear) \(extending ? "contract extension" : "free agency")",
                             grade: grade.grade, gradeLabel: grade.label,
-                            context: money(value.estimate) + "/yr", contextLabel: "Staff valuation"))
+                            context: value.map { money($0.estimate) + "/yr" } ?? "Reading valuation…",
+                            contextLabel: "Staff valuation"))
                         if let prospect = career.collegeFile(for: player.id) {
                             NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
                         }
                         LabeledContent("Current cap room", value: money(market.capRoom(for: career.clubs[club])))
-                        let priority = value.agentFocus(for: player)
-                        LabeledContent("Agent priority", value: priority)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("Agent priority")
-                            .accessibilityValue(priority)
-                            .accessibilityIdentifier("contract-agent-priority")
+                        if let value {
+                            let priority = value.agentFocus(for: player)
+                            LabeledContent("Agent priority", value: priority)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel("Agent priority")
+                                .accessibilityValue(priority)
+                                .accessibilityIdentifier("contract-agent-priority")
+                        }
                         if !extending {
-                            DisclosureGroup {
-                                if let preference = career.coachPreferenceLine(value, observer: club) { Text(preference) }
-                                Text(career.proScoutingReport(for: player, observer: club).film)
-                                ForEach(career.freeAgentTraitCall(for: player, observer: club).lines, id: \.self) { Text($0) }
-                                if let assignment = career.proAssignmentFilm(for: player) { Text(assignment) }
-                                if let outlook = career.specialistMarketOutlook(for: player) {
-                                    LabeledContent("2-year outlook", value: outlook)
-                                }
-                            } label: {
-                                LabeledContent("Scouting report", value: value.roleIncludingReturns)
-                            }.accessibilityIdentifier("free-agent-scout-report")
+                            if let value {
+                                DisclosureGroup {
+                                    if let preference = career.coachPreferenceLine(value, observer: club) { Text(preference) }
+                                    Text(career.proScoutingReport(for: player, observer: club).film)
+                                    ForEach(career.freeAgentTraitCall(for: player, observer: club).lines, id: \.self) { Text($0) }
+                                    if let assignment = career.proAssignmentFilm(for: player) { Text(assignment) }
+                                    if let outlook = career.specialistMarketOutlook(for: player) {
+                                        LabeledContent("2-year outlook", value: outlook)
+                                    }
+                                } label: {
+                                    LabeledContent("Scouting report", value: value.roleIncludingReturns)
+                                }.accessibilityIdentifier("free-agent-scout-report")
+                            }
                             ForEach(career.closerLookLines(for: player, observer: club), id: \.self) { Text($0) }
                             if [.freeAgency, .camp].contains(market.phase) && market.freeAgents.contains(where: { $0.id == player.id }) {
                                 let remaining = career.closerLooksRemaining(for: club)
@@ -824,8 +859,8 @@ struct DealEditor: View {
                                 }
                             }
                         }
-                        if let note = value.unsignedMarketNote { Text(note).font(.footnote).foregroundStyle(.secondary) }
-                        if let read = career.receiverValuationRead(for: player, club: club, value: value) {
+                        if let note = value?.unsignedMarketNote { Text(note).font(.footnote).foregroundStyle(.secondary) }
+                        if let value, let read = career.receiverValuationRead(for: player, club: club, value: value) {
                             DisclosureGroup("Receiver valuation") {
                                 ForEach(read.lines, id: \.self) { Text($0) }
                             }
@@ -863,9 +898,10 @@ struct DealEditor: View {
                         }) {
                             Toggle("Only if earlier \(player.position.rawValue) offers fall through", isOn: $fallback)
                         }
-                    }
+                    }.disabled(!initialized)
                     if !extending && market.freeAgents.contains(where: { $0.id == player.id }) {
                         ConditionalReleaseSection(career: career, club: club, incoming: player, releasing: $releasing)
+                            .disabled(!initialized)
                     }
                     if let counter = career.agentCounter(for: player.id, extending: extending) {
                         Section("Agent counteroffer") {
@@ -874,6 +910,7 @@ struct DealEditor: View {
                             LabeledContent("Term", value: "\(counter.terms.years) yr · \(counter.terms.shape.rawValue)")
                             LabeledContent("Guarantee", value: money(counter.terms.guaranteed))
                             Button("Use counteroffer terms") { setTerms(counter.terms) }
+                                .disabled(!initialized)
                         }
                     }
                     if let preview {
@@ -896,33 +933,35 @@ struct DealEditor: View {
                         case .failure(let error):
                             Text(error.localizedDescription)
                         }
-                    } else { Text("Enter a valid salary and a guarantee within the total contract value.") }
+                    } else if initialized { Text("Enter a valid salary and a guarantee within the total contract value.") }
                     if let outcome { Text(outcome) }
-                    Section {
-                        DisclosureGroup("Valuation details") {
-                            let band = "\(player.position.rawValue)-\(Int(value.projectedGrade) / 8)"
-                            if let sample = market.comparables?[band], sample.count >= 4,
-                               let low = sample.lowerQuartile, let high = sample.upperQuartile {
-                                LabeledContent("Middle half of comparable deals", value: "\(money(low))–\(money(high))/yr")
+                    if let value {
+                        Section {
+                            DisclosureGroup("Valuation details") {
+                                let band = "\(player.position.rawValue)-\(Int(value.projectedGrade) / 8)"
+                                if let sample = market.comparables?[band], sample.count >= 4,
+                                   let low = sample.lowerQuartile, let high = sample.upperQuartile {
+                                    LabeledContent("Middle half of comparable deals", value: "\(money(low))–\(money(high))/yr")
+                                }
+                                Text(value.fit)
+                                Text(value.evidence).foregroundStyle(.secondary)
                             }
-                            Text(value.fit)
-                            Text(value.evidence).foregroundStyle(.secondary)
                         }
-                    }
-                    let receivingJob = career.receivingJob(for: player.position, at: club)
-                    if extending || (value.receiving != nil && receivingJob != nil) {
-                        Section("Agent’s view") {
-                            if extending { LabeledContent("Projected job", value: value.roleIncludingReturns) }
-                            if let outlook = value.receiving, let job = receivingJob {
-                                LabeledContent("Projected QB", value: outlook.quarterbacks)
-                                    .accessibilityElement(children: .ignore)
-                                    .accessibilityLabel("Projected quarterback")
-                                    .accessibilityValue(outlook.quarterbacks)
-                                    .accessibilityIdentifier("receiving-qb")
-                                DisclosureGroup("Projected role · \(job.role)") {
-                                    Text(job.offense)
-                                    Text(outlook.practice).font(.headline)
-                                    Text(ReceivingOutlook.method).font(.caption).foregroundStyle(.secondary)
+                        let receivingJob = career.receivingJob(for: player.position, at: club)
+                        if extending || (value.receiving != nil && receivingJob != nil) {
+                            Section("Agent’s view") {
+                                if extending { LabeledContent("Projected job", value: value.roleIncludingReturns) }
+                                if let outlook = value.receiving, let job = receivingJob {
+                                    LabeledContent("Projected QB", value: outlook.quarterbacks)
+                                        .accessibilityElement(children: .ignore)
+                                        .accessibilityLabel("Projected quarterback")
+                                        .accessibilityValue(outlook.quarterbacks)
+                                        .accessibilityIdentifier("receiving-qb")
+                                    DisclosureGroup("Projected role · \(job.role)") {
+                                        Text(job.offense)
+                                        Text(outlook.practice).font(.headline)
+                                        Text(ReceivingOutlook.method).font(.caption).foregroundStyle(.secondary)
+                                    }
                                 }
                             }
                         }
@@ -945,23 +984,36 @@ struct DealEditor: View {
                     }
                 }
             }
-        }.navigationTitle(extending ? "Extension" : "Contract offer")
-            .navigationBarTitleDisplayMode(.inline)
-            .task {
-                guard !initialized, let career = store.career else { return }
-                let value = career.evaluation(of: player, for: club, extensionMarket: extending ? career.market : nil)
-                annual = Double(value.estimate) / 1000
-                guarantee = annual
-                if let rookie = value.undraftedOffer { setTerms(rookie) }
+        }
+            .onReceive(store.$career.dropFirst()) { _ in
+                revision = UUID()
+                loadedQuote = nil
+            }
+            .task(id: snapshot) {
+                guard !initialized, let snapshot, let career else { return }
                 if let offer = career.market?.offers.first(where: { $0.playerID == player.id && $0.clubID == club }) {
                     setTerms(offer.deal)
                     fallback = offer.fallbackAtPosition == true
                     releasing = offer.releasing
-                } else if !extending {
-                    releasing = career.agentCounter(for: player.id, extending: false)?.releasing
+                } else {
+                    guard let quote = await reader.openingQuote(for: player, club: club, in: career, extending: extending),
+                          !Task.isCancelled, revision == snapshot.revision else { return }
+                    annual = Double(quote.estimate) / 1000
+                    guarantee = annual
+                    if let rookie = quote.undraftedOffer { setTerms(rookie) }
+                    if !extending { releasing = career.agentCounter(for: player.id, extending: false)?.releasing }
                 }
                 initialized = true
             }
+            .task(id: request) {
+                guard let request, let career, loadedQuote?.request != request,
+                      let value = await reader.staffQuote(for: player, club: club, in: career,
+                                                         extending: extending, releasing: request.releasing),
+                      !Task.isCancelled, revision == request.snapshot.revision, releasing == request.releasing else { return }
+                loadedQuote = (request, value)
+            }
+            .navigationTitle(extending ? "Extension" : "Contract offer")
+            .navigationBarTitleDisplayMode(.inline)
     }
 
     private func signingStatus(in market: LeagueMarket) -> String? {
