@@ -102,7 +102,7 @@ struct SeasonStatsRoom: View {
                     } label: {
                         StatTableRow(rank: qualified ? String(rank) : "", title: row.name,
                                      subtitle: subtitle(for: row), line: row.line, columns: columns,
-                                     sort: sort, showsTable: showsTable)
+                                     sort: sort, showsTable: showsTable, face: game.face(for: row))
                     }
                     .accessibilityIdentifier("season-stats-row-\(row.id)")
                 }
@@ -238,6 +238,8 @@ struct StatTableRow: View {
     let columns: [StatColumn]
     let sort: StatColumn
     let showsTable: Bool
+    /// The player's face beside his name. Season rows on one player's own table leave it out.
+    var face: PlayerFace? = nil
     @ScaledMetric(relativeTo: .caption) private var columnWidth: CGFloat = 44
     @ScaledMetric(relativeTo: .caption) private var rankWidth: CGFloat = 22
 
@@ -247,6 +249,7 @@ struct StatTableRow: View {
                 HStack(spacing: 4) {
                     Text(rank).font(.caption).monospacedDigit().foregroundStyle(.secondary)
                         .frame(width: rankWidth, alignment: .leading)
+                    face
                     VStack(alignment: .leading, spacing: 1) {
                         Text(title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.85)
                         if !subtitle.isEmpty {
@@ -262,11 +265,14 @@ struct StatTableRow: View {
                     }
                 }
             } else {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(rank.isEmpty ? title : "\(rank). \(title)").font(.headline)
-                    if !subtitle.isEmpty { Text(subtitle).font(.subheadline).foregroundStyle(.secondary) }
-                    Text(columns.map { "\($0.short) \($0.text(line))" }.joined(separator: "\u{00A0}· "))
-                        .font(.subheadline)
+                HStack(alignment: .top, spacing: 10) {
+                    face
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(rank.isEmpty ? title : "\(rank). \(title)").font(.headline)
+                        if !subtitle.isEmpty { Text(subtitle).font(.subheadline).foregroundStyle(.secondary) }
+                        Text(columns.map { "\($0.short) \($0.text(line))" }.joined(separator: "\u{00A0}· "))
+                            .font(.subheadline)
+                    }
                 }
             }
         }
@@ -534,13 +540,16 @@ struct StatLeadersRoom: View {
                         NavigationLink {
                             SeasonStatLineRoom(game: game, row: row, season: season, club: scope, lead: entry.category.group)
                         } label: {
-                            LabeledContent {
-                                Text(entry.category.column.text(row.line)).monospacedDigit()
-                                    .font(index == 0 ? .body.weight(.semibold) : .body)
-                            } label: {
-                                let detail = subtitle(for: row, team: scope != nil)
-                                Text("\(index + 1). \(row.name)")
-                                if !detail.isEmpty { Text(detail) }
+                            HStack(spacing: 12) {
+                                game.face(for: row)
+                                LabeledContent {
+                                    Text(entry.category.column.text(row.line)).monospacedDigit()
+                                        .font(index == 0 ? .body.weight(.semibold) : .body)
+                                } label: {
+                                    let detail = subtitle(for: row, team: scope != nil)
+                                    Text("\(index + 1). \(row.name)")
+                                    if !detail.isEmpty { Text(detail) }
+                                }
                             }
                         }
                         .accessibilityIdentifier("leader-\(entry.category.id)-\(row.id)")
@@ -573,5 +582,13 @@ struct StatLeadersRoom: View {
     private func subtitle(for row: SeasonStatRow, team: Bool) -> String {
         let clubs = team ? [] : row.clubs.filter { game.clubs.indices.contains($0) }.map { game.clubs[$0].name }
         return ([row.position?.rawValue] + [clubs.isEmpty ? nil : clubs.joined(separator: ", ")]).compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+extension Career {
+    /// A stat row's face, dressed in the colors of the club he last played for in that line.
+    func face(for row: SeasonStatRow) -> PlayerFace {
+        let club = row.clubs.last.flatMap { clubs.indices.contains($0) ? clubs[$0].name : nil }
+        return PlayerFace(career: id, playerID: row.id, affiliation: club ?? "Free agent")
     }
 }
