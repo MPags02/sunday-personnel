@@ -17,6 +17,24 @@ final class SeasonFieldPracticeTests: XCTestCase {
         XCTAssertFalse(review.evidence(for: season, at: .ot, observer: 0).contains { $0.contains("field practice") })
     }
 
+    func testDevelopmentSummaryIsFiguresAndHidesTheCoachingSideFromOtherClubs() {
+        var review = DevelopmentReview(club: 3, coach: "Pat Rowe", role: "Pass protector", practiceSquad: false,
+                                       recovering: false, gain: nil, loss: nil, clubReps: 0)
+        review.mentor = "Al Kerr"
+        review.fieldPractice = ClubPracticeWeeks(healthy: 15, attached: 17)
+        var line = PlayerLine()
+        line.snaps = 640
+        line.specialSnaps = 40
+        let season = PlayerSeason(year: 2027, club: 3, line: line)
+        let own = review.summaryRows(for: season, at: .ot, observer: 3)
+        XCTAssertEqual(own.map(\.label), ["Change", "Coach", "Mentor", "Snaps", "Special teams snaps", "Weeks healthy"])
+        XCTAssertEqual(own.map(\.value), ["None clear", "Pat Rowe", "Al Kerr", "600", "40", "15 of 17"])
+        let rival = review.summaryRows(for: season, at: .ot, observer: 0)
+        XCTAssertEqual(rival.map(\.label), ["Snaps", "Special teams snaps"])
+        // Rows are short figures, not film sentences.
+        XCTAssertTrue((own + rival).allSatisfy { $0.value.count <= 24 && !$0.value.contains("·") })
+    }
+
     func testOnlyVerifiedAttachedClubWeeksContributeAcrossSigningsAndStaffChanges() throws {
         let old = ClubInstruction(club: 0, coach: nil, plan: nil)
         let next = ClubInstruction(club: 1, coach: nil, plan: nil)
