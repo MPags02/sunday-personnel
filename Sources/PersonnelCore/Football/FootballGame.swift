@@ -1920,12 +1920,13 @@ public struct FootballGame {
                               offenseID: rosters[side].club.id, down: 1, toGo: 10, spot: afterSafety ? 35 : 25,
                               kind: .kickoff, yards: 0)
         let returning = rosters[side].specialTeams(.kickoffReturn, specialist: specialist, partner: deep.partner, wear: wear)
-        let coverage = rosters[1 - side].specialTeams(.kickoffCoverage, specialist: kicker, wear: wear)
+        let declared = OnsideKick.shouldDeclare(quarter: quarter, seconds: seconds, deficit: lead,
+                                               timeouts: timeouts[kickingSide], aggression: rosters[kickingSide].club.plan.aggression)
+        let coverage = rosters[kickingSide].specialTeams(.kickoffCoverage, specialist: kicker, wear: wear,
+                                                        ordinaryKickoff: !afterSafety && !declared)
         event.offensiveUnit = returning.map(\.id)
         event.defensiveUnit = coverage.map(\.id)
         if afterSafety { event.safetyKick = SafetyKick(kickingClub: rosters[kickingSide].club.id, kickerID: kicker.id) }
-        let declared = OnsideKick.shouldDeclare(quarter: quarter, seconds: seconds, deficit: lead,
-                                               timeouts: timeouts[kickingSide], aggression: rosters[kickingSide].club.plan.aggression)
         var safetyLanding: Int?
         if afterSafety && !declared {
             let distance = SafetyKick.flight(with: kicker, random: &random)
