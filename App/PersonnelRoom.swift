@@ -558,17 +558,19 @@ private struct FreeAgentBoard {
         var id: Int { player.id }
     }
 
-    struct Quotes {
-        let order: [Row]
-        let players: [Int: FreeAgentQuote]
-    }
-
     let staff, youngest: [Row]
-    var quotes: Quotes?
+    var valuationOrder: [Row]?
+}
+
+private struct FreeAgentDetails {
+    let quote: FreeAgentQuote
+    let potential: String
 }
 
 private actor FreeAgentBoardReader {
-    static let shared = FreeAgentBoardReader()
+    private var quotedPosition: FreeAgentBoardRequest?
+    private var valuations: [Int: FreeAgentQuote] = [:]
+    private var potentials: [Int: String] = [:]
 
     func board(in career: Career, club: Int, position: Position) -> FreeAgentBoard? {
         guard let reports = try? career.rankedFreeAgentReports(for: club, at: position,
@@ -583,17 +585,37 @@ private actor FreeAgentBoardReader {
         return FreeAgentBoard(staff: staff, youngest: youngest)
     }
 
-    func quotes(in career: Career, club: Int, rows: [FreeAgentBoard.Row]) -> FreeAgentBoard.Quotes? {
-        var values: [Int: FreeAgentQuote] = [:]
-        for row in rows {
+    func valuationOrder(in career: Career, request: FreeAgentBoardRequest,
+                        rows: [FreeAgentBoard.Row]) -> [FreeAgentBoard.Row]? {
+        var ranked: [(row: FreeAgentBoard.Row, offset: Int, estimate: Int)] = []
+        for (offset, row) in rows.enumerated() {
             guard !Task.isCancelled else { return nil }
-            values[row.id] = FreeAgentQuote(career.scoutedContractValue(of: row.player, for: club))
+            let value = quote(in: career, request: request, for: row.player)
+            ranked.append((row, offset, value.estimate))
         }
-        let order = rows.enumerated().sorted {
-            let left = values[$0.element.id]!.estimate, right = values[$1.element.id]!.estimate
-            return left == right ? $0.offset < $1.offset : left > right
-        }.map(\.element)
-        return FreeAgentBoard.Quotes(order: order, players: values)
+        return ranked.sorted { left, right in
+            left.estimate == right.estimate ? left.offset < right.offset : left.estimate > right.estimate
+        }.map(\.row)
+    }
+
+    func details(in career: Career, request: FreeAgentBoardRequest, for player: Athlete) -> FreeAgentDetails? {
+        guard !Task.isCancelled else { return nil }
+        let value = quote(in: career, request: request, for: player)
+        let potential = potentials[player.id] ?? career.potentialRead(of: player, observer: request.club).text
+        potentials[player.id] = potential
+        return FreeAgentDetails(quote: value, potential: potential)
+    }
+
+    private func quote(in career: Career, request: FreeAgentBoardRequest, for player: Athlete) -> FreeAgentQuote {
+        if quotedPosition != request {
+            quotedPosition = request
+            valuations.removeAll()
+            potentials.removeAll()
+        }
+        if let value = valuations[player.id] { return value }
+        let value = FreeAgentQuote(career.scoutedContractValue(of: player, for: request.club))
+        valuations[player.id] = value
+        return value
     }
 }
 
@@ -609,6 +631,7 @@ struct FreeAgentsRoom: View {
     @State private var order = Order.read
     @State private var snapshot = UUID()
     @State private var loaded: (request: FreeAgentBoardRequest, board: FreeAgentBoard)?
+    @State private var reader = FreeAgentBoardReader()
 
     var body: some View {
         let career = store.career
@@ -618,7 +641,7 @@ struct FreeAgentsRoom: View {
         let rows: [FreeAgentBoard.Row]? = switch order {
         case .read: board?.staff
         case .age: board?.youngest
-        case .value: board?.quotes?.order
+        case .value: board?.valuationOrder
         }
         List {
             PositionStrip(selection: $position)
@@ -635,7 +658,7 @@ struct FreeAgentsRoom: View {
                             .foregroundStyle(.secondary)
                     }
                     ForEach(rows) { row in
-                        agentRow(row, career: career, quote: board?.quotes?.players[row.id])
+                        FreeAgentBoardRow(row: row, career: career, request: request, reader: reader)
                     }
                 } else {
                     ProgressView(load.needsValues ? "Loading staff valuations…" : "Loading free agents…")
@@ -669,37 +692,54 @@ struct FreeAgentsRoom: View {
         if let loaded, loaded.request == request {
             board = loaded.board
         } else {
-            guard let prepared = await FreeAgentBoardReader.shared.board(in: career, club: request.club, position: request.position),
+            guard let prepared = await reader.board(in: career, club: request.club, position: request.position),
                   !Task.isCancelled, request.snapshot == snapshot, request.position == position else { return }
             board = prepared
             loaded = (request, board)
         }
-        if load.needsValues, board.quotes == nil,
-           let quotes = await FreeAgentBoardReader.shared.quotes(in: career, club: request.club, rows: board.staff),
+        if load.needsValues, board.valuationOrder == nil,
+           let order = await reader.valuationOrder(in: career, request: request, rows: board.staff),
            !Task.isCancelled, request.snapshot == snapshot, request.position == position {
-            board.quotes = quotes
+            board.valuationOrder = order
             loaded = (request, board)
         }
     }
+}
 
-    private func agentRow(_ row: FreeAgentBoard.Row, career: Career, quote: FreeAgentQuote?) -> some View {
+private struct FreeAgentBoardRow: View {
+    let row: FreeAgentBoard.Row
+    let career: Career
+    let request: FreeAgentBoardRequest
+    let reader: FreeAgentBoardReader
+    @State private var loaded: (request: FreeAgentBoardRequest, details: FreeAgentDetails)?
+
+    var body: some View {
         let player = row.player
+        let details = loaded.flatMap { $0.request == request ? $0.details : nil }
         return NavigationLink {
-            FreeAgentFile(player: player, club: club)
+            FreeAgentFile(player: player, club: request.club)
         } label: {
             HStack {
                 PlayerHeadshot(athlete: player, career: career, affiliation: "Free agent")
                 VStack(alignment: .leading, spacing: 2) {
-                    let value = quote ?? FreeAgentQuote(career.scoutedContractValue(of: player, for: club))
                     MarketLineText(line: row.line)
-                    Text(value.role)
+                    Text(details?.quote.role ?? "Loading staff valuation…")
                         .font(.subheadline).foregroundStyle(.secondary)
-                    // The figures the GM compares down the list, in one fixed order.
-                    Text("Age \(player.age)\u{00A0}· Pot \(career.potentialRead(of: player, observer: club).text)\u{00A0}· Value \(money(value.estimate))/yr")
+                    let line = details.map {
+                        "Age \(player.age)\u{00A0}· Pot \($0.potential)\u{00A0}· Value \(money($0.quote.estimate))/yr"
+                    }
+                    Text(line ?? "Age \(player.age)")
                         .font(.footnote.weight(.semibold)).foregroundStyle(Color.primary).monospacedDigit()
                 }
             }
-        }.accessibilityIdentifier("free-agent-\(player.id)")
+        }
+        .accessibilityIdentifier("free-agent-\(player.id)")
+        .task(id: request) {
+            guard loaded?.request != request,
+                  let details = await reader.details(in: career, request: request, for: player),
+                  !Task.isCancelled else { return }
+            loaded = (request, details)
+        }
     }
 }
 
