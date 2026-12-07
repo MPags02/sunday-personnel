@@ -12,7 +12,7 @@ struct CustomLeagueSetup: View {
             // The explanations sit in rows, not footers: footer gray falls just short of the contrast audit in Light.
             Section {
                 Stepper(value: $rules.salaryCap, in: LeagueRules.capRange, step: LeagueRules.capStep) {
-                    LabeledContent("Salary cap", value: rules.capLabel)
+                    ruleValue("Salary cap", value: rules.capLabel)
                 }
                 .accessibilityValue(rules.capLabel)
                 .accessibilityIdentifier("custom-cap")
@@ -20,7 +20,7 @@ struct CustomLeagueSetup: View {
             }
             Section {
                 Stepper(value: $rules.activeRoster, in: LeagueRules.activeRosterRange) {
-                    LabeledContent("Active roster", value: "\(rules.activeRoster) players")
+                    ruleValue("Active roster", value: "\(rules.activeRoster) players")
                 }
                 .accessibilityValue("\(rules.activeRoster) players")
                 .accessibilityIdentifier("custom-roster")
@@ -28,7 +28,7 @@ struct CustomLeagueSetup: View {
             }
             Section {
                 Stepper(value: $rules.regularSeasonGames, in: LeagueRules.scheduleRange) {
-                    LabeledContent("Regular-season games", value: "\(rules.regularSeasonGames) per club")
+                    ruleValue("Regular-season games", value: "\(rules.regularSeasonGames) per club")
                 }
                 .accessibilityValue("\(rules.regularSeasonGames) per club")
                 .accessibilityIdentifier("custom-schedule")
@@ -74,6 +74,14 @@ struct CustomLeagueSetup: View {
             .buttonStyle(.borderedProminent)
             .padding(.horizontal).padding(.vertical, 6).background(.bar)
             .accessibilityIdentifier("start-custom-league")
+        }
+    }
+
+    private func ruleValue(_ title: LocalizedStringKey, value: String) -> some View {
+        LabeledContent {
+            Text(value).foregroundStyle(.primary)
+        } label: {
+            Text(title).foregroundStyle(.primary)
         }
     }
 }
