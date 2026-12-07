@@ -44,7 +44,10 @@ final class SeasonTapThroughTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    func testTapThroughASeasonFromTheJobBoardToTheDraft() throws {
+    // Each stop of the season is its own test, so each fits one iPhone CI job. The later stops start from the
+    // frozen fixtures in UITests/Fixtures (Tools/CareerFixtures describes them).
+
+    func testTapThroughANewCareerAndWeekOne() throws {
         app.launchArguments = ["-welcomeTourSeen", "YES"]
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
         app.launch()
@@ -56,63 +59,92 @@ final class SeasonTapThroughTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Job offers"].waitForExistence(timeout: 60))
         crawl(depth: 1, path: "Job offers")
         takeAJob()
-
         stop = "Week 1"
         crawlTabs(["Office", "Team", "Personnel", "Game day", "League"], depth: 2)
-        press(app.buttons["Advance week 1"])
+        press(barButton("Advance week 1"))
         awaitIdle()
         stop = "Week 2"
         crawlTabs(["Office", "Game day"], depth: 2)
+        report()
+    }
 
+    func testTapThroughTheSeasonToTheReview() throws {
+        try launch(fixture: "week2-918")
         advance(pick: "Trade deadline")
         stop = "Trade deadline"
         crawlTabs(["Office", "Personnel", "League"], depth: 1)
-
         advance(pick: "To the playoffs")
         stop = "Playoffs"
         crawlTabs(["Office", "Game day", "League"], depth: 1)
-
         advance(pick: "To season review")
         stop = "Season review"
-        crawlTabs(["Office", "Team", "Personnel", "Game day", "League"], depth: 2)
+        crawlTabs(["Office", "Game day"], depth: 1)
+        report()
+    }
 
+    func testTapThroughTheSeasonReviewAndRetention() throws {
+        try launch(fixture: "review-731")
+        stop = "Season review"
+        crawlTabs(["Office", "Team", "Personnel", "Game day", "League"], depth: 2)
         press(barButton("Open retention period"))
         awaitIdle()
         if firstJob.waitForExistence(timeout: 10) {
-            note("Owner", kind: "Dismissed", detail: "The owner dismissed the GM after the season; taking a new job.")
             crawl(depth: 1, path: "Job offers after dismissal")
             takeAJob()
         }
         stop = "Retention"
         crawlTabs(["Office", "Personnel"], depth: 2)
+        report()
+    }
 
+    func testTapThroughFreeAgency() throws {
+        try launch(fixture: "retention-731")
         press(barButton("Open free agency"))
         press(app.buttons["End retention and open free agency"])
         awaitIdle()
         stop = "Free agency"
         crawlTabs(["Office", "Personnel"], depth: 2)
+        selectTab("Office")
         press(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Resolve bidding round'")).firstMatch)
         awaitIdle()
         stop = "Free agency round 2"
         crawlTabs(["Office", "Personnel"], depth: 1)
+        report()
+    }
 
+    func testTapThroughTheDraftAndCamp() throws {
+        try launch(fixture: "draft-731")
+        stop = "Before the draft"
+        crawlTabs(["Office", "Personnel"], depth: 1)
         press(barButton("Start the draft"))
         press(app.buttons["Begin the draft"])
         awaitIdle()
         stop = "Draft"
-        crawlTabs(["Office", "Personnel"], depth: 1)
-        selectTab("Office")
-        press(app.buttons["Make your draft pick"])
+        press(barButton("Make your draft pick"))
         runTheDraft()
         stop = "Camp"
         crawlTabs(["Office", "Team", "Personnel"], depth: 1)
+        report()
+    }
 
-        let report = findings.map(\.description).joined(separator: "\n")
-        let summary = XCTAttachment(string: "Opened \(opened) screens and buttons. \(findings.count) findings.\n\n" + report)
+    private func launch(fixture name: String) throws {
+        let bundle = Bundle(for: SeasonTapThroughTests.self)
+        let file = try XCTUnwrap(bundle.url(forResource: "\(name).career", withExtension: "lzma")
+            ?? bundle.url(forResource: "\(name).career", withExtension: "lzma", subdirectory: "Fixtures"),
+            "The UI test bundle is missing the \(name) fixture.")
+        app.launchEnvironment["SUNDAY_CAREER_FIXTURE"] = file.path
+        app.launchArguments = ["-welcomeTourSeen", "YES"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 60), "The \(name) fixture did not open.")
+    }
+
+    private func report() {
+        let list = findings.map(\.description).joined(separator: "\n")
+        let summary = XCTAttachment(string: "Opened \(opened) screens and buttons. \(findings.count) findings.\n\n" + list)
         summary.name = "Tap-through findings"
         summary.lifetime = .keepAlways
         add(summary)
-        XCTAssertTrue(findings.isEmpty, "\(findings.count) dead ends in the tap-through:\n" + report)
+        XCTAssertTrue(findings.isEmpty, "\(findings.count) dead ends in the tap-through:\n" + list)
     }
 
     // MARK: The season
