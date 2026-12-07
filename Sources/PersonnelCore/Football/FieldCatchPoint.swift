@@ -124,7 +124,8 @@ enum FieldCatchPoint {
                                       vertical: vertical, lead: lead, seed: seed)
         let position = markerPosition(receiver: receiver, defender: defender, distance: leverage.room, shell: shell,
                                       air: air, vertical: vertical, lead: lead, seed: seed)
-        return (Arrival(defender: defender, distance: leverage.room, markerTrackedBall: false, position: position),
+        let trackedBall = leverage.sawFlight && leverage.room < leverage.initial
+        return (Arrival(defender: defender, distance: leverage.room, markerTrackedBall: trackedBall, position: position),
                 leverage.sawFlight)
     }
 
