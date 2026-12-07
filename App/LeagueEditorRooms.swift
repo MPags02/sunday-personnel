@@ -5,10 +5,10 @@ struct CustomLeagueSetup: View {
     @EnvironmentObject var store: FrontOffice
     @State private var rules = LeagueRules.standard
     @State private var settings = CareerSettings()
+    @State private var choosingSettings = false
 
     var body: some View {
         Form {
-            CareerSettingsFields(settings: $settings)
             // The explanations sit in rows, not footers: footer gray falls just short of the contrast audit in Light.
             Section {
                 Stepper(value: $rules.salaryCap, in: LeagueRules.capRange, step: LeagueRules.capStep) {
@@ -48,6 +48,24 @@ struct CustomLeagueSetup: View {
         }
         .navigationTitle("Custom league")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            // Difficulty and Sandbox sit behind a toolbar button so the rules and the start button share one screen.
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { choosingSettings = true } label: {
+                    Label("General manager settings", systemImage: "person.crop.circle.badge.checkmark")
+                }
+                .accessibilityValue(settings.label)
+                .accessibilityIdentifier("custom-league-settings")
+            }
+        }
+        .sheet(isPresented: $choosingSettings) {
+            NavigationStack {
+                Form { CareerSettingsFields(settings: $settings) }
+                    .navigationTitle("General manager")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { choosingSettings = false } } }
+            }
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Button { store.newCareer(settings: settings, rules: rules) } label: {
                 Text(rules.isStandard ? "Start a standard career" : "Start custom league").fontWeight(.semibold)
