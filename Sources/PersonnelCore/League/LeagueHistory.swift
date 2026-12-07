@@ -78,10 +78,15 @@ public extension Career {
     }
 
     func statClubSplits(for id: Int, year playedYear: Int, at position: Position) -> [String] {
+        statClubSplits(for: id, year: playedYear, at: position, history: priorSeasons(id))
+    }
+
+    internal func statClubSplits(for id: Int, year playedYear: Int, at position: Position,
+                                 history: @autoclosure () -> [PlayerSeason]) -> [String] {
         if playedYear == year, statistics[id] != nil, let teamStatistics {
             return splitStatLines(teamStatistics.compactMapValues { $0[id] }, at: position)
         }
-        let season = priorSeasons(id).last { $0.year == playedYear }
+        let season = history().last { $0.year == playedYear }
         return splitStatLines(season?.splits ?? [:], at: position)
     }
 
