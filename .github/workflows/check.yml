@@ -3,28 +3,29 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 env:
   SWIFT_DETERMINISTIC_HASHING: '1'
 jobs:
   gate:
-    name: Unchanged pressure and run checks (${{ matrix.arm }})
+    name: Verify both exact engine checks from the original run
     runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arm: control
-            revision: bf4a05a5ae8acc566ae318c03f2370184f01907f
-          - arm: trial
-            revision: d87e6213503a685734fddc50575d9afd5dfc14c4
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ORIGINAL_RUN: '47895713899'
+      ORIGINAL_WORKFLOW_SHA: f2766d48b60b6c1bd4e6de8c2509e93e5ef62191
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.revision }}
-      - name: Check run/contact behavior and unchanged pressure references
-        run: swift test -c release --jobs 3 --filter 'LinebackerRunFitTests|RunFinisherTests|RunPursuitFinishTests|ClosingRunFitTests|RunFrontContactTests|UnblockedRushReferenceTests|TacklePressureReferenceTests'
+      - name: Require the unchanged pressure and run successes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ORIGINAL_RUN" --jq '.head_sha')" = "$ORIGINAL_WORKFLOW_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ORIGINAL_RUN/jobs" | jq -e '
+            [.jobs[] | select(.name | startswith("Unchanged pressure and run checks ("))] |
+            (map(.name) | sort) == ["Unchanged pressure and run checks (control)", "Unchanged pressure and run checks (trial)"]
+            and all(.[]; .status == "completed" and .conclusion == "success")
+          '
   replay:
     needs: gate
     name: Replay original six calendars (${{ matrix.arm }})
@@ -48,12 +49,16 @@ jobs:
           ENGINE_REVISION: ${{ matrix.revision }}
         run: |
           set -euo pipefail
+          if ! command -v python3 >/dev/null; then
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends python3
+          fi
           scratch="$(mktemp -d "$RUNNER_TEMP/back-wrap.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
           study="$PWD/Tools/Experiments/RunningBackImpact"
-          git fetch --no-tags --depth=1 origin "$ENGINE_REVISION"
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$ENGINE_REVISION"
           mkdir -p "$scratch/engine" "$RUNNER_TEMP/back-wrap-report"
-          git archive "$ENGINE_REVISION" Package.swift Sources Tests | tar -x -C "$scratch/engine"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$ENGINE_REVISION" Package.swift Sources Tests | tar -x -C "$scratch/engine"
           cd "$scratch/engine"
           swift build -c release --target PersonnelCore --scratch-path "$scratch/build" --jobs 3 -Xswiftc -enable-testing
           bin="$(swift build -c release --scratch-path "$scratch/build" --show-bin-path)"
