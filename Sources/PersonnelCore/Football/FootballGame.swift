@@ -1033,7 +1033,8 @@ public struct FootballGame {
         let defense = unit(last?.defensiveUnit, defenders, [(.edge, 2), (.dt, 2), (.lb, 2), (.cb, 3), (.s, 2)])
         let snap = PreSnapFoul.Snap(down: down, toGo: distance, yardsToGoal: 100 - spot,
                                     twoMinute: (quarter == 2 || quarter >= 4) && seconds <= 120, road: side == 1)
-        return PreSnapFoul.resolve(offense: offense, defense: defense, snap: snap, seed: random.state)
+        return PreSnapFoul.resolve(offense: offense, defense: defense, snap: snap, seed: random.state,
+                                   offenseRate: attackers.club.plan.preSnapFlagRate, defenseRate: defenders.club.plan.preSnapFlagRate)
     }
 
     private mutating func chooseSneak(_ group: Formation, front: ShortYardageFront?, inPlaceOfPass: Bool,

@@ -160,6 +160,13 @@ public struct StaffPlan: Equatable, Codable {
     public var gameManagement: Double?
     /// The head coach's Evaluation, 0 to 1: his judgment on fourth downs and tries (#489). Unknown counts as ordinary.
     public var situationalJudgment: Double?
+    /// The head coach's Teaching, 0 to 1: how disciplined his club is before the snap (#489). Unknown counts as ordinary.
+    public var discipline: Double?
+    /// How often this club draws a pre-snap flag against a typical club. NFL coaches with long tenures ran about
+    /// nine flags a season apart from best to worst, on roughly 36 pre-snap flags a club, so the range is 12.5% each way.
+    var preSnapFlagRate: Double {
+        1 - min(0.25, max(-0.25, (discipline ?? 0.695) - 0.695)) * 0.53
+    }
     public var blitzRate: Double?
     public var nickelRate: Double?
     public var offensiveFamiliarity: Double?
