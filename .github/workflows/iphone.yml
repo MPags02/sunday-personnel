@@ -1,37 +1,25 @@
-name: Verify the custom iPhone calendar, statistics, offer dates and archived film
+name: Verify the custom league rules and Settings sheet on iPhone
 on:
   workflow_dispatch:
 permissions:
   contents: read
-
 jobs:
   play:
-    needs: calendar
     runs-on: macos-26
-    timeout-minutes: 85
+    timeout-minutes: 55
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
       SWIFT_DETERMINISTIC_HASHING: '1'
+      EXPECTED_REVISION: 83b9cc85725cfabd7d591b4d1a7ba8371793f3a3
     steps:
       - uses: actions/checkout@v4
-      - name: Play a custom 21-game season and verify its saved film
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(uname -m)" = arm64
-          scratch="$(mktemp -d "$RUNNER_TEMP/long-iphone-career.XXXXXX")"
-          trap 'rm -rf -- "$scratch"' EXIT
-          sudo xcode-select --switch "$DEVELOPER_DIR"
-          swiftc -O -whole-module-optimization -swift-version 5 \
-            -Xfrontend -solver-expression-time-threshold=120 \
-            -Xfrontend -solver-scope-threshold=20000000 \
-            Sources/PersonnelCore/{Football,League}/*.swift Tools/Experiments/CustomCalendarArchiveFixture/main.swift \
-            -o "$scratch/fixture"
-          "$scratch/fixture" "$scratch/save" UITests/Fixtures
+        with:
+          ref: 83b9cc85725cfabd7d591b4d1a7ba8371793f3a3
       - name: Exercise a career on the simulator
         shell: bash
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
           sudo xcode-select --switch "$DEVELOPER_DIR"
           xcodebuild -runFirstLaunch
           sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
@@ -40,13 +28,7 @@ jobs:
             xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
           fi
           model='iPhone 17 Pro'
-          tests=(
-            -only-testing:SundayPersonnelUITests/CareerFlowTests/testCustomCalendarFindsWeekTwentyOneInArchivedFilm
-            -only-testing:SundayPersonnelUITests/CareerFlowTests/testCustomLeagueSetupAndLeagueEditorMarkTheCareer
-            -only-testing:SundayPersonnelUITests/CareerFlowTests/testSeasonStatsTableSortsSwitchesGroupsAndOpensAPlayersSeasons
-            -only-testing:SundayPersonnelUITests/CareerFlowTests/testTeamLeadersOpenFromTheTeamTabAndSwitchToTheLeague
-            -only-testing:SundayPersonnelUITests/CareerFlowTests/testInSeasonOfferIsAnsweredWithAVerdictAndTheAgentsFigures
-          )
+          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCustomLeagueSetupAndLeagueEditorMarkTheCareer)
           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
           device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" --arg name "$model" 'first(.devices[$rt][]? | select(.name == $name) | .udid) // empty')
           if [[ -z "$device" ]]; then
@@ -54,14 +36,3 @@ jobs:
           fi
           xcrun simctl bootstatus "$device" -b
           xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 "${tests[@]}" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
-
-  calendar:
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 45
-    env:
-      SWIFT_DETERMINISTIC_HASHING: '1'
-    steps:
-      - uses: actions/checkout@v4
-      - name: Verify the calendar, league editor, salary and unchanged pressure references
-        run: swift test -c release --jobs 3 --filter 'ScheduleTests|LeagueEditorTests|PlayoffPictureTests|SeasonStatTableTests|ActiveSalaryTests|DevelopmentalPayrollTests|FreeAgencyAskCalendarTests|PreseasonCalendarTests|RivalSellerDeskTests|RivalTradeDeskTests|OfferAnswerTests|TradeFinderTests|DraftRoomReadTests|ContractRestructureTests|FilmArchiveTests|LeagueLeaderTests|HonorRollTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
