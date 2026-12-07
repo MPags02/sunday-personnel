@@ -185,6 +185,8 @@ public struct LeagueMarket: Codable, Equatable {
     public var offers: [MarketOffer] = []
     public var news: [String] = []
     public var transactionSeasons: [Int: [LeagueTransaction]]?
+
+    public func transactionCount(in year: Int) -> Int { transactionSeasons?[year]?.count ?? 0 }
     var newsYear, newsWeek: Int?
     public var lastSeason: [Int: PlayerLine] = [:]
     var trainingThisSeason: TrainingAttendance?
