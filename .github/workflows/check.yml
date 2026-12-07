@@ -1,31 +1,38 @@
-name: Measure indexed league-game archive migration
+name: Verify and measure released career archive migrations
 on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
-  gate:
-    name: Verify the focused core and audit results
+  v9:
+    name: Verify V9 saves, recovery and unchanged pressures
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    env:
-      GH_TOKEN: ${{ github.token }}
-      FOCUSED_RUN: '47900232610'
-      FOCUSED_SHA: bf41f3a94ed3a56478ada4554c6578007909ad87
+    container: swift:6.2-noble
+    timeout-minutes: 45
     steps:
-      - name: Require the exact verified product tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FOCUSED_RUN" \
-            | jq -e --arg sha "$FOCUSED_SHA" '.head_sha == $sha and .status == "completed" and .conclusion == "success"'
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FOCUSED_RUN/jobs" \
-            | jq -e '[.jobs[] | select(.name == "core" or .name == "audit")] |
-              (map(.name) | sort) == ["audit", "core"] and all(.[]; .conclusion == "success")'
+      - uses: actions/checkout@v4
+        with:
+          ref: 56bf17cb2ccde2636b11bdb6b342406ea5847906
+      - name: Check the portable save audit
+        run: python3 -B -m unittest discover -s Tools -p 'test_audit_*.py'
+      - name: Check archive migration, backups and pressure references
+        run: swift test -c release --jobs 3 --filter 'CareerTests|CareerArchivePageTests|CareerTransferTests|CareerPlayerFileTests|LeagueLeaderTests|UnblockedRushReferenceTests|TacklePressureReferenceTests'
+  v10:
+    name: Verify V10 saves, recovery and unchanged pressures
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8e7a5b9f139a5a11c7ee3af7dc74ef1ce5960734
+      - name: Check the portable save audit
+        run: python3 -B -m unittest discover -s Tools -p 'test_audit_*.py'
+      - name: Check archive migration, backups and pressure references
+        run: swift test -c release --jobs 3 --filter 'CareerTests|CareerArchivePageTests|CareerTransferTests|CareerPlayerFileTests|LeagueLeaderTests|UnblockedRushReferenceTests|TacklePressureReferenceTests'
   compare:
     name: Migrate the same 1- and 30-season Apple Silicon careers
-    needs: gate
+    needs: v9
     runs-on: macos-26
     timeout-minutes: 150
     env:
@@ -39,12 +46,14 @@ jobs:
           set -euo pipefail
           test "$(uname -m)" = arm64
           scratch="$(mktemp -d "$RUNNER_TEMP/indexed-game-logs.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          mkdir "$RUNNER_TEMP/indexed-game-results"
           study="$PWD/Tools/Experiments/IndexedLeagueGameMigration"
           for arm in control candidate; do
             if [[ "$arm" == control ]]; then
-              revision=549f3b676ce03cef66d050738b987ead2813ca50
+              revision=d4230fb2155427db5c4adf8c0647b856b1ce387a
             else
-              revision=620691a377f62709913e305e5759f30b89fbb6ad
+              revision=56bf17cb2ccde2636b11bdb6b342406ea5847906
             fi
             git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$revision"
             mkdir -p "$scratch/$arm"
@@ -53,4 +62,11 @@ jobs:
               -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
               "$scratch/$arm/Sources/PersonnelCore/"{Football,League}/*.swift "$study/main.swift" -o "$scratch/$arm/probe"
           done
-          python3 -u "$study/compare.py" "$scratch" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 -u "$study/compare.py" "$scratch" |
+            tee -a "$RUNNER_TEMP/indexed-game-results/measurements.txt" "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: indexed-game-log-migration
+          path: ${{ runner.temp }}/indexed-game-results/measurements.txt
+          if-no-files-found: error
+          retention-days: 3
