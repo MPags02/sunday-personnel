@@ -299,7 +299,7 @@ struct DraftTradePartnersRoom: View {
     }
 }
 
-private struct HistoryHonorsRead: Equatable {
+struct HistoryHonorsRead: Equatable {
     let career: UUID
     let year, week, seasons, ballots: Int
     let phase: LeaguePhase?
@@ -313,96 +313,6 @@ private struct HistoryHonorsRead: Equatable {
         ballots = game.honorRolls?.count ?? 0
         phase = game.market?.phase
         self.season = season
-    }
-}
-
-struct LeagueHistoryRoom: View {
-    @EnvironmentObject var store: FrontOffice
-    @State private var honors: (request: HistoryHonorsRead, seasons: [Int])?
-
-    var body: some View {
-        let request = store.career.map { HistoryHonorsRead($0) }
-        let honorYears = honors.flatMap { $0.request == request ? $0.seasons : nil } ?? []
-        List {
-            if let game = store.career {
-                Section("Championships") {
-                    if let latest = game.history.last {
-                        SeasonHistoryLink(game: game, season: latest)
-                        if game.history.count > 1 {
-                            NavigationLink("All seasons") { ChampionshipIndex(game: game) }
-                        }
-                    } else {
-                        Text("The first championship is still ahead.")
-                    }
-                }
-                NavigationLink("Season stats") { SeasonStatsRoom(game: game) }
-                NavigationLink("League leaders") { LeagueLeaders(game: game) }
-                HonorsHistoryLinks(game: game, seasons: honorYears)
-                if let honors = game.honors, !honors.isEmpty {
-                    NavigationLink("Award winners") {
-                        List(honors.reversed()) { award in
-                            Section(String(award.year)) {
-                                SeasonAwardRows(game: game, award: award)
-                            }
-                        }
-                        .navigationTitle("Award winners")
-                    }
-                }
-                if game.staffOffice?.jobs.isEmpty == false {
-                    NavigationLink("GM career") {
-                        let history = game.gmHistory
-                        List {
-                            ForEach(history.tenures) { tenure in
-                                NavigationLink {
-                                    List(tenure.events, id: \.self) { Text($0) }
-                                        .navigationTitle(game.clubs[tenure.club].name)
-                                } label: {
-                                    VStack(alignment: .leading) {
-                                        Text(game.clubs[tenure.club].name).font(.headline)
-                                        Text("\(tenure.years) · Regular season \(tenure.regularSeason)").font(.subheadline)
-                                        if let titles = tenure.championships { Text(titles).font(.caption) }
-                                    }
-                                }
-                            }
-                            ForEach(Array(history.otherEvents.enumerated()), id: \.offset) { _, event in Text(event) }
-                        }.navigationTitle("GM career")
-                    }
-                }
-                if let seasons = game.market?.transactionYears, !seasons.isEmpty {
-                    NavigationLink("Transaction history") {
-                        List(seasons.sorted(by: >), id: \.self) { year in
-                            NavigationLink(String(year)) { TransactionHistoryRoom(game: game, year: year) }
-                        }.navigationTitle("Transactions")
-                    }
-                }
-                if let changes = game.staffOffice?.appointments, !changes.isEmpty {
-                    NavigationLink("Coaching history") {
-                        List(Array(changes.reversed().enumerated()), id: \.offset) { _, move in
-                            VStack(alignment: .leading) {
-                                Text("\(move.name) · \(move.jobTitle)").font(.headline)
-                                Text("\(String(move.year)) · \(game.clubs[move.club].name)")
-                                if let source = move.previousClub, source != move.club {
-                                    Text("Joined from \(game.clubs[source].name)").font(.caption)
-                                }
-                                if let mentor = move.mentor { Text("Previously on \(mentor)’s staff").font(.caption) }
-                            }
-                        }.navigationTitle("Coaching history")
-                    }
-                }
-                if game.filmArchive?.isEmpty == false {
-                    NavigationLink("Archived game film") { FilmIndex(game: game) }
-                }
-                if game.retirees?.isEmpty == false {
-                    NavigationLink("Retired players") { RetirementDirectoryRoom(game: game) }
-                }
-            }
-        }
-        .task(id: request) {
-            guard let request, let game = store.career, honors?.request != request,
-                  let seasons = await LeagueHistoryReader.shared.honorYears(in: game), !Task.isCancelled else { return }
-            honors = (request, seasons)
-        }
-        .navigationTitle("League history")
     }
 }
 
@@ -426,7 +336,7 @@ extension LeagueHistoryReader {
     }
 }
 
-private struct TransactionHistoryRoom: View {
+struct TransactionHistoryRoom: View {
     let game: Career
     let year: Int
     @State private var loaded: (year: Int, rows: [TransactionHistoryRow])?
@@ -494,7 +404,7 @@ extension LeagueHistoryReader {
     }
 }
 
-private struct RetirementDirectoryRoom: View {
+struct RetirementDirectoryRoom: View {
     let game: Career
     @State private var query = ""
     @State private var ownClub = false
@@ -542,97 +452,7 @@ private struct RetirementDirectoryRoom: View {
     }
 }
 
-private struct ChampionshipIndex: View {
-    let game: Career
-    @State private var query = ""
-
-    var body: some View {
-        let seasons = game.history.reversed().filter { season in
-            query.isEmpty || String(season.year).contains(query)
-                || game.clubs[season.champion].name.localizedCaseInsensitiveContains(query)
-                || game.clubs[season.runnerUp].name.localizedCaseInsensitiveContains(query)
-        }
-        List {
-            if seasons.isEmpty { ContentUnavailableView.search(text: query) }
-            ForEach(seasons) { season in SeasonHistoryLink(game: game, season: season) }
-        }
-        .navigationTitle("All seasons")
-        .searchable(text: $query, prompt: "Year or finalist")
-    }
-}
-
-private struct SeasonHistoryLink: View {
-    let game: Career
-    let season: SeasonFinish
-    @State private var honors: (request: HistoryHonorsRead, available: Bool)?
-
-    var body: some View {
-        let request = HistoryHonorsRead(game, season: season.year)
-        NavigationLink {
-            List {
-                NavigationLink("Season stats") { SeasonStatsRoom(game: game, startingYear: season.year) }
-                NavigationLink("League leaders") { LeagueLeaders(game: game, startingYear: season.year) }
-                let playoffs = game.recordedPlayoffGames(in: season.year)
-                if !playoffs.isEmpty {
-                    NavigationLink("Playoff results") {
-                        HistoricalPlayoffsRoom(game: game, year: season.year, results: playoffs)
-                    }
-                }
-                if let final = game.filmArchive?.last(where: { $0.year == season.year && $0.week == 22 }) {
-                    NavigationLink("Championship film") { ArchivedGameRoom(game: game, entry: final) }
-                }
-                if let award = game.honors?.first(where: { $0.year == season.year }) {
-                    Section("Awards") { SeasonAwardRows(game: game, award: award) }
-                }
-                if let honors, honors.request == request, honors.available {
-                    NavigationLink("All-Pro and Pro Bowl") { SeasonHonorsRoom(game: game, year: season.year) }
-                }
-                ForEach(0..<8) { division in
-                    let conference = division < 4 ? "Continental" : "Federation"
-                    let region = ["North","East","South","West"][division % 4]
-                    Section(conference + " · " + region) {
-                        ForEach(Standings.ranked(season.standings.filter { $0.id / 4 == division }, table: season.standings)) { row in
-                            LabeledContent(game.clubs[row.id].name, value: row.label)
-                        }
-                    }
-                }
-            }
-            .task(id: request) {
-                guard honors?.request != request else { return }
-                guard let available = await LeagueHistoryReader.shared.hasHonors(in: game, year: season.year),
-                      !Task.isCancelled else { return }
-                honors = (request, available)
-            }
-            .navigationTitle("\(String(season.year)) season")
-        } label: {
-            VStack(alignment: .leading) {
-                Text("\(String(season.year)) · \(game.clubs[season.champion].name)").font(.headline)
-                Text("Runner-up · \(game.clubs[season.runnerUp].name)").foregroundStyle(.secondary)
-            }
-        }.accessibilityIdentifier("season-history-\(season.year)")
-    }
-}
-
-private struct SeasonAwardRows: View {
-    let game: Career
-    let award: LeagueHonors
-    var body: some View {
-        ForEach(award.recipients, id: \.award) { win in
-            let label = win.award == "Most valuable player" ? "MVP" : win.award
-            if win.player >= 0 {
-                NavigationLink {
-                    AwardSeasonFile(game: game, year: award.year, title: win.award, playerID: win.player, name: win.name)
-                } label: {
-                    LabeledContent(label, value: win.name)
-                }.accessibilityIdentifier("season-award-\(win.award)-\(award.year)")
-            } else {
-                LabeledContent(label, value: win.name)
-            }
-        }
-    }
-}
-
-private struct HistoricalPlayoffsRoom: View {
+struct HistoricalPlayoffsRoom: View {
     let game: Career
     let year: Int
     let results: [RecordedPlayoffGame]
@@ -686,7 +506,7 @@ extension LeagueHistoryReader {
     }
 }
 
-private struct AwardSeasonFile: View {
+struct AwardSeasonFile: View {
     let game: Career
     let year: Int
     let title: String
