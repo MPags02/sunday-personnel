@@ -151,4 +151,27 @@ final class AgingTests: XCTestCase {
         }
         XCTAssertLessThan(loss(late), loss(typical) - 2)
     }
+
+    /// With a ceiling, a back ages through his ceiling alone. The older backfield wear no longer takes a second
+    /// share of his speed and stamina, so a late ager is spared until his own onset.
+    func testABackWithACeilingAgesOnlyThroughIt() throws {
+        let game = Career(seed: 25007)
+        var spared = 0
+        for original in game.clubs.flatMap(\.players) where original.position == .rb {
+            var player = original
+            player.age = Aging.profile(.rb).onset + 1
+            guard Aging.expectedLoss(age: player.age, position: .rb, longevity: Aging.longevity(of: player)) == 0,
+                  BackfieldDevelopment(player).physicalLoss > 1 else { continue }
+            player.skills = Skills(power: 84, speed: 88, technique: 80, awareness: 80, hands: 76, stamina: 86)
+            player.ceiling = player.skills
+            var random = RandomSource(seed: 25_007 &+ UInt64(player.id))
+            let before = player.skills
+            DevelopmentWork.train(&player, season: starterLine(), local: starterLine(), plan: nil, coach: nil,
+                                  shareAway: 0, recovering: false, random: &random)
+            XCTAssertEqual(player.skills.speed, before.speed, accuracy: 0.001, "No aging before his own onset")
+            XCTAssertGreaterThanOrEqual(player.skills.stamina, before.stamina - 0.001)
+            spared += 1
+        }
+        XCTAssertGreaterThan(spared, 0, "The league has a late-aging back whose backfield wear has begun")
+    }
 }
