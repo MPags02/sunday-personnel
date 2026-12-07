@@ -142,7 +142,7 @@ final class OffseasonTests: XCTestCase {
             }
             roles[candidate.id] = role.name
             takeaways[candidate.id] = candidate.scoutingBrief(for: role, observer: club).takeaway
-            calls[candidate.id] = candidate.scoutingEstimate(observer: club, role: role)
+            calls[candidate.id] = game.prospectEstimate(for: candidate, observer: club, role: role)
             try game.chooseProspect(candidate.id, rationale: "Fits a role we expect to use.", openQuestion: "Can he handle a faster opponent?")
             XCTAssertThrowsError(try game.setBoardRole(nil, for: candidate.id))
         }
