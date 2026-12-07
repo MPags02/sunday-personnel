@@ -384,6 +384,53 @@ final class CareerPlayerFileTests: XCTestCase {
         XCTAssertEqual(line.movementBlockingEvidence, "No offensive snaps")
     }
 
+    func testPlayerSeasonCardReusesFiledStatsAndLeavesLiveStatsAheadOfHistory() throws {
+        var game = Career(seed: 95351)
+        let player = try XCTUnwrap(game.clubs[0].players.first { $0.position == .wr })
+        let year = game.year
+        let id = player.id
+        game.clubs[0].players.removeAll { $0.id == id }
+        game.retirees = [RetiredPlayer(athlete: player, clubID: 1, year: year - 1)]
+        game.statistics[id] = nil
+
+        var first = PlayerLine(), second = PlayerLine()
+        first.snaps = 270
+        first.receivingYards = 320
+        second.snaps = 120
+        second.receivingYards = 140
+        var regularSeason = first
+        regularSeason.add(second)
+        game.playerHistory = [id: [
+            PlayerSeason(year: year - 1, club: 1, line: regularSeason, name: player.name, position: .wr,
+                         splits: [0: first, 1: second])
+        ]]
+        game.fileRetiredPlayerHistories()
+        XCTAssertEqual(game.historyArchive.filed.keys.sorted(), [id])
+        let seasons = game.priorSeasons(id)
+        let archived = try XCTUnwrap(game.latestStatSeason(for: id, history: seasons))
+        XCTAssertEqual(archived.year, year - 1)
+        XCTAssertEqual(archived.line, regularSeason)
+        let splits = game.statClubSplits(for: id, year: archived.year, at: .wr, history: seasons)
+        XCTAssertEqual(splits, game.statClubSplits(for: id, year: archived.year, at: .wr))
+        XCTAssertEqual(splits, [game.clubs[0].name + " · " + first.headlineWithSnaps(at: .wr),
+                                game.clubs[1].name + " · " + second.headlineWithSnaps(at: .wr)])
+
+        game.statistics[id] = regularSeason
+        game.teamStatistics = [1: [id: first], 2: [id: second]]
+        var reads = 0
+        func loadHistory() -> [PlayerSeason] {
+            reads += 1
+            return seasons
+        }
+        let live = try XCTUnwrap(game.latestStatSeason(for: id, history: loadHistory()))
+        XCTAssertEqual(live.year, year)
+        XCTAssertEqual(live.line, regularSeason)
+        let liveSplits = game.statClubSplits(for: id, year: year, at: .wr, history: loadHistory())
+        XCTAssertEqual(liveSplits, [game.clubs[1].name + " · " + first.headlineWithSnaps(at: .wr),
+                                    game.clubs[2].name + " · " + second.headlineWithSnaps(at: .wr)])
+        XCTAssertEqual(reads, 0)
+    }
+
     func testDirectoryKeepsOrdinaryPlayersAndUnknownLastClub() throws {
         var game = Career(seed: 523965)
         let first = try XCTUnwrap(game.clubs[1].players.first)
