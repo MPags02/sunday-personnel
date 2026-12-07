@@ -580,6 +580,7 @@ struct DepthChart: View {
                     if view == .depth { ToolbarItem(placement: .topBarTrailing) { EditButton() } }
                 }
             }
+            .screenHelp(.depthChart, .overall, .ratingTiers, .staffRead)
     }
 
     private func move(_ id: Int, to rank: Int) {
@@ -618,6 +619,7 @@ struct AthleteCard: View {
             } else { Text(athlete.name).font(.headline) }
         }
         .navigationTitle("Player file")
+        .screenHelp(.overall, .staffRead, .potential, .mentoring, .developmentOutlook)
         .sheet(isPresented: $releasing) { ReleaseSheet(playerID: athlete.id) }
     }
 

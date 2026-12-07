@@ -114,6 +114,7 @@ struct ReserveRoom: View {
                 }
             }
         }.navigationTitle("Reserve lists")
+            .screenHelp(.injuredReserve, .practiceSquad, .waivers)
             .alert("Release from practice squad?", isPresented: Binding(get: { practiceRelease != nil }, set: { if !$0 { practiceRelease = nil } }), presenting: practiceRelease) { player in
                 Button("Release \(player.name)", role: .destructive) { store.edit { try $0.releasePracticePlayer(player.id) } }
                 Button("Cancel", role: .cancel) {}
