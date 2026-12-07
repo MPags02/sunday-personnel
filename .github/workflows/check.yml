@@ -28,6 +28,7 @@ jobs:
           EXPECTED_REVISION: ${{ matrix.revision }}
         run: |
           set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
           file=Tests/PersonnelCoreTests/CoverageCallTests.swift
           grep -F 'XCTAssertGreaterThan(third.n, 100)' "$file"
