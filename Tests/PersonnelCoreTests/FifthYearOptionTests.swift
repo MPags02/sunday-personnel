@@ -122,4 +122,50 @@ final class FifthYearOptionTests: XCTestCase {
         career.recordRookieOptionSnaps(next, tracking: [player.id])
         XCTAssertEqual(career.rookieOptionSnaps?[player.id]?[career.year], RookieOptionSnaps(snaps: 1, clubPlays: 3))
     }
+
+    func testWeeklyTrackingUsesTheSameEligibilityWithSmallAndLargeArchives() throws {
+        var (career, _, player) = try qualifyingCareer()
+        var archive = try XCTUnwrap(career.draftArchive)
+        let drafted = try XCTUnwrap(archive[player.id])
+        var contracts = try XCTUnwrap(career.market?.contracts)
+        let deal = try XCTUnwrap(contracts[player.id])
+
+        func prospect(_ id: Int, slot: Int = 18, classYear: Int?) -> Prospect {
+            var file = drafted
+            file.athlete.id = id
+            file.draftSlot = slot
+            file.collegeClassYear = classYear
+            return file
+        }
+
+        var legacy = prospect(100_000, slot: 32, classYear: nil)
+        legacy.selectionProjection = DraftRoleProjection(year: career.year, low: 70, high: 80, role: "Runner")
+        archive[legacy.id] = legacy
+        var expired = deal
+        expired.salaries = []
+        contracts[legacy.id] = expired
+
+        let secondRound = prospect(100_001, slot: 33, classYear: career.year)
+        let veteran = prospect(100_002, classYear: career.year - 3)
+        let unsigned = prospect(100_003, slot: 1, classYear: career.year - 1)
+        for file in [secondRound, veteran, unsigned] {
+            archive[file.id] = file
+        }
+        contracts[secondRound.id] = deal
+        contracts[veteran.id] = deal
+        contracts[unsigned.id] = nil
+        career.market?.contracts = contracts
+        career.draftArchive = archive
+
+        let expected: Set<Int> = [player.id, legacy.id]
+        XCTAssertLessThan(archive.count, contracts.count)
+        XCTAssertEqual(career.rookieOptionPlayersToTrack(), expected)
+
+        for id in 110_000..<(110_000 + contracts.count) {
+            archive[id] = prospect(id, classYear: career.year - 4)
+        }
+        career.draftArchive = archive
+        XCTAssertGreaterThan(archive.count, contracts.count)
+        XCTAssertEqual(career.rookieOptionPlayersToTrack(), expected)
+    }
 }
