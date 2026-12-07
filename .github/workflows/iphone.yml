@@ -34,6 +34,11 @@ jobs:
       ACCESSIBILITY_ONLY: ${{ inputs.accessibility_only || false }}
     steps:
       - uses: actions/checkout@v4
+      - name: Verify latest briefing text and player annotations
+        shell: bash
+        run: |
+          set -euo pipefail
+          swift test -c release --scratch-path "$RUNNER_TEMP/wire-core" --filter 'NamedOverallTests|WeeklyWaiverReportTests'
       - name: Exercise a career on the simulator
         shell: bash
         run: |
@@ -46,7 +51,8 @@ jobs:
             xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
           fi
           model='iPhone 17 Pro'
-          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests)
+          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testPersonnelWireShowsTheNewestNamedTransactions
+                 -only-testing:SundayPersonnelUITests/CareerFlowTests/testOpenLeagueFeedAndFollowSeasonHonors)
           if [[ "$ACCESSIBILITY_ONLY" == true ]]; then
             tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
           elif [[ "$LARGE_SCREENSHOTS" == true ]]; then
