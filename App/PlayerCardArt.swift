@@ -143,13 +143,31 @@ struct PlayerHeadshot: View {
     }
 }
 
-/// A small face for list and table rows that only know a player's id, such as stat leaders (#477).
+/// The one small player face for list and table rows that only know a player's id: stat leaders (#477),
+/// honors, records and history rows (#487) and every other redesigned table.
 struct PlayerFace: View {
     let career: UUID
     let playerID: Int
     let affiliation: String
-    @ScaledMetric(relativeTo: .body) private var width: CGFloat = 30
+    /// A fixed width, or nil to follow Dynamic Type from 30 points.
+    var fixedWidth: CGFloat?
+    @ScaledMetric(relativeTo: .body) private var scaledWidth: CGFloat = 30
+
+    init(career: UUID, playerID: Int, affiliation: String, width: CGFloat? = nil) {
+        self.career = career
+        self.playerID = playerID
+        self.affiliation = affiliation
+        self.fixedWidth = width
+    }
+
+    /// A face from the record alone: the club he is shown with, or nil for a player without one.
+    init(career: Career, player: Int, club: Int?, width: CGFloat? = nil) {
+        let affiliation = club.flatMap { career.clubs.indices.contains($0) ? career.clubs[$0].name : nil } ?? ""
+        self.init(career: career.id, playerID: player, affiliation: affiliation, width: width)
+    }
+
     var body: some View {
+        let width = fixedWidth ?? scaledWidth
         let portrait = PlayerPortrait(career: career, player: playerID, affiliation: affiliation)
         PlayerPortraitView(portrait: portrait).frame(width: width, height: width * 10 / 9)
             .background(Color(uiColor: cardColor(portrait.ground))).clipShape(RoundedRectangle(cornerRadius: 4))
