@@ -180,7 +180,8 @@ struct RosterTable: View {
                         if let rows {
                             ForEach(rows) { entry in
                                 NavigationLink {
-                                    AthleteCard(athlete: entry.athlete, line: career.statistics[entry.id], depthClub: editable ? club : nil)
+                                    AthleteCard(athlete: entry.athlete, line: career.statistics[entry.id], depthClub: editable ? club : nil,
+                                                siblings: rows.map(\.athlete))
                                 } label: {
                                     RosterRow(entry: entry, sort: sortOrder.column, showsTable: showsTable, career: career, affiliation: career.clubs[club].name)
                                 }
