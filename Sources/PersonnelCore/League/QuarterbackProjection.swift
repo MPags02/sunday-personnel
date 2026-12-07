@@ -121,9 +121,9 @@ public struct PassingEnvironment {
                            longReads: longReads, longPressures: longPressures, shortReads: total - longReads, shortPressures: shortPressures)
     }
 
-    public func projection(for file: Prospect) -> PassingProjection? {
+    public func projection(for file: Prospect, scoutedOverall: ScoutingEstimate? = nil) -> PassingProjection? {
         guard file.athlete.position == .qb, !calls.isEmpty else { return nil }
-        let grade = file.scoutingEstimate(observer: club)
+        let grade = scoutedOverall ?? file.scoutingEstimate(observer: club)
         let ratings = file.individualRatings(observer: club)
         let read = file.quarterbackHabits(observer: club)
         func model(_ fraction: Double) -> Athlete {
