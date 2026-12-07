@@ -181,15 +181,31 @@ enum FieldCatchPoint {
         return remaining <= reach
     }
 
+    /// A marker who followed the flight can reach a ball beyond the receiver's catch radius.
+    static func recoversOffTargetThrow(_ arrival: Arrival, receiver: Athlete, geometry: ThrowGeometry,
+                                      quarterback: Athlete, miss: Double, elements: Double = 1, seed: UInt64) -> Bool {
+        guard arrival.markerTrackedBall else { return false }
+        var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
+        let bearing = 2 * Double.pi * draw.unit()
+        let ball = missedBall(geometry: geometry, quarterback: quarterback, miss: miss, elements: elements, bearing: bearing)
+        return reachesBallFirst(arrival.position, defender: arrival.defender, receiver: receiver,
+                                short: ball.back, across: ball.across)
+    }
+
+    private static func missedBall(geometry: ThrowGeometry, quarterback: Athlete, miss: Double,
+                                   elements: Double, bearing: Double) -> (back: Double, across: Double) {
+        let scatter = geometry.length * geometry.angularScatter(technique: quarterback.skills.technique, elements: elements)
+        let offset = sqrt(1.10 * 1.10 - 2 * scatter * scatter * log(max(0.0001, 1 - miss)))
+        return (offset * cos(bearing), offset * sin(bearing))
+    }
+
     /// On an underthrown deep ball the receiver can slow his stride while it is still in the air. The miss is
     /// sampled outside his catch radius on the bearing the contest uses, and his marker plays the same ball.
     static func adjustToShortThrow(geometry: ThrowGeometry, flight: Double, quarterback: Athlete, receiver: Athlete,
                                    marker: Arrival?, miss: Double, elements: Double = 1, seed: UInt64) -> (short: Int, touched: Bool, atBall: Arrival?)? {
         var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
         let bearing = 2 * Double.pi * draw.unit()
-        let scatter = geometry.length * geometry.angularScatter(technique: quarterback.skills.technique, elements: elements)
-        let offset = sqrt(1.10 * 1.10 - 2 * scatter * scatter * log(max(0.0001, 1 - miss)))
-        let back = offset * cos(bearing), across = offset * sin(bearing)
+        let (back, across) = missedBall(geometry: geometry, quarterback: quarterback, miss: miss, elements: elements, bearing: bearing)
         guard back > 0 else { return nil }
         // He has to see the ball is short, then brake. Awareness shortens the read and technique the stop.
         let reaction = 0.65 + 0.32 * draw.unit() - 0.004 * (receiver.skills.awareness - 68)
