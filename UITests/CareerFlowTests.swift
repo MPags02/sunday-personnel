@@ -127,6 +127,23 @@ final class CareerFlowTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'")).firstMatch
     }
 
+    func testFifthYearOptionDeclineRefreshesQuotesAndThePersonnelLink() throws {
+        let app = try launch(fixture: "fifth-year-option-731", arguments: ["-welcomeTourSeen", "YES"])
+        selectTab("Personnel", in: app)
+        let link = app.buttons["Fifth-year options"]
+        tap(link, app: app)
+        XCTAssertTrue(app.navigationBars["Fifth-year options"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["fifth-year-exercise-1607"].waitForExistence(timeout: 15))
+        let decline = app.buttons["Decline option"]
+        tap(decline, app: app)
+        tap(app.sheets.firstMatch.buttons["Decline option"], app: app)
+        awaitIdle(app)
+        XCTAssertTrue(app.staticTexts["There are no pending options."].waitForExistence(timeout: 15))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Personnel"].waitForExistence(timeout: 10))
+        XCTAssertFalse(link.exists)
+    }
+
     func testRestructureShowsTheFutureChargeAndPostsTheBonus() throws {
         let app = try launch(fixture: "week1-918")
         selectTab("Personnel", in: app)
