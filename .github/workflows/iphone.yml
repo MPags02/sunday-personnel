@@ -52,6 +52,10 @@ jobs:
           fi
           model='iPhone 17 Pro'
           tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests)
+          # The season tap-through tests each take most of a job, so they run one at a time through tap_through.
+          for method in $(grep -oE 'func testTapThrough[A-Za-z]+' UITests/CareerFlowTests.swift | cut -d' ' -f2); do
+            tests+=(-skip-testing:"SundayPersonnelUITests/CareerFlowTests/$method")
+          done
           if [[ -n "$TAP_THROUGH" ]]; then
             tests=(-only-testing:"SundayPersonnelUITests/CareerFlowTests/$TAP_THROUGH")
           elif [[ "$ACCESSIBILITY_ONLY" == true ]]; then
