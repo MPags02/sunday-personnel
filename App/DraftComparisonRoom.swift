@@ -56,16 +56,14 @@ struct DraftTrackerRoom: View {
                         .foregroundStyle(.secondary)
                 }
                 ForEach(picks) { prospect in
-                    if let slot = prospect.draftSlot, let owner = prospect.teamID, career.clubs.indices.contains(owner) {
+                    if prospect.draftSlot != nil, let owner = prospect.teamID, career.clubs.indices.contains(owner) {
                         NavigationLink {
                             ProspectCard(club: club, prospectID: prospect.id)
                         } label: {
-                            VStack(alignment: .leading, spacing: 3) {
-                                MarketLineText(line: career.marketLine(for: prospect, observer: club), job: "#\(slot) · \(prospect.athlete.position.rawValue)")
-                                Text([career.clubs[owner].name, prospect.draftInterest(for: club)].compactMap { $0 }.joined(separator: " · "))
-                                    .font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        }.accessibilityIdentifier("selected-prospect-\(prospect.id)")
+                            DraftSelectionRow(prospect: prospect, career: career, club: club)
+                        }
+                        .accessibilityLabel(Text(verbatim: DraftSelectionRow.spokenLine(prospect, career: career, club: club)))
+                        .accessibilityIdentifier("selected-prospect-\(prospect.id)")
                     }
                 }
             }
