@@ -102,6 +102,29 @@ struct ReceptionHelpAssignments {
         return (receiver.id == backID ? path.unit() < 0.5 : leftReceivers.contains(receiver.id)) ? -1 : 1
     }
 
+    /// A free zone defender can play an inaccurate throw he sees and reaches during the flight.
+    /// Defenders carrying another receiver stay on that assignment until the catch.
+    func defenderAtOffTargetBall(receiver: Athlete, geometry: ThrowGeometry, flight: Double,
+                                 miss: (back: Double, across: Double), yardsToGoal: Int, seed: UInt64) -> Int? {
+        guard !pursuers.isEmpty else { return nil }
+        let ball = FieldPoint(depth: Double(geometry.airYards) - miss.back,
+                              width: (geometry.lateralDistance + miss.across) * sign(of: receiver, seed: seed))
+        let distanceAhead = geometry.depthBehindLine + ball.depth
+        guard distanceAhead > 0, ball.depth <= Double(yardsToGoal + 10), abs(ball.width) <= 80.0 / 3.0 else { return nil }
+        let arrival = flight * hypot(distanceAhead, ball.width) / geometry.length
+        var nearest: (id: Int, distance: Double)?
+        for pursuer in pursuers {
+            let reaction = ReceptionPursuer.reaction(pursuer.defender, fromHigh: pursuer.fromHigh)
+            guard arrival >= pursuer.since + reaction, arrival <= pursuer.until else { continue }
+            let gap = pursuer.distanceAtArrival(width: ball.width, depth: ball.depth, flight: arrival)
+            guard gap <= FieldCatchPoint.handReach(of: pursuer.defender, against: receiver) else { continue }
+            let id = pursuer.defender.id
+            if let nearest, (nearest.distance, nearest.id) <= (gap, id) { continue }
+            nearest = (id, gap)
+        }
+        return nearest?.id
+    }
+
     /// The receiving run has already fixed the catch, the first tackler and the spot.
     /// The first tackler holds the receiver and drives with him to that same spot. A second
     /// defender is credited only if he can physically reach the receiver before he is down.
