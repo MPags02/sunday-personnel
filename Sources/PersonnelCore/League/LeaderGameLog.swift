@@ -67,6 +67,7 @@ struct LeagueGameStats: Codable, Equatable {
 
     func readCounts() -> [String: [Int: Int]]? { read() }
     var homePlayerIDs: [Int] { homePlayers }
+    var awayPlayerIDs: [Int] { awayPlayers }
 
     func quarterbackWork() -> [QuarterbackOpponentWork] {
         guard let counts = read() else { return [] }
