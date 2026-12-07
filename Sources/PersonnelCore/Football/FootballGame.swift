@@ -489,7 +489,9 @@ public struct FootballGame {
                     event.timeoutClock = stopAt
                 } else if lateHalf && timeouts[clockManager] > 0 && (trailing || margin > 0 || quarter == 2)
                             && (clockManager != side || (event.kind != .kneel && Self.offenseSpendsTimeout(quarter: quarter, margin: margin,
-                                atWhistle: atWhistle, spot: spot, kickRange: nextKicker.range, timeouts: timeouts[side]))) {
+                                atWhistle: atWhistle, spot: spot, kickRange: nextKicker.range, timeouts: timeouts[side])))
+                            && (clockManager == side || quarter != 4 || Self.defenseStillChases(deficit: margin, atWhistle: atWhistle,
+                                down: down, aggression: defenders.club.plan.aggression)) {
                     if atWhistle > 0 {
                         timeouts[clockManager] -= 1
                         event.timeoutTeam = rosters[clockManager].club.id
@@ -592,6 +594,17 @@ public struct FootballGame {
     static func secondsAtChange(atWhistle: Int, down: Int, runoff: Double) -> Double {
         let plays = Double(max(0, 4 - down))
         return Double(atWhistle) - runoff - plays * (6.5 + 0.55 * runoff)
+    }
+
+    /// A defense trailing late stops the leader's clock only while getting the ball back can still change the game (#432).
+    /// Down one score it always chases. Needing more, it keeps chasing while the clock it would get the ball back with
+    /// covers about 90 s for each extra score, less for a staff that gambles and more for a cautious one. NFL 2021-24, last
+    /// two minutes: about 65% of one-score, 40% of two-score and 5% of three-score defenses stop the clock after a run.
+    static func defenseStillChases(deficit: Int, atWhistle: Int, down: Int, aggression: Double) -> Bool {
+        let scores = (deficit + 7) / 8
+        guard scores >= 2 else { return true }
+        let regain = secondsAtChange(atWhistle: atWhistle, down: down, runoff: 0)
+        return regain >= Double(scores - 1) * 90 * (1.5 - aggression)
     }
 
     /// Before halftime an offense deep in its own end with the half nearly over takes a knee instead of
