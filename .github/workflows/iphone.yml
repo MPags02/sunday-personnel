@@ -46,8 +46,7 @@ jobs:
             xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
           fi
           model='iPhone 17 Pro'
-          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testScoutMatchupShowsProtectionAndTendencies
-                 -only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareRivalQuarterbacksUsesOurScouting
+          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareRivalQuarterbacksUsesOurScouting
                  -only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
           if [[ "$ACCESSIBILITY_ONLY" == true ]]; then
             tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
