@@ -15,9 +15,12 @@ final class BroadcastBoxScoreTests: XCTestCase {
                 }
                 let game = live.record
                 XCTAssertEqual(game.through(game.events.count), game)
+                var broadcast = BroadcastBoxScore(game: game)
                 for snapshot in snapshots where snapshot.events.count < game.events.count {
                     let count = snapshot.events.count
                     let revealed = game.through(count)
+                    broadcast.reveal(through: count)
+                    XCTAssertEqual(broadcast.record, revealed, "Cached box score at play \(count)")
                     guard revealed.players == snapshot.players, revealed.homePoints == snapshot.homePoints,
                           revealed.awayPoints == snapshot.awayPoints else {
                         XCTFail("Seed \(seed), fixture \(fixture.id), play \(count) differs from the live box score.")
@@ -25,6 +28,9 @@ final class BroadcastBoxScoreTests: XCTestCase {
                     }
                     XCTAssertFalse(revealed.final)
                 }
+                broadcast.reveal(through: game.events.count)
+                XCTAssertEqual(broadcast.record, game)
+
                 // Replaying the last play reaches the same totals as the finished game.
                 var rebuilt = game.through(game.events.count - 1)
                 rebuilt.append(try XCTUnwrap(game.events.last))
@@ -49,5 +55,17 @@ final class BroadcastBoxScoreTests: XCTestCase {
         XCTAssertFalse(first.final)
         XCTAssertLessThan(first.participants(for: game.homeID).count, game.participants(for: game.homeID).count)
         XCTAssertEqual(game.through(game.events.count + 5), game)
+
+        var broadcast = BroadcastBoxScore(game: game)
+        XCTAssertEqual(broadcast.record, game.through(0))
+        broadcast.reveal(through: 1)
+        XCTAssertEqual(broadcast.record, first)
+        let endOfDrive = game.events.count / 3
+        broadcast.reveal(through: endOfDrive)
+        XCTAssertEqual(broadcast.record, game.through(endOfDrive))
+        broadcast.reveal(through: endOfDrive)
+        XCTAssertEqual(broadcast.record, game.through(endOfDrive))
+        broadcast.reveal(through: game.events.count)
+        XCTAssertEqual(broadcast.record, game)
     }
 }

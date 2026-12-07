@@ -36,6 +36,27 @@ public extension GameRecord {
     }
 }
 
+/// The revealed box score for one immutable game. Reveal only the additional plays when the viewer advances.
+struct BroadcastBoxScore {
+    private let game: GameRecord
+    private(set) var record: GameRecord
+
+    init(game: GameRecord) {
+        self.game = game
+        record = game.through(0)
+    }
+
+    mutating func reveal(through count: Int) {
+        let revealed = record.events.count
+        guard count > revealed else { return }
+        if count >= game.events.count {
+            record = game
+            return
+        }
+        for play in game.events[revealed..<count] { record.append(play) }
+    }
+}
+
 public extension PlayEvent {
     var turnoverLostBy: Int? {
         // The receiving team had the ball when its returner lost it.
