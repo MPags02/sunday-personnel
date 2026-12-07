@@ -641,7 +641,7 @@ private struct AwardSeasonDetails {
 extension LeagueHistoryReader {
     fileprivate func awardSeason(in game: Career, player: Int, year: Int) -> AwardSeasonDetails? {
         guard !Task.isCancelled else { return nil }
-        let athlete = game.currentPersonnel()[player]?.player ?? game.retirees?.first { $0.id == player }?.athlete
+        let athlete = game.currentPersonnel(for: player)?.player ?? game.retirees?.first { $0.id == player }?.athlete
         let season = game.priorSeasons(player).first { $0.year == year }
         return AwardSeasonDetails(athlete: athlete, season: season)
     }
