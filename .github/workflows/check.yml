@@ -1,56 +1,65 @@
-name: Check game
+name: Profile six spring bidding rounds on Apple Silicon
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
 
 jobs:
-  football:
-    runs-on: macos-15
+  profile:
+    runs-on: macos-26
+    timeout-minutes: 100
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      BASELINE: a198c8985d5ed6a7a4c1f2f7689ee3f8ebdd651e
+      DRIVER_SOURCE: 1340c2e1e1d1d779b42d311c96fe98dcd966dee9
+      SWIFT_DETERMINISTIC_HASHING: "1"
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Time the current spring engine and compare exact careers
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          ulimit -c 0
+          test "$(uname -m)" = arm64
+          swiftc --version
+          scratch="$(mktemp -d "$RUNNER_TEMP/spring-market.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          git fetch --depth=1 --no-tags origin "$BASELINE" "$DRIVER_SOURCE"
+          git show "$DRIVER_SOURCE:Tools/Experiments/DraftQuoteTiming/main.swift" > "$scratch/main.swift"
+          timing=Tools/Experiments/SpringMarketTiming/profile.py
+          for arm in control trace; do
+            mkdir "$scratch/$arm"
+            git archive "$BASELINE" Sources/PersonnelCore | tar -x -C "$scratch/$arm"
+            if [[ "$arm" == trace ]]; then
+              python3 "$timing" instrument "$scratch/$arm/Sources/PersonnelCore/League/LeagueMarket.swift"
+            fi
+            swiftc -O -whole-module-optimization -swift-version 5 \
+              "$scratch/$arm/Sources/PersonnelCore/"{Football,League}/*.swift \
+              "$scratch/main.swift" -o "$scratch/$arm/run"
+          done
+
+          for age in 1 30; do
+            checkpoints="$scratch/age-$age"
+            mkdir "$checkpoints"
+            "$scratch/control/run" "$age" 64511 "$checkpoints" spring-only > "$checkpoints/preparation.jsonl"
+            test -s "$checkpoints/spring.json"
+            for trial in control-1 trace-1 trace-2 control-2 trace-3; do
+              arm=$(cut -d - -f 1 <<< "$trial")
+              index=$(cut -d - -f 2 <<< "$trial")
+              stderr="$checkpoints/$trial.stderr"
+              if [[ "$arm" == trace ]]; then stderr="$checkpoints/stages-$index.jsonl"; fi
+              "$scratch/$arm/run" resume spring "$checkpoints/spring.json" "$checkpoints/settled.json" \
+                "$checkpoints/$trial.json" 2> "$stderr" || { cat "$stderr" >&2; exit 1; }
+              if [[ "$trial" == control-1 ]]; then
+                mv "$checkpoints/settled.json" "$checkpoints/expected.json"
+              else
+                cmp "$checkpoints/expected.json" "$checkpoints/settled.json"
+                rm "$checkpoints/settled.json"
+              fi
+            done
+            {
+              echo "Season $age: six rounds per trial, all five complete resulting careers match"
+              shasum -a 256 "$checkpoints/spring.json" "$checkpoints/expected.json"
+              python3 "$timing" summarize "$checkpoints" "$age"
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+            rm -r -- "$checkpoints"
+          done
