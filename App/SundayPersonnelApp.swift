@@ -211,7 +211,8 @@ struct JobBoard: View {
                             ClubCrest(club: id).frame(width: 38, height: 38).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(team.name).font(.system(.headline, design: .serif))
-                                Text(owner.condition).font(.subheadline)
+                                Text(JobOpening.condition(for: owner.targetWins, regularSeasonGames: career.regularSeasonGames))
+                                    .font(.subheadline)
                                 let horizon = career.effectiveSettings.sandbox
                                     ? "Job security guaranteed" : "\(career.humanReviewHorizon(for: id))-year review"
                                 Text("\(career.lastSeasonRecord(for: id)) last year · \(horizon)")

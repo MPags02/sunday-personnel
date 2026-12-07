@@ -5,8 +5,8 @@ import XCTest
 /// by its staff's read, never by a read with no film behind it.
 final class DraftRoomReadTests: XCTestCase {
     /// A new career in which every rival held its current roster all of last season.
-    private func newCareer(seed: UInt64) throws -> (Career, Int) {
-        var game = Career(seed: seed)
+    private func newCareer(seed: UInt64, rules: LeagueRules = .standard) throws -> (Career, Int) {
+        var game = Career(seed: seed, rules: rules)
         let user = game.openings[0]
         try game.acceptJob(user)
         let target = game.market?.phase == .season ? game.year - 1 : game.year
@@ -51,20 +51,24 @@ final class DraftRoomReadTests: XCTestCase {
     }
 
     func testSharedDraftQuoteAccountsForAPlayerReturningFromInjuredReserve() throws {
-        let (initial, club) = try newCareer(seed: 918)
-        var game = initial
-        game.market?.phase = .draft
-        let player = try XCTUnwrap(game.market?.freeAgents.first)
-        let index = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.position == player.position })
-        var reserve = game.clubs[club].players.remove(at: index)
-        let recovery = MedicalCalendar.beforeContract(phase: .draft, week: game.week, played: game.completedPreseasonGames, offset: 0)
-        var lists = game.market?.reserves ?? ReserveLists()
-        for weeksOut in [recovery, recovery + 4] {
-            reserve.weeksOut = weeksOut
-            lists.injured[club] = [reserve]
-            game.market?.reserves = lists
-            let price = game.draftVeteranPrices(for: club)
-            XCTAssertEqual(price(player), game.evaluation(of: player, for: club).estimate)
+        for games in [LeagueRules.standardGameCount, 8, 21] {
+            let (initial, club) = try newCareer(seed: 918, rules: LeagueRules(regularSeasonGames: games))
+            var game = initial
+            game.market?.phase = .draft
+            let player = try XCTUnwrap(game.market?.freeAgents.first)
+            let index = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.position == player.position })
+            var reserve = game.clubs[club].players.remove(at: index)
+            let recovery = MedicalCalendar.beforeContract(phase: .draft, week: game.week,
+                                                              played: game.completedPreseasonGames, offset: 0,
+                                                              championshipWeek: game.championshipWeek)
+            var lists = game.market?.reserves ?? ReserveLists()
+            for weeksOut in [recovery, recovery + 4] {
+                reserve.weeksOut = weeksOut
+                lists.injured[club] = [reserve]
+                game.market?.reserves = lists
+                let price = game.draftVeteranPrices(for: club)
+                XCTAssertEqual(price(player), game.evaluation(of: player, for: club).estimate)
+            }
         }
     }
 

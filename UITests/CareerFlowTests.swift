@@ -1206,16 +1206,7 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Standard scouting ranges and owner review horizons."].exists)
         capture("New career settings", in: app)
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .contrast])
-        let difficulty = app.buttons["career-difficulty"]
-        XCTAssertTrue(difficulty.exists, app.debugDescription)
-        tap(difficulty, app: app)
-        tap(app.buttons["Challenging"], app: app)
-        let sandbox = app.switches["career-sandbox"]
-        XCTAssertTrue(sandbox.exists, app.debugDescription)
-        XCTAssertEqual(sandbox.value as? String, "0")
-        // SwiftUI reports the whole form row as the switch. The control is at its trailing edge.
-        sandbox.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-        XCTAssertEqual(sandbox.value as? String, "1")
+        selectChallengingSandbox(in: app)
         tap(app.buttons["Create career"], app: app)
         let accept = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch
         XCTAssertTrue(app.navigationBars["Job offers"].waitForExistence(timeout: 45))
@@ -1713,6 +1704,7 @@ final class CareerFlowTests: XCTestCase {
     func testCustomLeagueSetupAndLeagueEditorMarkTheCareer() throws {
         // The shelf offers custom rules beside the one-tap standard start (#279).
         let shelf = XCUIApplication()
+        shelf.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
         shelf.launch()
         tap(shelf.buttons["custom-league"], app: shelf)
         XCTAssertTrue(shelf.navigationBars["Custom league"].waitForExistence(timeout: 10))
@@ -1721,9 +1713,22 @@ final class CareerFlowTests: XCTestCase {
         roster.buttons["custom-roster-Decrement"].tap()
         let fewer = NSPredicate(format: "value == '52 players'")
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: fewer, object: roster)], timeout: 5), .completed)
+        let schedule = shelf.steppers["custom-schedule"]
+        tap(schedule.buttons["custom-schedule-Decrement"], app: shelf)
+        let shorter = NSPredicate(format: "value == '16 per club'")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: shorter, object: schedule)], timeout: 5), .completed)
         XCTAssertTrue(shelf.buttons["Start custom league"].exists)
         capture("Custom league rules", in: shelf)
         try shelf.performAccessibilityAudit(for: [.sufficientElementDescription, .contrast])
+        selectChallengingSandbox(in: shelf)
+        tap(shelf.buttons["Start custom league"], app: shelf)
+        XCTAssertTrue(shelf.navigationBars["Job offers"].waitForExistence(timeout: 90))
+        shelf.terminate()
+        shelf.launch()
+        let customSave = shelf.buttons.matching(NSPredicate(format:
+            "label BEGINSWITH 'Job interviews' AND label CONTAINS 'Custom league' AND label CONTAINS 'Challenging · Sandbox'")).firstMatch
+        tap(customSave, app: shelf)
+        XCTAssertTrue(shelf.navigationBars["Job offers"].waitForExistence(timeout: 30))
         shelf.terminate()
 
         // Editing is a separate mode reached from career options, and the first saved change marks the career.
@@ -1747,6 +1752,18 @@ final class CareerFlowTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let edited = NSPredicate(format: "label == 'Edited' OR label ENDSWITH ', Edited'")
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: edited, object: status)], timeout: 15), .completed)
+    }
+
+    private func selectChallengingSandbox(in app: XCUIApplication) {
+        tap(app.buttons["career-difficulty"], app: app)
+        tap(app.buttons["Challenging"], app: app)
+        let sandbox = app.switches["career-sandbox"]
+        for _ in 0..<4 where !sandbox.isHittable { app.swipeUp() }
+        XCTAssertTrue(sandbox.isHittable, app.debugDescription)
+        XCTAssertEqual(sandbox.value as? String, "0")
+        // SwiftUI reports the whole form row as the switch. The control is at its trailing edge.
+        sandbox.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertEqual(sandbox.value as? String, "1")
     }
 
     func testCompareQuarterbacksAtAccessibilityTextSize() throws {

@@ -212,7 +212,7 @@ public extension Career {
         let completed = filedSeasons(for: prospect.id)?.first { $0.year == rookieYear }
         guard completed != nil || (year == rookieYear && week > 1) else { return nil }
         let line = completed?.line ?? statistics[prospect.id] ?? PlayerLine()
-        let date = completed != nil || week > 18 ? "\(rookieYear) regular season" : "Rookie season through Week \(week - 1)"
+        let date = completed != nil || week >= firstPlayoffWeek ? "\(rookieYear) regular season" : "Rookie season through Week \(week - 1)"
         var fact = line.snaps == 0 ? "No regular-season snaps" : prospect.professionalRoleSample(in: line) ?? line.headline(at: prospect.athlete.position)
         if let role = prospect.selectionProjection?.role ?? prospect.boardRole, fact.hasPrefix(role + " · ") {
             fact = String(fact.dropFirst(role.count + 3))

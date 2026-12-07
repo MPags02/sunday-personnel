@@ -370,7 +370,7 @@ public extension Career {
     func tradePartnerLines() -> [TradePartnerLine] {
         guard let user = userClub, let market else { return [] }
         return clubs.filter { $0.id != user }.map { club in
-            let played = schedule.filter { $0.week <= 18 && $0.played && $0.includes(club.id) }
+            let played = schedule.filter { $0.week <= regularSeasonWeeks && $0.played && $0.includes(club.id) }
             let wins = played.filter { $0.winner == club.id }.count
             let ties = played.filter { $0.winner == nil }.count
             let losses = played.count - wins - ties

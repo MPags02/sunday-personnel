@@ -521,10 +521,10 @@ public extension Career {
 
     /// Regular-season games the busiest club has played in a season, or across every season on file.
     private func regularSeasonGamesOnFile(_ season: Int?, archived: Set<Int>) -> Int {
-        let fullSeason = 17
+        let fullSeason = regularSeasonGames
         let current: Int = {
             var played: [Int: Int] = [:]
-            for game in schedule where game.week <= 18 && game.played {
+            for game in schedule where (1...regularSeasonWeeks).contains(game.week) && game.played {
                 played[game.home, default: 0] += 1
                 played[game.away, default: 0] += 1
             }

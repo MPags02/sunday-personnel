@@ -2,7 +2,7 @@ import SwiftUI
 
 private struct FilmArchiveRead: Equatable {
     let career: UUID
-    let year, week, films: Int
+    let year, week, films, regularSeasonWeeks: Int
     let club: Int?
 
     init(_ game: Career) {
@@ -10,6 +10,7 @@ private struct FilmArchiveRead: Equatable {
         year = game.year
         week = game.week
         films = game.filmArchive?.count ?? 0
+        regularSeasonWeeks = game.regularSeasonWeeks
         club = game.userClub
     }
 }
@@ -37,7 +38,7 @@ private struct FilmArchiveFilter: Equatable {
         let entry = row.entry
         guard season == nil || season == entry.year else { return false }
         return words.allSatisfy { word in
-            if let number = Int(word) { return number == entry.year || (entry.week <= 18 && number == entry.week) }
+            if let number = Int(word) { return number == entry.year || (entry.week <= archive.regularSeasonWeeks && number == entry.week) }
             return row.searchLabel.localizedCaseInsensitiveContains(word)
         }
     }
@@ -50,7 +51,7 @@ extension LeagueHistoryReader {
         var seasons: Set<Int> = []
         for entry in game.clubFilmArchive.reversed() {
             guard !Task.isCancelled else { return nil }
-            let label = "\(entry.year) \(Career.weekName(entry.week)) \(game.clubs[entry.away].name) \(game.clubs[entry.home].name)"
+            let label = "\(entry.year) \(game.weekName(for: entry.week)) \(game.clubs[entry.away].name) \(game.clubs[entry.home].name)"
             rows.append(FilmArchiveRow(entry: entry, searchLabel: label))
             seasons.insert(entry.year)
         }
@@ -98,7 +99,7 @@ struct FilmIndex: View {
                     ArchivedGameRoom(game: game, entry: entry)
                 } label: {
                     VStack(alignment: .leading) {
-                        Text("\(String(entry.year)) · \(Career.weekName(entry.week))").font(.caption)
+                        Text("\(String(entry.year)) · \(game.weekName(for: entry.week))").font(.caption)
                         Text("\(game.clubs[entry.away].name) \(entry.awayPoints) at \(game.clubs[entry.home].name) \(entry.homePoints)")
                     }
                 }
@@ -188,7 +189,7 @@ struct ArchivedGameRoom: View {
             Section {
                 ClubScoreLine(club: game.clubs[entry.away], points: entry.awayPoints, away: true)
                 ClubScoreLine(club: game.clubs[entry.home], points: entry.homePoints, away: false)
-            } header: { Text("\(String(entry.year)) · \(Career.weekName(entry.week))") }
+            } header: { Text("\(String(entry.year)) · \(game.weekName(for: entry.week))") }
             if let content {
                 ScoringSummaryLink(career: game, archive: entry, playback: content.playback)
             }
@@ -333,7 +334,7 @@ struct ArchivedBoxRoom: View {
                 }
             }
         }
-        .navigationTitle("\(String(entry.year)) · \(Career.weekName(entry.week))")
+        .navigationTitle("\(String(entry.year)) · \(game.weekName(for: entry.week))")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: away) { _, _ in position = nil }
     }
@@ -349,8 +350,9 @@ struct ArchivedPlayerGameRoom: View {
     var body: some View {
         let team = game.clubs[away ? entry.away : entry.home].name
         List {
-            if let face = PlayerCardFace(archived: player, career: game.id, club: team, entry: entry, away: away) {
-                FootballPlayerCard(face: face)
+            if let face = PlayerCardFace(archived: player, career: game.id, club: team, entry: entry, away: away,
+                                         regularSeasonWeeks: game.regularSeasonWeeks) {
+                FootballPlayerCard(face: face).accessibilityIdentifier("saved-game-player-card")
             }
             let headline = player.line.headline(at: player.position)
             Text(headline).font(.headline)

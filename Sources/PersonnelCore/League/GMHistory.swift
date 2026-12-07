@@ -64,7 +64,7 @@ public extension Career {
             tenures[active].departureUnknown = true
         }
 
-        let live = history.last?.year == year ? nil : Standings.table(schedule)
+        let live = history.last?.year == year ? nil : standings
         for index in tenures.indices where !tenures[index].incomplete {
             let first = tenures[index].firstYear, last = tenures[index].lastYear ?? personnelYear
             guard first <= last else { tenures[index].incomplete = true; continue }

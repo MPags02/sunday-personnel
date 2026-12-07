@@ -187,7 +187,15 @@ final class ContractRestructureTests: XCTestCase {
     }
 
     func testTradeCanFundItsAutomaticWaiverWithAnOutgoingContract() throws {
-        var season = Career(seed: 4_641)
+        try verifyTradeCanFundItsAutomaticWaiver(rules: .standard)
+    }
+
+    func testTradeCanFundItsAutomaticWaiverWithACustomRosterLimit() throws {
+        try verifyTradeCanFundItsAutomaticWaiver(rules: LeagueRules(activeRoster: 55, regularSeasonGames: 21))
+    }
+
+    private func verifyTradeCanFundItsAutomaticWaiver(rules: LeagueRules) throws {
+        var season = Career(seed: 4_641, rules: rules)
         let user = season.openings[0]
         try season.acceptJob(user)
         season.market?.phase = .season
@@ -277,6 +285,7 @@ final class ContractRestructureTests: XCTestCase {
         XCTAssertEqual(market.capRoom(for: traded.clubs[rival]), preview.roomAfter)
         XCTAssertEqual(market.capRoom(for: traded.clubs[rival], year: 1), preview.nextRoomAfter)
         XCTAssertEqual(traded.clubs[rival].players.count, preview.rosterAfter)
+        XCTAssertEqual(preview.rosterAfter, rules.activeRoster)
 
         try disk.save(traded)
         let savedTrade = try disk.resume(traded.id)

@@ -27,6 +27,16 @@ struct CustomLeagueSetup: View {
                 Text("Every club cuts to this many players before opening week. The offseason limit stays at 90 and practice squads keep 12.").font(.footnote)
             }
             Section {
+                Stepper(value: $rules.regularSeasonGames, in: LeagueRules.scheduleRange) {
+                    LabeledContent("Regular-season games", value: "\(rules.regularSeasonGames) per club")
+                }
+                .accessibilityValue("\(rules.regularSeasonGames) per club")
+                .accessibilityIdentifier("custom-schedule")
+                Text(rules.regularSeasonGames == LeagueRules.standardGameCount
+                     ? "The standard schedule includes a bye for each club."
+                     : "Each club plays once per week until the playoffs.").font(.footnote)
+            }
+            Section {
                 Text(rules.summary).font(.headline)
                 if !rules.isStandard {
                     Text("Custom leagues are marked on the career shelf and are never used for balance studies.")

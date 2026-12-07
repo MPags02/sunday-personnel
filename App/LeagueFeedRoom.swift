@@ -57,7 +57,7 @@ struct LeagueFeedRoom: View {
 
     private func row(_ headline: LeagueHeadline) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("\(headline.kind.rawValue) · \(headline.period)")
+            Text("\(headline.kind.rawValue) · \(headline.period(regularSeasonWeeks: career.regularSeasonWeeks))")
                 .font(.caption).foregroundStyle(.secondary)
             Text(headline.summary)
         }

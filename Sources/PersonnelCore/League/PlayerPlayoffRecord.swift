@@ -79,7 +79,7 @@ public struct PlayerPlayoffRecord {
 
 public extension Career {
     func recordedPlayoffGames(in year: Int) -> [RecordedPlayoffGame] {
-        let films = (filmArchive ?? []).filter { $0.year == year && $0.week > 18 }
+        let films = (filmArchive ?? []).filter { $0.year == year && $0.week >= firstPlayoffWeek }
         let featured = Set(films.map(\.fixture))
         let others = (otherPlayoffBooks ?? []).filter { $0.year == year && !featured.contains($0.fixture) }
         let games = films.map(RecordedPlayoffGame.film) + others.map(RecordedPlayoffGame.box)
@@ -90,11 +90,11 @@ public extension Career {
         otherPlayoffBooks?.last { $0.year == year && $0.fixture == fixture }
     }
 
-    var hasPlayedPlayoffs: Bool { !history.isEmpty || schedule.contains { $0.week > 18 && $0.played } }
+    var hasPlayedPlayoffs: Bool { !history.isEmpty || schedule.contains { $0.week >= firstPlayoffWeek && $0.played } }
 
     var playedPlayoffYears: [Int] {
         var years = Set(history.map(\.year))
-        if schedule.contains(where: { $0.week > 18 && $0.played }) { years.insert(year) }
+        if schedule.contains(where: { $0.week >= firstPlayoffWeek && $0.played }) { years.insert(year) }
         return years.sorted(by: >)
     }
 
@@ -121,7 +121,7 @@ public extension Career {
                 club: visitor == nil ? home : away, home: home, away: away, homePoints: homePoints,
                 awayPoints: awayPoints, player: individual))
         }
-        for entry in filmArchive ?? [] where entry.week > 18 && (season == nil || season == entry.year) {
+        for entry in filmArchive ?? [] where entry.week >= firstPlayoffWeek && (season == nil || season == entry.year) {
             try checkingCancellation()
             read(year: entry.year, week: entry.week, fixture: entry.fixture, home: entry.home,
                  away: entry.away, homePoints: entry.homePoints, awayPoints: entry.awayPoints,
@@ -141,7 +141,7 @@ public extension Career {
             coverage[finished.year, default: PlayoffSeasonCoverage()].leagueGamesPlayed = 13
         }
         if season == nil || season == year {
-            coverage[year, default: PlayoffSeasonCoverage()].leagueGamesPlayed = schedule.filter { $0.week > 18 && $0.played }.count
+            coverage[year, default: PlayoffSeasonCoverage()].leagueGamesPlayed = schedule.filter { $0.week >= firstPlayoffWeek && $0.played }.count
         }
         return PlayerPlayoffRecord(games: games, coverageByYear: coverage)
     }

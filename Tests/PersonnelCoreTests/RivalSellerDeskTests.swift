@@ -27,6 +27,29 @@ final class RivalSellerDeskTests: XCTestCase {
         }
     }
 
+    func testShortSeasonControlsSellerRecordAndRentalWeeks() throws {
+        var career = Career(seed: 918, rules: LeagueRules(regularSeasonGames: 8))
+        let user = career.openings[0]
+        try career.acceptJob(user)
+        let seller = try XCTUnwrap(career.clubs.indices.first { $0 != user })
+        let player = try XCTUnwrap(career.clubs[seller].players.first)
+        career.market?.contracts[player.id] = try Deal(annual: 8_000, years: 1, guaranteed: 0, shape: .even)
+        career.market?.extensions[player.id] = nil
+        career.market?.phase = .season
+        career.schedule = [
+            Fixture(id: 1, week: 8, home: seller, away: user, homeScore: 21, awayScore: 14),
+            Fixture(id: 2, week: 9, home: seller, away: user, homeScore: 14, awayScore: 21)
+        ]
+
+        let record = career.regularSeasonRecord(of: seller)
+        XCTAssertEqual(record.wins, 1)
+        XCTAssertEqual(record.games, 1)
+        XCTAssertEqual(career.tradePartnerLines().first { $0.club == seller }?.record, "1–0")
+
+        career.week = 5
+        XCTAssertEqual(career.rentalShare([player.id]), 0.5)
+    }
+
     func testASellerAsksLessOnlyForAListedVeteran() throws {
         var career = Career(seed: 918)
         let user = career.openings[0]

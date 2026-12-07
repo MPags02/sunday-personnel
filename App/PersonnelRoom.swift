@@ -834,7 +834,8 @@ struct DealEditor: View {
                         }
                     }
                     if !extending, let answer = career.offerAnswer(for: player.id) {
-                        OfferAnswerSections(answer: answer, title: "His last answer")
+                        OfferAnswerSections(answer: answer, regularSeasonWeeks: career.regularSeasonWeeks,
+                                            title: "His last answer")
                     }
                     Section("Offer") {
                         if let term = career.initialRookieTerm(for: player, club: club), !extending {

@@ -105,11 +105,13 @@ public struct PlayerCardFace: Encodable {
         portrait = PlayerPortrait(career: career, player: id, affiliation: affiliation, away: away)
     }
 
-    public init?(archived player: GameBook.Player, career: UUID, club: String, entry: any GameBookFixture, away: Bool) {
+    public init?(archived player: GameBook.Player, career: UUID, club: String, entry: any GameBookFixture, away: Bool,
+                 regularSeasonWeeks: Int = LeagueRules.standardSeasonWeeks) {
         guard let age = player.age, let position = player.position else { return nil }
         self.init(id: player.id, name: player.name, position: position, age: age, career: career,
                   affiliation: club, edition: "\(entry.year) game book", grade: String(player.line.snaps),
-                  gradeLabel: "Game snaps", context: Career.weekName(entry.week), contextLabel: "Game", away: away)
+                  gradeLabel: "Game snaps", context: Career.weekName(entry.week, regularSeasonWeeks: regularSeasonWeeks),
+                  contextLabel: "Game", away: away)
     }
 
     public init(prospect p: Prospect, career: Career, observer: Int, draftYear: Int) {

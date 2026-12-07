@@ -246,7 +246,7 @@ struct PlayerGameLogRoom: View {
                 if contents.rows.isEmpty { Text("No individual games on file.").foregroundStyle(.secondary) }
                 ForEach(contents.rows) { row in
                     let label = VStack(alignment: .leading, spacing: 3) {
-                        Text("\(String(row.year)) · \(Career.weekName(row.week))").font(.caption).foregroundStyle(.secondary)
+                        Text("\(String(row.year)) · \(game.weekName(for: row.week))").font(.caption).foregroundStyle(.secondary)
                         Text(row.resultLabel(in: game))
                         Text(row.valueLabel(for: stat)).bold()
                     }
@@ -262,7 +262,7 @@ struct PlayerGameLogRoom: View {
                                 Section {
                                     Text(game.clubs[row.club].name)
                                     Text(row.resultLabel(in: game))
-                                } header: { Text("\(String(row.year)) · \(Career.weekName(row.week))") }
+                                } header: { Text("\(String(row.year)) · \(game.weekName(for: row.week))") }
                                 Section {
                                     ForEach(Array(row.gameFacts(for: stat).enumerated()), id: \.offset) { _, fact in
                                         LabeledContent(fact.label, value: fact.value)
