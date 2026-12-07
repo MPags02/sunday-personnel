@@ -1361,6 +1361,8 @@ public enum Passing {
         var catchLeverage: CatchLeverage?
         var screenRecovery: ScreenRecovery?
         var missedGap: Int?
+        // The credited stop came from a defender who was not there in time (#435). He cannot have pushed the receiver out.
+        var stopUnreached = false
         if air >= matchup.yardsToGoal {
             afterCatch = 0
         } else if let screen = matchup.screen, let block {
@@ -1381,10 +1383,12 @@ public enum Passing {
                 onTackle(TackleCredit(playerID: tackler, assistID: assist?.id, shared: assist?.shared))
             } else if let beaten = gain.beaten {
                 // Follow the next defender to the end of the run. A score leaves nobody to finish it.
-                let finisher = air + gain.yards < matchup.yardsToGoal ? screen.tackler(after: gain,
-                    release: actionTime, shell: matchup.shell, seed: seed, yardsToGoal: matchup.yardsToGoal)
-                    .map(\.id) ?? lastResortTackler(excluded: [beaten.id, screen.force.id, screen.pursuit.id], beaten: beaten.id,
-                                                    firstContact: gain.firstContact, yardsAfterCatch: gain.yards) : nil
+                let stop = air + gain.yards < matchup.yardsToGoal ? screen.tackler(after: gain, receiver: catcher, air: air,
+                    release: actionTime, flight: travel, shell: matchup.shell, seed: seed, yardsToGoal: matchup.yardsToGoal) : nil
+                let finisher = air + gain.yards < matchup.yardsToGoal ? stop.map(\.defender.id)
+                    ?? lastResortTackler(excluded: [beaten.id, screen.force.id, screen.pursuit.id], beaten: beaten.id,
+                                         firstContact: gain.firstContact, yardsAfterCatch: gain.yards) : nil
+                stopUnreached = finisher != nil && stop?.reached != true
                 if let finisher { onTackle(TackleCredit(playerID: finisher)) }
                 catchPursuit = CatchPursuit(beatenDefenderID: beaten.id, supportTacklerID: finisher)
                 missedGap = gain.yards - gain.firstContact
@@ -1407,10 +1411,12 @@ public enum Passing {
             } else if let beaten = gain.pursuit?.beatenDefenderID, let gap = gain.missedGap, air + gain.yards < matchup.yardsToGoal {
                 // He beat the first defender and the next underneath angle. Someone still has to run him down.
                 let excluded = Set([beaten, defender.id, help?.id].compactMap { $0 })
-                let finisher = matchup.openFieldChase?.tackler(receiver: catcher, excluded: excluded,
+                let stop = matchup.openFieldChase?.tackler(receiver: catcher, excluded: excluded,
                     geometry: geometry, flight: travel, firstContact: gain.yards - gap, yardsAfterCatch: gain.yards,
-                    shell: matchup.shell, release: actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal)?.id
+                    shell: matchup.shell, release: actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal)
+                let finisher = stop?.defender.id
                     ?? lastResortTackler(excluded: excluded, beaten: beaten, firstContact: gain.yards - gap, yardsAfterCatch: gain.yards)
+                stopUnreached = stop?.reached != true
                 onTackle(TackleCredit(playerID: finisher))
             }
             catchPursuit = gain.pursuit
@@ -1480,10 +1486,12 @@ public enum Passing {
             } else if let beaten = run.pursuit?.beatenDefenderID, let gap = run.missedGap, air + run.yards < matchup.yardsToGoal {
                 // He beat both pursuit angles. Someone still has to run him down.
                 let excluded = Set([beaten, firstTackler.id, metFirst.id, safety?.defender.id].compactMap { $0 })
-                let finisher = matchup.openFieldChase?.tackler(receiver: catcher, excluded: excluded,
+                let stop = matchup.openFieldChase?.tackler(receiver: catcher, excluded: excluded,
                     geometry: geometry, flight: travel, firstContact: run.yards - gap, yardsAfterCatch: run.yards,
-                    shell: matchup.shell, release: actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal)?.id
+                    shell: matchup.shell, release: actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal)
+                let finisher = stop?.defender.id
                     ?? lastResortTackler(excluded: excluded, beaten: beaten, firstContact: run.yards - gap, yardsAfterCatch: run.yards)
+                stopUnreached = stop?.reached != true
                 onTackle(TackleCredit(playerID: finisher))
             }
             catchLeverage = approach?.leverage
@@ -1497,10 +1505,11 @@ public enum Passing {
         if air + afterCatch < matchup.yardsToGoal {
             // Where the play put the players when the receiver was met. Only a fumble on this catch uses it.
             let (sign, pursuers) = coverageAtThrow()
-            let run = CatchRun(catchPoint: FieldPoint(depth: Double(air), width: geometry.lateralDistance * sign), flight: travel,
+            var run = CatchRun(catchPoint: FieldPoint(depth: Double(air), width: geometry.lateralDistance * sign), flight: travel,
                 afterCatch: OpenFieldChase.runTime(receiver: catcher, firstContact: afterCatch - (missedGap ?? 0), yardsAfterCatch: afterCatch),
                 yardsAfterCatch: afterCatch, pursuers: pursuers, marker: arrival.map { ($0.defender, $0.distance) },
                 pocketDepth: geometry.depthBehindLine)
+            run.stopUnreached = stopUnreached
             onContact(PassContactFacts(missedTackleGap: missedGap, catchRun: run))
         }
         var reception = outcome(.caught, min(air + afterCatch, matchup.yardsToGoal))
