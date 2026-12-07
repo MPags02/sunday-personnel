@@ -85,6 +85,16 @@ public extension Career {
     }
 }
 
+/// One counted figure from a prospect's college season (#491).
+public struct CollegeStat: Codable, Equatable, Sendable {
+    public let label: String
+    public let value: Int
+    init(_ label: String, _ value: Int) {
+        self.label = label
+        self.value = value
+    }
+}
+
 public struct Prospect: Identifiable, Codable, Equatable {
     public var id: Int { athlete.id }
     public var athlete: Athlete
@@ -100,6 +110,8 @@ public struct Prospect: Identifiable, Codable, Equatable {
     public var collegeNote: String
     public var collegeProduction: String?
     public var collegeAssignments: [CollegeAssignment]?
+    /// The season's counted figures (#491). Classes saved before this keep only the production sentence.
+    public var collegeStats: [CollegeStat]?
     public var teamID: Int?
     public var draftSlot: Int?
     public var collegeClassYear: Int?
