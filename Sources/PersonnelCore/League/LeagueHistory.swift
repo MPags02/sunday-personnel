@@ -182,7 +182,7 @@ public extension Career {
         playerHistory = archive
         // The awards read the same production ballot as the All-Pro teams (#433). The older totals remain only for a
         // season with no qualified ballot.
-        let ballot = AwardBallot(lines: honorBallot(year: year), standings: Standings.table(schedule), rookies: rookies)
+        let ballot = AwardBallot(lines: honorBallot(year: year), standings: standings, rookies: rookies)
         let mvp = ballot.mostValuable.map { ($0.player, $0.name) } ?? offense.map { ($0.0.id, $0.0.name) }
         let defender = ballot.defender.map { ($0.player, $0.name) } ?? defense.map { ($0.0.id, $0.0.name) }
         let ballotRookies = ballot.offensiveRookie != nil || ballot.defensiveRookie != nil

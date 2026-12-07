@@ -17,7 +17,7 @@ struct ClubReportRoom: View {
         let request = Request(career: career.id, club: club, year: career.year, week: career.week,
                               phase: career.market?.phase, transactions: career.market?.transactionCount(in: career.personnelYear) ?? 0)
         let sections = loaded.flatMap { $0.request == request ? $0.sections : nil }
-        let standing = Standings.table(career.schedule)[club]
+        let standing = career.standings[club]
         List {
             Section(ClubIdentity.all[club].colorNames) { ClubKits(club: ClubIdentity.all[club]) }
             // The club's standing and money as figures (#462), ahead of the written report.
