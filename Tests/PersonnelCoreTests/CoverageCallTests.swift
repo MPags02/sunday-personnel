@@ -84,8 +84,14 @@ final class CoverageCallTests: XCTestCase {
     func testGamesPlayMoreManOnThirdAndMediumThanOnFirstAndTen() throws {
         let clubs = Career(seed: 388_001).clubs
         var first = (man: 0, n: 0), third = (man: 0, n: 0)
-        for seed in UInt64(1)...30 {
-            var game = try FootballGame(home: clubs[Int(seed) % 32], away: clubs[(Int(seed) + 7) % 32], seed: seed)
+        // Cycle through every defense with several opponents. Start with the original 30 fixtures,
+        // which produce only about 160 third-and-medium calls between them.
+        let gamesPerClub = 6
+        for gameNumber in 1...(clubs.count * gamesPerClub) {
+            let home = gameNumber % clubs.count
+            let round = (gameNumber - 1) / clubs.count
+            let away = (home + 7 + 2 * round) % clubs.count
+            var game = try FootballGame(home: clubs[home], away: clubs[away], seed: UInt64(gameNumber))
             for play in game.finish().events {
                 guard let shell = play.coverage else { continue }
                 let man = shell == .press ? 1 : 0
@@ -93,7 +99,11 @@ final class CoverageCallTests: XCTestCase {
                 if play.down == 3 && (3...5).contains(play.toGo) { third.man += man; third.n += 1 }
             }
         }
-        XCTAssertGreaterThan(third.n, 100)
-        XCTAssertGreaterThan(Double(third.man) / Double(third.n), Double(first.man) / Double(first.n) + 0.05)
+        XCTAssertGreaterThanOrEqual(first.n, 1_000)
+        XCTAssertGreaterThanOrEqual(third.n, 700)
+        let firstShare = Double(first.man) / Double(max(1, first.n))
+        let thirdShare = Double(third.man) / Double(max(1, third.n))
+        XCTAssertGreaterThan(thirdShare, firstShare + 0.05,
+                             "First-and-ten man calls: \(first.man)/\(first.n), third-and-medium: \(third.man)/\(third.n)")
     }
 }
