@@ -28,6 +28,11 @@ public enum BreakupContact: String, Codable {
     case line = "At the line"
 }
 
+enum MissedThrowBreakup: String, Codable {
+    case trackedMarker = "Marker tracked the throw"
+    case supportingSafety = "Safety closed on the throw"
+}
+
 public enum CatchLeverage: String, Codable {
     case trailing = "defender trailing"
     case alongside = "defender alongside"
@@ -216,6 +221,8 @@ public struct PassEvidence: Codable, Equatable {
     public var interceptionStart: InterceptionStart?
     public var breakupByID: Int?
     public var breakupContact: BreakupContact?
+    /// A defender reached a missed throw after the regular catch-point and free-zone decisions.
+    var missedThrowBreakup: MissedThrowBreakup?
     /// A rusher got a hand on the ball in the throwing lane. Earlier tape did not chart it.
     public var lineDeflection: LineDeflection?
     /// Yards beyond the line where an interception was secured: at the tip for a ball batted at the line,
@@ -1226,19 +1233,22 @@ public enum Passing {
                 breaksAtMarker: secondTarget == nil && marker != nil, seed: seed)
         }
         var adjustedToShortThrow = false
+        func supportAtThrow(side: Double) -> ReceptionPursuer? {
+            guard let support else { return nil }
+            if targetBracket == nil && (longThrow || air >= 20) {
+                // Use the same drop and break that positioned this safety for the catch contest.
+                return FieldCatchPoint.deepSupport(support, alignment: routeAlignment, shell: matchup.shell,
+                    release: actionTime, seed: seed, goal: matchup.yardsToGoal).atReceiver(width: geometry.lateralDistance, sign: side)
+            }
+            return ReceptionHelpAssignments.safetyLandmark(support, catchWidth: geometry.lateralDistance, sign: side,
+                alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal)
+        }
         /// The pass defenders as they stood at the throw: the free underneath zones, the supporting safety and the
         /// free deep safeties, with the side of the field the ball went to. Only a loose ball uses it.
         func coverageAtThrow() -> (sign: Double, pursuers: [ReceptionPursuer]) {
             let sign = matchup.catchHelp?.sign(of: catcher, seed: seed) ?? 1
             var pursuers = matchup.catchHelp?.pursuers ?? []
-            if let support, targetBracket == nil, longThrow || air >= 20 {
-                // A deep safety is where his own drop and break put him, the same spot that contested the catch.
-                pursuers.append(FieldCatchPoint.deepSupport(support, alignment: routeAlignment, shell: matchup.shell,
-                    release: actionTime, seed: seed, goal: matchup.yardsToGoal).atReceiver(width: geometry.lateralDistance, sign: sign))
-            } else if let support {
-                pursuers.append(ReceptionHelpAssignments.safetyLandmark(support, catchWidth: geometry.lateralDistance, sign: sign,
-                    alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal))
-            }
+            if let safety = supportAtThrow(side: sign) { pursuers.append(safety) }
             pursuers += matchup.openFieldChase?.landmarks(shell: matchup.shell, release: actionTime, seed: seed,
                                                           yardsToGoal: matchup.yardsToGoal).map(\.pursuer) ?? []
             return (sign, pursuers)
@@ -1353,10 +1363,10 @@ public enum Passing {
                   let reach = FieldCatchPoint.adjustToShortThrow(geometry: geometry, flight: travel, quarterback: qb,
                       receiver: catcher, marker: arrival, miss: (ball - completion) / (1 - completion), elements: matchup.throwScatter, seed: seed)
             else {
-                // The throw will remain incomplete. Even outside a clean receiver's window,
-                // a marker who got to the ball first can earn the breakup.
-                if miss.result == .incomplete, miss.breakupByID == nil, ball >= openWindow {
-                    let error = (ball - openWindow) / (1 - openWindow)
+                // All catch and interception decisions have already been made.
+                guard miss.result == .incomplete, miss.breakupByID == nil else { return miss }
+                let scatter = ball >= openWindow ? (ball - openWindow) / (1 - openWindow) : nil
+                if let error = scatter {
                     if let arrival, FieldCatchPoint.recoversOffTargetThrow(arrival, receiver: catcher, geometry: geometry,
                                                                           quarterback: qb, miss: error, elements: matchup.throwScatter, seed: seed) {
                         miss.breakupByID = arrival.defender.id
@@ -1368,6 +1378,40 @@ public enum Passing {
                             miss.breakupByID = defender
                             miss.breakupContact = .ball
                         }
+                    }
+                }
+                // Below the catch-chart cutoff the assigned marker still has a position at arrival.
+                // Credit a touch only if he followed the ball and can reach it before the receiver.
+                if miss.breakupByID == nil, !outlet, matchup.screen == nil, targetBracket == nil, let targetMarker {
+                    let marker = FieldCatchPoint.marker(receiver: catcher, defender: targetMarker, shell: matchup.shell,
+                        air: air, vertical: longThrow, lead: lead, seed: seed).arrival
+                    let touched: Bool
+                    if let error = scatter {
+                        touched = FieldCatchPoint.recoversOffTargetThrow(marker, receiver: catcher, geometry: geometry,
+                            quarterback: qb, miss: error, elements: matchup.throwScatter, seed: seed)
+                    } else {
+                        touched = FieldCatchPoint.recoversToBall(marker, receiver: catcher, placement: ball / openWindow, seed: seed)
+                    }
+                    if touched {
+                        miss.breakupByID = marker.defender.id
+                        miss.breakupContact = .ball
+                        miss.missedThrowBreakup = .trackedMarker
+                    }
+                }
+                // An unbracketed supporting safety can drive from his own landmark. He is not
+                // one of the free underneath zones, so check him only after their existing credit.
+                if miss.breakupByID == nil, let error = scatter, !outlet, matchup.screen == nil, targetBracket == nil,
+                   let help = matchup.catchHelp, let safety = supportAtThrow(side: help.sign(of: catcher, seed: seed)),
+                   !help.pursuers.contains(where: { $0.defender.id == safety.defender.id }) {
+                    let spot = FieldCatchPoint.offTargetBall(geometry: geometry, quarterback: qb, miss: error,
+                                                           elements: matchup.throwScatter, seed: seed)
+                    let supportOnly = ReceptionHelpAssignments(pursuers: [safety], leftReceivers: help.leftReceivers,
+                                                               backID: help.backID)
+                    if let defender = supportOnly.defenderAtOffTargetBall(receiver: catcher, geometry: geometry, flight: travel,
+                        miss: spot, yardsToGoal: matchup.yardsToGoal, seed: seed) {
+                        miss.breakupByID = defender
+                        miss.breakupContact = .ball
+                        miss.missedThrowBreakup = .supportingSafety
                     }
                 }
                 return miss

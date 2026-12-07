@@ -147,6 +147,9 @@ public extension PlayEvent {
             if let atBall = pass.catchPointDefenderID, atBall != intervention, atBall != targetDefender,
                let fact = player("Closest defender", atBall) { film.chart.append(fact) }
             if let contact = pass.breakupContact { film.chart.append(FilmFact(label: "Contact", value: contact.rawValue)) }
+            if let pursuit = pass.missedThrowBreakup {
+                film.chart.append(FilmFact(label: "Breakup read", value: pursuit.rawValue))
+            }
             if let tip = pass.lineDeflection, kind == .interception {
                 film.chart.append(FilmFact(label: "Tipped at the line", value: name(tip.batterID)))
             }
