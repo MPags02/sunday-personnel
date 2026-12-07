@@ -1224,8 +1224,20 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Done"].exists)
         app.buttons["Done"].tap()
         let backup = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH 'QB2'")).firstMatch
-        XCTAssertTrue(backup.waitForExistence(timeout: 10))
+        let ratedBackup = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND label CONTAINS ' OVR'"), object: backup
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [ratedBackup], timeout: 10), .completed)
         let promotedID = backup.identifier
+        let backupLabel = backup.label
+        tap(app.buttons["position-chip-RB"], app: app)
+        let runner = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH 'RB1' AND label CONTAINS ' OVR'"
+        )).firstMatch
+        XCTAssertTrue(runner.waitForExistence(timeout: 10))
+        tap(app.buttons["position-chip-QB"], app: app)
+        let sameGrade = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", backupLabel), object: app.buttons[promotedID])
+        XCTAssertEqual(XCTWaiter.wait(for: [sameGrade], timeout: 10), .completed)
         tap(backup, app: app)
         tap(app.buttons["Move to first on the depth chart"], app: app)
         awaitIdle(app)
