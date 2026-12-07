@@ -428,6 +428,11 @@ final class CareerFlowTests: XCTestCase {
         let reports = app.segmentedControls["broadcast-report"]
         XCTAssertFalse(reports.exists, "There is nothing to report before the first play.")
         tap(app.buttons["Next snap"], app: app)
+        capture("Broadcast plays", in: app)
+        tap(reports.buttons["Team"], app: app)
+        capture("Broadcast team figures", in: app)
+        tap(reports.buttons["Leaders"], app: app)
+        capture("Broadcast leaders", in: app)
         tap(reports.buttons["Box score"], app: app)
         let points = app.buttons["box-stat-Points"]
         for _ in 0..<4 where !points.exists { app.swipeUp() }
