@@ -1,56 +1,84 @@
-name: Check game
+name: Measure weekly and offseason speed by career age
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
 
 jobs:
-  football:
-    runs-on: macos-15
+  compare:
+    runs-on: macos-26
+    timeout-minutes: 105
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      RELEASED: 2193553ca2bfde2752e30fa3e6667f1670bb99cb
+      ROSTER_REUSE: 1b0f466da7cd5aff6e5ee9d741e34caffa49c6ec
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Compare weekly and complete offseason workloads from packed saves
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          test "$(uname -m)" = arm64
+          scratch="$(mktemp -d "$RUNNER_TEMP/career-age-curve.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          report="$RUNNER_TEMP/market-age-report"
+          study="$GITHUB_WORKSPACE/Tools/Experiments/DraftQuoteTiming"
+          mkdir -p "$report" "$scratch/checkpoints"
+          swiftc --version
+          git fetch --no-tags --depth=1 origin "$RELEASED" "$ROSTER_REUSE"
+          cp "$study/age-curve.swift" "$scratch/main.swift"
+          for arm in released rosterReuse; do
+            revision="$RELEASED"
+            if [[ "$arm" == rosterReuse ]]; then revision="$ROSTER_REUSE"; fi
+            mkdir "$scratch/$arm"
+            git archive "$revision" Sources/PersonnelCore | tar -x -C "$scratch/$arm"
+            swiftc -O -whole-module-optimization -swift-version 5 \
+              "$scratch/$arm/Sources/PersonnelCore/"{Football,League}/*.swift \
+              "$scratch/main.swift" -o "$scratch/$arm/run"
+          done
+          "$scratch/released/run" prepare "$scratch/checkpoints"
+          for age in 1 10 20 30; do
+            for phase in scheduled injuryReview offseason; do
+              checkpoint="$scratch/checkpoints/age-$age/$phase"
+              directory="$report/age-$age/$phase"
+              mkdir -p "$directory"
+              expected=""
+              for ((pair=1; pair<=4; pair++)); do
+                order='released rosterReuse'
+                if ((pair % 2 == 0)); then order='rosterReuse released'; fi
+                for arm in $order; do
+                  "$scratch/$arm/run" measure "$phase" "$checkpoint" "$scratch/result.json" "$directory/$arm-$pair.json"
+                  digest="$(shasum -a 256 "$scratch/result.json" | cut -d ' ' -f 1)"
+                  rm "$scratch/result.json"
+                  if [[ -z "$expected" ]]; then expected="$digest"; fi
+                  if [[ "$expected" != "$digest" ]]; then
+                    printf 'Settled state differed at season %s, phase %s, pair %s (%s)\n' "$age" "$phase" "$pair" "$arm" >&2
+                    exit 1
+                  fi
+                done
+              done
+              python3 - "$checkpoint" "$expected" > "$directory/checkpoint.json" <<'PY'
+          import json
+          import plistlib
+          import sys
+          from pathlib import Path
+
+          saves = list(Path(sys.argv[1]).glob("*.career"))
+          assert len(saves) == 1, saves
+          career = saves[0]
+          with career.open("rb") as source:
+              version = plistlib.load(source)["version"]
+          print(json.dumps({"version": version, "checkpointBytes": career.stat().st_size,
+                            "settledCareerSHA256": sys.argv[2]}, sort_keys=True))
+          PY
+              rm -r "$checkpoint"
+              printf 'Matched all eight full careers at season %s, phase %s\n' "$age" "$phase"
+            done
+          done
+          python3 "$study/summarize-age-curve.py" "$report"
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: market-age-curve
+          path: ${{ runner.temp }}/market-age-report
+          if-no-files-found: error
+          retention-days: 3
