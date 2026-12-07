@@ -350,8 +350,9 @@ struct ArchivedPlayerGameRoom: View {
     var body: some View {
         let team = game.clubs[away ? entry.away : entry.home].name
         List {
-            if let face = PlayerCardFace(archived: player, career: game.id, club: team, entry: entry, away: away) {
-                FootballPlayerCard(face: face)
+            if let face = PlayerCardFace(archived: player, career: game.id, club: team, entry: entry, away: away,
+                                         regularSeasonWeeks: game.regularSeasonWeeks) {
+                FootballPlayerCard(face: face).accessibilityIdentifier("saved-game-player-card")
             }
             let headline = player.line.headline(at: player.position)
             Text(headline).font(.headline)
