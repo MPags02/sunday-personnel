@@ -176,20 +176,11 @@ struct PayrollRoom: View {
     @State private var filter: Position?
     @State private var sort = PayrollColumn.capHit
     @State private var ascending = false
-    /// This season's cap savings from cutting each player today, priced in the background from the same
-    /// release the Contract screen performs. A player who cannot be released has no entry.
     @State private var savings: [Int: Int] = [:]
-    @State private var priced = false
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .caption) private var scale: CGFloat = 1
 
     private var showsTable: Bool { typeSize < .xxLarge }
-
-    /// Changes whenever a signing, release or trade changes the club's books, so the cut savings are priced again.
-    private var pricingKey: Int {
-        guard let career = store.career, let market = career.market else { return 0 }
-        return market.capRoom(for: career.clubs[club]) &+ career.clubs[club].players.count
-    }
 
     private func value(_ column: PayrollColumn, _ player: Athlete, _ market: LeagueMarket) -> Int? {
         let deal = market.contracts[player.id]
@@ -206,7 +197,7 @@ struct PayrollRoom: View {
     }
 
     private func text(_ column: PayrollColumn, _ player: Athlete, _ market: LeagueMarket) -> String {
-        guard let value = value(column, player, market) else { return column == .savings && !priced ? "…" : "–" }
+        guard let value = value(column, player, market) else { return "–" }
         if column == .years { return value == 0 ? "Exp" : String(value) }
         return money(value)
     }
@@ -267,20 +258,11 @@ struct PayrollRoom: View {
                     Text("\(players.count) \(players.count == 1 ? "player" : "players") · \(money(total)) cap hit this season. Cut saves is this season's cap room gained by releasing him today.")
                 }
             }
-        }.navigationTitle("Payroll")
-            .task(id: pricingKey) {
-                guard let career = store.career else { return }
-                let ids = career.clubs[club].players.map(\.id)
-                let quotes = await Task.detached(priority: .userInitiated) { () -> [Int: Int] in
-                    var result: [Int: Int] = [:]
-                    for id in ids {
-                        if let quote = career.releaseQuote(for: id), let first = quote.years.first { result[id] = first.savings }
-                    }
-                    return result
-                }.value
-                savings = quotes
-                priced = true
-            }
+        }
+        .navigationTitle("Payroll")
+        .onReceive(store.$career) { career in
+            savings = career?.userClub == club ? (career?.payrollReleaseSavings() ?? [:]) : [:]
+        }
     }
 
     private var header: some View {
