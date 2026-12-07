@@ -880,8 +880,7 @@ struct DraftRoom: View {
     /// Draft day's lists (#482): who is left, every selection so far, and the club's own class.
     private enum RoomTab: String, CaseIterable { case available = "Available", picks = "Picks", ourClass = "Our class" }
     @State private var roomTab = RoomTab.available
-    /// The reel of picks made since the GM's last turn: which one shows, and whether it is playing.
-    @State private var reel = 0
+    /// Draft day is live (#490): while this plays, rival picks come in one at a time.
     @State private var reelPlaying = false
     @State private var reelSpeed = 1
     private struct ReelPlayback: Equatable { let playing: Bool; let speed: Int }
@@ -960,12 +959,21 @@ struct DraftRoom: View {
         }.accessibilityIdentifier("board-order")
     }
 
-    /// The picks made since the GM's last selection, oldest first. With none, the latest selection.
-    private func reelPicks(_ board: DraftOffice) -> [Prospect] {
-        let made = board.selected.filter { $0.draftSlot != nil }.sorted { ($0.draftSlot ?? 0) < ($1.draftSlot ?? 0) }
-        let lastOwn = made.last(where: { $0.teamID == club })?.draftSlot ?? 0
-        let since = made.filter { ($0.draftSlot ?? 0) > lastOwn }
-        return since.isEmpty ? Array(made.suffix(1)) : since
+    /// The selection made most recently in this draft.
+    private func latestPick(_ board: DraftOffice) -> Prospect? {
+        board.selected.filter { $0.draftSlot != nil }.max { ($0.draftSlot ?? 0) < ($1.draftSlot ?? 0) }
+    }
+
+    /// Lets the next rival selection in while the GM watches. His own clock, an open file or a trade holds the draft.
+    private func stepDraft() {
+        guard let career = store.career, career.market?.phase == .draft, let board = career.draft,
+              let pick = board.onClock, pick.owner != club else { reelPlaying = false; return }
+        // The last pick also opens training camp, which takes long enough to show the spinner.
+        if board.cursor + 1 >= board.order.count {
+            store.edit { try $0.advanceDraftOnePick() }
+        } else {
+            store.step { try $0.advanceDraftOnePick() }
+        }
     }
 
     /// The best prospect still available by the staff's read: among the GM's pins when any are left.
@@ -1006,16 +1014,14 @@ struct DraftRoom: View {
                     .listRowBackground(DraftInk.green)
             }
             if !board.order.isEmpty {
-                let picks = reelPicks(board)
-                if picks.isEmpty {
-                    NavigationLink("Draft tracker") { DraftTrackerRoom(club: club) }
-                } else {
-                    let index = min(reel, picks.count - 1)
+                if let latest = latestPick(board) {
                     NavigationLink { DraftTrackerRoom(club: club) } label: {
-                        DraftReelCard(prospect: picks[index], career: career, club: club, position: "\(index + 1) OF \(picks.count)")
+                        DraftReelCard(prospect: latest, career: career, club: club, position: "LATEST")
                     }
                     .accessibilityLabel(Text("Draft tracker"))
-                    .accessibilityValue(Text(verbatim: "Latest shown: " + DraftSelectionRow.spokenLine(picks[index], career: career, club: club)))
+                    .accessibilityValue(Text(verbatim: "Latest pick: " + DraftSelectionRow.spokenLine(latest, career: career, club: club)))
+                } else {
+                    NavigationLink("Draft tracker") { DraftTrackerRoom(club: club) }
                 }
             }
             if let pick = board.onClock {
@@ -1121,16 +1127,13 @@ struct DraftRoom: View {
         }
     }
 
-    /// The bar pinned under draft day's lists: it steps through the picks made since the GM's last turn, then
-    /// offers the top of his board.
+    /// The bar pinned under draft day's lists. On a rival's clock it runs the live draft: play, one pick at a time,
+    /// or straight to the GM's turn. On his own clock it offers the top of his board.
     @ViewBuilder private var reelBar: some View {
         if !searching, let career = store.career, career.market?.phase == .draft, let board = career.draft,
-           board.onClock?.owner == club {
-            let picks = reelPicks(board)
-            let last = picks.count - 1
-            let shown = min(reel, max(0, last))
+           let pick = board.onClock {
             Group {
-                if shown < last {
+                if pick.owner != club {
                     HStack(spacing: 6) {
                         Button { reelPlaying.toggle() } label: {
                             Label(reelPlaying ? "Pause" : "Play", systemImage: reelPlaying ? "pause.fill" : "play.fill")
@@ -1140,14 +1143,14 @@ struct DraftRoom: View {
                                 .foregroundStyle(Palette.prominentLabel)
                         }
                         .accessibilityIdentifier("draft-reel-play")
-                        reelButton("Next pick") { reel = shown + 1 }
-                        reelButton("My pick") { reel = last }
+                        reelButton("Next pick", identifier: "draft-next-pick") { stepDraft() }
+                        reelButton("My pick", identifier: "draft-my-pick") { store.edit { try $0.advanceDraft() } }
                         Button { reelSpeed = reelSpeed == 1 ? 2 : (reelSpeed == 2 ? 4 : 1) } label: {
                             Text(verbatim: "\(reelSpeed)x").font(.subheadline.weight(.bold)).monospacedDigit()
                                 .frame(maxWidth: .infinity, minHeight: 48)
                                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.secondary))
                         }
-                        .accessibilityLabel("Reel speed").accessibilityValue("\(reelSpeed) times")
+                        .accessibilityLabel("Draft speed").accessibilityValue("\(reelSpeed) times")
                     }
                 } else if let top = topOfBoard(board, career: career) {
                     Button { searchFocused = false; selectedProspect = top } label: {
@@ -1171,15 +1174,16 @@ struct DraftRoom: View {
         }
     }
 
-    private func reelButton(_ title: String, action: @escaping () -> Void) -> some View {
+    private func reelButton(_ title: String, identifier: String, action: @escaping () -> Void) -> some View {
         Button {
             reelPlaying = false
-            withAnimation(.easeInOut(duration: 0.3)) { action() }
+            action()
         } label: {
             Text(verbatim: title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
+        .accessibilityIdentifier(identifier)
     }
 
     @ViewBuilder private func campRookies(_ career: Career) -> some View {
@@ -1346,10 +1350,13 @@ struct DraftRoom: View {
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .milliseconds(1400 / max(1, reelSpeed)))
                     if Task.isCancelled { return }
-                    guard let board = store.career?.draft else { reelPlaying = false; return }
-                    let last = reelPicks(board).count - 1
-                    if reel < last { withAnimation(.easeInOut(duration: 0.3)) { reel += 1 } }
-                    if reel >= last { reelPlaying = false; return }
+                    guard store.career?.market?.phase == .draft, let pick = store.career?.draft?.onClock, pick.owner != club else {
+                        reelPlaying = false
+                        return
+                    }
+                    // An open scouting report or trade sheet holds the draft, and so does a pick still being saved.
+                    if selectedProspect != nil || tradingPick != nil || store.busy || store.stepping { continue }
+                    stepDraft()
                 }
             }
             .onChange(of: position) { _, _ in boardRole = nil }
@@ -1377,13 +1384,12 @@ struct DraftRoom: View {
                 }
             }
             .onChange(of: store.career?.draft?.cursor) { _, cursor in
-                // A new turn starts the reel at the first pick made since the last one.
-                reel = 0
-                reelPlaying = false
-                guard let cursor, let board = store.career?.draft else { return }
+                guard let cursor, let board = store.career?.draft else { reelPlaying = false; return }
+                // Play stops when the GM's turn comes up or the draft ends.
+                if board.onClock?.owner == club || board.onClock == nil { reelPlaying = false }
                 if let pick = tradingPick, pick.id != board.onClock?.id { tradingPick = nil }
                 if let player = selectedProspect, board.board.first(where: { $0.id == player.id })?.teamID != nil { selectedProspect = nil }
-                guard UIAccessibility.isVoiceOverRunning else { return }
+                guard UIAccessibility.isVoiceOverRunning, board.onClock == nil || board.onClock?.owner == club else { return }
                 let text = cursor == board.order.count ? "Draft complete." : "Your club is on the clock at pick \(cursor + 1)."
                 UIAccessibility.post(notification: .announcement, argument: text)
             }
