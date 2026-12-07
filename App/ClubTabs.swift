@@ -97,6 +97,9 @@ private struct SeasonStepSheet: View {
     }
 }
 
+/// The Office desk's three lists (#481).
+private enum OfficeDeskTab: String, CaseIterable { case todo = "To do", news = "News", club = "Club" }
+
 struct ClubTabs: View {
     @EnvironmentObject var store: FrontOffice
     let career: Career
@@ -107,7 +110,7 @@ struct ClubTabs: View {
     @State private var showBroadcast = false
     @State private var pendingStep: SeasonStep?
     @State private var showAdvance = false
-    @State private var deskTab = DeskTab.todo
+    @State private var deskTab = OfficeDeskTab.todo
     @State private var tab = ClubTab.office
     @State private var showHelp = false
     @State private var helpRoute: HelpRoute?
@@ -691,7 +694,7 @@ struct ClubTabs: View {
                     OfficeTile(value: "\(team.players.filter { $0.weeksOut > 0 }.count)", label: "Injured")
                 }
                 Picker("Desk", selection: $deskTab) {
-                    ForEach(DeskTab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    ForEach(OfficeDeskTab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("office-desk")

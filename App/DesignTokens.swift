@@ -16,7 +16,7 @@ enum Palette {
     /// these are single colors chosen to read on it.
     static let turf = Color(red: 0.12, green: 0.36, blue: 0.23)
     static let fieldRun = Color(red: 0.77, green: 0.90, blue: 0.49)
-    static let fieldPass = Palette.fieldPass
+    static let fieldPass = Color(red: 0.56, green: 0.82, blue: 1)
     static let fieldLoss = Color(red: 1, green: 0.54, blue: 0.36)
     static let lineToGain = Color(red: 1, green: 0.85, blue: 0.3)
     static let ball = Color(red: 0.54, green: 0.29, blue: 0.16)
