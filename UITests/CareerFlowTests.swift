@@ -2032,4 +2032,94 @@ final class CareerFlowTests: XCTestCase {
             NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "Brian", "Holt")).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10))
     }
+
+    // MARK: Season tap-through (#479-#496)
+
+    // Each stop of the season is its own test, so each fits one iPhone CI job. The later stops start from the
+    // frozen fixtures in UITests/Fixtures (Tools/CareerFixtures describes them).
+
+    func testTapThroughANewCareerAndWeekOne() throws {
+        let t = SeasonTapThrough(test: self)
+        t.app.launchArguments = ["-welcomeTourSeen", "YES"]
+        t.app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
+        t.app.launch()
+        t.stop = "New career"
+        t.press(t.app.buttons["Start a career"])
+        XCTAssertTrue(t.app.navigationBars["New career"].waitForExistence(timeout: 15))
+        t.crawl(depth: 1, path: "New career")
+        t.press(t.app.buttons["Create career"])
+        XCTAssertTrue(t.app.navigationBars["Job offers"].waitForExistence(timeout: 60))
+        t.crawl(depth: 1, path: "Job offers")
+        t.takeAJob()
+        t.stop = "Week 1"
+        t.crawlTabs(["Office", "Team", "Personnel", "Game day", "League"], depth: 2)
+        t.press(t.barButton("Advance week 1"))
+        t.awaitIdle()
+        t.stop = "Week 2"
+        t.crawlTabs(["Office", "Game day"], depth: 2)
+        t.report()
+    }
+
+    func testTapThroughTheSeasonToTheReview() throws {
+        let t = SeasonTapThrough(test: self)
+        try t.launch(fixture: "week2-918")
+        t.advance(pick: "Trade deadline")
+        t.stop = "Trade deadline"
+        t.crawlTabs(["Office", "Personnel", "League"], depth: 1)
+        t.advance(pick: "To the playoffs")
+        t.stop = "Playoffs"
+        t.crawlTabs(["Office", "Game day", "League"], depth: 1)
+        t.advance(pick: "To season review")
+        t.stop = "Season review"
+        t.crawlTabs(["Office", "Game day"], depth: 1)
+        t.report()
+    }
+
+    func testTapThroughTheSeasonReviewAndRetention() throws {
+        let t = SeasonTapThrough(test: self)
+        try t.launch(fixture: "review-731")
+        t.stop = "Season review"
+        t.crawlTabs(["Office", "Team", "Personnel", "Game day", "League"], depth: 2)
+        t.press(t.barButton("Open retention period"))
+        t.awaitIdle()
+        if t.firstJob.waitForExistence(timeout: 10) {
+            t.crawl(depth: 1, path: "Job offers after dismissal")
+            t.takeAJob()
+        }
+        t.stop = "Retention"
+        t.crawlTabs(["Office", "Personnel"], depth: 2)
+        t.report()
+    }
+
+    func testTapThroughFreeAgency() throws {
+        let t = SeasonTapThrough(test: self)
+        try t.launch(fixture: "retention-731")
+        t.press(t.barButton("Open free agency"))
+        t.press(t.app.buttons["End retention and open free agency"])
+        t.awaitIdle()
+        t.stop = "Free agency"
+        t.crawlTabs(["Office", "Personnel"], depth: 2)
+        t.selectTab("Office")
+        t.press(t.app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Resolve bidding round'")).firstMatch)
+        t.awaitIdle()
+        t.stop = "Free agency round 2"
+        t.crawlTabs(["Office", "Personnel"], depth: 1)
+        t.report()
+    }
+
+    func testTapThroughTheDraftAndCamp() throws {
+        let t = SeasonTapThrough(test: self)
+        try t.launch(fixture: "draft-731")
+        t.stop = "Before the draft"
+        t.crawlTabs(["Office", "Personnel"], depth: 1)
+        t.press(t.barButton("Start the draft"))
+        t.press(t.app.buttons["Begin the draft"])
+        t.awaitIdle()
+        t.stop = "Draft"
+        t.press(t.barButton("Make your draft pick"))
+        t.runTheDraft()
+        t.stop = "Camp"
+        t.crawlTabs(["Office", "Team", "Personnel"], depth: 1)
+        t.report()
+    }
 }

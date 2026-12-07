@@ -1,24 +1,27 @@
 import XCTest
 import UIKit
 
-/// A tap-through of the redesigned screens over a whole season (#479-#496): a new career from the job board,
-/// the regular season, the trade deadline, the playoffs, the season review, retention, free agency and the draft.
+/// The crawler behind the tap-through tests in CareerFlowTests: the redesigned screens over a whole season
+/// (#479-#496), from a new career on the job board through the regular season, the trade deadline, the playoffs, the season review, retention, free agency and the draft.
 /// At each stop the test opens the tabs and taps every button and row it finds, one row of each kind, then checks
 /// what opened: a screen with content, no placeholder text, no endless loading. A button that does nothing is
 /// reported. Buttons that change the career (sign, release, trade, advance and the like) are left alone here;
 /// CareerFlowTests covers those one by one. Every finding is collected and the test fails once at the end with
 /// the whole list, so one run shows every dead end.
-final class SeasonTapThroughTests: XCTestCase {
+final class SeasonTapThrough {
     private struct Finding: CustomStringConvertible {
         let stop, path, kind, detail: String
         var description: String { "[\(stop)] \(path): \(kind). \(detail)" }
     }
 
-    private var app = XCUIApplication()
+    let app = XCUIApplication()
+    private unowned let test: XCTestCase
     private var findings: [Finding] = []
     private var visited = Set<String>()
     private var opened = 0
-    private var stop = "Start"
+    var stop = "Start"
+
+    init(test: XCTestCase) { self.test = test }
 
     /// Labels and identifiers of buttons that change the career. The tap-through never presses them.
     private static let actionWords = [
@@ -38,97 +41,8 @@ final class SeasonTapThroughTests: XCTestCase {
         "nil", "undefined", "\u{2014}", "-0.0", "$-", "inf ",
     ]
 
-    override func setUp() {
-        super.setUp()
-        continueAfterFailure = false
-        XCUIDevice.shared.orientation = .portrait
-    }
-
-    // Each stop of the season is its own test, so each fits one iPhone CI job. The later stops start from the
-    // frozen fixtures in UITests/Fixtures (Tools/CareerFixtures describes them).
-
-    func testTapThroughANewCareerAndWeekOne() throws {
-        app.launchArguments = ["-welcomeTourSeen", "YES"]
-        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
-        app.launch()
-        stop = "New career"
-        press(app.buttons["Start a career"])
-        XCTAssertTrue(app.navigationBars["New career"].waitForExistence(timeout: 15))
-        crawl(depth: 1, path: "New career")
-        press(app.buttons["Create career"])
-        XCTAssertTrue(app.navigationBars["Job offers"].waitForExistence(timeout: 60))
-        crawl(depth: 1, path: "Job offers")
-        takeAJob()
-        stop = "Week 1"
-        crawlTabs(["Office", "Team", "Personnel", "Game day", "League"], depth: 2)
-        press(barButton("Advance week 1"))
-        awaitIdle()
-        stop = "Week 2"
-        crawlTabs(["Office", "Game day"], depth: 2)
-        report()
-    }
-
-    func testTapThroughTheSeasonToTheReview() throws {
-        try launch(fixture: "week2-918")
-        advance(pick: "Trade deadline")
-        stop = "Trade deadline"
-        crawlTabs(["Office", "Personnel", "League"], depth: 1)
-        advance(pick: "To the playoffs")
-        stop = "Playoffs"
-        crawlTabs(["Office", "Game day", "League"], depth: 1)
-        advance(pick: "To season review")
-        stop = "Season review"
-        crawlTabs(["Office", "Game day"], depth: 1)
-        report()
-    }
-
-    func testTapThroughTheSeasonReviewAndRetention() throws {
-        try launch(fixture: "review-731")
-        stop = "Season review"
-        crawlTabs(["Office", "Team", "Personnel", "Game day", "League"], depth: 2)
-        press(barButton("Open retention period"))
-        awaitIdle()
-        if firstJob.waitForExistence(timeout: 10) {
-            crawl(depth: 1, path: "Job offers after dismissal")
-            takeAJob()
-        }
-        stop = "Retention"
-        crawlTabs(["Office", "Personnel"], depth: 2)
-        report()
-    }
-
-    func testTapThroughFreeAgency() throws {
-        try launch(fixture: "retention-731")
-        press(barButton("Open free agency"))
-        press(app.buttons["End retention and open free agency"])
-        awaitIdle()
-        stop = "Free agency"
-        crawlTabs(["Office", "Personnel"], depth: 2)
-        selectTab("Office")
-        press(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Resolve bidding round'")).firstMatch)
-        awaitIdle()
-        stop = "Free agency round 2"
-        crawlTabs(["Office", "Personnel"], depth: 1)
-        report()
-    }
-
-    func testTapThroughTheDraftAndCamp() throws {
-        try launch(fixture: "draft-731")
-        stop = "Before the draft"
-        crawlTabs(["Office", "Personnel"], depth: 1)
-        press(barButton("Start the draft"))
-        press(app.buttons["Begin the draft"])
-        awaitIdle()
-        stop = "Draft"
-        press(barButton("Make your draft pick"))
-        runTheDraft()
-        stop = "Camp"
-        crawlTabs(["Office", "Team", "Personnel"], depth: 1)
-        report()
-    }
-
-    private func launch(fixture name: String) throws {
-        let bundle = Bundle(for: SeasonTapThroughTests.self)
+    func launch(fixture name: String) throws {
+        let bundle = Bundle(for: SeasonTapThrough.self)
         let file = try XCTUnwrap(bundle.url(forResource: "\(name).career", withExtension: "lzma")
             ?? bundle.url(forResource: "\(name).career", withExtension: "lzma", subdirectory: "Fixtures"),
             "The UI test bundle is missing the \(name) fixture.")
@@ -138,22 +52,22 @@ final class SeasonTapThroughTests: XCTestCase {
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 60), "The \(name) fixture did not open.")
     }
 
-    private func report() {
+    func report() {
         let list = findings.map(\.description).joined(separator: "\n")
         let summary = XCTAttachment(string: "Opened \(opened) screens and buttons. \(findings.count) findings.\n\n" + list)
         summary.name = "Tap-through findings"
         summary.lifetime = .keepAlways
-        add(summary)
+        test.add(summary)
         XCTAssertTrue(findings.isEmpty, "\(findings.count) dead ends in the tap-through:\n" + list)
     }
 
     // MARK: The season
 
-    private var firstJob: XCUIElement {
+    var firstJob: XCUIElement {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'")).firstMatch
     }
 
-    private func takeAJob() {
+    func takeAJob() {
         press(firstJob)
         let accept = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch
         crawl(depth: 1, path: "Interview")
@@ -162,13 +76,13 @@ final class SeasonTapThroughTests: XCTestCase {
         awaitIdle()
     }
 
-    private func barButton(_ label: String) -> XCUIElement {
+    func barButton(_ label: String) -> XCUIElement {
         selectTab("Office")
         return app.buttons[label]
     }
 
     /// Opens the advance sheet and runs the calendar to a quick pick until the pick no longer applies.
-    private func advance(pick: String) {
+    func advance(pick: String) {
         for _ in 0..<12 {
             press(barButton("Advance several weeks"))
             XCTAssertTrue(app.buttons["advance-go"].waitForExistence(timeout: 15))
@@ -186,7 +100,7 @@ final class SeasonTapThroughTests: XCTestCase {
         note(pick, kind: "Calendar", detail: "The calendar did not reach \(pick) in twelve advances.")
     }
 
-    private func runTheDraft() {
+    func runTheDraft() {
         let camp = app.buttons["Review proposed 53"]
         for _ in 0..<12 {
             let skip = app.buttons["draft-my-pick"]
@@ -225,7 +139,7 @@ final class SeasonTapThroughTests: XCTestCase {
 
     // MARK: The crawler
 
-    private func crawlTabs(_ tabs: [String], depth: Int) {
+    func crawlTabs(_ tabs: [String], depth: Int) {
         for tab in tabs {
             selectTab(tab)
             scrollToTop()
@@ -235,7 +149,7 @@ final class SeasonTapThroughTests: XCTestCase {
 
     /// Taps one button or row of each kind on the current screen, at the top and two scrolls down, and checks
     /// what each opens. Screens it opens are crawled `depth - 1` more levels.
-    private func crawl(depth: Int, path: String) {
+    func crawl(depth: Int, path: String) {
         guard depth > 0, let start = snapshot() else { return }
         let home = screenKey(start)
         checkScreen(start, path: path)
@@ -436,7 +350,7 @@ final class SeasonTapThroughTests: XCTestCase {
         for _ in 0..<3 { app.swipeDown(velocity: .fast) }
     }
 
-    private func selectTab(_ label: String) {
+    func selectTab(_ label: String) {
         dismissAlerts()
         let button = app.tabBars.buttons[label].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 60), "Missing the \(label) tab")
@@ -447,7 +361,7 @@ final class SeasonTapThroughTests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.6)
     }
 
-    private func press(_ element: XCUIElement, timeout: TimeInterval = 40) {
+    func press(_ element: XCUIElement, timeout: TimeInterval = 40) {
         _ = element.waitForExistence(timeout: 5)
         for _ in 0..<6 where !element.exists || !element.isHittable { app.swipeUp() }
         if !element.exists || !element.isHittable {
@@ -457,7 +371,7 @@ final class SeasonTapThroughTests: XCTestCase {
         element.tap()
     }
 
-    private func awaitIdle() {
+    func awaitIdle() {
         for _ in 0..<4 {
             let idle = NSPredicate { _, _ in !self.app.activityIndicators.firstMatch.exists }
             if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: idle, object: nil)], timeout: 90) == .completed { return }
@@ -478,7 +392,7 @@ final class SeasonTapThroughTests: XCTestCase {
         return out
     }
 
-    private func note(_ path: String, kind: String, detail: String) {
+    func note(_ path: String, kind: String, detail: String) {
         findings.append(Finding(stop: stop, path: path, kind: kind, detail: detail))
     }
 
@@ -486,6 +400,6 @@ final class SeasonTapThroughTests: XCTestCase {
         let image = XCTAttachment(screenshot: app.screenshot())
         image.name = "\(stop) · \(name)"
         image.lifetime = .keepAlways
-        add(image)
+        test.add(image)
     }
 }
