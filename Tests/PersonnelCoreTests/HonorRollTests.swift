@@ -142,6 +142,37 @@ final class HonorRollTests: XCTestCase {
         XCTAssertEqual(awards.recipients.map(\.award).last, "Defensive rookie of the year")
     }
 
+    func testMostValuableVoteLeadsWithTheWinnerAndClubLeadersRankInTheLeague() throws {
+        let game = try league()
+        let season = try XCTUnwrap(game.history.last?.year)
+        let awards = try XCTUnwrap(game.honors?.first { $0.year == season })
+        let vote = game.mostValuableVote(year: season)
+        XCTAssertEqual(vote.first?.player, awards.mvp)
+        XCTAssertEqual(vote.first?.share, 100)
+        XCTAssertEqual(vote.map(\.share), vote.map(\.share).sorted(by: >))
+        XCTAssertLessThanOrEqual(vote.count, 5)
+        XCTAssertTrue(game.mostValuableVote(year: season + 40).isEmpty)
+
+        // Each club leader played his last game of the season for the club, and nobody from it ranks above him.
+        for club in [0, game.clubs.count - 1] {
+            let leaders = game.clubStatLeaders(club: club, year: season)
+            XCTAssertFalse(leaders.isEmpty)
+            for leader in leaders {
+                XCTAssertEqual(leader.row.clubs.last, club)
+                let group = try XCTUnwrap(StatGroup.allCases.first { $0.columns.contains(leader.column) })
+                let ranked = game.seasonStatTable(group, season: season).sorted(by: leader.column, ascending: false)
+                XCTAssertEqual(ranked[leader.rank - 1].id, leader.row.id)
+                XCTAssertFalse(ranked.prefix(leader.rank - 1).contains { $0.clubs.last == club })
+            }
+            // A move needs two filed seasons with the club, and only its own roster is read.
+            let roster = Set(game.clubs[club].players.map(\.id))
+            for move in game.ratingMoves(club: club, year: season) {
+                XCTAssertTrue(roster.contains(move.player))
+                XCTAssertNotEqual(move.before, move.after)
+            }
+        }
+    }
+
     func testAllProTeamsFillEverySpotWithQualifiedStarters() throws {
         let game = try league()
         let season = try XCTUnwrap(game.history.last?.year)

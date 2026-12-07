@@ -245,10 +245,20 @@ struct PlayerGameLogRoom: View {
             Section {
                 if contents.rows.isEmpty { Text("No individual games on file.").foregroundStyle(.secondary) }
                 ForEach(contents.rows) { row in
-                    let label = VStack(alignment: .leading, spacing: 3) {
-                        Text("\(String(row.year)) · \(Career.weekName(row.week))").font(.caption).foregroundStyle(.secondary)
-                        Text(row.resultLabel(in: game))
-                        Text(row.valueLabel(for: stat)).bold()
+                    // One table row per game (#487): week, result and opponent, then the game's line.
+                    let label = HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(verbatim: (1...18).contains(row.week) ? "Wk \(row.week)" : Career.weekName(row.week))
+                                .font(.caption.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                            Text(verbatim: String(row.year)).font(.caption2).monospacedDigit()
+                        }
+                        .foregroundStyle(Color.secondary)
+                        .frame(width: 44, alignment: .leading)
+                        Text(row.resultLabel(in: game)).font(.subheadline).foregroundStyle(Color.primary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(row.valueLabel(for: stat)).font(.subheadline.weight(.bold)).monospacedDigit()
+                            .foregroundStyle(Color.primary).multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 150, alignment: .trailing)
                     }
                     if let entry = contents.film[row.id], let saved = entry.gameBook {
                         NavigationLink {

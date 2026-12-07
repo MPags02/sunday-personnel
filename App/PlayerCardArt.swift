@@ -143,6 +143,22 @@ struct PlayerHeadshot: View {
     }
 }
 
+/// A player's portrait from his id alone, for honors, records and history rows where only the record is on file.
+struct PlayerFace: View {
+    let career: Career
+    let player: Int
+    /// The club he is shown with, or nil for a player without one.
+    let club: Int?
+    var width: CGFloat = 30
+
+    var body: some View {
+        let affiliation = club.flatMap { career.clubs.indices.contains($0) ? career.clubs[$0].name : nil } ?? ""
+        let portrait = PlayerPortrait(career: career.id, player: player, affiliation: affiliation)
+        PlayerPortraitView(portrait: portrait).frame(width: width, height: width / 0.9)
+            .background(Color(uiColor: cardColor(portrait.ground))).clipShape(RoundedRectangle(cornerRadius: 4))
+    }
+}
+
 struct FootballPlayerCard: View {
     let face: PlayerCardFace
     /// A second figure between the grade and the context, such as the club's potential read on a player file.
