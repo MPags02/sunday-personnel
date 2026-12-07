@@ -897,6 +897,8 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Begin the season"], app: app)
         XCTAssertTrue(app.buttons["Advance week 1"].waitForExistence(timeout: 90))
         selectTab("League", in: app)
+        // The standings open on the GM's conference; club 1 plays in the Continental.
+        tap(app.segmentedControls.buttons["Continental"], app: app)
         tap(app.buttons["standings-club-1"], app: app)
         let decision = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'earned a starting job ahead of'")).firstMatch
         for _ in 0..<8 where !decision.exists || !decision.isHittable { app.swipeUp() }
@@ -1084,8 +1086,7 @@ final class CareerFlowTests: XCTestCase {
     func testSeasonStatsTableSortsSwitchesGroupsAndOpensAPlayersSeasons() throws {
         let app = try launch(fixture: "review-731", arguments: ["-welcomeTourSeen", "YES"])
         selectTab("League", in: app)
-        tap(app.buttons["league-season-stats"], app: app)
-        XCTAssertTrue(app.navigationBars["Season stats"].waitForExistence(timeout: 10))
+        tap(app.segmentedControls.buttons["Stats"], app: app)
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'season-stats-row-'"))
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
         assertVisibleWithoutScrolling(rows.firstMatch, in: app)
