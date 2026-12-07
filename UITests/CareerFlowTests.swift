@@ -141,9 +141,14 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["confirm-restructure"], app: app)
         awaitIdle(app)
         XCTAssertTrue(app.navigationBars["Contract"].waitForExistence(timeout: 20))
-        let bonus = app.staticTexts["Bonus cap charge this year"]
+        let bonus = app.descendants(matching: .any)["contract-bonus-current"]
         for _ in 0..<4 where !bonus.exists { app.swipeUp() }
         XCTAssertTrue(bonus.waitForExistence(timeout: 15))
+        tap(app.buttons["release-player"], app: app)
+        XCTAssertTrue(app.descendants(matching: .any)["release-cap-years"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["release-room-after"].exists)
+        tap(app.buttons["keep-player"], app: app)
+        XCTAssertTrue(app.navigationBars["Contract"].waitForExistence(timeout: 10))
     }
 
     func testWeeklyStarterInjuryOpensTheAffectedDepthChart() throws {
