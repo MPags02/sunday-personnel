@@ -137,8 +137,8 @@ struct BoardColumnHeader: View {
     var body: some View {
         HStack(spacing: 8) {
             heading("RK", index: 0, label: "Sort by public rank").frame(width: 30)
-            Text("PROSPECT").foregroundStyle(Color.secondary)
-                .lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
+            // A column label only: each row speaks its prospect in full, so VoiceOver and the text size audit skip it.
+            Text("PROSPECT").foregroundStyle(Color.secondary).accessibilityHidden(true)
             Spacer(minLength: 0)
             HStack(spacing: 4) {
                 heading("NOW", index: 1, label: "Sort by today's read")
