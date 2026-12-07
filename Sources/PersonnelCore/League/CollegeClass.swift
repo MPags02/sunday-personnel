@@ -22,7 +22,7 @@ struct CollegeProgram {
 
     static let regions = Dictionary(uniqueKeysWithValues: all.map { ($0.name, $0.region) })
 
-    func tape(for p: Athlete, snaps: Int, random: inout RandomSource) -> (note: String, production: String, assignments: [CollegeAssignment]) {
+    func tape(for p: Athlete, snaps: Int, random: inout RandomSource) -> (note: String, production: String, assignments: [CollegeAssignment], stats: [CollegeStat]) {
         let passing = offense == .spread ? 0.65 : offense == .zone ? 0.42 : 0.55
         let passSnaps = Int(Double(snaps) * (passing + (random.unit() - 0.5) * 0.12))
         let runSnaps = snaps - passSnaps
@@ -44,9 +44,11 @@ struct CollegeProgram {
             let deepShare = (offense == .quick ? 0.05 : offense == .spread ? 0.29 : 0.16) + 0.16 * p.style.vertical
             let deep = Int(Double(passSnaps) * deepShare)
             let timing = Int(Double(passSnaps - deep) * (offense == .quick ? 0.85 : 0.52))
+            let yards = Int(Double(completions) * (8 + p.style.vertical * 6 + (offense == .spread ? 2 : 0)))
             return ("Ran the \(offense.rawValue.lowercased()) offense. Faced pressure on \(underPressure) of \(passSnaps) attempts.",
-                    "\(completions)/\(passSnaps) · \(Int(Double(completions) * (8 + p.style.vertical * 6 + (offense == .spread ? 2 : 0)))) passing yards",
-                    assignments(deep, "downfield throws", timing, "first-window throws"))
+                    "\(completions)/\(passSnaps) · \(yards) passing yards",
+                    assignments(deep, "downfield throws", timing, "first-window throws"),
+                    [CollegeStat("Comp", completions), CollegeStat("Att", passSnaps), CollegeStat("Pass yds", yards)])
         case .wr, .te:
             let blocking = p.position == .te && offense == .protected
             let routes = Int(Double(passSnaps) * (blocking ? 0.53 : 0.91))
@@ -59,8 +61,10 @@ struct CollegeProgram {
             let season = CollegeReceivingTape.season(for: p, school: self, routes: routes, roleRoutes: jobs[1].reps, targets: targets)
             jobs[1].receiving = season.role
             let catches = season.totalCatches
+            let yards = Int(Double(catches) * (9 + 6 * p.style.vertical + noise * 3))
             return ("\(context) Drew \(targets) targets on \(routes) routes.",
-                    "\(catches) catches · \(Int(Double(catches) * (9 + 6 * p.style.vertical + noise * 3))) receiving yards", jobs)
+                    "\(catches) catches · \(yards) receiving yards", jobs,
+                    [CollegeStat("Routes", routes), CollegeStat("Targets", targets), CollegeStat("Catches", catches), CollegeStat("Rec yds", yards)])
         case .rb:
             let carries = max(1, Int(Double(runSnaps) * (0.55 + noise * 0.35)))
             let yards = Double(carries) * (4.1 + (p.skills.speed + p.skills.power - 130) / 50 + noise * 1.4)
@@ -69,37 +73,47 @@ struct CollegeProgram {
             var jobs = assignments(zone, "zone carries", carries - zone, "gap-scheme carries")
             jobs.append(BackfieldProtectionTape.chart(p, school: self, passingSnaps: passSnaps))
             return ("\(job). Shared the backfield on \(runSnaps - carries) other running downs.",
-                    "\(carries) carries · \(Int(yards)) yards", jobs)
+                    "\(carries) carries · \(Int(yards)) yards", jobs,
+                    [CollegeStat("Carries", carries), CollegeStat("Rush yds", Int(yards))])
         case .ot, .og, .c:
             let help = Int(Double(passSnaps) * ((offense == .protected ? 0.77 : 0.16) + noise * 0.26))
             let reach = Int(Double(runSnaps) * ((offense == .zone ? 0.70 : 0.17) + noise * 0.20))
             let rate = max(0.015, 0.085 - (p.skills.technique - 65) / 400 + noise * 0.03 - Double(help) / Double(passSnaps) * 0.05)
             return ("Had protection help on \(help) of \(passSnaps) pass sets. \(offense == .zone ? "Reached defenders laterally in the run game." : "Worked inside combinations in the run game.")",
                     "\(Int(Double(passSnaps) * rate)) pressures allowed · \(runSnaps) run-blocking snaps",
-                    assignments(passSnaps - help, "unassisted pass sets", reach, "reach blocks"))
+                    assignments(passSnaps - help, "unassisted pass sets", reach, "reach blocks"),
+                    [CollegeStat("Pass sets", passSnaps), CollegeStat("Pres allowed", Int(Double(passSnaps) * rate)),
+                     CollegeStat("Run blocks", runSnaps)])
         case .edge, .dt:
             let rushes = snaps / 2
             let singles = Int(Double(rushes) * ((defense == .press ? 0.77 : 0.52) + noise * 0.22))
             let rate = max(0.04, 0.10 + (p.skills.technique - 65) / 350 + Double(singles) / Double(rushes) * 0.03 + noise * 0.04)
             return ("Drew a single blocker on \(singles) of \(rushes) pass rushes in a \(defense.rawValue.lowercased()) front.",
                     "\(Int(Double(rushes) * rate)) pressures · \(rushes) rushes",
-                    assignments(singles, "isolated pass rushes", snaps - rushes, "run fits"))
+                    assignments(singles, "isolated pass rushes", snaps - rushes, "run fits"),
+                    [CollegeStat("Pass rushes", rushes), CollegeStat("Pressures", Int(Double(rushes) * rate))])
         case .lb, .cb, .s:
             let man = Int(Double(sample) * ((defense == .press ? 0.74 : 0.24) + noise * 0.25))
             let targets = max(3, snaps / random.integer(12...22))
             let allowed = Int(Double(targets) * max(0.3, min(0.86, 0.62 - (p.skills.technique - 65) / 170 + noise * 0.18)))
             var jobs = assignments(man, "charted man snaps", sample - man, "charted zone snaps")
             if p.position == .lb { jobs.append(LinebackerRunTape.assignment(for: p, school: self, snaps: snaps)) }
+            // Drawn here, where the production line used to draw it, so the class stream is unchanged.
+            let interceptions = random.integer(0...4)
             return ("Matched a receiver in man on \(man) of \(sample) charted coverage snaps. Played zone on the rest.",
-                    "\(allowed) catches on \(targets) targets against · \(random.integer(0...4)) interceptions", jobs)
+                    "\(allowed) catches on \(targets) targets against · \(interceptions) interceptions", jobs,
+                    [CollegeStat("Targets", targets), CollegeStat("Allowed", allowed), CollegeStat("INT", interceptions)])
         case .k:
             let attempts = random.integer(10...32), long = random.integer(0...min(8,attempts))
             let jobs = assignments(long, "attempts from 48+ yards", attempts - long, "attempts inside 48 yards")
-            return ("Tried \(long) field goals from 48 yards or farther.", "\(jobs[0].wins + jobs[1].wins)/\(attempts) field goals", jobs)
+            return ("Tried \(long) field goals from 48 yards or farther.", "\(jobs[0].wins + jobs[1].wins)/\(attempts) field goals", jobs,
+                    [CollegeStat("FG made", jobs[0].wins + jobs[1].wins), CollegeStat("FG att", attempts), CollegeStat("48+ att", long)])
         case .p:
             let punts = random.integer(30...67), directional = random.integer(5...min(28,punts))
-            return ("Aimed \(directional) of \(punts) punts toward the boundary.", "\(punts) punts · \(Int(39 + (p.skills.power - 65) / 9 + noise * 5)) net yards per punt",
-                    assignments(punts - directional, "open-field punts", directional, "directional punts"))
+            let net = Int(39 + (p.skills.power - 65) / 9 + noise * 5)
+            return ("Aimed \(directional) of \(punts) punts toward the boundary.", "\(punts) punts · \(net) net yards per punt",
+                    assignments(punts - directional, "open-field punts", directional, "directional punts"),
+                    [CollegeStat("Punts", punts), CollegeStat("Directional", directional), CollegeStat("Net avg", net)])
         }
     }
 }
@@ -136,7 +150,8 @@ enum CollegeClass {
             let snaps = random.integer(160...950)
             let tape = school.tape(for: player, snaps: snaps, random: &random)
             players.append(Prospect(athlete: player, school: school.name, collegeSnaps: snaps, collegeNote: tape.note,
-                                    collegeProduction: tape.production, collegeAssignments: tape.assignments))
+                                    collegeProduction: tape.production, collegeAssignments: tape.assignments,
+                                    collegeStats: tape.stats))
         }
         return players
     }
