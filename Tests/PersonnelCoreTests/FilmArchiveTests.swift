@@ -22,6 +22,10 @@ final class FilmArchiveTests: XCTestCase {
         XCTAssertEqual(reopened.keyPlays.first, stop)
         XCTAssertEqual(reopened.keyPlays.filter { $0.id == stop.id }.count, 1)
         XCTAssertTrue(reopened.keyPlays.contains(run))
+        let playback = reopened.loadPlayback()
+        XCTAssertEqual(playback.clips, reopened.plays)
+        XCTAssertEqual(playback.keyPlays, reopened.keyPlays)
+        XCTAssertEqual(playback.keyPlays.first, stop)
         var old = entry
         old.finalChancePlayID = nil
         let legacy = try decoder.decode(FilmEntry.self, from: encoder.encode(old))
