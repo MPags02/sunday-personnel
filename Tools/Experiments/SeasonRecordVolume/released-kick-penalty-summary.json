@@ -1,0 +1,228 @@
+{
+  "control": {
+    "arm": "control",
+    "distance": {
+      "40-49": {
+        "attempts": 18963,
+        "makes": 15596
+      },
+      "50-59": {
+        "attempts": 14905,
+        "makes": 10502
+      },
+      "60plus": {
+        "attempts": 1245,
+        "makes": 576
+      },
+      "under40": {
+        "attempts": 32832,
+        "makes": 31558
+      }
+    },
+    "field_goal_attempts": 67945,
+    "field_goals_made": 58232,
+    "games": 17408,
+    "kick_leader_max_makes": 52,
+    "kick_leader_median_makes": 41,
+    "record_crossings": {
+      "fieldGoals": 13,
+      "passingYards": 0,
+      "receivingYards": 2,
+      "receptions": 4
+    },
+    "record_crossings_by_seed": {
+      "64511": {
+        "fieldGoals": 3,
+        "passingYards": 0,
+        "receivingYards": 2,
+        "receptions": 3
+      },
+      "64512": {
+        "fieldGoals": 3,
+        "passingYards": 0,
+        "receivingYards": 0,
+        "receptions": 1
+      },
+      "64513": {
+        "fieldGoals": 4,
+        "passingYards": 0,
+        "receivingYards": 0,
+        "receptions": 0
+      },
+      "64514": {
+        "fieldGoals": 3,
+        "passingYards": 0,
+        "receivingYards": 0,
+        "receptions": 0
+      }
+    },
+    "record_kicker_median_attempts": 52,
+    "seasons": 64,
+    "snap_flags": {
+      "extraPointFlags": 0,
+      "fieldGoalFalseStarts": 0,
+      "fieldGoalNeutralZoneInfractions": 0,
+      "immediateMakeAfterFlag": 0,
+      "immediateRekicks": 0
+    }
+  },
+  "candidate": {
+    "arm": "candidate",
+    "distance": {
+      "40-49": {
+        "attempts": 19274,
+        "makes": 15936
+      },
+      "50-59": {
+        "attempts": 14868,
+        "makes": 10504
+      },
+      "60plus": {
+        "attempts": 1218,
+        "makes": 586
+      },
+      "under40": {
+        "attempts": 32354,
+        "makes": 30983
+      }
+    },
+    "field_goal_attempts": 67714,
+    "field_goals_made": 58009,
+    "games": 17408,
+    "kick_leader_max_makes": 48,
+    "kick_leader_median_makes": 41,
+    "record_crossings": {
+      "fieldGoals": 13,
+      "passingYards": 1,
+      "receivingYards": 2,
+      "receptions": 4
+    },
+    "record_crossings_by_seed": {
+      "64511": {
+        "fieldGoals": 5,
+        "passingYards": 0,
+        "receivingYards": 0,
+        "receptions": 0
+      },
+      "64512": {
+        "fieldGoals": 5,
+        "passingYards": 0,
+        "receivingYards": 1,
+        "receptions": 2
+      },
+      "64513": {
+        "fieldGoals": 1,
+        "passingYards": 0,
+        "receivingYards": 0,
+        "receptions": 1
+      },
+      "64514": {
+        "fieldGoals": 2,
+        "passingYards": 1,
+        "receivingYards": 1,
+        "receptions": 1
+      }
+    },
+    "record_kicker_median_attempts": 52,
+    "seasons": 64,
+    "snap_flags": {
+      "extraPointFlags": 1073,
+      "fieldGoalFalseStarts": 632,
+      "fieldGoalNeutralZoneInfractions": 611,
+      "immediateMakeAfterFlag": 725,
+      "immediateRekicks": 839
+    }
+  },
+  "individualPlayerSeasons": {
+    "control": {
+      "passingYards": 0,
+      "receptions": 4,
+      "receivingYards": 2,
+      "fieldGoals": 17
+    },
+    "candidate": {
+      "passingYards": 1,
+      "receptions": 4,
+      "receivingYards": 2,
+      "fieldGoals": 13
+    }
+  },
+  "seeds": [
+    {
+      "seed": 64511,
+      "book": {
+        "control": {
+          "attempts": 17115,
+          "makes": 14668,
+          "leader_makes": 41,
+          "max_makes": 50,
+          "seasons_over_44": 3
+        },
+        "candidate": {
+          "attempts": 17272,
+          "makes": 14891,
+          "leader_makes": 41.5,
+          "max_makes": 46,
+          "seasons_over_44": 5
+        }
+      }
+    },
+    {
+      "seed": 64512,
+      "book": {
+        "control": {
+          "attempts": 16910,
+          "makes": 14560,
+          "leader_makes": 41,
+          "max_makes": 52,
+          "seasons_over_44": 3
+        },
+        "candidate": {
+          "attempts": 16944,
+          "makes": 14583,
+          "leader_makes": 41.5,
+          "max_makes": 48,
+          "seasons_over_44": 5
+        }
+      }
+    },
+    {
+      "seed": 64513,
+      "book": {
+        "control": {
+          "attempts": 17269,
+          "makes": 14805,
+          "leader_makes": 42,
+          "max_makes": 52,
+          "seasons_over_44": 4
+        },
+        "candidate": {
+          "attempts": 17037,
+          "makes": 14453,
+          "leader_makes": 41,
+          "max_makes": 45,
+          "seasons_over_44": 1
+        }
+      }
+    },
+    {
+      "seed": 64514,
+      "book": {
+        "control": {
+          "attempts": 16651,
+          "makes": 14199,
+          "leader_makes": 40,
+          "max_makes": 46,
+          "seasons_over_44": 3
+        },
+        "candidate": {
+          "attempts": 16461,
+          "makes": 14082,
+          "leader_makes": 40.5,
+          "max_makes": 48,
+          "seasons_over_44": 2
+        }
+      }
+    }
+  ]
+}
