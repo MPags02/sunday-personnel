@@ -177,7 +177,7 @@ final class FieldGoalClockTests: XCTestCase {
             (20, 3, 64511020), (7, 22, 64511007)
         ]
         // Keep playing actual overtime series until both clock decisions occur as play outcomes evolve.
-        let furtherGames: [(Int, Int, UInt64)] = (0..<96).map { index in
+        let furtherGames: [(Int, Int, UInt64)] = (0..<384).map { index in
             let home = index % clubs.count
             return (home, (home + 15) % clubs.count, UInt64(64_511_000 + index))
         }
@@ -187,7 +187,7 @@ final class FieldGoalClockTests: XCTestCase {
                                         homeDriveAt: 25, homeTimeouts: 0)
             let plays = game.finish().events.filter { $0.quarter == 5 }
             var points = [home: 0, away: 0], timeouts = [home: 2, away: 2]
-            for (play, next) in zip(plays, plays.dropFirst()) {
+            for (index, (play, next)) in zip(plays, plays.dropFirst()).enumerated() {
                 let other = play.offenseID == home ? away : home
                 let margin = points[play.offenseID, default: 0] - points[other, default: 0]
                 if let clock = play.timeoutClock {
@@ -198,10 +198,14 @@ final class FieldGoalClockTests: XCTestCase {
                     XCTAssertEqual(next.seconds, clock)
                     XCTAssertEqual(next.offenseID, play.offenseID)
                     XCTAssertEqual(next.spot, play.spot + play.yards)
-                    XCTAssertTrue(next.kind == .fieldGoal || next.kind == .missedKick)
-                    let kicker = try XCTUnwrap(clubs[next.offenseID].players.first { $0.id == next.carrierID })
+                    // A foul before the snap of the kick (#340) moves the ball; the same club still kicks.
+                    let kick = try XCTUnwrap(plays.dropFirst(index + 1).first { $0.preSnapFoul == nil && $0.kickSnapFoul == nil })
+                    XCTAssertEqual(kick.offenseID, play.offenseID)
+                    XCTAssertEqual(kick.seconds, clock)
+                    XCTAssertTrue(kick.kind == .fieldGoal || kick.kind == .missedKick)
+                    let kicker = try XCTUnwrap(clubs[kick.offenseID].players.first { $0.id == kick.carrierID })
                     // Beyond his ordinary range, only a specialist's last-snap attempt the kick rule allows.
-                    let distance = 117 - next.spot
+                    let distance = 117 - kick.spot
                     if distance > 49 + Int(kicker.skills.power / 6.5) {
                         XCTAssertTrue(Placekicking(kicker).finalSnapKick(distance: distance, quarter: 5, seconds: clock,
                                                                          margin: margin, playoff: false))
