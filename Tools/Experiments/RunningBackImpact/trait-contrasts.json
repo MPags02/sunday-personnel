@@ -1,0 +1,180 @@
+{
+  "projected": {
+    "cohorts": {
+      "Development": {
+        "Awareness": {
+          "adjustedSpread": -0.03528629288404481,
+          "afterChartedContact": -0.0041877983139640175,
+          "beforeChartedContact": -0.019757016101826237,
+          "bottomQuartile": 0.005100547493208023,
+          "points": -0.07092524509803837,
+          "rawSpread": -0.028944494649783183,
+          "withoutChartedContact": -0.014162227570157102,
+          "yardsPerCarry": -0.034167191610128746
+        },
+        "Power": {
+          "adjustedSpread": -0.1298282847401742,
+          "afterChartedContact": -0.12693286600001089,
+          "beforeChartedContact": -0.006978545782820294,
+          "bottomQuartile": 0.023308033463329807,
+          "points": 0.010876225490195957,
+          "rawSpread": -0.12542667404949373,
+          "withoutChartedContact": -0.007361963215886687,
+          "yardsPerCarry": -0.1190680189577022
+        },
+        "Speed": {
+          "adjustedSpread": -0.12239847707572038,
+          "afterChartedContact": -0.029469484868006945,
+          "beforeChartedContact": -0.01816140949026193,
+          "bottomQuartile": -0.010318474415216236,
+          "points": -0.2909007352941175,
+          "rawSpread": -0.11428348911058357,
+          "withoutChartedContact": -0.07752974508792423,
+          "yardsPerCarry": -0.1373426844998005
+        },
+        "opening": {
+          "adjustedSpread": 0.7827814484235825,
+          "afterChartedContact": 0.26609558838836694,
+          "beforeChartedContact": 0.0914136614715475,
+          "bottomQuartile": 2.9683959191538976,
+          "points": 18.83394607843137,
+          "rawSpread": 0.7146703554123087,
+          "withoutChartedContact": 0.15839840870020908,
+          "yardsPerCarry": 3.9509061904070557
+        }
+      },
+      "Independent": {
+        "Awareness": {
+          "adjustedSpread": -0.07191259706872315,
+          "afterChartedContact": -0.02168678029478016,
+          "beforeChartedContact": -0.03253354588224822,
+          "bottomQuartile": 0.05673506213924188,
+          "points": -0.16176470588235325,
+          "rawSpread": -0.06770378814665143,
+          "withoutChartedContact": -0.01927098790257326,
+          "yardsPerCarry": -0.04675814828038719
+        },
+        "Power": {
+          "adjustedSpread": -0.19307133981244662,
+          "afterChartedContact": -0.17421368305431073,
+          "beforeChartedContact": -0.018681338552540987,
+          "bottomQuartile": 0.13011517613605786,
+          "points": -0.2928921568627458,
+          "rawSpread": -0.18681513562524446,
+          "withoutChartedContact": -0.005145008140335973,
+          "yardsPerCarry": -0.10304780813241625
+        },
+        "Speed": {
+          "adjustedSpread": -0.15497838621490329,
+          "afterChartedContact": -0.05897025309077339,
+          "beforeChartedContact": -0.018452646359487207,
+          "bottomQuartile": 0.05090919116381857,
+          "points": -0.29503676470588225,
+          "rawSpread": -0.14400330948062184,
+          "withoutChartedContact": -0.0712166466845965,
+          "yardsPerCarry": -0.10955722815819229
+        },
+        "opening": {
+          "adjustedSpread": 0.7950316206387861,
+          "afterChartedContact": 0.3115270965739034,
+          "beforeChartedContact": 0.09662766663425586,
+          "bottomQuartile": 2.9761486671654587,
+          "points": 18.808823529411764,
+          "rawSpread": 0.7300342272705754,
+          "withoutChartedContact": 0.12928670558323407,
+          "yardsPerCarry": 4.0361905206609645
+        }
+      }
+    },
+    "engineRevision": "025639936ac6f16a4b1024d682cfd59890f812d5"
+  },
+  "released": {
+    "cohorts": {
+      "Development": {
+        "Awareness": {
+          "adjustedSpread": -0.015043828845438053,
+          "afterChartedContact": 0.0029387955346334925,
+          "beforeChartedContact": -0.018896440379088848,
+          "bottomQuartile": 0.004804051722834601,
+          "points": -0.18918504901960778,
+          "rawSpread": -0.014400294343170058,
+          "withoutChartedContact": 0.004118433282630458,
+          "yardsPerCarry": -0.030383317406935784
+        },
+        "Power": {
+          "adjustedSpread": -0.19065268078513653,
+          "afterChartedContact": -0.1529366356534504,
+          "beforeChartedContact": -0.019242153787594213,
+          "bottomQuartile": 0.09144571672143305,
+          "points": -0.06204044117647012,
+          "rawSpread": -0.18872845548522366,
+          "withoutChartedContact": -0.03273634134278348,
+          "yardsPerCarry": -0.11357682716312296
+        },
+        "Speed": {
+          "adjustedSpread": -0.16369934289501692,
+          "afterChartedContact": -0.055254028339382,
+          "beforeChartedContact": -0.02769825732042168,
+          "bottomQuartile": 0.033956422918082395,
+          "points": -0.4416360294117636,
+          "rawSpread": -0.15697971614314146,
+          "withoutChartedContact": -0.0820399901308639,
+          "yardsPerCarry": -0.11473316538756624
+        },
+        "opening": {
+          "adjustedSpread": 0.7581201910916251,
+          "afterChartedContact": 0.27296837718541744,
+          "beforeChartedContact": 0.09548238612009308,
+          "bottomQuartile": 2.9921935004655342,
+          "points": 19.072916666666668,
+          "rawSpread": 0.7035683710106667,
+          "withoutChartedContact": 0.1306365617431493,
+          "yardsPerCarry": 3.9420958647597195
+        }
+      },
+      "Independent": {
+        "Awareness": {
+          "adjustedSpread": -0.0640525651691739,
+          "afterChartedContact": -0.01131520024693912,
+          "beforeChartedContact": -0.02898490714306885,
+          "bottomQuartile": 0.024674839076446447,
+          "points": -0.16207107843137228,
+          "rawSpread": -0.06024373551388962,
+          "withoutChartedContact": -0.016403906591660303,
+          "yardsPerCarry": -0.026367133178109754
+        },
+        "Power": {
+          "adjustedSpread": -0.20195291028506313,
+          "afterChartedContact": -0.16999682052276188,
+          "beforeChartedContact": -0.01246467948647228,
+          "bottomQuartile": 0.13479131232315023,
+          "points": -0.2944240196078427,
+          "rawSpread": -0.1937901159488106,
+          "withoutChartedContact": -0.009980711726011539,
+          "yardsPerCarry": -0.10111349099009592
+        },
+        "Speed": {
+          "adjustedSpread": -0.10917085991110137,
+          "afterChartedContact": -0.033012091865298764,
+          "beforeChartedContact": -0.016515341633454698,
+          "bottomQuartile": 0.04263456361301902,
+          "points": -0.4267769607843131,
+          "rawSpread": -0.10061391601302257,
+          "withoutChartedContact": -0.038377864107481,
+          "yardsPerCarry": -0.08257001848310382
+        },
+        "opening": {
+          "adjustedSpread": 0.7078086801193567,
+          "afterChartedContact": 0.25377262492939606,
+          "beforeChartedContact": 0.07442158002482951,
+          "bottomQuartile": 3.0796363998555254,
+          "points": 18.830882352941174,
+          "rawSpread": 0.6423704076732101,
+          "withoutChartedContact": 0.08618333490965562,
+          "yardsPerCarry": 4.010431305604896
+        }
+      }
+    },
+    "engineRevision": "549f3b676ce03cef66d050738b987ead2813ca50"
+  }
+}
