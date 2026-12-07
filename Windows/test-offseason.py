@@ -645,7 +645,8 @@ def test(engine, saves):
                     subject += " allowed"
                 assignment = ("block" if sets == 1 else "blocks") if blocking else ("rush" if sets == 1 else "rushes")
                 sample = chart["blockingReference" if blocking else "rushingReference"]
-                expected = sample["expectedHundredths"] / 100
+                # Film filed from #471 sums rates per 1000; older film keeps its saved per-100 sum.
+                expected = sample["expectedHundredths"] / 100 + sample.get("expectedThousandths", 0) / 1000
                 comparison = f"{expected:.1f} expected"
                 if "rushPressureSample" in chart:
                     extra = chart["rushPressureSample"]["additionalAllowed" if blocking else "joined"]
