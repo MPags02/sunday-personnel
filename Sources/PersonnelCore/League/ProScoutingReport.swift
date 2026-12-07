@@ -108,6 +108,10 @@ public extension Career {
         exhibitionFile(for: player)?.headline
     }
 
+    internal func exhibitionWorkIfOnlyGameFilm(for player: Athlete, history: [PlayerSeason]) -> String? {
+        exhibitionFile(for: player, history: history)?.headline
+    }
+
     /// Store a single public assignment when the next offseason clears the camp box scores.
     /// Veterans with regular-season work need no extra archived lines.
     internal mutating func fileExhibitionWorkBeforeRetention() {
@@ -118,6 +122,10 @@ public extension Career {
     }
 
     private func exhibitionFile(for player: Athlete) -> ExhibitionFile? {
+        exhibitionFile(for: player, history: priorSeasons(player.id))
+    }
+
+    private func exhibitionFile(for player: Athlete, history: @autoclosure () -> [PlayerSeason]) -> ExhibitionFile? {
         let id = player.id
         let live = preseasonStatistics?[id]
         let previous = lastExhibitionWork?[id]
@@ -127,7 +135,7 @@ public extension Career {
             return line.snaps > 0 || line.positionalHeadline(at: player.position) != nil || line.specialTeamsReturnSummary != nil
         }
         guard !hasGameWork(statistics[id]), !hasGameWork(market?.lastSeason[id]),
-              !priorSeasons(id).contains(where: { hasGameWork($0.line) }) else { return nil }
+              !history().contains(where: { hasGameWork($0.line) }) else { return nil }
         guard let phase = market?.phase, [.camp, .season, .review].contains(phase),
               let line = live, line.snaps > 0 else { return previous }
         let atPosition = line.positionSnaps(at: player.position) > 0 ? line.positionalHeadline(at: player.position) : nil
