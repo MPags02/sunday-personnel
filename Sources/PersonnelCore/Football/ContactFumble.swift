@@ -16,7 +16,7 @@ public struct ContactFumble: Codable, Equatable {
     public var advance: Int? = nil
 
     static func resolve(_ event: PlayEvent, group: Formation, facts: PassContactFacts = PassContactFacts(), fumblerOnly: Bool = false,
-                        seed: UInt64) -> Self? {
+                        seed: UInt64, rate clubRate: Double = 1) -> Self? {
         // Reaching either goal line ends the play first. A declined hold was judged on the original result.
         guard event.points == 0, event.offensiveHolding == nil, event.pass?.scrambleSlide != true,
               (1..<100).contains(event.spot + event.yards) else { return nil }
@@ -42,7 +42,8 @@ public struct ContactFumble: Codable, Equatable {
         let helper = group.defense.first { $0.id == helperID && $0.id != first.id }
         var draw = RandomSource(seed: seed ^ 0x6f2c1b4c3a9d8570)
         let leverage = (first.skills.technique - carrier.skills.hands) * 0.012
-        guard draw.unit() < risk * min(1.65, max(0.55, 1 + leverage)) else { return nil }
+        // The offense's head coach scales the club's chance on the same draw (#489).
+        guard draw.unit() < risk * min(1.65, max(0.55, 1 + leverage)) * clubRate else { return nil }
         var forcer = first
         if let helper {
             let share = helper.skills.technique * helperWork
