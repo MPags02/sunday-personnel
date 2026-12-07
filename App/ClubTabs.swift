@@ -701,36 +701,11 @@ struct OfficeTile: View {
     }
 }
 
+/// The camp battles link on Office opens training camp on the position battles (#494).
 private struct CampRoom: View {
-    @EnvironmentObject var store: FrontOffice
     let club: Int
-    @State private var position: Position = .qb
-    var body: some View {
-        List {
-            if let career = store.career {
-                let team = career.clubs[club]
-                Picker("Position", selection: $position) {
-                    ForEach(Position.allCases) { Text($0.rawValue).tag($0) }
-                }
-                let depth = team.depth(at: position)
-                Section("Depth chart · \(depth.count) competing for \(position.rosterSize) typical spots") {
-                    ForEach(Array(depth.enumerated()), id: \.element.id) { index, p in
-                        let film = career.preseasonStatistics?[p.id]
-                        NavigationLink {
-                            AthleteCard(athlete: p, line: career.statistics[p.id])
-                        } label: {
-                            VStack(alignment: .leading) {
-                                MarketLineText(line: career.marketLine(for: p, observer: club), job: "\(position.rawValue)\(index + 1)")
-                                Text("\(film?.snaps ?? 0) preseason snaps · Age \(p.age)").font(.subheadline)
-                            }
-                        }
-                    }
-                }
-                NavigationLink("Set the depth chart") { DepthChart(career: career, club: club, editable: true) }
-                NavigationLink("Review contracts and cuts") { PayrollRoom(club: club) }
-            }
-        }.navigationTitle("Camp battles")
-    }
+
+    var body: some View { TrainingCampRoom(club: club, tab: .battles) }
 }
 
 /// What a button on the depth chart opens.
