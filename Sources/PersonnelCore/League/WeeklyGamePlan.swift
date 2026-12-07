@@ -44,16 +44,26 @@ public extension Career {
         if id == userClub { team.plan.gmLineup = true }
         team.plan.opponentPuntReturns = returnFilm(for: rival, kickoffs: false, reader: id)
         team.plan.opponentKickReturns = returnFilm(for: rival, kickoffs: true, reader: id)
-        team.plan.opponentPassingDowns = passingDownRead(of: rival)
-        team.plan.opponentHeavyRead = heavyPersonnelRead(of: rival)
+        let head = staffMember(.head, club: id)
+        let coordinator = staffMember(.defense, club: id)
+        let offensiveCoordinator = staffMember(.offense, club: id)
+        let defensiveFilmPrior = coordinator?.gameFilmPrior(20, assistedBy: head) ?? 20
+        team.plan.opponentPassingDowns = passingDownRead(of: rival, priorSnaps: defensiveFilmPrior)
+        team.plan.opponentHeavyRead = heavyPersonnelRead(of: rival, priorSnaps: defensiveFilmPrior)
         let opponent = clubs[rival]
         if team.plan.sneakPreference == nil { team.plan.sneakPreference = staffOffice?.offensiveCaller(at: id)?.sneakPreference }
         if team.plan.receiverMotionPreference == nil {
             team.plan.receiverMotionPreference = staffOffice?.offensiveCaller(at: id)?.receiverMotionPreference
         }
         if team.plan.fourthDownWillingness == nil { team.plan.fourthDownWillingness = staffMember(.head, club: id)?.fourthDownWillingness }
-        let adjustment = team.plan.adaptation ?? 0.5
-        let coordinator = staffMember(.defense, club: id)
+        team.plan.fourthDownDecisionScale = head?.fourthDownDecisionScale
+        let callerAdaptation = team.plan.adaptation ?? 0.5
+        var adjustment = callerAdaptation
+        if head?.callsOffense == true, let offensiveCoordinator {
+            adjustment = 0.75 * callerAdaptation + 0.25 * Double(offensiveCoordinator.adaptation) / 100
+        }
+        let offensiveFilmPrior = offensiveCoordinator?.gameFilmPrior(35, assistedBy: head)
+            ?? head?.gameFilmPrior(35, assistedBy: nil) ?? 35
         let defensiveAdjustment = coordinator.map { Double($0.adaptation) / 100 } ?? team.plan.defensiveAdaptation ?? 0.5
         team.plan.defensiveAdaptation = defensiveAdjustment
         if let special = staffMember(.special, club: id) {
@@ -78,7 +88,7 @@ public extension Career {
         func pressureRisk(_ duel: ProtectionDuel) -> Double {
             guard let film = statistics[duel.blocker.id]?.film, film.passBlocks >= 25 else { return duel.advantage }
             let expected = film.blockingReference.expectedPressures(total: film.passBlocks, legacyRate: 0.20)
-            let excess = (Double(film.firstPressuresAllowed) - expected) / Double(film.passBlocks + 35)
+            let excess = (Double(film.firstPressuresAllowed) - expected) / (Double(film.passBlocks) + offensiveFilmPrior)
             return duel.advantage + min(8, max(-8, excess * 65))
         }
         let matchup = matchups.max { pressureRisk($0) < pressureRisk($1) }

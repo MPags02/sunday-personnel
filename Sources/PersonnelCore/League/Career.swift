@@ -456,7 +456,8 @@ public struct Career: Codable, Equatable, Identifiable {
 
     mutating func practiceInstalledSchemes(for participants: [Int]) {
         for club in participants {
-            clubs[club].plan.offensiveFamiliarity = min(1, (clubs[club].plan.offensiveFamiliarity ?? 1) + 0.07)
+            let offensiveStep = staffOffice?.offensiveInstallStep(at: club) ?? 0.07
+            clubs[club].plan.offensiveFamiliarity = min(1, (clubs[club].plan.offensiveFamiliarity ?? 1) + offensiveStep)
             let defensiveStep = staffOffice?.activeMember(.defense, at: club)?.defensiveInstallStep ?? 0.07
             clubs[club].plan.defensiveFamiliarity = min(1, (clubs[club].plan.defensiveFamiliarity ?? 1) + defensiveStep)
             staffOffice?.lastPracticeBeforeInstall?.removeValue(forKey: club)

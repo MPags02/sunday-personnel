@@ -12,9 +12,14 @@ final class PostseasonSchemePracticeTests: XCTestCase {
         let qualified = Set(conferences.flatMap { $0 })
         XCTAssertEqual(qualified.count, 14)
         XCTAssertFalse(qualified.contains(user))
+        let staffs = try XCTUnwrap(game.staffOffice?.staffs)
         for team in game.clubs.indices {
             game.clubs[team].plan.offensiveFamiliarity = 0.40
             game.clubs[team].plan.defensiveFamiliarity = 0.54
+            // Use neutral offensive teachers so the 7% fixture measures which clubs practice.
+            for slot in staffs[team].indices where [.head, .offense].contains(staffs[team][slot].role) {
+                game.staffOffice?.staffs[team][slot].teaching = 70
+            }
         }
         // Follow a player who finished the regular season healthy, so only the postseason calendar heals him.
         let slot = try XCTUnwrap(game.clubs[user].players.firstIndex { $0.weeksOut == 0 && game.injuriesByPlayer?[$0.id] == nil })

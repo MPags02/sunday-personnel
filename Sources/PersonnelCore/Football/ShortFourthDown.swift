@@ -1,6 +1,12 @@
 import Foundation
 
 extension StaffPlan {
+    /// Keep the same preference and random draw while making a clear situational read more consistent.
+    func fourthDownChoiceProbability(_ probability: Double) -> Double {
+        guard let scale = fourthDownDecisionScale, scale != 1, probability > 0, probability < 1 else { return probability }
+        return 1 / (1 + pow((1 - probability) / probability, scale))
+    }
+
     /// On a short fourth down, compare the conversion with the field position
     /// a punt buys or the points available from this kicker.
     func keepShortDrive(spot: Int, distance: Int, margin: Int, quarter: Int, seconds: Int,
@@ -54,6 +60,6 @@ extension StaffPlan {
                 keep += (1 - keep) * 0.40 * (1 - (protectsLead ? fieldGoal : 0))
             }
         }
-        return draw < max(0.01, min(0.98, keep))
+        return draw < max(0.01, min(0.98, fourthDownChoiceProbability(keep)))
     }
 }

@@ -78,22 +78,18 @@ extension Career {
     func coordinatorOutlook(_ coach: StaffMember, as role: StaffRole, at club: Int, office: StaffOffice,
                             systemWork: [String: Double]) -> Double {
         guard let w = CoordinatorOutlook.weights(for: role) else { return 0 }
-        // Under a head coach who calls the offense, the coordinator's grades and system never reach the field.
+        // This outlook values play callers. Its weights do not price the separate assistant's preparation.
         if role == .offense && office.staffs[club].first(where: { $0.role == .head })?.callsOffense == true { return 0 }
         let plan = clubs[club].plan
         let install = SchemeInstallation(from: plan, offense: role == .offense ? coach.attack : plan.offense,
                                          defense: role == .defense ? coach.defense : plan.defense,
                                          lastPractice: office.lastPracticeBeforeInstall?[club])
         let opening = (role == .offense ? install.offense : install.defense).familiarity ?? 1
-        let familiarity: Double
-        if role == .defense {
-            // In spring the new coach gets all three exhibitions. In camp he gets the ones still to play.
-            let preseasonWeeks = market?.phase == .camp ? remainingPreseasonGames : MedicalCalendar.exhibitions
-            familiarity = CoordinatorOutlook.seasonFamiliarity(opening: opening, weeklyGain: coach.defensiveInstallStep,
+        // In spring the new coach gets all three exhibitions. In camp he gets the ones still to play.
+        let preseasonWeeks = market?.phase == .camp ? remainingPreseasonGames : MedicalCalendar.exhibitions
+        let weeklyGain = role == .defense ? coach.defensiveInstallStep : office.offensiveInstallStep(at: club, caller: coach)
+        let familiarity = CoordinatorOutlook.seasonFamiliarity(opening: opening, weeklyGain: weeklyGain,
                                                                preseasonWeeks: preseasonWeeks)
-        } else {
-            familiarity = CoordinatorOutlook.seasonFamiliarity(opening: opening)
-        }
         let system = (role.filmPrefix ?? "") + (role == .offense ? coach.attack.rawValue : coach.defense.rawValue)
         return w.adaptation * Double(coach.adaptation) + w.teaching * Double(coach.teaching)
             + w.familiarity * familiarity
@@ -134,7 +130,7 @@ extension Career {
         guard club != userClub, !headUndecided, coach.role == .offense || coach.role == .defense,
               office.staffs.indices.contains(club),
               let head = office.staffs[club].first(where: { $0.role == .head }) else { return nil }
-        // A head coach who calls the offense keeps it. The subordinate job stays at the minimum.
+        // The existing play-caller valuation leaves the price of a non-calling assistant at the minimum.
         if coach.role == .offense && head.callsOffense { return nil }
         let room = office.budgets[club] - office.payroll(at: club) + coach.salary(as: coach.role)
         return bestCoordinator(for: coach.role, at: club, room: room, in: office,
