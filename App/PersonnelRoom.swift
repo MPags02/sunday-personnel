@@ -1539,9 +1539,17 @@ struct ProspectCard: View {
                             QuarterbackFitRoom(career: career, club: club, prospect: p)
                         }.accessibilityIdentifier("project-passer")
                     }
-                    DisclosureGroup("College production · \(String(p.collegeSnaps)) snaps") {
-                        if let production = p.collegeProduction { Text(production) }
-                        Text(p.collegeNote)
+                    if let stats = p.collegeStats, !stats.isEmpty {
+                        // The college season as counted figures (#491), with the film note one tap away.
+                        FigureTable(columns: ["College", "Snaps"] + stats.map(\.label),
+                                    rows: [["Final season", String(p.collegeSnaps)] + stats.map { $0.value.formatted() }])
+                            .accessibilityIdentifier("college-stat-table")
+                        DisclosureGroup("College film notes") { Text(p.collegeNote) }
+                    } else {
+                        DisclosureGroup("College production · \(String(p.collegeSnaps)) snaps") {
+                            if let production = p.collegeProduction { Text(production) }
+                            Text(p.collegeNote)
+                        }
                     }
                 }
                 let drafted = p.draftSlot != nil
