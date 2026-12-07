@@ -104,6 +104,50 @@ final class HonorRollTests: XCTestCase {
         XCTAssertEqual(awards.recipients.map(\.award).last, "Defensive rookie of the year")
     }
 
+    func testMostValuablePlayerUsesTheSavedRegularSeasonCalendar() throws {
+        for games in [8, 21] {
+            var game = Career(seed: 404, rules: LeagueRules(regularSeasonGames: games))
+            let first = try XCTUnwrap(game.clubs[0].depth(at: .qb).first)
+            let second = try XCTUnwrap(game.clubs[1].depth(at: .qb).first)
+            let defender = try XCTUnwrap(game.clubs[2].depth(at: .edge).first)
+
+            var passing = PlayerLine()
+            passing.snaps = 400
+            passing.attempts = 260
+            passing.passYards = 2_100
+            passing.passTD = 20
+            var defense = PlayerLine()
+            defense.snaps = 400
+            defense.defensiveSacks = 10
+            game.statistics = [first.id: passing, second.id: passing, defender.id: defense]
+
+            func win(_ id: Int, week: Int, home: Int, away: Int) -> Fixture {
+                Fixture(id: id, week: week, home: home, away: away, homeScore: 21, awayScore: 7)
+            }
+            if games == 8 {
+                game.schedule = [
+                    win(0, week: 8, home: 1, away: 0),
+                    win(1, week: 9, home: 0, away: 2),
+                    win(2, week: 9, home: 3, away: 1),
+                    win(3, week: 10, home: 0, away: 4),
+                ]
+                XCTAssertEqual(game.standings[0].wins, 0)
+                XCTAssertEqual(game.standings[1].wins, 1)
+            } else {
+                game.schedule = [
+                    win(0, week: 18, home: 0, away: 1),
+                    win(1, week: 19, home: 1, away: 0),
+                    win(2, week: 21, home: 1, away: 0),
+                ]
+                XCTAssertEqual(game.standings[0].wins, 1)
+                XCTAssertEqual(game.standings[1].wins, 2)
+            }
+            game.archiveStatistics()
+            let awards = try XCTUnwrap(game.honors?.first { $0.year == game.year })
+            XCTAssertEqual(awards.mvp, second.id, "The award must use the \(games)-game regular season.")
+        }
+    }
+
     func testAllProTeamsFillEverySpotWithQualifiedStarters() throws {
         let game = try league()
         let season = try XCTUnwrap(game.history.last?.year)
