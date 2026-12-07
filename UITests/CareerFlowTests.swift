@@ -676,7 +676,27 @@ final class CareerFlowTests: XCTestCase {
         var selections = 0
         var filedRole = ""
         var filedTakeaway = ""
+        var watchedAPick = false
         while selections < 24 {
+            // Draft day is live (#490): rivals pick one at a time while the GM watches, or he skips to his turn.
+            let skip = app.buttons["draft-my-pick"]
+            if skip.waitForExistence(timeout: 3) {
+                XCTAssertFalse(app.buttons["draft-player"].exists)
+                if !watchedAPick {
+                    watchedAPick = true
+                    XCTAssertTrue(app.buttons["draft-reel-play"].isHittable)
+                    let tracker = app.buttons["Draft tracker"]
+                    let before = tracker.value as? String ?? ""
+                    tap(app.buttons["draft-next-pick"], app: app)
+                    let moved = NSPredicate { _, _ in
+                        let value = tracker.value as? String ?? ""
+                        return value.hasPrefix("Latest pick") && value != before
+                    }
+                    XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 30), .completed)
+                    capture("Watching the draft", in: app)
+                }
+                if skip.exists { skip.tap(); awaitIdle(app) }
+            }
             if camp.exists { break }
             if app.staticTexts["draft-complete"].exists {
                 app.navigationBars.buttons.element(boundBy: 0).tap()

@@ -676,7 +676,7 @@ struct ClubTabs: View {
                 pendingStep = nil
                 switch step {
                 case .freeAgency: store.edit { try $0.openFreeAgency() }
-                case .draft: store.edit { try $0.beginDraft() }
+                case .draft: store.edit { try $0.beginDraft(live: true) }
                 case .season: store.edit { try $0.startNextSeason() }
                 case .retirement: store.edit { $0.retireGM() }
                 }
