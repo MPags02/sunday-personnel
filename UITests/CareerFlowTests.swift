@@ -1318,9 +1318,8 @@ final class CareerFlowTests: XCTestCase {
         let app = try launch(fixture: "week1-918-first")
         selectTab("Team", in: app)
         XCTAssertTrue(app.navigationBars["Depth chart"].exists)
-        app.buttons["Edit"].tap()
-        XCTAssertTrue(app.buttons["Done"].exists)
-        app.buttons["Done"].tap()
+        // Every row carries a grip, so the order changes without an edit mode.
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'depth-grip-'")).firstMatch.waitForExistence(timeout: 10))
         let backup = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH 'QB2'")).firstMatch
         XCTAssertTrue(backup.waitForExistence(timeout: 10))
         let promotedID = backup.identifier
