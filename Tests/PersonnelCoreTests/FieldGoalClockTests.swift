@@ -80,9 +80,10 @@ final class FieldGoalClockTests: XCTestCase {
 
     func testSpikeKeepsTheKickAndCountsAsAnUntargetedPassAttempt() throws {
         let league = Career(seed: 64512)
-        var witnessed = 0
-        for trial in 0..<160 {
+        var witnessed = 0, repeatedAfterFlag = 0
+        for trial in 0..<2_048 where witnessed < 8 || repeatedAfterFlag == 0 {
             let home = league.clubs[trial % 32], away = league.clubs[(trial + 1) % 32]
+            let range = Placekicking(try AvailableRoster(home).placekicker).range
             let deficit = trial % 3 + 1
             var game = try FootballGame(home: home, away: away, seed: UInt64(41600 + trial),
                                         fourthQuarterSeconds: 29, homeDriveAt: 75, homeTimeouts: 0,
@@ -91,7 +92,8 @@ final class FieldGoalClockTests: XCTestCase {
                 let previous = game.record.events.last
                 let oldLines = game.record.players
                 guard let play = game.advance() else { break }
-                guard play.spike == true else { continue }
+                // The out-of-range spike follows the touchdown path, covered by LateSpikeTests.
+                guard play.spike == true, play.offenseID == home.id, 117 - play.spot <= range else { continue }
                 witnessed += 1
                 let prior = try XCTUnwrap(previous), qb = try XCTUnwrap(play.passerID)
                 XCTAssertNil(prior.timeoutTeam)
@@ -110,15 +112,31 @@ final class FieldGoalClockTests: XCTestCase {
                 XCTAssertEqual(total.spikes, line.spikes)
                 let restored = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(play))
                 XCTAssertEqual(restored.film(name: String.init).result, "Spike · clock stopped")
-                let kick = try XCTUnwrap(game.advance())
-                XCTAssertTrue([.fieldGoal, .missedKick].contains(kick.kind))
-                XCTAssertEqual(kick.down, play.down + 1)
-                XCTAssertEqual(kick.spot, play.spot)
-                XCTAssertEqual(kick.seconds, play.seconds - 1)
+                var attempt = try XCTUnwrap(game.advance())
+                XCTAssertEqual(attempt.down, play.down + 1)
+                XCTAssertEqual(attempt.spot, play.spot)
+                XCTAssertEqual(attempt.seconds, play.seconds - 1)
+                while let flag = attempt.kickSnapFoul {
+                    XCTAssertEqual(flag.previousSpot, attempt.spot)
+                    XCTAssertEqual(attempt.points, 0)
+                    XCTAssertEqual(attempt.yards, flag.enforcedSpot - flag.previousSpot)
+                    let retry = try XCTUnwrap(game.advance())
+                    XCTAssertEqual(retry.offenseID, attempt.offenseID)
+                    XCTAssertEqual(retry.spot, flag.enforcedSpot)
+                    XCTAssertEqual(retry.down, attempt.firstDown ? 1 : attempt.down)
+                    XCTAssertEqual(retry.seconds, attempt.seconds)
+                    repeatedAfterFlag += 1
+                    attempt = retry
+                }
+                if 117 - attempt.spot <= range {
+                    XCTAssertTrue([.fieldGoal, .missedKick].contains(attempt.kind),
+                        "Trial \(trial), spot \(attempt.spot), \(attempt.seconds) seconds, range \(range), play \(attempt.kind)")
+                }
                 break
             }
         }
         XCTAssertGreaterThan(witnessed, 1)
+        XCTAssertGreaterThan(repeatedAfterFlag, 0)
     }
 
     func testOffenseCanUseOnlyTimeLeftAtTheWhistleInItsKickersRange() {
