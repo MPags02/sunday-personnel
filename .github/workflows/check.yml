@@ -17,5 +17,5 @@ jobs:
           ref: a82d2d283d23656d556690c56531bf774beef3ec
       - name: Verify the exact calendar review and check playoff and reserve behavior
         run: |
-          test "$(git rev-parse HEAD)" = a82d2d283d23656d556690c56531bf774beef3ec
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)" = a82d2d283d23656d556690c56531bf774beef3ec
           swift test -c release --jobs 3 --filter 'ReserveTests|RivalReserveReadTests|ScheduleTests|PlayoffPictureTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
