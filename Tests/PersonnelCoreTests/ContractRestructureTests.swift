@@ -114,6 +114,7 @@ final class ContractRestructureTests: XCTestCase {
         ]
 
         let year = career.year
+        let week = career.week
         var retiredDraw = RandomSource(seed: 4_641)
         let retired = RosterFactory.athlete(id: 880_001, position: .wr, age: 39, level: 65, random: &retiredDraw)
         let closed = InjuryRecord(year: year - 2, week: 5, club: club, expectedWeeks: 3, preseason: false,
@@ -127,7 +128,7 @@ final class ContractRestructureTests: XCTestCase {
         transactions[year - 2] = [oldMove]
         career.market?.transactionSeasons = transactions
         career.market?.newsYear = year
-        career.market?.newsWeek = career.week
+        career.market?.newsWeek = week
 
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
