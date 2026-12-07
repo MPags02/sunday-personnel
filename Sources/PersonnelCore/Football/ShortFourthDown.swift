@@ -54,6 +54,6 @@ extension StaffPlan {
                 keep += (1 - keep) * 0.40 * (1 - (protectsLead ? fieldGoal : 0))
             }
         }
-        return draw < max(0.01, min(0.98, keep))
+        return draw < max(0.01, min(0.98, decided(max(0.01, min(0.98, keep)))))
     }
 }

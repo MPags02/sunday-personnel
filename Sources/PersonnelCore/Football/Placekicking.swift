@@ -148,8 +148,9 @@ struct Placekicking {
         let halftimeClock = quarter == 2 ? 0.55 * Double(max(0, 50 - seconds)) / 42 : 0
         let willingness = (staff.fourthDownWillingness ?? staff.aggression) - 0.5
         let protectField = quarter == 4 && scoreMargin > 0 ? 0.15 : 0
-        let hurdle = 0.89 + shortFieldRisk * 1.1 + halftimeClock + protectField - willingness * 0.75
-        let keep = 1 / (1 + exp((hurdle + alternative - goValue) / 0.34))
+        // A sound game manager trusts the comparison sooner and wavers less on it (#489).
+        let hurdle = 0.89 + shortFieldRisk * 1.1 + halftimeClock + protectField - willingness * 0.75 - staff.fourthDownJudgment
+        let keep = 1 / (1 + exp((hurdle + alternative - goValue) / 0.34 * staff.decisionSharpness))
         if draw < keep { return .offense }
         return kicking ? .kick : .punt
     }
