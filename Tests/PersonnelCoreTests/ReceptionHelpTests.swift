@@ -16,7 +16,6 @@ final class ReceptionHelpTests: XCTestCase {
                 guard matchup.screen == nil else { return }
                 var alone = matchup
                 let free = matchup.catchHelp?.pursuers ?? []
-                let carrying = matchup.catchHelp?.carrying ?? []
                 alone.catchHelp = matchup.catchHelp.map {
                     ReceptionHelpAssignments(pursuers: [], leftReceivers: $0.leftReceivers, backID: $0.backID)
                 }
@@ -24,8 +23,23 @@ final class ReceptionHelpTests: XCTestCase {
                 let played = Passing.resolve(matchup, seed: seed) { together = $0 }
                 let control = Passing.resolve(alone, seed: seed) { solo = $0 }
                 if let helper = solo?.assistID {
-                    XCTAssertFalse(free.contains { $0.defender.id == helper })
-                    XCTAssertFalse(carrying.contains { $0.defender.id == helper })
+                    // The control keeps the selected route's marker and safety assignments.
+                    let support: RouteSupport?
+                    let markerID: Int?
+                    if control.secondRead?.targeted == true {
+                        support = control.lookedDeep ? matchup.routeSupport?.secondAfterDeep : matchup.routeSupport?.secondAfterShort
+                        markerID = control.secondRead?.defenderID
+                    } else if control.target == .downfield {
+                        support = matchup.routeSupport?.deep
+                        markerID = matchup.duties?.deep.id
+                    } else {
+                        support = matchup.routeSupport?.short
+                        markerID = matchup.duties?.short.id
+                    }
+                    XCTAssertEqual(control.result, .caught)
+                    XCTAssertNotEqual(control.target, .outlet)
+                    XCTAssertTrue(helper == markerID || helper == support?.defender.id,
+                                  "Pass seed \(seed) credited \(helper) without the route marker or safety assignment.")
                 }
                 if played.result == .incomplete, played.catchable == false, played.breakupContact == .ball,
                    let defender = played.breakupByID, free.contains(where: { $0.defender.id == defender }),
