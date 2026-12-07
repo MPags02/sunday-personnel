@@ -8,6 +8,8 @@ import SwiftUI
 struct OfferAnswerSections: View {
     let answer: OfferAnswer
     var title = "His answer"
+    /// Loads one of the changes that would have met his ask into the offer being edited. Nil shows them as a table.
+    var apply: ((OfferAnswer.Change) -> Void)? = nil
 
     private var symbol: String {
         switch answer.verdict {
@@ -21,7 +23,9 @@ struct OfferAnswerSections: View {
     var body: some View {
         Section {
             HStack(alignment: .firstTextBaseline) {
-                Label(answer.verdict.rawValue, systemImage: symbol).font(.title3.weight(.bold)).foregroundStyle(Color.primary)
+                Image(systemName: symbol).font(.title2).foregroundStyle(Color.primary)
+                Text(verbatim: answer.verdict.rawValue).font(.system(.largeTitle, design: .serif).bold()).foregroundStyle(Color.primary)
+                    .lineLimit(1).minimumScaleFactor(0.6)
                 Spacer(minLength: 8)
                 Text(verbatim: answer.when).font(.subheadline).foregroundStyle(.secondary)
             }
@@ -34,6 +38,9 @@ struct OfferAnswerSections: View {
         } header: { Text(verbatim: title) }
         if !answer.factors.isEmpty {
             Section {
+                if let worth = answer.worth, let ask = answer.ask {
+                    WorthGauge(worth: worth, ask: ask, rival: answer.signedWith != nil ? answer.rivalWorth : nil)
+                }
                 FigureTable(columns: answer.signedWith != nil && answer.rivalWorth != nil ? ["Per year", "Yours", "Theirs"] : ["Per year", "Yours"],
                             rows: worthRows)
                     .accessibilityIdentifier("offer-answer-worth")
@@ -45,10 +52,31 @@ struct OfferAnswerSections: View {
         }
         if !answer.changes.isEmpty {
             Section {
-                FigureTable(columns: ["Change one", "From", "To"], rows: answer.changes.map { [$0.name, $0.from, $0.to] })
-                    .accessibilityIdentifier("offer-answer-changes")
+                if let apply {
+                    ForEach(answer.changes) { change in
+                        Button { apply(change) } label: {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: change.name).font(.subheadline).foregroundStyle(Color.secondary)
+                                    Text(verbatim: "\(change.from) to \(change.to)").font(.body.weight(.semibold)).monospacedDigit()
+                                        .foregroundStyle(Color.primary)
+                                }
+                                Spacer(minLength: 8)
+                                Text("Use").fontWeight(.semibold)
+                            }
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel(Text(verbatim: "Use \(change.name), \(change.from) to \(change.to)"))
+                        .accessibilityIdentifier("offer-answer-use-\(change.name)")
+                    }
+                } else {
+                    FigureTable(columns: ["Change one", "From", "To"], rows: answer.changes.map { [$0.name, $0.from, $0.to] })
+                        .accessibilityIdentifier("offer-answer-changes")
+                }
             } header: { Text("What would have met his ask") } footer: {
-                Text("Any one of these alone. Another club can still outbid you.")
+                Text(apply == nil ? "Any one of these alone. Another club can still outbid you."
+                     : "Any one of these alone. Tap one to load it into your offer. Another club can still outbid you.")
             }
         }
     }
