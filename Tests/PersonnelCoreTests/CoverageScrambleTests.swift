@@ -49,7 +49,7 @@ final class CoverageScrambleTests: XCTestCase {
 
     func testRecordedRunWasAChoiceAfterCoveredReadsAndReconcilesAfterReload() throws {
         let league = Career(seed: 616121)
-        var sawClean = 0, sawPressure = 0, sawThrow = 0, sawFirstReadRun = 0
+        var sawClean = 0, sawPressure = 0, sawThrow = 0, sawFirstReadRun = 0, sawOpenReadRun = 0
         for fixture in league.schedule.prefix(80) {
             var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
                                         seed: UInt64(616_121_000 + fixture.id))
@@ -71,15 +71,20 @@ final class CoverageScrambleTests: XCTestCase {
                 XCTAssertEqual(play.passerID,id)
                 XCTAssertFalse(pass.pressured)
                 XCTAssertLessThan(pass.decisionTime,pass.pressureTime)
-                XCTAssertFalse(pass.separated)
-                // Either both reads stayed covered, or he never left a covered first read.
-                if let second = pass.secondRead { XCTAssertEqual(second.open, false) } else { sawFirstReadRun += 1 }
+                if pass.separated {
+                    // An open short first read he passed up for a lane that gains clearly more (#393).
+                    XCTAssertNil(pass.secondRead)
+                    sawOpenReadRun += 1
+                } else if let second = pass.secondRead {
+                    // Either both reads stayed covered, or he never left a covered first read.
+                    XCTAssertEqual(second.open, false)
+                } else { sawFirstReadRun += 1 }
                 XCTAssertNil(play.targetID)
                 XCTAssertNil(play.defenderID)
                 XCTAssertNil(play.sackAllowedBy)
                 XCTAssertNil(play.readOption)
                 XCTAssertNil(look.screen)
-                if look.holdsOutlet != true {
+                if look.holdsOutlet != true && !pass.separated {
                     XCTAssertEqual(look.duties?.outletRead(receiver: look.outlet, shell: look.shell, learning: look.coverageLearning, seed: seed).chart.open, false)
                 }
                 var mustThrow = look
@@ -93,7 +98,8 @@ final class CoverageScrambleTests: XCTestCase {
                 XCTAssertTrue(film.chart.contains { $0.label == "Escape lane" && $0.value.contains("yd deep") })
                 // No rusher came free, but one still engaged can be within reach before he takes off (#242).
                 XCTAssertEqual(film.credits.contains { $0.label == "Pressure" }, pass.chartedPressure)
-                XCTAssertEqual(restored.pass?.observation, "The routes stayed covered. The quarterback found a lane before the rush arrived.")
+                XCTAssertEqual(restored.pass?.observation, pass.separated ? "The first read was open, but the quarterback saw more room running."
+                    : "The routes stayed covered. The quarterback found a lane before the rush arrived.")
                 var legacy = restored
                 legacy.pass?.cleanPocketRunDepth = nil
                 XCTAssertTrue(legacy.film(name: league.filmNameLookup()).result.hasPrefix("QB scramble"))
@@ -112,6 +118,8 @@ final class CoverageScrambleTests: XCTestCase {
         XCTAssertGreaterThan(sawThrow, 0)
         XCTAssertGreaterThan(sawFirstReadRun, 0)
         XCTAssertLessThan(sawFirstReadRun, sawClean)
+        XCTAssertGreaterThan(sawOpenReadRun, 0)
+        XCTAssertLessThan(sawOpenReadRun, sawClean)
     }
 
     func testPasserWhoStaysOnACoveredFirstReadDecidesBeforeALateRush() {
