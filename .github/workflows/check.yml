@@ -1,8 +1,9 @@
-name: Trace six-season rushing after the running-back escape review
+name: Measure first-wrap calibration over six settled seasons
 on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 
 jobs:
   career:
@@ -14,20 +15,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: released-474
-            revision: d4230fb2155427db5c4adf8c0647b856b1ce387a
+          - arm: first-wrap
+            revision: e5b2622feaf3bcc148d53af0974b3ec9d2c253a2
             cohort: first-four
             seeds: '381021 381047 381073 381091'
-          - arm: released-474
-            revision: d4230fb2155427db5c4adf8c0647b856b1ce387a
-            cohort: second-four
-            seeds: '381107 381131 381163 381191'
-          - arm: escape-trial
-            revision: 933714f458fe40255a0db9a61a43406463d6a401
-            cohort: first-four
-            seeds: '381021 381047 381073 381091'
-          - arm: escape-trial
-            revision: 933714f458fe40255a0db9a61a43406463d6a401
+          - arm: first-wrap
+            revision: e5b2622feaf3bcc148d53af0974b3ec9d2c253a2
             cohort: second-four
             seeds: '381107 381131 381163 381191'
     steps:
@@ -38,7 +31,6 @@ jobs:
           REVISION: ${{ matrix.revision }}
           SEEDS: ${{ matrix.seeds }}
           COHORT: ${{ matrix.cohort }}
-          ARM: ${{ matrix.arm }}
           SWIFT_DETERMINISTIC_HASHING: '1'
         run: |
           set -euo pipefail
@@ -63,13 +55,72 @@ jobs:
             Tools/Experiments/RushingCareerDrift/{main,backfield}.swift -o "$RUNNER_TEMP/audit"
           "$RUNNER_TEMP/audit" $SEEDS > "$RUNNER_TEMP/$COHORT.jsonl"
           test "$(wc -l < "$RUNNER_TEMP/$COHORT.jsonl")" -eq 24
-          if [[ "$ARM" == released-474 && "$COHORT" == first-four ]]; then
-            "$RUNNER_TEMP/audit" 381021 > "$RUNNER_TEMP/repeated-career.jsonl"
-            head -n 6 "$RUNNER_TEMP/$COHORT.jsonl" | diff -u - "$RUNNER_TEMP/repeated-career.jsonl"
-          fi
       - uses: actions/upload-artifact@v4
         with:
           name: career-trends-${{ matrix.arm }}-${{ matrix.cohort }}
           path: ${{ runner.temp }}/${{ matrix.cohort }}.jsonl
           retention-days: 3
           if-no-files-found: error
+  report:
+    needs: career
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CONTROL_RUN: '47919113283'
+      CONTROL_WORKFLOW: f5e687d458c022fa55092ad5b728de2c142d0560
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require the completed released #474 control careers
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CONTROL_RUN" |
+            jq -e --arg head "$CONTROL_WORKFLOW" '.head_sha == $head and .status == "completed" and .conclusion == "success"'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: career-trends-released-474-*
+          path: ${{ runner.temp }}/paired
+          github-token: ${{ github.token }}
+          run-id: ${{ env.CONTROL_RUN }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: career-trends-first-wrap-*
+          path: ${{ runner.temp }}/paired
+      - name: Compare weak clubs, run stages and long gains across all matched seasons
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Tools/Experiments/RushingCareerDrift/compare-escape-careers.py \
+            "$RUNNER_TEMP/paired" "$RUNNER_TEMP/first-wrap-careers.json" --trial-arm first-wrap
+          python3 - "$RUNNER_TEMP/first-wrap-careers.json" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          import sys
+
+          result = json.loads(Path(sys.argv[1]).read_text())
+          assert result["gameCountPerEngine"] == 13056
+          assert len(result["pairedSeasonMeasurements"]) == 48
+          for label, data in (
+              ("Season one", result["seasonEffects"]["1"]),
+              ("Season six", result["seasonEffects"]["6"]),
+              ("Change in the six-season trend", result["pairedChangeInSixSeasonTrend"]),
+          ):
+              print(f"\n## {label}\n")
+              print("| Measure | Control | First wrap | Difference | 95% seed interval |")
+              print("| --- | ---: | ---: | ---: | ---: |")
+              for metric in (
+                  "Club rushing spread", "Bottom-quartile YPC", "Running-back YPC", "Designed-run YPC",
+                  "20+ gains per 100 carries", "Fumbles per 100 carries", "Points per club-game",
+              ):
+                  row = data[metric]
+                  lo, hi = row["interval"]
+                  print(f"| {metric} | {row['control']:.3f} | {row['trial']:.3f} | "
+                        f"{row['mean']:+.3f} | {lo:+.3f} to {hi:+.3f} |")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: first-wrap-career-summary
+          path: ${{ runner.temp }}/first-wrap-careers.json
+          if-no-files-found: error
+          retention-days: 3

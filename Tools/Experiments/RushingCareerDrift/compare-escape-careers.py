@@ -113,8 +113,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("artifacts", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--trial-arm", choices=("escape-trial", "first-wrap"), default="escape-trial")
     args = parser.parse_args()
-    result = report(load(args.artifacts, "released-474"), load(args.artifacts, "escape-trial"))
+    result = report(load(args.artifacts, "released-474"), load(args.artifacts, args.trial_arm))
     args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
 
 
