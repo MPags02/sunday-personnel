@@ -11,7 +11,7 @@ final class ReceptionHelpTests: XCTestCase {
         for fixture in 0..<40 {
             let home = fixture % 32, away = (home + 1 + fixture / 32) % 32
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 73_000 + UInt64(fixture))
-            game.observePass = { _, _, matchup, seed in
+            game.observePass = { offense, event, matchup, seed in
                 // Screens draw help from their own pursuit, checked in ScreenTackleHelpTests.
                 guard matchup.screen == nil else { return }
                 var alone = matchup
@@ -41,6 +41,16 @@ final class ReceptionHelpTests: XCTestCase {
                 }
                 if played != control || together?.playerID != solo?.playerID {
                     // A free underneath defender can rally first to an open short catch.
+                    let first = played.catchPursuit?.beatenDefenderID ?? together?.playerID
+                    if !free.contains(where: { $0.defender.id == first }) {
+                        print("RECEPTION FIXTURE home=\(home) away=\(away) game=\(73_000 + fixture)"
+                            + " offense=\(offense) event=\(event) pass=\(seed) target=\(String(describing: played.target))"
+                            + " shell=\(matchup.shell) air=\(played.targetAirYards ?? -1) goal=\(matchup.yardsToGoal)"
+                            + " yards=\(played.yards)/\(control.yards) first=\(String(describing: first))"
+                            + " tackle=\(String(describing: together?.playerID))/\(String(describing: solo?.playerID))"
+                            + " pursuit=\(String(describing: played.catchPursuit))/\(String(describing: control.catchPursuit))"
+                            + " free=\(free.map { $0.defender.id }) support=\(String(describing: matchup.routeSupport))")
+                    }
                     RouteCatchRunTests.checkRally(played, credit: together, matchup: matchup)
                     rallies += 1
                     return

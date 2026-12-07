@@ -212,6 +212,7 @@ final class MarkerBreakupTests: XCTestCase {
             }
             if dropSeed != nil && breakupSeed != nil { break }
         }
+        print("CATCH FIXTURE drop=\(String(describing: dropSeed)) breakup=\(String(describing: breakupSeed))")
         XCTAssertNotNil(dropSeed, "The drive fixtures must produce a genuine drop.")
         XCTAssertNotNil(breakupSeed, "The drive fixtures must produce a dislodged catch.")
     }
