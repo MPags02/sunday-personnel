@@ -1,4 +1,4 @@
-name: Verify the filed player season overview on iPhone
+name: Verify packed player and transaction history on iPhone
 on:
   workflow_dispatch:
 permissions:
@@ -13,7 +13,7 @@ jobs:
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - run: swift test -c release --jobs 3 --filter 'CareerPlayerFileTests|ProStaffGradeTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+      - run: swift test -c release --jobs 3 --filter 'NamedOverallTests|LeagueFeedTests|ScoutedClubReportTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
   play:
     runs-on: macos-26
     timeout-minutes: 80
@@ -44,6 +44,7 @@ jobs:
           tests=(
             -only-testing:SundayPersonnelUITests/CareerFlowTests/testRetiredPlayersKeepTheClubFilterAndCareerLinks
             -only-testing:SundayPersonnelUITests/CareerFlowTests/testLinemanCareerProtectionAndReceiverFile
+            -only-testing:SundayPersonnelUITests/CareerFlowTests/testTransactionHistoryShowsTheSelectedSeason
           )
           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
           device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" --arg name "$model" 'first(.devices[$rt][]? | select(.name == $name) | .udid) // empty')
