@@ -4,7 +4,7 @@ public struct FilmEntry: Codable, Equatable, Identifiable {
     public var id: Int { year * 1_000 + fixture }
     public let year, week, fixture: Int
     public let home, away, homePoints, awayPoints: Int
-    public internal(set) var plays: [PlayEvent]
+    @FilmPlays public internal(set) var plays: [PlayEvent]
     public var finalChancePlayID: Int?
     public var reviewPlayID: Int?
     public var reviewNote: String?
@@ -19,6 +19,30 @@ public struct FilmEntry: Codable, Equatable, Identifiable {
         return [finish] + clips.filter { $0.id != id }
     }
 
+    var hasFiledPlays: Bool { _plays.page != nil }
+
+    struct Filed: Codable, Equatable {
+        private let header: FilmEntry
+        private let keyPlays: FilmPlays.Page?
+
+        init(_ entry: FilmEntry) throws {
+            keyPlays = try entry._plays.archive()
+            var header = entry
+            header.plays = []
+            self.header = header
+        }
+
+        func reopen() throws -> FilmEntry {
+            guard header.plays.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+            var result = header
+            if let keyPlays {
+                try keyPlays.validate()
+                result._plays = FilmPlays(page: keyPlays)
+            }
+            return result
+        }
+    }
+
     fileprivate mutating func fileFinalChance(_ play: PlayEvent) {
         if !plays.contains(where: { $0.id == play.id }) {
             plays.append(play)
@@ -29,6 +53,67 @@ public struct FilmEntry: Codable, Equatable, Identifiable {
 
     public func result(for club: Int, in game: Career) -> String {
         game.gameResult(for: club, home: home, away: away, homePoints: homePoints, awayPoints: awayPoints)
+    }
+}
+
+/// Past film stays encoded until a game room asks for its key plays.
+@propertyWrapper public struct FilmPlays: Codable, Equatable {
+    fileprivate struct Page: Codable, Equatable {
+        let bytes: Data
+        let checksum: UInt64
+
+        init(_ values: [PlayEvent]) throws {
+            let encoder = PropertyListEncoder()
+            encoder.outputFormat = .binary
+            bytes = try encoder.encode(values)
+            checksum = CareerArchivePage.checksum(of: bytes)
+        }
+
+        func validate() throws {
+            guard CareerArchivePage.checksum(of: bytes) == checksum else { throw CocoaError(.fileReadCorruptFile) }
+        }
+
+        func read() -> [PlayEvent]? {
+            try? PropertyListDecoder().decode([PlayEvent].self, from: bytes)
+        }
+    }
+
+    private var values: [PlayEvent]?
+    fileprivate var page: Page?
+
+    public var wrappedValue: [PlayEvent] {
+        get { values ?? page?.read() ?? [] }
+        set {
+            values = newValue
+            page = nil
+        }
+    }
+
+    public init(wrappedValue: [PlayEvent]) {
+        values = wrappedValue
+    }
+
+    fileprivate init(page: Page) {
+        self.page = page
+    }
+
+    fileprivate func archive() throws -> Page? {
+        if let page { return page }
+        guard let values, !values.isEmpty else { return nil }
+        return try Page(values)
+    }
+
+    public init(from decoder: Decoder) throws {
+        values = try [PlayEvent](from: decoder)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        try wrappedValue.encode(to: encoder)
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        if let page = lhs.page, page == rhs.page { return true }
+        return lhs.wrappedValue == rhs.wrappedValue
     }
 }
 
