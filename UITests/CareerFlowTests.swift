@@ -450,7 +450,11 @@ final class CareerFlowTests: XCTestCase {
         let app = try launch(fixture: "week2-918")
         tap(app.buttons["Waiver wire report"], app: app)
         tap(app.buttons["Claimed"], app: app)
+        let claimed = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Claimed ·'")).firstMatch
+        XCTAssertTrue(claimed.waitForExistence(timeout: 15))
         tap(app.buttons["Cleared"], app: app)
+        let cleared = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Cleared waivers ·'")).firstMatch
+        XCTAssertTrue(cleared.waitForExistence(timeout: 15))
         tap(app.buttons["Available"], app: app)
         let firstPlayer = app.buttons.matching(NSPredicate(format: "identifier MATCHES 'waiver-[0-9]+'")).firstMatch
         XCTAssertTrue(firstPlayer.waitForExistence(timeout: 10))
@@ -475,6 +479,7 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(saved.waitForExistence(timeout: 15))
         tap(app.navigationBars.buttons["BackButton"], app: app)
         XCTAssertTrue(app.navigationBars["Waiver wire report"].waitForExistence(timeout: 10))
+        XCTAssertEqual(wire.value as? String, "Claim filed")
         tap(wire, app: app)
         XCTAssertTrue(saved.waitForExistence(timeout: 10))
         XCTAssertTrue(saved.label.contains(release), saved.label)
@@ -482,6 +487,7 @@ final class CareerFlowTests: XCTestCase {
         awaitIdle(app)
         tap(app.navigationBars.buttons["BackButton"], app: app)
         XCTAssertTrue(app.navigationBars["Waiver wire report"].waitForExistence(timeout: 10))
+        XCTAssertNotEqual(wire.value as? String, "Claim filed")
         tap(wire, app: app)
         let spot = app.buttons["waiver-release"]
         XCTAssertTrue(spot.waitForExistence(timeout: 10))
