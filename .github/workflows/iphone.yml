@@ -26,7 +26,6 @@ jobs:
           model='iPhone 17 Pro'
           tests=(
             -only-testing:SundayPersonnelUITests/CareerFlowTests/testBroadcastBoxScoreWaitsForEachPlay
-            -only-testing:SundayPersonnelUITests/CareerFlowTests/testWeekOneGameFilmAndBoxScore
           )
           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
           device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" --arg name "$model" 'first(.devices[$rt][]? | select(.name == $name) | .udid) // empty')

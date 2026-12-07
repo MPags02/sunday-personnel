@@ -449,7 +449,7 @@ final class CareerFlowTests: XCTestCase {
         let passer = playerRows.matching(NSPredicate(format: "label CONTAINS 'QB' AND label CONTAINS 'TD' AND label CONTAINS 'INT'")).firstMatch
         XCTAssertTrue(passer.waitForExistence(timeout: 10))
         XCTAssertFalse(openingPlayerLines.contains(passer.label), "The first snap must not display a final passing line.")
-        tap(app.buttons["Team"], app: app)
+        tap(app.segmentedControls.buttons["Team"], app: app)
         for _ in 0..<4 where !points.exists { app.swipeUp() }
         XCTAssertTrue(points.waitForExistence(timeout: 10) && points.isEnabled)
         capture("Box score at the final whistle", in: app)
