@@ -362,7 +362,8 @@ public extension PlayEvent {
                     case .sideline: film.result = "Kickoff · out of bounds · ball at 40"
                     case .returned:
                         if points < 6, let start = chart.fieldedAt, let yards = returnYards {
-                            film.credits.insert(FilmFact(label: "Receiving start", value: yardLine(start + yards)), at: 0)
+                            let mark = kickReturnFoul?.enforcedSpot ?? start + yards
+                            film.credits.insert(FilmFact(label: "Receiving start", value: yardLine(mark)), at: 0)
                         }
                     }
                     if let fact = player("Kicker", chart.kickerID) { film.credits.append(fact) }
@@ -377,7 +378,8 @@ public extension PlayEvent {
                 if let restart = safetyKick {
                     if let specialist = player("Kicker", restart.kickerID) { film.credits.append(specialist) }
                     if let distance = restart.distance {
-                        let mark = restart.shortOfZone == true ? max(50, spot) : returnerID == nil ? 35 : spot + yards
+                        let unpenalized = restart.shortOfZone == true ? max(50, spot) : returnerID == nil ? 35 : spot + yards
+                        let mark = kickReturnFoul?.enforcedSpot ?? unpenalized
                         film.chart.append(FilmFact(label: "Kick", value: "\(distance) yards from own 20"))
                         if points < 6 {
                             film.chart.append(FilmFact(label: "Receiving spot", value: yardLine(mark)))
@@ -452,6 +454,13 @@ public extension PlayEvent {
                 film.result = detail.components(separatedBy: ". ").first?.trimmingCharacters(in: CharacterSet(charactersIn: ".")) ?? kind.rawValue
                 if film.result.isEmpty { film.result = kind.rawValue.capitalized }
             }
+        }
+        if let flag = kickSnapFoul {
+            let distance = abs(flag.enforcedSpot - flag.previousSpot)
+            film.chart.append(FilmFact(label: "Kick penalty", value: "\(flag.kind.call) · \(name(flag.offenderID)) · \(distance) yd"))
+        }
+        if let flag = kickReturnFoul {
+            film.chart.append(FilmFact(label: "Penalty", value: "\(flag.kind.call) · \(name(flag.offenderID))"))
         }
         if let call = offensiveHolding {
             let declined = kind != .offensivePenalty
