@@ -2,6 +2,67 @@ import XCTest
 @testable import PersonnelCore
 
 final class LeagueFeedTests: XCTestCase {
+    func testCampHoldoutsFileFeedEntriesForTheirPlayerAndClubThroughReload() throws {
+        var game = Career(seed: 387)
+        let user = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(user)
+        game.week = 23
+        game.market?.phase = .camp
+        game.history = [SeasonFinish(year: game.year, champion: 1, runnerUp: 2, standings: Standings.table(game.schedule))]
+        try game.completeCampRoster(for: user)
+
+        var market = try XCTUnwrap(game.market)
+        market.newsYear = game.year + 1
+        market.newsWeek = 0
+        let cheapDeal = try Deal(annual: 750, years: 3, guaranteed: 0, shape: .even)
+        var starter = PlayerLine()
+        starter.snaps = 950
+        for club in game.clubs {
+            for player in club.players {
+                market.contracts[player.id] = cheapDeal
+                market.extensions[player.id] = nil
+                market.lastSeason[player.id] = starter
+            }
+        }
+        game.market = market
+        game.openCampHoldouts()
+
+        let holdouts = try XCTUnwrap(game.market?.holdouts)
+        XCTAssertFalse(holdouts.players.isEmpty)
+        let feed = game.leagueFeed.filter { $0.kind == .holdout }
+        XCTAssertEqual(feed.count, min(30, holdouts.players.count))
+        XCTAssertEqual(Set(feed.compactMap(\.playerID)).count, feed.count)
+        for headline in feed {
+            let player = try XCTUnwrap(headline.playerID)
+            let club = try XCTUnwrap(headline.clubID)
+            XCTAssertEqual(holdouts.players[player]?.club, club)
+            XCTAssertEqual(headline.year, game.year + 1)
+            XCTAssertEqual(headline.phase, .camp)
+            XCTAssertTrue(game.isHoldingOut(player))
+            let roster = try XCTUnwrap(game.clubs.first { $0.id == club })
+            let rosterPlayer = try XCTUnwrap(roster.players.first { $0.id == player })
+            XCTAssertTrue(headline.summary.contains(rosterPlayer.name))
+            XCTAssertTrue(headline.summary.contains(roster.name))
+        }
+
+        let saved = try PropertyListEncoder().encode(game)
+        var reopened = try PropertyListDecoder().decode(Career.self, from: saved)
+        XCTAssertEqual(reopened.leagueFeed.filter { $0.kind == .holdout }, feed)
+
+        let existing = reopened.market?.transactionSeasons?[holdouts.year]?.count ?? 0
+        reopened.reportHoldoutsForOpener()
+        let wire = try XCTUnwrap(reopened.market?.transactionSeasons?[holdouts.year])
+        let reported = wire.dropFirst(existing)
+        XCTAssertEqual(reported.count, holdouts.players.count)
+        for entry in reported {
+            let player = try XCTUnwrap(entry.playerIDs?.first)
+            XCTAssertEqual(entry.headline, .holdout)
+            XCTAssertEqual(entry.clubIDs?.first, holdouts.players[player]?.club)
+            XCTAssertEqual(entry.phase, .camp)
+            XCTAssertEqual(reopened.market?.holdouts?.players[player]?.ended, .reported)
+        }
+    }
+
     func testDatedFeedUsesNotableTransactionsAndPreservesTheirSubjects() throws {
         var game = Career(seed: 833)
         var market = try XCTUnwrap(game.market)
