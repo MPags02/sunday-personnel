@@ -32,8 +32,9 @@ final class PostseasonSchemePracticeTests: XCTestCase {
             for id in game.clubs.indices {
                 if practicing.contains(id) { weeks[id] += 1 }
                 let step = try XCTUnwrap(game.staffMember(.defense, club: id)).defensiveInstallStep
-                let change = Double(weeks[id]) * 0.07
-                XCTAssertEqual(try XCTUnwrap(game.clubs[id].plan.offensiveFamiliarity), 0.40 + change, accuracy: 0.00001)
+                // Each side learns at its own teacher's pace (#489).
+                let change = Double(weeks[id]) * (try XCTUnwrap(game.staffOffice?.offensiveCaller(at: id))).installStep
+                XCTAssertEqual(try XCTUnwrap(game.clubs[id].plan.offensiveFamiliarity), min(1, 0.40 + change), accuracy: 0.00001)
                 XCTAssertEqual(try XCTUnwrap(game.clubs[id].plan.defensiveFamiliarity), min(1, 0.54 + Double(weeks[id]) * step), accuracy: 0.00001)
             }
             let injured = try XCTUnwrap(game.clubs[user].players.first { $0.id == patient })
