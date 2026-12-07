@@ -138,8 +138,8 @@ final class CareerFlowTests: XCTestCase {
 
     func testRestructureShowsTheFutureChargeAndPostsTheBonus() throws {
         let app = try launch(fixture: "week1-918")
+        // The Personnel tab opens on the payroll table.
         selectTab("Personnel", in: app)
-        tap(app.buttons["Contracts and salaries"], app: app)
         // This frozen contract has two remaining years and enough future cap room for the quoted bonus.
         let veteran = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Manuel Lowe")).firstMatch
         func payrollCapHit() throws -> Decimal {
@@ -169,7 +169,7 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["keep-player"], app: app)
         XCTAssertTrue(app.navigationBars["Contract"].waitForExistence(timeout: 10))
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Payroll"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Personnel"].waitForExistence(timeout: 10))
         XCTAssertEqual(try payrollCapHit(), originalCapHit - Decimal(5) / 10)
     }
 
@@ -606,7 +606,10 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Expiring contracts"].waitForExistence(timeout: 10))
         capture("Expiring contracts", in: app)
         let expiring = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'expiring-player-'")).firstMatch
+        // A tap opens the row's moves: extend, tag or the contract.
         tap(expiring, app: app)
+        XCTAssertTrue(app.buttons["Negotiate extension"].waitForExistence(timeout: 10))
+        tap(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'expiring-contract-'")).firstMatch, app: app)
         XCTAssertTrue(app.navigationBars["Contract"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["contract-morale"].exists)
         assertVisibleWithoutScrolling(app.buttons["Negotiate extension"], in: app)
@@ -1248,8 +1251,7 @@ final class CareerFlowTests: XCTestCase {
         let displayedRoom = try XCTUnwrap(officeRoom.value as? String)
         capture("Front office", in: app)
         selectTab("Personnel", in: app)
-        tap(app.buttons["Contracts and salaries"], app: app)
-        XCTAssertTrue(app.navigationBars["Payroll"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Personnel"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Carried from 2025"].exists)
         XCTAssertTrue(app.staticTexts["Adjusted cap"].exists)
         let payrollRoom = app.descendants(matching: .any)["payroll-cap-room"].firstMatch
@@ -1257,14 +1259,19 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertEqual(payrollRoom.label, "Current cap room")
         XCTAssertEqual(try XCTUnwrap(payrollRoom.value as? String), displayedRoom)
         capture("Payroll with cap rollover", in: app)
-        // The payroll is a table: years, cap hit, guarantee and cut savings, sorted by a heading tap.
-        let guaranteeSort = app.buttons["payroll-sort-guaranteed"]
-        tap(guaranteeSort, app: app)
-        XCTAssertTrue(guaranteeSort.isSelected)
+        // The payroll is a table: overall, cap hit, years and cut savings, sorted by a heading tap.
+        let savingsSort = app.buttons["payroll-sort-savings"]
+        tap(savingsSort, app: app)
+        XCTAssertTrue(savingsSort.isSelected)
         let paid = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'payroll-player-'")).firstMatch
         XCTAssertTrue(paid.waitForExistence(timeout: 10))
         XCTAssertTrue((paid.value as? String)?.contains("Guaranteed remaining") == true)
         capture("Payroll table", in: app)
+        // The desk's other tables: expiring deals, fifth-year options and the last bidding round.
+        for name in ["Expiring", "Options", "Results"] {
+            tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch, app: app)
+            capture("Personnel desk \(name)", in: app)
+        }
     }
 
     func testSavedCareerShelfShowsRecordAndReopens() throws {
@@ -1673,7 +1680,6 @@ final class CareerFlowTests: XCTestCase {
         selectTab("Team", in: app)
         darkScreenshot("Depth chart")
         selectTab("Personnel", in: app)
-        revealEmptyState("No pending contract offers. Offers you submit will appear here.")
         darkScreenshot("Personnel")
         tap(app.buttons["Free agents"], app: app)
         darkScreenshot("Free agents")
