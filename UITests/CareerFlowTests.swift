@@ -1684,6 +1684,7 @@ final class CareerFlowTests: XCTestCase {
         }
 
         darkScreenshot("Front office")
+        tap(app.segmentedControls["office-desk"].buttons["Club"], app: app)
         revealEmptyState("No injuries on your active roster.")
         darkScreenshot("Front office", named: "medical report")
         selectTab("Team", in: app)
@@ -1846,6 +1847,7 @@ final class CareerFlowTests: XCTestCase {
 
     func testOpenLeagueFeedAndFollowSeasonHonors() throws {
         let app = try launch(fixture: "week1-918-first")
+        tap(app.segmentedControls["office-desk"].buttons["News"], app: app)
         let feed = app.buttons["League feed"]
         for _ in 0..<6 where !feed.isHittable { app.swipeUp(velocity: .slow) }
         tap(feed, app: app)
