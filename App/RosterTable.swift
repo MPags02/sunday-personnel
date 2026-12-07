@@ -64,6 +64,7 @@ enum RosterColumn: String, CaseIterable, Identifiable {
 struct RosterEntry: Identifiable {
     let athlete: Athlete
     let order: Int
+    let position: Position
     let job: String
     let line: MarketLine
     let potential: PotentialRead
@@ -108,78 +109,134 @@ struct RosterEntry: Identifiable {
     }
 }
 
+private actor RosterTableReader {
+    func entries(in career: Career, club: Int) -> [RosterEntry]? {
+        guard !Task.isCancelled else { return nil }
+        let team = career.clubs[club]
+        let observer = career.userClub ?? club
+        let market = career.market
+        var rows: [RosterEntry] = []
+        for position in Position.allCases {
+            for (rank, player) in team.depth(at: position).enumerated() {
+                guard !Task.isCancelled else { return nil }
+                let deal = market?.contracts[player.id]
+                let expiring = market?.rights[player.id] == club
+                rows.append(RosterEntry(athlete: player, order: rows.count, position: position,
+                                        job: "\(position.rawValue)\(rank + 1)",
+                                        line: career.marketLine(for: player, observer: observer),
+                                        potential: career.potentialRead(of: player, observer: observer),
+                                        capHit: deal?.current, years: deal.map { expiring ? 0 : $0.years }))
+            }
+        }
+        return rows
+    }
+}
+
 /// Every player on a club with age, overall, potential, cap hit and contract years in columns. Tapping a
 /// heading sorts by it; tapping it again reverses the order. "Player" returns to depth chart order.
 struct RosterTable: View {
+    private struct SortOrder: Hashable {
+        var column: RosterColumn?
+        var ascending = false
+    }
+
+    private struct Request: Equatable {
+        let career: UUID
+        let club: Int
+        let snapshot: UUID
+    }
+
+    @EnvironmentObject private var store: FrontOffice
     let career: Career
     let club: Int
     let editable: Bool
     @Binding var view: TeamView
-    @State private var sort: RosterColumn?
-    @State private var ascending = false
+    @State private var sortOrder = SortOrder()
     @State private var filter: Position?
+    @State private var snapshot = UUID()
+    @State private var reader = RosterTableReader()
+    @State private var loaded: (request: Request, entries: [RosterEntry])?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var showsTable: Bool { typeSize < .xxLarge }
 
-    private var entries: [RosterEntry] {
-        let team = career.clubs[club]
-        let observer = career.userClub ?? club
-        let market = career.market
-        var order = 0
-        var rows: [RosterEntry] = []
-        for position in Position.allCases where filter == nil || filter == position {
-            for (rank, player) in team.depth(at: position).enumerated() {
-                let deal = market?.contracts[player.id]
-                let expiring = market?.rights[player.id] == club
-                rows.append(RosterEntry(athlete: player, order: order, job: "\(position.rawValue)\(rank + 1)",
-                                        line: career.marketLine(for: player, observer: observer),
-                                        potential: career.potentialRead(of: player, observer: observer),
-                                        capHit: deal?.current, years: deal.map { expiring ? 0 : $0.years }))
-                order += 1
-            }
-        }
-        guard let sort else { return rows }
-        return rows.sorted { a, b in
-            let x = a.value(sort), y = b.value(sort)
-            if x == y { return a.order < b.order }
-            return ascending ? x < y : x > y
-        }
+    private func visibleEntries(_ prepared: [RosterEntry]) -> [RosterEntry] {
+        let rows = filter.map { position in prepared.filter { $0.position == position } } ?? prepared
+        guard let sort = sortOrder.column else { return rows }
+        return rows.map { (entry: $0, value: $0.value(sort)) }.sorted { a, b in
+            if a.value == b.value { return a.entry.order < b.entry.order }
+            return sortOrder.ascending ? a.value < b.value : a.value > b.value
+        }.map(\.entry)
     }
 
     var body: some View {
-        let rows = entries
-        List {
-            Section {
-                TeamViewPicker(selection: $view)
+        let request = Request(career: career.id, club: club, snapshot: snapshot)
+        let rows = loaded.flatMap { $0.request == request ? visibleEntries($0.entries) : nil }
+        VStack(spacing: 0) {
+            controls
+            List {
+                Section {
+                    if let rows {
+                        ForEach(rows) { entry in
+                            NavigationLink {
+                                AthleteCard(athlete: entry.athlete, line: career.statistics[entry.id], depthClub: editable ? club : nil)
+                            } label: {
+                                RosterRow(entry: entry, sort: sortOrder.column, showsTable: showsTable)
+                            }
+                            .accessibilityIdentifier("roster-\(entry.id)")
+                        }
+                    } else {
+                        ProgressView("Loading roster…")
+                    }
+                } footer: {
+                    if let rows { footer(rows) }
+                }
+            }
+            .listStyle(.plain)
+            // Reset the scroll position when the GM explicitly changes the ordering.
+            .id(sortOrder)
+        }
+        .onReceive(store.$career.dropFirst()) { _ in
+            // Same-week depth, contract and staff edits can affect these figures.
+            snapshot = UUID()
+            loaded = nil
+        }
+        .task(id: request) {
+            guard loaded?.request != request,
+                  let entries = await reader.entries(in: career, club: request.club),
+                  !Task.isCancelled, snapshot == request.snapshot else { return }
+            loaded = (request, entries)
+        }
+    }
+
+    private var controls: some View {
+        VStack(spacing: 4) {
+            TeamViewPicker(selection: $view)
+            LabeledContent("Position") {
                 Picker("Position", selection: $filter) {
                     Text("All positions").tag(Optional<Position>.none)
-                    ForEach(Position.allCases) { Text($0.rawValue).tag(Optional($0)) }
+                    ForEach(Position.allCases) { Text($0.rawValue).tag(Optional<Position>.some($0)) }
                 }
+                .labelsHidden()
                 .accessibilityIdentifier("roster-position")
-                if !showsTable {
-                    Picker("Sort by", selection: Binding(get: { sort }, set: { sort = $0; ascending = $0?.lowerIsBetter ?? false })) {
-                        Text("Depth chart order").tag(Optional<RosterColumn>.none)
-                        ForEach(RosterColumn.allCases) { Text($0.title).tag(Optional($0)) }
-                    }
-                }
             }
-            Section {
-                ForEach(rows) { entry in
-                    NavigationLink {
-                        AthleteCard(athlete: entry.athlete, line: career.statistics[entry.id], depthClub: editable ? club : nil)
-                    } label: {
-                        RosterRow(entry: entry, sort: sort, showsTable: showsTable)
+            if showsTable {
+                RosterHeader(sort: $sortOrder.column, ascending: $sortOrder.ascending)
+            } else {
+                LabeledContent("Sort by") {
+                    Picker("Sort by", selection: Binding(get: { sortOrder.column }, set: {
+                        sortOrder = SortOrder(column: $0, ascending: $0?.lowerIsBetter ?? false)
+                    })) {
+                        Text("Depth chart order").tag(Optional<RosterColumn>.none)
+                        ForEach(RosterColumn.allCases) { Text($0.title).tag(Optional<RosterColumn>.some($0)) }
                     }
-                    .accessibilityIdentifier("roster-\(entry.id)")
+                    .labelsHidden()
                 }
-            } header: {
-                if showsTable { RosterHeader(sort: $sort, ascending: $ascending) }
-            } footer: {
-                footer(rows)
             }
         }
-        .listStyle(.plain)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 6)
+        .background(.background)
     }
 
     @ViewBuilder private func footer(_ rows: [RosterEntry]) -> some View {
