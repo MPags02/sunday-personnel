@@ -3,8 +3,8 @@ import XCTest
 @testable import PersonnelCore
 
 final class ReceptionHelpTests: XCTestCase {
-    /// Replays every pass with and without the free defenders. Help may only add a second name to
-    /// a held reception. The throw, catch, yards, first tackler and pursuit evidence stay identical.
+    /// Replays non-screen passes with and without the extra underneath defenders.
+    /// Keep the receiving side fixed so the route marker and supporting safety run the same paths.
     func testHelpOnlyAddsASecondDefenderToAHeldReception() throws {
         let clubs = Career(seed: 64513).clubs
         var helpers = Set<String>(), assistedPlays = 0, rallies = 0
@@ -15,13 +15,32 @@ final class ReceptionHelpTests: XCTestCase {
                 // Screens draw help from their own pursuit, checked in ScreenTackleHelpTests.
                 guard matchup.screen == nil else { return }
                 var alone = matchup
-                alone.catchHelp = nil
+                let free = matchup.catchHelp?.pursuers ?? []
+                let carrying = matchup.catchHelp?.carrying ?? []
+                alone.catchHelp = matchup.catchHelp.map {
+                    ReceptionHelpAssignments(pursuers: [], leftReceivers: $0.leftReceivers, backID: $0.backID)
+                }
                 var together: TackleCredit?, solo: TackleCredit?
                 let played = Passing.resolve(matchup, seed: seed) { together = $0 }
                 let control = Passing.resolve(alone, seed: seed) { solo = $0 }
-                XCTAssertNil(solo?.assistID)
+                if let helper = solo?.assistID {
+                    XCTAssertFalse(free.contains { $0.defender.id == helper })
+                    XCTAssertFalse(carrying.contains { $0.defender.id == helper })
+                }
+                if played.result == .incomplete, played.catchable == false, played.breakupContact == .ball,
+                   let defender = played.breakupByID, free.contains(where: { $0.defender.id == defender }),
+                   control.breakupByID == nil {
+                    // An underneath defender can touch an off-target throw without changing its outcome (#378).
+                    var withoutCredit = played
+                    withoutCredit.breakupByID = nil
+                    withoutCredit.breakupContact = nil
+                    XCTAssertEqual(withoutCredit, control)
+                    XCTAssertNil(together)
+                    XCTAssertNil(solo)
+                    return
+                }
                 if played != control || together?.playerID != solo?.playerID {
-                    // Only a free underneath defender rallying to an open short route catch can change the play.
+                    // A free underneath defender can rally first to an open short catch.
                     RouteCatchRunTests.checkRally(played, credit: together, matchup: matchup)
                     rallies += 1
                     return
