@@ -166,11 +166,15 @@ public struct Career: Codable, Equatable, Identifiable {
     var inSeasonGains: [Int: Skills]?
     /// The GM's latest in-season development update. Older saves have none.
     public var developmentUpdate: DevelopmentUpdate?
+    /// League editor changes (#279). Older and unedited careers have none.
+    public internal(set) var editorLog: EditorLog?
     public var random: RandomSource
     public private(set) var creationSettings: CareerSettings?
     public var effectiveSettings: CareerSettings { creationSettings ?? CareerSettings() }
     public var isJobSecure: Bool { effectiveSettings.sandbox || staffOffice?.secureJob == true }
     public var seasonEnded: Bool { week > 22 }
+    /// The league's active roster limit: 53 unless a custom league set its own (#279).
+    public var activeRosterLimit: Int { market?.activeLimit ?? LeagueMarket.standardActiveRoster }
 
     /// The horizon a human GM would have if hired by this owner.
     public func humanReviewHorizon(for club: Int) -> Int {
@@ -197,16 +201,19 @@ public struct Career: Codable, Equatable, Identifiable {
         "Golden Gate Seals", "Pacific Point Terns", "Redwood City Lynx", "Channel Bay Otters"
     ]
 
-    public init(seed: UInt64, year: Int = 2026, id: UUID = UUID(), settings: CareerSettings? = nil) {
+    public init(seed: UInt64, year: Int = 2026, id: UUID = UUID(), settings: CareerSettings? = nil,
+                rules: LeagueRules = .standard) {
+        let rules = rules.clamped
         self.id = id
         creationSettings = settings
         self.year = year
         developmentSeed = seed
         var rng = RandomSource(seed: seed)
         var usedNames = Set<String>()
-        let clubs = Self.names.enumerated().map { index, name in
+        var clubs = Self.names.enumerated().map { index, name in
             RosterFactory.club(id: index, name: name, firstPlayerID: index * 100 + 1, random: &rng, usedNames: &usedNames)
         }
+        Self.fitGeneratedRosters(&clubs, to: rules.activeRoster, seed: seed)
         self.clubs = clubs
         // Generate a prior league table for the job market before the new GM arrives.
         // Assign the historical results to the same matchups regardless of bye dates.
@@ -240,7 +247,7 @@ public struct Career: Codable, Equatable, Identifiable {
         history = []
         statistics = [:]
         random = rng
-        prepareManagement()
+        prepareManagement(rules: rules)
         market?.recordedFromOpening = true
         inheritRecentDeals()
         assignCeilings()
@@ -251,9 +258,11 @@ public struct Career: Codable, Equatable, Identifiable {
     }
 
     /// Builds the league the GM will inherit. Clubs manage their own rosters through the preceding cutdown.
+    /// A custom league's rules (#279) apply from the first generated season; standard rules build the same league as before.
     public static func firstAppointment(seed: UInt64, year: Int = 2026, id: UUID = UUID(),
-                                        settings: CareerSettings = CareerSettings()) throws -> Career {
-        var league = Career(seed: seed, year: year - 1, id: id)
+                                        settings: CareerSettings = CareerSettings(),
+                                        rules: LeagueRules = .standard) throws -> Career {
+        var league = Career(seed: seed, year: year - 1, id: id, rules: rules.clamped)
         // These incumbents plan to leave after their final offseason, regardless of their team's finish.
         let succession = zip(league.openings, [
             "The previous GM retired after running the draft.",

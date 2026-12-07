@@ -236,7 +236,7 @@ func respond(_ r: Request) throws -> Page {
     }
     if r.action == "releaseOptions" {
         guard let club = game.userClub, let ledger = game.market, let player = ledger.freeAgents.first(where: { $0.id == id }) else { throw DealError.notEligible }
-        let full = game.clubs[club].players.count >= (ledger.phase == .season ? 53 : 90)
+        let full = game.clubs[club].players.count >= ledger.rosterLimit
         var page = Page(screen: "Roster spot", title: player.name, subtitle: full ? "Your roster is full. Choose who gives up his spot if the player signs." : "The player you choose stays on your roster until this offer wins.")
         let base = game.scoutedContractValue(of: player, for: club)
         let rosterNote = full ? page.subtitle + "\n\n" : ""

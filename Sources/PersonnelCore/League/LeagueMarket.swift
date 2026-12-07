@@ -112,6 +112,10 @@ public struct CapRollover: Codable, Equatable {
 public struct LeagueMarket: Codable, Equatable {
     /// Thousands of dollars per club. Existing careers retain the ceiling recorded in their save.
     public static let standardCap = 255_000
+    /// The standard active roster limit. A custom league can record its own (#279).
+    public static let standardActiveRoster = 53
+    /// The offseason roster limit, the same in every league.
+    public static let offseasonRoster = 90
     /// Free agents in a stable order that no club's read decides. Each club ranks them by its own read.
     static func neutralListing(_ players: [Athlete]) -> [Athlete] {
         players.sorted { $0.id < $1.id }
@@ -162,6 +166,12 @@ public struct LeagueMarket: Codable, Equatable {
     public let cap: Int
     /// The closed year's unused room, available only in the current ledger year.
     public private(set) var capRollover: CapRollover?
+    /// A custom league's active roster limit (#279). Standard leagues and older saves have none and use 53.
+    var customActiveRoster: Int?
+    /// The active roster limit every club must meet for the regular season.
+    public var activeLimit: Int { customActiveRoster ?? Self.standardActiveRoster }
+    /// The roster limit in force now: the active limit in season, the offseason limit otherwise.
+    public var rosterLimit: Int { phase == .season ? activeLimit : Self.offseasonRoster }
     public var contracts: [Int: Deal]
     public var extensions: [Int: Deal] = [:]
     public internal(set) var fifthYearDecisions: [Int: FifthYearDecision]?
@@ -231,8 +241,9 @@ public struct LeagueMarket: Codable, Equatable {
         }
     }
 
-    init(clubs: [GameClub], random: inout RandomSource) {
-        cap = Self.standardCap
+    init(clubs: [GameClub], rules: LeagueRules = .standard, random: inout RandomSource) {
+        cap = rules.salaryCap
+        customActiveRoster = rules.activeRoster == Self.standardActiveRoster ? nil : rules.activeRoster
         activePayroll = ActivePayroll()
         contracts = [:]
         for club in clubs {
@@ -512,7 +523,7 @@ public extension Career {
                 pool += RookieScale.annual(slot: slot, cap: ledger.cap)
             }
         }
-        let openSeats = 53 - ranks.count - 1 - rookieCount
+        let openSeats = ledger.activeLimit - ranks.count - 1 - rookieCount
         let minimum = ledger.phase == .season && offset == 0 && (2...18).contains(week) ? 750 - 750 * (week - 1) / 18 : 750
         let replacements = max(openSeats, positionVacancies) * minimum
         let room = ledger.capRoom(for: club, year: offset) - replacements - pool
@@ -523,14 +534,14 @@ public extension Career {
     }
 
     /// Cap room a club keeps through the rest of the current draft: its committed pay, the rookies it signs with the
-    /// selections it would hold (order indices still to come), and the 53-man floor filled at the minimum salary (#265).
+    /// selections it would hold (order indices still to come), and the active roster floor filled at the minimum salary (#265).
     func draftPoolRoom(_ ledger: LeagueMarket, club: GameClub, holding picks: [Int]) -> Int {
         guard let board = draft else { return Int.max }
         let ranks = club.players.filter { (ledger.contracts[$0.id]?.years ?? 0) + (ledger.extensions[$0.id]?.years ?? 0) > 0 }
         let counts = Dictionary(grouping: ranks, by: \.position).mapValues(\.count)
         let positionVacancies = Position.allCases.reduce(0) { $0 + max(0, $1.minimumRosterDepth - counts[$1, default: 0]) }
         let pool = picks.reduce(0) { $0 + board.quote(at: $1).annual }
-        let openSeats = 53 - ranks.count - picks.count
+        let openSeats = ledger.activeLimit - ranks.count - picks.count
         return ledger.capRoom(for: club) - max(openSeats, positionVacancies) * 750 - pool
     }
 
@@ -549,9 +560,9 @@ public extension Career {
         return board.order.indices.dropFirst(board.cursor).filter { board.order[$0].owner == club }
     }
 
-    mutating func prepareManagement() {
+    mutating func prepareManagement(rules: LeagueRules = .standard) {
         if market == nil {
-            market = LeagueMarket(clubs: clubs, random: &random)
+            market = LeagueMarket(clubs: clubs, rules: rules, random: &random)
             if seasonEnded { market?.phase = .review }
         }
         recoverPracticeContracts(for: market?.phase == .season ? year - 1 : year)
@@ -943,7 +954,7 @@ public extension Career {
             rookies.contains($0.id) || (!holdOffers && requested.contains($0.id))
         } : m.freeAgents
         let priority = LeagueMarket.neutralListing(pool)
-        let limit = m.phase == .season ? 53 : 90
+        let limit = m.rosterLimit
         let regular = m.phase == .camp ? priority.filter { !rookies.contains($0.id) } : priority
         let plan = regular.isEmpty ? RivalMarketPlan() : try rivalPlanAfterCloserLooks(in: &m, priority: regular, user: user, limit: limit)
         var searches = plan.searches
