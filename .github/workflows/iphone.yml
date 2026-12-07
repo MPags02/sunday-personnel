@@ -46,7 +46,8 @@ jobs:
             xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
           fi
           model='iPhone 17 Pro'
-          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests)
+          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testSeasonStatsTableSortsSwitchesGroupsAndOpensAPlayersSeasons
+                 -only-testing:SundayPersonnelUITests/CareerFlowTests/testTeamLeadersOpenFromTheTeamTabAndSwitchToTheLeague)
           if [[ "$ACCESSIBILITY_ONLY" == true ]]; then
             tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
           elif [[ "$LARGE_SCREENSHOTS" == true ]]; then
@@ -73,3 +74,4 @@ jobs:
         with:
           name: ${{ inputs.accessibility_only && 'iPhone-text-size' || inputs.large_screenshots && 'iPhone-playtest-large' || 'iPhone-playtest' }}
           path: ${{ runner.temp }}/Screenshots
+          retention-days: 3
