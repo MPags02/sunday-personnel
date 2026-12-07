@@ -48,7 +48,10 @@ final class LostStarterReviewTests: XCTestCase {
         let rival = (user + 1) % game.clubs.count, other = (user + 2) % game.clubs.count
         injureStarter(&game, club: rival, at: .qb, weeks: 3)
         XCTAssertTrue(game.lostStarterReviews.isEmpty, "an eliminated club has no game left to play")
-        game.schedule.append(Fixture(id: 9_999, week: 20, home: rival, away: other))
+        game.schedule.append(Fixture(id: 9_998, week: 20, home: rival, away: other, homeScore: 21, awayScore: 17))
+        game.schedule.append(Fixture(id: 9_999, week: 21, home: rival, away: other))
+        XCTAssertTrue(game.lostStarterReviews.isEmpty, "a finished game or next week's game does not open a review")
+        game.schedule.append(Fixture(id: 10_000, week: 20, home: other, away: rival))
         XCTAssertEqual(game.lostStarterReviews, [rival: [.qb]])
     }
 

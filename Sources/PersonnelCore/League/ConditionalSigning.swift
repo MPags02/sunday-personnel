@@ -196,13 +196,23 @@ extension Career {
     /// at that position every week it still has games to play, late in the season and in the playoffs included (#240).
     var lostStarterReviews: [Int: Set<Position>] {
         guard upgradeReviewOpen else { return [:] }
+        let playoffClubs: Set<Int>? = week > 18
+            ? Set(schedule.lazy.filter { $0.week == week && !$0.played }.flatMap { [$0.home, $0.away] })
+            : nil
         var reviews: [Int: Set<Position>] = [:]
-        for club in clubs where club.id != userClub {
-            if week > 18 && !schedule.contains(where: { $0.week == week && !$0.played && ($0.home == club.id || $0.away == club.id) }) { continue }
-            let lost = Position.allCases.filter { position in
-                club.depth(at: position).prefix(position.startingJobs(in: club.plan)).contains { $0.weeksOut >= 2 }
+        for club in clubs where club.id != userClub && playoffClubs?.contains(club.id) != false {
+            var ranks: [Position: Int] = [:]
+            var lost = Set<Position>()
+            // Player order within each position is the club's depth order.
+            for player in club.players {
+                let position = player.position
+                let rank = ranks[position, default: 0]
+                ranks[position] = rank + 1
+                if player.weeksOut >= 2 && rank < position.startingJobs(in: club.plan) {
+                    lost.insert(position)
+                }
             }
-            if !lost.isEmpty { reviews[club.id] = Set(lost) }
+            if !lost.isEmpty { reviews[club.id] = lost }
         }
         return reviews
     }
