@@ -1633,6 +1633,7 @@ final class CareerFlowTests: XCTestCase {
     func testCustomLeagueSetupAndLeagueEditorMarkTheCareer() throws {
         // The shelf offers custom rules beside the one-tap standard start (#279).
         let shelf = XCUIApplication()
+        shelf.launchArguments = Self.tourSeen
         shelf.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
         shelf.launch()
         tap(shelf.buttons["custom-league"], app: shelf)
