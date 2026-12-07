@@ -141,7 +141,7 @@ final class CareerTests: XCTestCase {
         let backupBytes = try Data(contentsOf: backup)
         XCTAssertNil(try disk.resume(game.id).notice)
 
-        let future: [String: Any] = ["version": 9, "career": "a different representation"]
+        let future: [String: Any] = ["version": 99, "career": "a different representation"]
         let formats = [try PropertyListSerialization.data(fromPropertyList: future, format: .binary, options: 0),
                        try JSONSerialization.data(withJSONObject: future)]
         for bytes in formats {
