@@ -119,7 +119,7 @@ struct CapCard: View {
                     VStack(alignment: .leading, spacing: 0) {
                         DeskCaption("Cap room").foregroundStyle(soft)
                         Text(verbatim: money(room[0]))
-                            .font(.system(size: 32, weight: .bold, design: .serif)).monospacedDigit()
+                            .font(.system(.largeTitle, design: .serif).weight(.bold)).monospacedDigit()
                             .lineLimit(1).minimumScaleFactor(0.6)
                             .foregroundStyle(room[0] < 0 ? deskOrange : Color.white)
                     }
@@ -608,7 +608,7 @@ struct PayrollTable: View {
                         Text(column.short).lineLimit(1).minimumScaleFactor(0.6)
                         if sorted {
                             Image(systemName: ascending ? "chevron.up" : "chevron.down")
-                                .font(.system(size: 8, weight: .bold))
+                                .font(.caption2.weight(.bold)).imageScale(.small)
                         }
                     }
                     .frame(width: column.width * scale, alignment: .trailing)
