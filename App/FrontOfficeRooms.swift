@@ -415,8 +415,9 @@ private struct TransactionHistoryRow: Identifiable {
 extension LeagueHistoryReader {
     fileprivate func transactions(in game: Career, year: Int) -> [TransactionHistoryRow]? {
         guard !Task.isCancelled else { return nil }
-        let entries = Array((game.market?.transactions(in: year) ?? []).reversed())
-        let summaries = game.wireLines(entries)
+        let entries = (game.market?.transactions(in: year) ?? []).reversed()
+        guard let summaries = try? game.wireLines(entries, checkingCancellation: { try Task.checkCancellation() }),
+              !Task.isCancelled else { return nil }
         return zip(entries, summaries).enumerated().map { offset, pair in
             let (entry, summary) = pair
             let period = entry.phase == .season ? "Week \(entry.week)" : entry.phase.rawValue
