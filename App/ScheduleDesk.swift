@@ -115,7 +115,7 @@ struct ScheduleDesk: View {
                             Text(verbatim: Self.chip(week)).font(.footnote.weight(.bold)).monospacedDigit()
                                 .foregroundStyle(week == selected ? Color.white : Color.primary)
                                 .padding(.horizontal, 8).frame(minWidth: 44, minHeight: 44)
-                                .background(week == selected ? Ink.green : Color(uiColor: .tertiarySystemFill),
+                                .background(week == selected ? Palette.clubGreen : Color(uiColor: .tertiarySystemFill),
                                             in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         }
                         .buttonStyle(.plain)

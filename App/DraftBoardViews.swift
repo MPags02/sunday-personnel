@@ -1,15 +1,5 @@
 import SwiftUI
 
-/// Colors shared by the draft screens (#482). The green card and its lime accent match the live game view;
-/// everything on the system background is a light and dark pair.
-enum DraftInk {
-    static let green = Color(red: 0x11 / 255.0, green: 0x3D / 255.0, blue: 0x33 / 255.0)
-    static let lime = Color(red: 0xC4 / 255.0, green: 0xE6 / 255.0, blue: 0x7D / 255.0)
-    static let mist = Color(red: 0xB9 / 255.0, green: 0xCF / 255.0, blue: 0xC6 / 255.0)
-    static let pin = Palette.pair(light: 0x8A6A00, dark: 0xFFD84D)
-    static let alert = Palette.pair(light: 0xA8401C, dark: 0xFF8A5C)
-}
-
 /// One scouting read drawn on the 45 to 99 rating scale: the potential range underneath and today's range on
 /// top. A wide bar means the staff knows little. The numbers beside it carry the meaning for VoiceOver.
 struct ReadRangeBar: View {
@@ -79,7 +69,7 @@ struct ProspectBoardRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 4) {
                         MarketLineText(line: career.marketLine(for: prospect, observer: club))
-                        if prospect.pinned { Image(systemName: "bookmark.fill").font(.caption).foregroundStyle(DraftInk.pin) }
+                        if prospect.pinned { Image(systemName: "bookmark.fill").font(.caption).foregroundStyle(Palette.marker) }
                     }
                     Text(verbatim: "Potential \(potential.text)").font(.subheadline.weight(.semibold)).foregroundStyle(Color("PitchAccent"))
                     Text(verbatim: prospect.school).font(.subheadline).foregroundStyle(Color.secondary)
@@ -99,7 +89,7 @@ struct ProspectBoardRow: View {
                             Text(verbatim: prospect.athlete.position.rawValue).font(.caption.weight(.bold))
                                 .foregroundStyle(Color("PitchAccent")).fixedSize()
                             if prospect.pinned {
-                                Image(systemName: "bookmark.fill").font(.caption2).foregroundStyle(DraftInk.pin)
+                                Image(systemName: "bookmark.fill").font(.caption2).foregroundStyle(Palette.marker)
                             }
                         }
                         HStack(spacing: 5) {
@@ -220,7 +210,7 @@ struct ScoutingBoardCard: View {
                 ClubCrest(club: club).frame(width: 30, height: 30)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Scouting board").font(.system(.title3, design: .serif).bold()).foregroundStyle(.white)
-                    Text(verbatim: assignments).font(.subheadline).foregroundStyle(DraftInk.mist)
+                    Text(verbatim: assignments).font(.subheadline).foregroundStyle(Palette.mist)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
@@ -241,12 +231,12 @@ struct PickChips: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                Text("OUR PICKS").font(.caption2.weight(.bold)).foregroundStyle(DraftInk.mist)
+                Text("OUR PICKS").font(.caption2.weight(.bold)).foregroundStyle(Palette.mist)
                 ForEach(Array(picks.enumerated()), id: \.offset) { _, pick in
                     Text(verbatim: pick.label).font(.caption.weight(.bold)).monospacedDigit()
-                        .foregroundStyle(pick.first ? DraftInk.green : Color.white)
+                        .foregroundStyle(pick.first ? Palette.clubGreen : Color.white)
                         .padding(.horizontal, 7).padding(.vertical, 3)
-                        .background(pick.first ? DraftInk.lime : Color.black.opacity(0.3),
+                        .background(pick.first ? Palette.lime : Color.black.opacity(0.3),
                                     in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
             }
@@ -267,12 +257,12 @@ struct DraftClockCard: View {
     var body: some View {
         if let pick = board.onClock {
             let ours = pick.owner == club
-            let ink = ours ? DraftInk.green : Color.white
-            let soft = ours ? DraftInk.green.opacity(0.85) : DraftInk.mist
+            let ink = ours ? Palette.clubGreen : Color.white
+            let soft = ours ? Palette.clubGreen.opacity(0.85) : Palette.mist
             let remaining = board.remainingPicks(for: club)
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text(verbatim: "ROUND \(pick.round) · PICK \(board.cursor + 1)").foregroundStyle(ours ? DraftInk.green : DraftInk.lime)
+                    Text(verbatim: "ROUND \(pick.round) · PICK \(board.cursor + 1)").foregroundStyle(ours ? Palette.clubGreen : Palette.lime)
                     Spacer(minLength: 8)
                     Text(verbatim: wait(remaining)).foregroundStyle(ink)
                 }
@@ -361,7 +351,7 @@ struct DraftSelectionRow: View {
                         .lineLimit(1).minimumScaleFactor(0.75)
                     Text(verbatim: prospect.athlete.position.rawValue).font(.caption.weight(.bold))
                         .foregroundStyle(Color("PitchAccent")).fixedSize()
-                    if prospect.pinned { Image(systemName: "bookmark.fill").font(.caption2).foregroundStyle(DraftInk.pin) }
+                    if prospect.pinned { Image(systemName: "bookmark.fill").font(.caption2).foregroundStyle(Palette.marker) }
                 }
                 HStack(spacing: 5) {
                     ClubCrest(club: owner).frame(width: 14, height: 14)
@@ -397,7 +387,7 @@ struct DraftReelCard: View {
     var body: some View {
         let ours = prospect.teamID == club
         let tag = ours ? "OUR PICK" : (prospect.pinned ? "PIN GONE" : (prospect.visits.isEmpty ? position : "SCOUTED"))
-        let tint = ours ? Color("PitchAccent") : (prospect.pinned ? DraftInk.alert : Color.secondary)
+        let tint = ours ? Color("PitchAccent") : (prospect.pinned ? Palette.alert : Color.secondary)
         HStack(spacing: 10) {
             VStack(spacing: 1) {
                 Text("PICK").font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
@@ -446,14 +436,14 @@ struct ProspectHero: View {
                     Text(verbatim: prospect.athlete.name).font(.system(.title3, design: .serif).bold()).foregroundStyle(.white)
                         .lineLimit(2).minimumScaleFactor(0.7)
                     Text(verbatim: "\(prospect.athlete.position.rawValue) · \(prospect.school)").font(.subheadline.weight(.semibold))
-                        .foregroundStyle(DraftInk.lime).lineLimit(1).minimumScaleFactor(0.7)
-                    Text(verbatim: "Age \(prospect.athlete.age) · \(prospect.projectedRound)").font(.caption).foregroundStyle(DraftInk.mist)
+                        .foregroundStyle(Palette.lime).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(verbatim: "Age \(prospect.athlete.age) · \(prospect.projectedRound)").font(.caption).foregroundStyle(Palette.mist)
                 }
                 Spacer(minLength: 0)
                 if let rank = prospect.publicRank {
                     VStack(alignment: .trailing, spacing: 0) {
                         Text(verbatim: "#\(rank)").font(.system(.title2, design: .serif).bold()).monospacedDigit().foregroundStyle(.white)
-                        Text("PUBLIC").font(.caption2.weight(.bold)).foregroundStyle(DraftInk.mist)
+                        Text("PUBLIC").font(.caption2.weight(.bold)).foregroundStyle(Palette.mist)
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: "Public rank \(rank)"))
@@ -463,15 +453,15 @@ struct ProspectHero: View {
             HStack(alignment: .top) {
                 figure("NOW", "\(estimate.low)–\(estimate.high)", ink: .white)
                     .accessibilityIdentifier("prospect-now")
-                figure("POTENTIAL", potential.text, ink: DraftInk.lime)
+                figure("POTENTIAL", potential.text, ink: Palette.lime)
                     .accessibilityIdentifier("prospect-potential")
             }
             ReadRangeBar(low: estimate.low, high: estimate.high, potentialLow: potential.low, potentialHigh: potential.high,
-                         height: 12, track: Color.black.opacity(0.3), nowColor: .white, potentialColor: DraftInk.lime.opacity(0.6))
+                         height: 12, track: Color.black.opacity(0.3), nowColor: .white, potentialColor: Palette.lime.opacity(0.6))
             if !typeSize.isAccessibilitySize {
                 GeometryReader { geometry in
                     ForEach([50, 60, 70, 80, 90], id: \.self) { mark in
-                        Text(verbatim: String(mark)).font(.caption2.weight(.bold)).monospacedDigit().foregroundStyle(DraftInk.mist)
+                        Text(verbatim: String(mark)).font(.caption2.weight(.bold)).monospacedDigit().foregroundStyle(Palette.mist)
                             .position(x: ReadRangeBar.place(mark) * geometry.size.width, y: geometry.size.height / 2)
                     }
                 }
@@ -479,9 +469,9 @@ struct ProspectHero: View {
                 .accessibilityHidden(true)
             }
             HStack {
-                Text(verbatim: estimate.confidence).foregroundStyle(estimate.uncertainty <= 6 ? DraftInk.lime : .white)
+                Text(verbatim: estimate.confidence).foregroundStyle(estimate.uncertainty <= 6 ? Palette.lime : .white)
                 Spacer(minLength: 8)
-                Text(verbatim: "\(filed) of 3 reports").monospacedDigit().foregroundStyle(DraftInk.mist)
+                Text(verbatim: "\(filed) of 3 reports").monospacedDigit().foregroundStyle(Palette.mist)
             }
             .font(.caption.weight(.semibold))
         }
@@ -490,7 +480,7 @@ struct ProspectHero: View {
 
     private func figure(_ title: String, _ value: String, ink: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: title).font(.caption2.weight(.bold)).foregroundStyle(DraftInk.mist)
+            Text(verbatim: title).font(.caption2.weight(.bold)).foregroundStyle(Palette.mist)
             Text(verbatim: value.replacingOccurrences(of: "–", with: "\u{2060}–\u{2060}")).font(.system(.title, design: .serif).bold())
                 .monospacedDigit().foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.6)
                 .contentTransition(.numericText())

@@ -212,7 +212,7 @@ struct TrainingCampRoom: View {
                             values: [potential.peaked ? "Peak" : potential.text,
                                      String(career.preseasonStatistics?[p.id]?.snaps ?? 0),
                                      call == .release ? "Cut" : (call == nil ? "" : "Keep")],
-                            tints: [nil, nil, call == .release ? MoveInk.down : MoveInk.up] as [Color?])
+                            tints: [nil, nil, call == .release ? Palette.alert : Palette.gain] as [Color?])
                 }
                 .accessibilityIdentifier("camp-battle-\(p.id)")
             }
@@ -267,7 +267,7 @@ struct RatingChangeRows: View {
                               note: change.reason, overall: String(change.after), read: !own, chipIndex: 1,
                               columns: Self.columns,
                               values: [String(change.before), change.change > 0 ? "+\(change.change)" : String(change.change)],
-                              tints: [Color.secondary, change.change > 0 ? MoveInk.up : MoveInk.down])
+                              tints: [Color.secondary, change.change > 0 ? Palette.gain : Palette.alert])
             if own, let athlete {
                 NavigationLink { AthleteCard(athlete: athlete, line: career.statistics[athlete.id]) } label: { row }
                     .accessibilityIdentifier("\(identifier)-\(change.playerID)")

@@ -41,9 +41,9 @@ struct BiddingRoundRows: View {
         Section {
             Text(round.title).font(.headline)
             HStack(alignment: .top, spacing: 8) {
-                DeskFigure(title: "Signed", value: String(round.signingCount))
-                DeskFigure(title: "Multiple bids", value: String(round.contestedCount))
-                DeskFigure(title: "Your bids", value: String(round.entries.filter { ours && $0.bid != nil }.count))
+                CapFigure(title: "Signed", value: String(round.signingCount))
+                CapFigure(title: "Multiple bids", value: String(round.contestedCount))
+                CapFigure(title: "Your bids", value: String(round.entries.filter { ours && $0.bid != nil }.count))
             }
         }
         if !ownOffers.isEmpty { Section("Your offers") { ForEach(ownOffers) { row($0) } } }
@@ -60,15 +60,15 @@ struct BiddingRoundRows: View {
     /// One word for how the GM's bid ended.
     private func verdict(_ outcome: BidOutcome) -> (word: String, ink: Color) {
         switch outcome {
-        case .signed: ("SIGNED", Palette.pair(light: 0x0E5A44, dark: 0xC4E67D))
-        case .elsewhere: ("LOST", Palette.pair(light: 0xB3400F, dark: 0xFF8A5C))
-        case .countered: ("COUNTER", Palette.pair(light: 0x6B5200, dark: 0xFFD84D))
-        case .declined: ("DECLINED", Palette.pair(light: 0xB3400F, dark: 0xFF8A5C))
+        case .signed: ("SIGNED", Palette.gain)
+        case .elsewhere: ("LOST", Palette.alert)
+        case .countered: ("COUNTER", Palette.marker)
+        case .declined: ("DECLINED", Palette.alert)
         case .waiting: ("WAITING", Color.secondary)
-        case .cap: ("NO CAP ROOM", Palette.pair(light: 0xB3400F, dark: 0xFF8A5C))
-        case .full: ("ROSTER FULL", Palette.pair(light: 0xB3400F, dark: 0xFF8A5C))
+        case .cap: ("NO CAP ROOM", Palette.alert)
+        case .full: ("ROSTER FULL", Palette.alert)
         case .fallback: ("WITHDRAWN", Color.secondary)
-        case .replacementUnavailable: ("MOVE UNAVAILABLE", Palette.pair(light: 0xB3400F, dark: 0xFF8A5C))
+        case .replacementUnavailable: ("MOVE UNAVAILABLE", Palette.alert)
         }
     }
 

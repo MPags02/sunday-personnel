@@ -108,12 +108,6 @@ struct AlmanacTitle: ViewModifier {
     }
 }
 
-/// The gold used for titles, awards and Hall of Fame scores, in both appearances.
-enum AlmanacInk {
-    static let gold = Palette.pair(light: 0x6B5200, dark: 0xF3D56B)
-    static let loss = Color(uiColor: .systemOrange)
-}
-
 func almanacOrdinal(_ number: Int) -> String {
     let suffix: String
     switch (number % 100, number % 10) {

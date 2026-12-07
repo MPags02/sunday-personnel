@@ -51,7 +51,7 @@ struct PlayerRatingsSection: View {
                 Spacer(minLength: 8)
                 if let rose {
                     Image(systemName: rose ? "arrow.up" : "arrow.down").font(.footnote.weight(.bold))
-                        .foregroundStyle(rose ? Color.accentColor : FileTone.down)
+                        .foregroundStyle(rose ? Color.accentColor : Palette.alert)
                 }
                 Text(verbatim: reading.text).fontWeight(.semibold).monospacedDigit()
             }
