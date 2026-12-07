@@ -18,7 +18,8 @@ struct LeagueGameStats: Codable, Equatable {
         let played = game.players.filter { $0.value.snaps > 0 }
         awayPlayers = played.keys.filter { !homeRoster.contains($0) }.sorted()
         homePlayers = played.keys.filter(homeRoster.contains).sorted()
-        var totals: [String: [Int: Int]] = [:]
+        // An empty table still says the game filed its interceptions thrown; older games have no entry.
+        var totals: [String: [Int: Int]] = ["interceptionsThrown": [:]]
         for (id, line) in played {
             for stat in LeaderStat.allCases {
                 let value = stat.count(line)
@@ -51,7 +52,8 @@ struct LeagueGameStats: Codable, Equatable {
             for (key, value) in [("passAttempts", line.attempts), ("completions", line.completions),
                                  ("carries", line.rushes), ("catches", line.catches), ("targets", line.targets),
                                  ("fgAttempts", line.fieldGoalAttempts), ("punts", line.punting?.punts ?? 0),
-                                 ("passTD", line.passTD), ("rushTD", line.rushTD), ("receivingTD", line.receivingTD)] where value > 0 {
+                                 ("passTD", line.passTD), ("rushTD", line.rushTD), ("receivingTD", line.receivingTD),
+                                 ("interceptionsThrown", line.interceptions)] where value > 0 {
                 totals[key, default: [:]][id] = value
             }
         }
@@ -116,6 +118,24 @@ struct LeagueGameStats: Codable, Equatable {
                                   awayPoints: awayPoints, club: club, value: stat.flatMap(recorded) ?? 0, passBlocks: sets)
         game.linePassSnaps = totals["linePassSnaps"]?[player]
         func count(_ key: String) -> Int { totals[key]?[player] ?? 0 }
+        var figures: [GameLogFigure: Double] = [
+            .completions: Double(count("completions")), .attempts: Double(count("passAttempts")),
+            .passYards: Double(count("passing")), .passTouchdowns: Double(count("passTD")),
+            .rushes: Double(count("carries")), .rushYards: Double(count("rushing")), .rushTouchdowns: Double(count("rushTD")),
+            .targets: Double(count("targets")), .receptions: Double(count("catches")),
+            .receivingYards: Double(count("receiving")), .receivingTouchdowns: Double(count("receivingTD")),
+            .tackles: Double(count("soloStops") + count("primaryStopsWithHelp") + count("tackleAssists")),
+            .sacks: recorded(.sacks) ?? 0, .pressures: recorded(.pressures) ?? 0,
+            .defensiveInterceptions: recorded(.defensiveInterceptions) ?? 0, .passesDefended: recorded(.passesDefended) ?? 0,
+            .fieldGoals: Double(count("fieldGoals")), .fieldGoalAttempts: Double(count("fgAttempts")),
+            .punts: Double(count("punts")), .puntsInsideTwenty: Double(count("puntsInside20")),
+            .kickReturnYards: recorded(.kickReturnYards) ?? 0, .puntReturnYards: recorded(.puntReturnYards) ?? 0]
+        // These were not filed for every game, so a missing entry stays unknown instead of reading as zero.
+        if totals["interceptionsThrown"] != nil { figures[.interceptions] = Double(count("interceptionsThrown")) }
+        if totals["lossTackleChart"]?[player] != nil { figures[.tacklesForLoss] = recorded(.tacklesForLoss) ?? 0 }
+        if sets != nil { figures[.sacksAllowed] = recorded(.sacksAllowed) ?? 0 }
+        if let snaps = game.linePassSnaps { figures[.passBlockSnaps] = Double(snaps) }
+        game.figures = figures
         if count("passAttempts") > 0 { game.facts.append(("Passing", "\(count("completions"))/\(count("passAttempts")) for \(count("passing")) yd")) }
         if count("carries") > 0 { game.facts.append(("Rushing", "\(count("carries")) \(count("carries") == 1 ? "carry" : "carries") for \(count("rushing")) yd")) }
         if count("targets") > 0 { game.facts.append(("Receiving", "\(count("catches"))/\(count("targets")) for \(count("receiving")) yd")) }
@@ -212,6 +232,8 @@ public struct LeaderGameLine: Identifiable {
     fileprivate var linePassSnaps: Int?
     fileprivate var facts: [(label: String, value: String)] = []
     fileprivate var boxHeadline: String?
+    /// The game's numbers by column. A figure the game never filed is absent, not zero.
+    public internal(set) var figures: [GameLogFigure: Double] = [:]
 
     public func gameFacts(for stat: LeaderStat?) -> [(label: String, value: String)] {
         guard let stat else { return facts.isEmpty ? [("Appearance", boxHeadline ?? "Played")] : facts }
@@ -373,6 +395,7 @@ public extension Career {
                                         away: entry.away, homePoints: entry.homePoints, awayPoints: entry.awayPoints,
                                         club: visitor == nil ? entry.home : entry.away, value: value, passBlocks: sets)
             appearance.linePassSnaps = line.linePassSnaps
+            appearance.figures = line.gameLogFigures
             if let position {
                 let role = saved.position ?? position
                 if [.ot, .og, .c].contains(role), let snaps = line.linePassSnaps, let sets, let sacks = line.sacksAllowed {
@@ -403,5 +426,26 @@ private extension TackleLine {
         if withAssist > 0 { parts.append("\(withAssist) with help") }
         if assists > 0 { parts.append("\(assists) \(assists == 1 ? "assist" : "assists")") }
         return parts.joined(separator: " · ")
+    }
+}
+
+extension PlayerLine {
+    /// A full box line as game log columns.
+    var gameLogFigures: [GameLogFigure: Double] {
+        var figures: [GameLogFigure: Double] = [
+            .completions: Double(completions), .attempts: Double(attempts), .passYards: Double(passYards),
+            .passTouchdowns: Double(passTD), .interceptions: Double(interceptions),
+            .rushes: Double(rushes), .rushYards: Double(rushYards), .rushTouchdowns: Double(rushTD),
+            .targets: Double(targets), .receptions: Double(catches), .receivingYards: Double(receivingYards),
+            .receivingTouchdowns: Double(receivingTD),
+            .tackles: Double(tackleCount), .sacks: defensiveSacks, .pressures: Double(pressures),
+            .defensiveInterceptions: Double(interceptionsMade ?? 0), .passesDefended: LeaderStat.passesDefended.count(self),
+            .fieldGoals: Double(fieldGoals), .fieldGoalAttempts: Double(fieldGoalAttempts),
+            .punts: Double(punting?.punts ?? 0), .puntsInsideTwenty: LeaderStat.puntsInside20.count(self),
+            .kickReturnYards: LeaderStat.kickReturnYards.count(self), .puntReturnYards: LeaderStat.puntReturnYards.count(self)]
+        if let losses = lossTackles { figures[.tacklesForLoss] = Double(losses.total) }
+        if film?.sackProtection?.sets != nil, let allowed = sacksAllowed { figures[.sacksAllowed] = Double(allowed) }
+        if let snaps = linePassSnaps { figures[.passBlockSnaps] = Double(snaps) }
+        return figures
     }
 }
