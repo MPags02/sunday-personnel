@@ -2,8 +2,8 @@ import XCTest
 @testable import PersonnelCore
 
 final class ContractRestructureTests: XCTestCase {
-    private func careerWithVeteran() throws -> (Career, Int, Athlete) {
-        var career = Career(seed: 918)
+    private func careerWithVeteran(rules: LeagueRules = .standard) throws -> (Career, Int, Athlete) {
+        var career = Career(seed: 918, rules: rules)
         let club = career.openings[0]
         try career.acceptJob(club)
         let player = try XCTUnwrap(career.clubs[club].players.first)
@@ -67,6 +67,32 @@ final class ContractRestructureTests: XCTestCase {
         closing.advanceBonusYear()
         XCTAssertEqual(closing.scheduledBonus(for: player.id), 1_334)
         XCTAssertEqual(closing.remainingBonus(for: player.id), 2_668)
+    }
+
+    func testCustomCalendarSalaryConversionPaysTheFinalThreeWeeks() throws {
+        var (career, club, player) = try careerWithVeteran(rules: LeagueRules(regularSeasonGames: 21))
+        let weeks = career.regularSeasonWeeks
+        career.week = 19
+        career.market?.recordActiveWeek(18, clubs: career.clubs, regularSeasonWeeks: weeks)
+        let earned = 12_000 * 18 / weeks
+        XCTAssertEqual(career.market?.activePayroll?.earnedByClub[club]?[player.id], earned)
+
+        let amount = 1_200
+        XCTAssertGreaterThanOrEqual(career.contractRestructureLimit(player.id), amount)
+        var playoffs = career
+        playoffs.week = playoffs.firstPlayoffWeek
+        XCTAssertEqual(playoffs.contractRestructureLimit(player.id), 0)
+        XCTAssertThrowsError(try playoffs.restructure(player.id, amount: amount))
+
+        try career.restructure(player.id, amount: amount)
+        let saved = try PropertyListEncoder().encode(career)
+        career = try PropertyListDecoder().decode(Career.self, from: saved)
+        career.market?.recordActiveWeek(19, clubs: career.clubs, regularSeasonWeeks: weeks)
+        let seasonSalary = 12_000 - amount
+        XCTAssertEqual(career.market?.activePayroll?.earnedByClub[club]?[player.id], earned + (seasonSalary - earned) / 3)
+        career.market?.recordActiveWeek(weeks, clubs: career.clubs, regularSeasonWeeks: weeks)
+        XCTAssertEqual(career.market?.activePayroll?.earnedByClub[club]?[player.id], seasonSalary)
+        XCTAssertEqual(career.market?.contracts[player.id]?.current, 0)
     }
 
     func testTradeAndReleaseAccelerateOnlyThePayingClubsRemainingBonus() throws {

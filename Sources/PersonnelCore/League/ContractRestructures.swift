@@ -79,17 +79,17 @@ extension LeagueMarket {
         bonusProration = bonuses.isEmpty ? nil : bonuses
     }
 
-    func restructureLimit(for deal: Deal, week: Int) -> Int {
-        guard phase != .review, week <= Self.finalRegularWeek, deal.developmentalPay == nil, deal.years >= 2 else { return 0 }
-        let minimum = Self.minimumSalary - Self.minimumSalary * (max(1, week) - 1) / Self.finalRegularWeek
+    func restructureLimit(for deal: Deal, week: Int, regularSeasonWeeks: Int) -> Int {
+        guard phase != .review, week <= regularSeasonWeeks, deal.developmentalPay == nil, deal.years >= 2 else { return 0 }
+        let minimum = Self.minimumSalary - Self.minimumSalary * (max(1, week) - 1) / regularSeasonWeeks
         // At least one thousand must move to a later year to create room.
         let signingBonus = deal.proration?.first ?? 0
         let available = deal.current - signingBonus - minimum
         return available >= 2 ? available : 0
     }
 
-    mutating func convertSalary(_ amount: Int, for player: Int, club: Int, week: Int) throws {
-        guard var deal = contracts[player], amount >= 2, amount <= restructureLimit(for: deal, week: week),
+    mutating func convertSalary(_ amount: Int, for player: Int, club: Int, week: Int, regularSeasonWeeks: Int) throws {
+        guard var deal = contracts[player], amount >= 2, amount <= restructureLimit(for: deal, week: week, regularSeasonWeeks: regularSeasonWeeks),
               bonusProration?[player]?.club == nil || bonusProration?[player]?.club == club else { throw DealError.invalidTerms }
         var bonus = bonusProration?[player] ?? BonusProration(club: club, charges: [])
         bonus.add(amount, years: deal.years)
@@ -104,7 +104,7 @@ public extension Career {
     func contractRestructureLimit(_ player: Int) -> Int {
         guard let id = userClub, let ledger = market, clubs[id].players.contains(where: { $0.id == player }),
               let contract = ledger.contracts[player] else { return 0 }
-        return ledger.restructureLimit(for: contract, week: regularSigningWeek)
+        return ledger.restructureLimit(for: contract, week: regularSigningWeek, regularSeasonWeeks: regularSeasonWeeks)
     }
 
     func restructureQuote(for player: Int, amount: Int) throws -> RestructureQuote {
@@ -128,7 +128,8 @@ public extension Career {
     internal func restructureQuote(_ player: Athlete, club: GameClub, amount: Int, ledger: LeagueMarket) throws -> RestructureQuote {
         guard let before = ledger.contracts[player.id] else { throw DealError.notEligible }
         var revised = ledger
-        try revised.convertSalary(amount, for: player.id, club: club.id, week: regularSigningWeek)
+        try revised.convertSalary(amount, for: player.id, club: club.id, week: regularSigningWeek,
+                                  regularSeasonWeeks: regularSeasonWeeks)
         guard let after = revised.contracts[player.id] else { throw DealError.notEligible }
         let newGuarantee = amount + after.guaranteed - before.guaranteed
         let preference = PlayerPreferences(player)
@@ -155,7 +156,8 @@ public extension Career {
     }
 
     internal func postRestructure(_ player: Athlete, club: Int, quote: RestructureQuote, ledger: inout LeagueMarket) throws {
-        try ledger.convertSalary(quote.bonus, for: player.id, club: club, week: regularSigningWeek)
+        try ledger.convertSalary(quote.bonus, for: player.id, club: club, week: regularSigningWeek,
+                                 regularSeasonWeeks: regularSeasonWeeks)
         ledger.appendNews("\(clubs[club].name) restructured \(player.name)'s contract. \(contractDollars(quote.bonus)) converted to a bonus and \(contractDollars(quote.roomCreated)) in cap room created.",
                           clubs: [club], players: [player.id])
     }
@@ -165,7 +167,7 @@ extension Career {
     // A club uses a starter it still plans to keep. The extra cap charges must leave the draft and room minimum funded.
     func rivalSalaryConversion(for club: GameClub, signing position: Position, shortfall: Int,
                                ledger: LeagueMarket) -> RivalSalaryConversion? {
-        let inSeason = ledger.phase == .season && week <= 18
+        let inSeason = ledger.phase == .season && week <= regularSeasonWeeks
         guard shortfall > 0, ledger.phase == .freeAgency || inSeason, club.id != userClub else { return nil }
         let starters = Position.allCases.flatMap { club.depth(at: $0).prefix($0.startingJobs(in: club.plan)) }
         let plans = starters.compactMap { player -> RivalSalaryConversion? in
