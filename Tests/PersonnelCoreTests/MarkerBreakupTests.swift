@@ -171,40 +171,48 @@ final class MarkerBreakupTests: XCTestCase {
     }
 
     func testDislodgedCatchesCreditTheArrivingDefenderAndKeepGenuineDropsSeparate() throws {
-        var sawDrop = false
-        var sawBreakup = false
-        schedules: for seasonSeed in [39_067, 64_513] as [UInt64] {
-            let league = Career(seed: seasonSeed)
-            for fixture in league.schedule {
-                var match = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
-                                             seed: seasonSeed * 1_000 + UInt64(fixture.id))
-                while let play = match.advance() {
-                    guard play.kind == .incompletion, let pass = play.pass, pass.catchable == true else { continue }
-                    if pass.drop == true {
-                        XCTAssertNil(pass.breakupByID)
-                        XCTAssertNil(pass.breakupContact)
-                        sawDrop = true
-                    } else if pass.breakupContact == .receiver {
-                        let defender = try XCTUnwrap(pass.breakupByID)
-                        let receiver = try XCTUnwrap(play.targetID)
-                        XCTAssertEqual(pass.targetOpen, false)
-                        XCTAssertEqual(defender, pass.catchPointDefenderID)
-                        XCTAssertTrue(play.defensiveUnit.contains(defender))
-                        let before = match.record.through(play.id).players
-                        let after = match.record.players
-                        XCTAssertEqual(after[defender]?.passBreakups, (before[defender]?.passBreakups ?? 0) + 1)
-                        XCTAssertEqual(after[receiver]?.film?.drops ?? 0, before[receiver]?.film?.drops ?? 0)
-                        let film = play.film(name: String.init)
-                        XCTAssertTrue(film.result == "Pass broken up" || film.result.hasPrefix("Pass broken up · "))
-                        XCTAssertTrue(film.credits.contains { $0.label == "Breakup" && $0.value == String(defender) })
-                        XCTAssertTrue(play.detail.contains(" broke up the pass to "))
-                        sawBreakup = true
-                    }
-                    if sawDrop && sawBreakup { break schedules }
-                }
-            }
+        let clubs = Career(seed: 39_067).clubs
+        var home = clubs[0], away = clubs[1]
+        // A trailing offense must take a third-and-long shot against a strong secondary.
+        for index in home.players.indices where home.players[index].position == .qb {
+            home.players[index].style.vertical = 0.95
+            home.players[index].style.risk = 0.9
+            home.players[index].skills.technique = 92
         }
-        XCTAssertTrue(sawDrop)
-        XCTAssertTrue(sawBreakup)
+        for index in away.players.indices where [.cb, .s].contains(away.players[index].position) {
+            away.players[index].skills.power = 92
+            away.players[index].skills.technique = 88
+        }
+        var dropSeed: UInt64?, breakupSeed: UInt64?
+        for seed: UInt64 in 1...4_096 {
+            var match = try FootballGame(home: home, away: away, seed: seed, fourthQuarterSeconds: 110,
+                                         homeDriveAt: 53, homeTimeouts: 1, homeDeficit: 7, homeDown: 3, yardsToGo: 12)
+            guard let play = match.advance(), play.kind == .incompletion,
+                  let pass = play.pass, pass.catchable == true else { continue }
+            let receiver = try XCTUnwrap(play.targetID)
+            let before = match.record.through(play.id).players
+            let after = match.record.players
+            if pass.drop == true {
+                XCTAssertNil(pass.breakupByID)
+                XCTAssertNil(pass.breakupContact)
+                XCTAssertEqual(after[receiver]?.film?.drops ?? 0, (before[receiver]?.film?.drops ?? 0) + 1)
+                dropSeed = dropSeed ?? seed
+            } else if pass.breakupContact == .receiver {
+                let defender = try XCTUnwrap(pass.breakupByID)
+                XCTAssertEqual(pass.targetOpen, false)
+                XCTAssertEqual(defender, pass.catchPointDefenderID)
+                XCTAssertTrue(play.defensiveUnit.contains(defender))
+                XCTAssertEqual(after[defender]?.passBreakups, (before[defender]?.passBreakups ?? 0) + 1)
+                XCTAssertEqual(after[receiver]?.film?.drops ?? 0, before[receiver]?.film?.drops ?? 0)
+                let film = play.film(name: String.init)
+                XCTAssertTrue(film.result == "Pass broken up" || film.result.hasPrefix("Pass broken up · "))
+                XCTAssertTrue(film.credits.contains { $0.label == "Breakup" && $0.value == String(defender) })
+                XCTAssertTrue(play.detail.contains(" broke up the pass to "))
+                breakupSeed = breakupSeed ?? seed
+            }
+            if dropSeed != nil && breakupSeed != nil { break }
+        }
+        XCTAssertNotNil(dropSeed, "The drive fixtures must produce a genuine drop.")
+        XCTAssertNotNil(breakupSeed, "The drive fixtures must produce a dislodged catch.")
     }
 }
