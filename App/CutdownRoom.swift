@@ -1,17 +1,37 @@
+import Combine
 import SwiftUI
 
+private extension LeagueHistoryReader {
+    func openingRoster(in career: Career, for club: Int) -> Result<CampProjection, Error>? {
+        guard !Task.isCancelled else { return nil }
+        let result = Result { try career.campProjection(for: club) }
+        return Task.isCancelled ? nil : result
+    }
+}
+
 struct CutdownRoom: View {
+    private struct ProjectionRequest: Equatable {
+        let career: UUID
+        let club: Int
+        let revision: UUID
+    }
+
     @EnvironmentObject var store: FrontOffice
     @Environment(\.dismiss) private var dismiss
     let club: Int
     @State private var confirm = false
     @State private var approved = false
+    @State private var revision = UUID()
+    @State private var loaded: (request: ProjectionRequest, result: Result<CampProjection, Error>)?
 
     var body: some View {
         let career = store.career
-        let projection = career.map { career in
-            Result(catching: { try career.campProjection(for: club) })
+        let request = career.map { ProjectionRequest(career: $0.id, club: club, revision: revision) }
+        let previous = loaded.flatMap { entry in
+            entry.request.career == request?.career && entry.request.club == club ? entry : nil
         }
+        let projection = previous?.result
+        let isCurrent = previous?.request == request
         List {
             if let career, let projection {
                 switch projection {
@@ -59,6 +79,7 @@ struct CutdownRoom: View {
                                             Button(item.protected ? "Let staff decide" : "Protect roster spot") {
                                                 store.edit { try $0.setCampProtection(item.id, keep: !item.protected) }
                                             }
+                                            .accessibilityIdentifier("cutdown-protection-\(item.id)")
                                             NavigationLink("Player file") {
                                                 AthleteCard(athlete: item.athlete, line: career.statistics[item.id])
                                             }
@@ -86,8 +107,19 @@ struct CutdownRoom: View {
                     }
                     NavigationLink("Review cap and contracts") { PayrollRoom(club: club) }
                 }
+            } else if career != nil {
+                ProgressView("Preparing the opening roster…")
             }
-        }.navigationTitle("Opening roster")
+        }
+            .disabled(!isCurrent || store.busy)
+            .navigationTitle("Opening roster")
+            .onReceive(store.$career.dropFirst()) { _ in revision = UUID() }
+            .task(id: request) {
+                guard let career, let request, !isCurrent,
+                      let result = await LeagueHistoryReader.shared.openingRoster(in: career, for: club),
+                      !Task.isCancelled, revision == request.revision else { return }
+                loaded = (request, result)
+            }
             .confirmationDialog("Approve staff releases and signings?", isPresented: $confirm) {
                 Button("Confirm opening roster") {
                     approved = true
@@ -106,6 +138,7 @@ struct CutdownRoom: View {
                         Button("Approve") { confirm = true }
                             .accessibilityLabel("Approve proposed 53")
                             .accessibilityIdentifier("approve-cutdown")
+                            .disabled(!isCurrent || store.busy)
                     }
                 }
             }
