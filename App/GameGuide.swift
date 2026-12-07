@@ -1,7 +1,12 @@
 import SwiftUI
 
 struct GameGuide: View {
+    let rules: LeagueRules
     @State private var replaying = false
+
+    init(rules: LeagueRules = .standard) {
+        self.rules = rules
+    }
 
     var body: some View {
         List {
@@ -24,7 +29,7 @@ struct GameGuide: View {
             Section("Building a roster") {
                 Text("Offer years, salary, guaranteed money and salary loading. Free agents weigh money, security and their chance to play. An offer settles when you resolve the round. Set a fallback when you only need one player at a position.")
                 Text("An agent can come back with different terms. Review a free agent’s reply in Personnel or an extension reply on his offer screen. Use the proposed terms or make your own offer while the negotiation is open.")
-                Text("In a standard league each club has a fixed $255 million annual cap and a 53-player active roster. A custom league sets its own cap and roster limit when the career starts: tap the sliders button at the top of the career shelf. Use camp to watch reserves, review guarantees and reach a full active roster.")
+                Text("Each club has a \(rules.capLabel) annual cap and a \(rules.activeRoster)-player active roster. Use camp to watch reserves and review guarantees. To set the limits for a new custom league, tap the sliders button on the career shelf.")
                 Text("In a free agent’s offer, choose Release if signed to name the player who would give up his spot. Review his remaining guarantee and the healthy players left at his position. If two offers use the same spot, your priority order decides which one gets the first chance.")
             }
             Section("Careers and saves") {
@@ -37,6 +42,6 @@ struct GameGuide: View {
                 Link("Get support on GitHub", destination: URL(string: "https://github.com/MPags02/sunday-personnel/issues")!)
             }
         }.navigationTitle("Game guide")
-            .sheet(isPresented: $replaying) { WelcomeTour() }
+            .sheet(isPresented: $replaying) { WelcomeTour(rules: rules) }
     }
 }

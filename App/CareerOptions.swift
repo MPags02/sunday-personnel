@@ -4,7 +4,7 @@ struct CareerOptions: View {
     @EnvironmentObject var store: FrontOffice
     var body: some View {
         Form {
-            NavigationLink("Game guide") { GameGuide() }
+            NavigationLink("Game guide") { GameGuide(rules: store.career?.leagueRules ?? .standard) }
             Section {
                 LabeledContent("Rules", value: store.career?.leagueRules.summary ?? LeagueRules.standard.summary)
                 NavigationLink("League editor") { LeagueEditorRoom() }

@@ -8,12 +8,17 @@ enum WelcomeTourSetting {
 
 /// A five-step introduction for a new GM. Every step can be skipped, and the Game guide replays it.
 struct WelcomeTour: View {
+    let rules: LeagueRules
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var titleFocused: Bool
     @State private var step = 0
 
     private static let count = 5
+
+    init(rules: LeagueRules = .standard) {
+        self.rules = rules
+    }
 
     var body: some View {
         NavigationStack {
@@ -85,7 +90,7 @@ struct WelcomeTour: View {
         case 1:
             Text("The calendar moves when you advance it. Each period asks for different decisions.")
             TourPoint(symbol: "football", title: "Season",
-                      text: "Eighteen weeks, then the playoffs. Check the matchup, handle injuries, work the waiver wire and trade before the deadline.")
+                      text: "\(rules.regularSeasonWeeks) weeks, then the playoffs. Check the matchup, handle injuries, work the waiver wire and trade before the deadline.")
             TourPoint(symbol: "person.2", title: "Season review",
                       text: "Hear the owner's verdict and keep or replace your coaches and scouts.")
             TourPoint(symbol: "signature", title: "Retention and free agency",
@@ -93,7 +98,7 @@ struct WelcomeTour: View {
             TourPoint(symbol: "list.number", title: "Draft",
                       text: "Seven rounds. Pick from your board or trade the selection.")
             TourPoint(symbol: "figure.run", title: "Training camp",
-                      text: "Watch the position battles, cut down to 53 players and set the depth chart for opening week.")
+                      text: "Watch the position battles, cut down to \(rules.activeRoster) players and set the depth chart for opening week.")
         case 2:
             Text("Once you take a job, the tabs along the bottom are your building.")
             TourPoint(symbol: "briefcase", title: "Office",
