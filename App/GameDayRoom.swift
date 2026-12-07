@@ -312,7 +312,7 @@ private struct TeamRows: View {
 
     @ViewBuilder
     private func row(_ total: GameSheet.Total) -> some View {
-        let figures = TeamFigureRow(title: total.stat?.title ?? total.label, away: total.away, home: total.home,
+        let figures = GameTeamFigureRow(title: total.stat?.title ?? total.label, away: total.away, home: total.home,
                                     awayID: sheet.awayID, homeID: sheet.homeID)
         if let stat = total.stat, !total.plays.isEmpty {
             NavigationLink {
@@ -326,7 +326,7 @@ private struct TeamRows: View {
 }
 
 /// One figure for both clubs, with a bar from the middle for each.
-private struct TeamFigureRow: View {
+private struct GameTeamFigureRow: View {
     let title: String
     let away, home: Int
     let awayID, homeID: Int
