@@ -70,8 +70,8 @@ struct ClubReportRoom: View {
 
 private extension LeagueHistoryReader {
     func clubReport(in career: Career, club: Int) -> [ClubReportSection]? {
-        guard !Task.isCancelled else { return nil }
+        let sections = try? career.clubReport(club) { try Task.checkCancellation() }
         // Roster and cap already appear in the summary above the report.
-        return career.clubReport(club).filter { $0.title != "Roster and cap" }
+        return sections?.filter { $0.title != "Roster and cap" }
     }
 }
