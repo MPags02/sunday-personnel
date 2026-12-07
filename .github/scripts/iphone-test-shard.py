@@ -1,5 +1,7 @@
-"""Print the CareerFlowTests methods assigned to the second hosted iPhone job."""
+"""Select and verify the CareerFlowTests methods for hosted iPhone jobs."""
+from collections import Counter
 from pathlib import Path
+import json
 import re
 from statistics import median
 import sys
@@ -40,7 +42,7 @@ SECONDS = {
 }
 
 
-def second_shard(source: str) -> list[str]:
+def shards(source: str) -> list[list[str]]:
     methods = re.findall(r"^\s*func (test\w+)\s*\(\s*\)", source, flags=re.MULTILINE)
     methods = [name for name in methods if not name.startswith("testTapThrough")]
     if len(methods) < 2 or len(set(methods)) != len(methods):
@@ -54,9 +56,51 @@ def second_shard(source: str) -> list[str]:
         shard = 0 if duration[0] <= duration[1] else 1
         groups[shard].append(name)
         duration[shard] += seconds
-    return sorted(groups[1])
+    return [sorted(group) for group in groups]
+
+
+def verify(expected: list[str], result: dict) -> None:
+    if not expected or len(expected) != len(set(expected)):
+        raise ValueError("The expected iPhone tests must be nonempty and distinct")
+
+    counts: Counter[str] = Counter()
+    incomplete: list[str] = []
+    nodes = list(result["testNodes"])
+    while nodes:
+        node = nodes.pop()
+        nodes.extend(node.get("children", []))
+        if node["nodeType"] != "Test Case":
+            continue
+        identifier = node.get("nodeIdentifier", "")
+        match = re.fullmatch(r"CareerFlowTests/(test\w+)\(\)", identifier)
+        if not match:
+            raise ValueError(f"Unexpected XCTest identifier: {identifier!r}")
+        name = match.group(1)
+        counts[name] += 1
+        status = node.get("result")
+        if status not in {"Passed", "Expected Failure"}:
+            incomplete.append(f"{name} ({status})")
+
+    expected_names = set(expected)
+    missing = sorted(expected_names - counts.keys())
+    extra = sorted(counts.keys() - expected_names)
+    repeated = sorted(name for name, count in counts.items() if count > 1)
+    details = [f"{label}: {', '.join(names)}" for label, names in (
+        ("Missing", missing), ("Unexpected", extra), ("Repeated", repeated), ("Incomplete", sorted(incomplete))
+    ) if names]
+    if details:
+        raise ValueError("iPhone shard coverage mismatch\n" + "\n".join(details))
+    print(f"Verified {len(expected)} iPhone tests in the result bundle")
 
 
 if __name__ == "__main__":
-    for method in second_shard(Path(sys.argv[1]).read_text()):
-        print(method)
+    mode, path = sys.argv[1:]
+    source = Path(path).read_text()
+    try:
+        if mode == "verify":
+            verify(source.splitlines(), json.load(sys.stdin))
+        else:
+            assignment = {"first": 0, "second": 1}[mode]
+            print("\n".join(shards(source)[assignment]))
+    except (KeyError, ValueError) as error:
+        sys.exit(str(error))
