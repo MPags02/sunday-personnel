@@ -621,14 +621,14 @@ final class CareerTests: XCTestCase {
         // The indexed page is sealed and a damaged payload falls back before opening its game log.
         let storedVault = try XCTUnwrap(v9.dynasty.vault)
         let storedBytes = try CareerArchivePage(storedVault, expandedSize: v9.dynasty.expandedVault).read()
-        var damaged = try XCTUnwrap(PropertyListSerialization.propertyList(from: storedBytes, format: nil) as? [String: Any])
-        var logs = try XCTUnwrap(damaged["leagueGames"] as? [String: [String: Any]])
+        var damagedIndexedVault = try XCTUnwrap(PropertyListSerialization.propertyList(from: storedBytes, format: nil) as? [String: Any])
+        var logs = try XCTUnwrap(damagedIndexedVault["leagueGames"] as? [String: [String: Any]])
         let damagedYear = try XCTUnwrap(logs.keys.first { logs[$0]?["indexedChecksum"] != nil })
         var indexedBytes = try XCTUnwrap(logs[damagedYear]?["data"] as? Data)
         indexedBytes[indexedBytes.startIndex] ^= 1
         logs[damagedYear]?["data"] = indexedBytes
-        damaged["leagueGames"] = logs
-        v9.dynasty.vault = try PropertyListSerialization.data(fromPropertyList: damaged, format: .binary, options: 0)
+        damagedIndexedVault["leagueGames"] = logs
+        v9.dynasty.vault = try PropertyListSerialization.data(fromPropertyList: damagedIndexedVault, format: .binary, options: 0)
         v9.dynasty.expandedVault = nil
         try PropertyListEncoder().encode(v9).write(to: v8File)
         let recoveredV8 = try CareerDisk(directory: v8Directory).resume(game.id)
