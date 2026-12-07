@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
       - name: Compile all three exact revisions in runner scratch
         shell: bash
         run: |
@@ -25,9 +25,10 @@ jobs:
           repo=(git -c "safe.directory=$GITHUB_WORKSPACE")
           fixture="$RUNNER_TEMP/payroll-fixture"
           mkdir -p "$fixture/saves"
-          test "$("${repo[@]}" rev-parse 'HEAD^')" = "$AFTER_PAYROLL"
+          test "$("${repo[@]}" rev-parse 'HEAD~2')" = "$AFTER_PAYROLL"
+          "${repo[@]}" diff --exit-code "$AFTER_PAYROLL" HEAD -- Sources/PersonnelCore
           for revision in "$CAPTURE_REVISION" "$BEFORE_PAYROLL" "$AFTER_PAYROLL"; do
-            if ! "${repo[@]}" cat-file -e "$revision^{commit}"; then
+            if ! "${repo[@]}" cat-file -e "$revision^{commit}" 2>/dev/null; then
               "${repo[@]}" fetch --no-tags --depth=1 origin "$revision"
             fi
             mkdir "$fixture/$revision"

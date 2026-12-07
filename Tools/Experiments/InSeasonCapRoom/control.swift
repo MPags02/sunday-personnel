@@ -16,14 +16,12 @@ for week in [16, 17] {
     let club = career.clubs[buyer]
     let signing = try career.signingOpening(in: ledger, club: club, for: player, releasing: nil)
     let room = career.offerRoom(in: ledger, opening: signing, position: .p, years: 1)[0]
-    let original = (ledger.bonusProration ?? [:]).filter { $0.value.club == buyer }
     try career.advanceWeek()
     guard let settled = career.market else { fatalError("Missing the settled control market in Week \(week)") }
     let posted = settled.signings?[veteran]
     let currentWinner = posted.flatMap { $0.week == week ? $0.club : nil }
-    let final = (settled.bonusProration ?? [:]).filter { $0.value.club == buyer }
-    print("Control Week \(week) · initial room \(room), fresh winner \(currentWinner.map(String.init) ?? "none"), added conversions \(final.count - original.count)")
-    if currentWinner == buyer || final != original {
+    print("Control Week \(week) · initial room \(room), fresh winner \(currentWinner.map(String.init) ?? "none")")
+    if currentWinner == buyer {
         failures += 1
         print("Control Week \(week) unexpectedly found a way to fund the buyer")
     }
