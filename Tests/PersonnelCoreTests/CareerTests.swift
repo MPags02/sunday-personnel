@@ -548,6 +548,7 @@ final class CareerTests: XCTestCase {
                 var retiredHistory: RetiredHistory?
                 var expandedPages: [Int: Int]?
                 var expandedVault: Int?
+                var vaultBlocks: SeasonVaultBlocks?
             }
             var version: Int
             var dynasty: Dynasty
@@ -617,6 +618,35 @@ final class CareerTests: XCTestCase {
         XCTAssertEqual(v9.version, 9)
         let v9Disk = CareerDisk(directory: v8Directory)
         XCTAssertEqual(try v9Disk.load(game.id), game)
+
+        let v10Directory = dir.appendingPathComponent("blocked-vault")
+        try FileManager.default.createDirectory(at: v10Directory, withIntermediateDirectories: true)
+        let v10File = v10Directory.appendingPathComponent(file.lastPathComponent)
+        let v10Backup = v10File.deletingPathExtension().appendingPathExtension("backup")
+        var v10 = v9
+        v10.version = 10
+        v10.dynasty.vault = nil
+        v10.dynasty.expandedVault = nil
+        let blocks = SeasonVaultBlocks.split(archiveData, blockBytes: min(archiveData.count / 2, SeasonVaultBlocks.blockSize))
+        v10.dynasty.vaultBlocks = blocks
+        let v10Bytes = try PropertyListEncoder().encode(v10)
+        try v10Bytes.write(to: v10File)
+
+        let v10Disk = CareerDisk(directory: v10Directory)
+        let reopenedV10 = try v10Disk.load(game.id)
+        XCTAssertEqual(reopenedV10, game)
+        try v10Disk.save(reopenedV10)
+        let warm = try decoder.decode(Packed.self, from: Data(contentsOf: v10File))
+        XCTAssertEqual(warm.version, 10)
+        XCTAssertEqual(warm.dynasty.vaultBlocks, blocks)
+        XCTAssertEqual(try Data(contentsOf: v10Backup), v10Bytes)
+
+        // Even a complete set of individually valid blocks must open in its original order.
+        v10.dynasty.vaultBlocks = SeasonVaultBlocks(blocks: Array(blocks.blocks.reversed()))
+        try PropertyListEncoder().encode(v10).write(to: v10File)
+        let recoveredBlocks = try CareerDisk(directory: v10Directory).resume(game.id)
+        XCTAssertNotNil(recoveredBlocks.notice)
+        XCTAssertEqual(recoveredBlocks.career, game)
 
         // The indexed page is sealed and a damaged payload falls back before opening its game log.
         let storedVault = try XCTUnwrap(v9.dynasty.vault)
