@@ -35,9 +35,16 @@ struct BoxScoreRoom: View {
 
 /// The rows of a box score, for use in a list. The caller keeps the selection while other rows are on screen.
 struct BoxScoreRows: View {
+    private struct PlayerRequest: Equatable {
+        let careerID: UUID
+        let year, week, club: Int
+        let game: GameRecord
+    }
+
     let game: GameRecord
     let career: Career
     @Binding var selection: BoxScoreSelection
+    @State private var loadedPlayers: (request: PlayerRequest, rows: [BoxScorePlayerRow])?
     private var away: Bool { selection.away }
     private var position: Position? { selection.position }
 
@@ -56,21 +63,7 @@ struct BoxScoreRows: View {
             }.pickerStyle(.segmented)
 
             if selection.report == .players {
-                let rows = participants(for: club)
-                Picker("Position", selection: $selection.position) {
-                    Text("All positions").tag(Optional<Position>.none)
-                    ForEach(Position.allCases.filter { pos in rows.contains { $0.position == pos } }) {
-                        Text($0.rawValue).tag(Optional($0))
-                    }
-                }.accessibilityIdentifier("game-position-filter")
-                ForEach(rows.filter { position == nil || $0.position == position }, id: \.id) { row in
-                    NavigationLink {
-                        GameRoom(game: game, career: career, playerID: row.id)
-                    } label: {
-                        GameLineLabel(career: career.id, id: row.id, team: career.clubs[club].name, away: away,
-                                      name: row.name, position: row.position, summary: row.summary)
-                    }.accessibilityIdentifier("box-player-\(row.id)")
-                }
+                playerRows(club: club)
             } else {
                 teamRows(club: club)
             }
@@ -106,24 +99,62 @@ struct BoxScoreRows: View {
         return (total, plays)
     }
 
-    private struct PlayerRow {
-        let id: Int
-        let position: Position?
-        let name, summary: String
-        let dropbacks: Int
+    @ViewBuilder
+    private func playerRows(club: Int) -> some View {
+        let request = PlayerRequest(careerID: career.id, year: career.year, week: career.week, club: club, game: game)
+        if let loadedPlayers, loadedPlayers.request == request {
+            let rows = loadedPlayers.rows
+            let positions = Set(rows.compactMap(\.position))
+            Picker("Position", selection: $selection.position) {
+                Text("All positions").tag(Optional<Position>.none)
+                ForEach(Position.allCases.filter { positions.contains($0) }) {
+                    Text($0.rawValue).tag(Optional($0))
+                }
+            }.accessibilityIdentifier("game-position-filter")
+            ForEach(rows.filter { position == nil || $0.position == position }) { row in
+                NavigationLink {
+                    GameRoom(game: game, career: career, playerID: row.id)
+                } label: {
+                    GameLineLabel(career: career.id, id: row.id, team: career.clubs[club].name, away: away,
+                                  name: row.name, position: row.position, summary: row.summary)
+                }.accessibilityIdentifier("box-player-\(row.id)")
+            }
+        } else {
+            ProgressView("Loading players…")
+                .task(id: request) {
+                    guard let rows = await BoxScorePlayerReader.shared.rows(in: career, game: game, club: club),
+                          !Task.isCancelled else { return }
+                    loadedPlayers = (request, rows)
+                }
+        }
     }
+}
 
-    private func participants(for club: Int) -> [PlayerRow] {
+private struct BoxScorePlayerRow: Identifiable {
+    let id: Int
+    let position: Position?
+    let name, summary: String
+    let dropbacks: Int
+}
+
+private actor BoxScorePlayerReader {
+    static let shared = BoxScorePlayerReader()
+
+    func rows(in career: Career, game: GameRecord, club: Int) -> [BoxScorePlayerRow]? {
+        guard !Task.isCancelled else { return nil }
+        let participants = game.participants(for: club)
+        guard !participants.isEmpty else { return [] }
         let people = career.currentPersonnel()
-        var passers: [PlayerRow] = [], others: [PlayerRow] = []
-        for id in game.participants(for: club) {
+        var passers: [BoxScorePlayerRow] = [], others: [BoxScorePlayerRow] = []
+        for id in participants {
+            guard !Task.isCancelled else { return nil }
             guard let line = game.players[id] else { continue }
             let person = people[id]?.player
             let last = person == nil ? career.priorSeasons(id).last : nil
             let position = person?.position ?? last?.position
-            let row = PlayerRow(id: id, position: position,
-                                name: person?.name ?? last?.name ?? "Player \(id)",
-                                summary: line.headline(at: position), dropbacks: line.attempts + line.sacksTaken)
+            let row = BoxScorePlayerRow(id: id, position: position,
+                                        name: person?.name ?? last?.name ?? "Player \(id)",
+                                        summary: line.headline(at: position), dropbacks: line.attempts + line.sacksTaken)
             if row.position == .qb && row.dropbacks > 0 { passers.append(row) }
             else { others.append(row) }
         }
