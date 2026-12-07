@@ -44,8 +44,15 @@ public extension Career {
         if id == userClub { team.plan.gmLineup = true }
         team.plan.opponentPuntReturns = returnFilm(for: rival, kickoffs: false, reader: id)
         team.plan.opponentKickReturns = returnFilm(for: rival, kickoffs: true, reader: id)
-        team.plan.opponentPassingDowns = passingDownRead(of: rival)
-        team.plan.opponentHeavyRead = heavyPersonnelRead(of: rival)
+        // The coordinator on each side reads the opponent's film with the head coach's help (#489).
+        let head = staffMember(.head, club: id)
+        let offensiveCoordinator = staffMember(.offense, club: id)
+        let defensiveFilmPrior = staffMember(.defense, club: id)?.gameFilmPrior(20, assistedBy: head)
+            ?? head?.gameFilmPrior(20, assistedBy: nil) ?? 20
+        team.plan.opponentPassingDowns = passingDownRead(of: rival, priorSnaps: defensiveFilmPrior)
+        team.plan.opponentHeavyRead = heavyPersonnelRead(of: rival, priorSnaps: defensiveFilmPrior)
+        let offensiveFilmPrior = offensiveCoordinator?.gameFilmPrior(35, assistedBy: head)
+            ?? head?.gameFilmPrior(35, assistedBy: nil) ?? 35
         let opponent = clubs[rival]
         if team.plan.sneakPreference == nil { team.plan.sneakPreference = staffOffice?.offensiveCaller(at: id)?.sneakPreference }
         if team.plan.receiverMotionPreference == nil {
@@ -78,7 +85,7 @@ public extension Career {
         func pressureRisk(_ duel: ProtectionDuel) -> Double {
             guard let film = statistics[duel.blocker.id]?.film, film.passBlocks >= 25 else { return duel.advantage }
             let expected = film.blockingReference.expectedPressures(total: film.passBlocks, legacyRate: 0.20)
-            let excess = (Double(film.firstPressuresAllowed) - expected) / Double(film.passBlocks + 35)
+            let excess = (Double(film.firstPressuresAllowed) - expected) / (Double(film.passBlocks) + offensiveFilmPrior)
             return duel.advantage + min(8, max(-8, excess * 65))
         }
         let matchup = matchups.max { pressureRisk($0) < pressureRisk($1) }

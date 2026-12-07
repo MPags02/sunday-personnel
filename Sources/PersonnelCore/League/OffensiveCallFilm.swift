@@ -71,7 +71,7 @@ extension Career {
     /// A defensive staff's read of how much more often this opponent passes in each charted situation than the league
     /// passes on first down with the same personnel. A small sample is shrunk toward the league's calls in that situation,
     /// so a few snaps of film move the read only a little. Nil without any film.
-    func passingDownRead(of opponent: Int) -> [Int: Double]? {
+    func passingDownRead(of opponent: Int, priorSnaps: Double = 20) -> [Int: Double]? {
         guard let films = callFilm, !films.isEmpty else { return nil }
         let situations = Set(films.values.flatMap { Array($0.calls.keys) + Array(($0.prior ?? [:]).keys) })
         var league: [Int: OffensiveCallFilm.Count] = [:]
@@ -84,8 +84,8 @@ extension Career {
                   let firstDown = rate(league[OffensiveCallFilm.firstDown(twoTightEnds: situation >= 10)] ?? .init()),
                   firstDown > 0 else { continue }
             let seen = own?.count(situation) ?? .init()
-            // Twenty snaps of the league's tendency stand in for film the staff has not seen yet.
-            let shrunk = (Double(seen.passes) + 20 * usual) / (Double(seen.plays) + 20)
+            // The league's tendency stands in for film the staff has not seen yet.
+            let shrunk = (Double(seen.passes) + priorSnaps * usual) / (Double(seen.plays) + priorSnaps)
             read[situation] = min(2, max(0.5, shrunk / firstDown))
         }
         return read.isEmpty ? nil : read
@@ -94,7 +94,7 @@ extension Career {
     /// A defensive staff's read of how often this opponent throws from two tight ends, against how often the league
     /// throws in the same down and distance with any personnel. Below one, the heavier group is a run tell for this
     /// offense; near one, it tells little. Shrunk like the passing-down read, keyed by the two-tight-end situation.
-    func heavyPersonnelRead(of opponent: Int) -> [Int: Double]? {
+    func heavyPersonnelRead(of opponent: Int, priorSnaps: Double = 20) -> [Int: Double]? {
         guard let films = callFilm, !films.isEmpty else { return nil }
         var league: [Int: OffensiveCallFilm.Count] = [:]
         for film in films.values {
@@ -109,7 +109,7 @@ extension Career {
             all.add(league[heavy] ?? .init())
             guard let usual = rate(league[heavy] ?? .init()), let situation = rate(all), situation > 0 else { continue }
             let seen = own?.count(heavy) ?? .init()
-            let shrunk = (Double(seen.passes) + 20 * usual) / (Double(seen.plays) + 20)
+            let shrunk = (Double(seen.passes) + priorSnaps * usual) / (Double(seen.plays) + priorSnaps)
             read[heavy] = min(2, max(0.5, shrunk / situation))
         }
         return read.isEmpty ? nil : read

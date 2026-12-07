@@ -29,6 +29,14 @@ extension StaffMember {
         0.07 + 0.014 * min(1, max(-1, Double(teaching - 70) / 24))
     }
 
+    /// A better film staff relies less on the ordinary baseline once it has charted the match-up (#489). The
+    /// coordinator leads the review and the head coach's Evaluation carries a quarter of it; an ordinary staff
+    /// keeps the neutral number of stand-in snaps.
+    func gameFilmPrior(_ neutral: Double, assistedBy head: StaffMember?) -> Double {
+        let review = head.map { 0.75 * Double(evaluation) + 0.25 * Double($0.evaluation) } ?? Double(evaluation)
+        return neutral * (1 - 0.20 * min(1, max(-1, (review - 70) / 24)))
+    }
+
     fileprivate func defensiveProfile(scheme: Coverage, blitz: Double, nickel: Double) -> String {
         "\(scheme.rawValue) · Base blitz \(percent(blitz)), nickel \(percent(nickel)) · Teaching \(teaching)"
     }
