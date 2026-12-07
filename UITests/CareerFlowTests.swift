@@ -1238,6 +1238,27 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Back to board"], app: app)
     }
 
+    func testFinishedGameFilmRefreshesAfterTheNextWeek() throws {
+        let app = try launch(fixture: "week2-918-first")
+
+        func openFilm(for week: Int) {
+            selectTab("Game day", in: app)
+            XCTAssertTrue(app.navigationBars["Game film"].waitForExistence(timeout: 10))
+            let final = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@",
+                                                             "Final", "Week \(week)")).firstMatch
+            XCTAssertTrue(final.waitForExistence(timeout: 15), "Expected the completed Week \(week) game.")
+            tap(app.buttons["All plays"], app: app)
+            let snap = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Q1")).firstMatch
+            XCTAssertTrue(snap.waitForExistence(timeout: 15))
+        }
+
+        openFilm(for: 1)
+        selectTab("Office", in: app)
+        tap(app.buttons["Advance week 2"], app: app)
+        XCTAssertTrue(app.buttons["Advance week 3"].waitForExistence(timeout: 60))
+        openFilm(for: 2)
+    }
+
     func testWeekOneGameFilmAndBoxScore() throws {
         // Week 1 was played after promoting the backup quarterback.
         let app = try launch(fixture: "week2-918-first")
