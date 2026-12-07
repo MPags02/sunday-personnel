@@ -893,6 +893,13 @@ final class CareerFlowTests: XCTestCase {
         waitUntilHidden(own)
         tap(sought, app: app)
         XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        let recent = app.buttons["player-season-headline"]
+        for _ in 0..<5 where !recent.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(recent.waitForExistence(timeout: 15))
+        XCTAssertTrue(recent.label.contains("2025 regular season"), recent.label)
+        tap(recent, app: app)
+        XCTAssertTrue(app.navigationBars["Season statistics"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["player-game-log-2025"].waitForExistence(timeout: 10))
     }
 
     func testLegacyHonorsFromLeagueHistoryAndSeason() throws {
