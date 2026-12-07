@@ -135,4 +135,56 @@ final class CareerFixtureTests: XCTestCase {
         let game = try XCTUnwrap(played.latestGame)
         XCTAssertTrue(game.events.contains { $0.passerID != nil }, "The week 1 game has passing plays.")
     }
+
+    /// The League wire (#497) turns every filed move of a real career into a table row. Any sentence the engine
+    /// files that the wire cannot place would show here as a note.
+    func testTheLeagueWireReadsEveryFiledMoveOfACareerThroughItsOffseason() throws {
+        let camp = try open("camp-731")
+        let years = try XCTUnwrap(camp.market?.transactionYears)
+        var moves: [WireMove] = []
+        for year in years { moves += camp.wireMoves(in: year) }
+        XCTAssertFalse(moves.isEmpty)
+        let filed = years.reduce(0) { total, year in
+            total + (camp.market?.transactions(in: year) ?? []).filter { !$0.summary.hasPrefix("Preseason ") }.count
+        }
+        XCTAssertEqual(moves.count, filed)
+        for verb in [" released ", " traded ", " chose ", " selected ", " claimed ", " retained ", " extension with "] {
+            XCTAssertEqual(moves.filter { $0.kind == .note && $0.summary.contains(verb) }.map(\.summary), [], verb)
+        }
+        let kinds = Set(moves.map(\.kind))
+        for kind in [WireMoveKind.signed, .released, .drafted] { XCTAssertTrue(kinds.contains(kind), kind.rawValue) }
+        for move in moves where move.kind != .note && move.kind != .traded && move.kind != .staff {
+            XCTAssertNotNil(move.from ?? move.to, move.summary)
+        }
+        for move in moves where move.kind == .drafted {
+            XCTAssertNotNil(move.pick, move.summary)
+            XCTAssertNotNil(move.to, move.summary)
+        }
+        for move in moves where move.kind == .signed && move.summary.contains(" per year") {
+            XCTAssertNotNil(move.annual, move.summary)
+            XCTAssertNotNil(move.years, move.summary)
+        }
+        for move in moves where move.kind == .signed && move.summary.contains(" salary week") {
+            XCTAssertNotNil(move.annual, move.summary)
+            XCTAssertNotNil(move.weeks, move.summary)
+        }
+        for move in moves where move.kind == .traded {
+            XCTAssertEqual(move.sides.count, 2, move.summary)
+            XCTAssertFalse(move.sides.contains { $0.pieces.isEmpty }, move.summary)
+            XCTAssertEqual(Set(move.sides.map(\.club)).count, 2, move.summary)
+        }
+        // Rows are newest first, and each names its player when he is still on file.
+        for year in years {
+            let rows = camp.wireMoves(in: year)
+            XCTAssertEqual(rows.map(\.id), rows.map(\.id).sorted(by: >))
+        }
+        XCTAssertTrue(moves.contains { $0.player != nil && $0.name != nil && $0.position != nil })
+
+        let retired = camp.retiredCareers()
+        XCTAssertEqual(retired.map(\.player), camp.retirementDirectory.map(\.id))
+        for line in retired {
+            XCTAssertEqual(line.seasons, camp.priorSeasons(line.player).count, line.name)
+            XCTAssertEqual(line.hallOfFame, camp.hallOfFameInduction(for: line.player), line.name)
+        }
+    }
 }
