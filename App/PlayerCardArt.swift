@@ -143,6 +143,19 @@ struct PlayerHeadshot: View {
     }
 }
 
+/// A small face for list and table rows that only know a player's id, such as stat leaders (#477).
+struct PlayerFace: View {
+    let career: UUID
+    let playerID: Int
+    let affiliation: String
+    @ScaledMetric(relativeTo: .body) private var width: CGFloat = 30
+    var body: some View {
+        let portrait = PlayerPortrait(career: career, player: playerID, affiliation: affiliation)
+        PlayerPortraitView(portrait: portrait).frame(width: width, height: width * 10 / 9)
+            .background(Color(uiColor: cardColor(portrait.ground))).clipShape(RoundedRectangle(cornerRadius: 4))
+    }
+}
+
 struct FootballPlayerCard: View {
     let face: PlayerCardFace
     /// A second figure between the grade and the context, such as the club's potential read on a player file.
