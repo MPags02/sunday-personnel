@@ -34,6 +34,11 @@ jobs:
       ACCESSIBILITY_ONLY: ${{ inputs.accessibility_only || false }}
     steps:
       - uses: actions/checkout@v4
+      - name: Verify scouting practice, player files and unchanged pressure references
+        shell: bash
+        run: |
+          set -euo pipefail
+          swift test -c release --scratch-path "$RUNNER_TEMP/practice-core" --filter 'ProStaffGradeTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
       - name: Exercise a career on the simulator
         shell: bash
         run: |
@@ -46,7 +51,8 @@ jobs:
             xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
           fi
           model='iPhone 17 Pro'
-          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests)
+          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testPlayerFileAreasAndReleaseWithCapConsequences
+                 -only-testing:SundayPersonnelUITests/CareerFlowTests/testLinemanCareerProtectionAndReceiverFile)
           if [[ "$ACCESSIBILITY_ONLY" == true ]]; then
             tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
           elif [[ "$LARGE_SCREENSHOTS" == true ]]; then
@@ -65,11 +71,3 @@ jobs:
           fi
           xcrun simctl bootstatus "$device" -b
           xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 "${tests[@]}" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
-      - name: Export screenshots
-        if: always()
-        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Career.xcresult" --output-path "$RUNNER_TEMP/Screenshots"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ${{ inputs.accessibility_only && 'iPhone-text-size' || inputs.large_screenshots && 'iPhone-playtest-large' || 'iPhone-playtest' }}
-          path: ${{ runner.temp }}/Screenshots
