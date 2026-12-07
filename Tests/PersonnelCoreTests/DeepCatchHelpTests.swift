@@ -117,8 +117,7 @@ final class DeepCatchHelpTests: XCTestCase {
         XCTAssertGreaterThan(shared, 0)
     }
 
-    /// Live deep catches get help from the safety only on a held reception, with the throw and catch unchanged,
-    /// and an incompletion or an older catch never gains one.
+    /// Free defenders can join a held deep catch without changing the catch or the first tackler.
     func testLiveDeepCatchesCanNameTheSafetyWithoutChangingThePlay() throws {
         let clubs = Career(seed: 64513).clubs
         var bands = Set<String>()
@@ -126,18 +125,22 @@ final class DeepCatchHelpTests: XCTestCase {
             let home = fixture % 32, away = (home + 3 + fixture / 32) % 32
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 91_000 + UInt64(fixture))
             game.observePass = { _, _, matchup, seed in
-                var alone = matchup
-                alone.catchHelp = nil
-                var together: TackleCredit?, solo: TackleCredit?
+                var together: TackleCredit?
                 let played = Passing.resolve(matchup, seed: seed) { together = $0 }
-                let control = Passing.resolve(alone, seed: seed) { solo = $0 }
-                if played != control || together?.playerID != solo?.playerID {
-                    // Only a free underneath defender rallying to an open short route catch can change the play.
-                    RouteCatchRunTests.checkRally(played, credit: together, matchup: matchup)
-                    return
+                if played.result == .incomplete { XCTAssertNil(together?.assistID) }
+                guard played.result == .caught, let air = played.targetAirYards, air >= 20 else { return }
+
+                // Keep the receiver's actual side of the field and the safety's assigned route.
+                var alone = matchup
+                if let help = matchup.catchHelp {
+                    alone.catchHelp = ReceptionHelpAssignments(pursuers: [], leftReceivers: help.leftReceivers, backID: help.backID)
                 }
-                guard let helper = together?.assistID, let air = played.targetAirYards, air >= 20 else { return }
-                XCTAssertEqual(played.result, .caught)
+                var solo: TackleCredit?
+                let control = Passing.resolve(alone, seed: seed) { solo = $0 }
+                XCTAssertEqual(played, control)
+                XCTAssertEqual(together?.playerID, solo?.playerID)
+
+                guard let helper = together?.assistID else { return }
                 XCTAssertNil(played.catchPursuit)
                 let support = [matchup.routeSupport?.deep, matchup.routeSupport?.secondAfterDeep, matchup.routeSupport?.short,
                                matchup.routeSupport?.secondAfterShort].compactMap { $0?.defender.id }
@@ -221,7 +224,7 @@ final class DeepCatchHelpTests: XCTestCase {
                 .helper(receiver: receiver, primary: corner, geometry: catchPoint, flight: 1.4, yardsAfterCatch: yards,
                         safety: nil, alignment: .outside, shell: .quarters, release: 2.6, seed: seed, catchPace: pace) != nil
         }
-        let inStride = 6.25 + (receiver.skills.speed - 68) * 0.040
+        let inStride = OpenFieldChase.topSpeed(receiver)
         var stopped = 0, running = 0, besideStopped = 0, besideRunning = 0
         for seed in UInt64(0)..<300 {
             for yards in 1...6 {

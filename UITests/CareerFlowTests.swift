@@ -792,6 +792,89 @@ final class CareerFlowTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
     }
 
+    func testRecordBookFiltersAndClubCareerLeaders() throws {
+        let app = try launch(fixture: "review-731")
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["Record book"], app: app)
+        XCTAssertTrue(app.navigationBars["Record book"].waitForExistence(timeout: 15))
+
+        func seeRecords(_ title: String) {
+            let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "record-entry-\(title)-"))
+            XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 25), "Missing \(title) record")
+        }
+        seeRecords("Single season")
+        let spans = app.segmentedControls.firstMatch
+        tap(spans.buttons["Single game"], app: app)
+        tap(spans.buttons["Career"], app: app)
+        seeRecords("Career")
+        tap(spans.buttons["Single game"], app: app)
+        seeRecords("Single game")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["Club histories"], app: app)
+        tap(app.buttons["club-history-0"], app: app)
+        let leader = app.buttons["club-career-leader-Passing yards"]
+        for _ in 0..<5 where !leader.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(leader.waitForExistence(timeout: 25))
+        XCTAssertTrue(leader.label.contains("Passing yards"))
+        tap(app.buttons["Club record book"], app: app)
+        seeRecords("Single season")
+    }
+
+    func testRetiredPlayersKeepTheClubFilterAndCareerLinks() throws {
+        let app = try launch(fixture: "review-731")
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["Retired players"], app: app)
+        let rival = app.buttons["retired-player-2917"]
+        let own = app.buttons["retired-player-1833"]
+        let sought = app.buttons["retired-player-1829"]
+        func waitUntilHidden(_ row: XCUIElement) {
+            let hidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: row)
+            XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 10), .completed, row.identifier)
+        }
+        XCTAssertTrue(rival.waitForExistence(timeout: 15))
+        let clubOnly = app.switches["My club only"]
+        if !clubOnly.isHittable { app.swipeDown() }
+        XCTAssertTrue(clubOnly.waitForExistence(timeout: 10))
+        XCTAssertTrue(clubOnly.isHittable)
+        XCTAssertEqual(clubOnly.value as? String, "0")
+        // SwiftUI exposes a full-width row, but the switch control is on the right.
+        clubOnly.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: clubOnly)
+        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 10), .completed)
+        waitUntilHidden(rival)
+        XCTAssertTrue(own.waitForExistence(timeout: 10))
+
+        let search = app.searchFields["Player, position, last club or year"]
+        if !search.isHittable { app.swipeDown() }
+        tap(search, app: app)
+        search.typeText("Pablo Andrade")
+        XCTAssertTrue(sought.waitForExistence(timeout: 10))
+        waitUntilHidden(own)
+        tap(sought, app: app)
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+    }
+
+    func testLegacyHonorsFromLeagueHistoryAndSeason() throws {
+        let app = try launch(fixture: "week1-918-first")
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["history-honors"], app: app)
+        tap(app.buttons["honor-season-2025"], app: app)
+        let quarterback = app.buttons["season-honoree-QB-2303"]
+        XCTAssertTrue(quarterback.waitForExistence(timeout: 15))
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["season-history-2025"], app: app)
+        let link = app.buttons["All-Pro and Pro Bowl"]
+        for _ in 0..<4 where !link.isHittable { app.swipeUp(velocity: .slow) }
+        tap(link, app: app)
+        XCTAssertTrue(quarterback.waitForExistence(timeout: 15))
+    }
+
     func testLeagueHistoryAfterTheSeason() throws {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
@@ -811,6 +894,10 @@ final class CareerFlowTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         finalFilm.tap()
         XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 10))
+        tap(app.buttons["Scoring plays"], app: app)
+        XCTAssertTrue(app.navigationBars["Scoring plays"].waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 10))
         let box = app.buttons["Box score"]
         assertVisibleWithoutScrolling(box, in: app)
         box.tap()
@@ -819,13 +906,38 @@ final class CareerFlowTests: XCTestCase {
         let archivedPasser = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'saved-game-player-'")).firstMatch
         assertVisibleWithoutScrolling(archivedPasser, in: app)
         XCTAssertTrue(archivedPasser.label.contains("QB") && archivedPasser.label.contains("TD"))
+        archivedPasser.tap()
+        let passing = app.descendants(matching: .any)["stat-line-passing"]
+        for _ in 0..<4 where !passing.exists { app.swipeUp() }
+        XCTAssertTrue(passing.waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         leaders.tap()
         let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'league-leader-'")).firstMatch
         assertVisibleWithoutScrolling(first, in: app)
-        first.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["league-leader-total"].waitForExistence(timeout: 10))
+        let passingLeader = first.identifier
+        let search = app.searchFields["Find a leader"]
+        if !search.isHittable { app.swipeDown() }
+        tap(search, app: app)
+        let missingName = "NoSuchLeader443"
+        search.typeText(missingName)
+        XCTAssertTrue(app.descendants(matching: .any)["leaders-no-results"].waitForExistence(timeout: 10))
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: missingName.count))
+        XCTAssertTrue(app.buttons[passingLeader].waitForExistence(timeout: 10))
+        search.typeText("\n")
+
+        tap(app.buttons["leader-statistic"], app: app)
+        tap(app.buttons["Rushing yards"], app: app)
+        tap(first, app: app)
+        let total = app.descendants(matching: .any)["league-leader-total"]
+        XCTAssertTrue(total.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Rushing yards"].exists || total.label.contains("Rushing yards"))
+
+        tap(app.buttons["Games"], app: app)
+        let appearance = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'player-game-log-entry-'")).firstMatch
+        XCTAssertTrue(appearance.waitForExistence(timeout: 15))
+        XCTAssertTrue(appearance.isHittable)
     }
 
     func testSeasonStatsTableSortsSwitchesGroupsAndOpensAPlayersSeasons() throws {
@@ -1331,6 +1443,13 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertEqual(try chartedBlocks(counts), try chartedBlocks(firstWeek) + chartedBlocks(previous.label),
                        "\(counts) | \(firstWeek) | \(previous.label)")
         app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(season, app: app)
+        tap(app.buttons["player-game-log-2026"], app: app)
+        let game = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'player-game-log-entry-'")).firstMatch
+        XCTAssertTrue(game.waitForExistence(timeout: 15))
+        XCTAssertTrue(game.isHittable)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["WR"], app: app)
         let receiver = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH 'WR1'")).firstMatch
@@ -1656,5 +1775,12 @@ final class CareerFlowTests: XCTestCase {
         let honors = app.buttons["league-feed-honors-2025"]
         tap(honors, app: app)
         XCTAssertTrue(app.navigationBars["2025 honors"].waitForExistence(timeout: 15))
+        // This fixture predates stored ballots. Its first-team quarterback is still on a roster.
+        let quarterback = app.buttons["season-honoree-QB-2303"]
+        tap(quarterback, app: app)
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 20))
+        let card = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "Brian", "Holt")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
     }
 }

@@ -3,11 +3,11 @@ import XCTest
 @testable import PersonnelCore
 
 final class OpenFieldChaseTests: XCTestCase {
-    /// Replays each pass with and without the chasing defenders. Running a receiver down may only name
-    /// who finished a run that beat every pursuit angle. The catch, yards and missed tackle stay identical.
+    /// Replays each pass with and without the chasing defenders. Running a receiver down may only change
+    /// who is named for a run that beat every pursuit angle. The catch, yards and missed tackle stay identical.
     func testAChaserOnlyNamesWhoFinishedARunPastEveryAngle() throws {
         let clubs = Career(seed: 64513).clubs
-        var finishes = Set<String>(), unreached = 0
+        var finishes = Set<String>(), lastResort = 0
         for fixture in 0..<120 {
             let home = fixture % 32, away = (home + 5 + fixture / 32) % 32
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 47_000 + UInt64(fixture))
@@ -18,12 +18,19 @@ final class OpenFieldChaseTests: XCTestCase {
                 let played = Passing.resolve(matchup, seed: seed) { credit = $0 }
                 let solo = Passing.resolve(alone, seed: seed) { control = $0 }
                 XCTAssertEqual(played, solo)
+                let stoppedEscape = played.result == .caught && played.screen == nil && played.catchPursuit?.beatenDefenderID != nil
+                    && played.catchPursuit?.supportTacklerID == nil && played.yards < matchup.yardsToGoal
+                // A stopped escape always names who stopped it, with or without the free chasers.
+                if stoppedEscape {
+                    XCTAssertNotNil(credit)
+                    XCTAssertNotNil(control)
+                }
                 guard credit != control else {
-                    if played.result == .caught, played.screen == nil, played.catchPursuit?.beatenDefenderID != nil,
-                       played.catchPursuit?.supportTacklerID == nil, played.yards < matchup.yardsToGoal { unreached += 1 }
+                    // No free chaser could be named: whoever got there first from where the play left him was.
+                    if stoppedEscape { lastResort += 1 }
                     return
                 }
-                XCTAssertNil(control)
+                XCTAssertTrue(stoppedEscape)
                 XCTAssertNil(credit?.assistID)
                 XCTAssertNil(played.screen)
                 XCTAssertNil(played.catchPursuit?.supportTacklerID)
@@ -56,7 +63,7 @@ final class OpenFieldChaseTests: XCTestCase {
             }
         }
         XCTAssertTrue(finishes.isSuperset(of: ["route by a safety", "flat by a safety"]), "\(finishes)")
-        XCTAssertGreaterThan(unreached, 0, "A run nobody can reach stays unnamed.")
+        XCTAssertGreaterThan(lastResort, 0, "A run with no free chaser still names whoever got there first.")
     }
 
     /// Only a defender who can get to the end of the run in time finishes it. Speed decides close races.
@@ -89,6 +96,60 @@ final class OpenFieldChaseTests: XCTestCase {
         }
         XCTAssertGreaterThan(safetyStops, 0)
         XCTAssertGreaterThan(slowCaught, fastCaught, "A faster receiver outruns the same chaser more often.")
+    }
+
+    /// A run that stopped short of the goal always names who stopped it: the finisher when one gets there in time,
+    /// otherwise the pursuer nearest the end spot when the receiver reaches it. Only an empty pursuit names nobody.
+    func testAStoppedRunAlwaysCreditsTheDefenderWhoReachesTheReceiver() throws {
+        let players = Career(seed: 64513).clubs.flatMap(\.players)
+        var slow = try XCTUnwrap(players.first { $0.position == .wr })
+        slow.skills.speed = 50
+        let safety = try XCTUnwrap(players.first { $0.position == .s })
+        let linebacker = try XCTUnwrap(players.first { $0.position == .lb })
+        let corner = try XCTUnwrap(players.first { $0.position == .cb })
+        let catchPoint = ThrowGeometry(depthBehindLine: 7, lateralDistance: 10, airYards: 12)
+        let trailing = ReceptionPursuer(defender: linebacker, width: 11, depth: 10)
+        let far = ReceptionPursuer(defender: corner, width: -20, depth: 2)
+        let chase = OpenFieldChase(deep: [.init(player: safety, left: false)], underneath: [trailing, far],
+                                   leftReceivers: [], backID: -1)
+        var inTime = 0, late = 0
+        for seed in UInt64(1)...300 {
+            for yards in [6, 18, 30, 45] {
+                for excluded in [Set<Int>(), [safety.id], [safety.id, linebacker.id]] {
+                    func ask(_ f: (Athlete, Set<Int>, ThrowGeometry, Double, Int, Int, Coverage, Double, UInt64) -> Athlete?) -> Athlete? {
+                        f(slow, excluded, catchPoint, 0.8, 2, yards, .quarters, 2.4, seed)
+                    }
+                    let finisher = ask { chase.finisher(receiver: $0, excluded: $1, geometry: $2, flight: $3, firstContact: $4,
+                                                        yardsAfterCatch: $5, shell: $6, release: $7, seed: $8) }
+                    let stop = try XCTUnwrap(chase.tackler(receiver: slow, excluded: excluded, geometry: catchPoint, flight: 0.8,
+                        firstContact: 2, yardsAfterCatch: yards, shell: .quarters, release: 2.4, seed: seed))
+                    let tackler = stop.defender
+                    XCTAssertFalse(excluded.contains(tackler.id))
+                    // He is said to have got there in time exactly when he is the finisher.
+                    XCTAssertEqual(stop.reached, finisher != nil)
+                    if let finisher {
+                        inTime += 1
+                        XCTAssertEqual(tackler.id, finisher.id)
+                    } else {
+                        late += 1
+                        // Nobody was there in time: the nearest pursuer at that moment gets there first.
+                        let race = [(safety, safety.id), (linebacker, linebacker.id), (corner, corner.id)]
+                            .filter { !excluded.contains($0.1) }.map(\.0.id)
+                        XCTAssertTrue(race.contains(tackler.id))
+                        if excluded == [safety.id] {
+                            // Without the safety both pursuers start from fixed spots, so the nearest is known.
+                            let clock = 0.8 + OpenFieldChase.runTime(receiver: slow, firstContact: 2, yardsAfterCatch: yards)
+                            let gaps = [trailing, far].map { ($0.defender.id, $0.distanceAtArrival(width: 10, depth: Double(12 + yards), flight: clock)) }
+                            XCTAssertEqual(tackler.id, gaps.min { $0.1 < $1.1 }?.0)
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(inTime, 0)
+        XCTAssertGreaterThan(late, 0)
+        XCTAssertNil(chase.tackler(receiver: slow, excluded: [safety.id, linebacker.id, corner.id], geometry: catchPoint, flight: 0.8,
+                                   firstContact: 2, yardsAfterCatch: 30, shell: .quarters, release: 2.4, seed: 1))
     }
 
     /// Near the goal line no chaser, after a route or a screen, starts deeper than the end line.

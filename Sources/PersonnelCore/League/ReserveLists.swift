@@ -433,10 +433,17 @@ public extension Career {
         let current = market?.freeAgents.filter {
             $0.position == position && !excluding.contains($0.id) && acceptsPracticePay($0, club: club.id)
         } ?? []
-        return current.map { player in
-            (player, CampDepth.score(player, club: club, film: preseasonStatistics?[player.id], read: staffSkills(of: player, for: club.id),
-                                     assessment: staffGrade(of: player, for: club.id)))
-        }.max { $0.1 == $1.1 ? $0.0.id > $1.0.id : $0.1 < $1.1 }?.0
+        let scored: [(player: Athlete, score: Double)] = current.map { player in
+            let film = preseasonStatistics?[player.id]
+            let read = staffSkills(of: player, for: club.id)
+            let assessment = staffGrade(of: player, for: club.id)
+            let score = CampDepth.score(player, club: club, film: film, read: read, assessment: assessment)
+            return (player, score)
+        }
+        return scored.max { left, right in
+            if left.score != right.score { return left.score < right.score }
+            return left.player.id > right.player.id
+        }?.player
     }
 
     /// Hold the practice invitation and the bidding club's payroll only where an active offer and a practice job compete.

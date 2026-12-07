@@ -25,6 +25,23 @@ STATS = {
 LEADERS = ("passing", "rushing", "receiving", "catches", "sacks")
 
 
+def restore_vault(career, vault):
+    """Put completed seasons that a version 3 save stores once back in front of the live career's lists."""
+    for key, field in (("film", "filmArchive"), ("playoffBooks", "otherPlayoffBooks"), ("retirees", "retirees")):
+        if vault.get(key):
+            career[field] = vault[key] + career.get(field, [])
+    for key, field in (("leagueGames", "leagueGameSeasons"), ("draftClasses", "draftArchive")):
+        if vault.get(key):
+            career[field] = {**vault[key], **career.get(field, {})}
+    if vault.get("transactions"):
+        market = career["market"]
+        market["transactionSeasons"] = {**vault["transactions"], **market.get("transactionSeasons", {})}
+    if vault.get("injuries"):
+        reports = career.setdefault("injuriesByPlayer", {})
+        for player, records in vault["injuries"].items():
+            reports[player] = records + reports.get(player, [])
+
+
 def read_career(path, *, include_history=True):
     with path.open("rb") as file:
         try:
@@ -35,6 +52,8 @@ def read_career(path, *, include_history=True):
     if "dynasty" in envelope:
         dynasty = envelope["dynasty"]
         career = plistlib.loads(dynasty["live"])
+        if "vault" in dynasty:
+            restore_vault(career, plistlib.loads(dynasty["vault"]))
         if not include_history:
             return career
         history = {}
@@ -1333,6 +1352,18 @@ def after_two_minute_warning(quarter, seconds, playoff):
     return ends_half and seconds <= 120
 
 
+def check_stopped_catch_credit(game):
+    """A receiver who beat the first defender and was stopped short of the goal, in bounds, names the defender who
+    stopped him. Plays charted before every stop was credited may name nobody; this checks new film only."""
+    for play in game["events"]:
+        pursuit = (play.get("pass") or {}).get("catchPursuit") or {}
+        if (play["kind"] != "completion" or pursuit.get("beatenDefenderID") is None or play.get("points")
+                or play.get("ranOutOfBounds") or play.get("contactFumble")):
+            continue
+        if play.get("tackle") is None:
+            raise ValueError(f"A stopped catch names no tackler at play {play['id']}")
+
+
 RUN_BLOCK_KINDS = {"edge", "combo", "climb", "pull", "cutoff", "chip"}
 
 
@@ -2246,6 +2277,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                                 record_passing_depth(passer_depths, year, game)
                                 record_scrimmage_fumbles(fumbles_by_year[year], game)
                                 check_run_blocks(game)
+                                check_stopped_catch_credit(game)
                                 seen.add(fixture["fixture"])
                         if len(seen) != 17:
                             raise ValueError(f"Found {len(seen)} featured regular-season games in {year}")

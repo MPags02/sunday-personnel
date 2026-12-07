@@ -1,10 +1,48 @@
 import SwiftUI
 
+private struct LeagueLeaderRequest: Equatable {
+    let career: UUID
+    let currentYear, week: Int
+    let phase: LeaguePhase?
+    let season: Int?
+    let stat: LeaderStat
+}
+
+/// Serialize archive reads so a quick series of filter changes doesn't load several seasons at once.
+actor LeagueHistoryReader {
+    static let shared = LeagueHistoryReader()
+
+    func rows(in game: Career, season: Int?, stat: LeaderStat) -> [LeagueLeader]? {
+        guard !Task.isCancelled else { return nil }
+        return game.leagueLeaders(in: season, for: stat)
+    }
+
+    func headlines(in career: Career) -> [LeagueHeadline]? {
+        guard !Task.isCancelled else { return nil }
+        return career.leagueFeed
+    }
+
+    func games(for source: PlayerGameLogRoom.Source, in game: Career) -> PlayerGameLogRoom.Contents? {
+        guard !Task.isCancelled else { return nil }
+        switch source {
+        case let .leader(leader, season, stat):
+            let rows = game.leaderGames(for: leader.id, season: season, stat: stat)
+            return .init(game: game, rows: rows, heading: "\(stat.label) · \(leader.total.formatted()) total",
+                         coverage: game.leaderGameCoverage(for: leader, season: season, games: rows))
+        case let .athlete(athlete, season):
+            let rows = game.appearances(for: athlete, season: season)
+            return .init(game: game, rows: rows, heading: game.playerGameLogHeading(for: athlete.id, season: season),
+                         coverage: game.gameLogCoverage(years: [season], games: rows))
+        }
+    }
+}
+
 struct LeagueLeaders: View {
     let game: Career
     @State private var stat: LeaderStat = .passing
     @State private var season: Int?
     @State private var query = ""
+    @State private var loaded: (request: LeagueLeaderRequest, rows: [LeagueLeader])?
 
     init(game: Career, startingYear: Int? = nil) {
         self.game = game
@@ -12,6 +50,8 @@ struct LeagueLeaders: View {
     }
 
     var body: some View {
+        let request = LeagueLeaderRequest(career: game.id, currentYear: game.year, week: game.week,
+                                          phase: game.market?.phase, season: season, stat: stat)
         List {
             Picker("Season", selection: $season) {
                 Text("Career totals").tag(Optional<Int>.none)
@@ -22,85 +62,157 @@ struct LeagueLeaders: View {
             Picker("Statistic", selection: $stat) {
                 ForEach(LeaderStat.allCases, id: \.self) { Text($0.label).tag($0) }
             }
-            let rows = game.leagueLeaders(in: season, for: stat)
-            let matching = query.isEmpty ? rows : rows.filter { $0.name.localizedCaseInsensitiveContains(query) }
+            .accessibilityIdentifier("leader-statistic")
             Section("Regular season") {
-                if rows.isEmpty { Text("No qualifying plays yet.").foregroundStyle(.secondary) }
-                else if matching.isEmpty { ContentUnavailableView.search(text: query) }
-                ForEach(matching) { row in
-                    NavigationLink {
-                        List {
-                            LabeledContent(stat.label, value: row.total.formatted())
-                                .accessibilityIdentifier("league-leader-total")
-                            NavigationLink("Games") {
-                                let games = game.leaderGames(for: row.id, season: season, stat: stat)
-                                PlayerGameLogRoom(game: game, playerID: row.id, name: row.name, rows: games,
-                                    heading: "\(stat.label) · \(row.total.formatted()) total", stat: stat,
-                                    coverage: game.leaderGameCoverage(for: row, season: season, games: games))
-                            }
-                            if let athlete = row.athlete {
-                                NavigationLink("Player file") {
-                                    AthleteCard(athlete: athlete, line: game.statistics[row.id])
+                if let loaded, loaded.request == request {
+                    let rows = loaded.rows
+                    let matching = query.isEmpty ? rows : rows.filter { $0.name.localizedCaseInsensitiveContains(query) }
+                    if rows.isEmpty {
+                        Text("No qualifying plays yet.").foregroundStyle(.secondary)
+                    } else if matching.isEmpty {
+                        ContentUnavailableView.search(text: query).accessibilityIdentifier("leaders-no-results")
+                    }
+                    ForEach(matching) { row in
+                        NavigationLink {
+                            List {
+                                LabeledContent(stat.label, value: row.total.formatted())
+                                    .accessibilityIdentifier("league-leader-total")
+                                NavigationLink("Games") {
+                                    PlayerGameLogRoom(game: game, source: .leader(row, season: season, stat: stat))
                                 }
-                            }
-                            if stat == .receiving {
-                                let alignment = game.receivingAlignmentRows(for: row.id, season: season)
-                                if !alignment.isEmpty {
-                                    DisclosureGroup("Receiving alignment") { ForEach(alignment, id: \.self) { Text($0) } }
-                                }
-                            }
-                            Section("By season and club") {
-                                ForEach(Array(row.contributions.enumerated()), id: \.offset) { _, part in
-                                    let name = part.club.flatMap { game.clubs.indices.contains($0) ? game.clubs[$0].name : nil }
-                                    LabeledContent {
-                                        Text(part.total.formatted())
-                                    } label: {
-                                        Text(name ?? "Club unrecorded")
-                                        Text(String(part.year))
+                                if let athlete = row.athlete {
+                                    NavigationLink("Player file") {
+                                        AthleteCard(athlete: athlete, line: game.statistics[row.id])
                                     }
                                 }
-                            }
-                        }.navigationTitle(row.name).navigationBarTitleDisplayMode(.inline)
-                    } label: {
-                        LabeledContent("\(row.rank). \(row.name)", value: row.total.formatted())
-                    }.accessibilityIdentifier("league-leader-\(row.id)")
+                                if stat == .receiving {
+                                    let alignment = game.receivingAlignmentRows(for: row.id, season: season)
+                                    if !alignment.isEmpty {
+                                        DisclosureGroup("Receiving alignment") { ForEach(alignment, id: \.self) { Text($0) } }
+                                    }
+                                }
+                                Section("By season and club") {
+                                    ForEach(Array(row.contributions.enumerated()), id: \.offset) { _, part in
+                                        let name = part.club.flatMap { game.clubs.indices.contains($0) ? game.clubs[$0].name : nil }
+                                        LabeledContent {
+                                            Text(part.total.formatted())
+                                        } label: {
+                                            Text(name ?? "Club unrecorded")
+                                            Text(String(part.year))
+                                        }
+                                    }
+                                }
+                            }.navigationTitle(row.name).navigationBarTitleDisplayMode(.inline)
+                        } label: {
+                            LabeledContent("\(row.rank). \(row.name)", value: row.total.formatted())
+                        }.accessibilityIdentifier("league-leader-\(row.id)")
+                    }
+                } else {
+                    ProgressView("Loading league leaders…")
                 }
             }
         }
         .navigationTitle("League leaders")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, prompt: "Find a leader")
+        .task(id: request) {
+            guard let rows = await LeagueHistoryReader.shared.rows(in: game, season: request.season, stat: request.stat),
+                  !Task.isCancelled else { return }
+            loaded = (request, rows)
+        }
     }
 }
 
 struct PlayerGameLogRoom: View {
+    enum Source {
+        case leader(LeagueLeader, season: Int?, stat: LeaderStat)
+        case athlete(Athlete, season: Int)
+
+        var person: (id: Int, name: String) {
+            switch self {
+            case let .leader(leader, _, _): (leader.id, leader.name)
+            case let .athlete(athlete, _): (athlete.id, athlete.name)
+            }
+        }
+
+        var selection: (season: Int?, stat: LeaderStat?) {
+            switch self {
+            case let .leader(_, season, stat): (season, stat)
+            case let .athlete(_, season): (season, nil)
+            }
+        }
+    }
+
+    struct Contents {
+        let rows: [LeaderGameLine]
+        let heading: String
+        let coverage: String?
+        let film: [Int: FilmEntry]
+
+        init(game: Career, rows: [LeaderGameLine], heading: String, coverage: String?) {
+            self.rows = rows
+            self.heading = heading
+            self.coverage = coverage
+            let ids = Set(rows.map(\.id))
+            var film: [Int: FilmEntry] = [:]
+            for entry in game.filmArchive ?? [] where ids.contains(entry.id) && entry.gameBook != nil {
+                if film[entry.id] == nil { film[entry.id] = entry }
+            }
+            self.film = film
+        }
+    }
+
+    private struct Request: Equatable {
+        let career: UUID
+        let year, week: Int
+        let phase: LeaguePhase?
+        let player: Int
+        let season: Int?
+        let stat: LeaderStat?
+    }
+
     let game: Career
-    let playerID: Int
-    let name: String
-    let rows: [LeaderGameLine]
-    let heading: String
-    let stat: LeaderStat?
-    let coverage: String?
+    let source: Source
+    @State private var loaded: (Request, Contents)?
 
     var body: some View {
+        let person = source.person
+        let selection = source.selection
+        let request = Request(career: game.id, year: game.year, week: game.week, phase: game.market?.phase,
+                              player: person.id, season: selection.season, stat: selection.stat)
+        Group {
+            if let loaded, loaded.0 == request {
+                log(loaded.1, playerID: person.id, name: person.name, stat: selection.stat)
+            } else {
+                ProgressView("Loading game log…")
+            }
+        }
+        .navigationTitle(person.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: request) {
+            guard loaded?.0 != request,
+                  let contents = await LeagueHistoryReader.shared.games(for: source, in: game),
+                  !Task.isCancelled else { return }
+            loaded = (request, contents)
+        }
+    }
+
+    private func log(_ contents: Contents, playerID: Int, name: String, stat: LeaderStat?) -> some View {
         List {
             Section {
-                if rows.isEmpty { Text("No individual games on file.").foregroundStyle(.secondary) }
-                ForEach(rows) { row in
+                if contents.rows.isEmpty { Text("No individual games on file.").foregroundStyle(.secondary) }
+                ForEach(contents.rows) { row in
                     let label = VStack(alignment: .leading, spacing: 3) {
                         Text("\(String(row.year)) · \(game.weekName(for: row.week))").font(.caption).foregroundStyle(.secondary)
                         Text(row.resultLabel(in: game))
                         Text(row.valueLabel(for: stat)).bold()
                     }
-                    if let entry = game.filmArchive?.first(where: { $0.id == row.id && $0.gameBook != nil }) {
+                    if let entry = contents.film[row.id], let saved = entry.gameBook {
                         NavigationLink {
-                            if let book = entry.gameBook?.read(),
-                               let individual = (row.club == row.home ? book.home : book.away).first(where: { $0.id == playerID }) {
-                                ArchivedPlayerGameRoom(game: game, entry: entry, book: book, player: individual, away: row.club == row.away)
-                            } else {
-                                ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
-                            }
+                            ArchivedBoxDestination(game: game, entry: entry, saved: saved,
+                                                   selection: .player(id: playerID, away: row.club == row.away))
                         } label: { label }
+                        .accessibilityIdentifier("player-game-log-entry-\(row.id)")
                     } else {
                         NavigationLink {
                             List {
@@ -115,15 +227,14 @@ struct PlayerGameLogRoom: View {
                                 }
                             }.navigationTitle(name).navigationBarTitleDisplayMode(.inline)
                         } label: { label }
+                        .accessibilityIdentifier("player-game-log-entry-\(row.id)")
                     }
                 }
             } header: {
-                Text(heading)
+                Text(contents.heading)
             } footer: {
-                if !rows.isEmpty, let coverage { Text(coverage) }
+                if !contents.rows.isEmpty, let coverage = contents.coverage { Text(coverage) }
             }
         }
-        .navigationTitle(name)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

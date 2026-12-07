@@ -12,9 +12,11 @@ public struct FilmEntry: Codable, Equatable, Identifiable {
     public var gameBook: ArchivedGameBook?
     var playoffParticipants: Set<Int>?
 
-    public var keyPlays: [PlayEvent] {
-        guard let id = finalChancePlayID, let finish = plays.first(where: { $0.id == id }) else { return plays }
-        return [finish] + plays.filter { $0.id != id }
+    public var keyPlays: [PlayEvent] { keyPlays(from: plays) }
+
+    internal func keyPlays(from clips: [PlayEvent]) -> [PlayEvent] {
+        guard let id = finalChancePlayID, let finish = clips.first(where: { $0.id == id }) else { return clips }
+        return [finish] + clips.filter { $0.id != id }
     }
 
     fileprivate mutating func fileFinalChance(_ play: PlayEvent) {

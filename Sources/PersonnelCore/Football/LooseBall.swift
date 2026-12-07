@@ -7,6 +7,7 @@ struct PocketRush {
     let lastStep, contact: Double
     /// His speed toward the passer as he threatened: running from a clean trip, or a shed block's pace. Charts nothing.
     var entry: Double? = nil
+    var block: RushProximity.Lane? = nil
 }
 
 /// A spot measured from the line of scrimmage: yards downfield and yards across the field from the snap.
@@ -27,6 +28,9 @@ struct CatchRun {
     var marker: (defender: Athlete, distance: Double)?
     /// The passer's depth behind the line at the throw.
     let pocketDepth: Double
+    /// The defender credited with the stop after a missed tackle was not there in time (#435). A receiver who
+    /// reaches the sideline first goes out untouched, so he is credited with nothing.
+    var stopUnreached = false
 }
 
 /// Where a scramble left the pocket.
@@ -49,6 +53,9 @@ struct ScrambleRun {
 
 struct PassContactFacts {
     var rushes: [PocketRush] = []
+    /// Where the passer intended to set, before his rush reaction moved the sack.
+    var sackSetDepth: Double?
+    var sackPocket: PocketMovement?
     /// How far the receiver ran upfield after beating the first defender.
     var missedTackleGap: Int?
     var catchRun: CatchRun?
@@ -230,7 +237,8 @@ enum LooseBall {
         switch event.kind {
         case .sack:
             addPocket(event, group: group, facts: facts, forcer: forcer, tacklers: tacklers, draws: draws, assuming: a,
-                      place: place, turn: { drawn(a.turn, .turn, $0) }, run: run, add: { add($0, defense: $1, $2, $3) })
+                      place: place, turn: { drawn(a.turn, .turn, $0) }, run: run,
+                      add: { add($0, defense: $1, $2, $3) }, locate: locate)
         case .completion:
             guard let pass = event.pass else { break }
             if let gap = facts.missedTackleGap, let missed = defense(pass.catchPursuit?.beatenDefenderID) {
@@ -511,23 +519,94 @@ enum LooseBall {
         }
     }
 
+    /// Speed the player already has toward this point, including a moving ball's next spot.
+    private static func speed(toward spot: FieldPoint, from origin: FieldPoint, velocity: FieldPoint) -> Double {
+        let distance = origin.distance(to: spot)
+        guard distance > 0 else { return 0 }
+        return max(0, ((spot.depth - origin.depth) * velocity.depth
+                     + (spot.width - origin.width) * velocity.width) / distance)
+    }
+
+    private static func pocketApproach(of player: Athlete, from origin: FieldPoint, velocity: FieldPoint,
+                                       delay: Double, pace: Double) -> Approach {
+        .path { spot in
+            let entry = speed(toward: spot, from: origin, velocity: velocity)
+            return delay + RushApproach.time(toCover: origin.distance(to: spot) - reach, from: entry, player) * pace
+        }
+    }
+
+    private static func blockPursuit(of player: Athlete, at block: RushProximity.BlockDrive.Motion,
+                                     passer: FieldPoint, ball: FieldPoint, elapsed: Double, turn: Double,
+                                     pace: Double) -> Approach {
+        let distance = block.point.distance(to: passer)
+        let depth = distance > 0 ? (passer.depth - block.point.depth) / distance : -1
+        let width = distance > 0 ? (passer.width - block.point.width) / distance : 0
+        // His body is between the rusher and the passer. A ball behind him costs a turn.
+        var origin = FieldPoint(depth: block.point.depth + depth * reach, width: block.point.width + width * reach)
+        var velocity = block.velocity
+        let back = (ball.depth - origin.depth) * depth + (ball.width - origin.width) * width > 0
+        let wait = back ? turn : 0
+        let pursuit = max(0, elapsed - wait) / pace
+        let gap = origin.distance(to: ball)
+        if pursuit > 0, gap > reach {
+            let entry = speed(toward: ball, from: origin, velocity: velocity)
+            let distance = min(gap - reach, RushApproach.covered(pursuit, from: entry, player))
+            let toward = FieldPoint(depth: (ball.depth - origin.depth) / gap, width: (ball.width - origin.width) / gap)
+            origin.depth += toward.depth * distance
+            origin.width += toward.width * distance
+            let running = distance < gap - reach ? min(RushApproach.topSpeed(player), entry + pursuit * RushApproach.acceleration(player)) : 0
+            velocity = FieldPoint(depth: toward.depth * running, width: toward.width * running)
+        }
+        return pocketApproach(of: player, from: origin, velocity: velocity, delay: max(0, wait - elapsed), pace: pace)
+    }
+
     private static func addPocket(_ event: PlayEvent, group: Formation, facts: PassContactFacts, forcer: Athlete,
                                   tacklers: [Athlete], draws: Draws, assuming a: Assumptions, place: (Int) -> Double,
                                   turn: (Int) -> Double, run: (Double, Athlete) -> Double,
-                                  add: (Athlete?, Bool, Role, Double) -> Void) {
+                                  add: (Athlete?, Bool, Role, Double) -> Void,
+                                  locate: (Athlete?, Bool, Role, Approach, FieldPoint) -> Void) {
         guard let pass = event.pass, let strip = sackStrip(event, facts: facts, forcer: forcer, draws: draws, assuming: a)?.strip
         else { return }
         let depth = Double(abs(event.yards))
         let missedPickup = pass.pickup.flatMap { $0.madeContact ? nil : $0.playerID }
 
         let duels = Self.duels(event)
+        let ball = contact(event, facts: facts)
 
-        // Blocks release once the ball is loose, so nobody needs longer than a run from the line.
         for rush in facts.rushes {
             let rusher = rush.rusher
             let remaining = rush.contact - strip
             let atContact = tacklers.contains { $0.id == rusher.id }
             let cleared = atContact || remaining <= rush.lastStep
+            let blockers = duels.filter { $0.rusher == rusher.id }.compactMap { duel in
+                group.offense.first { $0.id == duel.blocker && $0.id != missedPickup }
+            }
+            if let pocket = facts.sackPocket, let lane = rush.block, let drive = lane.drive, !blockers.isEmpty {
+                let release = max(0.65, lane.free)
+                let positionTime = min(strip, release)
+                let blockerSide = group.offense.indices.first { slot in
+                    (2...6).contains(slot) && slot != 4 && blockers.contains { $0.id == group.offense[slot].id }
+                }.map { $0 < 4 ? -1.0 : 1.0 }
+                let rusherSide = group.defense.firstIndex { $0.id == rusher.id }.map { $0 < 2 ? 1.0 : -1.0 }
+                if let motion = drive.motion(at: positionTime, passer: pocket, side: blockerSide ?? rusherSide ?? 1) {
+                    if atContact || remaining <= 0 {
+                        if !atContact { add(rusher, true, .arrived, 0) }
+                    } else if cleared {
+                        add(rusher, true, .cleared, remaining)
+                    } else {
+                        locate(rusher, true, .engagedRusher, pocketApproach(of: rusher, from: motion.point,
+                               velocity: motion.velocity, delay: 0, pace: a.pace), ball)
+                    }
+                    let passer = FieldPoint(depth: -pocket.depth(at: positionTime), width: 0)
+                    for blocker in blockers {
+                        let pursuit = blockPursuit(of: blocker, at: motion, passer: passer, ball: ball,
+                                                  elapsed: max(0, strip - release), turn: turn(blocker.id), pace: a.pace)
+                        locate(blocker, false, cleared ? .beatenBlocker : .engagedBlocker, pursuit, ball)
+                    }
+                    continue
+                }
+            }
+            // Older charts and assignments without a recorded drive still use the rush clocks.
             let arrival: Double
             if atContact || remaining <= 0 {
                 arrival = 0
@@ -541,8 +620,7 @@ enum LooseBall {
                 add(rusher, true, .engagedRusher, arrival)
             }
             // Everyone who blocked him was where he was when he got free, or still is.
-            for id in duels.filter({ $0.rusher == rusher.id }).compactMap(\.blocker) where id != missedPickup {
-                guard let blocker = group.offense.first(where: { $0.id == id }) else { continue }
+            for blocker in blockers {
                 let slower = RushApproach.topSpeed(rusher) / RushApproach.topSpeed(blocker)
                 if cleared {
                     let trail = arrival + max(0, rush.lastStep - arrival) * place(rusher.id)
@@ -553,16 +631,23 @@ enum LooseBall {
             }
         }
 
-        // The other linemen's slots put them in the pocket. Their exact positions are not recorded.
+        // Players with a charted duel already entered the race. Place the rest in their pass-set slots.
         guard pass.screen == nil else { return }
-        for (slots, unit, onDefense) in [(Array(2...6), group.offense, false), (Array(0...3), group.defense, true)] {
-            for slot in slots where unit.indices.contains(slot) {
+        let set = facts.sackSetDepth ?? depth
+        let front = min(set, PocketMovement.frontDepth(setDepth: set))
+        let offensiveWidths = [-3.4, -1.65, 0.0, 1.65, 3.4]
+        let defensiveWidths = [3.65, 1.3, -1.3, -3.65]
+        for (slots, widths, unit, onDefense) in
+            [(Array(2...6), offensiveWidths, group.offense, false), (Array(0...3), defensiveWidths, group.defense, true)] {
+            for (slot, width) in zip(slots, widths) where unit.indices.contains(slot) {
                 let player = unit[slot]
                 guard player.id != missedPickup else { continue }
                 let outside = slot == slots.first || slot == slots.last
-                let nearest = Passing.lastStep(lane: outside ? .edge : .interior, quarterback: group.passer)
-                let reach = nearest + max(0, run(depth, player) - nearest) * place(player.id)
-                add(player, onDefense, onDefense ? .otherRusher : .otherBlocker, reach + (onDefense ? 0 : turn(player.id)))
+                // The tackles set a yard deeper. A defender in the same lane is on the line side of his blocker.
+                let behindLine = front + (outside ? 1 : 0) - (onDefense ? reach : 0)
+                let origin = FieldPoint(depth: -behindLine, width: width)
+                let delay = !onDefense && ball.depth < origin.depth ? turn(player.id) : 0
+                locate(player, onDefense, onDefense ? .otherRusher : .otherBlocker, .run(from: origin, delay: delay), ball)
             }
         }
     }

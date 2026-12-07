@@ -102,6 +102,29 @@ struct ReceptionHelpAssignments {
         return (receiver.id == backID ? path.unit() < 0.5 : leftReceivers.contains(receiver.id)) ? -1 : 1
     }
 
+    /// A free zone defender can play an inaccurate throw he sees and reaches during the flight.
+    /// Defenders carrying another receiver stay on that assignment until the catch.
+    func defenderAtOffTargetBall(receiver: Athlete, geometry: ThrowGeometry, flight: Double,
+                                 miss: (back: Double, across: Double), yardsToGoal: Int, seed: UInt64) -> Int? {
+        guard !pursuers.isEmpty else { return nil }
+        let ball = FieldPoint(depth: Double(geometry.airYards) - miss.back,
+                              width: (geometry.lateralDistance + miss.across) * sign(of: receiver, seed: seed))
+        let distanceAhead = geometry.depthBehindLine + ball.depth
+        guard distanceAhead > 0, ball.depth <= Double(yardsToGoal + 10), abs(ball.width) <= 80.0 / 3.0 else { return nil }
+        let arrival = flight * hypot(distanceAhead, ball.width) / geometry.length
+        var nearest: (id: Int, distance: Double)?
+        for pursuer in pursuers {
+            let reaction = ReceptionPursuer.reaction(pursuer.defender, fromHigh: pursuer.fromHigh)
+            guard arrival >= pursuer.since + reaction, arrival <= pursuer.until else { continue }
+            let gap = pursuer.distanceAtArrival(width: ball.width, depth: ball.depth, flight: arrival)
+            guard gap <= FieldCatchPoint.handReach(of: pursuer.defender, against: receiver) else { continue }
+            let id = pursuer.defender.id
+            if let nearest, (nearest.distance, nearest.id) <= (gap, id) { continue }
+            nearest = (id, gap)
+        }
+        return nearest?.id
+    }
+
     /// The receiving run has already fixed the catch, the first tackler and the spot.
     /// The first tackler holds the receiver and drives with him to that same spot. A second
     /// defender is credited only if he can physically reach the receiver before he is down.
@@ -279,6 +302,28 @@ struct OpenFieldChase {
     /// spot by the time the receiver gets there. The run itself never changes.
     func finisher(receiver: Athlete, excluded: Set<Int>, geometry: ThrowGeometry, flight: Double, firstContact: Int,
                   yardsAfterCatch: Int, shell: Coverage, release: Double, seed: UInt64, yardsToGoal: Int? = nil) -> Athlete? {
+        let race = endOfRun(receiver: receiver, excluded: excluded, geometry: geometry, flight: flight, firstContact: firstContact,
+                            yardsAfterCatch: yardsAfterCatch, shell: shell, release: release, seed: seed, yardsToGoal: yardsToGoal)
+        return race.order.first { $0.distanceAtArrival(width: race.width, depth: race.end, flight: race.atFinish) <= 1 }?.defender
+    }
+
+    /// The defender credited with ending a run that stopped short of the goal: the finisher when one reaches the end spot
+    /// in time, otherwise the pursuer nearest that spot when the receiver gets there, the first of them to reach him.
+    /// `reached` says whether he got there in time. Only the credit is decided here; the run itself never changes.
+    func tackler(receiver: Athlete, excluded: Set<Int>, geometry: ThrowGeometry, flight: Double, firstContact: Int,
+                 yardsAfterCatch: Int, shell: Coverage, release: Double, seed: UInt64,
+                 yardsToGoal: Int? = nil) -> (defender: Athlete, reached: Bool)? {
+        let race = endOfRun(receiver: receiver, excluded: excluded, geometry: geometry, flight: flight, firstContact: firstContact,
+                            yardsAfterCatch: yardsAfterCatch, shell: shell, release: release, seed: seed, yardsToGoal: yardsToGoal)
+        let gaps = race.order.map { ($0.defender, $0.distanceAtArrival(width: race.width, depth: race.end, flight: race.atFinish)) }
+        if let first = gaps.first(where: { $0.1 <= 1 }) { return (first.0, true) }
+        return gaps.min { $0.1 < $1.1 }.map { ($0.0, false) }
+    }
+
+    /// The pursuers in order, and the end spot and the time the receiver gets there.
+    private func endOfRun(receiver: Athlete, excluded: Set<Int>, geometry: ThrowGeometry, flight: Double, firstContact: Int,
+                          yardsAfterCatch: Int, shell: Coverage, release: Double, seed: UInt64, yardsToGoal: Int?)
+        -> (order: [ReceptionPursuer], width: Double, end: Double, atFinish: Double) {
         // The same side draw as the held-receiver help, so both see the receiver in one place.
         var side = RandomSource(seed: seed ^ 0x7b61d082c61b528f)
         let left = receiver.id == backID ? side.unit() < 0.5 : leftReceivers.contains(receiver.id)
@@ -291,7 +336,7 @@ struct OpenFieldChase {
         let order = safeties + underneath.filter { !excluded.contains($0.defender.id) }
         let end = Double(geometry.airYards + yardsAfterCatch)
         let atFinish = flight + Self.runTime(receiver: receiver, firstContact: firstContact, yardsAfterCatch: yardsAfterCatch)
-        return order.first { $0.distanceAtArrival(width: width, depth: end, flight: atFinish) <= 1 }?.defender
+        return (order, width, end, atFinish)
     }
 
     /// Each free deep safety's spot and drop at the throw.

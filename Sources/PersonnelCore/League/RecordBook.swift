@@ -182,6 +182,30 @@ public extension Career {
         return Array(entries.sorted(by: ranksBefore).prefix(limit))
     }
 
+    /// Resolve several leaders from the same club's career lines in one pass through the archive.
+    func clubCareerLeaders(_ categories: [RecordCategory], club: Int) -> [RecordCategory: RecordEntry] {
+        guard !categories.isEmpty else { return [:] }
+        let people = recordPeople()
+        let empty = Array(repeating: 0.0, count: categories.count)
+        var totals: [Int: [Double]] = [:]
+        forEachSeasonLine(club: club) { player, _, _, line in
+            for (index, category) in categories.enumerated() {
+                totals[player, default: empty][index] += category.value(line)
+            }
+        }
+        var leaders: [RecordCategory: RecordEntry] = [:]
+        for (index, category) in categories.enumerated() {
+            guard let top = totals.max(by: { left, right in
+                let lhs = left.value[index], rhs = right.value[index]
+                return lhs == rhs ? left.key > right.key : lhs < rhs
+            }), top.value[index] > 0 else { continue }
+            let person = people[top.key]
+            leaders[category] = RecordEntry(player: top.key, name: person?.name ?? "Player \(top.key)", position: person?.position,
+                                            club: club, year: nil, week: nil, value: top.value[index])
+        }
+        return leaders
+    }
+
     /// Club records from closed seasons: wins, points and single-game scoring.
     func teamRecords(club: Int? = nil) -> [TeamRecordEntry] {
         var rows: [TeamRecordEntry] = []

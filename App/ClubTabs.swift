@@ -893,10 +893,7 @@ struct AthleteCard: View {
 
     private func gameLogLink(year: Int, career: Career) -> some View {
         NavigationLink("Game log") {
-            let rows = career.appearances(for: athlete, season: year)
-            PlayerGameLogRoom(game: career, playerID: athlete.id, name: athlete.name, rows: rows,
-                heading: career.playerGameLogHeading(for: athlete.id, season: year), stat: nil,
-                coverage: career.gameLogCoverage(years: [year], games: rows))
+            PlayerGameLogRoom(game: career, source: .athlete(athlete, season: year))
         }.accessibilityIdentifier("player-game-log-\(year)")
     }
 
@@ -1265,11 +1262,7 @@ private struct SeasonScheduleRoom: View {
                     } else if fixture.week >= career.firstPlayoffWeek, fixture.played,
                               let saved = career.opposingPlayoffBook(year: career.year, fixture: fixture.id) {
                         NavigationLink("Box score") {
-                            if let book = saved.book.read() {
-                                ArchivedBoxRoom(game: career, entry: saved, book: book)
-                            } else {
-                                ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
-                            }
+                            ArchivedBoxDestination(game: career, entry: saved, saved: saved.book)
                         }
                     }
                 }
