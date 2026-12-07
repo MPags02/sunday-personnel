@@ -323,6 +323,11 @@ final class CareerFlowTests: XCTestCase {
         let app = try launch(fixture: "week1-918")
         selectTab("Personnel", in: app)
         tap(app.buttons["Free agents"], app: app)
+        // The market opens on every position at once (#480). The receivers are one chip away.
+        XCTAssertTrue(app.buttons["position-chip-All"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["position-chip-All"].isSelected)
+        capture("Free agent market, all positions", in: app)
+        tap(app.buttons["position-chip-WR"], app: app)
         // The top receiver can cost more than the club's cap room.
         let agents = app.buttons.matching(NSPredicate(format: "identifier MATCHES %@", "free-agent-[0-9]+"))
         let player = agents.element(boundBy: 1)
@@ -393,6 +398,7 @@ final class CareerFlowTests: XCTestCase {
         let app = try launch(fixture: "week1-918")
         selectTab("Personnel", in: app)
         tap(app.buttons["Free agents"], app: app)
+        tap(app.buttons["position-chip-WR"], app: app)
         let agents = app.buttons.matching(NSPredicate(format: "identifier MATCHES %@", "free-agent-[0-9]+"))
         let player = agents.element(boundBy: 1)
         XCTAssertTrue(player.waitForExistence(timeout: 10))
