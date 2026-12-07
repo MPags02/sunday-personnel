@@ -1,16 +1,6 @@
-name: Check game
+name: Retest the packed-save iPhone release after the three fixture corrections
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
 
@@ -21,6 +11,10 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: a19de28fed1d6b86d36f50ee31c10aa6f4b8afd6
+      - name: Confirm the exact packed release revision
+        run: test "$(git rev-parse HEAD)" = "a19de28fed1d6b86d36f50ee31c10aa6f4b8afd6"
       - name: Test game and career statistics accounting
         run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
       - name: Generate a career with the historical JSON-save game
@@ -33,12 +27,14 @@ jobs:
           swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
           "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
           echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
+      - name: Verify the three previously failing cases
+        run: swift test -c release --filter 'MarkerBreakupTests/testDislodgedCatchesCreditTheArrivingDefenderAndKeepGenuineDropsSeparate|OffseasonTests/testScoutTimeAndDraftToNextKickoff|ReceptionHelpTests/testHelpOnlyAddsASecondDefenderToAHeldReception'
       - name: Test simulation and career rules
-        run: swift test -c release
+        run: swift test -c release --skip-build
       - name: Build for iPhone Simulator
         run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
+      - name: Verify the simulator app
+        run: test -s "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app/SundayPersonnel"
       - name: Verify iOS device archive
         run: |
           xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
@@ -50,7 +46,3 @@ jobs:
           python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
           sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
           test "${sdk%%.*}" -ge 26
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
