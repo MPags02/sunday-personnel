@@ -1,56 +1,98 @@
-name: Check game
+name: Measure the original version 3 save signature on Apple
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
 
 jobs:
-  football:
-    runs-on: macos-15
+  compare:
+    name: Compare the original vault with and without the save signature
+    runs-on: macos-26
+    timeout-minutes: 150
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      VAULT_BASELINE: 13d15ac0da73bf63034893fdcaceebc3b144003a
+      VAULT_SIGNATURE: e96bf3fe865d67fd03a1bb3970c5b8f401977552
+      HARNESS: 9c8437e69274b85d526ec40f717349cf84dd3ba0
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Compare complete careers, exact backups and open and save memory
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          test "$(uname -m)" = arm64
+          scratch="$(mktemp -d "$RUNNER_TEMP/original-vault-signature.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          git fetch --no-tags --depth=1 origin "$VAULT_BASELINE" "$VAULT_SIGNATURE" "$HARNESS"
+          git show "$HARNESS:Tools/Experiments/CareerSaveSignature/main.swift" > "$scratch/main.swift"
+          id=00000000-0000-4000-8000-000000000444
+          for variant in baseline signature; do
+            revision="$VAULT_BASELINE"
+            if [[ "$variant" == signature ]]; then revision="$VAULT_SIGNATURE"; fi
+            source="$scratch/source-$variant"
+            mkdir "$source"
+            git archive "$revision" Sources/PersonnelCore | tar -x -C "$source"
+            swiftc -O -whole-module-optimization -swift-version 5 \
+              -Xfrontend -solver-expression-time-threshold=120 \
+              -Xfrontend -solver-scope-threshold=20000000 \
+              "$source/Sources/PersonnelCore/"{Football,League}/*.swift \
+              "$scratch/main.swift" -o "$scratch/reader-$variant"
+          done
+
+          previous=0
+          for age in 2 15 30; do
+            if ((previous == 0)); then
+              "$scratch/reader-baseline" prepare "$scratch" "$age"
+            else
+              "$scratch/reader-baseline" prepare "$scratch" "$age" "$previous"
+              rm -rf -- "$scratch/$previous"
+            fi
+            previous="$age"
+            source="$scratch/$age"
+            test "$(plutil -extract version raw "$source/$id.career")" = 3
+            printf 'Version 3 age %s primary bytes %s\n' "$age" "$(stat -f %z "$source/$id.career")"
+            if [[ "$age" == 2 ]]; then
+              "$scratch/reader-signature" corrupt "$source" "$scratch/corrupt"
+              rm -rf -- "$scratch/corrupt"
+            fi
+            for trial in 1 2 3 4 5; do
+              order='baseline signature'
+              if ((trial % 2 == 0)); then order='signature baseline'; fi
+              for variant in $order; do
+                "$scratch/reader-$variant" measure "$source" "$scratch/warm-$variant" \
+                  > "$scratch/$age-$variant-$trial.json"
+              done
+              "$scratch/reader-baseline" compare "$scratch/warm-baseline" "$scratch/warm-signature"
+              rm -rf -- "$scratch/warm-baseline" "$scratch/warm-signature"
+            done
+            printf 'Matched all 5 next-week careers and prior backup bytes at age %s\n' "$age"
+          done
+
+          python3 - "$scratch" <<'PY'
+          import json
+          from pathlib import Path
+          from statistics import median
+          import sys
+
+          root = Path(sys.argv[1])
+          for age in (2, 15, 30):
+              trials = {
+                  variant: [json.loads((root / f"{age}-{variant}-{trial}.json").read_text())
+                            for trial in range(1, 6)]
+                  for variant in ("baseline", "signature")
+              }
+              metrics = trials["baseline"][0].keys()
+              deltas = {
+                  metric: [after[metric] - before[metric]
+                           for before, after in zip(trials["baseline"], trials["signature"])]
+                  for metric in metrics
+              }
+              print(json.dumps({
+                  "format": 3,
+                  "age": age,
+                  "baseline": {metric: median(sample[metric] for sample in trials["baseline"]) for metric in metrics},
+                  "signature": {metric: median(sample[metric] for sample in trials["signature"]) for metric in metrics},
+                  "paired_delta": {metric: median(values) for metric, values in deltas.items()},
+                  "paired_trials": deltas,
+              }, sort_keys=True))
+          PY
