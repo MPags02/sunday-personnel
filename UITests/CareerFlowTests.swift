@@ -996,24 +996,18 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Career player card"].exists)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         finalFilm.tap()
-        XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 10))
-        tap(app.buttons["Scoring plays"], app: app)
-        XCTAssertTrue(app.navigationBars["Scoring plays"].waitForExistence(timeout: 10))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 10))
-        let box = app.buttons["Box score"]
-        assertVisibleWithoutScrolling(box, in: app)
-        box.tap()
-        assertVisibleWithoutScrolling(app.buttons["Players"], in: app)
-        app.buttons["Players"].tap()
-        let archivedPasser = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'saved-game-player-'")).firstMatch
-        assertVisibleWithoutScrolling(archivedPasser, in: app)
+        XCTAssertTrue(app.navigationBars["Game film"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["game-day-home-score"].waitForExistence(timeout: 10))
+        let reports = app.segmentedControls["game-day-report"]
+        XCTAssertTrue(reports.waitForExistence(timeout: 10))
+        reports.buttons["Box score"].tap()
+        let archivedPasser = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'box-player-'")).firstMatch
+        XCTAssertTrue(archivedPasser.waitForExistence(timeout: 10))
         XCTAssertTrue(archivedPasser.label.contains("QB") && archivedPasser.label.contains("TD"))
-        archivedPasser.tap()
+        tap(archivedPasser, app: app)
         let passing = app.descendants(matching: .any)["stat-line-passing"]
         for _ in 0..<4 where !passing.exists { app.swipeUp() }
         XCTAssertTrue(passing.waitForExistence(timeout: 10))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         leaders.tap()
@@ -1483,55 +1477,51 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 30))
         selectTab("Game day", in: app)
         XCTAssertTrue(app.navigationBars["Game film"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["game-day-home-score"].waitForExistence(timeout: 20))
+        let reports = app.segmentedControls["game-day-report"]
+        XCTAssertTrue(reports.waitForExistence(timeout: 10))
+        capture("Game day", in: app)
+        reports.buttons["Film"].tap()
         tap(app.buttons["All plays"], app: app)
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Q1'")).firstMatch.exists)
-        tap(app.buttons["Box score"], app: app)
-        XCTAssertTrue(app.navigationBars["Box score"].waitForExistence(timeout: 20))
-        capture("Box score", in: app)
-        assertVisibleWithoutScrolling(app.buttons["Players"], in: app)
-        app.buttons["Players"].tap()
+        for _ in 0..<4 where !reports.isHittable { app.swipeDown() }
+        reports.buttons["Box score"].tap()
         let passer = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'box-player-'")).firstMatch
+        XCTAssertTrue(passer.waitForExistence(timeout: 20))
+        capture("Box score", in: app)
         assertVisibleWithoutScrolling(passer, in: app)
         XCTAssertTrue(passer.label.contains("QB") && passer.label.contains("TD") && passer.label.contains("INT"))
         passer.tap()
         assertVisibleWithoutScrolling(app.staticTexts["individual-game-line"], in: app)
+        capture("Player game", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        tap(app.buttons["game-position-filter"], app: app)
-        tap(app.buttons["OT"], app: app)
+        // The linemen's table sits below the passing, rushing and receiving tables.
         let tackle = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'box-player-' AND label CONTAINS 'allowed'")).firstMatch
-        assertVisibleWithoutScrolling(tackle, in: app)
+        for _ in 0..<8 where !tackle.exists || !tackle.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(tackle.waitForExistence(timeout: 10))
         XCTAssertTrue(tackle.label.contains("charted pass block"))
         capture("Tackle game lines", in: app)
-        app.buttons["Charting"].tap()
+        for _ in 0..<8 where !reports.isHittable { app.swipeDown() }
+        reports.buttons["Team"].tap()
+        // A film row's chart opens on a tap, so open the first play when the note is not already on screen.
+        func assertFilmNote(_ format: String) {
+            let note = app.descendants(matching: .any).matching(NSPredicate(format: format)).firstMatch
+            if !note.waitForExistence(timeout: 5) {
+                let snap = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'snap-'")).firstMatch
+                XCTAssertTrue(snap.waitForExistence(timeout: 10))
+                snap.tap()
+            }
+            XCTAssertTrue(note.waitForExistence(timeout: 10))
+        }
         tap(app.buttons["box-stat-Extra blocker pickups"], app: app)
         XCTAssertTrue(app.staticTexts["Extra blocker pickups"].waitForExistence(timeout: 15))
-        let chip = app.descendants(matching: .any).matching(NSPredicate(format:
-            "label CONTAINS 'Pickup:'")).firstMatch
-        XCTAssertTrue(chip.waitForExistence(timeout: 10))
+        assertFilmNote("label CONTAINS 'Pickup:'")
         capture("Protection pickup film", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        // A club can go a game without a deep safety assignment. Then check the other club's film.
-        let deepSafety = app.buttons["box-stat-Deep safety assignments"]
-        for _ in 0..<4 where !deepSafety.exists { app.swipeUp() }
-        if deepSafety.label.hasSuffix(", 0") {
-            for _ in 0..<4 where !deepSafety.isHittable { app.swipeDown() }
-            let clubPicker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Club, '")).firstMatch
-            for _ in 0..<6 where !clubPicker.isHittable { app.swipeDown() }
-            let current = String(clubPicker.label.dropFirst("Club, ".count))
-            let before = Set(app.buttons.allElementsBoundByIndex.map(\.label))
-            clubPicker.tap()
-            XCTAssertTrue(app.buttons[current].waitForExistence(timeout: 10))
-            let other = try XCTUnwrap(app.buttons.allElementsBoundByIndex.first { !before.contains($0.label) && $0.label != current })
-            let otherName = other.label
-            other.tap()
-            let switched = app.buttons.matching(NSPredicate(format: "label == %@", "Club, " + otherName)).firstMatch
-            XCTAssertTrue(switched.waitForExistence(timeout: 10))
-            XCTAssertFalse(deepSafety.label.hasSuffix(", 0"), "Neither club recorded a deep safety assignment.")
-        }
-        tap(deepSafety, app: app)
+        // The row is a link when either club recorded a deep safety assignment, and the film opens on that club.
+        tap(app.buttons["box-stat-Deep safety assignments"], app: app)
         XCTAssertTrue(app.staticTexts["Deep safety assignments"].waitForExistence(timeout: 15))
-        let safety = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'In coverage:' OR label CONTAINS 'Breakup:'")).firstMatch
-        XCTAssertTrue(safety.waitForExistence(timeout: 10))
+        assertFilmNote("label CONTAINS 'In coverage:' OR label CONTAINS 'Breakup:'")
         capture("Safety coverage film", in: app)
     }
 
@@ -1708,9 +1698,9 @@ final class CareerFlowTests: XCTestCase {
         goBack()
         selectTab("Game day", in: app)
         darkScreenshot("Game film")
-        tap(app.buttons["Box score"], app: app)
-        darkScreenshot("Box score")
-        goBack()
+        app.segmentedControls["game-day-report"].buttons["Box score"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'box-player-'")).firstMatch.waitForExistence(timeout: 20))
+        darkScreenshot("Game film", named: "Box score")
         selectTab("League", in: app)
         darkScreenshot("League")
     }
