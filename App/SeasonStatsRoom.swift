@@ -77,10 +77,13 @@ struct SeasonStatsRoom: View {
     var body: some View {
         let request = SeasonStatsRequest(game, season: season, club: club, group: group)
         let order = SeasonStatsOrder(request: request, column: sort, ascending: ascending)
-        let table = loaded.flatMap { $0.order.request == request ? $0.table : nil }
-        let ranked = loaded.flatMap { $0.order == order ? $0.rows : nil }
-        let matching = (ranked ?? []).enumerated().filter { query.isEmpty || $0.element.name.localizedCaseInsensitiveContains(query) }
-        let columns = StatTableColumns.shown(for: group, sortedBy: sort)
+        let displayed = loaded.flatMap { $0.order.request == request ? $0 : nil }
+        let table = displayed?.table
+        let displayedSort = displayed?.order.column ?? sort
+        let matching = (displayed?.rows ?? []).enumerated().filter {
+            query.isEmpty || $0.element.name.localizedCaseInsensitiveContains(query)
+        }
+        let columns = StatTableColumns.shown(for: group, sortedBy: displayedSort)
         List {
             Section {
                 StatGroupBar(selection: $group)
@@ -106,7 +109,7 @@ struct SeasonStatsRoom: View {
                 .accessibilityIdentifier("season-stats-sort")
             }
             Section {
-                if ranked == nil {
+                if table == nil {
                     ProgressView("Loading season stats…")
                 } else if table?.rows.isEmpty == true {
                     Text("No \(group.label.lowercased()) statistics recorded yet.").foregroundStyle(.secondary)
@@ -116,13 +119,13 @@ struct SeasonStatsRoom: View {
                 }
                 ForEach(matching, id: \.element.id) { index, row in
                     let rank = index + 1
-                    let qualified = !sort.isRate || table?.qualifies(row) == true
+                    let qualified = !displayedSort.isRate || table?.qualifies(row) == true
                     NavigationLink {
                         SeasonStatLineRoom(game: game, row: row, season: season, club: club, lead: group)
                     } label: {
                         StatTableRow(rank: qualified ? String(rank) : "", title: row.name,
                                      subtitle: subtitle(for: row), line: row.line, columns: columns,
-                                     sort: sort, showsTable: showsTable)
+                                     sort: displayedSort, showsTable: showsTable)
                     }
                     .accessibilityIdentifier("season-stats-row-\(row.id)")
                 }
@@ -131,7 +134,7 @@ struct SeasonStatsRoom: View {
                     StatTableHeader(columns: columns, sort: $sort, ascending: $ascending, leading: "Player")
                 }
             } footer: {
-                if let table { footer(table) }
+                if let table { footer(table, sortedBy: displayedSort) }
             }
         }
         .listStyle(.plain)
@@ -155,7 +158,7 @@ struct SeasonStatsRoom: View {
         return ([row.position?.rawValue] + [clubs.isEmpty ? nil : clubs.joined(separator: ", ")]).compactMap { $0 }.joined(separator: " · ")
     }
 
-    @ViewBuilder private func footer(_ table: SeasonStatTable) -> some View {
+    @ViewBuilder private func footer(_ table: SeasonStatTable, sortedBy sort: StatColumn) -> some View {
         let scope = season.map { "\(String($0)) regular season" } ?? "Regular seasons on file"
         let count = "\(table.rows.count) \(table.rows.count == 1 ? "player" : "players")"
         if sort.isRate, let qualifier = table.qualifier {

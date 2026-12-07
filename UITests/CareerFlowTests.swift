@@ -1062,6 +1062,7 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons[firstPlayer].waitForExistence(timeout: 10))
         XCTAssertEqual(app.buttons[firstPlayer].label, originalRank)
         search.typeText("\n")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
 
         // A header tap re-ranks the table by that column.
         let touchdowns = app.buttons["stat-sort-passTouchdowns"]
@@ -1069,7 +1070,7 @@ final class CareerFlowTests: XCTestCase {
         touchdowns.tap()
         XCTAssertTrue(touchdowns.isSelected)
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
-        touchdowns.tap()
+        tap(touchdowns, app: app)
         XCTAssertEqual(touchdowns.value as? String, "Sorted lowest first")
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
 
