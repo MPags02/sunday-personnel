@@ -84,8 +84,22 @@ final class NamedOverallTests: XCTestCase {
             LeagueTransaction(phase: .season, week: 5, summary: followUp, playerIDs: [own.id, missingPlayer])
         ]
         let selectedSeason = [entry] + others
+        var duplicate = own
+        duplicate.name = "Earlier Player File"
+        game.market?.freeAgents.append(duplicate)
         XCTAssertEqual(game.wireLines(selectedSeason), selectedSeason.map(game.wireLine))
+        XCTAssertEqual(game.wireLines(selectedSeason).first, shown, "The roster supplies the name when an old market entry shares its ID.")
+        let newestFirst = selectedSeason.reversed()
+        XCTAssertEqual(game.wireLines(newestFirst, checkingCancellation: {}), newestFirst.map(game.wireLine))
+
         game.userClub = nil
         XCTAssertEqual(game.wireLines(selectedSeason), selectedSeason.map(\.summary))
+        var checks = 0
+        XCTAssertThrowsError(try game.wireLines(newestFirst, checkingCancellation: {
+            checks += 1
+            if checks == 3 { throw CancellationError() }
+        })) { error in
+            XCTAssertTrue(error is CancellationError)
+        }
     }
 }
