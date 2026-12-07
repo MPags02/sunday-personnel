@@ -1071,6 +1071,31 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertFalse(release.exists, "A released player's file must not offer the release again.")
     }
 
+    func testGameGuideReplaysTheSavedCustomLeagueRules() throws {
+        let app = try launch(fixture: "custom-league-guide")
+        selectTab("Office", in: app)
+        tap(app.buttons["Career options"], app: app)
+        tap(app.buttons["Game guide"], app: app)
+
+        let rules = app.staticTexts.containing(NSPredicate(format:
+            "label CONTAINS %@ AND label CONTAINS %@", "$265 million annual cap", "52-player active roster")).firstMatch
+        for _ in 0..<6 where !rules.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(rules.isHittable)
+
+        let replay = app.buttons["replay-welcome-tour"]
+        for _ in 0..<6 where !replay.isHittable { app.swipeDown(velocity: .slow) }
+        tap(replay, app: app)
+        tap(app.buttons["welcome-next"], app: app)
+
+        let season = app.descendants(matching: .any).matching(NSPredicate(format:
+            "label CONTAINS %@", "21 weeks, then the playoffs")).firstMatch
+        XCTAssertTrue(season.waitForExistence(timeout: 10))
+        let camp = app.descendants(matching: .any).matching(NSPredicate(format:
+            "label CONTAINS %@", "cut down to 52 players")).firstMatch
+        for _ in 0..<4 where !camp.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(camp.isHittable)
+    }
+
     func testWelcomeTourOnANewIPhoneThenHelpOnAScreen() throws {
         // A new iPhone opens on the tour. Walk every step, then confirm it stays away and can be replayed.
         var app = XCUIApplication()
@@ -1084,6 +1109,11 @@ final class CareerFlowTests: XCTestCase {
         for step in 1...5 {
             XCTAssertTrue(app.staticTexts["Step \(step) of 5"].waitForExistence(timeout: 5))
             titles.insert(title.label)
+            if step == 2 {
+                let standardSeason = app.descendants(matching: .any).matching(NSPredicate(format:
+                    "label CONTAINS %@", "18 weeks, then the playoffs")).firstMatch
+                XCTAssertTrue(standardSeason.waitForExistence(timeout: 5))
+            }
             capture("Welcome tour step \(step)", in: app)
             XCTAssertEqual(app.buttons["welcome-back"].exists, step > 1)
             let next = app.buttons["welcome-next"]
