@@ -599,6 +599,12 @@ public extension Career {
         contractAssessment(of: p, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: club, workload: workload)
     }
 
+    /// The rival club's own price feeds its bid, while the agent still gets the full offer assessment.
+    internal func springClubValuation(of player: Athlete, for club: Int, workload: Double? = nil) -> Valuation {
+        contractAssessment(of: player, for: club, releasing: nil, extensionMarket: nil, scout: club,
+                           workload: workload, includesReport: false)
+    }
+
     /// The agent's price of this job uses public film, signed comparables and actual roster competition.
     internal func agentEvaluation(of player: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil) -> Valuation {
         contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: nil)
@@ -625,9 +631,10 @@ public extension Career {
     }
 
     private func contractAssessment(of player: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?,
-                                    workload: Double? = nil) -> Valuation {
+                                    workload: Double? = nil, includesReport: Bool = true) -> Valuation {
         let roster = contractRoster(for: club, releasing: releasing, extensionMarket: extensionMarket, playerID: player.id)
-        return contractAssessment(of: player, on: roster, extensionMarket: extensionMarket, scout: scout, workload: workload)
+        return contractAssessment(of: player, on: roster, extensionMarket: extensionMarket, scout: scout,
+                                  workload: workload, includesReport: includesReport)
     }
 
     private func contractRoster(for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, playerID: Int?) -> ContractRoster {
