@@ -78,33 +78,32 @@ struct BoxScoreRows: View {
     }
 
     private func teamRows(club: Int) -> some View {
-        let name = career.filmNameLookup()
         let totals: [BoxStat] = [.points, .passing, .rushing, .firstDowns, .sacks, .turnovers, .penalties]
         let stats = selection.report == .team ? totals : BoxStat.allCases.filter { !totals.contains($0) }
         return ForEach(stats, id: \.self) { stat in
-            let plays = game.events.filter { stat.contribution($0, for: club) != nil }
+            let result = statResult(stat, for: club)
             if (stat != .passesDefended || game.chartsPassBreakups == true)
-                && (![BoxStat.onside, .progressions].contains(stat) || !plays.isEmpty) {
-                let total = plays.reduce(0) { $0 + (stat.contribution($1, for: club) ?? 0) }
+                && (![BoxStat.onside, .progressions].contains(stat) || !result.plays.isEmpty) {
                 NavigationLink {
-                    List {
-                        Section {
-                            ForEach(plays) { play in
-                                FilmRow(play: play, club: career.clubs[play.filmClubID].name, film: play.film(name: name, focus: stat, clubName: { career.clubs[$0].name }))
-                            }
-                        } header: {
-                            Text(stat.title).font(.title2.bold()).foregroundStyle(.primary)
-                                .textCase(nil).fixedSize(horizontal: false, vertical: true)
-                                .accessibilityAddTraits(.isHeader)
-                        }
-                    }.navigationTitle(career.clubs[club].name).navigationBarTitleDisplayMode(.inline)
+                    BoxStatFilmRoom(career: career, club: club, stat: stat, plays: result.plays)
                 } label: {
-                    LabeledContent(stat.title, value: String(total))
+                    LabeledContent(stat.title, value: String(result.total))
                 }
                 .accessibilityIdentifier("box-stat-\(stat.rawValue)")
-                .disabled(plays.isEmpty)
+                .disabled(result.plays.isEmpty)
             }
         }
+    }
+
+    private func statResult(_ stat: BoxStat, for club: Int) -> (total: Int, plays: [PlayEvent]) {
+        var total = 0
+        var plays: [PlayEvent] = []
+        for play in game.events {
+            guard let value = stat.contribution(play, for: club) else { continue }
+            total += value
+            plays.append(play)
+        }
+        return (total, plays)
     }
 
     private struct PlayerRow {
@@ -129,6 +128,74 @@ struct BoxScoreRows: View {
             else { others.append(row) }
         }
         return passers.sorted { $0.dropbacks == $1.dropbacks ? $0.id < $1.id : $0.dropbacks > $1.dropbacks } + others
+    }
+}
+
+private struct BoxStatFilmRow: Identifiable {
+    let play: PlayEvent
+    let club: String
+    let film: PlayFilm
+    var id: Int { play.id }
+}
+
+private actor BoxStatFilmReader {
+    static let shared = BoxStatFilmReader()
+
+    func rows(in career: Career, plays: [PlayEvent], stat: BoxStat) -> [BoxStatFilmRow]? {
+        guard !Task.isCancelled else { return nil }
+        let name = career.filmNameLookup()
+        var rows: [BoxStatFilmRow] = []
+        rows.reserveCapacity(plays.count)
+        for play in plays {
+            guard !Task.isCancelled else { return nil }
+            let club = career.clubs[play.filmClubID].name
+            let film = play.film(name: name, focus: stat, clubName: { career.clubs[$0].name })
+            rows.append(BoxStatFilmRow(play: play, club: club, film: film))
+        }
+        return rows
+    }
+}
+
+private struct BoxStatFilmRoom: View {
+    private struct Request: Equatable {
+        let career: UUID
+        let year, week, club: Int
+        let stat: BoxStat
+        let plays: [PlayEvent]
+    }
+
+    let career: Career
+    let club: Int
+    let stat: BoxStat
+    let plays: [PlayEvent]
+    @State private var loaded: (request: Request, rows: [BoxStatFilmRow])?
+
+    var body: some View {
+        let request = Request(career: career.id, year: career.year, week: career.week,
+                              club: club, stat: stat, plays: plays)
+        List {
+            Section {
+                if let loaded, loaded.request == request {
+                    ForEach(loaded.rows) { row in
+                        FilmRow(play: row.play, club: row.club, film: row.film)
+                    }
+                } else {
+                    ProgressView("Loading plays…")
+                }
+            } header: {
+                Text(stat.title).font(.title2.bold()).foregroundStyle(.primary)
+                    .textCase(nil).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+            }
+        }
+        .navigationTitle(career.clubs[club].name)
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: request) {
+            guard loaded?.request != request,
+                  let rows = await BoxStatFilmReader.shared.rows(in: career, plays: plays, stat: stat),
+                  !Task.isCancelled else { return }
+            loaded = (request, rows)
+        }
     }
 }
 
