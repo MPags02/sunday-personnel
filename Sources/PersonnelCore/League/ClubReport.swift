@@ -148,6 +148,11 @@ public extension Career {
     }
 
     func clubReport(_ id: Int) -> [ClubReportSection] {
+        clubReport(id, checkingCancellation: {})
+    }
+
+    func clubReport(_ id: Int, checkingCancellation: () throws -> Void) rethrows -> [ClubReportSection] {
+        try checkingCancellation()
         let club = clubs[id], office = offices[id]
         var sections: [ClubReportSection] = []
         func add(_ title: String, _ lines: [String]) {
@@ -197,7 +202,7 @@ public extension Career {
             }.joined(separator: ", ")
         })
         add("Compensatory picks", compensatoryReport(for: id, named: named))
-        let moves = market?.recentMoves(limit: 8, checkingCancellation: {}) { entry in
+        let moves = try market?.recentMoves(limit: 8, checkingCancellation: checkingCancellation) { entry in
             if let teams = entry.clubIDs { return teams.contains(id) }
             // Historical transactions held only text. Keep public, named club moves.
             return entry.summary.contains(club.name) && ["traded ", "signed ", "selected ", "chose ", "hired ", "appointed ", "claimed ", "activated ", "released ", "joined ", "extension with", "franchise tag"].contains(where: entry.summary.contains)
