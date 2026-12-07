@@ -958,6 +958,11 @@ struct DealEditor: View {
                                 }
                             }
                         }
+                        if let deal {
+                            // The guarantee is part of the whole contract, not a second yearly figure.
+                            LabeledContent("Total value", value: money(deal.salaries.reduce(0, +)))
+                                .accessibilityIdentifier("offer-total-value")
+                        }
                         Picker("Salary loading", selection: $shape) {
                             ForEach(SalaryShape.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                         }
@@ -967,6 +972,7 @@ struct DealEditor: View {
                             Toggle("Only if earlier \(player.position.rawValue) offers fall through", isOn: $fallback)
                         }
                     }
+                    .disabled(outcome != nil)
                     if !extending && market.freeAgents.contains(where: { $0.id == player.id }) {
                         ConditionalReleaseSection(career: career, club: club, incoming: player, releasing: $releasing)
                     }
@@ -979,7 +985,7 @@ struct DealEditor: View {
                             Button("Use counteroffer terms") { setTerms(counter.terms) }
                         }
                     }
-                    if let preview {
+                    if let preview, outcome == nil {
                         switch preview {
                         case .success(let outlook):
                             Section {
@@ -999,8 +1005,12 @@ struct DealEditor: View {
                         case .failure(let error):
                             Text(error.localizedDescription)
                         }
-                    } else { Text("Enter a valid salary and a guarantee within the total contract value.") }
-                    if let outcome { Text(outcome) }
+                    } else if outcome == nil { Text("Enter a valid salary and a guarantee within the total contract value.") }
+                    if let outcome {
+                        Section("Done") {
+                            Label(outcome, systemImage: "checkmark.circle").accessibilityIdentifier("offer-outcome")
+                        }
+                    }
                     Section {
                         DisclosureGroup("Valuation details") {
                             let band = "\(player.position.rawValue)-\(Int(value.projectedGrade) / 8)"
@@ -1069,9 +1079,13 @@ struct DealEditor: View {
 
     private func signingStatus(in market: LeagueMarket) -> String? {
         if extending {
-            if let deal = market.extensions[player.id] { return "Extension signed for \(deal.years) years." }
-            if market.phase == .retention && market.renewedDuringRetention?.contains(player.id) == true {
-                return "The player is under contract for the coming season."
+            func terms(_ deal: Deal) -> String {
+                "\(deal.years) yr · \(money(deal.originalAnnual))/yr · \(money(deal.guaranteed)) guaranteed"
+            }
+            if let deal = market.extensions[player.id] { return "Extension signed · " + terms(deal) }
+            if market.phase == .retention && market.renewedDuringRetention?.contains(player.id) == true,
+               let deal = market.contracts[player.id] {
+                return "Re-signed · " + terms(deal)
             }
         } else if !market.freeAgents.contains(where: { $0.id == player.id }) {
             if let signed = market.signings?[player.id], let career = store.career {
