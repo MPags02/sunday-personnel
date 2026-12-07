@@ -170,7 +170,7 @@ struct FreeAgentsRoom: View {
                     DeskFigures(items: [(label: "Cap room", value: money(market.capRoom(for: career.clubs[club]))),
                                         (label: "Roster", value: String(career.clubs[club].players.count)),
                                         (label: "Answers", value: String(career.offerAnswers.count))])
-                        .listRowBackground(Ink.green)
+                        .listRowBackground(Palette.clubGreen)
                     Picker("Free agency desk", selection: $desk) {
                         ForEach(Desk.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }.pickerStyle(.segmented).accessibilityIdentifier("free-agent-desk")
@@ -492,7 +492,7 @@ struct DealEditor: View {
                             (market.freeAgents.contains { $0.id == player.id } ? "Free agent" : signedClub.map { career.clubs[$0].name } ?? "Free agent")
                         DealHeaderCard(player: player, career: career, affiliation: affiliation, range: grade.grade, title: grade.label,
                                        figures: headerFigures(value: value, market: market, career: career))
-                            .listRowInsets(EdgeInsets()).listRowBackground(Ink.green)
+                            .listRowInsets(EdgeInsets()).listRowBackground(Palette.clubGreen)
                         PriorityMeters(priorities: career.contractPriorities(of: player))
                         let priority = value.agentFocus(for: player)
                         LabeledContent("Agent priority", value: priority)
@@ -1001,7 +1001,7 @@ struct DraftRoom: View {
             if let pick = board.onClock {
                 DraftClockCard(board: board, career: career, club: club, assignments: assignments)
                     .listRowInsets(EdgeInsets())
-                    .listRowBackground(pick.owner == club ? DraftInk.lime : DraftInk.green)
+                    .listRowBackground(pick.owner == club ? Palette.lime : Palette.clubGreen)
             } else if !board.order.isEmpty {
                 Text(career.campRecruitingNotice ?? "Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
             } else {
@@ -1011,7 +1011,7 @@ struct DraftRoom: View {
                     (label: career.knownDraftSlot(pick).map { "#\($0.slot)" } ?? "R\(pick.round)", first: pick.round == 1)
                 })
                     .listRowInsets(EdgeInsets())
-                    .listRowBackground(DraftInk.green)
+                    .listRowBackground(Palette.clubGreen)
             }
             if !board.order.isEmpty {
                 if let latest = latestPick(board) {
@@ -1041,9 +1041,9 @@ struct DraftRoom: View {
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                                 Spacer(minLength: 4)
-                                Text("TRADE").font(.caption2.weight(.bold)).foregroundStyle(DraftInk.green)
+                                Text("TRADE").font(.caption2.weight(.bold)).foregroundStyle(Palette.clubGreen)
                                     .padding(.horizontal, 6).padding(.vertical, 2)
-                                    .background(DraftInk.lime, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                    .background(Palette.lime, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                                     .accessibilityHidden(true)
                             }
                         }
@@ -1481,7 +1481,7 @@ struct ProspectCard: View {
                 Section {
                     if p.teamID == nil {
                         ProspectHero(prospect: p, career: career, club: club)
-                            .listRowInsets(EdgeInsets()).listRowBackground(DraftInk.green)
+                            .listRowInsets(EdgeInsets()).listRowBackground(Palette.clubGreen)
                     } else {
                         FootballPlayerCard(face: PlayerCardFace(prospect: p, career: career, observer: club, draftYear: board.year))
                         LabeledContent("Potential", value: career.potentialRead(of: p, observer: club).text)

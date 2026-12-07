@@ -1,12 +1,5 @@
 import SwiftUI
 
-/// Colors the roster moves screens share (#494). Each is a light and dark pair.
-enum MoveInk {
-    static let green = Palette.pair(light: 0x113D33, dark: 0x113D33)
-    static let up = Palette.pair(light: 0x1B6B3A, dark: 0xC4E67D)
-    static let down = Palette.pair(light: 0xA33A12, dark: 0xFF8A5C)
-}
-
 typealias MoveFigure = (label: String, value: String)
 
 /// The club green card of headline figures at the top of a roster moves screen (#494).
@@ -24,7 +17,7 @@ struct MoveFigures: View {
         }
         .foregroundStyle(Color.white)
         .padding(.vertical, 6)
-        .listRowBackground(MoveInk.green)
+        .listRowBackground(Palette.clubGreen)
     }
 
     private var cells: some View {

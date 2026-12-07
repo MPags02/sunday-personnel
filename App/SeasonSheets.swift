@@ -13,7 +13,7 @@ struct StepFigure: Identifiable {
         switch tone {
         case .plain: Color.primary
         case .notice: RatingTier.elite.ink
-        case .alert: deskAlert
+        case .alert: Palette.alertOnGreen
         case .good: Color.accentColor
         }
     }
@@ -36,7 +36,7 @@ struct SeasonStepCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: kicker.uppercased()).font(.caption2.weight(.bold))
-                        .foregroundStyle(destructive ? deskAlert : Color.secondary)
+                        .foregroundStyle(destructive ? Palette.alertOnGreen : Color.secondary)
                     Text(verbatim: title).font(.system(.title2, design: .serif).bold()).accessibilityAddTraits(.isHeader)
                 }
                 DeskCard {
@@ -77,7 +77,7 @@ struct SeasonStepCard: View {
                     Text(verbatim: confirmation).font(.headline).lineLimit(2).minimumScaleFactor(0.8)
                         .foregroundStyle(destructive ? Color.black : Color.white)
                         .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(destructive ? deskAlert : Ink.green, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(destructive ? Palette.alertOnGreen : Palette.clubGreen, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 Button(action: cancel) { DeskBarLabel(title: cancellation, prominent: false) }
             }
@@ -234,7 +234,7 @@ struct AdvanceSheet: View {
             }
             .foregroundStyle(chosen ? Color.white : Color.primary)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(chosen ? Ink.green : (passed ? Color.accentColor.opacity(0.18) : Color(uiColor: .tertiarySystemFill)),
+            .background(chosen ? Palette.clubGreen : (passed ? Color.accentColor.opacity(0.18) : Color(uiColor: .tertiarySystemFill)),
                         in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)

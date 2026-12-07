@@ -73,11 +73,11 @@ private struct AppearanceSwatch: View {
 
     private func half(ground: Color, card: Color) -> some View {
         VStack(spacing: 4) {
-            RoundedRectangle(cornerRadius: 3).fill(Ink.green).frame(height: 18)
+            RoundedRectangle(cornerRadius: 3).fill(Palette.clubGreen).frame(height: 18)
             RoundedRectangle(cornerRadius: 3).fill(card).frame(height: 10)
             RoundedRectangle(cornerRadius: 3).fill(card).frame(height: 10)
             Spacer(minLength: 0)
-            RoundedRectangle(cornerRadius: 3).fill(Ink.green).frame(height: 9)
+            RoundedRectangle(cornerRadius: 3).fill(Palette.clubGreen).frame(height: 9)
         }
         .padding(5)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

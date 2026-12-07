@@ -5,7 +5,6 @@ import SwiftUI
 // player portraits and rating chips.
 
 /// The tone for a loss, an injury or a missed target, readable on the club green and on a card.
-let deskAlert = Color(red: 1, green: 0.54, blue: 0.36)
 
 /// A rounded card on the grouped background.
 struct DeskCard<Content: View>: View {
@@ -87,8 +86,8 @@ struct SeasonStrip: View {
 
     private func fill(_ mark: Mark) -> Color {
         switch mark {
-        case .win: Ink.lime
-        case .loss: deskAlert
+        case .win: Palette.lime
+        case .loss: Palette.alertOnGreen
         case .tie: Color.white.opacity(0.7)
         case .now: Color.clear
         case .bye, .ahead: Color.white.opacity(0.12)
@@ -97,7 +96,7 @@ struct SeasonStrip: View {
 
     private func ink(_ mark: Mark) -> Color {
         switch mark {
-        case .win: Ink.green
+        case .win: Palette.clubGreen
         case .loss, .tie: Color.black
         case .now: Color.white
         case .bye, .ahead: Color.white.opacity(0.75)
@@ -114,7 +113,7 @@ struct PhaseTrack: View {
         HStack(alignment: .top, spacing: 3) {
             ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                 VStack(alignment: .leading, spacing: 4) {
-                    Capsule().fill(index < current ? Ink.lime : (index == current ? Color.white : Color.white.opacity(0.15)))
+                    Capsule().fill(index < current ? Palette.lime : (index == current ? Color.white : Color.white.opacity(0.15)))
                         .frame(height: 6)
                     Text(verbatim: step).font(.system(size: 10, weight: .bold))
                         .foregroundStyle(index == current ? Color.white : Color.white.opacity(0.75))
@@ -138,7 +137,7 @@ struct OfficeHero<Track: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(verbatim: kicker).font(.caption.monospaced().bold()).foregroundStyle(Ink.lime)
+            Text(verbatim: kicker).font(.caption.monospaced().bold()).foregroundStyle(Palette.lime)
             HStack(spacing: 10) {
                 ClubCrest(club: club).frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 1) {
@@ -163,7 +162,7 @@ struct OfficeHero<Track: View>: View {
                         Text(verbatim: figure.label.uppercased()).font(.caption2.weight(.bold))
                             .foregroundStyle(Color.white.opacity(0.78))
                         Text(verbatim: figure.value).font(.subheadline.weight(.semibold)).monospacedDigit()
-                            .foregroundStyle(figure.good == nil ? Color.white : (figure.good == true ? Ink.lime : deskAlert))
+                            .foregroundStyle(figure.good == nil ? Color.white : (figure.good == true ? Palette.lime : Palette.alertOnGreen))
                             .lineLimit(2).minimumScaleFactor(0.75)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -174,7 +173,7 @@ struct OfficeHero<Track: View>: View {
         .foregroundStyle(Color.white)
         .padding(.horizontal, 14).padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Ink.green, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Palette.clubGreen, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -281,7 +280,7 @@ struct DeskPill: View {
         Text(verbatim: title).font(.footnote.weight(.bold)).lineLimit(1)
             .foregroundStyle(prominent ? Color.white : Color.primary)
             .padding(.horizontal, 12).frame(minHeight: 34)
-            .background(prominent ? Ink.green : Color(uiColor: .tertiarySystemFill),
+            .background(prominent ? Palette.clubGreen : Color(uiColor: .tertiarySystemFill),
                         in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
@@ -344,7 +343,7 @@ struct DeskBarLabel: View {
             .padding(.horizontal, 8)
             .frame(maxWidth: width == nil ? .infinity : nil, minHeight: 48)
             .frame(width: width)
-            .background(prominent ? Ink.green : Color(uiColor: .tertiarySystemFill),
+            .background(prominent ? Palette.clubGreen : Color(uiColor: .tertiarySystemFill),
                         in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .contentShape(Rectangle())
     }

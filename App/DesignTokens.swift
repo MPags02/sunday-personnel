@@ -16,10 +16,29 @@ enum Palette {
     /// these are single colors chosen to read on it.
     static let turf = Color(red: 0.12, green: 0.36, blue: 0.23)
     static let fieldRun = Color(red: 0.77, green: 0.90, blue: 0.49)
-    static let fieldPass = Color(red: 0.56, green: 0.82, blue: 1)
+    static let fieldPass = Palette.fieldPass
     static let fieldLoss = Color(red: 1, green: 0.54, blue: 0.36)
     static let lineToGain = Color(red: 1, green: 0.85, blue: 0.3)
     static let ball = Color(red: 0.54, green: 0.29, blue: 0.16)
+
+    /// The shared colors of the redesigned screens (#479-#496), one set for every screen.
+    /// The club green of cards and pinned bars, and the lime and mist that read on it. The same in both appearances.
+    static let clubGreen = pair(light: 0x113D33, dark: 0x113D33)
+    static let lime = pair(light: 0xC4E67D, dark: 0xC4E67D)
+    static let mist = pair(light: 0xB9CFC6, dark: 0xB9CFC6)
+    /// Good news on the page: a win, a rise, a signing.
+    static let gain = pair(light: 0x1B6B3A, dark: 0xC4E67D)
+    /// Bad news on the page: a loss, a drop, a refusal, a warning.
+    static let alert = pair(light: 0xA8401C, dark: 0xFF8A5C)
+    /// Bad news on the club green or the field, where the page color is too dark.
+    static let alertOnGreen = fieldLoss
+    /// A marked line or pin: the line to gain on a chart, a pinned prospect, a counteroffer.
+    static let marker = pair(light: 0x8A6A00, dark: 0xFFD84D)
+    /// Gold and green chips and their text, as on the 90+ and 85+ rating chips.
+    static let goldFill = pair(light: 0xFBEFC2, dark: 0x3D3310)
+    static let goldInk = pair(light: 0x6B5200, dark: 0xF3D56B)
+    static let greenFill = pair(light: 0xD5F0DF, dark: 0x143526)
+    static let greenInk = pair(light: 0x0E5A44, dark: 0x9FE0B9)
 
     private static func rgb(_ hex: UInt32) -> UIColor {
         UIColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255,
@@ -42,8 +61,8 @@ enum RatingTier {
 
     var fill: Color {
         switch self {
-        case .elite: Palette.pair(light: 0xFBEFC2, dark: 0x3D3310)
-        case .star: Palette.pair(light: 0xD5F0DF, dark: 0x143526)
+        case .elite: Palette.goldFill
+        case .star: Palette.greenFill
         case .starter: Palette.pair(light: 0xDBECF5, dark: 0x14303F)
         case .regular: Color(uiColor: .tertiarySystemFill)
         }
@@ -51,8 +70,8 @@ enum RatingTier {
 
     var ink: Color {
         switch self {
-        case .elite: Palette.pair(light: 0x6B5200, dark: 0xF3D56B)
-        case .star: Palette.pair(light: 0x0E5A44, dark: 0x9FE0B9)
+        case .elite: Palette.goldInk
+        case .star: Palette.greenInk
         case .starter: Palette.pair(light: 0x1D5C7A, dark: 0x9FD0EA)
         case .regular: .primary
         }
