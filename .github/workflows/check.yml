@@ -32,7 +32,7 @@ jobs:
             if [[ "$arm" == control ]]; then
               revision=bf4a05a5ae8acc566ae318c03f2370184f01907f
             else
-              revision=1131140eca9af71970e528ac564705d0c8b0e05e
+              revision=b1de1ec8d755aa0d1ba24dc655d2b140fe3b9b6e
             fi
             git fetch --no-tags --depth=1 origin "$revision"
             mkdir -p "$scratch/$arm"

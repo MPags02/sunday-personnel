@@ -5,7 +5,7 @@ import CryptoKit
 #endif
 
 public struct CareerDisk {
-    private typealias PlayerHistory = [Int: [PlayerSeason]]
+    fileprivate typealias PlayerHistory = [Int: [PlayerSeason]]
 
     // Apple builds can identify the validated primary without holding its serialized bytes in memory.
     #if canImport(CryptoKit)
