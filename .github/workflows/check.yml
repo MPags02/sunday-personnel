@@ -5,13 +5,24 @@ permissions:
   contents: read
 jobs:
   core:
-    name: Verify draft pick prices and unchanged pressures
+    name: Verify draft pick prices and unchanged pressures (${{ matrix.scope }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scope: released engine with prepared prices
+            revision: 3d21af8909fd63fccd6f6cec00d675bfd7f6638c
+          - scope: redesign with prepared prices
+            revision: c88c985357531076c71e59a3f3c740f855bd4e52
     steps:
       - uses: actions/checkout@v4
-      - run: swift test -c release --jobs 3 --filter 'DraftClockMarketTests|RivalPickTradeTests|RivalDraftReadTests|DraftCapitalTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+        with:
+          ref: ${{ matrix.revision }}
+      - name: Check price equivalence, live draft and unchanged pressure references
+        run: swift test -c release --jobs 3 --filter 'DraftClockMarketTests|RivalPickTradeTests|RivalDraftReadTests|DraftCapitalTests|LiveDraftTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
 
   compare:
     name: Match early and long-career drafts on Apple Silicon
@@ -19,8 +30,8 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 90
     env:
-      BASELINE: 549f3b676ce03cef66d050738b987ead2813ca50
-      CANDIDATE: a20c8df1010dfa30db44a527c053b4651317a586
+      BASELINE: d4230fb2155427db5c4adf8c0647b856b1ce387a
+      CANDIDATE: 3d21af8909fd63fccd6f6cec00d675bfd7f6638c
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
@@ -68,7 +79,7 @@ jobs:
             shasum -a 256 "$checkpoint" "$scratch/expected-career-$age.json" \
               "$scratch/expected-prices-$age.json" > "$results/digests.txt"
           done
-          python3 "$source_dir/summarize.py" "$RUNNER_TEMP/draft-pick-timings"
+          python3 "$source_dir/summarize.py" "$RUNNER_TEMP/draft-pick-timings" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: live-draft-pick-timings
