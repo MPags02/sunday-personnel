@@ -482,8 +482,17 @@ final class ProStaffGradeTests: XCTestCase {
                                                signed: [athlete.id], outcomes: [:]) { _ in "70–78" }
         let restored = try JSONDecoder().decode(SpringBiddingRound.self, from: JSONEncoder().encode(round))
         let entry = try XCTUnwrap(restored.entries.first)
-        XCTAssertEqual(entry.card(in: game, year: round.year, observer: club, showBid: true).grade, "70–78")
-        XCTAssertEqual(entry.card(in: game, year: round.year, observer: other, showBid: false).grade,
-                       game.proScoutingReport(for: athlete, observer: other).range)
+        let filed = entry.marketLine(in: game, observer: club)
+        XCTAssertEqual(filed, MarketLine(position: athlete.position, name: athlete.name, range: "70–78"))
+        XCTAssertEqual(entry.card(in: game, year: round.year, observer: club, showBid: true).grade, filed.range)
+
+        let otherRead = game.marketLine(for: athlete, observer: other)
+        XCTAssertEqual(entry.marketLine(in: game, observer: other), otherRead)
+        XCTAssertEqual(entry.card(in: game, year: round.year, observer: other, showBid: false).grade, otherRead.range)
+
+        var legacy = entry
+        legacy.filedRange = nil
+        legacy.rangeObserver = nil
+        XCTAssertEqual(legacy.marketLine(in: game, observer: club), game.marketLine(for: athlete, observer: club))
     }
 }
