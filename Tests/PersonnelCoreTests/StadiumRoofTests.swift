@@ -29,6 +29,40 @@ final class StadiumRoofTests: XCTestCase {
         }
     }
 
+    func testAFlaggedExtraPointKeepsTheStadiumEffect() throws {
+        let scoring = try AvailableRoster(league.clubs[0])
+        let defending = try AvailableRoster(league.clubs[1])
+        let kicker = scoring.placekicker
+        let protection = scoring.specialTeams(.kickProtection, specialist: kicker)
+        let rush = defending.specialTeams(.kickRush)
+        let seed = try XCTUnwrap((0..<1024).map(UInt64.init).first { seed in
+            KickSnapFoul.beforeKick(protection: protection, rush: rush, at: 85,
+                                    seed: RandomSource(seed: seed).state)?.kind == .falseStart
+        })
+        let flag = try XCTUnwrap(KickSnapFoul.beforeKick(protection: protection, rush: rush, at: 85,
+                                                       seed: RandomSource(seed: seed).state))
+        let yards = 118 - flag.enforcedSpot
+
+        func madeChance(in roof: StadiumRoof) -> Double {
+            let kick = Placekicking(kicker, roof: roof)
+            return chance(kick.extraPoint + kick.accuracy(from: yards) - kick.accuracy(from: 33))
+        }
+
+        let outsideChance = madeChance(in: .openAir), domeChance = madeChance(in: .dome)
+        XCTAssertGreaterThan(domeChance, outsideChance)
+        let drawBetweenRoofs = (outsideChance + domeChance) / 2
+        for (roof, expectedPoints): (StadiumRoof, Int) in [(.openAir, 6), (.dome, 7)] {
+            var draw = RandomSource(seed: seed)
+            var play = PlayEvent(id: 0, quarter: 2, seconds: 87, offenseID: 0, down: 1,
+                                 toGo: 2, spot: 98, kind: .run, yards: 2)
+            play.scoringTeam = 0
+            play.points = 6
+            Conversion.kick(&play, scoring: scoring, defending: defending, result: drawBetweenRoofs, roof: roof, draw: &draw)
+            XCTAssertEqual(play.kickSnapFoul, flag)
+            XCTAssertEqual(play.points, expectedPoints)
+        }
+    }
+
     func testOutdoorAirCostsALongThrowMoreThanAShortOne() {
         let short = ThrowGeometry(depthBehindLine: 6, lateralDistance: 8, airYards: 5)
         let long = ThrowGeometry(depthBehindLine: 7, lateralDistance: 15, airYards: 35)
