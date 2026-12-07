@@ -157,6 +157,9 @@ public struct StaffPlan: Equatable, Codable {
     /// The play caller's own lean toward a second back in 21 and 22 personnel (1 is ordinary). Absent from older saves.
     var backfieldLean: Double?
     var fourthDownWillingness: Double?
+    /// The head coach's Adaptability, 0 to 1: how well he manages fourth downs, tries and timeouts (#489).
+    /// Unknown counts as an ordinary manager.
+    public var gameManagement: Double?
     public var blitzRate: Double?
     public var nickelRate: Double?
     public var offensiveFamiliarity: Double?
