@@ -174,9 +174,9 @@ struct CampDepth {
 
 extension Career {
     func campRecruitingGrade(_ player: Athlete, for club: GameClub, ledger: LeagueMarket) -> Double {
+        let read = personnelRead(of: player, by: club.id)
         let position = CampDepth.recruitingGrade(player, for: club, camp: preseasonStatistics?[player.id],
-                                                  lastSeason: ledger.lastSeason[player.id], read: staffSkills(of: player, for: club.id),
-                                                  assessment: staffGrade(of: player, for: club.id))
+                                                 lastSeason: ledger.lastSeason[player.id], read: read.skills, assessment: read.grade)
         return position + campReturnMerit(player, for: club, ledger: ledger)
     }
 
