@@ -12,6 +12,15 @@ enum Palette {
     /// reads at about 1.5:1, so the dark appearance uses the club green instead (about 8:1) (#361).
     static let prominentLabel = pair(light: 0xFFFFFF, dark: 0x113D33)
 
+    /// The game field and the marks drawn on it (#479). The field is the same green in both appearances, so
+    /// these are single colors chosen to read on it.
+    static let turf = Color(red: 0.12, green: 0.36, blue: 0.23)
+    static let fieldRun = Color(red: 0.77, green: 0.90, blue: 0.49)
+    static let fieldPass = Color(red: 0.56, green: 0.82, blue: 1)
+    static let fieldLoss = Color(red: 1, green: 0.54, blue: 0.36)
+    static let lineToGain = Color(red: 1, green: 0.85, blue: 0.3)
+    static let ball = Color(red: 0.54, green: 0.29, blue: 0.16)
+
     private static func rgb(_ hex: UInt32) -> UIColor {
         UIColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255,
                 blue: CGFloat(hex & 255) / 255, alpha: 1)
