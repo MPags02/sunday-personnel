@@ -130,6 +130,10 @@ final class ContractRestructureTests: XCTestCase {
         XCTAssertEqual(cutdownRow.releaseCharge, 13_201)
         XCTAssertEqual((filing.dead[club]?.reduce(0, +) ?? 0) - (ledger.dead[club]?.reduce(0, +) ?? 0),
                        quote.seasons.first?.deadIfReleased)
+        let release = try XCTUnwrap(career.releaseQuote(for: player.id))
+        XCTAssertEqual(release.deadCapTotal, quote.seasons.first?.deadIfReleased)
+        XCTAssertEqual(release.capRoomNow, ledger.capRoom(for: team))
+        XCTAssertEqual(release.capRoomAfter, filing.capRoom(for: withoutPlayer))
         for year in 0..<quote.seasons.count {
             XCTAssertEqual(filing.capRoom(for: withoutPlayer, year: year),
                            ledger.capRoom(for: withoutPlayer, year: year) - opening.capExpense(in: ledger, year: year))
