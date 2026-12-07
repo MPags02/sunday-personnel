@@ -1,4 +1,4 @@
-name: Check pro running-back escape calibration
+name: Check the first-wrap and pursuit escape calibrations
 on:
   workflow_dispatch:
 permissions:
@@ -15,10 +15,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: control
-            revision: 025639936ac6f16a4b1024d682cfd59890f812d5
-          - arm: trial
-            revision: 0e7e8c9afb3b62d12503cf79a4833ca16de3e905
+          - arm: first-wrap
+            revision: e5b2622feaf3bcc148d53af0974b3ec9d2c253a2
+          - arm: later-pursuit
+            revision: aa4064b7f29410b6d75e6b03f4f1b61df6727424
     steps:
       - uses: actions/checkout@v4
       - name: Check exact source and replay all six calendars
@@ -69,16 +69,18 @@ jobs:
           pattern: back-escape-*
           merge-multiple: true
           path: ${{ runner.temp }}/back-escape
-      - name: Compare paired game and contact results
+      - name: Reconcile the four escape settings
         shell: bash
         run: |
           set -euo pipefail
-          python3 Tools/Experiments/RunningBackImpact/compare_escape.py \
-            "$RUNNER_TEMP/back-escape/control.json" "$RUNNER_TEMP/back-escape/trial.json" |
-            tee -a "$RUNNER_TEMP/back-escape/report.md" "$GITHUB_STEP_SUMMARY"
+          study=Tools/Experiments/RunningBackImpact
+          python3 "$study/compare-escape-stages.py" "$study/pro-escape-control.json" \
+            "$RUNNER_TEMP/back-escape/first-wrap.json" "$RUNNER_TEMP/back-escape/later-pursuit.json" \
+            "$study/pro-escape-trial.json" "$RUNNER_TEMP/back-escape/stage-summary.json" |
+            tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: back-escape-report
-          path: ${{ runner.temp }}/back-escape/report.md
+          name: back-escape-stage-summary
+          path: ${{ runner.temp }}/back-escape/stage-summary.json
           if-no-files-found: error
           retention-days: 3
