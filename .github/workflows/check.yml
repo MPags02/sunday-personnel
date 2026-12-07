@@ -17,6 +17,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          apt-get update -qq
+          apt-get install -y -qq python3
           study="$GITHUB_WORKSPACE/Tools/Experiments/TightEndFirstRead"
           scratch="$(mktemp -d "$RUNNER_TEMP/frozen-tight-end.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
