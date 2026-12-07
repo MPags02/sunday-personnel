@@ -103,6 +103,8 @@ final class ScoringSummaryTests: XCTestCase {
         XCTAssertNil(legacy.scoringSummary)
         XCTAssertEqual(legacy.recordedScoringSummary?.plays, full.plays)
         XCTAssertNil(legacy.recordedScoringSummary?.finalQuarter)
+        XCTAssertEqual(entry.loadPlayback().summary, full)
+        XCTAssertEqual(legacy.loadPlayback().summary, legacy.recordedScoringSummary)
         var unknown = first
         unknown.scoringTeam = nil
         XCTAssertNil(GameScoringSummary(events: [unknown], home: 2, away: 1, finalHome: 0, finalAway: 7, completeFilm: true))
