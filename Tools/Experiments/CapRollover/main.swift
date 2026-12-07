@@ -11,6 +11,7 @@ struct Checkpoint: Encodable {
     let rollover, baseCap: Int
     let clubs: [ClubPayroll]
     var failure: String?
+    var restructures: Int? = nil
 }
 
 let args = CommandLine.arguments
@@ -54,7 +55,13 @@ for seed in seeds {
                 return ClubPayroll(id: club.id, previousWins: game.offices[club.id].lastWins,
                                    payroll: payroll, room: room, carried: carried, salaries: salaries)
             }
-            try emit(Checkpoint(seed: seed, rollover: index + 1, baseCap: market.cap, clubs: clubs))
+            var checkpoint = Checkpoint(seed: seed, rollover: index + 1, baseCap: market.cap, clubs: clubs)
+            #if RESTRUCTURES
+            checkpoint.restructures = market.transactionSeasons?[game.personnelYear]?.count {
+                $0.summary.contains(" restructured ")
+            } ?? 0
+            #endif
+            try emit(checkpoint)
         } catch {
             let phase = game.market?.phase.rawValue ?? "Unknown phase"
             try emit(Checkpoint(seed: seed, rollover: index + 1, baseCap: game.market?.cap ?? 0, clubs: [],
