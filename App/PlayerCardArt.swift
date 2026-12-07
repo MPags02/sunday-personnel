@@ -176,6 +176,21 @@ struct PlayerFace: View {
     }
 }
 
+/// A coach's face (#483). Coaches have no saved appearance, so the face is drawn from the coach's permanent id on
+/// its own portrait seed (a negative number no player id uses), and stays the same for the whole career.
+struct CoachHeadshot: View {
+    let coach: StaffMember
+    let career: Career
+    let affiliation: String
+    var height: CGFloat = 38
+    var body: some View {
+        let portrait = PlayerPortrait(career: career.id, player: -1 - coach.id, affiliation: affiliation)
+        PlayerPortraitView(portrait: portrait).frame(width: height * 0.9, height: height)
+            .background(Color(uiColor: cardColor(portrait.ground)))
+            .clipShape(RoundedRectangle(cornerRadius: height / 9, style: .continuous))
+    }
+}
+
 struct FootballPlayerCard: View {
     let face: PlayerCardFace
     /// A second figure between the grade and the context, such as the club's potential read on a player file.
