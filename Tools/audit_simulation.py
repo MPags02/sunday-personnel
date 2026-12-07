@@ -27,8 +27,12 @@ LEADERS = ("passing", "rushing", "receiving", "catches", "sacks")
 
 def load_archive_page(data, expanded_size=None):
     """Read an original binary plist or its compressed raw LZ4 block."""
+    return plistlib.loads(expand_archive_page(data, expanded_size))
+
+
+def expand_archive_page(data, expanded_size=None):
     if expanded_size is None:
-        return plistlib.loads(data)
+        return data
     if not len(data) < expanded_size <= min(128 * 1024 * 1024, len(data) * 255):
         raise ValueError("Invalid archive page size")
 
@@ -58,7 +62,7 @@ def load_archive_page(data, expanded_size=None):
         if position == len(data):
             if len(result) != expanded_size:
                 raise ValueError("Archive block did not expand to its stored size")
-            return plistlib.loads(result)
+            return result
         if position + 2 > len(data):
             raise ValueError("Truncated archive block offset")
         distance = data[position] | (data[position + 1] << 8)
@@ -139,6 +143,27 @@ def restore_vault(career, vault):
             reports[player] = records + reports.get(player, [])
 
 
+def load_vault_blocks(vault):
+    blocks = vault["blocks"]
+    if not isinstance(blocks, list) or not 2 <= len(blocks) <= 32:
+        raise ValueError("Invalid season vault block count")
+    limit = 16 * 1024 * 1024
+    payloads = []
+    for ordinal, block in enumerate(blocks):
+        payload = block.get("bytes")
+        expanded = block.get("expandedSize")
+        if not isinstance(payload, bytes) or not 0 < len(payload) <= limit:
+            raise ValueError("Invalid season vault block bytes")
+        if expanded is not None and (type(expanded) is not int
+                                     or not len(payload) < expanded <= min(limit, len(payload) * 255)):
+            raise ValueError("Invalid season vault block size")
+        payloads.append((checked_archive_bytes(block, "bytes", count=ordinal), expanded))
+    raw = bytearray()
+    for payload, expanded in payloads:
+        raw.extend(expand_archive_page(payload, expanded))
+    return plistlib.loads(raw)
+
+
 def read_career(path, *, include_history=True):
     with path.open("rb") as file:
         try:
@@ -149,7 +174,12 @@ def read_career(path, *, include_history=True):
     if "dynasty" in envelope:
         dynasty = envelope["dynasty"]
         career = plistlib.loads(dynasty["live"])
-        if "vault" in dynasty:
+        chunked = envelope.get("version") == 10
+        if ("vaultBlocks" in dynasty) != chunked or (chunked and ("vault" in dynasty or "expandedVault" in dynasty)):
+            raise ValueError("Invalid season vault layout")
+        if chunked:
+            restore_vault(career, load_vault_blocks(dynasty["vaultBlocks"]))
+        elif "vault" in dynasty:
             restore_vault(career, load_archive_page(dynasty["vault"], dynasty.get("expandedVault")))
         if not include_history:
             return career
