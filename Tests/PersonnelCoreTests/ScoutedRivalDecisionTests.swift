@@ -3,6 +3,37 @@ import XCTest
 
 /// Rival roster decisions use each club's own scouting read of an outside player, never his hidden overall.
 final class ScoutedRivalDecisionTests: XCTestCase {
+
+    func testPreparedReplacementValuesMatchTheClubQuoteWithAndWithoutACut() throws {
+        var game = Career(seed: 918)
+        let club = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(club)
+        game.market?.phase = .season
+        game.week = 8
+        let outgoing = try XCTUnwrap(game.clubs[club].depth(at: .wr).last)
+        let positions: [Position] = [.wr, .te, .qb, .cb]
+        let candidates = try positions.map { position in
+            try XCTUnwrap(game.market?.freeAgents.first { $0.position == position })
+        }
+
+        for release in [nil, Optional(outgoing.id)] {
+            let prepared = game.preparedClubValues(for: club, releasing: release)
+            for player in candidates {
+                let report = game.evaluation(of: player, for: club, releasing: release)
+                let quote = prepared(player)
+                XCTAssertEqual(quote.estimate, report.estimate, player.name)
+                XCTAssertEqual(quote.projectedGrade, report.projectedGrade, player.name)
+                XCTAssertEqual(quote.expectedRole, report.expectedRole, player.name)
+                XCTAssertEqual(quote.undraftedOffer, report.undraftedOffer, player.name)
+                XCTAssertEqual(quote.returnJob, report.returnJob, player.name)
+                if player.position == .wr || player.position == .te {
+                    XCTAssertNotNil(report.receiving)
+                    XCTAssertNil(quote.receiving)
+                }
+            }
+        }
+    }
+
     /// The club's staff read of its weakest healthy starter, the comparison a rival's upgrade screens use.
     private func incumbentRead(_ game: Career, club: Int, at position: Position) -> Int? {
         let team = game.clubs[club], seats = position.startingJobs(in: team.plan)

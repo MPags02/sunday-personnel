@@ -597,7 +597,13 @@ public extension Career {
 
     /// Reuse the club's opening-day roster while pricing the current pool of draft alternatives.
     internal func draftVeteranPrices(for club: Int) -> (Athlete) -> Int {
-        let roster = contractRoster(for: club, releasing: nil, extensionMarket: nil, playerID: nil)
+        let quote = preparedClubValues(for: club)
+        return { quote($0).estimate }
+    }
+
+    /// Values for a club's internal ranking. Agent negotiations and player cards still need the full report.
+    internal func preparedClubValues(for club: Int, releasing: Int? = nil) -> (Athlete) -> Valuation {
+        let roster = contractRoster(for: club, releasing: releasing, extensionMarket: nil, playerID: nil)
         let depth = Dictionary(grouping: roster.team.players, by: \.position)
         let grades = roster.team.players.reduce(into: [Int: Int]()) { grades, player in
             grades[player.id] = staffGrade(of: player, for: club)
@@ -605,7 +611,7 @@ public extension Career {
         return { player in
             contractAssessment(of: player, on: roster, extensionMarket: nil, scout: club,
                                projectedDepth: depth[player.position] ?? [], includesReport: false,
-                               depthRead: { grades[$0.id] ?? staffGrade(of: $0, for: club) }).estimate
+                               depthRead: { grades[$0.id] ?? staffGrade(of: $0, for: club) })
         }
     }
 
