@@ -100,12 +100,18 @@ private extension Position {
 
 extension Career {
     func rookieOptionPlayersToTrack() -> Set<Int> {
-        Set((draftArchive ?? [:]).values.compactMap { file in
+        guard let archive = draftArchive, let contracts = market?.contracts else { return [] }
+
+        func qualifies(_ file: Prospect) -> Bool {
             guard let slot = file.draftSlot, (1...32).contains(slot),
-                  let first = file.collegeClassYear ?? file.selectionProjection?.year,
-                  (first...first + 2).contains(year), market?.contracts[file.id] != nil else { return nil }
-            return file.id
-        })
+                  let first = file.collegeClassYear ?? file.selectionProjection?.year else { return false }
+            return (first...first + 2).contains(year) && contracts[file.id] != nil
+        }
+
+        if archive.count <= contracts.count {
+            return Set(archive.values.lazy.filter(qualifies).map(\.id))
+        }
+        return Set(contracts.keys.lazy.compactMap { archive[$0] }.filter(qualifies).map(\.id))
     }
 
     mutating func recordRookieOptionSnaps(_ game: GameRecord, tracking: Set<Int>) {
