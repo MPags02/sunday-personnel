@@ -146,6 +146,25 @@ public extension Career {
         return people
     }
 
+    /// A single lookup uses the same last-record precedence as the full personnel index.
+    func currentPersonnel(for id: Int) -> (player: Athlete, club: Int)? {
+        if let agent = market?.freeAgents.last(where: { $0.id == id }) {
+            return (agent, -1)
+        }
+        let reserves = market?.reserves
+        if let waiver = reserves?.waivers.last(where: { $0.id == id }) {
+            return (waiver.athlete, -1)
+        }
+        for club in clubs.reversed() {
+            if let player = reserves?.practice[club.id]?.last(where: { $0.id == id })
+                ?? reserves?.injured[club.id]?.last(where: { $0.id == id })
+                ?? club.players.last(where: { $0.id == id }) {
+                return (player, club.id)
+            }
+        }
+        return nil
+    }
+
     mutating func archiveStatistics() {
         guard honors?.contains(where: { $0.year == year }) != true else { return }
         var archive = playerHistory ?? [:]
