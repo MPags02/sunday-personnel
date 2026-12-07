@@ -2,6 +2,50 @@ import XCTest
 @testable import PersonnelCore
 
 final class RosterMembershipTests: XCTestCase {
+    func testSinglePersonnelLookupMatchesTheIndexAcrossRostersAndMarketFiles() throws {
+        var game = Career(seed: 4812)
+        let club = game.clubs[0].id
+        let other = game.clubs[1].id
+        let roster = game.clubs[0].players
+        let agent = try XCTUnwrap(game.market?.freeAgents.first)
+        let deal = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
+        let injured = roster[0], practice = roster[1], waived = roster[2], duplicate = roster[3]
+        var updatedInjury = injured
+        updatedInjury.weeksOut = 6
+        var updatedPractice = practice
+        updatedPractice.name = "Filed practice player"
+        var waiver = waived
+        waiver.name = "Filed waiver player"
+        var laterClubCopy = duplicate
+        laterClubCopy.name = "Later club copy"
+        game.clubs[other].players.append(laterClubCopy)
+        let claim = WaiverPlayer(athlete: waiver, formerClub: club, contract: deal, claims: [])
+        game.market?.reserves = .init(practice: [club: [updatedPractice]], injured: [club: [updatedInjury]],
+                                      waivers: [claim])
+
+        func assertMatch(_ id: Int, in career: Career, file: StaticString = #filePath, line: UInt = #line) {
+            let result = career.currentPersonnel(for: id)
+            let expected = career.currentPersonnel()[id]
+            XCTAssertEqual(result?.player, expected?.player, file: file, line: line)
+            XCTAssertEqual(result?.club, expected?.club, file: file, line: line)
+        }
+        for player in [injured, practice, waived, duplicate, roster[4], agent] {
+            assertMatch(player.id, in: game)
+        }
+        assertMatch(-1, in: game)
+
+        // The market index gives a free-agent entry precedence over an earlier waiver or roster copy.
+        var released = waiver
+        released.name = "Released from waivers"
+        game.market?.freeAgents.append(released)
+        assertMatch(waived.id, in: game)
+
+        game.market = nil
+        assertMatch(injured.id, in: game)
+        assertMatch(duplicate.id, in: game)
+        assertMatch(agent.id, in: game)
+    }
+
     func testTradeCutAndInjuredReservesPreserveMembershipWithoutAnySnaps() throws {
         var game = Career(seed: 4812)
         let seller = game.openings[0], buyer = (seller + 1) % game.clubs.count
