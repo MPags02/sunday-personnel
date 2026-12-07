@@ -1,33 +1,33 @@
-name: Verify missed-throw credit after the queued run-game response
+name: Verify missed-throw credit if the redesign is held
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  core:
-    name: Verify contact films, run-game decisions and unchanged pressures
+  review:
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - name: Check the exact queued engine projection
-        run: swift test -c release --jobs 3 --filter 'MarkerBreakupTests|PlayFilmTests|ReceptionHelpTests|RunGameFormTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
-  replay:
-    needs: core
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 35
-    name: Paired tape (${{ matrix.stage }})
+    timeout-minutes: 45
+    name: ${{ matrix.stage }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: released scrambles plus the queued redesign and run-game response
-            control: 3460436705ebdb90fe86dfbd1d030520857b54bb
-            candidate: d195b52365e0d00238b566439878f784843b0285
+          - stage: Released main
+            control: 549f3b676ce03cef66d050738b987ead2813ca50
+            candidate: 27ba8deb1b044a1dc9f302569f45f4223b516fc2
+          - stage: Released main plus the queued run-game response
+            control: 025639936ac6f16a4b1024d682cfd59890f812d5
+            candidate: b6ad7ca9b98d84cff174bc30011bdc0aafd00269
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.candidate }}
+          path: candidate-source
+      - name: Verify contact, run-game decisions and unchanged pressure references
+        working-directory: candidate-source
+        run: swift test -c release --jobs 3 --filter 'MarkerBreakupTests|PlayFilmTests|ReceptionHelpTests|RunGameFormTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
       - name: Compare game outcomes, target depth, narration and breakup credit
         shell: bash
         env:
