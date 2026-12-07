@@ -230,12 +230,20 @@ extension Career {
         for club in clubs where club.id != user && club.players.count <= 53 && (scope == nil || scope?[club.id] != nil) {
             // A trade offer already promised this roster and its cap room to another club.
             if tradeInbox?.contains(where: { $0.buyer == club.id && $0.seller == user && $0.reason != nil }) == true { continue }
+            let currentQuote = preparedClubValues(for: club.id)
             var evaluations: [Int: Valuation] = [:]
+            var exitQuotes: [Int: (Athlete) -> Valuation] = [:]
             func currentAssessment(_ player: Athlete) -> Valuation {
                 if let existing = evaluations[player.id] { return existing }
-                let value = evaluation(of: player, for: club.id)
+                let value = currentQuote(player)
                 evaluations[player.id] = value
                 return value
+            }
+            func quoteAfterRelease(_ id: Int) -> (Athlete) -> Valuation {
+                if let quote = exitQuotes[id] { return quote }
+                let quote = preparedClubValues(for: club.id, releasing: id)
+                exitQuotes[id] = quote
+                return quote
             }
             let spares = surplusForStartingUpgrade(club: club, ledger: ledger, assessment: currentAssessment)
             // Give an optional kicking improvement room to compete after the club has healthy starters.
@@ -289,11 +297,12 @@ extension Career {
                         adjustedIncumbent = max(adjustedIncumbent, currentAssessment(outgoing).projectedGrade)
                     }
                     let requiredRole = standardExit ? 0.6 : 0.8
+                    // A receiving forecast includes the rest of the offense. Other positions price the
+                    // same job when the roster opening comes from a different position.
+                    let recalculate = outgoing?.position == pos || pos == .wr || pos == .te
+                    let quote = recalculate ? outgoing.map { quoteAfterRelease($0.id) } ?? currentQuote : currentAssessment
                     for player in pool where !fundedAtPosition.contains(player.id) {
-                        // A receiving forecast includes the rest of the offense. Other positions price the
-                        // same job when the roster opening comes from a different position.
-                        let recalculate = outgoing?.position == pos || pos == .wr || pos == .te
-                        let value = recalculate ? evaluation(of: player, for: club.id, releasing: outgoing?.id) : currentAssessment(player)
+                        let value = quote(player)
                         guard value.projectedGrade >= adjustedIncumbent + 6, value.expectedRole >= requiredRole else { continue }
                         let salary = min(funds[0], value.estimate)
                         let personal = agentEvaluation(of: player, for: club.id, releasing: outgoing?.id)
