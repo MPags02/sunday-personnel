@@ -1,6 +1,6 @@
 import SwiftUI
 
-private struct SeasonStatsRequest: Equatable {
+struct SeasonStatsRequest: Equatable {
     let career: UUID
     let year, week: Int
     let phase: LeaguePhase?
@@ -19,12 +19,12 @@ private struct SeasonStatsRequest: Equatable {
 }
 
 extension LeagueHistoryReader {
-    fileprivate func seasonTable(in game: Career, group: StatGroup, season: Int?, club: Int?) -> SeasonStatTable? {
+    func seasonTable(in game: Career, group: StatGroup, season: Int?, club: Int?) -> SeasonStatTable? {
         try? game.seasonStatTable(group, season: season, club: club, checkingCancellation: Task.checkCancellation)
     }
 
-    fileprivate func seasonLeaders(in game: Career, season: Int?, club: Int?) -> [StatLeaderList]? {
-        try? game.statLeaders(season: season, club: club, checkingCancellation: Task.checkCancellation)
+    func seasonLeaders(in game: Career, season: Int?, club: Int?, count: Int = 3) -> [StatLeaderList]? {
+        try? game.statLeaders(season: season, club: club, count: count, checkingCancellation: Task.checkCancellation)
     }
 }
 
@@ -147,7 +147,7 @@ struct SeasonStatsRoom: View {
 }
 
 /// The stat groups as a row of buttons, so every group stays one tap away.
-private struct StatGroupBar: View {
+struct StatGroupBar: View {
     @Binding var selection: StatGroup
 
     var body: some View {

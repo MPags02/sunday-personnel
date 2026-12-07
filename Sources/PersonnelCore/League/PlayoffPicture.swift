@@ -88,6 +88,36 @@ public struct PlayoffPicture {
         return nil
     }
 
+    /// True once every regular-season game has a result.
+    public var isFinal: Bool { regularFinished }
+
+    func wins(of club: Int) -> Double { Double(table[club].recordPoints) / 2 }
+
+    func raceLine(_ club: Int, index: Int) -> RaceLine {
+        let row = table[club]
+        func line(_ status: RaceStatus) -> RaceLine {
+            RaceLine(club: club, place: index + 1, wins: row.wins, losses: row.losses, ties: row.ties,
+                     gamesLeft: remaining[club, default: 0], status: status)
+        }
+        guard hasResults else { return line(.notStarted) }
+        if regularFinished { return line(index < 7 ? .inField : .missed) }
+        switch guaranteed(club) {
+        case .bye: return line(.clinchedBye)
+        case .division: return line(.clinchedDivision)
+        case .berth: return line(.clinchedBerth)
+        case .out: return line(.eliminated)
+        case nil: break
+        }
+        // Half games between two clubs: the difference in wins plus the difference in losses.
+        func margin(_ leader: Int, over trailer: Int) -> Int {
+            (table[leader].wins - table[trailer].wins) + (table[trailer].losses - table[leader].losses)
+        }
+        guard order.count > 7 else { return line(.level) }
+        let gap = index < 7 ? margin(club, over: order[7]) : margin(order[6], over: club)
+        if gap <= 0 { return line(.level) }
+        return line(index < 7 ? .ahead(halfGames: gap) : .behind(halfGames: gap))
+    }
+
     public func status(for club: Int, entering week: Int, name: (Int) -> String) -> String {
         let seed = seed(for: club)
         if !regularFinished {
