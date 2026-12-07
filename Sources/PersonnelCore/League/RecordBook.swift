@@ -239,7 +239,7 @@ public extension Career {
         }
         if let top = highest {
             rows.append(TeamRecordEntry(title: "Most points in a game", club: top.club, year: top.year,
-                detail: "\(top.points)–\(top.allowed) vs \(clubs[top.opponent].name) · \(Career.weekName(top.week))"))
+                detail: "\(top.points)–\(top.allowed) vs \(clubs[top.opponent].name) · \(weekName(for: top.week))"))
         }
         return rows
     }

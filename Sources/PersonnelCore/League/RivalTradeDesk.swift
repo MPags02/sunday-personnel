@@ -80,7 +80,7 @@ extension Career {
             let missing = jobs - healthy.count
             let practice = market.reserves?.practice[id]?.filter { $0.position == position && $0.weeksOut == 0 } ?? []
             if missing > 0 {
-                let weeks = absent.count >= missing ? absent[missing - 1].weeksOut : max(3, 18 - week)
+                let weeks = absent.count >= missing ? absent[missing - 1].weeksOut : max(3, regularSeasonWeeks - week)
                 guard weeks >= 3 else { continue }
                 let bestReserve = practice.map(read).max() ?? 45
                 let reason = "The \(club.name) depth chart has \(healthy.count) healthy \(position.rawValue) for \(jobs) starting \(jobs == 1 ? "job" : "jobs")."
@@ -175,7 +175,7 @@ extension Career {
         let rosterLimit = market.phase == .season ? market.activeLimit : 90
         var packages: [TradeAssets] = buyer.players.count < rosterLimit ? [TradeAssets()] : []
         packages += expendable.prefix(3).map { TradeAssets(players: [$0.id]) }
-        let fixtures = schedule.filter { $0.played && $0.week <= 18 && $0.includes(buyer.id) }
+        let fixtures = schedule.filter { $0.played && $0.week <= regularSeasonWeeks && $0.includes(buyer.id) }
         let wins = fixtures.filter { $0.winner == buyer.id }.count
         let contending = fixtures.count >= 4 ? wins * 5 >= fixtures.count * 3 : offices[buyer.id].targetWins >= 10
         let rights = availablePicks(buyer.id).filter { right in

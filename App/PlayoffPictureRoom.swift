@@ -10,7 +10,7 @@ struct PlayoffPictureRoom: View {
     }
 
     var body: some View {
-        let field = PlayoffPicture(schedule: career.schedule, conference: conference)
+        let field = career.playoffPicture(conference: conference)
         List {
             Picker("Conference", selection: $conference) {
                 Text("Continental").tag(0)

@@ -43,7 +43,7 @@ struct BoxScoreRows: View {
 
     var body: some View {
         let club = away ? game.awayID : game.homeID
-        Section(game.periodLabel) {
+        Section(game.periodLabel(regularSeasonWeeks: career.regularSeasonWeeks)) {
             Picker("Club", selection: $selection.away) {
                 Text(career.clubs[game.awayID].name).tag(true)
                 Text(career.clubs[game.homeID].name).tag(false)

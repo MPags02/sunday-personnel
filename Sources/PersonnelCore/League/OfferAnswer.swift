@@ -59,9 +59,11 @@ public struct OfferAnswer: Codable, Equatable, Identifiable {
         return parts.isEmpty ? nil : parts.reduce(0, +)
     }
 
-    public var when: String {
+    public var when: String { dateLabel(regularSeasonWeeks: LeagueRules.standardSeasonWeeks) }
+
+    public func dateLabel(regularSeasonWeeks: Int) -> String {
         switch phase {
-        case .season: return Career.weekName(week)
+        case .season: return Career.weekName(week, regularSeasonWeeks: regularSeasonWeeks)
         case .freeAgency: return "Free agency round \(round)"
         default: return phase.rawValue
         }

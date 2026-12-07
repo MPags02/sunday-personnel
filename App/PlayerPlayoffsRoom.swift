@@ -65,7 +65,7 @@ struct PlayerPlayoffsRoom: View {
             ForEach(record.games) { row in
                 NavigationLink {
                     List {
-                        Text("\(String(row.year)) · \(Career.weekName(row.week))")
+                        Text("\(String(row.year)) · \(game.weekName(for: row.week))")
                         Text(game.clubs[row.club].name)
                         Text(row.result(in: game))
                         let position = row.player.position ?? athlete.position
@@ -74,7 +74,7 @@ struct PlayerPlayoffsRoom: View {
                     }.navigationTitle(athlete.name)
                 } label: {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("\(String(row.year)) · \(Career.weekName(row.week))").font(.caption).foregroundStyle(.secondary)
+                        Text("\(String(row.year)) · \(game.weekName(for: row.week))").font(.caption).foregroundStyle(.secondary)
                         Text(row.result(in: game))
                         Text(row.player.line.headline(at: row.player.position ?? athlete.position)).font(.subheadline).bold()
                     }

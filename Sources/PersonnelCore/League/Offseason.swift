@@ -72,7 +72,7 @@ public extension Career {
         m.renewedDuringRetention = nil
         m.lastSeason = statistics
         let attendance = m.trainingThisSeason
-        let practiceFiles = attendance?.completePracticeFiles(for: year) ?? [:]
+        let practiceFiles = attendance?.completePracticeFiles(for: year, regularSeasonWeeks: regularSeasonWeeks) ?? [:]
         m.lastTrainingSeason = attendance
         if let attendance {
             var files = unsignedSeasons ?? UnsignedSeasonArchive()
@@ -132,7 +132,8 @@ public extension Career {
             for row in finish.standings {
                 let adjustment = offices[row.id].nextTargetAdjustment ?? firstReview.integer(-1...2)
                 offices[row.id].lastWins = row.wins
-                offices[row.id].targetWins = max(5, min(13, row.wins + adjustment))
+                let tier = JobOpening.ownershipTier(wins: row.wins, games: regularSeasonGames)
+                offices[row.id].targetWins = max(5, min(13, tier + adjustment))
             }
         }
         // Ceilings are stored before anyone develops, so older saves keep the ceiling they were shown.
@@ -180,7 +181,8 @@ public extension Career {
                 let clubLines = archive[p.id]?.last?.workByClub(in: year, hasTeamLines: hasTeamLines)
                 let instruction = seasonInstruction?.instruction(for: p.id, at: p.position, clubLines: clubLines)
                 let teachingClub = instruction?.reportingStaff(at: id).club ?? id
-                let fieldPractice = SeasonFieldPractice(player: p.id, instruction: instruction, reportingClub: teachingClub, files: practiceFiles)
+                let fieldPractice = SeasonFieldPractice(player: p.id, instruction: instruction, reportingClub: teachingClub,
+                                                        files: practiceFiles, regularSeasonWeeks: regularSeasonWeeks)
                 let local = teamStatistics == nil ? line : teamStatistics?[teachingClub]?[p.id] ?? PlayerLine()
                 let practice = practicePlayers.contains(p.id)
                 let mentor = mentors[id][p.id].map { (name: "\($0.mentor.name) (\($0.mentor.position.rawValue), \($0.mentor.age))", boost: $0.boost) }
@@ -244,7 +246,8 @@ public extension Career {
             }
             let plan = formerClub.map { seasonPlans[$0] }, coach = formerClub.flatMap { teachers[$0] }
             let staff = instruction?.reportingStaff(at: formerClub ?? -1)
-            let fieldPractice = SeasonFieldPractice(player: p.id, instruction: instruction, reportingClub: staff?.club ?? -1, files: practiceFiles)
+            let fieldPractice = SeasonFieldPractice(player: p.id, instruction: instruction, reportingClub: staff?.club ?? -1,
+                                                    files: practiceFiles, regularSeasonWeeks: regularSeasonWeeks)
             if let staff, staff.name != nil || staff.plan != nil {
                 let before = p.skills, departed = departedMentor(original, club: staff.club)
                 var full: DevelopmentReview?
@@ -508,7 +511,8 @@ public extension Career {
         week = 1
         calendarNotice = nil
         calendarEvents = nil
-        schedule = CalendarMaker.regularSeason(year: year, finish: Self.divisionFinish(finish.standings))
+        schedule = CalendarMaker.regularSeason(year: year, finish: Self.divisionFinish(finish.standings),
+                                               gamesPerClub: regularSeasonGames)
         latestGame = nil
         draft = DraftOffice(year: year + 1, random: &random)
         assignCeilings()
