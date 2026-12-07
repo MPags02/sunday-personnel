@@ -167,7 +167,7 @@ struct CareerHome: View {
                     JobBoard(career: career)
                 }
             } else {
-                CareerShelf()
+                CareerShelf().welcomeTourOnFirstLaunch()
             }
         }
         .disabled(store.busy)
