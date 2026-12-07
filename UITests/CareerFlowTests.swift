@@ -1621,6 +1621,45 @@ final class CareerFlowTests: XCTestCase {
         darkScreenshot("League")
     }
 
+    func testCustomLeagueSetupAndLeagueEditorMarkTheCareer() throws {
+        // The shelf offers custom rules beside the one-tap standard start (#279).
+        let shelf = XCUIApplication()
+        shelf.launch()
+        tap(shelf.buttons["custom-league"], app: shelf)
+        XCTAssertTrue(shelf.navigationBars["Custom league"].waitForExistence(timeout: 10))
+        let roster = shelf.steppers["custom-roster"]
+        XCTAssertTrue(roster.waitForExistence(timeout: 10))
+        roster.buttons["custom-roster-Decrement"].tap()
+        let fewer = NSPredicate(format: "value == '52 players'")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: fewer, object: roster)], timeout: 5), .completed)
+        XCTAssertTrue(shelf.buttons["Start custom league"].exists)
+        capture("Custom league rules", in: shelf)
+        try shelf.performAccessibilityAudit(for: [.sufficientElementDescription, .contrast])
+        shelf.terminate()
+
+        // Editing is a separate mode reached from career options, and the first saved change marks the career.
+        let app = try launch(fixture: "week1-918")
+        selectTab("Office", in: app)
+        tap(app.buttons["Career options"], app: app)
+        tap(app.buttons["league-editor"], app: app)
+        let status = app.staticTexts["editor-status"]
+        XCTAssertTrue(status.waitForExistence(timeout: 10))
+        XCTAssertTrue(status.label.hasSuffix("Not edited"), status.label)
+        capture("League editor", in: app)
+        tap(app.buttons["editor-players"], app: app)
+        XCTAssertTrue(app.navigationBars["Edit players"].waitForExistence(timeout: 10))
+        tap(app.cells.element(boundBy: 1), app: app)
+        let age = app.steppers.firstMatch
+        XCTAssertTrue(age.waitForExistence(timeout: 10))
+        age.buttons.element(boundBy: 1).tap()
+        capture("Edit a player", in: app)
+        tap(app.buttons["editor-save"], app: app)
+        awaitIdle(app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let edited = NSPredicate(format: "label == 'Edited' OR label ENDSWITH ', Edited'")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: edited, object: status)], timeout: 15), .completed)
+    }
+
     func testCompareQuarterbacksAtAccessibilityTextSize() throws {
         let largeTextArguments = ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue]
         // The career shelf opens before any career, so check it without a fixture.

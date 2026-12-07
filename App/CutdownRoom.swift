@@ -104,7 +104,7 @@ struct CutdownRoom: View {
                 if case .success? = projection {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Approve") { confirm = true }
-                            .accessibilityLabel("Approve proposed 53")
+                            .accessibilityLabel("Approve proposed \(store.career?.activeRosterLimit ?? LeagueMarket.standardActiveRoster)")
                             .accessibilityIdentifier("approve-cutdown")
                     }
                 }

@@ -1077,7 +1077,7 @@ private struct ConditionalReleaseSection: View {
             if let chosen {
                 Text(chosen.summary)
                 Text("\(career.inlineNameWithOverall(chosen.player, observer: club)) stays on your roster until \(career.inlineNameWithOverall(incoming, observer: club)) accepts.").foregroundStyle(.secondary)
-            } else if career.clubs[club].players.count >= (career.market?.phase == .season ? 53 : 90) {
+            } else if career.clubs[club].players.count >= (career.market?.rosterLimit ?? 90) {
                 Text("Your roster is full. Choose who gives up his spot if the player signs.")
             }
         }

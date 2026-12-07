@@ -503,7 +503,7 @@ public extension Career {
         guard let m = market, let user = userClub, trade.buyer == user, trade.seller != user,
               clubs.indices.contains(trade.seller) else { return [] }
         let arriving = clubs[user].players.filter { trade.offered.players.contains($0.id) }
-        let over = clubs[trade.seller].players.count - trade.wanted.players.count + arriving.count - (m.phase == .season ? 53 : 90)
+        let over = clubs[trade.seller].players.count - trade.wanted.players.count + arriving.count - m.rosterLimit
         guard over > 0 else { return [] }
         guard over <= arriving.count, [.season, .retention, .freeAgency, .camp].contains(m.phase) else { return nil }
         var trial = self
@@ -536,7 +536,7 @@ public extension Career {
             // A rival the GM sends players to waives its cheapest reserves when the trade would put it over the limit.
             let waived = id == trade.seller ? tradeRoomReleases(trade) : []
             let total = roster.players.count - sent.players.count + received.players.count - (waived?.count ?? 0)
-            guard let waived, total <= (m.phase == .season ? 53 : 90), total >= 11 else {
+            guard let waived, total <= m.rosterLimit, total >= 11 else {
                 return TradeAssessment(acceptable: false, reason: "\(roster.name) needs a roster spot.", difference: 0, feasible: false)
             }
             let other = id == trade.seller ? trade.buyer : trade.seller
@@ -682,7 +682,7 @@ public extension Career {
             let reserves = clubs[buyer].depth(at: p.position)
             let replacement = reserves.last
             var base = TradeAssets()
-            if clubs[buyer].players.count >= (market?.phase == .season ? 53 : 90), let replacement {
+            if clubs[buyer].players.count >= (market?.rosterLimit ?? LeagueMarket.offseasonRoster), let replacement {
                 base.players = [replacement.id]
             }
             let salaryCost = try tradeValue(base, from: buyer, for: buyer)

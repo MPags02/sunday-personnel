@@ -64,7 +64,7 @@ extension Career {
         }
     }
 
-    /// A camp contract buys a real place on the preseason roster. The regular cutdown still decides the 53.
+    /// A camp contract buys a real place on the preseason roster. The regular cutdown still decides the active roster.
     func campRookieSearches(in ledger: LeagueMarket, players: [Athlete], user: Int?, limit: Int,
                             exhibition: Int) -> [RivalMarketSearch] {
         guard !players.isEmpty else { return [] }

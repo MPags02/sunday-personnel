@@ -204,7 +204,7 @@ public extension Career {
     func injuryReturn(for id: Int, club: Int) -> InjuryReturnReview? {
         guard clubs.indices.contains(club), let ledger = market,
               let player = clearedFromIR(for: club).first(where: { $0.id == id }) else { return nil }
-        let team = clubs[club], limit = ledger.phase == .season ? 53 : 90
+        let team = clubs[club], limit = ledger.rosterLimit
         let priorRank = ledger.reserves?.depthBeforeInjury?[id]
         let activeDepth = team.depth(at: player.position)
         let projected = ledger.reserves?.returnRank(for: id, among: activeDepth) ?? activeDepth.count
@@ -303,7 +303,7 @@ public extension Career {
         }
         guard let ledger = market,
               let returning = clearedFromIR(for: club).first(where: { $0.id == id }),
-              clubs[club].players.count == (ledger.phase == .season ? 53 : 90) else { throw DealError.replacementUnavailable }
+              clubs[club].players.count == ledger.rosterLimit else { throw DealError.replacementUnavailable }
         _ = try signingOpening(in: ledger, club: clubs[club], for: returning, releasing: exit)
         var next = self
         try next.release(exit, from: club)
@@ -314,7 +314,7 @@ public extension Career {
 
     internal mutating func activateReserve(_ id: Int, for club: Int) throws {
         guard var m = market, var lists = m.reserves else { throw DealError.notEligible }
-        guard clubs[club].players.count < (m.phase == .season ? 53 : 90) else { throw DealError.fullRoster }
+        guard clubs[club].players.count < m.rosterLimit else { throw DealError.fullRoster }
         let player: Athlete
         if let index = lists.injured[club]?.firstIndex(where: { $0.id == id }) {
             guard lists.injured[club]?[index].weeksOut == 0,
@@ -358,7 +358,7 @@ public extension Career {
         guard (lists.practice[club]?.count ?? 0) < 12 else { throw DealError.fullRoster }
         var terms = Deal(developmental: .practice, week: practicePayWeek)
         if isFirstRookieContract(m.freeAgents[index], market: m) { terms.firstActiveRookieTerm = RookieScale.undraftedYears }
-        guard m.capRoom(for: clubs[club]) >= terms.current + max(0, 53 - clubs[club].players.count) * 750 else { throw DealError.overCap }
+        guard m.capRoom(for: clubs[club]) >= terms.current + max(0, m.activeLimit - clubs[club].players.count) * 750 else { throw DealError.overCap }
         let player = m.freeAgents.remove(at: index)
         lists.practice[club, default: []].append(player)
         m.recordPracticeMembership(id, club: club)
@@ -397,7 +397,7 @@ public extension Career {
         let vacancy = try buyer.prepareRivalRosters()
         guard let ledger = buyer.market, vacancy || buyer.dueForUpgradeReview || !ledger.offers.isEmpty else { return [] }
         let priority = LeagueMarket.neutralListing(ledger.freeAgents)
-        var searches = try buyer.rivalMarketPlan(in: ledger, priority: priority, user: userClub, limit: 53).searches
+        var searches = try buyer.rivalMarketPlan(in: ledger, priority: priority, user: userClub, limit: ledger.activeLimit).searches
         if buyer.dueForUpgradeReview {
             searches += try buyer.rivalReplacementSearches(in: ledger, priority: priority, user: userClub)
         }
@@ -422,7 +422,7 @@ public extension Career {
 
     private func practicePlaces(for club: GameClub, ledger: LeagueMarket) -> Int {
         let room = ledger.capRoom(for: club)
-        let openRosterCost = max(0, 53 - club.players.count) * 750
+        let openRosterCost = max(0, ledger.activeLimit - club.players.count) * 750
         let promotionBuffer = DevelopmentalPay.active.remaining(from: practicePayWeek) - practiceSigningCharge
         let available = max(0, 3 - (ledger.reserves?.practice[club.id]?.count ?? 0))
         return min(available, max(0, (room - openRosterCost - promotionBuffer) / practiceSigningCharge))
@@ -514,7 +514,7 @@ public extension Career {
         var needsMarket = false
         for id in clubs.indices where id != userClub {
             for returning in clearedFromIR(for: id) where injuredReserveEligibility(for: returning.id, club: id) == .eligible {
-                if clubs[id].players.count >= 53 {
+                if clubs[id].players.count >= activeRosterLimit {
                     guard let ledger = market else { continue }
                     let team = clubs[id], position = returning.position
                     let depth = team.depth(at: position)
@@ -545,7 +545,7 @@ public extension Career {
                 }
                 for player in longInjuries {
                     // IR keeps the salary on the books. Only open another discretionary spot when the club can fund it.
-                    let open = max(0, 53 - clubs[id].players.count)
+                    let open = max(0, activeRosterLimit - clubs[id].players.count)
                     let room = market?.capRoom(for: clubs[id]) ?? 0
                     guard room >= (open + 1) * LeagueMarket.minimumSalary else { break }
                     try placeOnIR(player.id, for: id)
@@ -557,7 +557,7 @@ public extension Career {
                 let group = depth[position] ?? []
                 let jobs = position.startingJobs(in: clubs[id].plan)
                 guard group.filter({ $0.weeksOut == 0 }).count < jobs else { continue }
-                if clubs[id].players.count >= 53 {
+                if clubs[id].players.count >= activeRosterLimit {
                     guard let injury = group.filter({ $0.weeksOut >= 2 }).max(by: { $0.weeksOut < $1.weeksOut }) else { continue }
                     try placeOnIR(injury.id, for: id)
                 }

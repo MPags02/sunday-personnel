@@ -90,7 +90,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     case "Camp report" where m.phase == .camp: p = campReportPage(g, t)
     case "Development update": p = developmentUpdatePage(g, t)
     case "Cutdown changes" where m.phase == .camp:
-        p = Page(screen: room, title: "Changes to the proposed 53", subtitle: "", columns: ["Player", "Pos", "Revised plan"])
+        p = Page(screen: room, title: "Changes to the proposed \(g.activeRosterLimit)", subtitle: "", columns: ["Player", "Pos", "Revised plan"])
         p.actions = [Choice("navigate", "Back to opening roster", option: "Cutdown")]
         do {
             let plan = try g.campProjection(for: t.id)
@@ -141,7 +141,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         let injuries = (m.reserves?.injured[t.id] ?? []).sorted { $0.weeksOut < $1.weeksOut }
         for (label, group) in [("Injured reserve", injuries), ("Practice squad", m.reserves?.practice[t.id] ?? [])] {
             for a in group {
-                let fullReturn = label == "Injured reserve" && a.weeksOut == 0 && t.players.count >= (m.phase == .season ? 53 : 90)
+                let fullReturn = label == "Injured reserve" && a.weeksOut == 0 && t.players.count >= m.rosterLimit
                 let slot = label == "Injured reserve" && a.weeksOut == 0 && !fullReturn
                     ? g.injuryReturn(for: a.id, club: t.id)?.openSlot : nil
                 let activate = fullReturn ? Choice("navigate", "Choose a roster spot", option: "IR return/\(a.id)")
@@ -149,7 +149,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                 var detail = a.weeksOut > 0 ? "Projected to miss \(a.weeksOut) more week(s)." : (fullReturn ? "Medically cleared · Active roster full" : "Available for activation.")
                 var actions = a.weeksOut > 0 ? [] : [activate]
                 if label == "Practice squad" {
-                    let full = t.players.count >= (m.phase == .season ? 53 : 90)
+                    let full = t.players.count >= m.rosterLimit
                     let status = a.weeksOut > 0 ? " · Out \(a.weeksOut) wk" : (full ? " · Active roster full" : "")
                     detail = g.practicePromotionLabel(a.id) + status
                     if let practice = g.proScoutingReport(for: a, observer: t.id).privatePractice {
@@ -412,7 +412,7 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         }
         if g.remainingPreseasonGames > 0 { p.actions.append(Choice("preseason", "Play preseason game")) }
         if !m.offers.isEmpty { p.actions.append(Choice("resolve", "Resolve camp offers")) }
-        p.actions.append(Choice("navigate", "Review proposed 53", option: "Cutdown"))
+        p.actions.append(Choice("navigate", "Review proposed \(g.activeRosterLimit)", option: "Cutdown"))
         if let advance = g.campFastForward {
             p.actions.append(Choice(advance.reviewRoster ? "finishPreseason" : "next", advance.title))
         }
@@ -495,7 +495,7 @@ private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
         let cuts = projection.players.filter { $0.decision == .release }
         let additions = projection.players.filter { $0.decision == .sign }
         page.subtitle = "\(cuts.count) releases · \(additions.count) signings · \(money(projection.capRoom)) projected cap room"
-        page.actions = [Choice("camp", "Approve proposed 53", confirm: "Approve \(cuts.count) releases and \(additions.count) signings for the opening roster?")]
+        page.actions = [Choice("camp", "Approve proposed \(g.activeRosterLimit)", confirm: "Approve \(cuts.count) releases and \(additions.count) signings for the opening roster?")]
         if let summary = projection.protectionSummary {
             page.subtitle = summary + "\n" + page.subtitle
             if projection.protectionChanges.count > 2 {
@@ -509,7 +509,7 @@ private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
             let grade = g.displayedProGrade(p, observer: team.id, onMarket: item.decision == .sign)
             let face = PlayerCardFace(p, career: g.id, affiliation: team.name, edition: "\(g.year + 1) training camp",
                                       grade: grade.grade, gradeLabel: grade.label,
-                                      context: status, contextLabel: "Proposed 53")
+                                      context: status, contextLabel: "Proposed \(g.activeRosterLimit)")
             let actions = item.decision == .sign ? [] : [
                 Choice(item.protected ? "unprotect" : "protect", item.protected ? "Let staff decide" : "Protect roster spot"),
                 Choice("focus", "Player file", option: "Roster")
@@ -1277,7 +1277,7 @@ private func weeklyWaiverPage(_ game: Career, _ club: GameClub) -> Page {
 func campReportPage(_ g: Career, _ t: GameClub) -> Page {
     var p = Page(screen: "Camp report", title: "Camp report", subtitle: "The camp report appears when training camp opens after the draft.",
                  columns: ["Player", "Pos", "OVR", "Change", "Reason"])
-    p.actions = [Choice("navigate", "Back to office", option: "Office"), Choice("navigate", "Review proposed 53", option: "Cutdown")]
+    p.actions = [Choice("navigate", "Back to office", option: "Office"), Choice("navigate", "Review proposed \(g.activeRosterLimit)", option: "Cutdown")]
     guard let report = g.campReport, report.club == t.id else { return p }
     p.subtitle = "\(report.movers(atLeast: 3).count) of \(report.players.count) players moved 3 or more points in camp."
     func row(_ change: CampChange, staffRead: Bool) -> Entry {

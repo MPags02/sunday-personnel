@@ -25,7 +25,8 @@ struct CampDepth {
 
     /// `pairsTightEnds`: a rival staff keeps the end who best fills the job beside its lead end second (#305).
     init(club: GameClub, film: [Int: PlayerLine], protected: Set<Int>, returnMerit: [Int: Double] = [:],
-         reads: [Int: Skills] = [:], assessments: [Int: Int] = [:], pairsTightEnds: Bool = false) throws {
+         reads: [Int: Skills] = [:], assessments: [Int: Int] = [:], pairsTightEnds: Bool = false,
+         limit: Int = LeagueMarket.standardActiveRoster) throws {
         let scores = Dictionary(uniqueKeysWithValues: club.players.map { p in
             (p.id, Self.score(p, club: club, film: film[p.id], read: reads[p.id], assessment: assessments[p.id]) + (returnMerit[p.id] ?? 0))
         })
@@ -56,8 +57,8 @@ struct CampDepth {
             slots[pos] = max(pos.minimumRosterDepth, guaranteed)
         }
         let reserved = slots.values.reduce(0,+)
-        guard reserved <= 53 else { throw CampError.protected }
-        for _ in reserved..<53 {
+        guard reserved <= limit else { throw CampError.protected }
+        for _ in reserved..<limit {
             var best: Position?
             var bestValue = -Double.infinity
             for pos in Position.allCases where pos != .k && pos != .p {
@@ -96,7 +97,7 @@ struct CampDepth {
             let due = ledger.releaseCharges(for: p.id).first ?? 0
             return (p.id, (current?.salaries.first ?? later?.current ?? 0) - due - ledger.bonusAcceleration(for: p.id) - 750)
         })
-        var spend = ledger.committed(club) + (53 - club.players.count) * 750
+        var spend = ledger.committed(club) + (ledger.activeLimit - club.players.count) * 750
         for p in club.players where !kept.contains(p.id) { spend -= costs[p.id]! }
         let cap = ledger.adjustedCap(for: club.id)
         while spend > cap {
@@ -248,11 +249,13 @@ public struct CampProjection {
     public let players: [CampPlayer]
     public let capRoom: Int
     public let protectionChanges: [CampRosterChange]
+    /// The league's active roster limit.
+    public var activeLimit = LeagueMarket.standardActiveRoster
 
     public var protectionSummary: String? {
         guard !protectionChanges.isEmpty else { return nil }
         if protectionChanges.count <= 2 { return protectionChanges.map(\.summary).joined(separator: " · ") }
-        return "\(protectionChanges.count) changes to the proposed 53"
+        return "\(protectionChanges.count) changes to the proposed \(activeLimit)"
     }
 }
 
@@ -338,7 +341,9 @@ public extension Career {
                 changes = CampRosterChange.compare(staff: staff.clubs[club].players, proposed: team.players, inCamp: old)
             }
         }
-        return CampProjection(players: rows, capRoom: ledger.capRoom(for: team), protectionChanges: changes)
+        var projection = CampProjection(players: rows, capRoom: ledger.capRoom(for: team), protectionChanges: changes)
+        projection.activeLimit = ledger.activeLimit
+        return projection
     }
 
     private func campEvidence(for player: Athlete, signing: Bool) -> String {
