@@ -488,9 +488,9 @@ private struct DriveField: View {
     enum Tone { case run, pass, loss
         var color: Color {
             switch self {
-            case .run: Ink.lime
-            case .pass: Color(red: 0.56, green: 0.82, blue: 1)
-            case .loss: Color(red: 1, green: 0.54, blue: 0.36)
+            case .run: Palette.fieldRun
+            case .pass: Palette.fieldPass
+            case .loss: Palette.fieldLoss
             }
         }
     }
@@ -507,7 +507,7 @@ private struct DriveField: View {
             let zone = width * 0.08, turf = width - zone * 2
             let x: (Double) -> CGFloat = { zone + turf * CGFloat(min(max($0, 0), 100)) / 100 }
             ZStack(alignment: .topLeading) {
-                Color(red: 0.12, green: 0.36, blue: 0.23)
+                Palette.turf
                 Rectangle().fill(clubColor(awayID, away: true)).frame(width: zone)
                 Rectangle().fill(clubColor(homeID, away: false)).frame(width: zone).offset(x: width - zone)
                 ForEach(1..<10, id: \.self) { ten in
@@ -522,10 +522,10 @@ private struct DriveField: View {
                         .offset(x: min(x(bar.from), x(bar.to)), y: 8 + CGFloat(bar.row) * 9)
                 }
                 if let gain {
-                    Rectangle().fill(Color(red: 1, green: 0.85, blue: 0.3)).frame(width: 2).offset(x: x(gain) - 1)
+                    Rectangle().fill(Palette.lineToGain).frame(width: 2).offset(x: x(gain) - 1)
                 }
                 Rectangle().fill(Color.white).frame(width: 2).offset(x: x(ball) - 1)
-                Ellipse().fill(Color(red: 0.54, green: 0.29, blue: 0.16))
+                Ellipse().fill(Palette.ball)
                     .overlay(Ellipse().strokeBorder(Color.white, lineWidth: 1.5))
                     .frame(width: 16, height: 10)
                     .position(x: x(ball), y: height - 24)
