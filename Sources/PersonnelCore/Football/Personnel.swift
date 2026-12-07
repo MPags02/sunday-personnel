@@ -142,6 +142,8 @@ public struct StaffPlan: Equatable, Codable {
     /// Set on the weekly roster: this staff's film read of how often the opponent throws from two tight ends against the
     /// league's calls in the same situation (OffensiveCallFilm.heavyPersonnelRead). Nil without film.
     var opponentHeavyRead: [Int: Double]?
+    /// Set on the weekly roster: each back's designed carries and yards for this club this season (#474).
+    var backfieldForm: [Int: RunForm]?
     public var directionalPunts: Bool?
     /// Set on the weekly roster: the human GM set this lineup, so coaches never rest his starters for a series (#358).
     var gmLineup: Bool?

@@ -101,12 +101,15 @@ struct AvailableRoster {
     }
 
     /// A `resting` back sits out, and the next backs on the depth chart share the series as the top two would.
-    func backToStartSeries(wear: [Int: Double], work: [Int: BackfieldWorkload], draw: Double, resting: Int? = nil) -> Int? {
+    /// The staff also weighs what each back has done carrying the ball for the club this season (`form`, #474).
+    func backToStartSeries(wear: [Int: Double], work: [Int: BackfieldWorkload], draw: Double, resting: Int? = nil,
+                           form: [Int: RunForm]? = nil) -> Int? {
         guard let backs=byPosition[.rb]?.filter({ $0.id != resting }), let lead=backs.first else { return nil }
         guard let relief=backs.dropFirst().first, work[lead.id] != nil || work[relief.id] != nil else { return lead.id }
         let difference=Double(lead.grade-relief.grade)
         let fatigue=wear[lead.id,default:0]-wear[relief.id,default:0]
-        let reliefShare=min(0.55,max(0.025,0.24-0.016*difference+0.24*fatigue))
+        let usualShare=min(0.55,max(0.025,0.24-0.016*difference+0.24*fatigue))
+        let reliefShare=min(0.55,max(0.025,RunGameForm.seriesShare(usualShare, lead: form?[lead.id], relief: form?[relief.id])))
         return draw < reliefShare ? relief.id : lead.id
     }
 
