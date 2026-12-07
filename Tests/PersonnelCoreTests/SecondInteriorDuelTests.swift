@@ -43,10 +43,16 @@ final class SecondInteriorDuelTests: XCTestCase {
     func testAHarderLookBreaksTheCallMoreOftenAndSharperReadersLess() {
         let player = Career(seed: 84681).clubs[0].depth(at: .qb)[0]
         func reader(_ awareness: Double) -> Athlete { var p = player; p.skills.awareness = awareness; return p }
-        let even = Passing.protectionCallMiss(center: reader(65), quarterback: reader(65), stunt: false, disguise: false, blitz: false)
+        let pivot = 65 + Passing.openingReadingEdge - Passing.calibratedReadingEdge
+        let even = Passing.protectionCallMiss(center: reader(pivot), quarterback: reader(pivot), stunt: false, disguise: false, blitz: false)
         XCTAssertEqual(even, 0.35, accuracy: 1e-9)
-        XCTAssertGreaterThan(Passing.protectionCallMiss(center: reader(65), quarterback: reader(65), stunt: true, disguise: true, blitz: true), even)
+        XCTAssertGreaterThan(Passing.protectionCallMiss(center: reader(pivot), quarterback: reader(pivot), stunt: true, disguise: true, blitz: true), even)
         XCTAssertLessThan(Passing.protectionCallMiss(center: reader(85), quarterback: reader(85), stunt: false, disguise: false, blitz: false), even)
+        // The average opening pair misses an even look as the average pair did in the league the share strength was
+        // chosen in (#448), not as a pair of 65 readers.
+        let average = 65 + Passing.openingReadingEdge
+        XCTAssertEqual(Passing.protectionCallMiss(center: reader(average), quarterback: reader(average), stunt: false, disguise: false, blitz: false),
+                       0.35 - Passing.calibratedReadingEdge * 0.012, accuracy: 1e-9)
     }
 
     func testGamesChartTheSecondTackleAndHeCanGetHomeFirst() throws {
