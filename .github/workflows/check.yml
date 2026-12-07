@@ -1,4 +1,4 @@
-name: Trace six-season rushing drift around the run-contact release
+name: Trace six-season rushing after the running-back escape review
 on:
   workflow_dispatch:
 permissions:
@@ -14,20 +14,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: before-run-contact
-            revision: 41a3b4031b35108ee158ceca44542eca518438d1
+          - arm: released-474
+            revision: d4230fb2155427db5c4adf8c0647b856b1ce387a
             cohort: first-four
             seeds: '381021 381047 381073 381091'
-          - arm: before-run-contact
-            revision: 41a3b4031b35108ee158ceca44542eca518438d1
+          - arm: released-474
+            revision: d4230fb2155427db5c4adf8c0647b856b1ce387a
             cohort: second-four
             seeds: '381107 381131 381163 381191'
-          - arm: released-run-contact
-            revision: 96003dbe0f017cf7c816241987679fc721e0b1c5
+          - arm: escape-trial
+            revision: 933714f458fe40255a0db9a61a43406463d6a401
             cohort: first-four
             seeds: '381021 381047 381073 381091'
-          - arm: released-run-contact
-            revision: 96003dbe0f017cf7c816241987679fc721e0b1c5
+          - arm: escape-trial
+            revision: 933714f458fe40255a0db9a61a43406463d6a401
             cohort: second-four
             seeds: '381107 381131 381163 381191'
     steps:
@@ -60,10 +60,10 @@ jobs:
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
-            Tools/Experiments/RushingCareerDrift/main.swift -o "$RUNNER_TEMP/audit"
+            Tools/Experiments/RushingCareerDrift/{main,backfield}.swift -o "$RUNNER_TEMP/audit"
           "$RUNNER_TEMP/audit" $SEEDS > "$RUNNER_TEMP/$COHORT.jsonl"
           test "$(wc -l < "$RUNNER_TEMP/$COHORT.jsonl")" -eq 24
-          if [[ "$ARM" == before-run-contact && "$COHORT" == first-four ]]; then
+          if [[ "$ARM" == released-474 && "$COHORT" == first-four ]]; then
             "$RUNNER_TEMP/audit" 381021 > "$RUNNER_TEMP/repeated-career.jsonl"
             head -n 6 "$RUNNER_TEMP/$COHORT.jsonl" | diff -u - "$RUNNER_TEMP/repeated-career.jsonl"
           fi
@@ -71,4 +71,5 @@ jobs:
         with:
           name: career-trends-${{ matrix.arm }}-${{ matrix.cohort }}
           path: ${{ runner.temp }}/${{ matrix.cohort }}.jsonl
-          retention-days: 2
+          retention-days: 3
+          if-no-files-found: error

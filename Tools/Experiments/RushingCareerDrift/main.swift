@@ -57,6 +57,7 @@ struct RushTotals: Encodable {
 
 struct SeasonReport: Encodable {
     var games = 0
+    var backfield: BackfieldSummary?
     var passAttempts = 0, sacksTaken = 0, chartedDropbacks = 0
     var passSkills = [String: SkillTotals]()
     var rushing = [String: RushTotals]()
@@ -72,6 +73,7 @@ struct SeasonReport: Encodable {
 
 enum RushingCareerAudit {
     static var report = SeasonReport()
+    static var backfield = BackfieldSeason()
     static var origin = Set<Int>()
     static var drafted = Set<Int>()
     static var undrafted = Set<Int>()
@@ -97,6 +99,7 @@ enum RushingCareerAudit {
 
     static func record(_ game: GameRecord, home: GameClub, away: GameClub) {
         report.games += 1
+        var homeBacks = BackfieldClubGame(), awayBacks = BackfieldClubGame()
         for line in game.players.values {
             report.passAttempts += line.attempts
             report.sacksTaken += line.sacksTaken
@@ -114,6 +117,14 @@ enum RushingCareerAudit {
             }
             if let id = play.carrierID, let runner = athletes[id] {
                 skillSample(runner, in: "carrier \(runner.position.rawValue)")
+                if runner.position == .rb, play.handoffConcept != nil, play.scrimmageTry == nil {
+                    if play.offenseID == home.id {
+                        homeBacks.add(play)
+                    } else {
+                        precondition(play.offenseID == away.id)
+                        awayBacks.add(play)
+                    }
+                }
                 report.rushing["Carrier · \(cohort(runner))", default: .init()].add(play)
             }
             for id in play.offensiveUnit.dropFirst(2).prefix(5) {
@@ -124,6 +135,8 @@ enum RushingCareerAudit {
                 skillSample(player, in: "run defense \(player.position.rawValue)")
             }
         }
+        backfield.record(home: home.id, homeCarries: homeBacks, away: away.id, awayCarries: awayBacks,
+                         points: game.homePoints + game.awayPoints)
     }
 
     static func recordDropback(_ play: PlayEvent, evidence: PassEvidence, athletes: [Int: Athlete]) {
@@ -211,6 +224,7 @@ for seed in CommandLine.arguments.dropFirst().compactMap(UInt64.init) {
     for season in 1...6 {
         let before = rosterByID(career)
         RushingCareerAudit.report = SeasonReport()
+        RushingCareerAudit.backfield = BackfieldSeason()
         RushingCareerAudit.report.opening = RushingCareerAudit.roster(career.clubs)
         for _ in 1...22 { try career.advanceWeek() }
         precondition(career.history.count == season && RushingCareerAudit.report.games == 272)
@@ -255,6 +269,7 @@ for seed in CommandLine.arguments.dropFirst().compactMap(UInt64.init) {
             RushingCareerAudit.report.arrivals = turnover.arrivals
             RushingCareerAudit.report.departed = turnover.departed
         }
+        RushingCareerAudit.report.backfield = RushingCareerAudit.backfield.summarize()
         let record = RecordedSeason(seed: seed, season: season, report: RushingCareerAudit.report)
         for run in record.report.rushing.values {
             let outcomes = run.byFirstContact.values
