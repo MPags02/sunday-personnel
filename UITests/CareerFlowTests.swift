@@ -281,6 +281,68 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(pinned.isSelected)
     }
 
+    func testFreeAgentBoardSwitchesPositionAndKeepsStaffOrders() throws {
+        let app = try launch(fixture: "week1-918")
+        selectTab("Personnel", in: app)
+        tap(app.buttons["Free agents"], app: app)
+        let agents = app.buttons.matching(NSPredicate(format: "identifier MATCHES %@", "free-agent-[0-9]+"))
+
+        func choose(_ order: String) {
+            tap(app.buttons["free-agent-order"], app: app)
+            tap(app.buttons[order], app: app)
+        }
+
+        func waitForFirst(_ identifier: String) {
+            let first = agents.element(boundBy: 0)
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                first.exists && first.identifier == identifier
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 20), .completed, identifier)
+        }
+
+        func staffFigures(_ row: XCUIElement) throws -> String {
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                row.exists && row.label.contains("Pot ") && row.label.contains("Value $")
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed)
+            return try XCTUnwrap(row.label.components(separatedBy: "Age ").last)
+        }
+
+        let first = agents.element(boundBy: 0)
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
+        let initialStaffLeader = first.identifier
+        let initialStaffFigures = try staffFigures(first)
+        choose("Youngest first")
+        waitForFirst("free-agent-3026226")
+        XCTAssertTrue(first.label.contains("Abel Finch"))
+        _ = try staffFigures(first)
+
+        choose("Staff valuation")
+        tap(app.buttons["position-chip-QB"], app: app)
+        let quarterback = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            first.exists && first.label.contains("QB · ")
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [quarterback], timeout: 20), .completed)
+        func displayedValue(_ row: XCUIElement) throws -> Double {
+            let label = row.label
+            let range = try XCTUnwrap(label.range(of: #"Value \$[0-9]+\.[0-9]+M/yr"#, options: .regularExpression), label)
+            return try XCTUnwrap(Double(label[range].dropFirst(7).dropLast(4)), label)
+        }
+        let second = agents.element(boundBy: 1)
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
+        _ = try staffFigures(first)
+        _ = try staffFigures(second)
+        XCTAssertGreaterThanOrEqual(try displayedValue(first), try displayedValue(second))
+
+        choose("Youngest first")
+        waitForFirst("free-agent-3026175")
+        XCTAssertTrue(first.label.contains("Pedro Nash"))
+        tap(app.buttons["position-chip-WR"], app: app)
+        choose("Staff read")
+        waitForFirst(initialStaffLeader)
+        XCTAssertEqual(try staffFigures(first), initialStaffFigures)
+    }
+
     func testFullRosterOfferRetainsItsNamedRelease() throws {
         // The club with the most cap room, so a minimum contract fits after a release.
         let app = try launch(fixture: "week1-918")
