@@ -569,7 +569,7 @@ final class CareerTests: XCTestCase {
         let file = dir.appendingPathComponent(game.id.uuidString).appendingPathExtension("career")
         let decoder = PropertyListDecoder()
         let first = try decoder.decode(Packed.self, from: Data(contentsOf: file))
-        XCTAssertEqual(first.version, 8)
+        XCTAssertEqual(first.version, 9)
         let vault = try XCTUnwrap(first.dynasty.vault)
         let reopenedCareer = try CareerDisk(directory: dir).load(game.id)
         XCTAssertEqual(reopenedCareer, game)
@@ -588,7 +588,53 @@ final class CareerTests: XCTestCase {
 
         // Also accept saves from the earlier on-demand-film review, then keep the inline film layout.
         let archiveData = try CareerArchivePage(vault, expandedSize: first.dynasty.expandedVault).read()
-        var earlierVault = try decoder.decode(CareerDisk.SeasonVault.self, from: archiveData)
+        let indexedVault = try decoder.decode(CareerDisk.SeasonVault.self, from: archiveData)
+        XCTAssertTrue(indexedVault.hasIndexedGameLogs)
+        var earlierVault = indexedVault
+        earlierVault.leagueGames = try indexedVault.leagueGames.mapValues { page in
+            try XCTUnwrap(ArchivedLeagueGames(try XCTUnwrap(page.read())))
+        }
+        XCTAssertFalse(earlierVault.hasIndexedGameLogs)
+
+        // A version-eight save retains its full history as the exact backup while the game logs migrate.
+        let legacyEightPage = CareerArchivePage.storing(try PropertyListEncoder().encode(earlierVault))
+        var legacyEight = first
+        legacyEight.version = 8
+        legacyEight.dynasty.vault = legacyEightPage.bytes
+        legacyEight.dynasty.expandedVault = legacyEightPage.expandedSize
+        let v8Directory = dir.appendingPathComponent("version-eight")
+        try FileManager.default.createDirectory(at: v8Directory, withIntermediateDirectories: true)
+        let v8File = v8Directory.appendingPathComponent(file.lastPathComponent)
+        let v8Backup = v8File.deletingPathExtension().appendingPathExtension("backup")
+        let v8Bytes = try PropertyListEncoder().encode(legacyEight)
+        try v8Bytes.write(to: v8File)
+        let v8Disk = CareerDisk(directory: v8Directory)
+        let v8Career = try v8Disk.load(game.id)
+        XCTAssertEqual(v8Career, game)
+        try v8Disk.save(v8Career)
+        XCTAssertEqual(try Data(contentsOf: v8Backup), v8Bytes)
+        var v9 = try decoder.decode(Packed.self, from: Data(contentsOf: v8File))
+        XCTAssertEqual(v9.version, 9)
+        let v9Disk = CareerDisk(directory: v8Directory)
+        XCTAssertEqual(try v9Disk.load(game.id), game)
+
+        // The indexed page is sealed and a damaged payload falls back before opening its game log.
+        let storedVault = try XCTUnwrap(v9.dynasty.vault)
+        let storedBytes = try CareerArchivePage(storedVault, expandedSize: v9.dynasty.expandedVault).read()
+        var damaged = try XCTUnwrap(PropertyListSerialization.propertyList(from: storedBytes, format: nil) as? [String: Any])
+        var logs = try XCTUnwrap(damaged["leagueGames"] as? [String: [String: Any]])
+        let damagedYear = try XCTUnwrap(logs.keys.first { logs[$0]?["indexedChecksum"] != nil })
+        var indexedBytes = try XCTUnwrap(logs[damagedYear]?["data"] as? Data)
+        indexedBytes[indexedBytes.startIndex] ^= 1
+        logs[damagedYear]?["data"] = indexedBytes
+        damaged["leagueGames"] = logs
+        v9.dynasty.vault = try PropertyListSerialization.data(fromPropertyList: damaged, format: .binary, options: 0)
+        v9.dynasty.expandedVault = nil
+        try PropertyListEncoder().encode(v9).write(to: v8File)
+        let recoveredV8 = try CareerDisk(directory: v8Directory).resume(game.id)
+        XCTAssertNotNil(recoveredV8.notice)
+        XCTAssertEqual(recoveredV8.career, game)
+
         earlierVault.transactions = transactionSeasons.filter { $0.key < liveYear }
         earlierVault.filedTransactions = nil
         for (player, page) in try XCTUnwrap(earlierVault.filedMedical) {
@@ -614,7 +660,7 @@ final class CareerTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(legacy.clubFilmArchive.first { $0.id == priorFilm.id }).hasFiledPlays)
         try migrationDisk.save(legacy)
         let upgraded = try decoder.decode(Packed.self, from: Data(contentsOf: oldFile))
-        XCTAssertEqual(upgraded.version, 8)
+        XCTAssertEqual(upgraded.version, 9)
         let backup = oldFile.deletingPathExtension().appendingPathExtension("backup")
         XCTAssertEqual(try Data(contentsOf: backup), previousBytes)
         let restored = try migrationDisk.load(game.id)
