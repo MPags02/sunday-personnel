@@ -1217,6 +1217,7 @@ public enum Passing {
         let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
         let placementFactor = geometry.placementFactor(technique: qb.skills.technique, elements: matchup.throwScatter)
         let completion = chance((base + windowEffect - penalty) * placementFactor)
+        let uncontestedDropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022)
         func markerPick(_ defender: Athlete) -> InterceptionStart {
             InterceptionStart.chart(receiver: catcher, marker: defender, shell: matchup.shell, air: air, vertical: longThrow,
                 lead: lead, placement: ball / completion, pattern: (secondTarget == nil ? primary : secondary)?.pattern,
@@ -1328,8 +1329,7 @@ public enum Passing {
             // Only a reachable, otherwise catchable throw can become a breakup. A tight
             // window can also force a miss without the defender contacting ball or receiver.
             let openWindow = chance((base + (outlet ? 0.035 : 0.14) - penalty) * placementFactor)
-            let openDropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022)
-            if miss.result == .incomplete && !catchWindow && ball < openWindow && catchDraw >= openDropRate,
+            if miss.result == .incomplete && !catchWindow && ball < openWindow && catchDraw >= uncontestedDropRate,
                let defender = catchDefender ?? (outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned)) {
                 var contest = RandomSource(seed: seed ^ 0x991c4d158fba20e7)
                 let reach = chance(0.62 + (defender.skills.technique - catcher.skills.technique) * 0.008
@@ -1374,10 +1374,17 @@ public enum Passing {
         let handsAnchor = (contested ? catchDefender ?? targetMarker : nil).map { contestHit($0) - openingContestHitEdge } ?? 65
         let dropRate = max(0.008, 0.046 - (catcher.skills.hands - handsAnchor) * 0.0022 + (contested ? 0.025 : 0))
         if catchDraw < dropRate {
-            var dropped = outcome(.incomplete, 0)
-            dropped.catchable = true
-            dropped.drop = true
-            return dropped
+            var incomplete = outcome(.incomplete, 0)
+            incomplete.catchable = true
+            // When a charted defender's contest dislodges a catch the receiver otherwise makes,
+            // file the existing incompletion as a breakup instead of a drop.
+            if contested, catchDraw >= uncontestedDropRate, let catchDefender {
+                incomplete.breakupByID = catchDefender.id
+                incomplete.breakupContact = .receiver
+            } else {
+                incomplete.drop = true
+            }
+            return incomplete
         }
         if !adjustedToShortThrow, catchWindow, let arrival, arrival.defender.id == targetMarker?.id,
            FieldCatchPoint.recoversToBall(arrival, receiver: catcher, placement: ball / completion, seed: seed) {
