@@ -1627,5 +1627,12 @@ final class CareerFlowTests: XCTestCase {
         let honors = app.buttons["league-feed-honors-2025"]
         tap(honors, app: app)
         XCTAssertTrue(app.navigationBars["2025 honors"].waitForExistence(timeout: 15))
+        // This fixture predates stored ballots. Its first-team quarterback is still on a roster.
+        let quarterback = app.buttons["season-honoree-QB-2303"]
+        tap(quarterback, app: app)
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 20))
+        let card = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "Brian", "Holt")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
     }
 }
