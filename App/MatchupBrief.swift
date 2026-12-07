@@ -14,7 +14,7 @@ struct MatchupBrief: View {
             let defense = game.clubs[opponent]
             let plan = game.weeklyPlan(for: club, against: opponent)
             let opposing = game.weeklyPlan(for: opponent, against: club)
-            let table = Standings.table(game.schedule)
+            let table = game.standings
             let ours = table[club], theirs = table[opponent]
             // Both clubs side by side (#462) before the written tendencies.
             Section("\(offense.name) against \(defense.name)") {
