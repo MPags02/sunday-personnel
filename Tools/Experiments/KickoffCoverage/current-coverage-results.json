@@ -1,0 +1,510 @@
+{
+  "candidate": {
+    "heldout": [
+      {
+        "acceptedFouls": {
+          "blockInBack": 11,
+          "faceMask": 13,
+          "holding": 49,
+          "unnecessaryRoughness": 17
+        },
+        "assistCounts": {},
+        "atLeast40Yards": 38,
+        "backsPerReturn": {
+          "0": 436,
+          "1": 373,
+          "2": 191
+        },
+        "games": 160,
+        "kickoffFinishes": {
+          "bouncedTouchback": 43,
+          "deepTouchback": 335,
+          "returned": 1000,
+          "shortOfZone": 20,
+          "sideline": 20
+        },
+        "kickoffs": 1418,
+        "positionCounts": {
+          "CB": 2000,
+          "EDGE": 1000,
+          "K": 987,
+          "LB": 3000,
+          "P": 13,
+          "RB": 755,
+          "S": 2000,
+          "TE": 630,
+          "WR": 615
+        },
+        "returns": 1000,
+        "seed": 51301,
+        "tackleCounts": {},
+        "touchdowns": 1,
+        "unflaggedAtLeast40Yards": 36,
+        "unflaggedReturns": 910,
+        "unflaggedYards": 23302,
+        "yards": 24686
+      },
+      {
+        "acceptedFouls": {
+          "blockInBack": 20,
+          "faceMask": 12,
+          "holding": 37,
+          "unnecessaryRoughness": 7
+        },
+        "assistCounts": {},
+        "atLeast40Yards": 39,
+        "backsPerReturn": {
+          "0": 380,
+          "1": 434,
+          "2": 262
+        },
+        "games": 160,
+        "kickoffFinishes": {
+          "bouncedTouchback": 39,
+          "deepTouchback": 309,
+          "returned": 1076,
+          "shortOfZone": 22,
+          "sideline": 24
+        },
+        "kickoffs": 1470,
+        "positionCounts": {
+          "CB": 2152,
+          "EDGE": 1076,
+          "K": 1067,
+          "LB": 3228,
+          "P": 9,
+          "RB": 958,
+          "S": 2152,
+          "TE": 637,
+          "WR": 557
+        },
+        "returns": 1076,
+        "seed": 51319,
+        "tackleCounts": {},
+        "touchdowns": 1,
+        "unflaggedAtLeast40Yards": 39,
+        "unflaggedReturns": 1000,
+        "unflaggedYards": 25314,
+        "yards": 26319
+      },
+      {
+        "acceptedFouls": {
+          "blockInBack": 8,
+          "faceMask": 10,
+          "holding": 42,
+          "unnecessaryRoughness": 8
+        },
+        "assistCounts": {},
+        "atLeast40Yards": 35,
+        "backsPerReturn": {
+          "0": 168,
+          "1": 569,
+          "2": 298
+        },
+        "games": 160,
+        "kickoffFinishes": {
+          "bouncedTouchback": 46,
+          "deepTouchback": 285,
+          "returned": 1035,
+          "shortOfZone": 29,
+          "sideline": 25
+        },
+        "kickoffs": 1420,
+        "positionCounts": {
+          "CB": 2070,
+          "EDGE": 1035,
+          "K": 1031,
+          "LB": 3106,
+          "P": 3,
+          "RB": 1165,
+          "S": 2070,
+          "TE": 468,
+          "WR": 437
+        },
+        "returns": 1035,
+        "seed": 51327,
+        "tackleCounts": {},
+        "touchdowns": 2,
+        "unflaggedAtLeast40Yards": 35,
+        "unflaggedReturns": 967,
+        "unflaggedYards": 24501,
+        "yards": 25400
+      }
+    ],
+    "matched": [
+      {
+        "acceptedFouls": {
+          "blockInBack": 10,
+          "faceMask": 13,
+          "holding": 42,
+          "unnecessaryRoughness": 5
+        },
+        "assistCounts": {},
+        "atLeast40Yards": 36,
+        "backsPerReturn": {
+          "0": 302,
+          "1": 366,
+          "2": 342
+        },
+        "games": 160,
+        "kickoffFinishes": {
+          "bouncedTouchback": 55,
+          "deepTouchback": 279,
+          "returned": 1010,
+          "shortOfZone": 18,
+          "sideline": 18
+        },
+        "kickoffs": 1380,
+        "positionCounts": {
+          "CB": 2022,
+          "EDGE": 1010,
+          "K": 1010,
+          "LB": 3030,
+          "RB": 1050,
+          "S": 2018,
+          "TE": 556,
+          "WR": 414
+        },
+        "returns": 1010,
+        "seed": 41301,
+        "tackleCounts": {},
+        "touchdowns": 1,
+        "unflaggedAtLeast40Yards": 36,
+        "unflaggedReturns": 940,
+        "unflaggedYards": 23935,
+        "yards": 24836
+      },
+      {
+        "acceptedFouls": {
+          "blockInBack": 8,
+          "faceMask": 14,
+          "holding": 35,
+          "unnecessaryRoughness": 10
+        },
+        "assistCounts": {},
+        "atLeast40Yards": 39,
+        "backsPerReturn": {
+          "0": 302,
+          "1": 544,
+          "2": 179
+        },
+        "games": 160,
+        "kickoffFinishes": {
+          "bouncedTouchback": 67,
+          "deepTouchback": 319,
+          "returned": 1025,
+          "shortOfZone": 30,
+          "sideline": 30
+        },
+        "kickoffs": 1471,
+        "positionCounts": {
+          "CB": 2050,
+          "EDGE": 1025,
+          "K": 1023,
+          "LB": 3075,
+          "P": 2,
+          "RB": 902,
+          "S": 2050,
+          "TE": 649,
+          "WR": 499
+        },
+        "returns": 1025,
+        "seed": 41319,
+        "tackleCounts": {},
+        "touchdowns": 0,
+        "unflaggedAtLeast40Yards": 36,
+        "unflaggedReturns": 958,
+        "unflaggedYards": 24269,
+        "yards": 25306
+      },
+      {
+        "acceptedFouls": {
+          "blockInBack": 16,
+          "faceMask": 15,
+          "holding": 38,
+          "unnecessaryRoughness": 10
+        },
+        "assistCounts": {},
+        "atLeast40Yards": 39,
+        "backsPerReturn": {
+          "0": 188,
+          "1": 560,
+          "2": 320
+        },
+        "games": 160,
+        "kickoffFinishes": {
+          "bouncedTouchback": 63,
+          "deepTouchback": 323,
+          "returned": 1068,
+          "shortOfZone": 12,
+          "sideline": 28
+        },
+        "kickoffs": 1494,
+        "positionCounts": {
+          "CB": 2136,
+          "EDGE": 1068,
+          "K": 1055,
+          "LB": 3204,
+          "P": 13,
+          "RB": 1200,
+          "S": 2136,
+          "TE": 526,
+          "WR": 410
+        },
+        "returns": 1068,
+        "seed": 41327,
+        "tackleCounts": {},
+        "touchdowns": 1,
+        "unflaggedAtLeast40Yards": 38,
+        "unflaggedReturns": 989,
+        "unflaggedYards": 25308,
+        "yards": 26456
+      }
+    ]
+  },
+  "control": {
+    "heldout": [
+      {
+        "acceptedFouls": {
+          "blockInBack": 11,
+          "faceMask": 10,
+          "holding": 38,
+          "unnecessaryRoughness": 13
+        },
+        "assistCounts": {},
+        "atLeast40Yards": 46,
+        "backsPerReturn": {
+          "0": 959
+        },
+        "games": 160,
+        "kickoffFinishes": {
+          "bouncedTouchback": 52,
+          "deepTouchback": 358,
+          "returned": 959,
+          "shortOfZone": 19,
+          "sideline": 18
+        },
+        "kickoffs": 1406,
+        "positionCounts": {
+          "CB": 1918,
+          "EDGE": 959,
+          "K": 948,
+          "LB": 2877,
+          "P": 11,
+          "S": 1918,
+          "TE": 959,
+          "WR": 959
+        },
+        "returns": 959,
+        "seed": 51301,
+        "tackleCounts": {},
+        "touchdowns": 1,
+        "unflaggedAtLeast40Yards": 45,
+        "unflaggedReturns": 887,
+        "unflaggedYards": 23138,
+        "yards": 24251
+      },
+      {
+        "acceptedFouls": {
+          "blockInBack": 18,
+          "faceMask": 16,
+          "holding": 39,
+          "unnecessaryRoughness": 8
+        },
+        "assistCounts": {},
+        "atLeast40Yards": 45,
+        "backsPerReturn": {
+          "0": 1092
+        },
+        "games": 160,
+        "kickoffFinishes": {
+          "bouncedTouchback": 41,
+          "deepTouchback": 296,
+          "returned": 1092,
+          "shortOfZone": 23,
+          "sideline": 23
+        },
+        "kickoffs": 1475,
+        "positionCounts": {
+          "CB": 2184,
+          "EDGE": 1092,
+          "K": 1085,
+          "LB": 3276,
+          "P": 7,
+          "S": 2184,
+          "TE": 1092,
+          "WR": 1092
+        },
+        "returns": 1092,
+        "seed": 51319,
+        "tackleCounts": {},
+        "touchdowns": 0,
+        "unflaggedAtLeast40Yards": 45,
+        "unflaggedReturns": 1011,
+        "unflaggedYards": 25994,
+        "yards": 27139
+      },
+      {
+        "acceptedFouls": {
+          "blockInBack": 7,
+          "faceMask": 8,
+          "holding": 34,
+          "unnecessaryRoughness": 9
+        },
+        "assistCounts": {},
+        "atLeast40Yards": 43,
+        "backsPerReturn": {
+          "0": 1025
+        },
+        "games": 160,
+        "kickoffFinishes": {
+          "bouncedTouchback": 55,
+          "deepTouchback": 282,
+          "returned": 1025,
+          "shortOfZone": 28,
+          "sideline": 25
+        },
+        "kickoffs": 1415,
+        "positionCounts": {
+          "CB": 2050,
+          "EDGE": 1025,
+          "K": 1021,
+          "LB": 3076,
+          "P": 3,
+          "S": 2050,
+          "TE": 1025,
+          "WR": 1025
+        },
+        "returns": 1025,
+        "seed": 51327,
+        "tackleCounts": {},
+        "touchdowns": 1,
+        "unflaggedAtLeast40Yards": 43,
+        "unflaggedReturns": 967,
+        "unflaggedYards": 25163,
+        "yards": 26002
+      }
+    ],
+    "matched": [
+      {
+        "acceptedFouls": {
+          "blockInBack": 13,
+          "faceMask": 15,
+          "holding": 42,
+          "unnecessaryRoughness": 3
+        },
+        "assistCounts": {},
+        "atLeast40Yards": 42,
+        "backsPerReturn": {
+          "0": 1018
+        },
+        "games": 160,
+        "kickoffFinishes": {
+          "bouncedTouchback": 46,
+          "deepTouchback": 284,
+          "returned": 1018,
+          "shortOfZone": 22,
+          "sideline": 22
+        },
+        "kickoffs": 1392,
+        "positionCounts": {
+          "CB": 2038,
+          "EDGE": 1018,
+          "K": 1018,
+          "LB": 3054,
+          "S": 2034,
+          "TE": 1018,
+          "WR": 1018
+        },
+        "returns": 1018,
+        "seed": 41301,
+        "tackleCounts": {},
+        "touchdowns": 1,
+        "unflaggedAtLeast40Yards": 41,
+        "unflaggedReturns": 945,
+        "unflaggedYards": 24479,
+        "yards": 25457
+      },
+      {
+        "acceptedFouls": {
+          "blockInBack": 8,
+          "faceMask": 12,
+          "holding": 36,
+          "unnecessaryRoughness": 10
+        },
+        "assistCounts": {},
+        "atLeast40Yards": 43,
+        "backsPerReturn": {
+          "0": 1032
+        },
+        "games": 160,
+        "kickoffFinishes": {
+          "bouncedTouchback": 63,
+          "deepTouchback": 319,
+          "returned": 1032,
+          "shortOfZone": 28,
+          "sideline": 29
+        },
+        "kickoffs": 1471,
+        "positionCounts": {
+          "CB": 2064,
+          "EDGE": 1032,
+          "K": 1026,
+          "LB": 3096,
+          "P": 6,
+          "S": 2064,
+          "TE": 1032,
+          "WR": 1032
+        },
+        "returns": 1032,
+        "seed": 41319,
+        "tackleCounts": {},
+        "touchdowns": 0,
+        "unflaggedAtLeast40Yards": 40,
+        "unflaggedReturns": 966,
+        "unflaggedYards": 24699,
+        "yards": 25712
+      },
+      {
+        "acceptedFouls": {
+          "blockInBack": 13,
+          "faceMask": 13,
+          "holding": 34,
+          "unnecessaryRoughness": 10
+        },
+        "assistCounts": {},
+        "atLeast40Yards": 48,
+        "backsPerReturn": {
+          "0": 1063
+        },
+        "games": 160,
+        "kickoffFinishes": {
+          "bouncedTouchback": 56,
+          "deepTouchback": 322,
+          "returned": 1063,
+          "shortOfZone": 13,
+          "sideline": 29
+        },
+        "kickoffs": 1483,
+        "positionCounts": {
+          "CB": 2126,
+          "EDGE": 1063,
+          "K": 1052,
+          "LB": 3189,
+          "P": 11,
+          "S": 2126,
+          "TE": 1063,
+          "WR": 1063
+        },
+        "returns": 1063,
+        "seed": 41327,
+        "tackleCounts": {},
+        "touchdowns": 2,
+        "unflaggedAtLeast40Yards": 47,
+        "unflaggedReturns": 993,
+        "unflaggedYards": 26302,
+        "yards": 27330
+      }
+    ]
+  }
+}
