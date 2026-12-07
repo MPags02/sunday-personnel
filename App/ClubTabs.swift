@@ -1340,7 +1340,7 @@ struct AthleteCard: View {
             } else {
                 LabeledContent("Contract", value: file.status ?? "Unsigned")
             }
-            PriorityMeters(priorities: career.contractPriorities(of: athlete))
+            PlayerFilePriorities(priorities: career.contractPriorities(of: athlete))
                 .accessibilityIdentifier("player-priorities")
             if let morale = career.morale(of: athlete) {
                 MoraleBars(morale: morale).accessibilityIdentifier("player-morale")

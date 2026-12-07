@@ -152,16 +152,16 @@ struct PlayerContract: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: line.text))
             HStack(alignment: .top, spacing: 8) {
-                DeskFigure(title: "Cap hit", value: capHit(of: p.id, club: club, in: m).map(money) ?? "–", tint: .white, caption: soft)
-                DeskFigure(title: "Dead if cut", value: first.map { money($0.deadCap) } ?? missing, tint: .white, caption: soft)
-                DeskFigure(title: "Cut saves", value: first.map { money($0.savings) } ?? missing,
-                           tint: (first?.savings ?? 0) < 0 ? deskOrange : Ink.lime, caption: soft)
+                CapFigure(title: "Cap hit", value: capHit(of: p.id, club: club, in: m).map(money) ?? "–", tint: .white, caption: soft)
+                CapFigure(title: "Dead if cut", value: first.map { money($0.deadCap) } ?? missing, tint: .white, caption: soft)
+                CapFigure(title: "Cut saves", value: first.map { money($0.savings) } ?? missing,
+                           tint: (first?.savings ?? 0) < 0 ? Palette.alertOnGreen : Palette.lime, caption: soft)
             }
         }
         .foregroundStyle(Color.white)
         .padding(14)
         .listRowInsets(EdgeInsets())
-        .listRowBackground(Ink.green)
+        .listRowBackground(Palette.clubGreen)
     }
 
     @ViewBuilder
@@ -213,19 +213,19 @@ struct PlayerContract: View {
                     } maximumValueLabel: {
                         Text(verbatim: money(limit)).font(.caption2)
                     }
-                    .tint(Ink.lime)
+                    .tint(Palette.lime)
                     .accessibilityIdentifier("restructure-amount")
                     .accessibilityValue(money(amount))
                 }
                 if let quote {
                     HStack(alignment: .top, spacing: 8) {
-                        DeskFigure(title: "Room created", value: money(quote.roomCreated), tint: Palette.pair(light: 0x0E5A44, dark: 0xC4E67D))
+                        CapFigure(title: "Room created", value: money(quote.roomCreated), tint: Palette.gain)
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel("Cap room created")
                             .accessibilityValue(money(quote.roomCreated))
                             .accessibilityIdentifier("restructure-room-created")
-                        DeskFigure(title: "Bonus paid now", value: money(quote.bonus))
-                        DeskFigure(title: "New guarantee", value: money(quote.newGuarantee))
+                        CapFigure(title: "Bonus paid now", value: money(quote.bonus))
+                        CapFigure(title: "New guarantee", value: money(quote.newGuarantee))
                     }
                     let now = Dictionary(capYears.map { ($0.year, $0.capNumber) }, uniquingKeysWith: { first, _ in first })
                     FigureTable(columns: ["Year", "Hit now", "Hit after", "Club room", "Dead after"], rows: quote.seasons.map { season in

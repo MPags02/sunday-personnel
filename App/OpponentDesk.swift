@@ -8,7 +8,7 @@ import SwiftUI
 
 /// A club's color, darkened where needed so white text reads on it.
 func clubCardColor(_ club: Int) -> Color {
-    guard ClubIdentity.all.indices.contains(club), let hex = UInt32(ClubIdentity.all[club].ground, radix: 16) else { return Ink.green }
+    guard ClubIdentity.all.indices.contains(club), let hex = UInt32(ClubIdentity.all[club].ground, radix: 16) else { return Palette.clubGreen }
     var red = Double((hex >> 16) & 255) / 255, green = Double((hex >> 8) & 255) / 255, blue = Double(hex & 255) / 255
     let light = 0.2126 * red + 0.7152 * green + 0.0722 * blue
     if light > 0.2 {
@@ -67,9 +67,9 @@ struct FormDots: View {
             ForEach(Array(marks.enumerated()), id: \.offset) { _, mark in
                 Text(verbatim: mark == .win ? "W" : (mark == .loss ? "L" : "T"))
                     .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(mark == .win ? Ink.green : Color.black)
+                    .foregroundStyle(mark == .win ? Palette.clubGreen : Color.black)
                     .frame(width: 20, height: 20)
-                    .background(mark == .win ? Ink.lime : (mark == .loss ? deskAlert : Color.gray),
+                    .background(mark == .win ? Palette.lime : (mark == .loss ? Palette.alertOnGreen : Color.gray),
                                 in: RoundedRectangle(cornerRadius: 4, style: .continuous))
             }
             if !trailing { Spacer(minLength: 0) }
@@ -485,7 +485,7 @@ struct DeskPlayerRow: View {
                     Text(verbatim: "\(player.position.rawValue) \(player.name)").font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.75)
                     if let flag {
-                        Text(verbatim: flag).font(.caption2.weight(.bold)).foregroundStyle(deskAlert).lineLimit(1)
+                        Text(verbatim: flag).font(.caption2.weight(.bold)).foregroundStyle(Palette.alertOnGreen).lineLimit(1)
                     }
                 }
                 if !detail.isEmpty {
@@ -496,7 +496,7 @@ struct DeskPlayerRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             ForEach(Array(figures.enumerated()), id: \.offset) { _, figure in
                 Text(verbatim: figure.text).font(.subheadline.weight(alert ? .bold : .regular)).monospacedDigit()
-                    .foregroundStyle(alert ? deskAlert : Color.secondary)
+                    .foregroundStyle(alert ? Palette.alertOnGreen : Color.secondary)
                     .frame(width: figure.width, alignment: .trailing)
             }
             RatingChip(range: range).frame(width: 64, alignment: .trailing)

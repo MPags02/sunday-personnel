@@ -47,7 +47,7 @@ struct GameDayRoom: View {
             List {
                 Section {
                     FinalScoreCard(sheet: sheet, career: career)
-                        .listRowInsets(EdgeInsets()).listRowBackground(Ink.green)
+                        .listRowInsets(EdgeInsets()).listRowBackground(Palette.clubGreen)
                 }
                 Section {
                     Picker("Game report", selection: Binding(get: { shown }, set: { report = $0 })) {
@@ -122,7 +122,7 @@ private struct FinalScoreCard: View {
                 .accessibilityIdentifier("game-day-home-score")
             Divider().overlay(Color.white.opacity(0.25))
             HStack {
-                Text(verbatim: sheet.finalLabel).font(.subheadline.weight(.bold)).foregroundStyle(Ink.lime)
+                Text(verbatim: sheet.finalLabel).font(.subheadline.weight(.bold)).foregroundStyle(Palette.lime)
                 Spacer()
                 if let club = career.userClub, club == sheet.awayID || club == sheet.homeID {
                     Text(verbatim: outcome(for: club)).font(.subheadline.weight(.semibold)).foregroundStyle(Color.white)
@@ -232,7 +232,7 @@ private struct ScoringRow: View {
                 Text(verbatim: when).font(.caption).monospacedDigit().foregroundStyle(Color.secondary).lineLimit(1)
                 if let deciding {
                     Text(verbatim: deciding.rawValue.uppercased()).font(.caption2.weight(.bold))
-                        .foregroundStyle(GameInk.deciding)
+                        .foregroundStyle(Palette.goldInk)
                 }
             }
             Spacer(minLength: 0)

@@ -97,7 +97,7 @@ private struct HonorCounts: View {
         HStack(spacing: 6) {
             ForEach(counts, id: \.0) { label, count in
                 AlmanacTile(label: label, value: count == 0 ? "–" : String(count),
-                            tint: count == 0 ? Color.secondary : AlmanacInk.gold)
+                            tint: count == 0 ? Color.secondary : Palette.goldInk)
             }
         }
     }
@@ -161,7 +161,7 @@ struct SeasonHonorsRoom: View {
                             AlmanacPlayerRow(game: game, player: line.player, club: line.club, name: line.name,
                                              detail: voteDetail(line, standings: standings),
                                              chip: people.chips[line.player]) {
-                                AlmanacBar(fraction: line.share / 100, tint: index == 0 ? AlmanacInk.gold : Color("PitchAccent"))
+                                AlmanacBar(fraction: line.share / 100, tint: index == 0 ? Palette.goldInk : Color("PitchAccent"))
                                     .frame(width: 44)
                                 Text(verbatim: String(format: "%.0f", line.share)).font(.subheadline.weight(.bold))
                                     .monospacedDigit().foregroundStyle(Color.primary).frame(width: 30, alignment: .trailing)
@@ -298,13 +298,13 @@ struct HallOfFameRoom: View {
                                     }
                                     Spacer(minLength: 4)
                                     AlmanacBar(fraction: finalist.resume.score / scale,
-                                               tint: inducted.contains(finalist.player) ? AlmanacInk.gold : Color.secondary,
+                                               tint: inducted.contains(finalist.player) ? Palette.goldInk : Color.secondary,
                                                mark: HallOfFameVote.inductionBar / scale)
                                         .frame(width: 80)
                                     Text(verbatim: String(format: "%.1f", finalist.resume.score)).font(.subheadline.weight(.bold))
                                         .monospacedDigit().foregroundStyle(Color.primary).frame(width: 46, alignment: .trailing)
                                     Text(verbatim: inducted.contains(finalist.player) ? "IN" : "").font(.caption2.weight(.bold))
-                                        .foregroundStyle(AlmanacInk.gold).frame(width: 18, alignment: .trailing)
+                                        .foregroundStyle(Palette.goldInk).frame(width: 18, alignment: .trailing)
                                 }
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel(Text(verbatim: "\(finalist.voteRank), \(finalist.name), score \(String(format: "%.1f", finalist.resume.score))\(inducted.contains(finalist.player) ? ", inducted" : "")"))
@@ -346,7 +346,7 @@ private struct HallMemberRow: View {
                     .foregroundStyle(count == 0 ? Color.secondary : Color.primary).frame(width: 26, alignment: .trailing)
             }
             Text(verbatim: String(format: "%.1f", resume.score)).font(.system(.subheadline, design: .serif).bold())
-                .monospacedDigit().foregroundStyle(AlmanacInk.gold).frame(width: 44, alignment: .trailing)
+                .monospacedDigit().foregroundStyle(Palette.goldInk).frame(width: 44, alignment: .trailing)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(member.name), \(resume.summary), score \(String(format: "%.1f", resume.score))"))
@@ -530,7 +530,7 @@ struct RecordBookRoom: View {
                                     Text(verbatim: "of \(category.format(record.value))").font(.caption).monospacedDigit()
                                         .foregroundStyle(Color.secondary)
                                 }
-                                AlmanacBar(fraction: record.value > 0 ? chaser.value / record.value : 0, tint: AlmanacInk.gold)
+                                AlmanacBar(fraction: record.value > 0 ? chaser.value / record.value : 0, tint: Palette.goldInk)
                                 Text(verbatim: "\(category.format(record.value - chaser.value)) behind \(record.name)")
                                     .font(.caption).monospacedDigit().foregroundStyle(Color.secondary)
                             }
@@ -578,7 +578,7 @@ struct RecordBookRoom: View {
                                 Text(verbatim: coach.playoffWins + coach.playoffLosses > 0 ? "\(coach.playoffWins)–\(coach.playoffLosses)" : "–")
                                     .monospacedDigit().frame(width: 48, alignment: .trailing)
                                 Text(verbatim: coach.titles > 0 ? String(coach.titles) : "–").fontWeight(.bold).monospacedDigit()
-                                    .foregroundStyle(coach.titles > 0 ? AlmanacInk.gold : Color.secondary)
+                                    .foregroundStyle(coach.titles > 0 ? Palette.goldInk : Color.secondary)
                                     .frame(width: 36, alignment: .trailing)
                             }
                             .font(.subheadline)
@@ -663,14 +663,14 @@ struct ClubHistoryRoom: View {
                         Text(verbatim: game.clubs[club].name).font(.system(.title3, design: .serif).bold())
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Text(verbatim: titles.isEmpty ? "No championships yet" : "Champions " + titles.map(String.init).joined(separator: ", "))
-                            .font(.caption).foregroundStyle(titles.isEmpty ? Color.secondary : AlmanacInk.gold)
+                            .font(.caption).foregroundStyle(titles.isEmpty ? Color.secondary : Palette.goldInk)
                     }
                 }
                 .accessibilityElement(children: .combine)
                 HStack(spacing: 6) {
                     AlmanacTile(label: "Record", value: "\(wins)–\(losses)")
                     AlmanacTile(label: "Playoffs", value: String(seasons.filter { $0.seed != nil }.count))
-                    AlmanacTile(label: "Titles", value: String(titles.count), tint: titles.isEmpty ? Color.primary : AlmanacInk.gold)
+                    AlmanacTile(label: "Titles", value: String(titles.count), tint: titles.isEmpty ? Color.primary : Palette.goldInk)
                 }
                 .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
                 if seasons.count > 1 { ClubWinsChart(seasons: Array(seasons.prefix(16).reversed()), titles: Set(titles)) }
@@ -686,7 +686,7 @@ struct ClubHistoryRoom: View {
                             .frame(width: 26, alignment: .leading)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(verbatim: season.result)
-                                .foregroundStyle(titles.contains(season.year) ? AlmanacInk.gold : (season.seed == nil ? Color.secondary : Color.primary))
+                                .foregroundStyle(titles.contains(season.year) ? Palette.goldInk : (season.seed == nil ? Color.secondary : Color.primary))
                             if let coach = season.coach {
                                 Text(verbatim: coach).font(.caption).foregroundStyle(Color.secondary).lineLimit(1)
                             }
@@ -745,7 +745,7 @@ struct ClubHistoryRoom: View {
                             AlmanacPlayerRow(game: game, player: member.player, club: club, name: member.name,
                                              detail: member.position?.rawValue ?? "") {
                                 Text(verbatim: game.hallOfFameInduction(for: member.player).map { "Class of \(String($0))" } ?? "")
-                                    .font(.caption.weight(.bold)).foregroundStyle(AlmanacInk.gold)
+                                    .font(.caption.weight(.bold)).foregroundStyle(Palette.goldInk)
                             }
                         }
                     }
@@ -774,7 +774,7 @@ private struct ClubWinsChart: View {
                     VStack(spacing: 2) {
                         Text(verbatim: String(season.standing.wins)).font(.system(size: 10, weight: .bold)).monospacedDigit()
                         RoundedRectangle(cornerRadius: 2)
-                            .fill(titles.contains(season.year) ? AlmanacInk.gold
+                            .fill(titles.contains(season.year) ? Palette.goldInk
                                   : (season.seed != nil ? Color("PitchAccent") : Color(uiColor: .systemGray3)))
                             .frame(height: CGFloat(season.standing.wins) * 4 + 2)
                         Text(verbatim: "'" + String(String(season.year).suffix(2))).font(.system(size: 9)).monospacedDigit()

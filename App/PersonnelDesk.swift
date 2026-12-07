@@ -41,20 +41,19 @@ private struct DeskButtonBody: View {
     let kind: DeskButtonStyle.Kind
     let configuration: ButtonStyleConfiguration
 
-    private static let warning = Palette.pair(light: 0xB3400F, dark: 0xFF8A5C)
-
+    
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         let ink: Color = !isEnabled ? Color.secondary
-            : kind == .primary ? Ink.green : kind == .warning ? Self.warning : Color.primary
+            : kind == .primary ? Palette.clubGreen : kind == .warning ? Palette.alert : Color.primary
         configuration.label
             .font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: 46)
             .foregroundStyle(ink)
             .background {
-                if kind == .warning && isEnabled { shape.strokeBorder(Self.warning, lineWidth: 1.5) }
-                else if kind == .primary && isEnabled { shape.fill(Ink.lime) }
+                if kind == .warning && isEnabled { shape.strokeBorder(Palette.alert, lineWidth: 1.5) }
+                else if kind == .primary && isEnabled { shape.fill(Palette.lime) }
                 else { shape.fill(Color(uiColor: .tertiarySystemFill)) }
             }
             .opacity(configuration.isPressed ? 0.65 : 1)
@@ -72,7 +71,7 @@ struct DeskCaption: View {
 }
 
 /// A figure under its heading, as on the cap card and a contract's top card.
-struct DeskFigure: View {
+struct CapFigure: View {
     let title, value: String
     var tint: Color? = nil
     var caption = Color.secondary
@@ -91,7 +90,6 @@ struct DeskFigure: View {
     }
 }
 
-let deskOrange = Color(red: 1, green: 0.54, blue: 0.36)
 
 /// This season's cap hit as the payroll books it: salary still due, pay already earned and any bonus share.
 func capHit(of player: Int, club: Int, in market: LeagueMarket) -> Int? {
@@ -121,7 +119,7 @@ struct CapCard: View {
                         Text(verbatim: money(room[0]))
                             .font(.system(size: 32, weight: .bold, design: .serif)).monospacedDigit()
                             .lineLimit(1).minimumScaleFactor(0.6)
-                            .foregroundStyle(room[0] < 0 ? deskOrange : Color.white)
+                            .foregroundStyle(room[0] < 0 ? Palette.alertOnGreen : Color.white)
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Current cap room")
@@ -142,8 +140,8 @@ struct CapCard: View {
                     }
                     .font(.caption2.weight(.bold)).foregroundStyle(soft).accessibilityHidden(true)
                     outlook("Committed", committed, year: year, ink: .white)
-                    outlook("Dead money", dead, year: year, ink: deskOrange)
-                    outlook("Cap room", room, year: year, ink: Ink.lime)
+                    outlook("Dead money", dead, year: year, ink: Palette.alertOnGreen)
+                    outlook("Cap room", room, year: year, ink: Palette.lime)
                 }
                 VStack(spacing: 3) {
                     line("Fixed annual cap", money(market.cap))
@@ -159,7 +157,7 @@ struct CapCard: View {
             }
             .padding(14)
             .listRowInsets(EdgeInsets())
-            .listRowBackground(Ink.green)
+            .listRowBackground(Palette.clubGreen)
         }
     }
 
@@ -196,8 +194,8 @@ private struct CapShareBar: View {
         GeometryReader { box in
             HStack(spacing: 0) {
                 Color.white.frame(width: box.size.width * CGFloat(parts[0]) / CGFloat(total))
-                deskOrange.frame(width: box.size.width * CGFloat(parts[1]) / CGFloat(total))
-                Ink.lime
+                Palette.alertOnGreen.frame(width: box.size.width * CGFloat(parts[1]) / CGFloat(total))
+                Palette.lime
             }
         }
         .frame(height: 8)
@@ -582,8 +580,8 @@ struct PayrollTable: View {
             Text(verbatim: title).font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 12)
                 .frame(minWidth: 44, minHeight: 36)
-                .foregroundStyle(selected ? Ink.green : Color.primary)
-                .background(selected ? Ink.lime : Color(uiColor: .tertiarySystemFill), in: Capsule())
+                .foregroundStyle(selected ? Palette.clubGreen : Color.primary)
+                .background(selected ? Palette.lime : Color(uiColor: .tertiarySystemFill), in: Capsule())
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -646,7 +644,7 @@ struct PayrollTable: View {
                             let figure = value(column, player, career, market)
                             Text(verbatim: text(column, player, career, market))
                                 .font(.caption.weight(column == sort ? .bold : .regular)).monospacedDigit()
-                                .foregroundStyle(column == .savings && (figure ?? 0) < 0 ? deskOrange : Color.primary)
+                                .foregroundStyle(column == .savings && (figure ?? 0) < 0 ? Palette.alertOnGreen : Color.primary)
                                 .lineLimit(1).minimumScaleFactor(0.7)
                                 .frame(width: column.width * scale, alignment: .trailing)
                         }

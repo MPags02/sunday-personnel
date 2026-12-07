@@ -72,7 +72,7 @@ struct BroadcastRoom: View {
                              awayID: game.awayID, homeID: game.homeID,
                              awayPoints: points(game.awayID), homePoints: points(game.homeID),
                              possession: finished ? nil : possessionClub, clock: clockText, situation: situationText)
-                        .listRowInsets(EdgeInsets()).listRowBackground(Ink.green)
+                        .listRowInsets(EdgeInsets()).listRowBackground(Palette.clubGreen)
                 }
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
@@ -399,7 +399,7 @@ extension PlayerLine {
 // MARK: - Pieces
 
 func clubColor(_ club: Int, away: Bool) -> Color {
-    guard ClubIdentity.all.indices.contains(club) else { return Ink.green }
+    guard ClubIdentity.all.indices.contains(club) else { return Palette.clubGreen }
     let identity = ClubIdentity.all[club]
     let n = UInt32((away ? identity.away : identity.home).body, radix: 16) ?? 0x113D33
     return Color(red: Double((n >> 16) & 255) / 255, green: Double((n >> 8) & 255) / 255, blue: Double(n & 255) / 255)
@@ -457,7 +457,7 @@ private struct Scorebug: View {
             line(home, club: homeID, points: homePoints).accessibilityIdentifier("broadcast-home-score")
             Divider().overlay(Color.white.opacity(0.25))
             HStack {
-                Text(verbatim: clock).font(.subheadline.weight(.bold)).monospacedDigit().foregroundStyle(Ink.lime)
+                Text(verbatim: clock).font(.subheadline.weight(.bold)).monospacedDigit().foregroundStyle(Palette.lime)
                 Spacer()
                 Text(verbatim: situation).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.white)
             }
@@ -472,7 +472,7 @@ private struct Scorebug: View {
             Text(verbatim: name).font(.system(.title3, design: .serif).bold()).foregroundStyle(.white)
                 .lineLimit(1).minimumScaleFactor(0.7)
             if possession == club {
-                Image(systemName: "football.fill").font(.caption).foregroundStyle(Ink.lime).accessibilityHidden(true)
+                Image(systemName: "football.fill").font(.caption).foregroundStyle(Palette.lime).accessibilityHidden(true)
             }
             Spacer(minLength: 0)
             Text(verbatim: String(points)).font(.system(.title, design: .serif).bold()).monospacedDigit()
