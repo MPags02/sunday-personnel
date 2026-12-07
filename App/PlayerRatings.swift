@@ -33,18 +33,26 @@ struct PlayerRatingsSection: View {
     /// A line under a rating, by skill id. A quarterback's mobility is his rushing rating, which stays out of
     /// his overall (#248), and the file says so on that row.
     var notes: [Int: String] = [:]
+    /// The rating his last season review saw rise (true) or fall (false), by skill id (#486).
+    var changes: [Int: Bool] = [:]
 
     var body: some View {
         Section(readings.allSatisfy(\.known) ? "Ratings" : "Ratings · staff read") {
-            ForEach(readings) { row($0, note: notes[$0.id]).accessibilityIdentifier("player-rating-\($0.id)") }
+            ForEach(readings) {
+                row($0, note: notes[$0.id], rose: changes[$0.id]).accessibilityIdentifier("player-rating-\($0.id)")
+            }
         }
     }
 
-    private func row(_ reading: SkillReading, note: String?) -> some View {
+    private func row(_ reading: SkillReading, note: String?, rose: Bool?) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
                 Text(reading.label)
                 Spacer(minLength: 8)
+                if let rose {
+                    Image(systemName: rose ? "arrow.up" : "arrow.down").font(.footnote.weight(.bold))
+                        .foregroundStyle(rose ? Color.accentColor : Palette.alert)
+                }
                 Text(verbatim: reading.text).fontWeight(.semibold).monospacedDigit()
             }
             RatingBar(low: reading.low, high: reading.high)
@@ -52,7 +60,8 @@ struct PlayerRatingsSection: View {
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(reading.label), \(reading.known ? String(reading.low) : "\(reading.low) to \(reading.high)")" + (note.map { ". " + $0 } ?? "")))
+        .accessibilityLabel(Text(verbatim: "\(reading.label), \(reading.known ? String(reading.low) : "\(reading.low) to \(reading.high)")"
+                                 + (rose.map { $0 ? ", up last season" : ", down last season" } ?? "") + (note.map { ". " + $0 } ?? "")))
     }
 }
 
@@ -73,7 +82,7 @@ private struct RatingBar: View {
                 }
             }
         }
-        .frame(height: 6)
+        .frame(height: 8)
         .accessibilityHidden(true)
     }
 }

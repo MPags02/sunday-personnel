@@ -1,11 +1,26 @@
 import SwiftUI
 
 struct BiddingRoundRoom: View {
-    @EnvironmentObject private var store: FrontOffice
     let round: SpringBiddingRound
     let career: Career
     let club: Int
     @State private var search = ""
+
+    var body: some View {
+        List { BiddingRoundRows(round: round, career: career, club: club, search: search) }
+            .searchable(text: $search, prompt: "Player, position or club")
+            .navigationTitle("Bidding results")
+    }
+}
+
+/// One bidding round as a table (#496): the GM's own bids with how each ended, then the league's signings.
+/// A row opens the player's card, the terms side by side and the bidding report.
+struct BiddingRoundRows: View {
+    @EnvironmentObject private var store: FrontOffice
+    let round: SpringBiddingRound
+    let career: Career
+    let club: Int
+    let search: String
     private var ours: Bool { round.managedClub == club }
 
     private var currentRoundCareer: Career? {
@@ -23,24 +38,69 @@ struct BiddingRoundRoom: View {
         }
         let ownOffers = matches.filter { ours && $0.bid != nil }
         let signings = matches.filter { !ours || $0.bid == nil }
-        List {
-            Section {
-                Text(round.title).font(.headline)
-                Text(round.summary).foregroundStyle(.secondary)
+        Section {
+            Text(round.title).font(.headline)
+            HStack(alignment: .top, spacing: 8) {
+                CapFigure(title: "Signed", value: String(round.signingCount))
+                CapFigure(title: "Multiple bids", value: String(round.contestedCount))
+                CapFigure(title: "Your bids", value: String(round.entries.filter { ours && $0.bid != nil }.count))
             }
-            if !ownOffers.isEmpty { Section("Your offers") { ForEach(ownOffers) { row($0) } } }
-            if !signings.isEmpty { Section("League signings") { ForEach(signings) { row($0) } } }
-            if matches.isEmpty { Text(search.isEmpty ? "No players signed in this round." : "No matching results.") }
         }
-        .searchable(text: $search, prompt: "Player, position or club")
-        .navigationTitle("Bidding results")
+        if !ownOffers.isEmpty { Section("Your offers") { ForEach(ownOffers) { row($0) } } }
+        if !signings.isEmpty { Section("League signings") { ForEach(signings) { row($0) } } }
+        if matches.isEmpty {
+            Section { Text(search.isEmpty ? "No players signed in this round." : "No matching results.") }
+        }
+    }
+
+    private func short(_ deal: Deal) -> String {
+        deal.partialSeasonPay ?? "\(deal.years) yr · \(money(deal.originalAnnual))"
+    }
+
+    /// One word for how the GM's bid ended.
+    private func verdict(_ outcome: BidOutcome) -> (word: String, ink: Color) {
+        switch outcome {
+        case .signed: ("SIGNED", Palette.gain)
+        case .elsewhere: ("LOST", Palette.alert)
+        case .countered: ("COUNTER", Palette.marker)
+        case .declined: ("DECLINED", Palette.alert)
+        case .waiting: ("WAITING", Color.secondary)
+        case .cap: ("NO CAP ROOM", Palette.alert)
+        case .full: ("ROSTER FULL", Palette.alert)
+        case .fallback: ("WITHDRAWN", Color.secondary)
+        case .replacementUnavailable: ("MOVE UNAVAILABLE", Palette.alert)
+        }
+    }
+
+    private func terms(_ entry: SpringMarketEntry) -> [[String]] {
+        var rows: [[String]] = []
+        func line(_ title: String, _ deal: Deal) -> [String] {
+            [title, deal.partialSeasonPay == nil ? String(deal.years) : "–", deal.partialSeasonPay ?? money(deal.originalAnnual), money(deal.guaranteed)]
+        }
+        if ours, let bid = entry.bid {
+            rows.append(line("Our bid", bid.terms))
+            if let counter = bid.counter { rows.append(line("Counter", counter)) }
+        }
+        if let signing = entry.signing { rows.append(line(career.clubs[signing.club].name, signing.terms)) }
+        return rows
     }
 
     private func row(_ entry: SpringMarketEntry) -> some View {
         let destination = entry.signing.map { career.clubs[$0.club].name } ?? "Free agent"
+        let bid = ours ? entry.bid : nil
+        let result = bid.map { verdict($0.outcome) }
+        let signed = entry.signing.map { "\(destination) · \(short($0.terms))" }
         return NavigationLink {
             List {
                 FootballPlayerCard(face: entry.card(in: career, year: round.year, observer: club, showBid: ours))
+                let table = terms(entry)
+                if !table.isEmpty {
+                    Section("Terms") {
+                        FigureTable(columns: ["Deal", "Years", "Per year", "Guaranteed"], rows: table)
+                            .font(.subheadline)
+                            .accessibilityIdentifier("bidding-terms")
+                    }
+                }
                 if let live = currentRoundCareer, let depth = live.signingDepth(for: entry.id) {
                     Section("Depth chart") {
                         Text(depth.current)
@@ -70,10 +130,20 @@ struct BiddingRoundRoom: View {
         } label: {
             HStack {
                 PlayerHeadshot(athlete: entry.player, career: career, affiliation: destination)
-                VStack(alignment: .leading) {
+                VStack(alignment: .leading, spacing: 2) {
                     MarketLineText(line: entry.marketLine(in: career, observer: club))
-                    if ours, let bid = entry.bid { Text(bid.outcome.rawValue).font(.subheadline) }
-                    Text(destination).font(.subheadline).foregroundStyle(.secondary)
+                    if let bid {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(verbatim: "Our bid \(short(bid.terms))").font(.footnote).monospacedDigit().foregroundStyle(Color.primary)
+                            Spacer(minLength: 6)
+                            if let result {
+                                Text(verbatim: result.word).font(.footnote.weight(.heavy)).foregroundStyle(result.ink)
+                            }
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text(verbatim: "\(bid.outcome.rawValue). Our bid \(short(bid.terms))"))
+                    }
+                    Text(verbatim: signed ?? destination).font(.footnote).monospacedDigit().foregroundStyle(Color.secondary)
                 }
             }
         }

@@ -280,7 +280,7 @@ extension Career {
         var next = self
         next.draft?.lastTradedSlot = bid.slot
         try next.settleDraftClockBid(bid)
-        try next.advanceDraft()
+        try next.continueDraft()
         self = next
     }
 

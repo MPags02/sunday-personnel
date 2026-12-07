@@ -18,6 +18,10 @@ on:
         description: Exercise the quarterback comparison and draft board at two text sizes
         type: boolean
         default: false
+      tap_through:
+        description: One CareerFlowTests tap-through method to run alone (lists every dead button at that stop)
+        type: string
+        default: ''
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: false
@@ -32,6 +36,7 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
       LARGE_SCREENSHOTS: ${{ inputs.large_screenshots || false }}
       ACCESSIBILITY_ONLY: ${{ inputs.accessibility_only || false }}
+      TAP_THROUGH: ${{ inputs.tap_through || '' }}
     steps:
       - uses: actions/checkout@v4
       - name: Exercise a career on the simulator
@@ -47,7 +52,13 @@ jobs:
           fi
           model='iPhone 17 Pro'
           tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests)
-          if [[ "$ACCESSIBILITY_ONLY" == true ]]; then
+          # The season tap-through tests each take most of a job, so they run one at a time through tap_through.
+          for method in $(grep -oE 'func testTapThrough[A-Za-z]+' UITests/CareerFlowTests.swift | cut -d' ' -f2); do
+            tests+=(-skip-testing:"SundayPersonnelUITests/CareerFlowTests/$method")
+          done
+          if [[ -n "$TAP_THROUGH" ]]; then
+            tests=(-only-testing:"SundayPersonnelUITests/CareerFlowTests/$TAP_THROUGH")
+          elif [[ "$ACCESSIBILITY_ONLY" == true ]]; then
             tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
           elif [[ "$LARGE_SCREENSHOTS" == true ]]; then
             model='iPhone 17 Pro Max'
@@ -71,5 +82,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ inputs.accessibility_only && 'iPhone-text-size' || inputs.large_screenshots && 'iPhone-playtest-large' || 'iPhone-playtest' }}
+          name: ${{ inputs.tap_through && 'iPhone-tap-through' || inputs.accessibility_only && 'iPhone-text-size' || inputs.large_screenshots && 'iPhone-playtest-large' || 'iPhone-playtest' }}
           path: ${{ runner.temp }}/Screenshots

@@ -131,6 +131,32 @@ public struct DevelopmentReview: Equatable, Codable {
         return notes
     }
 
+    /// The season's development review as plain label and figure rows, for a table on the player's file.
+    /// The club that coached him sees what changed and who taught him; everyone sees his playing time.
+    public func summaryRows(for season: PlayerSeason, at position: Position, observer: Int?) -> [(label: String, value: String)] {
+        let line = season.line
+        var rows: [(label: String, value: String)] = []
+        let own = observer == club
+        if own {
+            let names = Dictionary(uniqueKeysWithValues: PersonnelSkill.report(at: position))
+            let improved = gain.flatMap { names[$0] }, declined = loss.flatMap { names[$0] }
+            if let improved { rows.append(("Improved", improved)) }
+            if let declined { rows.append(("Declined", declined)) }
+            if improved == nil && declined == nil { rows.append(("Change", "None clear")) }
+            rows.append(("Coach", coach))
+            rows.append(("Mentor", mentor ?? "None"))
+        }
+        let special = line.specialSnaps ?? 0
+        rows.append(("Snaps", String(max(0, line.snaps - special))))
+        if special > 0 { rows.append(("Special teams snaps", String(special))) }
+        if own, let fieldPractice {
+            rows.append(("Weeks healthy", "\(fieldPractice.healthy) of \(fieldPractice.attached)"))
+        }
+        if recovering { rows.append(("Status", "Rehab")) }
+        else if practiceSquad && line.snaps == 0 { rows.append(("Status", "Practice squad")) }
+        return rows
+    }
+
     public func notes(for season: PlayerSeason, at position: Position, observer: Int?) -> [String] {
         findings(for: season, at: position, observer: observer) + evidence(for: season, at: position, observer: observer)
     }
