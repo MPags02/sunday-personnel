@@ -167,7 +167,8 @@ struct RosterTable: View {
             Section {
                 ForEach(rows) { entry in
                     NavigationLink {
-                        AthleteCard(athlete: entry.athlete, line: career.statistics[entry.id], depthClub: editable ? club : nil)
+                        AthleteCard(athlete: entry.athlete, line: career.statistics[entry.id], depthClub: editable ? club : nil,
+                                    siblings: rows.map(\.athlete))
                     } label: {
                         RosterRow(entry: entry, sort: sort, showsTable: showsTable, career: career, affiliation: career.clubs[club].name)
                     }
