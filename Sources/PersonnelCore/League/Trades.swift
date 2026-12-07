@@ -179,6 +179,9 @@ public extension Career {
 
     private static var lastTradeWeek: Int { 9 }
 
+    /// The last week a trade can be made. A multiweek advance always stops when it reaches this week.
+    static var tradeDeadlineWeek: Int { lastTradeWeek }
+
     var tradeDeadlineNotice: String? {
         guard market?.phase == .season, week == Self.lastTradeWeek, userClub != nil, staffOffice?.retired != true else { return nil }
         let count = availableTradeCalls.count
