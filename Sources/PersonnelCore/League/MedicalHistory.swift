@@ -7,6 +7,48 @@ public struct InjuryRecord: Codable, Equatable {
     var exit: MedicalExit?
     /// Hurt in practice or camp rather than in a game (#332). Older records have none.
     var practice: Bool? = nil
+    /// What he hurt and the medical staff's opening range of games (#353). Older records have neither.
+    public var kind: InjuryKind? = nil
+    public var estimate: MedicalEstimate? = nil
+}
+
+/// What the GM is told about a player who is out: the injury and the staff's range of games left (#353).
+public struct InjuryStatus: Equatable {
+    public let kind: InjuryKind?
+    public let remaining: ClosedRange<Int>
+
+    /// "Out 3-5 wk", or one number when the staff is sure. Keeps the "Out" lead older screens used.
+    public var short: String {
+        remaining.lowerBound == remaining.upperBound ? "Out \(remaining.lowerBound) wk"
+            : "Out \(remaining.lowerBound)-\(remaining.upperBound) wk"
+    }
+    /// "Out 3-5 wk · Fracture". The lead stays "Out" so injury rows read and match as before.
+    public var label: String { kind.map { short + " · " + $0.name } ?? short }
+    /// "out 3-5 wk (fracture)", for the middle of a sentence.
+    public var phrase: String {
+        let out = short.replacingOccurrences(of: "Out", with: "out")
+        return kind.map { out + " (" + $0.name.lowercased() + ")" } ?? out
+    }
+    /// "Projected to miss 3 to 5 more weeks."
+    public var sentence: String {
+        let span = remaining.lowerBound == remaining.upperBound ? "\(remaining.lowerBound)"
+            : "\(remaining.lowerBound) to \(remaining.upperBound)"
+        return "Projected to miss \(span) more \(remaining.upperBound == 1 ? "week" : "weeks")."
+    }
+}
+
+extension Career {
+    /// The injury a player is out with, as the medical staff reports it. An older injury without a saved
+    /// estimate shows the exact weeks the game has always shown.
+    public func injuryStatus(of athlete: Athlete) -> InjuryStatus? {
+        guard athlete.weeksOut > 0 else { return nil }
+        guard let report = injuriesByPlayer?[athlete.id]?.last(where: { $0.expectedWeeks > 0 }),
+              report.followUp?.clearance == nil, let estimate = report.estimate else {
+            return InjuryStatus(kind: nil, remaining: athlete.weeksOut...athlete.weeksOut)
+        }
+        let elapsed = report.followUp?.elapsed ?? max(0, report.expectedWeeks - athlete.weeksOut)
+        return InjuryStatus(kind: report.kind, remaining: estimate.remaining(after: elapsed))
+    }
 }
 
 struct MedicalExit: Codable, Equatable {
@@ -137,9 +179,15 @@ extension Career {
             return .init(job: job, id: id, name: peer.name)
         }
         let follow = weeks > 0 ? medicalFollowUp(for: athlete, club: club, incident: event.id) : nil
-        let report = InjuryRecord(year: preseason ? year + 1 : year, week: preseason ? (campGamesPlayed ?? 1) : week,
+        var report = InjuryRecord(year: preseason ? year + 1 : year, week: preseason ? (campGamesPlayed ?? 1) : week,
                                   club: club, expectedWeeks: weeks, preseason: preseason, followUp: follow,
                                   exit: MedicalExit(clock: event.filmClock, next: next))
+        if let kind = event.injuryKind {
+            report.kind = kind
+            report.estimate = MedicalEstimate.opening(kind: kind, weeks: weeks, treatment: clubs[club].plan.recovery ?? 0.65,
+                                                      age: athlete.age, seed: Self.estimateSeed(player: player, year: report.year,
+                                                                                               week: report.week, incident: event.id))
+        }
         if injuriesByPlayer == nil { injuriesByPlayer = [:] }
         injuriesByPlayer?[player, default: []].append(report)
     }
@@ -157,15 +205,20 @@ extension Career {
         for athlete in clubs[club].players.sorted(by: { $0.id < $1.id }) where athlete.weeksOut == 0 {
             let roll = draws.unit()
             guard roll < PracticeInjury.weeklyRisk(athlete, camp: camp) * intensity else { continue }
-            let weeks = InGameInjury.weeks(kind: draws.unit(), length: draws.unit(), rounding: draws.unit(),
-                                           treatment: treatment, age: athlete.age, practice: true)
+            let injury = InGameInjury.injury(kind: draws.unit(), length: draws.unit(), rounding: draws.unit(),
+                                             treatment: treatment, age: athlete.age, practice: true)
+            let weeks = injury.weeks
             hurt[athlete.id] = weeks
             let preseason = market?.phase == .camp
-            let report = InjuryRecord(year: preseason ? year + 1 : year,
+            var report = InjuryRecord(year: preseason ? year + 1 : year,
                                       week: preseason ? (campGamesPlayed ?? 0) : week, club: club,
                                       expectedWeeks: weeks, preseason: preseason,
                                       followUp: medicalFollowUp(for: athlete, club: club, incident: 50_000 + week),
                                       exit: nil, practice: true)
+            report.kind = injury.kind
+            report.estimate = MedicalEstimate.opening(kind: injury.kind, weeks: weeks, treatment: treatment, age: athlete.age,
+                                                      seed: Self.estimateSeed(player: athlete.id, year: report.year,
+                                                                              week: report.week, incident: 50_000 + week))
             if injuriesByPlayer == nil { injuriesByPlayer = [:] }
             injuriesByPlayer?[athlete.id, default: []].append(report)
         }
@@ -173,6 +226,12 @@ extension Career {
             if let weeks = hurt[clubs[club].players[index].id] { clubs[club].players[index].weeksOut = weeks }
         }
         return hurt
+    }
+
+    /// The staff's estimate has a stream of its own, keyed to the injury, so no other draw moves.
+    static func estimateSeed(player: Int, year: Int, week: Int, incident: Int) -> UInt64 {
+        UInt64(truncatingIfNeeded: player) &* 0x9e3779b97f4a7c15 ^ UInt64(truncatingIfNeeded: year * 64 + week) &* 0xbf58476d1ce4e5b9
+            ^ UInt64(truncatingIfNeeded: incident) &* 0x94d049bb133111eb
     }
 
     private func medicalFollowUp(for athlete: Athlete, club: Int, incident: Int) -> MedicalFollowUp {
@@ -247,7 +306,12 @@ extension Career {
                 if let next = exit.next { lines.append("Next at \(next.job) · \(next.name)") }
                 if report.expectedWeeks == 0 { return lines.joined(separator: "\n") }
             }
-            lines.append("Opening estimate · \(estimate) out")
+            if let kind = report.kind { lines.append("Injury · \(kind.name)" + (report.practice == true ? " · in practice" : "")) }
+            if let range = report.estimate, range.low != range.high {
+                lines.append("Opening estimate · \(range.low) to \(range.high) weeks out")
+            } else {
+                lines.append("Opening estimate · \(estimate) out")
+            }
             guard let follow = report.followUp else { return (lines + ["Clearance date unrecorded."]).joined(separator: "\n") }
             if let clearance = follow.clearance {
                 lines.append("Cleared · \(clearance) · \(follow.elapsed) \(follow.elapsed == 1 ? "week" : "weeks") out")

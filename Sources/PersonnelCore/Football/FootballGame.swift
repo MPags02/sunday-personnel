@@ -2102,15 +2102,19 @@ public struct FootballGame {
 
     private mutating func recordInjury(to player: Athlete, side: Int, kicking: Bool, draw: Double, event: inout PlayEvent) {
         event.injuredID = player.id
-        event.recoveryWeeks = InGameInjury.weeks(draw: draw, treatment: rosters[side].club.plan.recovery ?? 0.65,
-                                                kicking: kicking, age: player.age)
+        let injury = InGameInjury.injury(draw: draw, treatment: rosters[side].club.plan.recovery ?? 0.65,
+                                         kicking: kicking, age: player.age)
+        event.recoveryWeeks = injury.weeks
+        event.injuryKind = injury.kind
         event.detail += " \(player.name) left the game injured."
     }
 
     private mutating func recordInjury(to player: Athlete, side: Int, check: inout RandomSource, event: inout PlayEvent) {
         event.injuredID = player.id
-        event.recoveryWeeks = InGameInjury.weeks(kind: check.unit(), length: check.unit(), rounding: check.unit(),
-                                                treatment: rosters[side].club.plan.recovery ?? 0.65, age: player.age)
+        let injury = InGameInjury.injury(kind: check.unit(), length: check.unit(), rounding: check.unit(),
+                                         treatment: rosters[side].club.plan.recovery ?? 0.65, age: player.age)
+        event.recoveryWeeks = injury.weeks
+        event.injuryKind = injury.kind
         event.detail += " \(player.name) left the game injured."
     }
 
