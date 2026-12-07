@@ -49,6 +49,7 @@ struct CareerShelf: View {
     @State private var incoming: CareerDisk.Import?
     @State private var reviewing = false
     @State private var exported: ExportedCareer?
+    @State private var customLeague = false
 
     var body: some View {
         NavigationStack {
@@ -73,6 +74,17 @@ struct CareerShelf: View {
                 }
             }
             .navigationTitle("Careers")
+            .toolbar {
+                // Kept out of the list so the shelf stays short at accessibility text sizes.
+                ToolbarItem(placement: .primaryAction) {
+                    Button { customLeague = true } label: {
+                        Image(systemName: "slider.horizontal.3").frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel("Start a custom league")
+                    .accessibilityIdentifier("custom-league")
+                }
+            }
+            .navigationDestination(isPresented: $customLeague) { CustomLeagueSetup() }
         }
         .sheet(isPresented: $settingUp) {
             NewCareerSetup { settings in

@@ -145,7 +145,7 @@ extension Career {
     /// Draws nothing from the league's random stream: proposal ids come from the player and the date.
     mutating func runSellerDesk() {
         guard tradeWindowOpen, let ledger = market, ledger.phase != .draft else { return }
-        let limit = ledger.phase == .season ? 53 : 90
+        let limit = ledger.rosterLimit
         var committed = Set<Int>()
         for seller in clubs.indices where seller != userClub && !committed.contains(seller) {
             let reason = rivalSaleReason(for: seller)

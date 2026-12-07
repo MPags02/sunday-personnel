@@ -307,7 +307,7 @@ struct ClubTabs: View {
                         case .draft:
                             NavigationLink("Make your draft pick") { DraftRoom(club: club) }
                         case .camp:
-                            LabeledContent("Active roster", value: "\(team.players.count) / 53")
+                            LabeledContent("Active roster", value: "\(team.players.count) / \(career.activeRosterLimit)")
                             if let report = career.campReport, report.club == club, report.year == career.year + 1 {
                                 NavigationLink("Camp report · \(report.movers(atLeast: 3).count) big changes") { CampReportRoom(club: club) }
                                     .accessibilityIdentifier("camp-report")
@@ -330,7 +330,7 @@ struct ClubTabs: View {
                             if career.remainingPreseasonGames > 0 {
                                 Button("Play a preseason game") { store.edit { try $0.playPreseason() } }
                             }
-                            NavigationLink("Review proposed 53") { CutdownRoom(club: club) }
+                            NavigationLink("Review proposed \(career.activeRosterLimit)") { CutdownRoom(club: club) }
                             if let advance = career.campFastForward {
                                 Button(advance.title) {
                                     if advance.reviewRoster {
