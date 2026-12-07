@@ -567,12 +567,10 @@ public struct FootballGame {
         return (5...min(120, 60 + 40 * (4 - down))).contains(atWhistle)
     }
 
-    // On a running clock the staff can use the final play clock to set up its winning kick.
-    // A kick past the practiced line is set up only when the staff would try it on that final snap.
     /// Before halftime an offense deep in its own end with the half nearly over takes a knee instead of
     /// risking a snap (#406). NFL 2021-24: about four in five kneel with 20 s or less inside their own 35.
     static func runsOutHalf(seconds: Int, spot: Int) -> Bool {
-        (seconds <= 20 && spot <= 35) || (seconds <= 30 && spot <= 20)
+        spot > 3 && ((seconds <= 20 && spot <= 35) || (seconds <= 30 && spot <= 20))
     }
 
     /// A hurrying offense keeps its timeouts while the clock still covers the snaps the drive needs, and
@@ -595,6 +593,8 @@ public struct FootballGame {
         return Double(atWhistle) - 10.5 < need
     }
 
+    // On a running clock the staff can use the final play clock to set up its winning kick.
+    // A kick past the practiced line is set up only when the staff would try it on that final snap.
     static func finalKickTimeout(quarter: Int, playoff: Bool, margin: Int, timeouts: Int, atWhistle: Int, distance: Int, range: Int,
                                  kicker: Placekicking? = nil) -> Int? {
         let savesKick = (quarter == 4 && margin == 0) || (quarter == 5 && !playoff && (-3...0).contains(margin))
