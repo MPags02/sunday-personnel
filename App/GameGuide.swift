@@ -1,32 +1,61 @@
 import SwiftUI
 
+/// The guide in three tables (#493): where each job is done, what each term means, and how careers are kept.
 struct GameGuide: View {
+    private enum Area: String, CaseIterable, Identifiable {
+        case go = "Where to go", terms = "Glossary", saves = "Saves"
+        var id: Self { self }
+    }
+
+    @Environment(\.openHelpRoute) private var openHelpRoute
+    @State private var area = Area.go
+    @State private var replaying = false
+
     var body: some View {
-        List {
-            Section("Your first week") {
-                Text("Read the owner’s target and inspect the roster before accepting a job. Open Team to compare players and rank your starters. On the Office tab, scout the matchup and advance the week.")
-                Text("The head coach and coordinators choose schemes and play calls. Check the box score after the game. Tap a total to see the plays behind it.")
+        SetupScreen {
+            Picker("Guide", selection: $area) {
+                ForEach(Area.allCases) { Text($0.rawValue).tag($0) }
             }
-            Section("Scouting and draft night") {
-                Text("In Personnel, pin a prospect and choose a football role for your scout to watch on film. Man and zone coverage have separate reports. A second assignment costs another look. Workouts and interviews supply evidence for both roles.")
-                Text("On the draft board, choose a position and role to compare players by staff projection or confidence. The public board estimates when each player might go.")
-                Text("On the clock, choose a player or take a trade to the trade desk. Your draft-day notes stay with the player into camp.")
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("guide-areas")
+            switch area {
+            case .go:
+                WhereToGoTable(open: openHelpRoute)
+                if openHelpRoute == nil {
+                    SetupCard {
+                        Text("Take a job to open these screens. The question mark on each tab brings this table back.")
+                            .font(.footnote).foregroundStyle(Color.primary)
+                    }
+                }
+                Button { replaying = true } label: { SetupLinkLabel(title: "Replay the welcome tour") }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("replay-welcome-tour")
+            case .terms:
+                GlossaryTable()
+            case .saves:
+                SetupHeading(title: "Saves")
+                SetupTileRow {
+                    SetupTile(value: "Automatic", label: "After every decision and week")
+                    SetupTile(value: "1 backup", label: "The previous save, for recovery")
+                    SetupTile(value: "On device", label: "Careers and notes stay on this iPhone")
+                }
+                SetupHeading(title: "Move a career")
+                SetupTileRow {
+                    SetupTile(value: "Export", label: "Share button on a saved career")
+                    SetupTile(value: "Import", label: "Careers list, Import career")
+                }
+                SetupHeading(title: "Privacy and support")
+                SetupCard {
+                    Link("Privacy policy", destination: URL(string: "https://github.com/MPags02/sunday-personnel/blob/main/docs/privacy.md")!)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    Divider()
+                    Link("Get support on GitHub", destination: URL(string: "https://github.com/MPags02/sunday-personnel/issues")!)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
             }
-            Section("Building a roster") {
-                Text("Offer years, salary, guaranteed money and salary loading. Free agents weigh money, security and their chance to play. An offer settles when you resolve the round. Set a fallback when you only need one player at a position.")
-                Text("An agent can come back with different terms. Review a free agent’s reply in Personnel or an extension reply on his offer screen. Use the proposed terms or make your own offer while the negotiation is open.")
-                Text("Each club starts with a fixed $255 million annual cap in a new career. Use camp to watch reserves, review guarantees and reach a 53-player active roster.")
-                Text("In a free agent’s offer, choose Release if signed to name the player who would give up his spot. Review his remaining guarantee and the healthy players left at his position. If two offers use the same spot, your priority order decides which one gets the first chance.")
-            }
-            Section("Careers and saves") {
-                Text("Each career saves on this device after a decision or week. Opening a career restores the last save, with a previous save available for automatic recovery. Use Careers to switch leagues.")
-                Text("For a career with a guaranteed job, open Career options. In a standard career, ownership can dismiss you and another club can offer you a job in the same league.")
-            }
-            Section("Privacy and support") {
-                Text("Career files and scouting notes are stored on this device. Support requests open in your browser.")
-                Link("Privacy policy", destination: URL(string: "https://github.com/MPags02/sunday-personnel/blob/main/docs/privacy.md")!)
-                Link("Get support on GitHub", destination: URL(string: "https://github.com/MPags02/sunday-personnel/issues")!)
-            }
-        }.navigationTitle("Game guide")
+        }
+        .navigationTitle("Game guide")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $replaying) { WelcomeTour() }
     }
 }

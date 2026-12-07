@@ -108,27 +108,34 @@ struct ClubTabs: View {
     @State private var pendingStep: SeasonStep?
     @State private var showAdvance = false
     @State private var deskTab = DeskTab.todo
+    @State private var tab = ClubTab.office
+    @State private var showHelp = false
+    @State private var helpRoute: HelpRoute?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        TabView {
-            NavigationStack { office }
-                .tabItem { Label("Office", systemImage: "briefcase") }
-            NavigationStack { DepthChart(career: career, club: club, editable: true) }
-                .tabItem { Label("Team", systemImage: "person.3") }
-            NavigationStack { PersonnelRoom(career: career, club: club) }
-                .tabItem { Label("Personnel", systemImage: "person.text.rectangle") }
+        TabView(selection: $tab) {
+            NavigationStack { helpRoot(office, in: .office) }
+                .tabItem { Label("Office", systemImage: "briefcase") }.tag(ClubTab.office)
+            NavigationStack { helpRoot(DepthChart(career: career, club: club, editable: true), in: .team) }
+                .tabItem { Label("Team", systemImage: "person.3") }.tag(ClubTab.team)
+            NavigationStack { helpRoot(PersonnelRoom(career: career, club: club), in: .personnel) }
+                .tabItem { Label("Personnel", systemImage: "person.text.rectangle") }.tag(ClubTab.personnel)
             NavigationStack {
-                if let game = career.latestGame { GameRoom(game: game, career: career) }
-                else {
-                    ContentUnavailableView("First kickoff ahead", systemImage: "football",
-                                           description: Text("Advance the week to review your club's game."))
-                }
+                helpRoot(Group {
+                    if let game = career.latestGame { GameRoom(game: game, career: career) }
+                    else {
+                        ContentUnavailableView("First kickoff ahead", systemImage: "football",
+                                               description: Text("Advance the week to review your club's game."))
+                    }
+                }, in: .gameDay)
             }
-            .tabItem { Label("Game day", systemImage: "football") }
-            NavigationStack { LeagueRoom(career: career) }
-                .tabItem { Label("League", systemImage: "list.number") }
+            .tabItem { Label("Game day", systemImage: "football") }.tag(ClubTab.gameDay)
+            NavigationStack { helpRoot(LeagueRoom(career: career), in: .league) }
+                .tabItem { Label("League", systemImage: "list.number") }.tag(ClubTab.league)
         }
+        .environment(\.openHelpRoute, openHelp)
+        .sheet(isPresented: $showHelp) { HelpDesk(open: openHelp) }
         .onChange(of: career.week) { previous, current in
             if watchWeek == previous && current != previous {
                 watchWeek = nil
@@ -137,6 +144,48 @@ struct ClubTabs: View {
         }
         .sheet(isPresented: $showBroadcast) {
             if let game = career.latestGame { BroadcastRoom(game: game, career: career) }
+        }
+    }
+
+    /// A tab's first screen with the help question mark (#493). A help row that names a screen inside this tab
+    /// pushes it here.
+    private func helpRoot<Root: View>(_ root: Root, in place: ClubTab) -> some View {
+        root
+            .helpDeskButton($showHelp)
+            .navigationDestination(item: Binding(get: { helpRoute?.tab == place ? helpRoute : nil },
+                                                 set: { helpRoute = $0 })) { helpDestination($0) }
+    }
+
+    /// Switches to the tab a help row names, then opens the screen inside it once the tab is showing.
+    private func openHelp(_ route: HelpRoute) {
+        showHelp = false
+        helpRoute = nil
+        tab = route.tab
+        guard route.screen != nil else { return }
+        if route == .scout && career.matchup(for: club) == nil { return }
+        if route == .cutdown && career.market?.phase != .camp { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(450))
+            helpRoute = route
+        }
+    }
+
+    @ViewBuilder private func helpDestination(_ route: HelpRoute) -> some View {
+        switch route {
+        case .scout:
+            if let fixture = career.matchup(for: club) {
+                MatchupBrief(game: career, club: club, opponent: fixture.home == club ? fixture.away : fixture.home)
+            }
+        case .freeAgents: FreeAgentsRoom(club: club)
+        case .extend:
+            if career.market?.phase == .retention { ExpiringContractsRoom(club: club) } else { PayrollRoom(club: club) }
+        case .trade: TradeDesk(club: club)
+        case .prospects: DraftRoom(club: club)
+        case .payroll: PayrollRoom(club: club)
+        case .cutdown: CutdownRoom(club: club)
+        case .staff: StaffRoom(club: club)
+        case .security: CareerOptions()
+        case .starters, .advance, .film, .standings: EmptyView()
         }
     }
 
