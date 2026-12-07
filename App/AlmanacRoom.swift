@@ -407,35 +407,21 @@ private struct AlmanacHistoryTab: View {
                 }
             }
             Section("More") {
+                // The League wire (#497) keeps these four logs as tabs of tables.
                 if game.staffOffice?.jobs.isEmpty == false {
-                    NavigationLink("GM career") { GMCareerRoom(game: game) }
+                    NavigationLink("GM career") { LeagueWireRoom(career: game, tab: .gm, almanacLink: false) }
                 }
                 if let years = game.market?.transactionYears, !years.isEmpty {
-                    NavigationLink("Transaction history") {
-                        List(years.sorted(by: >), id: \.self) { year in
-                            NavigationLink(String(year)) { TransactionHistoryRoom(game: game, year: year) }
-                        }.navigationTitle("Transactions")
-                    }
+                    NavigationLink("Transaction history") { LeagueWireRoom(career: game, tab: .moves, almanacLink: false) }
                 }
                 if let changes = game.staffOffice?.appointments, !changes.isEmpty {
-                    NavigationLink("Coaching history") {
-                        List(Array(changes.reversed().enumerated()), id: \.offset) { _, move in
-                            VStack(alignment: .leading) {
-                                Text("\(move.name) · \(move.jobTitle)").font(.headline)
-                                Text("\(String(move.year)) · \(game.clubs[move.club].name)")
-                                if let source = move.previousClub, source != move.club {
-                                    Text("Joined from \(game.clubs[source].name)").font(.caption)
-                                }
-                                if let mentor = move.mentor { Text("Previously on \(mentor)’s staff").font(.caption) }
-                            }
-                        }.navigationTitle("Coaching history")
-                    }
+                    NavigationLink("Coaching history") { LeagueWireRoom(career: game, tab: .coaches, almanacLink: false) }
                 }
                 if game.filmArchive?.isEmpty == false {
                     NavigationLink("Archived game film") { FilmIndex(game: game) }
                 }
                 if game.retirees?.isEmpty == false {
-                    NavigationLink("Retired players") { RetirementDirectoryRoom(game: game) }
+                    NavigationLink("Retired players") { LeagueWireRoom(career: game, tab: .retired, almanacLink: false) }
                 }
             }
         }
@@ -446,28 +432,5 @@ private struct AlmanacHistoryTab: View {
         let won = decider.home == season.champion ? decider.homePoints : decider.awayPoints
         let lost = decider.home == season.champion ? decider.awayPoints : decider.homePoints
         return "\(won)–\(lost)"
-    }
-}
-
-private struct GMCareerRoom: View {
-    let game: Career
-
-    var body: some View {
-        let history = game.gmHistory
-        List {
-            ForEach(history.tenures) { tenure in
-                NavigationLink {
-                    List(tenure.events, id: \.self) { Text($0) }
-                        .navigationTitle(game.clubs[tenure.club].name)
-                } label: {
-                    VStack(alignment: .leading) {
-                        Text(game.clubs[tenure.club].name).font(.headline)
-                        Text("\(tenure.years) · Regular season \(tenure.regularSeason)").font(.subheadline)
-                        if let titles = tenure.championships { Text(titles).font(.caption) }
-                    }
-                }
-            }
-            ForEach(Array(history.otherEvents.enumerated()), id: \.offset) { _, event in Text(event) }
-        }.navigationTitle("GM career")
     }
 }
