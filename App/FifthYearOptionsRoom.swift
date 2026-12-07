@@ -1,19 +1,51 @@
+import Combine
 import SwiftUI
 
+private extension LeagueHistoryReader {
+    func fifthYearQuotes(in career: Career) -> [FifthYearOption]? {
+        guard !Task.isCancelled else { return nil }
+        let options = career.fifthYearOptions
+        return Task.isCancelled ? nil : options
+    }
+}
+
 struct FifthYearOptionsRoom: View {
+    private struct Request: Equatable {
+        let career: UUID
+        let revision: UUID
+    }
+
     @EnvironmentObject private var store: FrontOffice
+    @State private var revision = UUID()
+    @State private var loaded: (request: Request, options: [FifthYearOption])?
 
     var body: some View {
-        let options = store.career?.fifthYearOptions ?? []
+        let career = store.career
+        let request = career.map { Request(career: $0.id, revision: revision) }
+        let options = career?.hasFifthYearOptions == true
+            ? loaded.flatMap { $0.request == request ? $0.options : nil }
+            : []
         List {
-            if options.isEmpty {
+            if options == nil {
+                ProgressView("Preparing fifth-year options…")
+            } else if let options, options.isEmpty {
                 Text("There are no pending options.").foregroundStyle(.secondary)
             } else {
-                ForEach(options) { option in FifthYearOptionSection(option: option) }
+                ForEach(options ?? []) { option in FifthYearOptionSection(option: option) }
             }
         }
         .navigationTitle("Fifth-year options")
         .navigationBarTitleDisplayMode(.inline)
+        .onReceive(store.$career.dropFirst()) { _ in
+            revision = UUID()
+            loaded = nil
+        }
+        .task(id: request) {
+            guard let career, let request, options == nil,
+                  let quotes = await LeagueHistoryReader.shared.fifthYearQuotes(in: career),
+                  !Task.isCancelled, revision == request.revision else { return }
+            loaded = (request, quotes)
+        }
     }
 }
 
