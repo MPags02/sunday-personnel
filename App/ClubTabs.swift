@@ -1010,28 +1010,62 @@ struct CollegeScoutingFile: View {
     }
 }
 
+private struct GameFilmLookup {
+    let name: (Int) -> String
+    let position: Position?
+}
+
+private actor GameFilmReader {
+    func lookup(in career: Career, player: Int?) -> GameFilmLookup? {
+        guard !Task.isCancelled else { return nil }
+        let name = career.filmNameLookup()
+        let position = player.flatMap { id in
+            career.currentPersonnel()[id]?.player.position ?? career.priorSeasons(id).last?.position
+        }
+        return GameFilmLookup(name: name, position: position)
+    }
+}
+
 struct GameRoom: View {
+    private struct Request: Equatable {
+        let career, snapshot: UUID
+        let player: Int?
+    }
+
+    @EnvironmentObject private var store: FrontOffice
     let game: GameRecord
     let career: Career
-    var playerID: Int? = nil
+    let playerID: Int?
     @State private var highlights = true
     @State private var sacksOnly = false
+    @State private var snapshot = UUID()
+    @State private var reader = GameFilmReader()
+    @State private var loaded: (request: Request, lookup: GameFilmLookup)?
+
+    init(game: GameRecord, career: Career, playerID: Int? = nil) {
+        self.game = game
+        self.career = career
+        self.playerID = playerID
+    }
+
     var body: some View {
-        let name = career.filmNameLookup()
+        let request = Request(career: career.id, snapshot: snapshot, player: playerID)
+        let lookup = loaded.flatMap { $0.request == request ? $0.lookup : nil }
         let sacksTaken = (playerID.flatMap { game.players[$0]?.sacksTaken } ?? 0) > 0
         let sacksAllowed = (playerID.flatMap { game.players[$0]?.sacksAllowed } ?? 0) > 0
         let hasSacks = sacksTaken || sacksAllowed
         List {
             if let playerID, let line = game.players[playerID] {
-                let position = career.currentPersonnel()[playerID]?.player.position ?? career.priorSeasons(playerID).last?.position
-                let headline = line.headline(at: position)
-                let facts = line.supportingFacts(at: position)
-                Section("Game line · \(game.periodLabel)") {
-                    Text(headline).accessibilityIdentifier("individual-game-line")
-                    StatLineTables(line: line, position: position, rowName: "Game")
-                    if !facts.isEmpty {
-                        DisclosureGroup("Full box score") {
-                            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in Text(fact) }
+                if let lookup {
+                    let headline = line.headline(at: lookup.position)
+                    let facts = line.supportingFacts(at: lookup.position)
+                    Section("Game line · \(game.periodLabel)") {
+                        Text(headline).accessibilityIdentifier("individual-game-line")
+                        StatLineTables(line: line, position: lookup.position, rowName: "Game")
+                        if !facts.isEmpty {
+                            DisclosureGroup("Full box score") {
+                                ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in Text(fact) }
+                            }
                         }
                     }
                 }
@@ -1046,41 +1080,56 @@ struct GameRoom: View {
                 NavigationLink("Box score") { BoxScoreRoom(game: game, career: career) }
             }
             Section {
-                if playerID == nil {
-                    Picker("Film", selection: $highlights) {
-                        Text("Highlights").tag(true)
-                        Text("All plays").tag(false)
-                    }.pickerStyle(.segmented)
-                } else if hasSacks {
-                    Picker("Player film", selection: $sacksOnly) {
-                        Text("All snaps").tag(false)
-                        Text(sacksAllowed ? "Sacks allowed" : "Sacks taken").tag(true)
-                    }.pickerStyle(.segmented)
-                }
-                if let playerID, !(sacksOnly && hasSacks) {
-                    ForEach(game.snaps(for: playerID)) { snap in
-                        if let attempt = snap.conversion {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("\(attempt.result) · \(attempt.role)").font(.subheadline.weight(.semibold))
-                                Text("\(snap.clock) · \(career.clubs[attempt.participantClub].name)")
-                                    .font(.caption).foregroundStyle(.secondary)
+                if let lookup {
+                    if playerID == nil {
+                        Picker("Film", selection: $highlights) {
+                            Text("Highlights").tag(true)
+                            Text("All plays").tag(false)
+                        }.pickerStyle(.segmented)
+                    } else if hasSacks {
+                        Picker("Player film", selection: $sacksOnly) {
+                            Text("All snaps").tag(false)
+                            Text(sacksAllowed ? "Sacks allowed" : "Sacks taken").tag(true)
+                        }.pickerStyle(.segmented)
+                    }
+                    if let playerID, !(sacksOnly && hasSacks) {
+                        ForEach(game.snaps(for: playerID)) { snap in
+                            if let attempt = snap.conversion {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("\(attempt.result) · \(attempt.role)").font(.subheadline.weight(.semibold))
+                                    Text("\(snap.clock) · \(career.clubs[attempt.participantClub].name)")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                            } else {
+                                FilmRow(play: snap.play, club: career.clubs[snap.play.filmClubID].name,
+                                        film: snap.play.film(name: lookup.name, clubName: { career.clubs[$0].name }))
                             }
-                        } else {
-                            FilmRow(play: snap.play, club: career.clubs[snap.play.filmClubID].name,
-                                    film: snap.play.film(name: name, clubName: { career.clubs[$0].name }))
+                        }
+                    } else {
+                        ForEach(game.events.filter { play in
+                            if let playerID { return sacksAllowed ? play.sackAllowedBy == playerID : play.isSackTaken(by: playerID) }
+                            return !highlights || play.isHighlight
+                        }) { play in
+                            FilmRow(play: play, club: career.clubs[play.filmClubID].name,
+                                    film: play.film(name: lookup.name, focus: playerID == nil ? nil : .sacks, clubName: { career.clubs[$0].name }))
                         }
                     }
                 } else {
-                    ForEach(game.events.filter { play in
-                        if let playerID { return sacksAllowed ? play.sackAllowedBy == playerID : play.isSackTaken(by: playerID) }
-                        return !highlights || play.isHighlight
-                    }) { play in
-                        FilmRow(play: play, club: career.clubs[play.filmClubID].name,
-                                film: play.film(name: name, focus: playerID == nil ? nil : .sacks, clubName: { career.clubs[$0].name }))
-                    }
+                    ProgressView("Loading game film…")
                 }
             }
-        }.navigationTitle(playerID.map(name) ?? "Game film")
+        }
+        .navigationTitle(playerID.map { lookup?.name($0) ?? "Player film" } ?? "Game film")
+        .onReceive(store.$career) { _ in
+            snapshot = UUID()
+            loaded = nil
+        }
+        .task(id: request) {
+            guard loaded?.request != request,
+                  let lookup = await reader.lookup(in: career, player: playerID),
+                  !Task.isCancelled else { return }
+            loaded = (request, lookup)
+        }
     }
 }
 
