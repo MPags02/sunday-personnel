@@ -21,8 +21,8 @@ enum CoachRating: String, CaseIterable, Identifiable {
     /// The rating in general, for the key under the staff table.
     var meaning: String {
         switch self {
-        case .teaching: return "Players improve faster and learn a new defense sooner."
-        case .adaptability: return "Better adjustments during a game."
+        case .teaching: return "Players improve faster and learn a new scheme sooner."
+        case .adaptability: return "Better adjustments and decisions during a game."
         case .evaluation: return "More accurate scouting, and injured players back sooner."
         }
     }
@@ -39,8 +39,12 @@ enum CoachRating: String, CaseIterable, Identifiable {
     func effect(as role: StaffRole, callsPlays: Bool) -> String? {
         switch (self, role) {
         case (.teaching, .head), (.teaching, .offense):
-            return callsPlays ? "Sturdier pass protection plans" : nil
-        case (.adaptability, .head), (.adaptability, .offense):
+            return callsPlays ? "Sturdier pass protection plans, and the offense learns a new scheme sooner" : nil
+        case (.adaptability, .head):
+            // The head coach manages the game whoever calls the plays (#489).
+            return callsPlays ? "Better play-call adjustments, fourth-down and timeout decisions"
+                : "Better fourth-down, two-point and timeout decisions"
+        case (.adaptability, .offense):
             return callsPlays ? "Better play-call adjustments during a game" : nil
         case (.teaching, .defense): return "The defense learns a new scheme sooner"
         case (.adaptability, .defense): return "More blitzes, stunts and package changes"
