@@ -69,61 +69,113 @@ struct GameLogHeader: View {
 
 struct GameLogRow: View {
     let game: Career
-    let line: LeaderGameLine
+    let week, club, home, away, homePoints, awayPoints: Int
+    let figures: [GameLogFigure: Double]
     let columns: [GameLogFigure]
     var marked: GameLogFigure?
 
+    init(game: Career, line: LeaderGameLine, columns: [GameLogFigure], marked: GameLogFigure? = nil) {
+        self.game = game
+        week = line.week
+        club = line.club
+        home = line.home
+        away = line.away
+        homePoints = line.homePoints
+        awayPoints = line.awayPoints
+        figures = line.figures
+        self.columns = columns
+        self.marked = marked
+    }
+
+    /// A playoff game, whose full box line is always on file.
+    init(game: Career, playoff: PlayoffAppearance, columns: [GameLogFigure]) {
+        self.game = game
+        week = playoff.week
+        club = playoff.club
+        home = playoff.home
+        away = playoff.away
+        homePoints = playoff.homePoints
+        awayPoints = playoff.awayPoints
+        figures = playoff.player.line.gameLogFigures
+        self.columns = columns
+        marked = nil
+    }
+
+    private func shortClub(_ club: Int) -> String {
+        guard game.clubs.indices.contains(club) else { return "Unrecorded" }
+        return game.clubs[club].name.split(separator: " ").last.map(String.init) ?? game.clubs[club].name
+    }
+
     var body: some View {
-        let hosting = line.club == line.home
-        let own = hosting ? line.homePoints : line.awayPoints
-        let other = hosting ? line.awayPoints : line.homePoints
-        let opponent = hosting ? line.away : line.home
+        let hosting = club == home
+        let own = hosting ? homePoints : awayPoints
+        let other = hosting ? awayPoints : homePoints
+        let opponent = hosting ? away : home
         let result = own > other ? "W" : (own < other ? "L" : "T")
         HStack(spacing: GameLogLayout.spacing) {
-            Text(verbatim: GameLogLayout.weekText(line.week))
+            Text(verbatim: GameLogLayout.weekText(week))
                 .font(.footnote.weight(.bold)).monospacedDigit().foregroundStyle(Color.secondary)
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .frame(width: GameLogLayout.week, alignment: .leading)
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: (hosting ? "" : "@ ") + almanacShortClub(game, opponent))
+                Text(verbatim: (hosting ? "" : "@ ") + shortClub(opponent))
                     .font(.footnote.weight(.semibold)).foregroundStyle(Color.primary)
                 HStack(spacing: 3) {
                     Text(verbatim: result).fontWeight(.bold)
-                        .foregroundStyle(own > other ? Color("PitchAccent") : (own < other ? AlmanacInk.loss : Color.secondary))
+                        .foregroundStyle(own > other ? GameInk.win : (own < other ? GameInk.loss : Color.secondary))
                     Text(verbatim: "\(own)-\(other)").foregroundStyle(Color.secondary)
                 }
                 .font(.caption2).monospacedDigit()
             }
             .lineLimit(1).minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, alignment: .leading)
-            GameLogFigures(columns: columns, value: { line.figures[$0] }, marked: marked)
+            GameLogFigures(columns: columns, value: { figures[$0] }, marked: marked)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken(result: result, own: own, other: other, hosting: hosting, opponent: opponent))
     }
 
     private func spoken(result: String, own: Int, other: Int, hosting: Bool, opponent: Int) -> String {
-        let where_ = "\(Career.weekName(line.week)), \(hosting ? "vs." : "at") \(game.clubs[opponent].name), \(result) \(own) to \(other)"
+        let where_ = "\(Career.weekName(week)), \(hosting ? "vs." : "at") \(game.clubs[opponent].name), \(result) \(own) to \(other)"
         let figures = columns.compactMap { column in
-            line.figures[column].map { "\(column.label) \(column.text($0))" }
+            figures[column].map { "\(column.label) \(column.text($0))" }
         }
         return ([where_] + figures).joined(separator: ", ")
     }
 }
 
 struct GameLogTotals: View {
-    let games: [LeaderGameLine]
+    let count: Int
+    let value: (GameLogFigure) -> Double?
     let columns: [GameLogFigure]
     var marked: GameLogFigure?
     var linked = true
 
+    init(games: [LeaderGameLine], columns: [GameLogFigure], marked: GameLogFigure? = nil, linked: Bool = true) {
+        count = games.count
+        value = { games.total($0) }
+        self.columns = columns
+        self.marked = marked
+        self.linked = linked
+    }
+
+    /// The totals of full box lines, such as a playoff record.
+    init(count: Int, total: PlayerLine, columns: [GameLogFigure], linked: Bool = true) {
+        self.count = count
+        let figures = total.gameLogFigures
+        value = { figures[$0] }
+        self.columns = columns
+        marked = nil
+        self.linked = linked
+    }
+
     var body: some View {
         HStack(spacing: GameLogLayout.spacing) {
-            Text(verbatim: "\(games.count) G")
+            Text(verbatim: "\(count) G")
                 .font(.footnote.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                 .frame(width: GameLogLayout.week, alignment: .leading)
             Text("Total").font(.footnote.weight(.bold)).frame(maxWidth: .infinity, alignment: .leading)
-            GameLogFigures(columns: columns, value: { games.total($0) }, marked: marked, bold: true)
+            GameLogFigures(columns: columns, value: value, marked: marked, bold: true)
             if linked {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).hidden().accessibilityHidden(true)
             }

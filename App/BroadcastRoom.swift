@@ -324,7 +324,7 @@ private struct TransportLabel: LabelStyle {
 
 // MARK: - Reading a play
 
-private extension PlayEvent {
+extension PlayEvent {
     /// A snap whose yards move the line of scrimmage. Kicks and flags do not draw on the drive.
     var movesTheBall: Bool {
         [.run, .completion, .sack, .scramble, .kneel, .fumble].contains(kind)
@@ -373,7 +373,7 @@ private extension PlayEvent {
     }
 }
 
-private extension PlayerLine {
+extension PlayerLine {
     /// The player's game so far, as figures.
     var broadcastLine: String {
         var parts: [String] = []
@@ -396,7 +396,7 @@ private extension PlayerLine {
 
 // MARK: - Pieces
 
-private func clubColor(_ club: Int, away: Bool) -> Color {
+func clubColor(_ club: Int, away: Bool) -> Color {
     guard ClubIdentity.all.indices.contains(club) else { return Ink.green }
     let identity = ClubIdentity.all[club]
     let n = UInt32((away ? identity.away : identity.home).body, radix: 16) ?? 0x113D33
@@ -417,7 +417,7 @@ struct BroadcastPerson: Identifiable {
     var portrait: PlayerPortrait { PlayerPortrait(career: career, player: id, affiliation: affiliation, away: away) }
 }
 
-private struct PersonRow: View {
+struct PersonRow: View {
     let person: BroadcastPerson
     let portrait: CGFloat
 
@@ -600,7 +600,7 @@ private struct LastPlayCard: View {
 
 /// One revealed snap: the featured player's portrait, the result, the situation and the yards. Tapping a row
 /// with charted detail opens the snap chart.
-private struct SnapRow: View {
+struct SnapRow: View {
     let play: PlayEvent
     let club: String
     let film: PlayFilm
