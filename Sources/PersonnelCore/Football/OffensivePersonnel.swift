@@ -19,21 +19,30 @@ enum OffensivePackage: String, Codable {
 
     var usesLeadBack: Bool { self == .twentyOne || self == .twentyTwo }
 
-    static func call(down: Int, distance: Int, spot: Int, hurry: Bool, draw: Double) -> Self? {
+    /// Each package's share of snaps in this situation. A play caller's own lean toward a second back (#420) scales
+    /// 21 and 22; with no lean the shares are the league's own.
+    static func shares(down: Int, distance: Int, spot: Int, hurry: Bool, backfieldLean: Double = 1) -> [(Self, Double)] {
         let short = distance <= 2 || spot >= 95
         let long = distance >= 7 && down >= 3
         let spread = (long || hurry) && !short
-        let calls: [(Self, Double)] = [
+        return [
             (.ten, spread ? 0.042 : short ? 0 : 0.011),
-            (.twentyOne, spread ? 0.031 : short ? 0.112 : 0.083),
-            (.twentyTwo, spread ? 0.008 : short ? 0.054 : 0.025),
+            (.twentyOne, (spread ? 0.031 : short ? 0.112 : 0.083) * backfieldLean),
+            (.twentyTwo, (spread ? 0.008 : short ? 0.054 : 0.025) * backfieldLean),
             (.thirteen, spread ? 0.010 : short ? 0.075 : 0.034),
             (.jumbo, spread ? 0 : short ? 0.140 : 0.049)
         ]
+    }
+
+    static func call(down: Int, distance: Int, spot: Int, hurry: Bool, draw: Double, backfieldLean: Double = 1) -> Self? {
+        let calls = shares(down: down, distance: distance, spot: spot, hurry: hurry, backfieldLean: backfieldLean)
+        // A caller who lives in two-back sets cannot push the packages past most of his snaps.
+        let total = calls.reduce(0) { $0 + $1.1 }
+        let scale = total > 0.85 ? 0.85 / total : 1
         var ticket = draw
         for (package, share) in calls {
-            if ticket < share { return package }
-            ticket -= share
+            if ticket < share * scale { return package }
+            ticket -= share * scale
         }
         return nil
     }
