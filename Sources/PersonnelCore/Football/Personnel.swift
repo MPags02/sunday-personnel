@@ -164,6 +164,13 @@ public struct StaffPlan: Equatable, Codable {
     public var discipline: Double?
     /// How often this club draws a pre-snap flag against a typical club. NFL coaches with long tenures ran about
     /// nine flags a season apart from best to worst, on roughly 36 pre-snap flags a club, so the range is 12.5% each way.
+    /// How often this club's ball carriers put the ball on the ground against a typical club. NFL coaches explain
+    /// about 30% of a club's season-to-season swing in fumbles (Berry and Fowler 2021); on about 20 fumbles a club
+    /// season that is a coach-to-coach spread of about 12%, or 21% each way from the best coach to the worst.
+    var fumbleRate: Double {
+        1 - min(0.25, max(-0.25, (discipline ?? 0.695) - 0.695)) * 0.9
+    }
+
     var preSnapFlagRate: Double {
         1 - min(0.25, max(-0.25, (discipline ?? 0.695) - 0.695)) * 0.53
     }
