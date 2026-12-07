@@ -1904,12 +1904,14 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["trade-sort-value"].isSelected)
         XCTAssertTrue(target.waitForExistence(timeout: 10))
         target.tap()
-        // The verdict is pinned above the deal, and the club's answer opens with it.
+        // The verdict is pinned above the deal. One tap asks the club what it would take and puts its
+        // package on the table.
         let meter = element("trade-meter")
         XCTAssertTrue(meter.waitForExistence(timeout: 20))
+        capture("Rival player on the trade table", in: app)
+        tap(app.buttons["trade-what-would-it-take"], app: app)
         XCTAssertTrue(app.staticTexts["trade-answer"].waitForExistence(timeout: 20))
         capture("What would it take", in: app)
-        tap(app.buttons["trade-use-package"], app: app)
         XCTAssertTrue(meter.waitForExistence(timeout: 10))
         XCTAssertTrue(meter.label.contains("accepts") || meter.label.contains("agrees on price"), meter.label)
         for _ in 0..<4 where !element("trade-price").exists { app.swipeUp() }
