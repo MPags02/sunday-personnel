@@ -1210,6 +1210,21 @@ struct DraftRoom: View {
         }
     }
 
+    private func sortedBoard(_ prospects: [Prospect], estimate: (Prospect) -> ScoutingEstimate) -> [Prospect] {
+        guard order != .publicBoard else {
+            return prospects.sorted { ($0.publicRank ?? $0.id) < ($1.publicRank ?? $1.id) }
+        }
+
+        let assessed = prospects.map { (prospect: $0, estimate: estimate($0)) }
+        return assessed.sorted { a, b in
+            if order == .confidence && a.estimate.uncertainty != b.estimate.uncertainty {
+                return a.estimate.uncertainty < b.estimate.uncertainty
+            }
+            if a.estimate.midpoint != b.estimate.midpoint { return a.estimate.midpoint > b.estimate.midpoint }
+            return a.prospect.id < b.prospect.id
+        }.map(\.prospect)
+    }
+
     var body: some View {
         List {
             if let career = store.career, career.market?.phase == .camp {
@@ -1234,20 +1249,16 @@ struct DraftRoom: View {
                     LabeledContent("\(position.rawValue) draft supply", value: (board.remainingSupply[position] ?? DraftSupply()).summary)
                 }
                 let plan = career.clubs[club].plan
-                let available = board.board.filter { prospect in
+                let matching = board.board.filter { prospect in
                     guard prospect.teamID == nil, boardList.includes(prospect),
                           position == nil || prospect.athlete.position == position else { return false }
                     if term.isEmpty { return true }
                     return [prospect.athlete.name, prospect.school, prospect.athlete.position.rawValue,
                             prospect.evaluationRole(in: plan).name].contains { $0.localizedStandardContains(term) }
                 }
-                    .sorted {
-                        if order == .publicBoard { return ($0.publicRank ?? $0.id) < ($1.publicRank ?? $1.id) }
-                        let a = career.prospectEstimate(for: $0, observer: club, role: projectionRole($0))
-                        let b = career.prospectEstimate(for: $1, observer: club, role: projectionRole($1))
-                        if order == .confidence && a.uncertainty != b.uncertainty { return a.uncertainty < b.uncertainty }
-                        return a.midpoint == b.midpoint ? $0.id < $1.id : a.midpoint > b.midpoint
-                    }
+                let available = sortedBoard(matching) { prospect in
+                    career.prospectEstimate(for: prospect, observer: club, role: projectionRole(prospect))
+                }
                 if available.isEmpty {
                     if !showingResults && position == nil && boardList == .scouted {
                         Text("No available prospects with filed reports").foregroundStyle(.secondary)
