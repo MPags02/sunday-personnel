@@ -118,6 +118,24 @@ final class LeagueLeaderTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(checkpoints, filedRows.count + 3)
     }
 
+    func testLeagueGameStatStreamReadsSparseSignedAndUnknownCounts() throws {
+        let counts = ["passing": [20: 130], "rushing": [10: -7, 30: 42], "unknownFuture": [:]]
+        let names = ["passing", "rushTD", "rushing", "unknownFuture"]
+        let players = [10, 20, 30]
+        let statIndices = Dictionary(uniqueKeysWithValues: names.enumerated().map { ($1, $0) })
+        let playerIndices = Dictionary(uniqueKeysWithValues: players.enumerated().map { ($1, $0) })
+        let bytes = try XCTUnwrap(LeagueGameStatStream.encode(counts, statIndices: statIndices, playerIndices: playerIndices))
+        XCTAssertEqual(bytes, Data([3, 0, 1, 1, 132, 2, 2, 2, 0, 13, 2, 84, 3, 0]))
+        XCTAssertEqual(LeagueGameStatStream.decode(bytes, statNames: names, players: players), counts)
+
+        let limits = ["rushing": [10: Int.min, 30: Int.max]]
+        let signed = try XCTUnwrap(LeagueGameStatStream.encode(limits, statIndices: statIndices, playerIndices: playerIndices))
+        XCTAssertEqual(LeagueGameStatStream.decode(signed, statNames: names, players: players), limits)
+        XCTAssertNil(LeagueGameStatStream.decode(Data(bytes.dropLast()), statNames: names, players: players))
+        XCTAssertNil(LeagueGameStatStream.decode(bytes + Data([0]), statNames: names, players: players))
+        XCTAssertNil(LeagueGameStatStream.decode(bytes, statNames: names, players: [10]))
+    }
+
     func testCompressedLeaguePagesKeepTheLegacyDataOnDisk() throws {
         struct LegacyPage: Codable, Equatable {
             let count: Int
