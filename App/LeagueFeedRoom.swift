@@ -311,7 +311,7 @@ private struct WireNewsTab: View {
             } else if let club {
                 ClubCrest(club: club).frame(width: 30, height: 30)
             } else {
-                Image(systemName: "rosette").font(.title3).foregroundStyle(AlmanacInk.gold).frame(width: 30, height: 30)
+                Image(systemName: "rosette").font(.title3).foregroundStyle(Palette.goldInk).frame(width: 30, height: 30)
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 3) {
@@ -335,7 +335,7 @@ private struct WireNewsTab: View {
             Spacer(minLength: 4)
             if title != nil, let figure = headline.figure {
                 WireFigure(value: figure, caption: headline.caption,
-                           tint: headline.kind == .record || headline.kind == .honors ? AlmanacInk.gold : Color.primary)
+                           tint: headline.kind == .record || headline.kind == .honors ? Palette.goldInk : Color.primary)
             }
         }
         .frame(minHeight: 44)
@@ -839,7 +839,7 @@ private struct WireGMTab: View {
                 AlmanacTile(label: "Playoffs", value: "\(history.playoffWins)–\(history.playoffLosses)",
                             detail: "\(history.playoffSeasons) \(history.playoffSeasons == 1 ? "trip" : "trips")")
                 AlmanacTile(label: "Titles", value: String(history.titles),
-                            tint: history.titles == 0 ? Color.primary : AlmanacInk.gold)
+                            tint: history.titles == 0 ? Color.primary : Palette.goldInk)
             }
             .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
         }
@@ -943,7 +943,7 @@ private struct WireGMTab: View {
             Text(verbatim: division.map(almanacOrdinal) ?? "–").foregroundStyle(Color.secondary).frame(width: 34, alignment: .leading)
             Text(verbatim: seed.map(String.init) ?? "–").monospacedDigit().foregroundStyle(Color.secondary)
                 .frame(width: 30, alignment: .leading)
-            Text(verbatim: result).foregroundStyle(gold ? AlmanacInk.gold : (quiet ? Color.secondary : Color.primary))
+            Text(verbatim: result).foregroundStyle(gold ? Palette.goldInk : (quiet ? Color.secondary : Color.primary))
                 .lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: .infinity, alignment: .leading)
         }
         .font(.subheadline)
@@ -960,7 +960,7 @@ private struct WireWinBars: View {
         HStack(alignment: .bottom, spacing: 2) {
             ForEach(seasons) { season in
                 RoundedRectangle(cornerRadius: 1.5)
-                    .fill(tenure.titles.contains(season.year) ? AlmanacInk.gold
+                    .fill(tenure.titles.contains(season.year) ? Palette.goldInk
                           : (season.seed != nil ? Color("PitchAccent") : Color(uiColor: .systemGray3)))
                     .frame(width: 6, height: max(3, CGFloat(season.standing.wins) * 1.7))
             }
@@ -1003,6 +1003,10 @@ private struct WireCoachesTab: View {
                 Section {
                     ForEach(group.rows, id: \.offset) { _, move in
                         HStack(spacing: 6) {
+                            CoachHeadshot(coachID: move.person, career: career,
+                                          affiliation: career.clubs.indices.contains(move.club) ? career.clubs[move.club].name : "",
+                                          height: 32)
+                                .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: move.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
                                 Text(verbatim: move.jobTitle).font(.caption).foregroundStyle(Color.secondary)
@@ -1029,7 +1033,7 @@ private struct WireCoachesTab: View {
                     }
                 } header: {
                     HStack(spacing: 6) {
-                        AlmanacLabel(text: group.heading)
+                        AlmanacLabel(text: group.heading).padding(.leading, 35)
                         Spacer(minLength: 4)
                         AlmanacLabel(text: "Club").frame(width: 40)
                         AlmanacLabel(text: "From").frame(width: 44)
