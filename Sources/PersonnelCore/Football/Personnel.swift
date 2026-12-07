@@ -160,6 +160,8 @@ public struct StaffPlan: Equatable, Codable {
     /// The head coach's Adaptability, 0 to 1: how well he manages fourth downs, tries and timeouts (#489).
     /// Unknown counts as an ordinary manager.
     public var gameManagement: Double?
+    /// The head coach's Evaluation, 0 to 1: his judgment on fourth downs and tries (#489). Unknown counts as ordinary.
+    public var situationalJudgment: Double?
     public var blitzRate: Double?
     public var nickelRate: Double?
     public var offensiveFamiliarity: Double?

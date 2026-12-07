@@ -1932,7 +1932,7 @@ public struct FootballGame {
                 timeouts: timeouts[scoringSide], opponentTimeouts: timeouts[1 - scoringSide],
                 aggression: roster.club.plan.aggression, kickChance: Conversion.kickChance(kicker, roof: roof),
                 twoChance: matchup.successChance, lastChance: lastPlay || overtimeDecision,
-                managementEdge: roster.club.plan.managementEdge)
+                managementEdge: roster.club.plan.judgmentEdge)
             if two || quarter >= 4 || kicker.position != .k {
                 event.tryCall = TryCall(afterSix: afterSix, goForTwo: two, emergencyKickerID: kicker.position == .k ? nil : kicker.id)
             }
