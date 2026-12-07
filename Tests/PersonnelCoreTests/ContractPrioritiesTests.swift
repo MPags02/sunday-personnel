@@ -175,6 +175,7 @@ final class ContractPrioritiesTests: XCTestCase {
 
     func testTheGMCanReplaceAHoldoutsDealAndHeMissesPreseasonUntilThen() throws {
         var (game, user) = try camp()
+        game.market?.newsYear = game.year + 1
         let p = try plantHoldout(&game, club: user)
         XCTAssertTrue(game.isHoldingOut(p.id))
         XCTAssertEqual(game.holdoutStatus(of: p.id)?.active, true)
@@ -198,6 +199,10 @@ final class ContractPrioritiesTests: XCTestCase {
         XCTAssertFalse(game.isHoldingOut(p.id))
         XCTAssertEqual(game.market?.holdouts?.players[p.id]?.ended, .extended)
         XCTAssertFalse(try XCTUnwrap(game.market).canExtend(p.id))
+        let headline = try XCTUnwrap(game.leagueFeed.first { $0.kind == .holdout && $0.playerID == p.id })
+        XCTAssertEqual(headline.clubID, user)
+        XCTAssertEqual(headline.year, game.year + 1)
+        XCTAssertTrue(headline.summary.contains("ended his holdout"))
     }
 
     func testAnUnresolvedHoldoutReportsForTheOpenerAndRivalsStayUnderTheCap() throws {
