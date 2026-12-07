@@ -97,6 +97,9 @@ private struct SeasonStepSheet: View {
     }
 }
 
+/// The three desks under the office's figures (#481).
+private enum DeskTab: String, CaseIterable { case todo = "To do", news = "News", club = "Club" }
+
 struct ClubTabs: View {
     @EnvironmentObject var store: FrontOffice
     let career: Career
