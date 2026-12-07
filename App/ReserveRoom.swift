@@ -426,7 +426,7 @@ struct WeeklyWaiverRoom: View {
             ForEach(rows) { row in
                 let found = people[row.playerID ?? -1]
                 let route = [row.clubs, row.period].filter { !$0.isEmpty }.joined(separator: " · ")
-                MoveRow(athlete: found?.player, career: career, affiliation: found.map { career.clubs[$0.club].name } ?? "",
+                MoveRow(athlete: found?.player, career: career, affiliation: found.flatMap { career.clubs.indices.contains($0.club) ? career.clubs[$0.club].name : nil } ?? "Free agent",
                         name: found?.player.name ?? row.name,
                         detail: found.map { "\($0.player.position.rawValue) · \(route)" } ?? route,
                         overall: found.map { career.marketLine(for: $0.player, observer: club).range }, chipWidth: 64)
