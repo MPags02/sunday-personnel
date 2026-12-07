@@ -195,7 +195,8 @@ final class RosterMembershipTests: XCTestCase {
         game.market?.freeAgents.removeAll { $0.id == practice.id }
         game.market?.reserves = ReserveLists(practice: [away: [practice]])
         XCTAssertFalse(game.wasOnRosterLastSeason(practice.id, club: away))
-        game.playerHistory?[injured.id] = [.init(year: game.year - 1, club: away, line: PlayerLine())]
+        let previousSeason = game.year - 1
+        game.playerHistory?[injured.id] = [.init(year: previousSeason, club: away, line: PlayerLine())]
         XCTAssertFalse(game.wasOnRosterLastSeason(injured.id, club: away))
         XCTAssertFalse(game.wasOnRosterLastSeason(injured.id, club: -1))
         game.market?.phase = .review

@@ -38,6 +38,8 @@ final class MedicalHistoryTests: XCTestCase {
         let saved = try PropertyListEncoder().encode(career)
         let reopened = try PropertyListDecoder().decode(Career.self, from: saved)
         XCTAssertEqual(reopened.medicalHistory(for: starter.id), career.medicalHistory(for: starter.id))
+        XCTAssertTrue(reopened.hasMedicalHistory(for: starter.id))
+        XCTAssertFalse(reopened.hasMedicalHistory(for: backup.id))
 
         // The offense replaces the second tight end with a wideout on the next snap.
         // A later heavy set is not evidence of an immediate replacement.

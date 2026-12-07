@@ -18,7 +18,7 @@ public struct WeeklyWaiverReport {
 
     init(career: Career) {
         available = career.market?.reserves?.waivers ?? []
-        let history = career.market?.transactionSeasons?[career.year] ?? []
+        let history = career.market?.transactions(in: career.year) ?? []
         for (i, entry) in history.enumerated().reversed() {
             let period: String
             switch (entry.phase, entry.week) {
