@@ -43,7 +43,7 @@ var credits = [String]()
 var droppedCatches = [String]()
 var incompletions = 0, throwaways = 0, drops = 0, interceptions = 0
 var tippedInterceptions = 0
-var domeGames = 0
+var domeGames = 0, spikes = 0
 var residual: [String: Int] = [:]
 var markers: [String: Int] = [:]
 var safeties: [String: Int] = [:]
@@ -79,6 +79,12 @@ for careerSeed in [39_067, 64_513] as [UInt64] {
             }
             if play.kind == .incompletion {
                 incompletions += 1
+                if play.spike == true {
+                    guard play.pass == nil else { fatalError("Unexpected pass evidence on a clock spike") }
+                    spikes += 1
+                } else if play.pass == nil {
+                    fatalError("Missing pass evidence in career \(careerSeed), fixture \(fixture.id), snap \(play.id)")
+                }
                 if play.pass?.result == .thrownAway { throwaways += 1 }
                 if play.pass?.drop == true {
                     drops += 1
@@ -154,7 +160,11 @@ precondition(tape.count == 544 && incompletions == 11_680 && throwaways == 1_150
              drops == 756 && interceptions == 549 && credits.count == 2_016,
              "The exact release projection no longer matches the published paired result")
 let uncredited = residual.values.reduce(0, +)
-precondition(uncredited == incompletions - throwaways - credits.count)
+let expectedUncredited = incompletions - throwaways - credits.count - spikes
+guard uncredited == expectedUncredited else {
+    fatalError("Expected \(expectedUncredited) uncredited passes, found \(uncredited), with \(spikes) clock spikes")
+}
+print("Separated \(spikes) clock spikes from the targeted-throw denominator.")
 print("Original gamebooks and live-draw replay reconciled all \(uncredited) retained uncredited incompletions.")
 print("Throws reachable by at least one additional candidate: \(reachable)")
 for (label, counts) in [("Residual incompletion type and depth", residual),
