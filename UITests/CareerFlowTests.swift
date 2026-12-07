@@ -1425,17 +1425,28 @@ final class CareerFlowTests: XCTestCase {
         tap(quarterbacks.firstMatch, app: app)
         tap(app.buttons["project-passer"], app: app)
         let comparator = app.buttons["passing-comparator"]
+        let measures = app.descendants(matching: .any)
+        let netYards = measures["passing-measure-0"]
+        XCTAssertTrue(netYards.waitForExistence(timeout: 15))
+        let openingProjection = try XCTUnwrap(netYards.value as? String)
         tap(comparator, app: app)
-        let options = app.buttons.matching(NSPredicate(format: "label CONTAINS 'QB1'"))
-        XCTAssertTrue(options.firstMatch.exists)
+        let starter = app.buttons.matching(NSPredicate(format: "label CONTAINS 'QB1'")).firstMatch
+        XCTAssertTrue(starter.exists)
+        let starterLabel = starter.label
+        XCTAssertTrue(openingProjection.contains(starterLabel.components(separatedBy: " · ").first ?? starterLabel))
         let alternative = try XCTUnwrap(app.buttons.allElementsBoundByIndex.first {
             $0.isHittable && $0.label.contains(" ") && secondBoardLabel.hasPrefix($0.label)
         }, "Choose the other quarterback previously shown on the board.")
-        let otherName = alternative.label
+        let otherLabel = alternative.label
+        let otherName = try XCTUnwrap(otherLabel.components(separatedBy: " · ").dropFirst().first)
         tap(alternative, app: app)
-        XCTAssertTrue(comparator.label.contains(otherName) || String(describing: comparator.value).contains(otherName))
+        XCTAssertTrue(comparator.label.contains(otherLabel) || String(describing: comparator.value).contains(otherLabel))
+        let showsOtherPasser = NSPredicate(format: "value CONTAINS %@", otherName)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: showsOtherPasser, object: netYards)],
+                                      timeout: 15), .completed)
+        let alternativeProjection = try XCTUnwrap(netYards.value as? String)
+        XCTAssertNotEqual(alternativeProjection, openingProjection)
         capture("Quarterback passing outlook", in: app)
-        let measures = app.descendants(matching: .any)
         let hierarchy = XCTAttachment(string: app.debugDescription)
         hierarchy.name = "Quarterback comparison accessibility tree"
         add(hierarchy)
@@ -1444,6 +1455,12 @@ final class CareerFlowTests: XCTestCase {
             XCTAssertTrue(measure.waitForExistence(timeout: 8) && measure.isHittable,
                           "Measure \(index) should be visible without a swipe at standard text size.")
         }
+        tap(comparator, app: app)
+        tap(app.buttons[starterLabel], app: app)
+        XCTAssertEqual(netYards.value as? String, openingProjection)
+        tap(comparator, app: app)
+        tap(app.buttons[otherLabel], app: app)
+        XCTAssertEqual(netYards.value as? String, alternativeProjection)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["Back to board"], app: app)
     }
