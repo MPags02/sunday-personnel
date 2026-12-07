@@ -49,24 +49,32 @@ final class ProStaffGradeTests: XCTestCase {
         attendance.recordPractices(for: game.clubs[club], practiceSquad: [injured])
         game.market?.trainingThisSeason = attendance
         XCTAssertNil(game.proScoutingReport(for: player, observer: club).privatePractice)
+        XCTAssertNil(game.scoutingPracticeNote(for: player, observer: club, limitedFilmOnly: false))
         for _ in 0..<14 { attendance.recordPractices(for: game.clubs[club], practiceSquad: [player]) }
         game.market?.trainingThisSeason = attendance
         let practiced = game.proScoutingReport(for: player, observer: club)
         XCTAssertEqual(practiced.film, "No position snaps recorded · Your practices · 14 wk this season")
         XCTAssertEqual(practiced.practiceWithLimitedFilm, practiced.privatePractice)
+        XCTAssertEqual(game.scoutingPracticeNote(for: player, observer: club, limitedFilmOnly: true), practiced.practiceWithLimitedFilm)
         var established = game
-        established.statistics[player.id, default: PlayerLine()].snaps = 100
+        established.market?.lastSeason[player.id, default: PlayerLine()].snaps = 99
+        XCTAssertEqual(established.scoutingPracticeNote(for: player, observer: club, limitedFilmOnly: true), practiced.privatePractice)
+        established.statistics[player.id, default: PlayerLine()].snaps = 1
         let withGameFilm = established.proScoutingReport(for: player, observer: club)
         XCTAssertNotNil(withGameFilm.privatePractice)
         XCTAssertNil(withGameFilm.practiceWithLimitedFilm)
+        XCTAssertNil(established.scoutingPracticeNote(for: player, observer: club, limitedFilmOnly: true))
+        XCTAssertEqual(established.scoutingPracticeNote(for: player, observer: club, limitedFilmOnly: false), withGameFilm.privatePractice)
         XCTAssertFalse(withGameFilm.film.contains("Your practices"))
         XCTAssertLessThan(practiced.high - practiced.low, before.high - before.low)
         XCTAssertEqual(game.proScoutingReport(for: player, observer: rival).range, otherBefore.range)
         XCTAssertNil(game.proScoutingReport(for: player, observer: rival).privatePractice)
+        XCTAssertNil(game.scoutingPracticeNote(for: player, observer: rival, limitedFilmOnly: false))
         game.market?.trainingThisSeason = nil
         game.market?.lastTrainingSeason = attendance
         let following = game.proScoutingReport(for: player, observer: club)
         XCTAssertEqual(following.privatePractice, "Your practices · 14 wk last season")
+        XCTAssertEqual(game.scoutingPracticeNote(for: player, observer: club, limitedFilmOnly: true), following.privatePractice)
         XCTAssertGreaterThanOrEqual(following.high - following.low, practiced.high - practiced.low)
     }
 
