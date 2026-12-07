@@ -74,24 +74,30 @@ function SearchBoard([string]$query) {
     $box = WaitControl Filter
     $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($query)
 }
-function ChooseBoardOption([string]$id,[string]$value) {
+function ChooseBoardOption([string]$id,[string]$value,[switch]$IfOffered) {
     $combo = WaitControl $id
     $expand = $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
     $expand.Expand()
     $byName = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, $value)
     $byType = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)
     $choice = [System.Windows.Automation.AndCondition]::new($byName, $byType)
-    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    # An option the row may not carry is looked for briefly, and its absence is reported instead of failing.
+    $deadline = [DateTime]::UtcNow.AddSeconds($(if ($IfOffered) { 2 } else { 10 }))
     do {
         $entry = $combo.FindFirst($scope,$choice)
         if ($entry) {
             $entry.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
             # Filing a role replaces the selector. Persistent board filters keep their popup.
             if ($id -ne 'prospect-board-role' -and $expand.Current.ExpandCollapseState -eq [System.Windows.Automation.ExpandCollapseState]::Expanded) { $expand.Collapse() }
+            if ($IfOffered) { return $true }
             return
         }
         Start-Sleep -Milliseconds 100
     } until ([DateTime]::UtcNow -gt $deadline)
+    if ($IfOffered) {
+        if ($expand.Current.ExpandCollapseState -eq [System.Windows.Automation.ExpandCollapseState]::Expanded) { $expand.Collapse() }
+        return $false
+    }
     throw "Missing board option '$value'."
 }
 function Confirm([switch]$DraftNotes, [switch]$RecoveryNotice) {
@@ -217,7 +223,8 @@ try {
     foreach ($candidate in $interviewGrid.FindAll($scope, $dataItem)) {
         $candidate.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
         if (!(WindowRoot).FindFirst($scope, [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'player-files'))) { continue }
-        ChooseBoardOption player-files 'Season statistics'
+        # A player whose only film is this preseason has no season line or game log yet; the next candidate is tried.
+        if (!(ChooseBoardOption player-files 'Season statistics' -IfOffered)) { continue }
         Start-Sleep -Milliseconds 300
         $button = (WindowRoot).FindFirst($scope, $logButton)
         if ($button) {
