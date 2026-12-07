@@ -70,6 +70,12 @@ final class NamedOverallTests: XCTestCase {
         XCTAssertEqual(game.market?.news.last, filed)
         // The briefing borrows the transaction file's player ids for the same line.
         XCTAssertEqual(game.briefingWire.last, shown)
+        XCTAssertEqual(game.briefingWire(limit: 1), [shown])
+        XCTAssertTrue(game.briefingWire(limit: 0).isEmpty)
+        let later = "The club opened its staff search."
+        game.market?.appendNews(later)
+        XCTAssertEqual(game.briefingWire(limit: 2), [shown, later])
+        XCTAssertEqual(game.briefingWire(limit: 2), Array(game.briefingWire.suffix(2)))
         // Showing it twice never adds a second overall.
         XCTAssertEqual(game.wireLine(shown, players: entry.playerIDs), shown)
         // A line with no recorded players shows as filed.

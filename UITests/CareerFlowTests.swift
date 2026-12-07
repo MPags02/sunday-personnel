@@ -388,6 +388,24 @@ final class CareerFlowTests: XCTestCase {
         capture("Receiver offer outlook", in: app)
     }
 
+    func testPersonnelWireShowsTheNewestNamedTransactions() throws {
+        let app = try launch(fixture: "week1-918", arguments: ["-welcomeTourSeen", "YES"])
+        selectTab("Personnel", in: app)
+
+        let newest = app.staticTexts["personnel-wire-0"]
+        for _ in 0..<8 where !newest.isHittable { app.swipeUp() }
+        XCTAssertTrue(newest.waitForExistence(timeout: 10))
+        XCTAssertTrue(newest.label.contains("Quincy Bowen (") && newest.label.contains("OVR)"), newest.label)
+        let second = app.staticTexts["personnel-wire-1"]
+        XCTAssertTrue(second.label.contains("Donovan Felton ("), second.label)
+
+        let last = app.staticTexts["personnel-wire-15"]
+        for _ in 0..<8 where !last.isHittable { app.swipeUp() }
+        XCTAssertTrue(last.exists)
+        XCTAssertTrue(last.label.contains("Tariq Gibbs"), last.label)
+        XCTAssertFalse(app.staticTexts["personnel-wire-16"].exists)
+    }
+
     func testInSeasonOfferIsAnsweredWithAVerdictAndTheAgentsFigures() throws {
         // The club with the most cap room, so an offer at the staff's valuation fits after a release.
         let app = try launch(fixture: "week1-918")
