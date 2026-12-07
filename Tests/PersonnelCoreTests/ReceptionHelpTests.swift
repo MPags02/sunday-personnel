@@ -25,7 +25,10 @@ final class ReceptionHelpTests: XCTestCase {
                 let control = Passing.resolve(alone, seed: seed) { solo = $0 }
                 if let helper = solo?.assistID {
                     XCTAssertFalse(free.contains { $0.defender.id == helper })
-                    XCTAssertFalse(carrying.contains { $0.defender.id == helper })
+                    // The carrying list can name the targeted receiver's own marker, who still joins from where the
+                    // catch left him. Only a defender carrying another receiver stays out of the control.
+                    let markers = Set([matchup.duties?.short.id, matchup.duties?.outlet.id, matchup.secondRoute?.defender.id].compactMap { $0 })
+                    XCTAssertFalse(carrying.contains { $0.defender.id == helper && !markers.contains(helper) })
                 }
                 if played.result == .incomplete, played.catchable == false, played.breakupContact == .ball,
                    let defender = played.breakupByID, free.contains(where: { $0.defender.id == defender }),
