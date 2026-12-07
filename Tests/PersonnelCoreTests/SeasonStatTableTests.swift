@@ -109,6 +109,25 @@ final class SeasonStatTableTests: XCTestCase {
         XCTAssertTrue(StatColumn.interceptions.lowerIsBetter)
     }
 
+    func testSortingKeepsRecordedZeroAheadOfMissingStatsAndBreaksTiesBySnapsThenID() {
+        func row(_ id: Int, snaps: Int, tackles: Int?) -> SeasonStatRow {
+            var line = PlayerLine()
+            line.snaps = snaps
+            line.recordedTackles = tackles.map { TackleLine(solo: $0, withAssist: 0, assists: 0) }
+            return SeasonStatRow(id: id, name: "Player \(id)", position: .lb, clubs: [0], line: line, athlete: nil)
+        }
+        let table = SeasonStatTable(rows: [
+            row(4, snaps: 35, tackles: 2),
+            row(8, snaps: 100, tackles: nil),
+            row(3, snaps: 40, tackles: 2),
+            row(2, snaps: 40, tackles: 2),
+            row(6, snaps: 20, tackles: 0),
+        ], qualifier: nil)
+
+        XCTAssertEqual(table.sorted(by: .tackles, ascending: true).map(\.id), [6, 2, 3, 4, 8])
+        XCTAssertEqual(table.sorted(by: .tackles, ascending: false).map(\.id), [2, 3, 4, 6, 8])
+    }
+
     func testFiledRetireesKeepSeasonTablesRatesAndLeadersIdentical() throws {
         var inline = Career(seed: 39457)
         let veteran = inline.clubs[3].depth(at: .qb)[0]

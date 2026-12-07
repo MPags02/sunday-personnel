@@ -18,9 +18,27 @@ private struct SeasonStatsRequest: Equatable {
     }
 }
 
+private struct SeasonStatsOrder: Equatable {
+    let request: SeasonStatsRequest
+    let column: StatColumn
+    let ascending: Bool
+}
+
+private struct RankedSeasonStats {
+    let order: SeasonStatsOrder
+    let table: SeasonStatTable
+    let rows: [SeasonStatRow]
+}
+
 extension LeagueHistoryReader {
-    fileprivate func seasonTable(in game: Career, group: StatGroup, season: Int?, club: Int?) -> SeasonStatTable? {
-        try? game.seasonStatTable(group, season: season, club: club, checkingCancellation: Task.checkCancellation)
+    fileprivate func rankedSeasonStats(in game: Career, order: SeasonStatsOrder,
+                                       reusing table: SeasonStatTable?) -> RankedSeasonStats? {
+        guard !Task.isCancelled, let group = order.request.group else { return nil }
+        let table = table ?? (try? game.seasonStatTable(group, season: order.request.season, club: order.request.club,
+                                                       checkingCancellation: Task.checkCancellation))
+        guard let table, !Task.isCancelled else { return nil }
+        return RankedSeasonStats(order: order, table: table,
+                                 rows: table.sorted(by: order.column, ascending: order.ascending))
     }
 
     fileprivate func seasonLeaders(in game: Career, season: Int?, club: Int?) -> [StatLeaderList]? {
@@ -37,7 +55,7 @@ struct SeasonStatsRoom: View {
     @State private var sort: StatColumn
     @State private var ascending: Bool
     @State private var query = ""
-    @State private var loaded: (request: SeasonStatsRequest, table: SeasonStatTable)?
+    @State private var loaded: RankedSeasonStats?
     private let availableYears: [Int]
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -58,9 +76,10 @@ struct SeasonStatsRoom: View {
 
     var body: some View {
         let request = SeasonStatsRequest(game, season: season, club: club, group: group)
-        let table = loaded.flatMap { $0.request == request ? $0.table : nil }
-        let ranked = table?.sorted(by: sort, ascending: ascending) ?? []
-        let matching = ranked.enumerated().filter { query.isEmpty || $0.element.name.localizedCaseInsensitiveContains(query) }
+        let order = SeasonStatsOrder(request: request, column: sort, ascending: ascending)
+        let table = loaded.flatMap { $0.order.request == request ? $0.table : nil }
+        let ranked = loaded.flatMap { $0.order == order ? $0.rows : nil }
+        let matching = (ranked ?? []).enumerated().filter { query.isEmpty || $0.element.name.localizedCaseInsensitiveContains(query) }
         let columns = StatTableColumns.shown(for: group, sortedBy: sort)
         List {
             Section {
@@ -87,12 +106,13 @@ struct SeasonStatsRoom: View {
                 .accessibilityIdentifier("season-stats-sort")
             }
             Section {
-                if table == nil {
+                if ranked == nil {
                     ProgressView("Loading season stats…")
                 } else if table?.rows.isEmpty == true {
                     Text("No \(group.label.lowercased()) statistics recorded yet.").foregroundStyle(.secondary)
                 } else if matching.isEmpty {
                     ContentUnavailableView.search(text: query)
+                        .accessibilityIdentifier("season-stats-no-results")
                 }
                 ForEach(matching, id: \.element.id) { index, row in
                     let rank = index + 1
@@ -118,11 +138,11 @@ struct SeasonStatsRoom: View {
         .navigationTitle(club.map { game.clubs[$0].name + " stats" } ?? "Season stats")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, prompt: "Find a player")
-        .task(id: request) {
-            guard loaded?.request != request,
-                  let table = await LeagueHistoryReader.shared.seasonTable(in: game, group: group, season: season, club: club),
+        .task(id: order) {
+            guard loaded?.order != order,
+                  let ranked = await LeagueHistoryReader.shared.rankedSeasonStats(in: game, order: order, reusing: table),
                   !Task.isCancelled else { return }
-            loaded = (request, table)
+            loaded = ranked
         }
         .onChange(of: group) { _, next in
             sort = next.defaultSort

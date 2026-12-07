@@ -372,23 +372,22 @@ public struct SeasonStatTable {
 
     /// Rows ranked by the column. A rate ranks qualified players first. Ties keep the higher volume, then the lower id.
     public func sorted(by column: StatColumn, ascending: Bool) -> [SeasonStatRow] {
-        func qualified(_ row: SeasonStatRow) -> Bool {
-            guard column.isRate, let qualifier else { return true }
-            return (qualifier.column.value(row.line) ?? 0) >= Double(qualifier.minimum)
-        }
-        return rows.sorted { a, b in
-            let qa = qualified(a), qb = qualified(b)
-            if qa != qb { return qa }
-            let va = column.value(a.line), vb = column.value(b.line)
-            switch (va, vb) {
+        let isRate = column.isRate
+        let keys = rows.map { (qualified: !isRate || qualifies($0), value: column.value($0.line)) }
+        let order = rows.indices.sorted { first, second in
+            let a = keys[first], b = keys[second]
+            if a.qualified != b.qualified { return a.qualified }
+            switch (a.value, b.value) {
             case let (x?, y?) where x != y: return ascending ? x < y : x > y
             case (.some, nil): return true
             case (nil, .some): return false
             default:
+                let a = rows[first], b = rows[second]
                 if a.line.snaps != b.line.snaps { return a.line.snaps > b.line.snaps }
                 return a.id < b.id
             }
         }
+        return order.map { rows[$0] }
     }
 
     /// Whether a row meets the rate qualifier.
