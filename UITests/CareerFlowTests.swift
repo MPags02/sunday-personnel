@@ -1192,6 +1192,8 @@ final class CareerFlowTests: XCTestCase {
     func testStaffTableOpensACoachFileAndAnAppointment() throws {
         let app = try launch(fixture: "week1-918-first", arguments: ["-welcomeTourSeen", "YES"])
         selectTab("Office", in: app)
+        // The staff link sits on the Office desk's Club list (#481).
+        tap(app.segmentedControls["office-desk"].buttons["Club"], app: app)
         tap(app.buttons["Manage staff"], app: app)
         XCTAssertTrue(app.navigationBars["Staff"].waitForExistence(timeout: 10))
         let coaches = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'staff-member-'"))
@@ -1576,9 +1578,12 @@ final class CareerFlowTests: XCTestCase {
             reveal(career, scrollingUp: false)
             capture("Saved career shelf \(appearance)", in: app)
             career.tap()
-            XCTAssertTrue(app.navigationBars["Front office"].waitForExistence(timeout: 20))
-            XCTAssertTrue(app.staticTexts["2026  /  WEEK 2  /  0–1"].waitForExistence(timeout: 10))
+            // The reopened career lands on the Office desk (#481): its club card names the checkpoint and the record.
+            XCTAssertTrue(app.segmentedControls["office-desk"].waitForExistence(timeout: 30),
+                          "The career did not reopen on the Office desk.\n\(app.debugDescription)")
+            XCTAssertTrue(app.staticTexts["2026  /  WEEK 2"].waitForExistence(timeout: 10))
             XCTAssertTrue(app.staticTexts["Big Bend Rooks"].exists)
+            XCTAssertTrue(app.staticTexts["Record 0–1"].exists || app.staticTexts["Record 0-1"].exists)
             app.terminate()
         }
     }

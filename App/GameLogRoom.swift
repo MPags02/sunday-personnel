@@ -160,7 +160,7 @@ struct PlayerGameLogRoom: View {
             let range = game.userClub.map { game.marketLine(for: athlete, observer: $0).range }
             PersonRow(person: BroadcastPerson(id: athlete.id, career: game.id, name: athlete.name,
                                               position: athlete.position.rawValue,
-                                              affiliation: club.map { game.clubs[$0].name } ?? "Free agent",
+                                              affiliation: club.flatMap { game.clubs.indices.contains($0) ? game.clubs[$0].name : nil } ?? "Free agent",
                                               away: false, range: range, line: ""), portrait: 40)
         } else {
             Text(verbatim: person.name).font(.headline)
