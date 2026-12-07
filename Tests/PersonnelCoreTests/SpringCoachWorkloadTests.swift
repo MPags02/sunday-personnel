@@ -53,6 +53,27 @@ final class SpringCoachWorkloadTests: XCTestCase {
         XCTAssertEqual(open.estimate, game.evaluation(of: candidate, for: buyer).estimate)
     }
 
+    func testSpringClubQuotesPreserveBidFiguresWithoutPreparingTheFullReport() throws {
+        let (game, _, buyer, _, _, candidate) = try contestedCenter()
+        let pool = try XCTUnwrap(game.market).freeAgents
+        let full = pool.map { game.springBidValuation(of: $0, for: buyer) }
+        let numerical = pool.map { game.springBidValuation(of: $0, for: buyer, includesReport: false) }
+        XCTAssertGreaterThan(pool.count, 50)
+        XCTAssertTrue(full.contains { $0.receiving != nil })
+        XCTAssertTrue(numerical.allSatisfy { $0.receiving == nil && $0.situation == nil })
+        for (reported, quoted) in zip(full, numerical) {
+            XCTAssertEqual(quoted.estimate, reported.estimate)
+            XCTAssertEqual(quoted.projectedGrade, reported.projectedGrade)
+            XCTAssertEqual(quoted.expectedRole, reported.expectedRole)
+            XCTAssertEqual(quoted.preferredIncumbent, reported.preferredIncumbent)
+            XCTAssertEqual(quoted.undraftedOffer, reported.undraftedOffer)
+            XCTAssertEqual(quoted.returnJob, reported.returnJob)
+        }
+        let reserve = game.springBidValuation(of: candidate, for: buyer, includesReport: false)
+        XCTAssertNotNil(reserve.preferredIncumbent)
+        XCTAssertLessThan(reserve.expectedRole, 0.60)
+    }
+
     func testRivalSpringOfferDoesNotPayStarterMoneyForTheCoachsReserve() throws {
         var (game, user, buyer, _, _, candidate) = try contestedCenter()
         var market = try XCTUnwrap(game.market)
