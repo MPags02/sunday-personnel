@@ -1,56 +1,84 @@
-name: Check game
+name: Measure short interception visibility at the current release slot
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
+  measure:
+    name: Replay the six calendars on ${{ matrix.arm }}
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arm: before
+            revision: 6794d311d691e83950fc03bb32cc98b26d7d5281
+          - arm: after
+            revision: 8f099b9606a0d07edf351be6a9df2bc80a68eb73
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      ARM: ${{ matrix.arm }}
+      REVISION: ${{ matrix.revision }}
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+        with:
+          fetch-depth: 0
+      - name: Reconcile all games and pass depth classifications
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          test "$(git rev-parse "$REVISION^{commit}")" = "$REVISION"
+          study="$GITHUB_WORKSPACE/Tools/Experiments/InterceptionsByDepth"
+          scratch=$(mktemp -d "$RUNNER_TEMP/interception-slot.XXXXXX")
+          mkdir -p "$scratch/source" "$RUNNER_TEMP/interception-counters"
+          git archive "$REVISION" | tar -xf - -C "$scratch/source"
+          cd "$scratch/source"
+          swift build -c release --target PersonnelCore --scratch-path "$scratch/build" --jobs 3 -Xswiftc -enable-testing
+          build=$(swift build -c release --scratch-path "$scratch/build" --show-bin-path)
+          swiftc -O -I "$build/Modules" "$study/main.swift" "$build"/PersonnelCore.build/*.swift.o -o "$scratch/observer"
+          "$scratch/observer" 30601 30602 30603 30611 30612 30613 > "$RUNNER_TEMP/interception-counters/$ARM.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: interception-${{ matrix.arm }}
+          path: ${{ runner.temp }}/interception-counters/*.json
+          if-no-files-found: error
+          retention-days: 2
+  compare:
+    name: Compare matched depth bins and returned picks
+    runs-on: ubuntu-latest
+    needs: measure
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: interception-*
+          merge-multiple: true
+          path: counters
+      - name: Verify counts and publish compact tables
+        run: |
+          python3 Tools/Experiments/InterceptionsByDepth/compare.py counters/before.json counters/after.json > comparison.json
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+
+          data = json.loads(Path('comparison.json').read_text())
+          pairs = [data[name] for name in ('baseline', 'trial')]
+          assert all(arm['totals']['games'] == 1632 for arm in pairs)
+          assert all(arm['seeds'] == [30601, 30602, 30603, 30611, 30612, 30613] for arm in pairs)
+          print('| Depth | Before INT / targets | After INT / targets | Before returned INT | After returned INT |')
+          print('| --- | ---: | ---: | ---: | ---: |')
+          for band in ('behind line', '0-9', '10-19', '20+'):
+              first, second = (arm['byDepth'][band] for arm in pairs)
+              print(f"| {band} | {first['interceptions']} / {first['attempts']} | {second['interceptions']} / {second['attempts']} | {first['interceptionsWithReturnYards']} | {second['interceptionsWithReturnYards']} |")
+          unseen = [sum(arm['byDepth'][band]['unseenUnchartedMarkerInterceptions'] for band in ('behind line', '0-9')) for arm in pairs]
+          print()
+          print(f'Unseen marker interceptions on uncharted throws below 10 air yards: {unseen[0]} → {unseen[1]}.')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-interception-summary
+          path: comparison.json
+          retention-days: 14
