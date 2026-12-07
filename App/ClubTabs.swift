@@ -837,13 +837,11 @@ struct AthleteCard: View {
             let status = career.tradeAvailability(of: athlete.id, from: owner)
             Section("Trade") {
                 LabeledContent("Status", value: status.rawValue)
-                if status != .notForSale {
-                    LabeledContent("Asking price", value: "\(asking.formatted()) · \(career.pickEquivalent(asking))")
-                    NavigationLink("Trade for \(athlete.name)") {
-                        TradeProposalRoom(club: club, partner: owner, receiving: TradeAssets(players: [athlete.id]), asksOnOpen: true)
-                    }
-                    .accessibilityIdentifier("player-trade-for")
+                LabeledContent("Asking price", value: "\(asking.formatted()) · \(career.pickEquivalent(asking))")
+                NavigationLink("Trade for \(athlete.name)") {
+                    TradeProposalRoom(club: club, partner: owner, receiving: TradeAssets(players: [athlete.id]), asksOnOpen: true)
                 }
+                .accessibilityIdentifier("player-trade-for")
             }
         }
     }

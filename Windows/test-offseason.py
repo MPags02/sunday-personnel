@@ -493,8 +493,8 @@ def test(engine, saves):
         assert all(" OVR" in r["cells"][0] for r in swap["rows"] if r["actions"])
         finder = send("view", screen="Trade finder")
         assert finder["columns"] == ["Player", "Club", "Contract", "Asking price"] and len(finder["rows"]) > 1000
-        assert any(r["cells"][3] == "Not for sale" for r in finder["rows"])
-        wanted = next(r for r in finder["rows"] if r["actions"][0]["option"] != str(rival) and r["cells"][3] != "Not for sale")
+        assert any(" · Franchise" in r["cells"][2] for r in finder["rows"])
+        wanted = next(r for r in finder["rows"] if r["actions"][0]["option"] != str(rival) and " · Franchise" not in r["cells"][2])
         partner = wanted["actions"][0]["option"]
         asked = send("tradeTarget", screen="Trade finder", option=partner, key=wanted["key"])
         assert any(a["code"] == "tradeAsk" for a in asked["actions"])
