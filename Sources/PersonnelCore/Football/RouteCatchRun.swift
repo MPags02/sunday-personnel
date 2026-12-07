@@ -71,7 +71,8 @@ enum RouteCatchRun {
             let placementTurn = motion + (placement - 0.50) * 0.35
             let inStride = placementTurn < likelyInStride
             let movingForward = placementTurn < likelyInStride + (vertical ? 0.15 : breaksAtMarker ? 0.16 : 0.30)
-            let top = 6.25 + (receiver.skills.speed - 68) * 0.040
+            // A receiver caught in stride is running at his own full speed, the same speed every chase after the catch uses.
+            let top = OpenFieldChase.topSpeed(receiver)
             let pace: Double
             if inStride { pace = top }
             else if movingForward { pace = 2.65 + (receiver.skills.speed - 68) * 0.018 }
