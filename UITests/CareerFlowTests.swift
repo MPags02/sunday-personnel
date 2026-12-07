@@ -1655,6 +1655,36 @@ final class CareerFlowTests: XCTestCase {
         darkScreenshot("League")
     }
 
+    func testCompareRivalQuarterbacksUsesOurScouting() throws {
+        let app = try launch(fixture: "week1-650")
+        selectTab("League", in: app)
+        tap(app.buttons["standings-club-0"], app: app)
+        tap(app.buttons["View depth chart and player cards"], app: app)
+        let starter = app.buttons.matching(NSPredicate(
+            format: "identifier MATCHES 'depth-[0-9]+' AND label BEGINSWITH 'QB1'")).firstMatch
+        XCTAssertTrue(starter.waitForExistence(timeout: 15))
+        // The depth row uses the viewing club's scouting range.
+        let depthLabel = starter.label
+        let grade = try XCTUnwrap(depthLabel.range(of: #"[0-9]+–[0-9]+ OVR"#, options: .regularExpression))
+        let scoutRange = String(depthLabel[grade])
+        tapTrailingPartOfRow(app.buttons["Compare players"], in: app)
+        XCTAssertTrue(app.navigationBars["Compare QBs"].waitForExistence(timeout: 15))
+        let first = app.buttons["First player"]
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
+        let firstTitle = try XCTUnwrap(first.value as? String)
+        XCTAssertTrue(firstTitle.hasSuffix(scoutRange), firstTitle)
+        XCTAssertTrue(app.staticTexts[firstTitle].waitForExistence(timeout: 15))
+
+        tap(app.buttons["Football role"], app: app)
+        tap(app.buttons["Timing passer"], app: app)
+        XCTAssertTrue(app.staticTexts["Identify the rush and deliver to the first open window."].waitForExistence(timeout: 10))
+        let timing = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'comparison-role-'")).firstMatch
+        XCTAssertTrue(timing.waitForExistence(timeout: 15))
+        XCTAssertEqual(timing.label, "Timing passer")
+        XCTAssertNotNil((timing.value as? String).flatMap { Int($0) })
+        XCTAssertEqual(first.value as? String, firstTitle)
+    }
+
     func testCompareQuarterbacksAtAccessibilityTextSize() throws {
         let largeTextArguments = ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue]
         // The career shelf opens before any career, so check it without a fixture.
@@ -1718,6 +1748,29 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertGreaterThan(large.cap, normal.cap * 1.2)
         XCTAssertGreaterThan(large.assignments, normal.assignments * 1.2)
         XCTAssertGreaterThan(large.order, normal.order * 1.2)
+    }
+
+    func testScoutMatchupShowsProtectionAndTendencies() throws {
+        let app = try launch(fixture: "week1-650")
+        selectTab("Office", in: app)
+        tap(app.buttons["Scout this matchup"], app: app)
+        XCTAssertTrue(app.navigationBars["Matchup brief"].waitForExistence(timeout: 15))
+        let blocker = app.buttons["matchup-blocker-file"]
+        XCTAssertTrue(blocker.waitForExistence(timeout: 20))
+        let blockerLabel = blocker.label
+        XCTAssertTrue(blockerLabel.hasPrefix("Review "), blockerLabel)
+        tap(blocker, app: app)
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 15))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Matchup brief"].waitForExistence(timeout: 15))
+        XCTAssertTrue(blocker.waitForExistence(timeout: 15))
+        XCTAssertEqual(blocker.label, blockerLabel)
+
+        let tendency = app.descendants(matching: .any)["matchup-opponent-pressure"]
+        for _ in 0..<6 where !tendency.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(tendency.waitForExistence(timeout: 15))
+        XCTAssertTrue(tendency.isHittable)
+        XCTAssertTrue("\(tendency.label) \(tendency.value as? String ?? "")".contains("%"))
     }
 
     func testTradeFindersPriceARivalPlayerAndShopOneOfOurs() throws {
