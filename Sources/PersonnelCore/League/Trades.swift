@@ -593,7 +593,10 @@ public extension Career {
         if let club = userClub, let board = draft, draftWaitAfterTrade(trade, for: club) != nil {
             next.draft?.lastTradedSlot = board.cursor + 1
         }
-        for player in tradeRoomReleases(trade) ?? [] { try next.release(player.id, from: trade.seller) }
+        // The feasible package already includes each waiver charge and the outgoing contracts.
+        for player in tradeRoomReleases(trade) ?? [] {
+            try next.release(player.id, from: trade.seller, capCheckedWithTrade: true)
+        }
         next.transferAssets(trade)
         if next.market?.phase == .draft { try next.advanceDraft() }
         if let club = userClub, club == trade.buyer || club == trade.seller, let phase = next.market?.phase {
