@@ -680,7 +680,7 @@ struct AthleteCard: View {
             } else { Text(athlete.name).font(.headline) }
         }
         .navigationTitle("Player file")
-        .screenHelp(.overall, .staffRead, .potential, .mentoring, .developmentOutlook)
+        .screenHelp(.overall, .staffRead, .potential, .mentoring, .developmentOutlook, .contractPriorities)
         .sheet(isPresented: $releasing) { ReleaseSheet(playerID: athlete.id) }
     }
 
