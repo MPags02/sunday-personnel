@@ -55,17 +55,17 @@ extension Career {
     /// seasons at any club, per season, as a share of the club's unit snaps last season.
     func returningSystemWork(for role: StaffRole, at club: Int, seasons: Int = 3) -> [String: Double] {
         guard let prefix = role.filmPrefix, let last = history.last?.year, clubs.indices.contains(club) else { return [:] }
-        let records = playerHistory ?? [:]
+        let hasTeamLines = teamStatistics != nil
         var unit = 0
-        for lines in records.values {
+        forEachPlayerHistory(in: last) { _, lines in
             guard let season = lines.last(where: { $0.year == last }),
-                  let work = season.workByClub(in: last, hasTeamLines: teamStatistics != nil)?[club] else { continue }
+                  let work = season.workByClub(in: last, hasTeamLines: hasTeamLines)?[club] else { return }
             for (system, snaps) in work.schemeSnaps ?? [:] where system.hasPrefix(prefix) { unit += snaps }
         }
         guard unit > 0 else { return [:] }
         var work: [String: Int] = [:]
         for player in clubs[club].players where returnsNextSeason(player.id) {
-            for season in records[player.id] ?? [] where season.year > last - seasons && season.year <= last {
+            for season in priorSeasons(player.id) where season.year > last - seasons && season.year <= last {
                 for (system, snaps) in season.line.schemeSnaps ?? [:] where system.hasPrefix(prefix) {
                     work[system, default: 0] += snaps
                 }
