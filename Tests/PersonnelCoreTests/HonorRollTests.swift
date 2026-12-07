@@ -41,6 +41,32 @@ final class HonorRollTests: XCTestCase {
         for (player, resume) in resumeBefore { XCTAssertEqual(game.hallOfFameResume(for: player), resume) }
     }
 
+    func testHonorLinksMatchSavedAndLegacyBallots() throws {
+        var game = Career(seed: 404)
+        let standings = Standings.table(game.schedule)
+        game.history = (2021...2026).map { SeasonFinish(year: $0, champion: 3, runnerUp: 4, standings: standings) }
+        let active = try XCTUnwrap(game.clubs[0].players.first)
+        let retired = game.clubs[1].players.removeLast()
+        game.retirees = [RetiredPlayer(athlete: retired, clubID: 1, year: 2024)]
+        game.honorRolls = [HonorBallot.vote(year: 2026, lines: [])]
+        func row(_ year: Int, _ position: Position? = nil) -> PlayerSeason {
+            PlayerSeason(year: year, club: 0, line: PlayerLine(), position: position)
+        }
+        game.playerHistory = [
+            active.id: [row(2024)],
+            retired.id: [row(2023)],
+            900_001: [row(2020, .qb), row(2021, .qb), row(2022), row(2025, .qb), row(2025)]
+        ]
+
+        func verify(_ career: Career) {
+            XCTAssertEqual(career.honorSeasons, [2026, 2024, 2023, 2021])
+            for year in 2020...2027 {
+                XCTAssertEqual(career.hasSeasonHonors(year: year), career.honorRoll(year: year) != nil, "Year \(year)")
+            }
+        }
+        verify(game)
+    }
+
     func testSeasonAwardsComeFromTheProductionBallotAndTheClubsRecord() throws {
         let game = try league()
         let closed = try XCTUnwrap(game.history.last)
