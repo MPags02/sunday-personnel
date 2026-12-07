@@ -435,11 +435,21 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertFalse(points.isEnabled, "The club has not scored after one play.")
         XCTAssertFalse(app.buttons["Scoring plays"].exists, "The scoring summary gives away the result.")
         capture("Box score after one play", in: app)
+        tap(app.buttons["Players"], app: app)
+        let filter = app.buttons["game-position-filter"]
+        XCTAssertTrue(filter.waitForExistence(timeout: 10))
+        let playerRows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'box-player-'"))
+        let openingPlayerLines = Set(playerRows.allElementsBoundByIndex.map(\.label))
         let whistle = app.buttons["Final whistle"]
         for _ in 0..<4 where !whistle.exists || !whistle.isHittable { app.swipeDown() }
         tap(whistle, app: app)
         XCTAssertTrue(reports.buttons["Box score"].isSelected, "Keep the selected report as the game advances.")
         XCTAssertTrue(app.buttons["Scoring plays"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Players"].isSelected, "Keep the selected box-score tab on the final whistle.")
+        let passer = playerRows.matching(NSPredicate(format: "label CONTAINS 'QB' AND label CONTAINS 'TD' AND label CONTAINS 'INT'")).firstMatch
+        XCTAssertTrue(passer.waitForExistence(timeout: 10))
+        XCTAssertFalse(openingPlayerLines.contains(passer.label), "The first snap must not display a final passing line.")
+        tap(app.buttons["Team"], app: app)
         for _ in 0..<4 where !points.exists { app.swipeUp() }
         XCTAssertTrue(points.waitForExistence(timeout: 10) && points.isEnabled)
         capture("Box score at the final whistle", in: app)

@@ -1,4 +1,4 @@
-name: Verify iPhone box scores and archived scoring plays
+name: Verify revealed and finished iPhone box-score players
 on:
   workflow_dispatch:
 permissions:
@@ -27,7 +27,6 @@ jobs:
           tests=(
             -only-testing:SundayPersonnelUITests/CareerFlowTests/testBroadcastBoxScoreWaitsForEachPlay
             -only-testing:SundayPersonnelUITests/CareerFlowTests/testWeekOneGameFilmAndBoxScore
-            -only-testing:SundayPersonnelUITests/CareerFlowTests/testLeagueHistoryAfterTheSeason
           )
           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
           device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" --arg name "$model" 'first(.devices[$rt][]? | select(.name == $name) | .udid) // empty')
