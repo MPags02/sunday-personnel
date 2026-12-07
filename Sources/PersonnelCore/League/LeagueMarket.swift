@@ -77,6 +77,25 @@ public struct LeagueTransaction: Codable, Equatable {
     public var playerIDs: [Int]?
     var waiver: WaiverNotice?
     var headline: LeagueHeadline.Kind?
+    /// The money behind a move, kept beside its sentence for the League wire's tables. Moves filed before this
+    /// was kept have none; the wire then reads what the sentence itself states.
+    public var figures: TransactionFigures?
+}
+
+/// A filed move's figures in whole thousands of dollars. Each is nil when the move has no such figure.
+public struct TransactionFigures: Codable, Equatable {
+    public var years, annual, guaranteed, dead: Int?
+
+    init(years: Int? = nil, annual: Int? = nil, guaranteed: Int? = nil, dead: Int? = nil) {
+        self.years = years
+        self.annual = annual
+        self.guaranteed = guaranteed
+        self.dead = dead
+    }
+
+    init(deal: Deal) {
+        self.init(years: deal.years, annual: deal.originalAnnual, guaranteed: deal.guaranteed)
+    }
 }
 
 struct UnsignedSpringMarket: Codable, Equatable {
@@ -382,14 +401,15 @@ public struct LeagueMarket: Codable, Equatable {
     }
 
     mutating func appendNews(_ text: String, clubs: [Int]? = nil, players: [Int]? = nil, waiver: WaiverNotice? = nil,
-                             headline: LeagueHeadline.Kind? = nil) {
+                             headline: LeagueHeadline.Kind? = nil, figures: TransactionFigures? = nil) {
         if waiver == nil || phase != .season {
             news.append(text)
             if news.count > 100 { news.removeFirst(news.count - 100) }
         }
         if let year = newsYear {
             let entry = LeagueTransaction(phase: phase, week: newsWeek ?? 1, summary: text,
-                                          clubIDs: clubs, playerIDs: players, waiver: waiver, headline: headline)
+                                          clubIDs: clubs, playerIDs: players, waiver: waiver, headline: headline,
+                                          figures: figures)
             _transactionSeasons.append(entry, to: year)
         }
     }
@@ -449,6 +469,8 @@ public struct LeagueMarket: Codable, Equatable {
         noteRelease(player.id)
         noteOffseasonDeparture(player.id, from: club.id)
         noteCompensatoryRelease(player.id, from: club.id)
+        let owed = releaseCharges(for: player.id).reduce(0, +)
+            + (bonusProration?[player.id].map { $0.club == club.id ? $0.remaining : 0 } ?? 0)
         let contract = contracts.removeValue(forKey: player.id)
         let agreed = extensions.removeValue(forKey: player.id)
         accelerateBonus(for: player.id, from: club.id)
@@ -459,7 +481,8 @@ public struct LeagueMarket: Codable, Equatable {
             if reserves == nil { reserves = ReserveLists() }
             reserves?.waivers.append(WaiverPlayer(athlete: player, formerClub: club.id, contract: contract, agreedExtension: agreed, claims: []))
         } else { freeAgents.append(player) }
-        appendNews("\(club.name) released \(player.name).", clubs: [club.id], players: [player.id])
+        appendNews("\(club.name) released \(player.name).", clubs: [club.id], players: [player.id],
+                   figures: TransactionFigures(dead: owed))
     }
 }
 
@@ -812,7 +835,7 @@ public extension Career {
             ? "\(p.name) ended his holdout with a \(deal.years)-year extension with \(clubs[id].name)."
             : "\(p.name) agreed to a \(deal.years)-year extension with \(clubs[id].name)."
         m.appendNews(summary, clubs: [id], players: [p.id],
-                     headline: holdout ? .holdout : m.contractHeadline(for: deal))
+                     headline: holdout ? .holdout : m.contractHeadline(for: deal), figures: TransactionFigures(deal: deal))
         market = m
     }
 
@@ -1308,7 +1331,7 @@ public extension Career {
             let pay = String(format: "$%.2fM", Double(winner.deal.originalAnnual) / 1_000)
             let terms = winner.deal.partialSeasonPay ?? "\(years) at \(pay) per year"
             m.appendNews("\(p.name) chose \(clubs[winner.clubID].name) for \(terms). \(reason)", clubs: [winner.clubID], players: [p.id],
-                         headline: m.contractHeadline(for: winner.deal))
+                         headline: m.contractHeadline(for: winner.deal), figures: TransactionFigures(deal: winner.deal))
         } else if let user, filled.contains(p.position) && offers.contains(where: { $0.playerID == p.id && $0.fallbackAtPosition == true }) {
             m.appendNews("\(clubs[user].name) withdrew its fallback bid for \(p.name) after signing a \(p.position.rawValue).")
         } else if let user, let declined = viable.first(where: { $0.clubID == user }) {
