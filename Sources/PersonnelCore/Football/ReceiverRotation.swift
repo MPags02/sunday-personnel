@@ -158,7 +158,9 @@ enum SeriesRotation {
 
 extension AvailableRoster {
     /// The starters who sit this series: at most one of the three starting wideouts, and the lead tight end.
-    func seriesRest(draw: inout RandomSource) -> Set<Int> {
+    /// The club compares only its own players, so it uses their true grades (#237). A lineup the human GM set
+    /// keeps every starter in, though the draws are still taken so the stream stays the same.
+    func seriesRest(draw: inout RandomSource, gmLineup: Bool = false) -> Set<Int> {
         var rest = Set<Int>()
         let wideouts = byPosition[.wr] ?? []
         let receiverDraw = draw.unit(), endDraw = draw.unit()
@@ -173,6 +175,6 @@ extension AvailableRoster {
         if ends.count > 1, endDraw < SeriesRotation.restShare(gap: ends[0].grade - ends[1].grade) {
             rest.insert(ends[0].id)
         }
-        return rest
+        return gmLineup ? [] : rest
     }
 }
