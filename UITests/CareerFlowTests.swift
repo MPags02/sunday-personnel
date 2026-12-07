@@ -1627,9 +1627,23 @@ final class CareerFlowTests: XCTestCase {
         let shorter = NSPredicate(format: "value == '16 per club'")
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: shorter, object: schedule)], timeout: 5), .completed)
         XCTAssertTrue(shelf.buttons["Start custom league"].exists)
+        func auditSetup(_ screen: String) throws {
+            try shelf.performAccessibilityAudit(for: [.sufficientElementDescription, .contrast]) { issue in
+                let label = issue.element?.label ?? "Unlabeled element"
+                print("\(screen): \(label) — \(issue.detailedDescription)")
+                return false
+            }
+        }
         capture("Custom league rules", in: shelf)
-        try shelf.performAccessibilityAudit(for: [.sufficientElementDescription, .contrast])
+        try auditSetup("Custom league rules")
+        let settings = shelf.buttons["custom-league-settings"]
+        tap(settings, app: shelf)
+        let manager = shelf.navigationBars["General manager"]
+        XCTAssertTrue(manager.waitForExistence(timeout: 10))
         selectChallengingSandbox(in: shelf)
+        try auditSetup("General manager settings")
+        tap(manager.buttons["Done"], app: shelf)
+        XCTAssertEqual(settings.value as? String, "Challenging · Sandbox")
         tap(shelf.buttons["Start custom league"], app: shelf)
         XCTAssertTrue(shelf.navigationBars["Job offers"].waitForExistence(timeout: 90))
         shelf.terminate()
