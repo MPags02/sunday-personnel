@@ -512,7 +512,7 @@ private struct SeasonHistoryLink: View {
                         HistoricalPlayoffsRoom(game: game, year: season.year, results: playoffs)
                     }
                 }
-                if let final = game.filmArchive?.last(where: { $0.year == season.year && $0.week == 22 }) {
+                if let final = game.filmArchive?.last(where: { $0.year == season.year && $0.week == game.championshipWeek }) {
                     NavigationLink("Championship film") { ArchivedGameRoom(game: game, entry: final) }
                 }
                 if let award = game.honors?.first(where: { $0.year == season.year }) {
@@ -575,7 +575,7 @@ private struct HistoricalPlayoffsRoom: View {
     var body: some View {
         let visible = results.filter { item in
             let match = item.result
-            let label = "\(Career.weekName(match.week)) \(game.clubs[match.away].name) \(game.clubs[match.home].name)"
+            let label = "\(game.weekName(for: match.week)) \(game.clubs[match.away].name) \(game.clubs[match.home].name)"
             return query.isEmpty || label.localizedCaseInsensitiveContains(query)
         }
         List {
@@ -584,7 +584,7 @@ private struct HistoricalPlayoffsRoom: View {
             ForEach(visible) { item in
                 let result = item.result
                 let label = VStack(alignment: .leading) {
-                    Text(Career.weekName(result.week)).font(.caption).foregroundStyle(.secondary)
+                    Text(game.weekName(for: result.week)).font(.caption).foregroundStyle(.secondary)
                     Text("\(game.clubs[result.away].name) \(result.awayPoints) at \(game.clubs[result.home].name) \(result.homePoints)")
                 }
                 switch item {

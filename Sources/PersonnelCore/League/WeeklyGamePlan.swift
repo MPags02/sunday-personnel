@@ -151,7 +151,7 @@ public extension Career {
 
 private extension Career {
     func returnWorkload(for club: Int) -> [Int: Double]? {
-        let completed = schedule.lazy.filter { $0.week <= 18 && $0.week < self.week && $0.played && $0.includes(club) }.count
+        let completed = schedule.lazy.filter { $0.week <= regularSeasonWeeks && $0.week < self.week && $0.played && $0.includes(club) }.count
         let current = teamStatistics?[club] ?? [:]
         let trust = min(1, Double(completed) / 4)
         func load(_ line: PlayerLine?, games: Int) -> Double {
@@ -162,7 +162,7 @@ private extension Career {
         }
         var work: [Int: Double] = [:]
         for player in clubs[club].players where [.wr, .rb, .cb, .s].contains(player.position) {
-            let previous = load(market?.lastSeason[player.id], games: 17)
+            let previous = load(market?.lastSeason[player.id], games: regularSeasonGames)
             let recent = load(current[player.id], games: completed)
             let expected = (1 - trust) * previous + trust * recent
             if expected > 0 { work[player.id] = expected }

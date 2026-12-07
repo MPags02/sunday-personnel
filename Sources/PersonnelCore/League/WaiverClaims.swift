@@ -13,7 +13,7 @@ extension WaiverPlayer {
 extension Career {
     public var waiverPriority: [Int] {
         if market?.phase != .season { return upcomingDraftPriority }
-        if week >= 4 { return Standings.ranked(Standings.table(schedule)).reversed().map(\.id) }
+        if week >= 4 { return Standings.ranked(standings).reversed().map(\.id) }
         if let order = market?.reserves?.openingPriority, order.count == clubs.count { return order }
         // Older saves predate storage of the draft order. Use their actual prior standings when available.
         if let finish = history.last { return Standings.ranked(finish.standings).reversed().map(\.id) }

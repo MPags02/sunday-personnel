@@ -15,9 +15,21 @@ struct ActivePayroll: Codable, Equatable {
 
 struct ActiveSalarySchedule: Codable, Equatable {
     let seasonRate, bookedSalary, bookedGuarantee, firstWeek: Int
+    private var customRegularSeasonWeeks: Int?
+
+    init(seasonRate: Int, bookedSalary: Int, bookedGuarantee: Int, firstWeek: Int, regularSeasonWeeks: Int) {
+        self.seasonRate = seasonRate
+        self.bookedSalary = bookedSalary
+        self.bookedGuarantee = bookedGuarantee
+        self.firstWeek = firstWeek
+        self.customRegularSeasonWeeks = regularSeasonWeeks == LeagueRules.standardSeasonWeeks ? nil : regularSeasonWeeks
+    }
+
+    var regularSeasonWeeks: Int { customRegularSeasonWeeks ?? LeagueRules.standardSeasonWeeks }
+    var isPostseason: Bool { firstWeek > regularSeasonWeeks }
 
     func earned(through week: Int) -> Int {
-        let length = max(1, 19 - firstWeek)
+        let length = max(1, regularSeasonWeeks - firstWeek + 1)
         let weeks = min(length, max(0, week - firstWeek + 1))
         return bookedSalary * weeks / length
     }
@@ -27,20 +39,20 @@ extension Deal {
     var partialSeasonPay: String? {
         guard let schedule = activeSalary, schedule.firstWeek > 1 else { return nil }
         let cash = contractDollars(schedule.bookedSalary)
-        if schedule.firstWeek > 18 {
+        if schedule.isPostseason {
             let later = salaries.dropFirst().reduce(0, +)
             return later > 0 ? "\(cash) postseason signing pay · \(contractDollars(later)) in future salaries" : "\(cash) postseason signing pay"
         }
-        let weeks = 19 - schedule.firstWeek
+        let weeks = schedule.regularSeasonWeeks - schedule.firstWeek + 1
         return "\(cash) for \(weeks) salary \(weeks == 1 ? "week" : "weeks") · \(contractDollars(originalAnnual))/yr"
     }
 
     /// Produce the payable schedule for a new contract. A GM specifies an actual guarantee.
     /// CPU agents negotiate at annual rates and convert their first-year guarantee to cash.
-    func starting(in week: Int, guaranteeIsCash: Bool) throws -> Deal {
-        guard (2...22).contains(week), activeSalary == nil, developmentalPay == nil,
+    func starting(in week: Int, guaranteeIsCash: Bool, regularSeasonWeeks: Int = LeagueRules.standardSeasonWeeks) throws -> Deal {
+        guard (2...(regularSeasonWeeks + 4)).contains(week), activeSalary == nil, developmentalPay == nil,
               let rate = salaries.first else { return self }
-        if week > 18 {
+        if week > regularSeasonWeeks {
             // No regular-season base remains. A guarantee can cover future salaries;
             // any promised amount beyond them is payable immediately by this club.
             let cash = max(0, guaranteed - salaries.dropFirst().reduce(0, +))
@@ -48,28 +60,31 @@ extension Deal {
             result.salaries[0] = cash
             result.postseasonBaseAnnual = salaries.dropFirst().reduce(0, +) / max(1, years - 1)
             result.activeSalary = ActiveSalarySchedule(seasonRate: rate, bookedSalary: cash,
-                                                       bookedGuarantee: guaranteed, firstWeek: week)
+                                                       bookedGuarantee: guaranteed, firstWeek: week,
+                                                       regularSeasonWeeks: regularSeasonWeeks)
             result.fitProration()
             return result
         }
-        let remaining = rate - rate * (week - 1) / 18
+        let remaining = rate - rate * (week - 1) / regularSeasonWeeks
         var result = self
         result.salaries[0] = remaining
         if guaranteeIsCash {
             guard guaranteed <= result.salaries.reduce(0, +) else { throw DealError.remainingGuarantee }
         } else {
             let now = min(rate, guaranteed)
-            result.guaranteed = now - now * (week - 1) / 18 + max(0, guaranteed - now)
+            result.guaranteed = now - now * (week - 1) / regularSeasonWeeks + max(0, guaranteed - now)
         }
         result.fitProration()
         result.activeSalary = ActiveSalarySchedule(seasonRate: rate, bookedSalary: remaining,
-                                                  bookedGuarantee: result.guaranteed, firstWeek: week)
+                                                  bookedGuarantee: result.guaranteed, firstWeek: week,
+                                                  regularSeasonWeeks: regularSeasonWeeks)
         return result
     }
 
     /// Compare like annual rates when a six-week and a full-season opportunity are on the table.
     var annualOffer: Deal {
-        guard let schedule = activeSalary, (2...18).contains(schedule.firstWeek), schedule.bookedSalary > 0 else { return self }
+        guard let schedule = activeSalary, (2...schedule.regularSeasonWeeks).contains(schedule.firstWeek),
+              schedule.bookedSalary > 0 else { return self }
         var proposal = self
         let currentGuarantee = min(schedule.bookedGuarantee, schedule.bookedSalary)
         proposal.salaries[0] = schedule.seasonRate
@@ -88,10 +103,11 @@ extension Deal {
     }
 
     /// Move a past installment out of the remaining contract without changing next year's salary.
-    mutating func earnSalary(through week: Int, firstWeek: Int = 1) -> Int {
+    mutating func earnSalary(through week: Int, firstWeek: Int = 1, regularSeasonWeeks: Int = LeagueRules.standardSeasonWeeks) -> Int {
         guard developmentalPay == nil, !salaries.isEmpty, current > 0 else { return 0 }
         let schedule = activeSalary ?? ActiveSalarySchedule(seasonRate: current, bookedSalary: current,
-                                                            bookedGuarantee: guaranteed, firstWeek: firstWeek)
+                                                            bookedGuarantee: guaranteed, firstWeek: firstWeek,
+                                                            regularSeasonWeeks: regularSeasonWeeks)
         activeSalary = schedule
         let earned = max(0, schedule.earned(through: week) - (schedule.bookedSalary - current))
         // The season's bonus share is charged as the season is played, like its salary.
@@ -125,20 +141,21 @@ extension LeagueMarket {
         return "Cap room freed now · \(contractDollars(saved))\nRemaining guarantees · \(contractDollars(guaranteed))" + unpaid
     }
 
-    mutating func payPostseasonSigning(_ player: Int, club: Int, week: Int) {
-        guard (19...22).contains(week), contracts[player]?.activeSalary?.firstWeek == week,
+    mutating func payPostseasonSigning(_ player: Int, club: Int, week: Int, regularSeasonWeeks: Int) {
+        guard (1...4).contains(week - regularSeasonWeeks), contracts[player]?.activeSalary?.firstWeek == week,
               let cash = contracts[player]?.earnSalary(through: week), cash > 0 else { return }
-        if activePayroll == nil { activePayroll = ActivePayroll(throughWeek: 18) }
+        if activePayroll == nil { activePayroll = ActivePayroll(throughWeek: regularSeasonWeeks) }
         activePayroll?.earnedByClub[club, default: [:]][player, default: 0] += cash
     }
 
-    mutating func recordActiveWeek(_ week: Int, clubs: [GameClub]) {
-        guard (1...18).contains(week), (activePayroll?.throughWeek ?? 0) < week else { return }
+    mutating func recordActiveWeek(_ week: Int, clubs: [GameClub], regularSeasonWeeks: Int = LeagueRules.standardSeasonWeeks) {
+        guard (1...regularSeasonWeeks).contains(week), (activePayroll?.throughWeek ?? 0) < week else { return }
         var payroll = activePayroll ?? ActivePayroll()
         for club in clubs {
             let paid = club.players + (reserves?.injured[club.id] ?? []) + (reserves?.practice[club.id] ?? [])
             for player in paid {
-                guard let earned = contracts[player.id]?.earnSalary(through: week), earned > 0 else { continue }
+                guard let earned = contracts[player.id]?.earnSalary(through: week, regularSeasonWeeks: regularSeasonWeeks),
+                      earned > 0 else { continue }
                 payroll.earnedByClub[club.id, default: [:]][player.id, default: 0] += earned
             }
         }
@@ -146,7 +163,7 @@ extension LeagueMarket {
         // the weeks still left. The old club keeps any guaranteed week spent on waivers.
         if var lists = reserves {
             for index in lists.waivers.indices {
-                _ = lists.waivers[index].contract.earnSalary(through: week)
+                _ = lists.waivers[index].contract.earnSalary(through: week, regularSeasonWeeks: regularSeasonWeeks)
             }
             reserves = lists
         }
@@ -160,8 +177,8 @@ extension Career {
 
     func annualOfferRoom(_ cash: Int) -> Int {
         let week = regularSigningWeek
-        guard (2...18).contains(week), cash > 0 else { return cash }
-        return cash * 18 / (19 - week)
+        guard (2...regularSeasonWeeks).contains(week), cash > 0 else { return cash }
+        return cash * regularSeasonWeeks / (regularSeasonWeeks - week + 1)
     }
 
     func annualOfferRoom(_ cash: [Int]) -> [Int] {
@@ -171,22 +188,24 @@ extension Career {
 
     mutating func restoreActivePayroll() {
         guard var ledger = market, ledger.activePayroll == nil, [.season, .review].contains(ledger.phase) else { return }
-        let completed = min(18, max(0, week - 1))
+        let finalWeek = regularSeasonWeeks
+        let completed = min(finalWeek, max(0, week - 1))
         var payroll = ActivePayroll(throughWeek: completed)
         if completed > 0 {
             for club in clubs {
                 let held = club.players + (ledger.reserves?.injured[club.id] ?? []) + (ledger.reserves?.practice[club.id] ?? [])
                 for player in held {
                     let first = (ledger.signings?[player.id]).flatMap { row in
-                        row.year == year && (1...18).contains(row.week) ? row.week : nil
+                        row.year == year && (1...finalWeek).contains(row.week) ? row.week : nil
                     } ?? 1
-                    let booked = ledger.contracts[player.id]?.earnSalary(through: completed, firstWeek: first) ?? 0
+                    let booked = ledger.contracts[player.id]?.earnSalary(through: completed, firstWeek: first,
+                                                                        regularSeasonWeeks: finalWeek) ?? 0
                     payroll.legacyOpeningBalance[club.id, default: 0] += booked
                 }
             }
             if var lists = ledger.reserves {
                 for index in lists.waivers.indices {
-                    _ = lists.waivers[index].contract.earnSalary(through: completed)
+                    _ = lists.waivers[index].contract.earnSalary(through: completed, regularSeasonWeeks: finalWeek)
                 }
                 ledger.reserves = lists
             }

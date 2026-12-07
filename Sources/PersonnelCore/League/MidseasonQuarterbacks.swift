@@ -23,12 +23,12 @@ extension PlayerLine {
 }
 
 extension Career {
-    /// A weekly review from Week 5 through Week 17, after signings and before the next opponent (#356). A new
-    /// starter needs enough local film of his own before the staff has grounds to reopen the competition.
+    /// Review each week from Week 5 until the last regular-season week, after signings and before the next game (#356).
+    /// A new starter needs enough local film of his own before the staff has grounds to reopen the competition.
     mutating func reviewRivalQuarterbackRooms() {
         // The season simulated before the GM's first appointment skips these reviews: nobody watches it, and
         // weekly practice simulations for every club made starting a career slow.
-        guard userClub != nil, (5...17).contains(week), let local = teamStatistics, let recorded = leagueGameStats else { return }
+        guard userClub != nil, week >= 5, week < regularSeasonWeeks, let local = teamStatistics, let recorded = leagueGameStats else { return }
         let work = recorded.filter { $0.year == year && $0.week < week }.flatMap { $0.quarterbackWork() }
         let byClub = Dictionary(grouping: work, by: \.club)
         let byOpponent = Dictionary(grouping: work, by: \.opponent)
