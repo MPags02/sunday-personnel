@@ -343,7 +343,8 @@ public struct FootballGame {
                 event.shortYardage = shortFront
                 let exchangeSeed = random.state
                 resolveRun(group, safetyDown: safetyDown, frontBlock: &frontRunBlock, event: &event)
-                if let fumble = ExchangeFumble.resolve(event, group: group, spot: spot, seed: exchangeSeed) {
+                if let fumble = ExchangeFumble.resolve(event, group: group, spot: spot, seed: exchangeSeed,
+                                                             rate: attackers.club.plan.fumbleRate) {
                     exchange = fumble
                     fumble.apply(to: &event, group: group)
                 }
@@ -361,7 +362,8 @@ public struct FootballGame {
                 }
                 if exchange == nil {
                     event.contactFumble = ContactFumble.resolve(event, group: group, facts: contactFacts,
-                                                                fumblerOnly: onlyFumblerAdvances(event), seed: random.state)
+                                                                fumblerOnly: onlyFumblerAdvances(event), seed: random.state,
+                                                                rate: attackers.club.plan.fumbleRate)
                 }
                 if exchange == nil, carryFumbled, let carrier = group.offense.first(where: { $0.id == event.carrierID }) {
                     event.contactFumble = ContactFumble.resolveCarry(event, group: group, carrier: carrier,
@@ -1372,7 +1374,7 @@ public struct FootballGame {
     /// The same chance as before that the runner loses the ball, from the same draw. The carry keeps its
     /// yards and credits, and the loose ball is resolved like any other after the play.
     private mutating func finishCarry(_ carrier: Athlete, event: inout PlayEvent) {
-        carryFumbled = random.unit() < max(0.002, 0.011 - (carrier.skills.hands - 65) * 0.00035)
+        carryFumbled = random.unit() < max(0.002, 0.011 - (carrier.skills.hands - 65) * 0.00035) * rosters[side].club.plan.fumbleRate
         event.kind = .run
     }
 

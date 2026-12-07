@@ -53,6 +53,32 @@ final class HeadCoachDisciplineTests: XCTestCase {
         XCTAssertLessThan(try XCTUnwrap(flags[0.93]), try XCTUnwrap(flags[0.46]))
     }
 
+    func testASoundTeacherProtectsTheBallOnTheSameGames() throws {
+        var teacher = StaffPlan(offense: .quick, defense: .press), loose = teacher, ordinary = teacher
+        XCTAssertEqual(ordinary.fumbleRate, 1)
+        ordinary.discipline = 0.695
+        XCTAssertEqual(ordinary.fumbleRate, 1, accuracy: 1e-12)
+        teacher.discipline = 0.93
+        loose.discipline = 0.46
+        XCTAssertEqual(teacher.fumbleRate, 0.79, accuracy: 0.01)
+        XCTAssertEqual(loose.fumbleRate, 1.21, accuracy: 0.01)
+        let clubs = Career(seed: 64511).clubs
+        var fumbles = [0.46: 0, 0.93: 0]
+        for grade in [0.46, 0.93] {
+            for seed in 1...320 {
+                var home = clubs[seed % 32]
+                let away = clubs[(seed + 7) % 32]
+                home.plan.discipline = grade
+                var game = try FootballGame(home: home, away: away, seed: UInt64(seed))
+                // Fumbles by the home offense: its own carriers, not the returns it covers.
+                fumbles[grade, default: 0] += game.finish().events.filter {
+                    $0.offenseID == home.id && $0.contactFumble != nil && $0.kind != .punt && $0.kind != .kickoff && $0.kind != .interception
+                }.count
+            }
+        }
+        XCTAssertLessThan(try XCTUnwrap(fumbles[0.93]), try XCTUnwrap(fumbles[0.46]))
+    }
+
     func testTheWeeklyPlanCarriesTheHeadCoachsTeachingAndOlderPlansLoad() throws {
         let career = Career(seed: 64511)
         let fixture = try XCTUnwrap(career.schedule.first)
