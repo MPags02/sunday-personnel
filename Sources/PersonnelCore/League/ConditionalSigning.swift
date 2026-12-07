@@ -191,7 +191,13 @@ extension Career {
     }
 
     /// Every club looks over its whole roster at four regular-season checkpoints.
-    var scheduledUpgradeReview: Bool { upgradeReviewOpen && [1, 5, 9, 13].contains(week) }
+    var scheduledUpgradeReview: Bool {
+        let standard = LeagueRules.standardSeasonWeeks
+        // Scale elapsed weeks so the first checkpoint remains opening week.
+        return upgradeReviewOpen && [0, 4, 8, 12].contains { elapsed in
+            week == 1 + (elapsed * regularSeasonWeeks + standard / 2) / standard
+        }
+    }
 
     /// A club that is playing a stand-in because a starter will miss more than the coming game looks for a replacement
     /// at that position every week it still has games to play, late in the season and in the playoffs included (#240).
@@ -292,7 +298,8 @@ extension Career {
                     guard let opening = try? signingOpening(in: ledger, club: club, for: first, releasing: outgoing?.id) else { continue }
                     let payableRoom = offerRoom(in: ledger, opening: opening, position: pos, years: RookieScale.undraftedYears)
                     let funds = annualOfferRoom(payableRoom)
-                    let canConsiderConversion = outgoing == nil && week <= 18 && missingStarters[club.id]?.contains(pos) == true
+                    let canConsiderConversion = outgoing == nil && week <= regularSeasonWeeks
+                        && missingStarters[club.id]?.contains(pos) == true
                     guard funds[0] >= LeagueMarket.minimumSalary || canConsiderConversion else { continue }
                     let standardExit = outgoing == nil || outgoing?.id == same?.id
                     let inHouse = standardExit ? Double(incumbent) : max(Double(incumbent), internalStarter)
