@@ -7,6 +7,7 @@ import SwiftUI
 /// The answer as list sections: the verdict and reasons, what the offer was worth to him, and what would change it.
 struct OfferAnswerSections: View {
     let answer: OfferAnswer
+    let regularSeasonWeeks: Int
     var title = "His answer"
 
     private var symbol: String {
@@ -19,15 +20,16 @@ struct OfferAnswerSections: View {
     }
 
     var body: some View {
+        let date = answer.dateLabel(regularSeasonWeeks: regularSeasonWeeks)
         Section {
             HStack(alignment: .firstTextBaseline) {
                 Label(answer.verdict.rawValue, systemImage: symbol).font(.title3.weight(.bold)).foregroundStyle(Color.primary)
                 Spacer(minLength: 8)
-                Text(verbatim: answer.when).font(.subheadline).foregroundStyle(.secondary)
+                Text(verbatim: date).font(.subheadline).foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: "Answer"))
-            .accessibilityValue(Text(verbatim: "\(answer.verdict.rawValue), \(answer.when)"))
+            .accessibilityValue(Text(verbatim: "\(answer.verdict.rawValue), \(date)"))
             .accessibilityIdentifier("offer-answer-verdict")
             Text(verbatim: "Your offer · \(answer.terms.marketSummary)").font(.subheadline)
             ForEach(answer.reasons, id: \.self) { Text(verbatim: $0) }
@@ -80,7 +82,7 @@ struct OfferAnswerRoom: View {
                     MarketLineText(line: career.marketLine(for: answer.player, observer: club))
                     LabeledContent("Contract priorities", value: career.contractPriorities(of: answer.player).summary)
                 }
-                OfferAnswerSections(answer: answer)
+                OfferAnswerSections(answer: answer, regularSeasonWeeks: career.regularSeasonWeeks)
                 if career.market?.freeAgents.contains(where: { $0.id == answer.id }) == true {
                     Section {
                         NavigationLink(answer.counter == nil ? "Make a new offer" : "Review the counter and offer again") {
@@ -103,10 +105,11 @@ struct OfferAnswerRows: View {
 
     var body: some View {
         ForEach(answers) { answer in
+            let date = answer.dateLabel(regularSeasonWeeks: career.regularSeasonWeeks)
             NavigationLink { OfferAnswerRoom(answer: answer, club: club) } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     MarketLineText(line: career.marketLine(for: answer.player, observer: club))
-                    Text(verbatim: "\(answer.label) · \(answer.when)").font(.subheadline)
+                    Text(verbatim: "\(answer.label) · \(date)").font(.subheadline)
                     if let short = answer.shortfall, answer.verdict == .no {
                         Text(verbatim: "Short by \(money(short)) a year").font(.subheadline).foregroundStyle(.secondary)
                     }

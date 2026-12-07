@@ -65,6 +65,18 @@ final class InSeasonDevelopmentTests: XCTestCase {
         XCTAssertLessThan(earlyFade.speed, 0)
         XCTAssertEqual(lateFade.speed, 0, "A late ager has not started to age, in the season or the offseason.")
         XCTAssertEqual(Aging.expectedLoss(age: late.age + 1, position: .rb, longevity: Aging.longevity(of: late)), 0)
+
+        let shortCalendar = InSeasonDevelopment.checkpoints(for: 8)
+        XCTAssertEqual(shortCalendar, [2, 4, 5, 7])
+        let beforeFade = InSeasonDevelopment.change(for: early, line: starter, week: 4, plan: plan, coach: nil,
+                                                     mentor: 0, checkpointWeeks: shortCalendar)
+        let shortEarlyFade = InSeasonDevelopment.change(for: early, line: starter, week: 5, plan: plan, coach: nil,
+                                                         mentor: 0, checkpointWeeks: shortCalendar)
+        let shortLateFade = InSeasonDevelopment.change(for: late, line: starter, week: 5, plan: plan, coach: nil,
+                                                        mentor: 0, checkpointWeeks: shortCalendar)
+        XCTAssertEqual(beforeFade.speed, 0)
+        XCTAssertLessThan(shortEarlyFade.speed, 0)
+        XCTAssertEqual(shortLateFade.speed, 0)
     }
 
     func testSeasonPreviewsAreTakenBackSoTheYearMatchesASingleOffseasonPass() throws {

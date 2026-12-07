@@ -11,17 +11,17 @@ public struct Deal: Codable, Equatable {
     public let originalAnnual: Int
     var developmentalPay: DevelopmentalPay?
     var activeSalary: ActiveSalarySchedule?
-    /// A deal signed after Week 18 can cover future regular seasons or only the playoffs.
+    /// A deal signed after the regular season can cover future regular seasons or only the playoffs.
     var postseasonBaseAnnual: Int?
     var regularMarketAnnual: Int? {
         let rate = postseasonBaseAnnual ?? originalAnnual
         return rate > 0 ? rate : nil
     }
-    /// This league year's cap number for the franchise-tag survey. Weekly pay empties the season's salary by
-    /// Week 18, so a paid season reads its booked salary. Practice-squad pay and a signing after Week 18 are
-    /// not regular-season salaries, so they cannot set a tag.
+    /// This league year's cap number for the franchise-tag survey. A paid season reads its booked salary.
+    /// The survey uses regular-season salaries and excludes practice-squad and playoff-only pay.
     var tagCapNumber: Int? {
-        guard developmentalPay == nil, (activeSalary?.firstWeek ?? 1) <= 18 else { return nil }
+        guard developmentalPay == nil else { return nil }
+        if activeSalary?.isPostseason == true { return nil }
         let salary = activeSalary?.bookedSalary ?? salaries.first ?? 0
         return salary > 0 ? salary : nil
     }
@@ -76,10 +76,10 @@ public struct Deal: Codable, Equatable {
         guaranteed = max(guaranteed, remainingProration)
     }
 
-    init(developmental rate: DevelopmentalPay, week: Int, years: Int = 1) {
+    init(developmental rate: DevelopmentalPay, week: Int, years: Int = 1, regularSeasonWeeks: Int = LeagueRules.standardSeasonWeeks) {
         originalAnnual = rate.rawValue
-        salaries = [rate.remaining(from: week)] + Array(repeating: rate.rawValue, count: years - 1)
-        guaranteed = min(salaries[0], rate.pay(in: week))
+        salaries = [rate.remaining(from: week, regularSeasonWeeks: regularSeasonWeeks)] + Array(repeating: rate.rawValue, count: years - 1)
+        guaranteed = min(salaries[0], rate.pay(in: week, regularSeasonWeeks: regularSeasonWeeks))
         developmentalPay = rate
     }
 
@@ -179,6 +179,7 @@ public struct PlayerPreferences: Equatable {
 /// it starts to fall, and the current week.
 struct SeasonAsk: Equatable {
     let round, fromWeek, week: Int
+    var finalWeek = LeagueRules.standardSeasonWeeks
 }
 
 public struct Valuation: Equatable {
@@ -342,7 +343,8 @@ public enum Evaluation {
     /// The agent prices the structure he wants using the same decision he will make
     /// when presented with it. Other clubs can still outbid a free-agent counter.
     static func counter(to offer: Deal, player: Athlete, club: GameClub, value: Valuation,
-                        target: Double, cap: Int, signingWeek: Int = 1) -> (terms: Deal, reason: String)? {
+                        target: Double, cap: Int, signingWeek: Int = 1,
+                        regularSeasonWeeks: Int = LeagueRules.standardSeasonWeeks) -> (terms: Deal, reason: String)? {
         let preferences = PlayerPreferences(player)
         let years: Int
         let fraction: Double
@@ -371,7 +373,7 @@ public enum Evaluation {
         }
         func terms(at annual: Int) -> Deal {
             let quoted = try! Deal(annual: annual, years: years, guaranteed: Int((Double(annual * years) * fraction).rounded()), shape: shape)
-            return try! quoted.starting(in: signingWeek, guaranteeIsCash: false)
+            return try! quoted.starting(in: signingWeek, guaranteeIsCash: false, regularSeasonWeeks: regularSeasonWeeks)
         }
         let counter = leastExpensiveTerms(upTo: cap / 50 * 50, terms: terms) {
             appeal(of: $0, to: player, club: club, value: value) >= target
@@ -756,7 +758,7 @@ public enum Evaluation {
         }
         // Compare annual utility over a common horizon. Guaranteed career earnings and
         // an early return to market both carry value beyond the face-value annual salary.
-        let paidYears = max(1, deal.years - ((deal.activeSalary?.firstWeek ?? 1) > 18 ? 1 : 0))
+        let paidYears = max(1, deal.years - (deal.activeSalary?.isPostseason == true ? 1 : 0))
         let annual = presentPay / Double(paidYears)
         let stability = preferences.security * Double(deal.guaranteed) * 0.18
         let receiving = value.receiving ?? ([.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club) : nil)

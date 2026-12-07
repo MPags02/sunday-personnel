@@ -164,13 +164,13 @@ public extension Career {
         if placement?.entry == .seasonEnding { return .seasonEnding }
         if market?.phase == .camp, placement?.entry == .designatedAtCutdown { return .gamesRemaining(4) }
         guard market?.phase == .season else { return .seasonEnding }
-        if week > 18 && !hasPostseasonGame(for: club) { return .seasonEnding }
+        if week >= firstPlayoffWeek && !hasPostseasonGame(for: club) { return .seasonEnding }
         if let placement {
             var games = schedule.lazy.filter { $0.played && $0.week >= placement.firstWeek && $0.includes(club) }.count
             // A top seed's Wild Card bye counts. A regular-season bye has no completed fixture.
-            if placement.firstWeek <= 19, week > 19,
-               schedule.contains(where: { $0.week == 20 && $0.includes(club) }),
-               !schedule.contains(where: { $0.week == 19 && $0.includes(club) }) {
+            if placement.firstWeek <= firstPlayoffWeek, week > firstPlayoffWeek,
+               schedule.contains(where: { $0.week == firstPlayoffWeek + 1 && $0.includes(club) }),
+               !schedule.contains(where: { $0.week == firstPlayoffWeek && $0.includes(club) }) {
                 games += 1
             }
             if games < 4 { return .gamesRemaining(4 - games) }
@@ -184,7 +184,7 @@ public extension Career {
     }
 
     func injuredReserveReturnsRemaining(for club: Int) -> Int {
-        let postseason = week > 18 && market?.phase == .season
+        let postseason = week >= firstPlayoffWeek && market?.phase == .season
         if postseason && !hasPostseasonGame(for: club) { return 0 }
         let limit = postseason ? 10 : 8
         return max(0, limit - (market?.reserves?.injuredReserveSeason?.clubDesignations[club] ?? 0))
@@ -198,7 +198,7 @@ public extension Career {
 
     private func hasPostseasonGame(for club: Int) -> Bool {
         if schedule.contains(where: { $0.week == week && $0.includes(club) }) { return true }
-        return week == 19 && Standings.seeds(Standings.table(schedule), conference: club / 16).first == club
+        return week == firstPlayoffWeek && Standings.seeds(standings, conference: club / 16).first == club
     }
 
     func injuryReturn(for id: Int, club: Int) -> InjuryReturnReview? {
@@ -326,7 +326,8 @@ public extension Career {
             lists.injuredReserveSeason = season
         } else if let index = lists.practice[club]?.firstIndex(where: { $0.id == id }) {
             if let practice = m.contracts[id], practice.developmentalPay == .practice {
-                let deal = Deal(developmental: .active, week: practicePayWeek, years: practice.firstActiveRookieTerm ?? 1)
+                let deal = Deal(developmental: .active, week: practicePayWeek, years: practice.firstActiveRookieTerm ?? 1,
+                                regularSeasonWeeks: regularSeasonWeeks)
                 let affordable = deal.salaries.enumerated().allSatisfy { year, salary in
                     let alreadyReserved = year < practice.years ? practice.salaries[year] : 0
                     return salary - alreadyReserved <= m.capRoom(for: clubs[club], year: year)
@@ -356,7 +357,7 @@ public extension Career {
         guard acceptsPracticePay(m.freeAgents[index], club: club), !(waiting ?? practiceActiveInterest()).contains(id) else { throw DealError.activeOffer }
         var lists = m.reserves ?? ReserveLists()
         guard (lists.practice[club]?.count ?? 0) < 12 else { throw DealError.fullRoster }
-        var terms = Deal(developmental: .practice, week: practicePayWeek)
+        var terms = Deal(developmental: .practice, week: practicePayWeek, regularSeasonWeeks: regularSeasonWeeks)
         if isFirstRookieContract(m.freeAgents[index], market: m) { terms.firstActiveRookieTerm = RookieScale.undraftedYears }
         guard m.capRoom(for: clubs[club]) >= terms.current + max(0, m.activeLimit - clubs[club].players.count) * 750 else { throw DealError.overCap }
         let player = m.freeAgents.remove(at: index)
@@ -423,7 +424,7 @@ public extension Career {
     private func practicePlaces(for club: GameClub, ledger: LeagueMarket) -> Int {
         let room = ledger.capRoom(for: club)
         let openRosterCost = max(0, ledger.activeLimit - club.players.count) * 750
-        let promotionBuffer = DevelopmentalPay.active.remaining(from: practicePayWeek) - practiceSigningCharge
+        let promotionBuffer = DevelopmentalPay.active.remaining(from: practicePayWeek, regularSeasonWeeks: regularSeasonWeeks) - practiceSigningCharge
         let available = max(0, 3 - (ledger.reserves?.practice[club.id]?.count ?? 0))
         return min(available, max(0, (room - openRosterCost - promotionBuffer) / practiceSigningCharge))
     }

@@ -227,7 +227,7 @@ public extension Career {
         if prospect.athlete.position == .qb, let film = line.film, line.attempts > 0 {
             details.append("\(film.deepAttempts) downfield throws")
         }
-        let when = completed != nil || week > 18 ? "regular season" : "through Week \(min(18, week - 1))"
+        let when = completed != nil || week >= firstPlayoffWeek ? "regular season" : "through Week \(min(regularSeasonWeeks, week - 1))"
         return "\(draftYear) rookie workload \(when) · " + details.joined(separator: " · ")
     }
 }

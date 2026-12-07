@@ -14,8 +14,12 @@ public struct LeagueHeadline: Identifiable, Equatable {
     public let week: Int
     public let playerID, clubID: Int?
 
-    public var period: String {
-        phase == .season && week > 0 ? "\(year) · \(Career.weekName(week))" : "\(year) · \(phase.rawValue)"
+    public var period: String { period(regularSeasonWeeks: LeagueRules.standardSeasonWeeks) }
+
+    public func period(regularSeasonWeeks: Int) -> String {
+        phase == .season && week > 0
+            ? "\(year) · \(Career.weekName(week, regularSeasonWeeks: regularSeasonWeeks))"
+            : "\(year) · \(phase.rawValue)"
     }
 
     fileprivate var dateOrder: Int {
@@ -25,7 +29,7 @@ public struct LeagueHeadline: Identifiable, Equatable {
         case .draft: return 2
         case .camp: return 3
         case .season: return 4 + week
-        case .review: return 28
+        case .review: return Int.max
         }
     }
 }

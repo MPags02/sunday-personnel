@@ -5,22 +5,24 @@ public struct PlayoffPicture {
     public let seeds: [Int]
     public let order: [Int]
     public let conference: Int
+    private let regularSeasonWeeks: Int
     private let table: [TeamStanding]
     private let regularFinished: Bool
     private let postseason: [Fixture]
     private let remaining: [Int: Int]
     private let unplayed: [Fixture]
 
-    public init(schedule: [Fixture], conference: Int) {
+    public init(schedule: [Fixture], conference: Int, regularSeasonWeeks: Int = LeagueRules.standardSeasonWeeks) {
         self.conference = conference
-        let table = Standings.table(schedule)
+        self.regularSeasonWeeks = regularSeasonWeeks
+        let table = Standings.table(schedule, through: regularSeasonWeeks)
         self.table = table
         let seeds = Standings.seeds(table, conference: conference)
         self.seeds = seeds
         let divisionWinners = Set(seeds.prefix(4))
         let rest = table.filter { $0.id / 16 == conference && !divisionWinners.contains($0.id) }
         order = Array(seeds.prefix(4)) + Standings.ranked(rest, table: table).map(\.id)
-        let regular = schedule.filter { $0.week <= 18 }
+        let regular = schedule.filter { $0.week <= regularSeasonWeeks }
         regularFinished = !regular.isEmpty && regular.allSatisfy(\.played)
         unplayed = regular.filter { !$0.played }
         var remaining: [Int: Int] = [:]
@@ -29,7 +31,7 @@ public struct PlayoffPicture {
             remaining[game.away, default: 0] += 1
         }
         self.remaining = remaining
-        postseason = schedule.filter { $0.week > 18 }
+        postseason = schedule.filter { $0.week > regularSeasonWeeks }
     }
 
     public var conferenceName: String { conference == 0 ? "Continental" : "Federation" }
@@ -108,11 +110,12 @@ public struct PlayoffPicture {
             if winner != club {
                 let own = club == last.home ? homeScore : awayScore
                 let other = club == last.home ? awayScore : homeScore
-                return "#\(seed) · Lost \(Career.weekName(last.week).lowercased()) \(own)–\(other) to \(name(winner))"
+                let round = Career.weekName(last.week, regularSeasonWeeks: regularSeasonWeeks).lowercased()
+                return "#\(seed) · Lost \(round) \(own)–\(other) to \(name(winner))"
             }
-            if last.week == 22 { return "#\(seed) · League champion" }
+            if last.week == regularSeasonWeeks + 4 { return "#\(seed) · League champion" }
         }
-        if week == 19 && seed == 1 { return "#1 seed · Wild-card bye · Hosts next round" }
+        if week == regularSeasonWeeks + 1 && seed == 1 { return "#1 seed · Wild-card bye · Hosts next round" }
         return "#\(seed) \(seed <= 4 ? "division champion" : "wild card")"
     }
 

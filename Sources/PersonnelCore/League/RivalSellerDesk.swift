@@ -21,7 +21,7 @@ enum RivalSaleReason: Equatable {
 
 extension Career {
     func regularSeasonRecord(of club: Int) -> (wins: Int, games: Int) {
-        let games = schedule.filter { $0.played && $0.week <= 18 && $0.includes(club) }
+        let games = schedule.filter { $0.played && $0.week <= regularSeasonWeeks && $0.includes(club) }
         return (games.filter { $0.winner == club }.count, games.count)
     }
 
@@ -89,7 +89,7 @@ extension Career {
     func rentalShare(_ players: [Int]) -> Double {
         guard let ledger = market, ledger.phase == .season, !players.isEmpty,
               players.allSatisfy({ ledger.contracts[$0]?.years == 1 && ledger.extensions[$0] == nil }) else { return 1 }
-        return max(0.3, Double(max(0, 19 - week)) / 18)
+        return max(0.3, Double(max(0, firstPlayoffWeek - week)) / Double(regularSeasonWeeks))
     }
 
     /// A buyer for a listed veteran: a club whose staff reads him as a clear upgrade on a starter. In season only a
