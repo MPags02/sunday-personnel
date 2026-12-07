@@ -323,6 +323,8 @@ private struct SavedCareerRow: View {
                                 .font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
                             Text(verbatim: figure).font(.system(.title2, design: .serif).bold()).monospacedDigit()
                         }
+                        // The row's spoken label already says the record in words.
+                        .accessibilityHidden(true)
                     }
                 }
                 .foregroundStyle(Color.primary)
