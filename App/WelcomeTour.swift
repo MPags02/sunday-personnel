@@ -158,7 +158,7 @@ private struct TourList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: title.uppercased()).font(.caption2.weight(.bold))
-                .foregroundStyle(prominent ? Ink.lime : Color.secondary)
+                .foregroundStyle(prominent ? Palette.lime : Color.secondary)
             ForEach(items, id: \.self) { item in
                 Text(verbatim: item).font(.subheadline.weight(.semibold))
                     .foregroundStyle(prominent ? Color.white : Color.primary)
@@ -167,7 +167,7 @@ private struct TourList: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(prominent ? Ink.green : Color(uiColor: .secondarySystemGroupedBackground),
+        .background(prominent ? Palette.clubGreen : Color(uiColor: .secondarySystemGroupedBackground),
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .combine)
     }
@@ -188,7 +188,7 @@ private struct TourRow: View {
                 case .number(let number):
                     Text(verbatim: String(number)).font(.footnote.weight(.bold)).monospacedDigit()
                         .foregroundStyle(Color.white)
-                        .frame(width: 28, height: 28).background(Ink.green, in: Circle())
+                        .frame(width: 28, height: 28).background(Palette.clubGreen, in: Circle())
                 case .symbol(let name):
                     Image(systemName: name).font(.title3).foregroundStyle(Color.accentColor).frame(width: 28)
                 }

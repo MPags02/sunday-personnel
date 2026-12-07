@@ -163,7 +163,7 @@ private struct FilmArchiveCard: View {
                 Spacer()
                 if let own {
                     Text(verbatim: own.0 > own.1 ? "W" : (own.0 < own.1 ? "L" : "T")).font(.caption.weight(.bold))
-                        .foregroundStyle(own.0 > own.1 ? GameInk.win : (own.0 < own.1 ? GameInk.loss : Color.secondary))
+                        .foregroundStyle(own.0 > own.1 ? Palette.gain : (own.0 < own.1 ? Palette.alert : Color.secondary))
                 }
             }
             line(club: entry.away, points: entry.awayPoints, won: entry.awayPoints > entry.homePoints)

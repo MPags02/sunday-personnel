@@ -4,12 +4,6 @@ import SwiftUI
 // season's games as bars, the overall history against the potential read, contract priority meters, morale
 // bars and the pinned action bar. They share the look of the live game view (#479) and the office desk (#481).
 
-/// The tone for a fall or a cost. It reads on a card in either appearance and on the club green.
-enum FileTone {
-    static let down = Palette.pair(light: 0x9A3412, dark: 0xFF8A5C)
-    static let downOnGreen = Color(red: 1, green: 0.54, blue: 0.36)
-}
-
 /// "1st", "2nd", "3rd", "11th".
 func rankOrdinal(_ rank: Int) -> String {
     let tens = rank % 100, ones = rank % 10
@@ -42,10 +36,10 @@ private struct HeroChip: View {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         Text(verbatim: range.replacingOccurrences(of: "–", with: "\u{2060}–\u{2060}"))
             .font(.system(.title3, design: .serif).bold()).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-            .foregroundStyle(known ? Ink.green : Color.white)
+            .foregroundStyle(known ? Palette.clubGreen : Color.white)
             .padding(.horizontal, 9).padding(.vertical, 2)
             .background {
-                if known { shape.fill(Ink.lime) }
+                if known { shape.fill(Palette.lime) }
                 else { shape.strokeBorder(Color.white.opacity(0.85), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])) }
             }
     }
@@ -63,7 +57,7 @@ private struct PotentialBar: View {
             let start = width * fraction(low), end = width * fraction(high)
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.black.opacity(0.3))
-                Capsule().fill(Ink.lime.opacity(0.7)).frame(width: max(6, end - start)).offset(x: start)
+                Capsule().fill(Palette.lime.opacity(0.7)).frame(width: max(6, end - start)).offset(x: start)
                 RoundedRectangle(cornerRadius: 1.5).fill(Color.white).frame(width: 3, height: 12)
                     .offset(x: min(width - 3, max(0, width * fraction(now) - 1.5)))
             }
@@ -122,7 +116,7 @@ struct PlayerFileHero: View {
                         if let change, change != 0 {
                             Text(verbatim: change > 0 ? "+\(change)" : String(change))
                                 .font(.footnote.weight(.bold)).monospacedDigit()
-                                .foregroundStyle(change > 0 ? Ink.lime : FileTone.downOnGreen)
+                                .foregroundStyle(change > 0 ? Palette.lime : Palette.alertOnGreen)
                         }
                     }
                 }
@@ -159,7 +153,7 @@ struct PlayerFileHero: View {
         .foregroundStyle(Color.white)
         .padding(.horizontal, 14).padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Ink.green, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Palette.clubGreen, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spoken))
     }
@@ -381,14 +375,14 @@ struct DevelopmentDriverRow: View {
     private var tone: Color {
         switch driver.effect {
         case .helps: Color.accentColor
-        case .hurts: FileTone.down
+        case .hurts: Palette.alert
         case .steady, .none: Color.secondary
         }
     }
 }
 
 /// What a player wants from a deal, as five small meters side by side.
-struct PriorityMeters: View {
+struct PlayerFilePriorities: View {
     let priorities: ContractPriorities
 
     var body: some View {
@@ -451,7 +445,7 @@ struct MoraleBars: View {
                 let length = max(3, abs(share) * width / 2)
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color(uiColor: .tertiarySystemFill))
-                    Capsule().fill(share >= 0 ? Color.accentColor : FileTone.down)
+                    Capsule().fill(share >= 0 ? Color.accentColor : Palette.alert)
                         .frame(width: length).offset(x: share >= 0 ? width / 2 : width / 2 - length)
                     Rectangle().fill(Color.secondary).frame(width: 1).offset(x: width / 2)
                 }
@@ -512,7 +506,7 @@ struct FileBarLabel: View {
             .frame(maxWidth: .infinity, minHeight: 48)
             .background {
                 switch kind {
-                case .primary: shape.fill(Ink.green)
+                case .primary: shape.fill(Palette.clubGreen)
                 case .plain: shape.fill(Color(uiColor: .tertiarySystemFill))
                 case .danger: shape.strokeBorder(Color.red, lineWidth: 1.5)
                 }

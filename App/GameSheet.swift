@@ -340,9 +340,3 @@ struct SmallRatingChip: View {
     }
 }
 
-enum GameInk {
-    /// A win, a loss and the deciding score, each readable in Light and Dark.
-    static let win = Palette.pair(light: 0x0E5A44, dark: 0x9FE0B9)
-    static let loss = Palette.pair(light: 0x8A3A14, dark: 0xFF8A5C)
-    static let deciding = Palette.pair(light: 0x6B5200, dark: 0xF3D56B)
-}

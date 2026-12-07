@@ -122,7 +122,7 @@ struct GameLogRow: View {
                     .font(.footnote.weight(.semibold)).foregroundStyle(Color.primary)
                 HStack(spacing: 3) {
                     Text(verbatim: result).fontWeight(.bold)
-                        .foregroundStyle(own > other ? GameInk.win : (own < other ? GameInk.loss : Color.secondary))
+                        .foregroundStyle(own > other ? Palette.gain : (own < other ? Palette.alert : Color.secondary))
                     Text(verbatim: "\(own)-\(other)").foregroundStyle(Color.secondary)
                 }
                 .font(.caption2).monospacedDigit()

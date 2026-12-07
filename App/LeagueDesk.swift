@@ -4,21 +4,12 @@ import SwiftUI
 // the live game view (#479) and the office desk (#481). Stats pages show names alone, without overalls.
 
 /// Tones for results and the playoff line, readable on a card in either appearance.
-enum LeagueTone {
-    static let win = Palette.pair(light: 0x2F6B1F, dark: 0xC4E67D)
-    static let loss = Palette.pair(light: 0xB8431A, dark: 0xFF8A5C)
-    static let line = Palette.pair(light: 0x8A6A00, dark: 0xFFD84D)
-    /// A loss on the club green, where the card tone is too dark.
-    static let lossOnGreen = Color(red: 1, green: 0.54, blue: 0.36)
-    static let goldFill = Palette.pair(light: 0xFBEFC2, dark: 0x3D3310)
-    static let goldInk = Palette.pair(light: 0x6B5200, dark: 0xF3D56B)
-    static let greenFill = Palette.pair(light: 0xD5F0DF, dark: 0x143526)
-    static let greenInk = Palette.pair(light: 0x0E5A44, dark: 0x9FE0B9)
-
-    static func result(_ result: ClubForm.Result, onGreen: Bool) -> Color {
+extension Palette {
+    /// A game result's color in a form strip, on the page or on the club green.
+    static func formResult(_ result: ClubForm.Result, onGreen: Bool) -> Color {
         switch result {
-        case .win: onGreen ? Ink.lime : win
-        case .loss: onGreen ? lossOnGreen : loss
+        case .win: onGreen ? lime : gain
+        case .loss: onGreen ? alertOnGreen : alert
         case .tie: onGreen ? Color.white.opacity(0.7) : Color.secondary
         }
     }
@@ -204,7 +195,7 @@ private struct LeagueStandingRow: View {
         HStack(spacing: 5) {
             Text(verbatim: seed.map(String.init) ?? "")
                 .font(.caption2.weight(.bold))
-                .foregroundStyle(own ? Ink.lime : Color.accentColor)
+                .foregroundStyle(own ? Palette.lime : Color.accentColor)
                 .frame(width: 14 * scale)
             ClubCrest(club: club).frame(width: 22, height: 22)
             Text(verbatim: name).font(.subheadline.weight(.semibold))
@@ -221,7 +212,7 @@ private struct LeagueStandingRow: View {
                 HStack(spacing: 2) {
                     ForEach(Array(form.enumerated()), id: \.offset) { _, result in
                         RoundedRectangle(cornerRadius: 2, style: .continuous)
-                            .fill(LeagueTone.result(result, onGreen: own))
+                            .fill(Palette.formResult(result, onGreen: own))
                             .frame(width: 5, height: 14)
                     }
                 }
@@ -235,7 +226,7 @@ private struct LeagueStandingRow: View {
         .foregroundStyle(own ? Color.white : Color.primary)
         .padding(.horizontal, 6)
         .frame(minHeight: 44)
-        .background(own ? Ink.green : Color.clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(own ? Palette.clubGreen : Color.clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .contentShape(Rectangle())
     }
 }
@@ -253,7 +244,7 @@ private struct LeagueDifferenceBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(track)
                 Capsule()
-                    .fill(share < 0 ? LeagueTone.result(.loss, onGreen: onGreen) : LeagueTone.result(.win, onGreen: onGreen))
+                    .fill(share < 0 ? Palette.formResult(.loss, onGreen: onGreen) : Palette.formResult(.win, onGreen: onGreen))
                     .frame(width: max(0, length))
                     .offset(x: share < 0 ? half - length : half)
             }
@@ -265,9 +256,9 @@ private struct LeagueDifferenceBar: View {
 private struct LeaguePlayoffLine: View {
     var body: some View {
         HStack(spacing: 6) {
-            Rectangle().fill(LeagueTone.line).frame(height: 1.5)
-            Text("PLAYOFF LINE").font(.caption2.weight(.bold)).foregroundStyle(LeagueTone.line).fixedSize()
-            Rectangle().fill(LeagueTone.line).frame(height: 1.5)
+            Rectangle().fill(Palette.marker).frame(height: 1.5)
+            Text("PLAYOFF LINE").font(.caption2.weight(.bold)).foregroundStyle(Palette.marker).fixedSize()
+            Rectangle().fill(Palette.marker).frame(height: 1.5)
         }
         .padding(.horizontal, 6).padding(.vertical, 3)
         .accessibilityElement(children: .ignore)
@@ -377,7 +368,7 @@ struct LeagueStandingsBoard: View {
                         .init(text: String(standing.pointsFor), width: 30),
                         .init(text: String(standing.pointsAgainst), width: 30),
                         .init(text: difference > 0 ? "+\(difference)" : String(difference), width: 36, strong: true,
-                              tone: LeagueTone.result(difference < 0 ? .loss : .win, onGreen: own)),
+                              tone: Palette.formResult(difference < 0 ? .loss : .win, onGreen: own)),
                     ], difference: Double(difference) / Double(largest), scale: scale)
                 } else {
                     LeagueStandingRow(club: club, name: career.clubNickname(club), seed: seed, own: own, cells: [
@@ -385,7 +376,7 @@ struct LeagueStandingsBoard: View {
                         .init(text: form.division.label, width: 30),
                         .init(text: form.conference.label, width: 34),
                         .init(text: form.streakLabel ?? SeasonStatLabels.none, width: 30,
-                              tone: streak.map { LeagueTone.result($0.result, onGreen: own) }),
+                              tone: streak.map { Palette.formResult($0.result, onGreen: own) }),
                     ], form: form.lastFive, scale: scale)
                 }
             } else {
@@ -453,7 +444,7 @@ private struct LeagueReachBar: View {
                 Capsule().fill(tone)
                     .frame(width: width * CGFloat(min(1, max(0, have))), height: 8)
                 if let line {
-                    Rectangle().fill(onGreen ? Color.white : LeagueTone.line)
+                    Rectangle().fill(onGreen ? Color.white : Palette.marker)
                         .frame(width: 2, height: 14)
                         .offset(x: width * CGFloat(min(1, max(0, line))) - 1)
                 }
@@ -511,9 +502,9 @@ struct LeaguePlayoffBoard: View {
                         .lineLimit(1).minimumScaleFactor(0.7)
                     Spacer(minLength: 4)
                     Text(verbatim: field.record(for: seeds[0])).font(.subheadline.weight(.bold)).monospacedDigit()
-                    Text("BYE").font(.caption2.weight(.bold)).foregroundStyle(Ink.green)
+                    Text("BYE").font(.caption2.weight(.bold)).foregroundStyle(Palette.clubGreen)
                         .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(Ink.lime, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .background(Palette.lime, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: "Seed 1, \(career.clubs[seeds[0]].name), \(field.record(for: seeds[0])), bye"))
@@ -549,12 +540,12 @@ struct LeaguePlayoffBoard: View {
             .foregroundStyle(Color.white)
             .padding(.horizontal, 12).padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Ink.green, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Palette.clubGreen, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
 
     private func seedNumber(_ seed: Int) -> some View {
-        Text(verbatim: String(seed)).font(.caption2.weight(.bold)).monospacedDigit().foregroundStyle(Ink.lime)
+        Text(verbatim: String(seed)).font(.caption2.weight(.bold)).monospacedDigit().foregroundStyle(Palette.lime)
             .frame(minWidth: 10)
     }
 
@@ -584,10 +575,10 @@ struct LeaguePlayoffBoard: View {
             }
             if !field.isFinal, showsTable {
                 HStack(spacing: 10) {
-                    legend(LeagueTone.win, "Wins")
+                    legend(Palette.gain, "Wins")
                     legend(Color.secondary.opacity(0.45), "Games left")
                     HStack(spacing: 4) {
-                        Rectangle().fill(LeagueTone.line).frame(width: 2, height: 12)
+                        Rectangle().fill(Palette.marker).frame(width: 2, height: 12)
                         Text("7th seed today")
                     }
                 }
@@ -618,7 +609,7 @@ struct LeaguePlayoffBoard: View {
         } label: {
             HStack(spacing: 5) {
                 Text(verbatim: String(entry.place)).font(.caption2.weight(.bold))
-                    .foregroundStyle(own ? Ink.lime : (inField ? Color.accentColor : Color.secondary))
+                    .foregroundStyle(own ? Palette.lime : (inField ? Color.accentColor : Color.secondary))
                     .frame(width: 16 * scale)
                 ClubCrest(club: club).frame(width: 22, height: 22)
                 if field.isFinal || !showsTable {
@@ -650,7 +641,7 @@ struct LeaguePlayoffBoard: View {
             .foregroundStyle(ink)
             .padding(.horizontal, 6).padding(.vertical, 2)
             .frame(minHeight: 44)
-            .background(own ? Ink.green : Color.clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(own ? Palette.clubGreen : Color.clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: "\(entry.place). \(career.clubs[club].name), \(record). \(detail). \(entry.gamesLeft) games left."))
@@ -660,8 +651,8 @@ struct LeaguePlayoffBoard: View {
     }
 
     private func barTone(_ entry: PlayoffPicture.RaceLine, own: Bool) -> Color {
-        if entry.status == .eliminated { return LeagueTone.result(.loss, onGreen: own) }
-        if entry.place <= 7 { return LeagueTone.result(.win, onGreen: own) }
+        if entry.status == .eliminated { return Palette.formResult(.loss, onGreen: own) }
+        if entry.place <= 7 { return Palette.formResult(.win, onGreen: own) }
         return own ? Color.white : Color.accentColor.opacity(0.55)
     }
 
@@ -670,13 +661,13 @@ struct LeaguePlayoffBoard: View {
         let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
         switch status {
         case .clinchedBye, .clinchedDivision:
-            label.foregroundStyle(LeagueTone.goldInk).padding(.horizontal, 5).padding(.vertical, 2)
-                .background(LeagueTone.goldFill, in: shape)
+            label.foregroundStyle(Palette.goldInk).padding(.horizontal, 5).padding(.vertical, 2)
+                .background(Palette.goldFill, in: shape)
         case .clinchedBerth:
-            label.foregroundStyle(LeagueTone.greenInk).padding(.horizontal, 5).padding(.vertical, 2)
-                .background(LeagueTone.greenFill, in: shape)
+            label.foregroundStyle(Palette.greenInk).padding(.horizontal, 5).padding(.vertical, 2)
+                .background(Palette.greenFill, in: shape)
         case .eliminated:
-            label.foregroundStyle(LeagueTone.result(.loss, onGreen: own))
+            label.foregroundStyle(Palette.formResult(.loss, onGreen: own))
         default:
             label.foregroundStyle(own ? Color.white : Color.secondary)
         }

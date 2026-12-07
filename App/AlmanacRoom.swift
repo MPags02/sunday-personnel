@@ -135,7 +135,7 @@ struct SeasonRecapRoom: View {
                                         Text(verbatim: leader.column.text(leader.row.line)).font(.subheadline.weight(.bold))
                                             .monospacedDigit().foregroundStyle(Color.primary)
                                         Text(verbatim: "\(almanacOrdinal(leader.rank)) in league").font(.caption2)
-                                            .foregroundStyle(leader.rank <= 3 ? AlmanacInk.gold : Color.secondary)
+                                            .foregroundStyle(leader.rank <= 3 ? Palette.goldInk : Color.secondary)
                                     }
                                     .frame(minWidth: 72, alignment: .trailing)
                                 }
@@ -159,7 +159,7 @@ struct SeasonRecapRoom: View {
                                     RatingChip(range: String(move.after))
                                     Text(verbatim: (move.change > 0 ? "+" : "") + String(move.change))
                                         .font(.subheadline.weight(.bold)).monospacedDigit()
-                                        .foregroundStyle(move.change > 0 ? Color("PitchAccent") : AlmanacInk.loss)
+                                        .foregroundStyle(move.change > 0 ? Color("PitchAccent") : Palette.alert)
                                         .frame(width: 34, alignment: .trailing)
                                 }
                                 .accessibilityElement(children: .ignore)
@@ -228,7 +228,7 @@ private struct ChampionCard: View {
         HStack(spacing: 12) {
             ClubCrest(club: season.champion).frame(width: 48, height: 48)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "\(String(season.year)) CHAMPIONS").font(.caption2.weight(.bold)).foregroundStyle(AlmanacInk.gold)
+                Text(verbatim: "\(String(season.year)) CHAMPIONS").font(.caption2.weight(.bold)).foregroundStyle(Palette.goldInk)
                 Text(verbatim: game.clubs[season.champion].name).font(.system(.title3, design: .serif).bold())
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Text(verbatim: facts.compactMap { $0 }.joined(separator: " · "))
@@ -266,7 +266,7 @@ private struct ClubSeasonCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: game.clubs[club].name).font(.system(.headline, design: .serif)).lineLimit(1).minimumScaleFactor(0.7)
                 Text(verbatim: finish.result).font(.caption)
-                    .foregroundStyle(season.champion == club ? AlmanacInk.gold : Color.secondary)
+                    .foregroundStyle(season.champion == club ? Palette.goldInk : Color.secondary)
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 1) {
@@ -274,7 +274,7 @@ private struct ClubSeasonCard: View {
                 if let previous, previous.wins != row.wins {
                     let change = row.wins - previous.wins
                     Text(verbatim: "\(change > 0 ? "+" : "")\(change) wins").font(.caption2.weight(.bold)).monospacedDigit()
-                        .foregroundStyle(change > 0 ? Color("PitchAccent") : AlmanacInk.loss)
+                        .foregroundStyle(change > 0 ? Color("PitchAccent") : Palette.alert)
                 }
             }
         }
@@ -298,7 +298,7 @@ private struct ClubSeasonCard: View {
                     .font(.subheadline).lineLimit(1)
                 Spacer(minLength: 4)
                 Text(verbatim: own > other ? "W" : (own < other ? "L" : "T")).font(.subheadline.weight(.bold))
-                    .foregroundStyle(own > other ? Color("PitchAccent") : AlmanacInk.loss)
+                    .foregroundStyle(own > other ? Color("PitchAccent") : Palette.alert)
                 Text(verbatim: "\(own)–\(other)").font(.subheadline.weight(.semibold)).monospacedDigit()
                     .frame(width: 52, alignment: .trailing)
             }
@@ -355,7 +355,7 @@ private struct AlmanacHistoryTab: View {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(verbatim: game.clubs[season.champion].name)
                                     .font(.system(.subheadline, design: .serif).weight(.semibold))
-                                    .foregroundStyle(season.champion == game.userClub ? AlmanacInk.gold : Color.primary)
+                                    .foregroundStyle(season.champion == game.userClub ? Palette.goldInk : Color.primary)
                                     .lineLimit(1).minimumScaleFactor(0.75)
                                 Text(verbatim: "over \(almanacShortClub(game, season.runnerUp))"
                                      + (mvps[season.year].map { " · MVP \($0)" } ?? ""))
@@ -383,7 +383,7 @@ private struct AlmanacHistoryTab: View {
                             Text(verbatim: game.clubs[club].name).font(.subheadline)
                                 .fontWeight(club == game.userClub ? .bold : .regular).lineLimit(1).minimumScaleFactor(0.75)
                             Spacer(minLength: 4)
-                            AlmanacBar(fraction: Double(count) / Double(most), tint: AlmanacInk.gold).frame(width: 90)
+                            AlmanacBar(fraction: Double(count) / Double(most), tint: Palette.goldInk).frame(width: 90)
                             Text(verbatim: String(count)).font(.system(.subheadline, design: .serif).bold()).monospacedDigit()
                                 .frame(width: 22, alignment: .trailing)
                         }
