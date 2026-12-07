@@ -148,8 +148,12 @@ public struct FootballGame {
             || (late && trailing && (!withinRange || mustScoreTD || margin < -8))
         let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && (withinRange || finalSnapKick)
             && !mustScoreTD && !hurriedOffense && (quarter == 2 || (margin <= 0 && margin >= -3))
+        // A defense that has stopped chasing (#432) won't spend its timeouts, so the leader can kneel through them.
+        let stoppingTimeouts = quarter == 4 && margin > 0
+            && !Self.defenseStillChases(deficit: margin, atWhistle: seconds, down: down, aggression: defenders.club.plan.aggression)
+            ? 0 : timeouts[1 - side]
         let kneel = (quarter == 4 && margin > 0 && down <= 3 && spot > 3
-            && seconds <= max(0, (4 - down - timeouts[1 - side]) * 39))
+            && seconds <= max(0, (4 - down - stoppingTimeouts) * 39))
             || (quarter == 2 && down <= 3 && Self.runsOutHalf(seconds: seconds, spot: spot))
         let kick = firstOfTwo ?? (down == 4 && withinRange && longFourth != .punt && !chaseFourth)
         if spike, let last, let quarterbackID = last.offensiveUnit.first,
