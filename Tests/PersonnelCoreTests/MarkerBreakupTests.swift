@@ -131,8 +131,7 @@ final class MarkerBreakupTests: XCTestCase {
         XCTAssertNil(responder([], carrying: [atBall]))
     }
 
-    /// Ordinary games. A marker who reached an open read can knock away a catchable ball without an
-    /// interception chance; nobody is credited when no defender reached the receiver.
+    /// Ordinary games. Preserve the catch-point breakup and recognize a tracked touch away from that point.
     func testAMarkerWhoReachedAnOpenReadCanBreakUpACatchableBall() throws {
         let league = Career(seed: 39067)
         var seen = Set<String>()
@@ -146,14 +145,21 @@ final class MarkerBreakupTests: XCTestCase {
                 // A ball batted at the line never reaches the receiver or his marker (#126).
                 guard pass.lineDeflection == nil, let marker = play.targetDefender else { continue }
                 if pass.catchPointDefenderID == nil {
-                    // A marker who never reached the receiver cannot earn that catch-point credit.
-                    // A free zone defender can still play an inaccurate throw away from the route.
-                    XCTAssertNotEqual(pass.breakupByID, marker)
+                    if pass.missedThrowBreakup == .trackedMarker {
+                        XCTAssertEqual(pass.breakupByID, marker)
+                        XCTAssertEqual(pass.breakupContact, .ball)
+                        XCTAssertEqual(pass.result, .incomplete)
+                        XCTAssertNil(pass.interceptionAttemptID)
+                        seen.insert("tracked touch outside the catch point")
+                    } else {
+                        XCTAssertNotEqual(pass.breakupByID, marker)
+                    }
                     if pass.result == .caught { seen.insert("open and caught") }
                     continue
                 }
                 guard pass.catchPointDefenderID == marker, pass.bracket == nil, pass.result == .incomplete,
-                      pass.breakupByID == marker, pass.interceptionAttemptID == nil else { continue }
+                      pass.breakupByID == marker, pass.interceptionAttemptID == nil, pass.missedThrowBreakup == nil
+                else { continue }
                 XCTAssertNotEqual(pass.drop, true)
                 XCTAssertEqual(pass.breakupContact, .ball)
                 let before = match.record.through(play.id), after = match.record.through(play.id + 1)
@@ -165,9 +171,9 @@ final class MarkerBreakupTests: XCTestCase {
                 XCTAssertTrue(film.result.hasPrefix("Pass broken up"))
                 seen.insert("marker breakup")
             }
-            if seen.count == 2 { break }
+            if seen.count == 3 { break }
         }
-        XCTAssertEqual(seen, ["open and caught", "marker breakup"])
+        XCTAssertEqual(seen, ["open and caught", "marker breakup", "tracked touch outside the catch point"])
     }
 
     func testDislodgedCatchesCreditTheArrivingDefenderAndKeepGenuineDropsSeparate() throws {
