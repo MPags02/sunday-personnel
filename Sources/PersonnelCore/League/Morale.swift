@@ -113,8 +113,8 @@ extension Career {
     func moraleWinning(club: Int) -> Double {
         let last = clubStanding(club)
         var standing = last
-        if market?.phase == .season || market == nil, week <= 22 {
-            let row = Standings.table(schedule)[club]
+        if market?.phase == .season || market == nil, week <= championshipWeek {
+            let row = standings[club]
             let games = row.wins + row.losses + row.ties
             if games > 0 {
                 let current = (Double(row.wins) + 0.5 * Double(row.ties)) / Double(games)

@@ -67,6 +67,29 @@ final class PlayerMoraleTests: XCTestCase {
         XCTAssertLessThan(loser.score, calm.score)
     }
 
+    func testWinningMoraleUsesTheSavedRegularSeasonAndPlayoffCalendar() {
+        var short = Career(seed: 64511, rules: LeagueRules(regularSeasonGames: 8))
+        short.market?.phase = .season
+        short.history = []
+        short.week = short.firstPlayoffWeek + 1
+        short.schedule = [
+            Fixture(id: 0, week: short.regularSeasonWeeks, home: 0, away: 1, homeScore: 21, awayScore: 7),
+        ]
+        let regularSeasonMorale = short.moraleWinning(club: 0)
+        XCTAssertGreaterThan(regularSeasonMorale, 0)
+        short.schedule.append(Fixture(id: 1, week: short.firstPlayoffWeek, home: 0, away: 2, homeScore: 7, awayScore: 21))
+        XCTAssertEqual(short.moraleWinning(club: 0), regularSeasonMorale)
+
+        var long = Career(seed: 64511, rules: LeagueRules(regularSeasonGames: 21))
+        long.market?.phase = .season
+        long.history = []
+        long.week = long.championshipWeek - 1
+        long.schedule = [
+            Fixture(id: 0, week: long.regularSeasonWeeks, home: 0, away: 1, homeScore: 21, awayScore: 7),
+        ]
+        XCTAssertGreaterThan(long.moraleWinning(club: 0), 0)
+    }
+
     func testAnUnderpaidVeteranMindsMoreThanAYoungPlayer() throws {
         var (game, club) = try offseason()
         let p = try XCTUnwrap(game.clubs[club].players.first { $0.position == .lb })
