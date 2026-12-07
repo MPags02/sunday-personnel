@@ -1,11 +1,94 @@
 import SwiftUI
 
-// The trade screens (#466). The desk opens on tables: offers, every rival player with his club's price and
-// status, the GM's own assets with the league's best value, and every club. A deal is built on one screen: the
-// partner's verdict stays on top, the actions stay at the bottom, and the deal and both rosters switch in place.
+// The trade screens (#466, restyled in #488). The desk opens on the club's own figures and four tables: offers,
+// every rival player with his club's price and status, the GM's own assets with the league's best value, and
+// every club. A deal is built on one screen: the partner's verdict stays on top as a card, the actions stay at
+// the bottom, and the deal and both rosters switch in place. One row shows a player everywhere: face, name,
+// position, overall, age, cap hit and years, with the price or the partner's value in draft picks under it.
 // Rival players show by the GM staff's read; trade values are the partner's opinion.
 
 private func points(_ value: Int?) -> String { value.map { $0.formatted() } ?? "–" }
+
+/// "D. Whitlock" for "Dario Whitlock", so a name fits beside five figures.
+private func shortName(_ name: String) -> String {
+    let parts = name.split(separator: " ")
+    guard parts.count > 1, let initial = parts[0].first else { return name }
+    return "\(initial). " + parts.dropFirst().joined(separator: " ")
+}
+
+/// A small caps heading inside a card.
+private struct TradeCaps: View {
+    let text: String
+    var body: some View {
+        Text(verbatim: text.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A club's overall for a player at table size: a filled chip for a known rating, a dashed outline for a read.
+private struct TradeRating: View {
+    let range: String
+
+    var body: some View {
+        let tier = Int(range).map(RatingTier.init(overall:))
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        Text(verbatim: range.replacingOccurrences(of: "–", with: "\u{2060}–\u{2060}"))
+            .font(.caption.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+            .foregroundStyle(tier?.ink ?? Color.primary)
+            .padding(.horizontal, 4).padding(.vertical, 2)
+            .background {
+                if let tier { shape.fill(tier.fill) }
+                else { shape.strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1, dash: [3, 2])) }
+            }
+    }
+}
+
+/// A draft pick as a row: its round in a badge, its label, and the table's value for it.
+private struct TradePickLine: View {
+    let game: Career
+    let pick: PickRight
+    let value: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(verbatim: "R\(pick.round)").font(.caption2.weight(.bold)).monospacedDigit()
+                .foregroundStyle(Color.primary)
+                .frame(width: 30, height: 30)
+                .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: game.tradeOfferPickLabel(pick)).font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.primary).lineLimit(2).minimumScaleFactor(0.8)
+                if let quote = game.knownDraftSlot(pick) {
+                    Text(verbatim: quote.terms).font(.caption2).foregroundStyle(Color.secondary).lineLimit(1)
+                }
+            }
+            Spacer(minLength: 4)
+            Text(verbatim: value).font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(Color.secondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A club's name beside its crest, as the heading of a card.
+private struct TradeClubHeading: View {
+    let game: Career
+    let club: Int
+    var trailing = ""
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ClubCrest(club: club).frame(width: 26, height: 26)
+            Text(verbatim: game.clubs[club].name).font(.system(.subheadline, design: .serif).bold())
+                .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 4)
+            if !trailing.isEmpty {
+                Text(verbatim: trailing).font(.subheadline.weight(.bold)).monospacedDigit().foregroundStyle(Color.primary)
+            }
+        }
+        .textCase(nil)
+    }
+}
 
 /// The reserves a rival lets go to take the GM's players: "Waives CB Sam Hart to make room."
 private func waiverNote(_ lead: String, _ waived: [Athlete]) -> String {
@@ -63,13 +146,16 @@ private enum TradeColumn: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// The figures every row shows as columns. The table's price or value sits on the row's second line.
+    static let figures: [TradeColumn] = [.overall, .age, .capHit, .years]
+
     var width: CGFloat {
         switch self {
-        case .overall: 42
-        case .age: 26
-        case .capHit: 52
-        case .years: 22
-        case .value: 50
+        case .overall: 44
+        case .age: 22
+        case .capHit: 48
+        case .years: 18
+        case .value: 0
         }
     }
 
@@ -111,6 +197,7 @@ private struct TradeValueColumn {
 private struct TradeRow: Identifiable {
     let athlete: Athlete
     let club: Int
+    let portrait: PlayerPortrait
     let status: TradeAvailability
     let line: MarketLine
     let detail: String
@@ -149,14 +236,21 @@ private struct TradeRow: Identifiable {
 
     var spokenLabel: String { "\(line.player), \(detail)" }
 
+    /// The row's second line: his status, then the table's price or value when it has one.
+    func note(_ column: TradeValueColumn) -> String {
+        valueText.isEmpty ? detail : "\(detail) · \(column.title) \(valueText)"
+    }
+
     func spokenValue(_ column: TradeValueColumn) -> String {
         TradeColumn.allCases.map { "\($0.title(column.name)) \(text($0))" }.joined(separator: ", ")
     }
 
     /// A club's players under contract in depth chart order, each with the value the table is about.
     static func roster(_ game: Career, owner: Int, observer: Int, position: Position? = nil, only: [Int]? = nil,
-                       value: (Athlete) -> Int?, text: (Int?) -> String = points) -> [TradeRow] {
+                          value: (Athlete) -> Int?, text: ((Int?) -> String)? = nil) -> [TradeRow] {
         var rows: [TradeRow] = []
+        let name = game.clubs[owner].name
+        let worded: (Int?) -> String = text ?? { $0.map { game.pickEquivalent($0) } ?? "" }
         for place in Position.allCases where position == nil || position == place {
             for (rank, player) in game.clubs[owner].depth(at: place).enumerated() {
                 if let only, !only.contains(player.id) { continue }
@@ -168,10 +262,11 @@ private struct TradeRow: Identifiable {
                 if player.weeksOut > 0 { notes.append("Out \(player.weeksOut) wk") }
                 if let agreed { notes.append(agreed.tradeExtensionLabel) }
                 let worth = value(player)
-                rows.append(TradeRow(athlete: player, club: owner, status: status,
-                                     line: game.marketLine(for: player, observer: observer),
+                rows.append(TradeRow(athlete: player, club: owner,
+                                     portrait: PlayerPortrait(career: game.id, player: player.id, affiliation: name),
+                                     status: status, line: game.marketLine(for: player, observer: observer),
                                      detail: notes.joined(separator: " · "), capHit: deal.current,
-                                     years: deal.years + (agreed?.years ?? 0), value: worth, valueText: text(worth),
+                                     years: deal.years + (agreed?.years ?? 0), value: worth, valueText: worded(worth),
                                      order: rows.count))
             }
         }
@@ -185,7 +280,10 @@ private struct TradeRow: Identifiable {
             var notes = [game.clubs[target.club].name]
             if target.availability != .available { notes.append(target.availability.rawValue) }
             if target.player.weeksOut > 0 { notes.append("Out \(target.player.weeksOut) wk") }
-            rows.append(TradeRow(athlete: target.player, club: target.club, status: target.availability,
+            rows.append(TradeRow(athlete: target.player, club: target.club,
+                                 portrait: PlayerPortrait(career: game.id, player: target.player.id,
+                                                          affiliation: game.clubs[target.club].name),
+                                 status: target.availability,
                                  line: game.marketLine(for: target.player, observer: observer),
                                  detail: notes.joined(separator: " · "), capHit: target.capHit, years: target.years,
                                  value: target.asking,
@@ -217,49 +315,56 @@ private struct TradeRowHeader: View {
         figure == .age || figure == .capHit || (figure == .value && column.lowFirst)
     }
 
+    private func sorter(_ figure: TradeColumn) -> some View {
+        let sorted = figure == sort
+        return Button {
+            if sorted { ascending.toggle() }
+            else {
+                ascending = lowFirst(figure)
+                sort = figure
+            }
+        } label: {
+            HStack(spacing: 1) {
+                Text(verbatim: figure.short(column.title)).lineLimit(1).minimumScaleFactor(0.7)
+                if sorted {
+                    Image(systemName: ascending ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 8, weight: .bold))
+                }
+            }
+            .frame(width: figure == .value ? nil : figure.width * scale, alignment: .trailing)
+            .frame(minHeight: 32)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(sorted ? Color.primary : Color.secondary)
+        .fontWeight(sorted ? .bold : .regular)
+        .accessibilityLabel(Text(verbatim: "Sort by \(figure.title(column.name))"))
+        .accessibilityValue(Text(sorted ? (ascending ? "Sorted lowest first" : "Sorted highest first") : ""))
+        .accessibilityAddTraits(sorted ? .isSelected : [])
+        .accessibilityIdentifier("\(identifier)-\(figure.rawValue)")
+    }
+
     var body: some View {
         HStack(spacing: 4) {
             Button { sort = nil } label: {
-                Text("Player").frame(maxWidth: .infinity, minHeight: 32, alignment: .leading).contentShape(Rectangle())
+                Text("Player").frame(minHeight: 32, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .foregroundStyle(Color.secondary)
             .accessibilityLabel(Text("Sort by depth chart"))
-            ForEach(TradeColumn.allCases) { figure in
-                let sorted = figure == sort
-                Button {
-                    if sorted { ascending.toggle() }
-                    else {
-                        ascending = lowFirst(figure)
-                        sort = figure
-                    }
-                } label: {
-                    HStack(spacing: 1) {
-                        Text(verbatim: figure.short(column.title)).lineLimit(1).minimumScaleFactor(0.7)
-                        if sorted {
-                            Image(systemName: ascending ? "chevron.up" : "chevron.down")
-                                .font(.system(size: 8, weight: .bold))
-                        }
-                    }
-                    .frame(width: figure.width * scale, alignment: .trailing)
-                    .frame(minHeight: 32)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(sorted ? Color.primary : Color.secondary)
-                .fontWeight(sorted ? .bold : .regular)
-                .accessibilityLabel(Text(verbatim: "Sort by \(figure.title(column.name))"))
-                .accessibilityValue(Text(sorted ? (ascending ? "Sorted lowest first" : "Sorted highest first") : ""))
-                .accessibilityAddTraits(sorted ? .isSelected : [])
-                .accessibilityIdentifier("\(identifier)-\(figure.rawValue)")
-            }
+            sorter(.value).padding(.leading, 8)
+            Spacer(minLength: 0)
+            Text("Pos").foregroundStyle(Color.secondary).frame(width: 30 * scale, alignment: .leading)
+                .accessibilityHidden(true)
+            ForEach(TradeColumn.figures) { figure in sorter(figure) }
         }
         .font(.caption)
         .textCase(nil)
     }
 }
 
-/// One player as a table row, or as stacked lines at large text sizes.
+/// One player as a table row: face, name, position, overall, age, cap hit and years, with his status and the
+/// table's price or value on a second line. At large text sizes the figures stack as lines.
 private struct TradeRowView: View {
     let row: TradeRow
     let sort: TradeColumn?
@@ -267,36 +372,55 @@ private struct TradeRowView: View {
     @ScaledMetric(relativeTo: .caption) private var scale: CGFloat = 1
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    private var face: some View {
+        PlayerPortraitView(portrait: row.portrait).frame(width: 30, height: 33)
+            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+    }
+
+    private func figure(_ column: TradeColumn) -> some View {
+        Text(verbatim: row.text(column))
+            .font(.caption.weight(column == sort ? .bold : .regular)).monospacedDigit()
+            .foregroundStyle(Color.primary)
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .frame(width: column.width * scale, alignment: .trailing)
+    }
+
     var body: some View {
         if typeSize < .xxLarge {
-            HStack(spacing: 4) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: row.line.player).font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.primary).lineLimit(2).minimumScaleFactor(0.8)
-                    Text(verbatim: row.detail).font(.caption2).foregroundStyle(Color.secondary).lineLimit(1)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    face
+                    Text(verbatim: shortName(row.athlete.name)).font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.75)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(verbatim: row.athlete.position.rawValue).font(.caption.weight(.bold))
+                        .foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                        .frame(width: 30 * scale, alignment: .leading)
+                    TradeRating(range: row.line.range).frame(width: TradeColumn.overall.width * scale, alignment: .trailing)
+                    figure(.age)
+                    figure(.capHit)
+                    figure(.years)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                ForEach(TradeColumn.allCases) { figure in
-                    Text(verbatim: row.text(figure))
-                        .font(.caption.weight(figure == sort || figure == .overall ? .bold : .regular)).monospacedDigit()
-                        .foregroundStyle(Color.primary)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                        .frame(width: figure.width * scale, alignment: .trailing)
-                }
+                Text(verbatim: row.note(column)).font(.caption2.weight(sort == .value ? .bold : .regular)).monospacedDigit()
+                    .foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                    .padding(.leading, 34)
             }
         } else {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: row.line.player).font(.headline).foregroundStyle(Color.primary)
-                Text(verbatim: row.detail).font(.subheadline).foregroundStyle(Color.secondary)
-                Text(verbatim: TradeColumn.allCases.map { "\($0.short(column.title)) \(row.text($0))" }.joined(separator: "\u{00A0}· "))
-                    .font(.subheadline).foregroundStyle(Color.primary)
+            HStack(alignment: .top, spacing: 8) {
+                face
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: row.line.player).font(.headline).foregroundStyle(Color.primary)
+                    Text(verbatim: row.detail).font(.subheadline).foregroundStyle(Color.secondary)
+                    Text(verbatim: TradeColumn.allCases.map { "\($0.short(column.title)) \(row.text($0))" }.joined(separator: "\u{00A0}· "))
+                        .font(.subheadline).foregroundStyle(Color.primary)
+                }
             }
         }
     }
 }
 
 /// The players and picks on one side of a deal as a table: every player with his position, overall, age, cap
-/// hit and years left in the row, and the partner's value when the table has one.
+/// hit and years left in the row, and the partner's value in draft picks when the table has one.
 private struct TradeAssetList: View {
     let game: Career
     let observer, owner: Int
@@ -305,7 +429,7 @@ private struct TradeAssetList: View {
 
     var body: some View {
         let rows = TradeRow.roster(game, owner: owner, observer: observer, only: assets.players,
-                                   value: { values?.players[$0.id] }, text: { $0.map { $0.formatted() } ?? "" })
+                                   value: { values?.players[$0.id] })
         let picks = game.availablePicks(owner).filter { assets.picks.contains($0.id) }
         VStack(alignment: .leading, spacing: 8) {
             ForEach(rows) { row in
@@ -316,16 +440,43 @@ private struct TradeAssetList: View {
             }
             ForEach(picks) { pick in
                 let worth = values?.picks[pick.id] ?? Int(game.expectedPickValue(pick))
-                HStack(spacing: 4) {
-                    Text(verbatim: "Pick · " + game.tradeOfferPickLabel(pick)).font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.primary)
-                    Spacer(minLength: 4)
-                    Text(verbatim: values == nil ? game.pickEquivalent(worth) : points(worth))
-                        .font(.caption).monospacedDigit().foregroundStyle(Color.primary)
-                }
-                .accessibilityElement(children: .combine)
+                TradePickLine(game: game, pick: pick, value: game.pickEquivalent(worth))
             }
         }
+    }
+}
+
+/// One position, or all of them, as chips that scroll sideways.
+private struct TradePositionChips: View {
+    @Binding var selection: Position?
+    var includesAll = true
+
+    private func chip(_ title: String, _ place: Position?) -> some View {
+        let selected = place == selection
+        return Button { selection = place } label: {
+            Text(verbatim: title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 36)
+                .foregroundStyle(selected ? Color(uiColor: .systemBackground) : Color.primary)
+                .background(selected ? Color.primary : Color(uiColor: .tertiarySystemFill), in: Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(Text(verbatim: place == nil ? "All positions" : title))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("trade-position-\(place?.rawValue ?? "all")")
+    }
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                if includesAll { chip("All", nil) }
+                ForEach(Position.allCases) { place in chip(place.rawValue, place) }
+            }
+            .padding(.horizontal, 12)
+        }
+        .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
     }
 }
 
@@ -398,11 +549,13 @@ private struct TradeHub: View {
                         TradeDeskFigures(game: game, club: club, offers: inbox.count)
                         TradeChipStrip(chips: [TradeChip(id: "trade-tab-offers", title: "Offers (\(inbox.count))", spoken: "Offers", value: String(inbox.count)),
                                                TradeChip(id: "trade-tab-market", title: "Market", spoken: "Market"),
-                                               TradeChip(id: "trade-tab-mine", title: "My assets", spoken: "My assets"),
+                                               TradeChip(id: "trade-tab-mine", title: "Shop", spoken: "Shop my players and picks"),
                                                TradeChip(id: "trade-tab-clubs", title: "Clubs", spoken: "Clubs")],
                                        selection: Binding(get: { tab }, set: { chosenTab = $0 }))
-                            .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+                            .listRowBackground(Color.clear)
                     }
+                    .listRowSeparator(.hidden)
                     TradeArrivals(game: game, club: club)
                     switch tab {
                     case "trade-tab-offers": offers(game, inbox)
@@ -452,11 +605,7 @@ private struct TradeHub: View {
 
     @ViewBuilder private func market(_ game: Career) -> some View {
         Section {
-            Picker("Position", selection: $position) {
-                Text("All positions").tag(Optional<Position>.none)
-                ForEach(Position.allCases) { Text($0.rawValue).tag(Optional($0)) }
-            }
-            .accessibilityIdentifier("trade-market-position")
+            TradePositionChips(selection: $position)
             Toggle("For sale only", isOn: $forSaleOnly)
                 .accessibilityIdentifier("trade-market-for-sale")
         }
@@ -483,7 +632,7 @@ private struct TradeHub: View {
             } header: {
                 TradeRowHeader(sort: $marketSort, ascending: $marketAscending, column: .ask).padding(.trailing, 18)
             } footer: {
-                Text(verbatim: "\(rows.count) players under contract. Overall is your staff’s read. Ask is the club’s price in draft picks: R2 is a second-round pick, 2×R1 is two firsts. Core starters cost a premium, and a franchise quarterback costs three times his club’s value. Open a player to see what it would take.")
+                Text(verbatim: "\(rows.count) players. Overall is your staff’s read. Ask is the club’s price in draft picks: R2 is a second-round pick, 2×R1 is two firsts. Every player has a price. A franchise quarterback costs three times his value.")
             }
         } else {
             waiting("Pricing every rival player")
@@ -497,7 +646,7 @@ private struct TradeHub: View {
                 Text("Picks").tag(true)
             }.pickerStyle(.segmented)
         } footer: {
-            Text("Best is the most any club thinks he is worth, in draft picks. Choose one to see every club’s offer.")
+            Text("Best is the most any club thinks he is worth, in draft picks. Tap one to ask every club for an offer.")
         }
         if showingPicks {
             Section {
@@ -505,8 +654,7 @@ private struct TradeHub: View {
                     NavigationLink {
                         ShopOffersRoom(club: club, assets: TradeAssets(picks: [pick.id]))
                     } label: {
-                        LabeledContent(game.tradeOfferPickLabel(pick),
-                                       value: game.pickEquivalent(Int(game.expectedPickValue(pick))))
+                        TradePickLine(game: game, pick: pick, value: game.pickEquivalent(Int(game.expectedPickValue(pick))))
                     }
                 }
             }
@@ -543,18 +691,22 @@ private struct TradeHub: View {
                     NavigationLink {
                         TradeProposalRoom(club: club, partner: line.club)
                     } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(game.clubs[line.club].name).font(.headline).foregroundStyle(Color.primary)
-                            FigureStrip(items: [(label: "Record", value: line.record),
-                                                (label: "Cap room", value: money(line.capRoom)),
-                                                (label: "Picks", value: String(line.picks)),
-                                                (label: "Weakest starter", value: weakest(line))])
+                        HStack(spacing: 10) {
+                            ClubCrest(club: line.club).frame(width: 34, height: 34)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(game.clubs[line.club].name).font(.system(.headline, design: .serif))
+                                    .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.7)
+                                FigureStrip(items: [(label: "Record", value: line.record),
+                                                    (label: "Cap room", value: money(line.capRoom)),
+                                                    (label: "Picks", value: String(line.picks)),
+                                                    (label: "Need", value: weakest(line))])
+                            }
                         }
                     }
                     .accessibilityIdentifier("trade-club-\(line.club)")
                 }
             } footer: {
-                Text("Weakest starter is your staff’s read of the club’s lowest-rated healthy starter.")
+                Text("Need is your staff’s read of the club’s lowest-rated healthy starter.")
             }
         } else {
             waiting("Reading every roster")
@@ -567,7 +719,8 @@ private struct TradeHub: View {
     }
 }
 
-/// The GM's own position before any trade: cap room, roster count against the limit, picks in hand, offers waiting.
+/// The GM's own position before any trade, on the club's green card: cap room, roster count against the limit,
+/// picks in hand and offers waiting.
 private struct TradeDeskFigures: View {
     let game: Career
     let club: Int
@@ -575,11 +728,29 @@ private struct TradeDeskFigures: View {
 
     var body: some View {
         let room = game.market?.capRoom(for: game.clubs[club]) ?? 0
-        FigureTable(columns: ["Your club", "Cap room", "Roster", "Picks", "Offers"],
-                    rows: [[game.clubs[club].name, money(room),
-                            "\(game.clubs[club].players.count)/\(game.tradeRosterLimit)",
-                            String(game.availablePicks(club).count), String(offers)]])
-            .accessibilityIdentifier("trade-desk-figures")
+        let figures: [(label: String, value: String)] = [
+            (label: "Cap room", value: money(room)),
+            (label: "Roster", value: "\(game.clubs[club].players.count)/\(game.tradeRosterLimit)"),
+            (label: "Picks", value: String(game.availablePicks(club).count)),
+            (label: "Offers", value: String(offers))]
+        HStack(alignment: .top, spacing: 8) {
+            ForEach(figures.indices, id: \.self) { index in
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: figures[index].label.uppercased()).font(.caption2.weight(.bold))
+                        .foregroundStyle(Color.white.opacity(0.78))
+                    Text(verbatim: figures[index].value).font(.system(.title3, design: .serif).bold()).monospacedDigit()
+                        .foregroundStyle(Color.white).lineLimit(1).minimumScaleFactor(0.6)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .background(Ink.green, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: figures.map { "\($0.label) \($0.value)" }.joined(separator: ", ")))
+        .accessibilityIdentifier("trade-desk-figures")
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(Color.clear)
     }
 }
 
@@ -607,7 +778,7 @@ private struct TradeArrivals: View {
     }
 }
 
-/// One club's call: both sides as tables, both clubs' books, and the three answers.
+/// One club's call as a card: what the GM gets, what he sends, both clubs' books and the three answers.
 private struct IncomingOffer: View {
     @EnvironmentObject var store: FrontOffice
     let game: Career
@@ -618,14 +789,14 @@ private struct IncomingOffer: View {
         let values = game.tradeValues(trade, for: trade.buyer)
         Section {
             if let reason = trade.reason { Text(reason).font(.subheadline) }
+            TradeSideTable(title: "You get", game: game, observer: club, owner: trade.buyer, assets: trade.offered,
+                           values: values, total: values?.offered)
             TradeSideTable(title: "You send", game: game, observer: club, owner: club, assets: trade.wanted,
                            values: values, total: values?.wanted)
-            TradeSideTable(title: "You receive", game: game, observer: club, owner: trade.buyer, assets: trade.offered,
-                           values: values, total: values?.offered)
             TradeBooksTable(game: game, books: game.tradeBooks(trade))
-            TradeContractTable(game: game, club: club, partner: trade.buyer, sending: trade.wanted, receiving: trade.offered)
             TradeImpactDetail(lines: game.tradeImpact(trade, for: club))
             Button("Accept offer") { store.edit { try $0.submitTrade(trade) } }
+                .fontWeight(.semibold)
                 .disabled(store.busy)
             NavigationLink("Rework this offer") {
                 TradeProposalRoom(club: club, partner: trade.buyer, sending: trade.wanted, receiving: trade.offered)
@@ -633,14 +804,14 @@ private struct IncomingOffer: View {
             Button("Decline offer", role: .destructive) { store.edit { $0.tradeInbox?.removeAll { $0.id == trade.id } } }
                 .disabled(store.busy)
         } header: {
-            Text("Offer from \(game.clubs[trade.buyer].name)")
+            TradeClubHeading(game: game, club: trade.buyer)
         } footer: {
-            Text("Values are \(game.clubs[trade.buyer].name)’s opinion of both sides.")
+            Text("Values are \(game.clubs[trade.buyer].name)’s opinion of both sides, in draft picks.")
         }
     }
 }
 
-/// One side of a finished offer: a heading, every asset as a table row, and the side's total.
+/// One side of a finished offer: a heading with the side's total in draft picks, then every asset as a table row.
 private struct TradeSideTable: View {
     let title: String
     let game: Career
@@ -652,9 +823,12 @@ private struct TradeSideTable: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(verbatim: title).font(.caption.weight(.semibold)).foregroundStyle(Color.secondary)
+                TradeCaps(text: title)
                 Spacer()
-                if let total { Text(verbatim: "Value " + points(total)).font(.caption.weight(.semibold)).monospacedDigit() }
+                if let total {
+                    Text(verbatim: game.pickEquivalent(total)).font(.caption.weight(.bold)).monospacedDigit()
+                        .accessibilityLabel(Text(verbatim: "Value \(game.pickTerms(total))"))
+                }
             }
             if assets.empty {
                 Text("Nothing").foregroundStyle(Color.secondary)
@@ -686,13 +860,23 @@ struct ShopOffersRoom: View {
                 } else {
                     Section {
                         TradeAssetList(game: game, observer: club, owner: club, assets: assets)
-                        Picker("Ask for", selection: $wanting) {
-                            Text("Draft picks only").tag(Optional<Position>.none)
-                            ForEach(Position.allCases) { Text("A \($0.rawValue), plus picks").tag(Optional($0)) }
-                        }
-                        .accessibilityIdentifier("shop-ask-for")
                     } header: {
                         Text("Shopping")
+                    }
+                    Section {
+                        Picker("Want back", selection: Binding(get: { wanting != nil },
+                                                               set: { wanting = $0 ? (wanting ?? Position.allCases[0]) : nil })) {
+                            Text("Picks").tag(false)
+                            Text("A player").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                        .accessibilityIdentifier("shop-ask-for")
+                        if wanting != nil { TradePositionChips(selection: $wanting, includesAll: false) }
+                    } header: {
+                        Text("Want back")
+                    } footer: {
+                        Text(wanting == nil ? "Every offer comes back as draft picks only."
+                             : "Each club leads with its best \(wanting?.rawValue ?? "player") it can move. Picks fill the rest.")
                     }
                     if let replies, answered == key(game) {
                         offers(replies, game)
@@ -720,32 +904,30 @@ struct ShopOffersRoom: View {
     }
 
     @ViewBuilder private func offers(_ replies: TradeFinderReplies, _ game: Career) -> some View {
-        Section {
-            if replies.offers.isEmpty {
-                Text("No club would make an offer.").foregroundStyle(Color.secondary)
-            }
-            ForEach(replies.offers) { offer in
-                NavigationLink {
+        if replies.offers.isEmpty {
+            Section { Text("No club would make an offer.").foregroundStyle(Color.secondary) }
+        }
+        ForEach(replies.offers) { offer in
+            Section {
+                TradeAssetList(game: game, observer: club, owner: offer.club, assets: offer.proposal.wanted)
+                if let waived = game.tradeRoomReleases(offer.proposal), !waived.isEmpty {
+                    Text(verbatim: waiverNote("Waives", waived)).font(.caption).foregroundStyle(Color.secondary)
+                }
+                NavigationLink("Open on the trade table") {
                     TradeProposalRoom(club: club, partner: offer.club, sending: offer.proposal.offered,
                                       receiving: offer.proposal.wanted)
-                } label: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(game.clubs[offer.club].name).font(.headline).foregroundStyle(Color.primary)
-                        TradeAssetList(game: game, observer: club, owner: offer.club, assets: offer.proposal.wanted)
-                        FigureStrip(items: [(label: "Worth to you", value: game.pickEquivalent(offer.returnValue)),
-                                            (label: "Points", value: points(offer.returnValue)),
-                                            (label: "Their value of yours", value: points(offer.theirValue))])
-                        if let waived = game.tradeRoomReleases(offer.proposal), !waived.isEmpty {
-                            Text(verbatim: waiverNote("Waives", waived)).font(.caption).foregroundStyle(Color.secondary)
-                        }
-                    }
                 }
+                .fontWeight(.semibold)
                 .accessibilityIdentifier("shop-offer-\(offer.club)")
+            } header: {
+                TradeClubHeading(game: game, club: offer.club, trailing: game.pickEquivalent(offer.returnValue))
             }
-        } header: {
-            Text("\(replies.offers.count) \(replies.offers.count == 1 ? "offer" : "offers"), best first")
-        } footer: {
-            Text("Each club would sign its offer as shown. Open one to change it or complete it.")
+        }
+        if !replies.offers.isEmpty {
+            Section {
+                Text("Best offer first. The figure beside each club is what its offer is worth to you, in draft picks. Each club would sign its offer as shown.")
+                    .font(.footnote).foregroundStyle(Color.secondary)
+            }
         }
         if !replies.passes.isEmpty {
             Section("Passed") {
@@ -768,7 +950,10 @@ struct TradeProposalRoom: View {
     @State private var sending: TradeAssets
     @State private var receiving: TradeAssets
     @State private var answer: TradeCounter?
-    @State private var asked = false
+    /// The deal the club's answer was about. The answer shows only while the table still holds it.
+    @State private var answerSending = TradeAssets()
+    @State private var answerReceiving = TradeAssets()
+    @State private var made = false
     @State private var pane: String
     @State private var choosingPlayers = true
     @State private var position: Position?
@@ -808,22 +993,14 @@ struct TradeProposalRoom: View {
                 }
             }
         }
-        .listStyle(.plain)
-        .navigationTitle(store.career.flatMap { $0.clubs.indices.contains(partner) ? $0.clubs[partner].name : nil } ?? "Trade")
+        .listStyle(.insetGrouped)
+        .navigationTitle(pane == "trade-pane-deal" ? "Trade table" : (pane == "trade-sending" ? "Add from your club" : "Add from their club"))
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .top, spacing: 0) {
             if let game = store.career, open(game) { top(game) }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let game = store.career, open(game) { actions(game) }
-        }
-        .onChange(of: sending) { _, _ in answer = nil }
-        .onChange(of: receiving) { _, _ in answer = nil }
-        .onAppear {
-            if asksOnOpen, !asked, let game = store.career {
-                asked = true
-                answer = game.tradeCounter(to: proposal(game))
-            }
         }
         .task(id: store.career?.tradeBoardKey ?? 0) {
             guard let game = store.career, game.clubs.indices.contains(partner) else { return }
@@ -847,53 +1024,62 @@ struct TradeProposalRoom: View {
         }
     }
 
-    // The verdict and the three panes, always in reach.
+    // The partner's verdict, always on screen.
     private func top(_ game: Career) -> some View {
-        let offer = proposal(game)
-        let name = game.clubs[partner].name
-        return VStack(alignment: .leading, spacing: 8) {
-            TradeVerdict(game: game, offer: offer)
-            TradeChipStrip(chips: [TradeChip(id: "trade-pane-deal", title: "Deal", spoken: "Deal"),
-                                   TradeChip(id: "trade-sending", title: "You send (\(count(sending)))", spoken: "Send",
-                                             value: names(sending, owner: club, in: game)),
-                                   TradeChip(id: "trade-receiving", title: "\(name) (\(count(receiving)))", spoken: "Receive",
-                                             value: names(receiving, owner: partner, in: game))],
-                           selection: $pane)
-        }
-        .padding(.horizontal, 16).padding(.vertical, 8)
-        .background(.bar)
+        TradeVerdict(game: game, offer: proposal(game), made: made)
+            .padding(.horizontal, 16).padding(.vertical, 8)
+            .background(Color(uiColor: .systemGroupedBackground))
     }
 
+    /// Asks the club what it would take, or what it would add, and puts its package on the table.
+    private func ask(_ game: Career, _ offer: TradeProposal) {
+        let reply = game.tradeCounter(to: offer)
+        let nextSending = reply.proposal?.offered ?? sending
+        let nextReceiving = reply.proposal?.wanted ?? receiving
+        sending = nextSending
+        receiving = nextReceiving
+        answerSending = nextSending
+        answerReceiving = nextReceiving
+        answer = reply
+        made = false
+    }
+
+    private func barLabel(_ title: LocalizedStringKey, prominent: Bool) -> some View {
+        Text(title).fontWeight(prominent ? .bold : .semibold).lineLimit(1).minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity, minHeight: 44)
+    }
+
+    // One button moves the deal on: ask what it would take, or make the trade once the price is met.
     private func actions(_ game: Career) -> some View {
         let offer = proposal(game)
         let review: TradeAssessment? = (sending.empty || receiving.empty) ? nil : (try? game.assess(offer))
+        let agreed = review?.acceptable == true
         return HStack(spacing: 10) {
-            if !sending.empty || !receiving.empty {
-                Button {
-                    answer = game.tradeCounter(to: offer)
-                    pane = "trade-pane-deal"
-                } label: {
-                    Text(review?.acceptable == true ? "Ask for more" : "What would it take?")
-                        .fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("trade-what-would-it-take")
-            } else {
-                Text("Tick players or picks on either roster to start.").font(.subheadline).foregroundStyle(Color.secondary)
+            if pane != "trade-pane-deal" {
+                Button { pane = "trade-pane-deal" } label: { barLabel("Done", prominent: true).prominentLabel() }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("trade-pane-deal")
+            } else if sending.empty && receiving.empty {
+                Text("Add players or picks to start.").font(.subheadline).foregroundStyle(Color.secondary)
                     .frame(maxWidth: .infinity, minHeight: 44)
-            }
-            if review?.acceptable == true {
+            } else if agreed {
+                Button { ask(game, offer) } label: { barLabel("Ask for more", prominent: false) }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("trade-what-would-it-take")
                 Button {
                     store.edit { try $0.submitTrade(offer) }
                     sending = TradeAssets()
                     receiving = TradeAssets()
-                    pane = "trade-pane-deal"
-                } label: {
-                    Text("Complete trade").fontWeight(.bold).prominentLabel().frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(store.busy)
-                .accessibilityIdentifier("trade-complete")
+                    answer = nil
+                    made = true
+                } label: { barLabel("Make the trade", prominent: true).prominentLabel() }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(store.busy)
+                    .accessibilityIdentifier("trade-complete")
+            } else {
+                Button { ask(game, offer) } label: { barLabel("What would it take?", prominent: true).prominentLabel() }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("trade-what-would-it-take")
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 8)
@@ -902,17 +1088,29 @@ struct TradeProposalRoom: View {
 
     // MARK: Deal pane
 
+    private func addButton(_ identifier: String, _ assets: TradeAssets, owner: Int, in game: Career) -> some View {
+        Button {
+            made = false
+            pane = identifier
+        } label: {
+            Label("Add player or pick", systemImage: "plus").font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 36)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityValue(Text(verbatim: names(assets, owner: owner, in: game)))
+        .accessibilityIdentifier(identifier)
+    }
+
     @ViewBuilder private func deal(_ game: Career) -> some View {
         let offer = proposal(game)
         let values = game.tradeValues(offer, for: partner)
         let slots = game.tradeArrivalSlots(offer, for: club)
         let name = game.clubs[partner].name
-        if let answer {
+        if let answer, sending == answerSending, receiving == answerReceiving {
             Section {
-                TradeAnswerRows(game: game, club: club, current: offer, answer: answer) { deal in
-                    sending = deal.offered
-                    receiving = deal.wanted
-                }
+                Text(answer.note).font(.subheadline)
+                    .accessibilityIdentifier("trade-answer")
             } header: {
                 Text("\(name)’s answer")
             }
@@ -926,20 +1124,20 @@ struct TradeProposalRoom: View {
             }
         }
         Section {
-            if sending.empty {
-                Text("Nothing yet. Open You send to tick your players or picks.").foregroundStyle(Color.secondary)
-            }
-            TradeSideRows(game: game, observer: club, owner: club, assets: $sending, values: values, slots: [:])
+            if receiving.empty { Text("Nothing yet").foregroundStyle(Color.secondary) }
+            TradeSideRows(game: game, observer: club, owner: partner, assets: $receiving, values: values, slots: slots)
+            addButton("trade-receiving", receiving, owner: partner, in: game)
         } header: {
-            TradeSideHeader(title: "You send", valueTitle: "Value to \(name)")
+            TradeSideHeader(title: "You get", total: values.map { game.pickEquivalent($0.wanted) } ?? "")
         }
         Section {
-            if receiving.empty {
-                Text("Nothing yet. Open \(name) to tick its players or picks.").foregroundStyle(Color.secondary)
-            }
-            TradeSideRows(game: game, observer: club, owner: partner, assets: $receiving, values: values, slots: slots)
+            if sending.empty { Text("Nothing yet").foregroundStyle(Color.secondary) }
+            TradeSideRows(game: game, observer: club, owner: club, assets: $sending, values: values, slots: [:])
+            addButton("trade-sending", sending, owner: club, in: game)
         } header: {
-            TradeSideHeader(title: "You receive", valueTitle: "Value to \(name)")
+            TradeSideHeader(title: "You send", total: values.map { game.pickEquivalent($0.offered) } ?? "")
+        } footer: {
+            Text("Values are \(name)’s opinion of both sides, in draft picks.")
         }
         if !sending.empty, !receiving.empty, let quote = game.tradeQuote(offer) {
             Section {
@@ -959,10 +1157,9 @@ struct TradeProposalRoom: View {
                         Text(verbatim: waiverNote(game.clubs[side.club].name + " waives", side.waived)).font(.subheadline)
                     }
                 }
-                TradeContractTable(game: game, club: club, partner: partner, sending: sending, receiving: receiving)
                 TradeImpactDetail(lines: game.tradeImpact(offer, for: club))
             } header: {
-                Text("Cap and roster")
+                Text("After the trade")
             } footer: {
                 Text("The receiving club takes over the remaining contract. Restructured bonus charges stay with the sending club.")
             }
@@ -989,6 +1186,13 @@ struct TradeProposalRoom: View {
         }
     }
 
+    private func tick(_ selected: Bool) -> some View {
+        Image(systemName: selected ? "checkmark.circle.fill" : "plus.circle")
+            .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+            .frame(width: 24)
+            .accessibilityHidden(true)
+    }
+
     @ViewBuilder private func roster(_ game: Career, owner: Int) -> some View {
         let name = game.clubs[partner].name
         Section {
@@ -996,14 +1200,12 @@ struct TradeProposalRoom: View {
                 Text("Players").tag(true)
                 Text("Picks").tag(false)
             }.pickerStyle(.segmented)
-            if choosingPlayers {
-                Picker("Position", selection: $position) {
-                    Text("All positions").tag(Optional<Position>.none)
-                    ForEach(Position.allCases) { Text($0.rawValue).tag(Optional($0)) }
-                }
-            }
+            if choosingPlayers { TradePositionChips(selection: $position) }
+        } header: {
+            Text(owner == club ? "Your club" : name)
         } footer: {
-            Text("Value is what \(name) thinks each asset is worth." + (owner == club ? "" : " Overall is your staff’s read."))
+            Text("Value is what \(name) thinks each one is worth, in draft picks."
+                 + (owner == club ? "" : " Overall is your staff’s read.") + " Swipe a player to open his file.")
         }
         if choosingPlayers {
             let known = prices
@@ -1014,7 +1216,7 @@ struct TradeProposalRoom: View {
                 ForEach(rows) { row in playerRow(row, owner: owner) }
             } header: {
                 TradeRowHeader(sort: $sort, ascending: $ascending, column: .value, identifier: "trade-roster-sort")
-                    .padding(.leading, 30).padding(.trailing, 36)
+                    .padding(.trailing, 28)
             }
         } else {
             let offer = proposal(game)
@@ -1026,28 +1228,22 @@ struct TradeProposalRoom: View {
 
     private func playerRow(_ row: TradeRow, owner: Int) -> some View {
         let selected = assets(owner).players.contains(row.id)
-        return HStack(spacing: 6) {
-            Button { toggle(player: row.id, owner: owner) } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(selected ? Color.accentColor : Color.secondary)
-                        .frame(width: 24)
-                    TradeRowView(row: row, sort: sort, column: .value)
-                }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+        return Button { toggle(player: row.id, owner: owner) } label: {
+            HStack(spacing: 4) {
+                TradeRowView(row: row, sort: sort, column: .value)
+                tick(selected)
             }
-            .buttonStyle(.borderless)
-            .accessibilityIdentifier("trade-player-\(row.id)")
-            .accessibilityLabel(Text(verbatim: row.spokenLabel))
-            .accessibilityValue(Text(verbatim: row.spokenValue(.value)))
-            .accessibilityAddTraits(selected ? .isSelected : [])
-            Button { opened = row.athlete } label: {
-                Image(systemName: "info.circle").frame(width: 30, height: 44)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(Text("Open \(row.athlete.name)’s file"))
-            .accessibilityIdentifier("trade-player-file-\(row.id)")
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityIdentifier("trade-player-\(row.id)")
+        .accessibilityLabel(Text(verbatim: row.spokenLabel))
+        .accessibilityValue(Text(verbatim: row.spokenValue(.value)))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .swipeActions(edge: .trailing) {
+            Button("File") { opened = row.athlete }
+                .accessibilityIdentifier("trade-player-file-\(row.id)")
         }
     }
 
@@ -1055,19 +1251,9 @@ struct TradeProposalRoom: View {
         let selected = assets(owner).picks.contains(pick.id)
         let worth = game.tradeValue(ofPick: pick, in: trade)
         return Button { toggle(pick: pick.id, owner: owner) } label: {
-            HStack(spacing: 6) {
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(selected ? Color.accentColor : Color.secondary)
-                    .frame(width: 24)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: game.pickLabel(pick) + " · " + game.clubs[pick.original].name)
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
-                    if let quote = game.knownDraftSlot(pick) {
-                        Text(verbatim: quote.terms).font(.caption).foregroundStyle(Color.secondary)
-                    }
-                }
-                Spacer(minLength: 4)
-                Text(verbatim: points(worth)).monospacedDigit().foregroundStyle(Color.primary)
+            HStack(spacing: 4) {
+                TradePickLine(game: game, pick: pick, value: game.pickEquivalent(worth))
+                tick(selected)
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -1077,60 +1263,54 @@ struct TradeProposalRoom: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    private func count(_ assets: TradeAssets) -> Int { assets.players.count + assets.picks.count }
-
     private func names(_ assets: TradeAssets, owner: Int, in game: Career) -> String {
         let all = game.tradeAssetNames(assets, owner: owner, observer: club)
         return all.isEmpty ? "Nothing selected" : all.joined(separator: ", ")
     }
 }
 
-/// The key number of a deal, pinned above everything: the partner's answer as a verdict, how far apart the two
-/// sides are in draft picks, and a bar of the offer against the asking price.
+/// The tone for a deal the partner turns down or cannot take, readable on the club green.
+private let tradeAlert = Color(red: 1, green: 0.54, blue: 0.36)
+
+/// The key number of a deal, pinned above everything on the partner's card: its answer as one word, what it gets
+/// against what it gives in draft picks, and how far apart the two sides are.
 private struct TradeVerdict: View {
     let game: Career
     let offer: TradeProposal
+    var made = false
 
-    var body: some View {
+    private struct Reading {
+        var word = ""
+        var note = ""
+        var spoken = ""
+        var good = true
+        var get = 0
+        var give = 0
+    }
+
+    private func reading() -> Reading {
         let partner = game.clubs[offer.seller].name
         if offer.offered.empty || offer.wanted.empty {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("No proposal yet").font(.headline)
-                Text(offer.offered.empty && offer.wanted.empty
-                     ? "Tick assets on either roster, then ask \(partner) what it would take."
-                     : "Ask \(partner) what it would take, or fill in the other side yourself.")
-                    .font(.subheadline).foregroundStyle(Color.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("trade-meter")
-        } else if let quote = game.tradeQuote(offer) {
+            let values = game.tradeValues(offer, for: offer.seller)
+            let none = offer.offered.empty && offer.wanted.empty
+            let hint = none ? "Add players or picks, then ask \(partner) what it would take."
+                : "Ask \(partner) what it would take, or fill in the other side yourself."
+            let finished = made && none
+            return Reading(word: finished ? "DONE" : "", note: finished ? "Trade made. Add players or picks for another." : hint,
+                           spoken: (finished ? "Trade made. " : "") + "No proposal yet. " + hint,
+                           good: true, get: values?.offered ?? 0, give: values?.wanted ?? 0)
+        }
+        if let quote = game.tradeQuote(offer) {
             let price = quote.price
             let met = price.shortfall == 0
-            let over = price.values.offered - price.asking
-            VStack(alignment: .leading, spacing: 4) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Label(verdict(quote, met: met, partner: partner), systemImage: met ? "checkmark.circle.fill" : "arrow.up.circle")
-                        .font(.headline)
-                    if let blocker = quote.blocker {
-                        Label(blocker, systemImage: "exclamationmark.triangle.fill").font(.subheadline.weight(.semibold))
-                    }
-                    Text(verbatim: figures(price, met: met, over: over))
-                        .font(.subheadline).monospacedDigit().foregroundStyle(Color.secondary)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("trade-meter")
-                ProgressView(value: fraction(price))
-                    .tint(met ? Color.green : Color.orange)
-                    .accessibilityHidden(true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } else if let review = try? game.assess(offer) {
-            Label(review.reason, systemImage: "exclamationmark.triangle")
-                .font(.headline)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier("trade-meter")
+            let headline = verdict(quote, met: met, partner: partner)
+            let lines = [headline, quote.blocker].compactMap { $0 }
+            return Reading(word: !met ? "NO" : (quote.blocker == nil ? "YES" : "HOLD"), note: lines.joined(separator: ". "),
+                           spoken: (lines + [figures(price, met: met)]).joined(separator: ". "),
+                           good: met && quote.blocker == nil, get: price.values.offered, give: price.asking)
         }
+        let reason = (try? game.assess(offer))?.reason ?? "This deal cannot be priced."
+        return Reading(word: "NO", note: reason, spoken: reason, good: false, get: 0, give: 0)
     }
 
     private func verdict(_ quote: TradeQuote, met: Bool, partner: String) -> String {
@@ -1138,33 +1318,81 @@ private struct TradeVerdict: View {
         return quote.blocker == nil ? partner + " accepts" : partner + " agrees on price"
     }
 
-    private func figures(_ price: TradePrice, met: Bool, over: Int) -> String {
+    private func figures(_ price: TradePrice, met: Bool) -> String {
+        let over = price.values.offered - price.asking
         var parts = ["Offer " + points(price.values.offered), "Ask " + points(price.asking)]
         if !met { parts.append("Gap " + points(price.shortfall)) }
         if met, over > 0 { parts.append("Over by " + game.pickTerms(over)) }
         return parts.joined(separator: " · ")
     }
 
-    private func fraction(_ price: TradePrice) -> Double {
-        guard price.asking > 0 else { return 1 }
-        return min(1, max(0, Double(price.values.offered) / Double(price.asking)))
+    private func bar(_ label: String, _ value: Int, of top: Int, color: Color) -> some View {
+        let share = top > 0 ? min(1, max(0, Double(value) / Double(top))) : 0
+        return HStack(spacing: 8) {
+            Text(verbatim: label.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(Color.white.opacity(0.78))
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .frame(width: 70, alignment: .leading)
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.black.opacity(0.3))
+                    Capsule().fill(color).frame(width: geometry.size.width * CGFloat(share))
+                }
+            }
+            .frame(height: 8)
+            Text(verbatim: game.pickEquivalent(value)).font(.footnote.weight(.bold)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .frame(width: 60, alignment: .trailing)
+        }
+    }
+
+    var body: some View {
+        let state = reading()
+        let club = game.clubs[offer.seller]
+        let room = game.market?.capRoom(for: club) ?? 0
+        let tone = state.good ? Ink.lime : tradeAlert
+        let top = max(state.get, state.give)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                ClubCrest(club: offer.seller).frame(width: 36, height: 36)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: club.name).font(.system(.headline, design: .serif))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Text(verbatim: "Cap room \(money(room)) · Roster \(club.players.count)/\(game.tradeRosterLimit)")
+                        .font(.caption).monospacedDigit().foregroundStyle(Color.white.opacity(0.78))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                }
+                Spacer(minLength: 4)
+                Text(verbatim: state.word).font(.system(.title, design: .serif).bold()).foregroundStyle(tone)
+            }
+            bar("They get", state.get, of: top, color: Ink.lime)
+            bar("They give", state.give, of: top, color: Color(red: 0.56, green: 0.82, blue: 1))
+            Text(verbatim: state.note).font(.footnote.weight(.semibold))
+                .foregroundStyle(state.word.isEmpty ? Color.white : tone)
+                .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(Color.white)
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Ink.green, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: state.spoken))
+        .accessibilityIdentifier("trade-meter")
     }
 }
 
 private struct TradeSideHeader: View {
-    let title, valueTitle: String
+    let title, total: String
 
     var body: some View {
         HStack {
-            Text(title)
+            Text(verbatim: title)
             Spacer()
-            Text(valueTitle)
+            Text(verbatim: total).fontWeight(.bold).monospacedDigit().foregroundStyle(Color.primary)
         }
     }
 }
 
-/// The assets on one side of a deal, one row each: position and name, overall, age, cap hit, years left, the
-/// partner's value and a remove button.
+/// The assets on one side of a deal, one row each: the shared player row or a pick, and a remove button.
 private struct TradeSideRows: View {
     let game: Career
     let observer, owner: Int
@@ -1190,6 +1418,7 @@ private struct TradeSideRows: View {
                     TradeRowView(row: row, sort: nil, column: .value)
                     if let slot = slots[row.id] {
                         Text(verbatim: "Enters your depth chart at \(slot)").font(.caption2).foregroundStyle(Color.secondary)
+                            .padding(.leading, 34)
                     }
                 }
                 .accessibilityElement(children: .ignore)
@@ -1199,67 +1428,24 @@ private struct TradeSideRows: View {
             }
         }
         ForEach(picks) { pick in
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: "Pick · " + game.tradeOfferPickLabel(pick)).font(.subheadline.weight(.semibold))
-                    if let quote = game.knownDraftSlot(pick) {
-                        Text(verbatim: quote.terms).font(.caption).foregroundStyle(Color.secondary)
-                    }
-                }
-                Spacer(minLength: 4)
-                Text(verbatim: points(values?.picks[pick.id])).font(.caption).monospacedDigit()
-                    .frame(minWidth: 52, alignment: .trailing)
+            HStack(spacing: 4) {
+                TradePickLine(game: game, pick: pick, value: values?.picks[pick.id].map { game.pickEquivalent($0) } ?? "")
                 remove("Remove \(game.pickLabel(pick))") { assets.picks.removeAll { $0 == pick.id } }
             }
-        }
-        if rows.count + picks.count > 1 {
-            let total = rows.compactMap { values?.players[$0.id] }.reduce(0, +) + picks.compactMap { values?.picks[$0.id] }.reduce(0, +)
-            LabeledContent("Total", value: "\(points(total)) · \(game.pickEquivalent(total))").fontWeight(.semibold)
         }
     }
 
     private func remove(_ label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: "minus.circle.fill").font(.title3).foregroundStyle(Color.secondary)
-                .frame(minWidth: 32, minHeight: 44)
+            Image(systemName: "xmark.circle.fill").font(.body).foregroundStyle(Color.secondary)
+                .frame(minWidth: 28, minHeight: 44)
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(Text(label))
     }
 }
 
-/// What the club said, and the package it named, as table rows the GM can take in one tap.
-private struct TradeAnswerRows: View {
-    let game: Career
-    let club: Int
-    let current: TradeProposal
-    let answer: TradeCounter
-    let use: (TradeProposal) -> Void
-
-    var body: some View {
-        Text(answer.note)
-            .accessibilityIdentifier("trade-answer")
-        if let deal = answer.proposal, deal != current {
-            let added = TradeAssets(players: deal.offered.players.filter { !current.offered.players.contains($0) },
-                                    picks: deal.offered.picks.filter { !current.offered.picks.contains($0) })
-            let given = TradeAssets(players: deal.wanted.players.filter { !current.wanted.players.contains($0) },
-                                    picks: deal.wanted.picks.filter { !current.wanted.picks.contains($0) })
-            let values = game.tradeValues(deal, for: deal.seller)
-            if !added.empty {
-                TradeSideTable(title: "You add", game: game, observer: club, owner: deal.buyer, assets: added,
-                               values: values, total: nil)
-            }
-            if !given.empty {
-                TradeSideTable(title: "They add", game: game, observer: club, owner: deal.seller, assets: given,
-                               values: values, total: nil)
-            }
-            Button("Use this package") { use(deal) }
-                .accessibilityIdentifier("trade-use-package")
-        }
-    }
-}
-
-/// Cap room this season and next, and the roster count, for both clubs before and after a proposal.
+/// Both clubs after a proposal: cap room this season and next, and the roster count against the limit.
 struct TradeBooksTable: View {
     let game: Career
     let books: [TradeClubBooks]
@@ -1270,38 +1456,10 @@ struct TradeBooksTable: View {
 
     var body: some View {
         if let first = books.first {
-            FigureTable(columns: ["\(first.season) cap room", "Now", "After"],
-                        rows: books.map { [name($0), money($0.roomBefore), money($0.roomAfter)] })
+            FigureTable(columns: ["After", "\(first.season) room", "\(first.season + 1) room", "Roster"],
+                        rows: books.map { [name($0), money($0.roomAfter), money($0.nextRoomAfter),
+                                           "\($0.rosterAfter)/\($0.rosterLimit)"] })
                 .accessibilityIdentifier("trade-room-after")
-            FigureTable(columns: ["\(first.season + 1) cap room", "Now", "After"],
-                        rows: books.map { [name($0), money($0.nextRoomBefore), money($0.nextRoomAfter)] })
-            FigureTable(columns: ["Roster", "Now", "After", "Limit"],
-                        rows: books.map { [name($0), String($0.rosterBefore), String($0.rosterAfter), String($0.rosterLimit)] })
-        }
-    }
-}
-
-/// Each player in a proposal with his cap hit, years and guaranteed money.
-private struct TradeContractTable: View {
-    let game: Career
-    let club, partner: Int
-    let sending, receiving: TradeAssets
-
-    private func rows(_ market: LeagueMarket, _ assets: TradeAssets, owner: Int, way: String) -> [[String]] {
-        game.clubs[owner].players.filter { assets.players.contains($0.id) }.compactMap { player -> [String]? in
-            guard let deal = market.contracts[player.id] else { return nil }
-            let years = deal.years + (market.extensions[player.id]?.years ?? 0)
-            let guaranteed = deal.guaranteed + (market.extensions[player.id]?.guaranteed ?? 0)
-            return ["\(way) · \(player.position.rawValue) \(player.name)", money(deal.current), String(years), money(guaranteed)]
-        }
-    }
-
-    var body: some View {
-        if let market = game.market {
-            let contracts = rows(market, sending, owner: club, way: "Out") + rows(market, receiving, owner: partner, way: "In")
-            if !contracts.isEmpty {
-                FigureTable(columns: ["Contract", "Cap hit", "Yrs", "Guar."], rows: contracts)
-            }
         }
     }
 }
