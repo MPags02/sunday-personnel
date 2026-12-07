@@ -241,31 +241,50 @@ struct PlayerGameLogRoom: View {
     }
 
     private func log(_ contents: Contents, playerID: Int, name: String, stat: LeaderStat?) -> some View {
-        List {
-            Section {
-                if contents.rows.isEmpty { Text("No individual games on file.").foregroundStyle(.secondary) }
-                ForEach(contents.rows) { row in
-                    // One table row per game (#487): week, result and opponent, then the game's line.
-                    let label = HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(verbatim: (1...18).contains(row.week) ? "Wk \(row.week)" : Career.weekName(row.week))
-                                .font(.caption.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-                            Text(verbatim: String(row.year)).font(.caption2).monospacedDigit()
-                        }
-                        .foregroundStyle(Color.secondary)
-                        .frame(width: 44, alignment: .leading)
-                        Text(row.resultLabel(in: game)).font(.subheadline).foregroundStyle(Color.primary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(row.valueLabel(for: stat)).font(.subheadline.weight(.bold)).monospacedDigit()
-                            .foregroundStyle(Color.primary).multilineTextAlignment(.trailing)
-                            .frame(maxWidth: 150, alignment: .trailing)
-                    }
+        // One table per season (#487): a row per game, a column per stat, and a totals row.
+        let position: Position? = {
+            switch source {
+            case let .leader(leader, _, _): return leader.athlete?.position
+            case let .athlete(athlete, _): return athlete.position
+            }
+        }()
+        let columns = GameLogFigure.columns(for: position, stat: stat, games: contents.rows)
+        let marked = stat.flatMap(GameLogFigure.init)
+        let years = Array(Set(contents.rows.map(\.year))).sorted(by: >)
+        return List {
+            if contents.rows.isEmpty {
+                Section {
+                    Text("No individual games on file.").foregroundStyle(.secondary)
+                } header: { Text(contents.heading) }
+            }
+            ForEach(Array(years.enumerated()), id: \.element) { index, year in
+                let games = contents.rows.filter { $0.year == year }
+                Section {
+                    GameLogHeader(columns: columns, marked: marked)
+                    seasonRows(games, contents: contents, columns: columns, marked: marked,
+                               playerID: playerID, name: name, stat: stat)
+                    GameLogTotals(games: games, columns: columns, marked: marked)
+                } header: {
+                    Text(verbatim: index == 0 ? contents.heading : String(year))
+                } footer: {
+                    if index == years.count - 1, let coverage = contents.coverage { Text(coverage) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func seasonRows(_ games: [LeaderGameLine], contents: Contents, columns: [GameLogFigure], marked: GameLogFigure?,
+                            playerID: Int, name: String, stat: LeaderStat?) -> some View {
+                ForEach(games) { row in
+                    let label = GameLogRow(game: game, line: row, columns: columns, marked: marked)
                     if let entry = contents.film[row.id], let saved = entry.gameBook {
                         NavigationLink {
                             ArchivedBoxDestination(game: game, entry: entry, saved: saved,
                                                    selection: .player(id: playerID, away: row.club == row.away))
                         } label: { label }
                         .accessibilityIdentifier("player-game-log-entry-\(row.id)")
+                        .listRowInsets(GameLogLayout.insets)
                     } else {
                         NavigationLink {
                             List {
@@ -281,13 +300,8 @@ struct PlayerGameLogRoom: View {
                             }.navigationTitle(name).navigationBarTitleDisplayMode(.inline)
                         } label: { label }
                         .accessibilityIdentifier("player-game-log-entry-\(row.id)")
+                        .listRowInsets(GameLogLayout.insets)
                     }
                 }
-            } header: {
-                Text(contents.heading)
-            } footer: {
-                if !contents.rows.isEmpty, let coverage = contents.coverage { Text(coverage) }
-            }
-        }
     }
 }
