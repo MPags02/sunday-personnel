@@ -971,6 +971,8 @@ public extension Career {
             } : Array(searches.indices)
             for i in order where searches[i].active {
                 let club = clubs[searches[i].club]
+                // An in-season conversion is sized to one candidate and that candidate's roster opening.
+                let onlyCurrent = m.phase == .season && searches[i].candidates.contains { $0.mayRestructure == true }
                 while searches[i].active {
                     let next = searches[i].candidates[searches[i].cursor]
                     guard let player = agents[next.playerID],
@@ -980,13 +982,16 @@ public extension Career {
                     }
                     var room = offerRoom(in: m, opening: opening, position: player.position, years: 4)
                     let pending = freeAgency ? committed[club.id, default: Array(repeating: 0, count: room.count)] : nil
-                    if next.mayRestructure == true {
-                        let shortfall = next.deal.current - room[0] + (pending?.first ?? 0)
+                    if next.mayRestructure == true,
+                       let payable = try? next.deal.starting(in: regularSigningWeek, guaranteeIsCash: false) {
+                        let shortfall = payable.current - room[0] + (pending?.first ?? 0)
                         if let conversion = rivalSalaryConversion(for: club, signing: player.position, shortfall: shortfall, ledger: m) {
                             room[0] += conversion.quote.roomCreated
                         }
                     }
-                    let made = searches[i].nextOffers(signed: signed, room: room, committed: pending, signingWeek: regularSigningWeek) { offer, available in
+                    let cursor = searches[i].cursor
+                    let made = searches[i].nextOffers(signed: signed, room: room, committed: pending,
+                                                      signingWeek: regularSigningWeek, onlyCurrent: onlyCurrent) { offer, available in
                         // The club's own signing used the room behind this waiting offer (#51): keep the terms, move the timing.
                         guard let p = agents[offer.playerID],
                               let terms = try? signingOpening(in: m, club: club, for: p, releasing: offer.releasing),
@@ -1006,6 +1011,7 @@ public extension Career {
                         bids[bid.offer.playerID, default: []].append(bid.offer)
                         pursuers[bid.offer.playerID, default: []].append((i, bid.after))
                     }
+                    if onlyCurrent, made.isEmpty, searches[i].cursor != cursor { continue }
                     break
                 }
             }
