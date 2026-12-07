@@ -238,6 +238,8 @@ public struct DraftOffice: Codable, Equatable {
     var recruitedForExhibition: Int?
     /// The compensatory picks added after the season (#275). Older drafts have none.
     public var compensatoryAwards: [CompensatoryAward]?
+    /// The GM is watching this draft pick by pick (#490). Drafts saved before this stay skipped to his turns.
+    public var live: Bool?
 
     /// Compensatory picks at the end of earlier rounds move every later pick back.
     private func compensatoryPicks(before round: Int) -> Int {
@@ -579,7 +581,7 @@ public extension Career {
         draft?.finalFirstRoundSlots = slots
     }
 
-    mutating func beginDraft() throws {
+    mutating func beginDraft(live: Bool = false) throws {
         guard let ledger = market, ledger.phase == .freeAgency, var office = draft else { throw DealError.wrongPhase }
         if ledger.round <= 1 || !ledger.offers.isEmpty { try resolveMarketRound() }
         let sequence = upcomingDraftPriority
@@ -605,7 +607,8 @@ public extension Career {
         runOffseasonTradeDesk(window: 2)
         market?.phase = .draft
         recoverMedicalTime(weeks: MedicalCalendar.toDraft, ending: "Spring \(year + 1) · before the draft")
-        try advanceDraft()
+        if live { draft?.live = true }
+        try continueDraft()
     }
 
     mutating func chooseProspect(_ id: Int, rationale: String? = nil, openQuestion: String? = nil) throws {
@@ -638,7 +641,7 @@ public extension Career {
         }
         try recordPick(id)
         draft?.lastTradedSlot = nil
-        try advanceDraft()
+        try continueDraft()
     }
 
     internal mutating func recordPick(_ id: Int) throws {
@@ -686,13 +689,32 @@ public extension Career {
         return (reports, later)
     }
 
+    /// Runs every rival selection up to the GM's next turn, or to the end of the draft.
     mutating func advanceDraft() throws {
         try advanceDraft(calls: DraftClockMarket(game: self))
     }
 
-    internal mutating func advanceDraft(calls: DraftClockMarket) throws {
+    /// Makes the next rival selection and stops (#490). A draft watched this way ends with the same selections, trades
+    /// and random state as one skipped through: each pick reads the same board and takes the same draws.
+    public mutating func advanceDraftOnePick() throws {
+        try advanceDraft(calls: DraftClockMarket(game: self), limit: 1)
+    }
+
+    /// After the GM acts, a draft he is watching waits on the next club's clock. Otherwise the rivals pick through.
+    internal mutating func continueDraft() throws {
+        try advanceDraft(calls: DraftClockMarket(game: self), limit: draft?.live == true ? 0 : nil)
+    }
+
+    /// The GM chooses whether to watch the rest of this draft pick by pick.
+    public mutating func watchDraft(_ live: Bool) {
+        guard market?.phase == .draft, draft != nil else { return }
+        draft?.live = live ? true : nil
+    }
+
+    internal mutating func advanceDraft(calls: DraftClockMarket, limit: Int? = nil) throws {
         guard market?.phase == .draft else { throw DealError.wrongPhase }
         var calls = calls
+        var made = 0
         while let board = draft, board.cursor < board.order.count {
             let owner = board.order[board.cursor].owner
             if owner == userClub {
@@ -704,6 +726,9 @@ public extension Career {
                 }
                 return
             }
+            // A watched draft stops on a rival's clock until the GM lets the next pick in.
+            if let limit, made >= limit { return }
+            made += 1
             if let bid = calls.offer(for: self, draft: board) {
                 try settleDraftClockBid(bid)
                 // The seller's own selection would have drawn once for each available prospect. Keep the shared stream in step.

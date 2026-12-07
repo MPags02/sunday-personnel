@@ -598,7 +598,7 @@ public extension Career {
             try next.release(player.id, from: trade.seller, capCheckedWithTrade: true)
         }
         next.transferAssets(trade)
-        if next.market?.phase == .draft { try next.advanceDraft() }
+        if next.market?.phase == .draft { try next.continueDraft() }
         if let club = userClub, club == trade.buyer || club == trade.seller, let phase = next.market?.phase {
             let arrivals = club == trade.buyer ? trade.wanted.players : trade.offered.players
             next.lastTradeArrival = TradeArrivalRecord(club: club, year: next.year, week: next.week,
