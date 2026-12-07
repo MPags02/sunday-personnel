@@ -153,6 +153,8 @@ public struct StaffPlan: Equatable, Codable {
     public var sneakPreference: Double?
     var receiverMotionPreference: Double?
     var fourthDownWillingness: Double?
+    /// Set on the weekly roster. Older plans without a head coach use the standard decision curve.
+    var fourthDownDecisionScale: Double?
     public var blitzRate: Double?
     public var nickelRate: Double?
     public var offensiveFamiliarity: Double?

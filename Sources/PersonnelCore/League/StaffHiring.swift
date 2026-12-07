@@ -25,8 +25,21 @@ extension StaffMember {
 
     /// How much of a new defense the coordinator installs each football week. A stronger teacher
     /// gets a new scheme on the field sooner; average teaching keeps the former nine-week install.
-    var defensiveInstallStep: Double {
-        0.07 + 0.014 * min(1, max(-1, Double(teaching - 70) / 24))
+    var defensiveInstallStep: Double { Self.installStep(teaching: Double(teaching)) }
+
+    private static func ratingEffect(_ rating: Double) -> Double {
+        min(1, max(-1, (rating - 70) / 24))
+    }
+
+    static func installStep(teaching: Double) -> Double { 0.07 + 0.014 * ratingEffect(teaching) }
+
+    /// An adaptable head coach follows the existing situational fourth-down read more consistently.
+    var fourthDownDecisionScale: Double { 1 + 0.12 * Self.ratingEffect(Double(adaptation)) }
+
+    /// A better film staff relies less on the ordinary baseline once it has charted the match-up.
+    func gameFilmPrior(_ neutral: Double, assistedBy head: StaffMember?) -> Double {
+        let review = head.map { 0.75 * Double(evaluation) + 0.25 * Double($0.evaluation) } ?? Double(evaluation)
+        return neutral * (1 - 0.20 * Self.ratingEffect(review))
     }
 
     fileprivate func defensiveProfile(scheme: Coverage, blitz: Double, nickel: Double) -> String {
@@ -91,6 +104,14 @@ extension StaffOffice {
         return head.callsOffense ? head : activeMember(.offense, at: club)
     }
 
+    /// The caller leads the installation and the other offensive coach helps teach it.
+    func offensiveInstallStep(at club: Int, caller proposed: StaffMember? = nil) -> Double {
+        guard let caller = proposed ?? offensiveCaller(at: club) else { return 0.07 }
+        let assistant = activeMember(caller.role == .head ? .offense : .head, at: club)
+        let teaching = assistant.map { 0.75 * Double(caller.teaching) + 0.25 * Double($0.teaching) } ?? Double(caller.teaching)
+        return StaffMember.installStep(teaching: teaching)
+    }
+
     /// `successor` is the source club's own choice for the seat a promotion empties. Without one,
     /// or when he is no longer available, the cheapest qualified coach covers it.
     func appointment(_ route: StaffHireRoute, at club: Int, year: Int, successor: Int? = nil) -> PlannedStaffAppointment? {
@@ -146,6 +167,7 @@ public struct StaffHirePreview {
     public let replacementClub, blockedClub: String?
     public let payroll, change, budget: Int
     let install: SchemeInstallation
+    let offensiveInstallStep: Double
     public var canHire: Bool { blockedClub == nil }
 
     public var summary: [String] {
@@ -155,7 +177,12 @@ public struct StaffHirePreview {
         if let blockedClub { lines.append("Over budget · \(blockedClub)") }
         if hire.role == .head || hire.role == .offense {
             let role = caller.role == .head ? "HC" : "OC"
-            lines.append("Offense · \(caller.attack.rawValue) (\(install.offense.summary)) · \(role) \(caller.name) calls plays")
+            var status = install.offense.summary
+            if let start = install.offense.familiarity, start < 1 {
+                let weeks = Int(ceil((1 - start) / offensiveInstallStep - 1e-9))
+                status += ", ~\(weeks) \(weeks == 1 ? "week" : "weeks") to install"
+            }
+            lines.append("Offense · \(caller.attack.rawValue) (\(status)) · \(role) \(caller.name) calls plays")
         }
         if hire.role == .head || hire.role == .defense {
             var status = install.defense.summary
@@ -213,7 +240,8 @@ extension Career {
                                          lastPractice: front.lastPracticeBeforeInstall?[club])
         return StaffHirePreview(hire: plan.hire, caller: caller, defensiveCoordinator: dc, replacement: plan.replacement,
             replacementClub: route.source.map { clubs[$0].name }, blockedClub: plan.blockedClub.map { clubs[$0].name },
-            payroll: payroll, change: payroll - front.payroll(at: club), budget: front.budgets[club], install: install)
+            payroll: payroll, change: payroll - front.payroll(at: club), budget: front.budgets[club], install: install,
+            offensiveInstallStep: plan.office.offensiveInstallStep(at: club, caller: caller))
     }
 
     public mutating func fillStaffJob(_ route: StaffHireRoute) throws {

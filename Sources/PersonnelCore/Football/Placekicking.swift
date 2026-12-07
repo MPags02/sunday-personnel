@@ -150,7 +150,7 @@ struct Placekicking {
         let protectField = quarter == 4 && scoreMargin > 0 ? 0.15 : 0
         let hurdle = 0.89 + shortFieldRisk * 1.1 + halftimeClock + protectField - willingness * 0.75
         let keep = 1 / (1 + exp((hurdle + alternative - goValue) / 0.34))
-        if draw < keep { return .offense }
+        if draw < staff.fourthDownChoiceProbability(keep) { return .offense }
         return kicking ? .kick : .punt
     }
 
