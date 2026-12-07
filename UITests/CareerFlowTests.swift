@@ -1052,7 +1052,7 @@ final class CareerFlowTests: XCTestCase {
         let seasons = app.buttons["season-stats-season"]
         XCTAssertTrue(seasons.waitForExistence(timeout: 10))
         XCTAssertTrue(seasons.isHittable)
-        XCTAssertNotEqual(seasons.value as? String, "Career totals", "Opening shows the newest recorded season.")
+        XCTAssertEqual(seasons.value as? String, "2026", "Opening shows the newest recorded season.")
 
         let firstPlayer = rows.firstMatch.identifier
         let originalRank = app.buttons[firstPlayer].label
@@ -1106,6 +1106,19 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["League leaders"].waitForExistence(timeout: 10))
         XCTAssertTrue(leader.waitForExistence(timeout: 10))
         capture("League leaders", in: app)
+
+        let seasons = app.buttons["leaders-season"]
+        XCTAssertEqual(seasons.value as? String, "2026")
+        tap(seasons, app: app)
+        tap(app.buttons["2025"], app: app)
+        XCTAssertEqual(seasons.value as? String, "2025")
+        tap(seasons, app: app)
+        tap(app.buttons["Career totals"], app: app)
+        XCTAssertEqual(seasons.value as? String, "Career totals")
+        tap(app.buttons["leaders-full-stats"], app: app)
+        let statsSeasons = app.buttons["season-stats-season"]
+        XCTAssertTrue(statsSeasons.waitForExistence(timeout: 10))
+        XCTAssertEqual(statsSeasons.value as? String, "Career totals")
     }
 
     func testRosterTableListsEveryPlayerSortsAndOpensAPlayerFile() throws {
