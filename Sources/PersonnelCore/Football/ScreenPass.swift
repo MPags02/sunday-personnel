@@ -235,7 +235,7 @@ struct ScreenFrontRusher {
 
 extension Formation {
     func screen(for attack: Attack, outlet: Athlete, duties: CoverageDuties, inside: ProtectionDuel,
-                blitz: Blitz?, draw: inout RandomSource) -> ScreenPass? {
+                blitz: Blitz?, mustReachSticks: Bool = false, draw: inout RandomSource) -> ScreenPass? {
         let backfield = backReadAlignment == .backfield
         let frequency: Double
         switch attack {
@@ -245,7 +245,10 @@ extension Formation {
         case .protected: frequency = 0.07
         }
         let fit = min(1.35, max(0.65, 1 + (target.skills.speed - 65) / 95))
-        guard draw.unit() < (backfield ? 0.34 : frequency) * fit else { return nil }
+        // On third and medium a throw behind the line rarely gets the first down, so the caller saves the screen.
+        // NFL 2021-25: 8-10% of third-and-3-to-9 throws are behind the line, against 21% on first and ten.
+        let sticks = mustReachSticks ? 0.4 : 1
+        guard draw.unit() < (backfield ? 0.34 : frequency) * fit * sticks else { return nil }
         let nearLeft = tackle.id == offense[2].id
         let eligible = backfield ? [nearLeft ? 5 : 3, 4, nearLeft ? 6 : 2] :
             (target.id == offense[7].id || target.id == offense[9].id ? [9,7,10,8] : [10,8,9,7])
