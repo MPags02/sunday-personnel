@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 56bf17cb2ccde2636b11bdb6b342406ea5847906
+          ref: 0d0b765a454f6d9a06891477c6e21f02a0213f7b
       - name: Check the portable save audit
         shell: bash
         run: |
@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8e7a5b9f139a5a11c7ee3af7dc74ef1ce5960734
+          ref: 087b2ca3a09bbeda88b625f7d9e97960717a3956
       - name: Check the portable save audit
         shell: bash
         run: |
@@ -67,7 +67,7 @@ jobs:
             if [[ "$arm" == control ]]; then
               revision=d4230fb2155427db5c4adf8c0647b856b1ce387a
             else
-              revision=56bf17cb2ccde2636b11bdb6b342406ea5847906
+              revision=0d0b765a454f6d9a06891477c6e21f02a0213f7b
             fi
             git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$revision"
             mkdir -p "$scratch/$arm"
@@ -84,3 +84,25 @@ jobs:
           path: ${{ runner.temp }}/indexed-game-results/measurements.txt
           if-no-files-found: error
           retention-days: 3
+  apple-v10:
+    name: Verify the released V10 block boundary on Apple Silicon
+    needs: v10
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check migration and round-trip the real 128 MiB threshold
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          scratch="$(mktemp -d "$RUNNER_TEMP/chunked-vault.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          revision=087b2ca3a09bbeda88b625f7d9e97960717a3956
+          git fetch --no-tags --depth=1 origin "$revision"
+          git archive "$revision" | tar -x -C "$scratch"
+          swift test --package-path "$scratch" --scratch-path "$scratch/build" -c release --jobs 3 \
+            --filter 'CareerTests.*(testCompletedSeasonsSaveOnceAndReloadExactly|testSameSizeCorruptionCannotReplaceTheLastGoodBackup)|CareerArchivePageTests|CareerTransferTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+          swiftc -O "$scratch/Sources/PersonnelCore/League/CareerArchivePage.swift" \
+            Tools/Experiments/SeasonVaultBlocks/main.swift -o "$scratch/season-vault-boundary"
+          "$scratch/season-vault-boundary"
