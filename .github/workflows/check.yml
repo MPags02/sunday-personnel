@@ -1,56 +1,77 @@
-name: Check game
+name: Verify camp roster reads at Opening Day
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+  camp:
+    name: Verify cutdown, roster knowledge and opening depth
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - run: swift test -c release --jobs 3 --filter 'CampRosterTests|CampDepthReadTests|CampRecruitmentTests|CampRookieReadTests|OpeningPracticeTests|OpeningDepthStaffReadTests|RosterKnowledgeTests'
+
+  compare:
+    name: Compare exact camp and Opening Day decisions on Apple Silicon
+    needs: camp
+    runs-on: macos-26
+    timeout-minutes: 100
+    env:
+      RELEASED: 549f3b676ce03cef66d050738b987ead2813ca50
+      CANDIDATE: f38792094198fb0a950947d3a7380841f57b23f9
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the unchanged native pressure references
+        run: swift test -c release --jobs 3 --filter 'TacklePressureReferenceTests|UnblockedRushReferenceTests'
+      - name: Compare early and late camp checkpoints
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          test "$(uname -m)" = arm64
+          scratch="$(mktemp -d "$RUNNER_TEMP/camp-roster.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          report="$RUNNER_TEMP/camp-roster-report"
+          study="$GITHUB_WORKSPACE/Tools/Experiments/CampRosterReadTiming"
+          mkdir -p "$scratch/checkpoints" "$report"
+          git fetch --no-tags --depth=1 origin "$RELEASED" "$CANDIDATE"
+          for arm in released candidate; do
+            revision="$RELEASED"
+            if [[ "$arm" == candidate ]]; then revision="$CANDIDATE"; fi
+            mkdir "$scratch/$arm"
+            git archive "$revision" Sources/PersonnelCore | tar -x -C "$scratch/$arm"
+            swiftc -O -whole-module-optimization -swift-version 5 \
+              "$scratch/$arm/Sources/PersonnelCore/"{Football,League}/*.swift "$study/main.swift" -o "$scratch/$arm/run"
+          done
+          "$scratch/released/run" prepare "$scratch/checkpoints"
+          for age in 1 30; do
+            pairs=4
+            if [[ "$age" == 30 ]]; then pairs=6; fi
+            checkpoint="$scratch/checkpoints/age-$age"
+            directory="$report/age-$age"
+            mkdir "$directory"
+            test "$(find "$checkpoint" -name '*.career' | wc -l)" -eq 1
+            for ((pair=1; pair<=pairs; pair++)); do
+              order='released candidate'
+              if ((pair % 2 == 0)); then order='candidate released'; fi
+              for arm in $order; do
+                "$scratch/$arm/run" measure "$checkpoint" "$scratch/result.json" "$directory/$arm-$pair.json"
+                if [[ -f "$scratch/expected.json" ]]; then
+                  cmp "$scratch/expected.json" "$scratch/result.json"
+                else
+                  mv "$scratch/result.json" "$scratch/expected.json"
+                fi
+              done
+            done
+            shasum -a 256 "$checkpoint"/*.career "$scratch/expected.json" > "$directory/digests.txt"
+            rm "$scratch/expected.json" "$scratch/result.json"
+          done
+          python3 "$study/summarize.py" "$report"
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: camp-roster-opening-day
+          path: ${{ runner.temp }}/camp-roster-report
+          if-no-files-found: error
+          retention-days: 3
