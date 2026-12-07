@@ -10,6 +10,13 @@ public struct ClubReportSection: Identifiable {
 public struct InterviewQuestion: Hashable {
     public let headline: String
     public let detail: String
+    /// A short label for the kind of call, such as "Renewals" (#493).
+    public let topic: String
+    public let position: Position
+    /// The player the call is about. The observer's read of him goes beside his name.
+    public let playerID: Int
+    /// The facts behind the call as figures, for a client that shows a row instead of sentences.
+    public let figures: String
 }
 
 public extension Career {
@@ -32,7 +39,7 @@ public extension Career {
     func interviewBrief(for club: Int) -> [InterviewQuestion] {
         guard let m = market else { return [] }
         let team = clubs[club]
-        var candidates: [(urgency: Int, topic: String, position: Position, detail: String)] = []
+        var candidates: [(urgency: Int, topic: String, position: Position, detail: String, player: Int, figures: String)] = []
         let capRoom = m.capRoom(for: team)
         let cap = m.adjustedCap(for: club)
         if capRoom < cap / 10,
@@ -41,7 +48,8 @@ public extension Career {
             let room = String(format: "$%.1fM", Double(capRoom) / 1000)
             let hit = String(format: "$%.1fM", Double(deal.current) / 1000)
             candidates.append((90 + max(0, 10 - capRoom * 100 / cap), "payroll", largest.position,
-                               "The club has \(room) in cap room. Its largest commitment is \(largest.position.rawValue) \(largest.name) at \(hit) this year."))
+                               "The club has \(room) in cap room. Its largest commitment is \(largest.position.rawValue) \(largest.name) at \(hit) this year.",
+                               largest.id, "\(room) cap room · his cap hit \(hit)"))
         }
         for pos in Position.allCases {
             let depth = team.depth(at: pos)
@@ -57,14 +65,16 @@ public extension Career {
                 let pressure = min(10, max(0, payroll - capRoom / 4) / 1000)
                 let urgency = 64 + expiring.count * 7 + staffGrade(of: lead, for: club) / 5 + pressure - min(4, controlled) * 2
                 candidates.append((urgency, "renewals", pos,
-                    "\(goal) are approaching free agency at \(pos.rawValue). \(controlled) reserves at that position have at least two years under contract."))
+                    "\(goal) are approaching free agency at \(pos.rawValue). \(controlled) reserves at that position have at least two years under contract.",
+                    lead.id, "\(expiring.count) \(pos.rawValue) starters expiring · \(controlled) reserves signed 2+ years"))
             }
             if let hurt = starters.max(by: { $0.weeksOut < $1.weeksOut }), hurt.weeksOut > 0 {
                 let healthy = depth.filter { $0.weeksOut == 0 }
                 if healthy.count <= jobs {
                     let cover = healthy.first.map { "\($0.name) leads the available group." } ?? "There is no healthy player at the position."
                     candidates.append((91 + min(8, hurt.weeksOut), "injury", pos,
-                        "\(pos.rawValue) \(hurt.name) is projected to miss \(hurt.weeksOut) weeks. \(cover)"))
+                        "\(pos.rawValue) \(hurt.name) is projected to miss \(hurt.weeksOut) weeks. \(cover)",
+                        hurt.id, "Out \(hurt.weeksOut) weeks · \(healthy.count) healthy at \(pos.rawValue)"))
                 }
             }
             if let starter = starters.filter({ $0.age >= 29 }).max(by: { $0.age < $1.age }),
@@ -73,7 +83,8 @@ public extension Career {
                 let gap = starterGrade - successorGrade
                 if gap <= 12 {
                     candidates.append((63 + (starter.age - young.age) + max(0, 12 - abs(gap)), "succession", pos,
-                        "\(pos.rawValue) \(starter.name), \(starter.age), starts ahead of \(young.name), \(young.age). The club's staff grades them \(starterGrade) and \(successorGrade)."))
+                        "\(pos.rawValue) \(starter.name), \(starter.age), starts ahead of \(young.name), \(young.age). The club's staff grades them \(starterGrade) and \(successorGrade).",
+                        starter.id, "Age \(starter.age) · backup is \(young.age), staff grade \(successorGrade)"))
                 }
             }
             if let young = starters.filter({ $0.age <= 24 && (m.contracts[$0.id]?.years ?? 0) >= 2 })
@@ -83,7 +94,8 @@ public extension Career {
                     let years = m.contracts[young.id]!.years
                     let role = PlayerRole.preferred(at: pos, in: team.plan)
                     candidates.append((grade - max(0, young.age - 21) + min(4, years), "young starter", pos,
-                        "\(young.name), \(young.age), already holds a starting \(pos.rawValue) job with \(years) years of team control. His staff grade is \(grade). The coaches see him in the \(role.name.lowercased()) role."))
+                        "\(young.name), \(young.age), already holds a starting \(pos.rawValue) job with \(years) years of team control. His staff grade is \(grade). The coaches see him in the \(role.name.lowercased()) role.",
+                        young.id, "Age \(young.age) · \(years) years of team control · \(role.name)"))
                 }
             }
         }
@@ -91,7 +103,9 @@ public extension Career {
         guard let first = ranked.first else { return [] }
         let second = ranked.first { $0.topic != first.topic && $0.position != first.position }
         return ([first] + (second.map { [$0] } ?? [])).map {
-            InterviewQuestion(headline: Self.interviewHeadline(topic: $0.topic, position: $0.position), detail: $0.detail)
+            InterviewQuestion(headline: Self.interviewHeadline(topic: $0.topic, position: $0.position), detail: $0.detail,
+                              topic: $0.topic == "young starter" ? "Young starter" : $0.topic.capitalized,
+                              position: $0.position, playerID: $0.player, figures: $0.figures)
         }
     }
 
