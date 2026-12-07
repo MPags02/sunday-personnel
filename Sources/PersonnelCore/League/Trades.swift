@@ -223,21 +223,45 @@ public extension Career {
         return needsOrigin ? "\(label) (\(clubs[pick.original].name))" : label
     }
 
+    private struct PickForecast {
+        var played = 0, wins = 0, ties = 0
+
+        mutating func record(_ winner: Int?, for club: Int) {
+            played += 1
+            wins += winner == club ? 1 : 0
+            ties += winner == nil ? 1 : 0
+        }
+
+        // Four prior wins and losses keep neighboring projected picks close early in the season.
+        var winRate: Double { (4 + Double(wins) + Double(ties) / 2) / Double(8 + played) }
+    }
+
+    private var pickValueCapScale: Double {
+        Double(market?.cap ?? LeagueMarket.standardCap) / Double(LeagueMarket.standardCap)
+    }
+
+    private func pickForecast(for club: Int) -> PickForecast {
+        var forecast = PickForecast()
+        for game in schedule where game.week <= 18 && game.played && game.includes(club) {
+            forecast.record(game.winner, for: club)
+        }
+        return forecast
+    }
+
     func expectedPickValue(_ pick: PickRight) -> Double {
-        let capScale = Double(market?.cap ?? LeagueMarket.standardCap) / Double(LeagueMarket.standardCap)
+        let capScale = pickValueCapScale
         if let quote = knownDraftSlot(pick) {
             // Preserve the existing value at the midpoint of each 32-pick round.
             let roundEquivalent = 0.5 + (Double(quote.slot) - 0.5) / 32
             return 29_000 * capScale / pow(roundEquivalent, 1.25)
         }
-        let played = schedule.filter { $0.week <= 18 && $0.played && $0.includes(pick.original) }
-        let wins = played.filter { $0.winner == pick.original }.count
-        let ties = played.filter { $0.winner == nil }.count
-        // Four prior wins and losses keep neighboring projected picks close early in the season.
-        let winRate = (4 + Double(wins) + Double(ties) / 2) / Double(8 + played.count)
+        return projectedPickValue(pick, capScale: capScale, forecast: pickForecast(for: pick.original))
+    }
+
+    private func projectedPickValue(_ pick: PickRight, capScale: Double, forecast: PickForecast) -> Double {
         let yearsAway = max(0, pick.year - year - 1)
         let uncertainty = 1 / Double(1 + yearsAway)
-        let slotFactor = 1.0 + (0.5 - winRate) * 1.15 * uncertainty
+        let slotFactor = 1.0 + (0.5 - forecast.winRate) * 1.15 * uncertainty
         return 29_000 * capScale * slotFactor / pow(Double(pick.round), 1.25) / (1 + Double(yearsAway) * 0.14)
     }
 
@@ -247,18 +271,47 @@ public extension Career {
     }
 
     internal func livePickPrice(_ pick: PickRight) -> Double {
+        livePickPrice(pick, knownSlot: knownDraftSlot(pick)?.slot, capScale: pickValueCapScale) {
+            pickForecast(for: pick.original)
+        }
+    }
+
+    /// A clock session shares one draft order and one set of regular-season results across all rights.
+    internal func liveDraftPickPrices() -> [Int: Double] {
+        let rights = pickRights ?? []
+        guard !rights.isEmpty else { return [:] }
+        guard let board = draft, !board.order.isEmpty else {
+            return Dictionary(rights.map { ($0.id, livePickPrice($0)) }, uniquingKeysWith: { first, _ in first })
+        }
+        let slots = Dictionary(board.order.enumerated().map { ($0.element.id, $0.offset + 1) },
+                               uniquingKeysWith: { first, _ in first })
+        var forecasts: [Int: PickForecast] = [:]
+        for game in schedule where game.week <= 18 && game.played {
+            let winner = game.winner
+            forecasts[game.home, default: PickForecast()].record(winner, for: game.home)
+            if game.away != game.home {
+                forecasts[game.away, default: PickForecast()].record(winner, for: game.away)
+            }
+        }
+        let capScale = pickValueCapScale
+        return Dictionary(rights.map { right in
+            let slot = right.year == board.year ? slots[right.id] : nil
+            let price = livePickPrice(right, knownSlot: slot, capScale: capScale) {
+                forecasts[right.original] ?? PickForecast()
+            }
+            return (right.id, price)
+        }, uniquingKeysWith: { first, _ in first })
+    }
+
+    private func livePickPrice(_ pick: PickRight, knownSlot: Int?, capScale: Double, forecast: () -> PickForecast) -> Double {
         // Exact current-year one-for-two exchanges in the 2022–25 NFL draft trackers.
         // The first-round midpoint keeps the same unit as the general trade market.
-        let known = knownDraftSlot(pick)?.slot
-        let slot = Double(known ?? ((pick.round - 1) * 32 + 16))
+        let slot = Double(knownSlot ?? ((pick.round - 1) * 32 + 16))
         let relative = Self.livePickRelative(slot: slot)
-        if known != nil {
-            let capScale = Double(market?.cap ?? LeagueMarket.standardCap) / Double(LeagueMarket.standardCap)
-            return 29_000 * capScale * relative
-        }
+        if knownSlot != nil { return 29_000 * capScale * relative }
         // No slot is settled. Retain the ordinary timing and original club's standings forecast.
         let roundMidpoint = 29_000 / pow(Double(pick.round), 1.25)
-        return 29_000 * relative * expectedPickValue(pick) / roundMidpoint
+        return 29_000 * relative * projectedPickValue(pick, capScale: capScale, forecast: forecast()) / roundMidpoint
     }
 
     private func tradingLivePicks(_ trade: TradeProposal) -> Bool {
