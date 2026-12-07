@@ -1,8 +1,9 @@
-name: Measure single-season records before and after released kick penalties
+name: Measure single-season record volume after released run decisions
 on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   replay:
     name: Compare sixteen seasons for seed ${{ matrix.seed }}
@@ -25,13 +26,11 @@ jobs:
           study=Tools/Experiments/SeasonRecordVolume
           scratch="$(mktemp -d "$RUNNER_TEMP/kick-records.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
-          for arm in control candidate; do
-            options=()
-            if [[ "$arm" == control ]]; then
-              revision=2193553ca2bfde2752e30fa3e6667f1670bb99cb
+          for arm in scramble run-response; do
+            if [[ "$arm" == scramble ]]; then
+              revision=549f3b676ce03cef66d050738b987ead2813ca50
             else
-              revision=bf4a05a5ae8acc566ae318c03f2370184f01907f
-              options=(-D KICK_SNAP_FOULS)
+              revision=d4230fb2155427db5c4adf8c0647b856b1ce387a
             fi
             git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$revision"
             work="$scratch/$arm"
@@ -50,7 +49,7 @@ jobs:
             ' "$career" > "$career.audit"
             mv "$career.audit" "$career"
             cp "$study/main.swift" "$work/main.swift"
-            swiftc -O -whole-module-optimization -swift-version 5 "${options[@]}" \
+            swiftc -O -whole-module-optimization -swift-version 5 -D KICK_SNAP_FOULS \
               -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
               "$work/Sources/PersonnelCore/"{Football,League}/*.swift "$work/main.swift" -o "$work/replay"
             mkdir -p "$RUNNER_TEMP/kick-results"
@@ -60,21 +59,44 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: kick-records-${{ matrix.seed }}
+          name: record-volume-${{ matrix.seed }}
           path: ${{ runner.temp }}/kick-results/
           if-no-files-found: error
           retention-days: 3
   report:
     needs: replay
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BASELINE_RUN: '47892018827'
+      BASELINE_SOURCE: 127387bb26c37f988e1451c31848f359d4201450
     steps:
       - uses: actions/checkout@v4
+      - name: Require the verified published kick-penalty baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BASELINE_RUN" |
+            jq -e --arg head "$BASELINE_SOURCE" '.head_sha == $head and .status == "completed" and .conclusion == "success"'
       - uses: actions/download-artifact@v4
         with:
           pattern: kick-records-*
-          path: ${{ runner.temp }}/cohorts
-      - name: Summarize record frequency and actual field-goal decisions
+          path: ${{ runner.temp }}/saved-baseline
+          github-token: ${{ github.token }}
+          run-id: ${{ env.BASELINE_RUN }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: record-volume-*
+          path: ${{ runner.temp }}/recent-engines
+      - name: Reconcile the old baseline and attribute the record leader changes
         shell: bash
         run: |
-          python3 Tools/Experiments/SeasonRecordVolume/released-kick-records.py \
-            "$RUNNER_TEMP/cohorts" | tee -a "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          python3 Tools/Experiments/SeasonRecordVolume/compare-releases.py "$RUNNER_TEMP/saved-baseline" \
+            "$RUNNER_TEMP/recent-engines" "$RUNNER_TEMP/record-volume-summary.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: record-volume-summary
+          path: ${{ runner.temp }}/record-volume-summary.json
+          if-no-files-found: error
+          retention-days: 3
