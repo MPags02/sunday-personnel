@@ -336,11 +336,15 @@ final class CareerTests: XCTestCase {
         let year = game.year
         game.retirees = [.init(athlete: retired, clubID: club, year: year - 1)]
         game.playerHistory = [:]
+        let estimate = MedicalEstimate(low: 2, high: 4)
         let closed = InjuryRecord(year: year - 2, week: 5, club: club, expectedWeeks: 3, preseason: false,
-                                  followUp: .init(position: .qb, otherStarters: nil, adjustment: 0, clearance: "Week 8"))
+                                  followUp: .init(position: .qb, otherStarters: nil, adjustment: 0, clearance: "Week 8"),
+                                  kind: .fracture, estimate: estimate)
         let pending = InjuryRecord(year: year - 1, week: 15, club: club, expectedWeeks: 8, preseason: false,
                                    followUp: .init(position: .qb, otherStarters: nil, adjustment: 0))
-        let records = [retired.id: [closed, pending], active.id: [closed]]
+        let current = InjuryRecord(year: year, week: 1, club: club, expectedWeeks: 3, preseason: false,
+                                   kind: .moderateStrain, estimate: estimate)
+        let records = [retired.id: [closed, pending], active.id: [closed, current]]
         game.injuriesByPlayer = records
         game.market?.transactionSeasons = [year - 1: [.init(phase: .season, week: 1, summary: "Signed a reserve.",
                                                             clubIDs: [club], playerIDs: [active.id])]]
@@ -369,10 +373,27 @@ final class CareerTests: XCTestCase {
         XCTAssertTrue(reopened.hasMedicalHistory(for: active.id))
         XCTAssertFalse(reopened.hasMedicalHistory(for: Int.max))
         XCTAssertEqual(reopened.medicalArchive.live?[retired.id], [pending])
-        XCTAssertEqual(reopened.medicalArchive.live?[active.id], [closed])
+        XCTAssertEqual(reopened.medicalArchive.live?[active.id], [closed, current])
         XCTAssertEqual(try reopened.medicalArchive.filed[retired.id]?.read(), [closed])
         XCTAssertEqual(reopened.medicalHistory(for: retired.id), originalMedicalFile)
+        XCTAssertTrue(originalMedicalFile.contains { $0.contains("Injury · Fracture") })
         XCTAssertEqual(reopened.injuriesByPlayer, records)
+        var injured = active
+        injured.weeksOut = 3
+        XCTAssertEqual(reopened.injuryStatus(of: injured)?.kind, .moderateStrain)
+        XCTAssertEqual(reopened.injuryStatus(of: injured)?.remaining, 2...4)
+
+        var continuing = reopened
+        var event = PlayEvent(id: 9, quarter: 2, seconds: 300, offenseID: club, down: 1, toGo: 10, spot: 40, kind: .run, yards: 4)
+        event.injuredID = active.id
+        event.recoveryWeeks = 3
+        event.injuryKind = .moderateStrain
+        continuing.recordInjury(event, home: club, away: (club + 1) % game.clubs.count, preseason: false)
+        XCTAssertEqual(continuing.medicalArchive.filed, reopened.medicalArchive.filed)
+        let added = try XCTUnwrap(continuing.medicalArchive.live?[active.id]?.last)
+        XCTAssertEqual(added.kind, .moderateStrain)
+        let addedEstimate = try XCTUnwrap(added.estimate)
+        XCTAssertTrue((addedEstimate.low...addedEstimate.high).contains(3))
         let publicJSON = try JSONEncoder().encode(reopened)
         XCTAssertEqual(try JSONDecoder().decode(Career.self, from: publicJSON).injuriesByPlayer, records)
 
