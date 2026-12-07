@@ -40,39 +40,62 @@ private enum SeasonStep: Identifiable {
     }
 }
 
-/// The question, what happens next, and both answers as full-width buttons within thumb reach.
+/// The question, what happens as figures, and both answers within thumb reach (#495).
 private struct SeasonStepSheet: View {
+    let career: Career
+    let club: Int
     let step: SeasonStep
     let confirm: () -> Void, cancel: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(step.title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
-                if let consequence = step.consequence { Text(consequence) }
-                VStack(spacing: 10) {
-                    Button(role: step.isRetirement ? .destructive : nil, action: confirm) {
-                        Text(step.confirmation).frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    Button(action: cancel) { Text(step.isRetirement ? "Continue career" : "Not yet").frame(maxWidth: .infinity) }
-                        .buttonStyle(.bordered)
-                }
-                .controlSize(.large)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
-            .padding(.top, 8)
+        let team = career.clubs[club]
+        let kicker = "\(String(career.personnelYear)) · \(career.calendarPeriod)"
+        switch step {
+        case .freeAgency:
+            let review = career.market?.retentionReview(for: team)
+            let leaving = review?.players ?? []
+            SeasonStepCard(career: career, club: club, kicker: kicker, title: step.title, figures: [
+                StepFigure(label: "Retention period", value: "Ends now", tone: .notice),
+                StepFigure(label: "Your unsigned expiring players", value: leaving.isEmpty ? "None" : "\(leaving.count) reach the market",
+                           tone: leaving.isEmpty ? .good : .alert),
+                StepFigure(label: "Franchise tag", value: review?.tagStatus ?? ""),
+                StepFigure(label: "Cap room", value: money(career.market?.capRoom(for: team) ?? 0)),
+            ], playersTitle: "Best you would lose",
+                           players: Array(leaving.sorted { ($0.grade, -$0.id) > ($1.grade, -$1.id) }.prefix(4)),
+                           confirmation: step.confirmation, cancellation: "Not yet", confirm: confirm, cancel: cancel)
+        case .draft:
+            let offers = career.market?.offers.filter { $0.clubID == club }.count ?? 0
+            let year = career.draft?.year ?? career.personnelYear
+            let picks = career.availablePicks(club).filter { $0.year == year }
+            let first = picks.map(\.round).min()
+            SeasonStepCard(career: career, club: club, kicker: kicker, title: step.title, figures: [
+                StepFigure(label: "Free agency", value: "Bidding closes", tone: .notice),
+                StepFigure(label: "Your outstanding offers", value: offers == 0 ? "None" : "\(offers) settle first",
+                           tone: offers == 0 ? .plain : .notice),
+                StepFigure(label: "Your picks", value: first.map { "\(picks.count) · first in round \($0)" } ?? "None"),
+                StepFigure(label: "Active roster", value: String(team.players.count)),
+                StepFigure(label: "Cap room", value: money(career.market?.capRoom(for: team) ?? 0)),
+            ], confirmation: step.confirmation, cancellation: "Not yet", confirm: confirm, cancel: cancel)
+        case .season:
+            let left = career.remainingPreseasonGames
+            let holdouts = team.players.filter { career.isHoldingOut($0.id) }
+            SeasonStepCard(career: career, club: club, kicker: kicker, title: step.title, figures: [
+                StepFigure(label: "Preseason games left", value: left == 0 ? "None" : "\(left), simulated", tone: left == 0 ? .plain : .notice),
+                StepFigure(label: "Camp", value: "Ends now", tone: .notice),
+                StepFigure(label: "Opening roster", value: "\(team.players.count) / 53", tone: team.players.count == 53 ? .good : .alert),
+                StepFigure(label: "Holdouts", value: String(holdouts.count), tone: holdouts.isEmpty ? .plain : .alert),
+                StepFigure(label: "Cap room", value: money(career.market?.capRoom(for: team) ?? 0)),
+            ], playersTitle: "Holding out", players: Array(holdouts.prefix(4)),
+                           confirmation: step.confirmation, cancellation: "Not yet", confirm: confirm, cancel: cancel)
+        case .retirement:
+            SeasonStepCard(career: career, club: club, kicker: "This cannot be undone", title: step.title, figures: [
+                StepFigure(label: "Club", value: team.name),
+                StepFigure(label: "League seasons on file", value: String(career.history.count)),
+                StepFigure(label: "This career", value: "Archived, read only", tone: .alert),
+            ], confirmation: step.confirmation, cancellation: "Continue career", destructive: true, confirm: confirm, cancel: cancel)
         }
-        .presentationDetents([.medium])
-        .presentationDragIndicator(.visible)
-        .accessibilityIdentifier("season-step")
     }
 }
-
-/// The three desks under the office's figures (#481).
-private enum DeskTab: String, CaseIterable { case todo = "To do", news = "News", club = "Club" }
 
 struct ClubTabs: View {
     @EnvironmentObject var store: FrontOffice
@@ -83,6 +106,7 @@ struct ClubTabs: View {
     @State private var watchWeek: Int?
     @State private var showBroadcast = false
     @State private var pendingStep: SeasonStep?
+    @State private var showAdvance = false
     @State private var deskTab = DeskTab.todo
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -549,7 +573,7 @@ struct ClubTabs: View {
                         } label: { DeskBarLabel(title: "Watch", prominent: false, width: 72) }
                             .buttonStyle(.plain).accessibilityLabel("Watch this game")
                     }
-                    NavigationLink { AdvanceCalendar(week: career.week) } label: {
+                    Button { showAdvance = true } label: {
                         DeskBarLabel(title: "Sim to", prominent: false, width: 72)
                     }
                     .buttonStyle(.plain).accessibilityLabel("Advance several weeks")
@@ -646,8 +670,9 @@ struct ClubTabs: View {
         .navigationBarTitleDisplayMode(.inline)
         // A sheet, not a confirmation dialog: on iOS 26 a dialog on this list opens as a popover away from the
         // button and hides its cancel action.
+        .sheet(isPresented: $showAdvance) { AdvanceSheet(career: career, club: club).environmentObject(store) }
         .sheet(item: $pendingStep) { step in
-            SeasonStepSheet(step: step, confirm: {
+            SeasonStepSheet(career: career, club: club, step: step, confirm: {
                 pendingStep = nil
                 switch step {
                 case .freeAgency: store.edit { try $0.openFreeAgency() }
@@ -705,30 +730,6 @@ private struct CampRoom: View {
                 NavigationLink("Review contracts and cuts") { PayrollRoom(club: club) }
             }
         }.navigationTitle("Camp battles")
-    }
-}
-
-private struct AdvanceCalendar: View {
-    @EnvironmentObject var store: FrontOffice
-    @Environment(\.dismiss) private var dismiss
-    let week: Int
-
-    var body: some View {
-        List {
-            Section {
-                Button("Four weeks") { advance(to: min(23, week + 4)) }
-                if week < 19 { Button("To the playoffs") { advance(to: 19) } }
-                Button("To season review") { advance(to: 23) }
-            } footer: {
-                Text("The calendar pauses at deadlines and for the decisions you selected in Career options.")
-            }
-        }
-        .navigationTitle("Advance calendar")
-    }
-
-    private func advance(to week: Int) {
-        dismiss()
-        store.advanceCalendar(to: week)
     }
 }
 
@@ -1601,38 +1602,5 @@ private struct SeasonScheduleRoom: View {
     @State private var selected = 1
     @State private var myClub = false
 
-    var body: some View {
-        let fields = selected >= 19 ? (0..<2).map { PlayoffPicture(schedule: career.schedule, conference: $0) } : []
-        List {
-            Picker("Week", selection: $selected) {
-                ForEach(Set(career.schedule.map(\.week)).sorted(), id: \.self) { w in Text(Career.weekName(w)).tag(w) }
-            }
-            Toggle("My club only", isOn: $myClub)
-            let fixtures = career.schedule.filter { $0.week == selected && (!myClub || $0.includes(career.userClub ?? -1)) }
-            if fixtures.isEmpty, let id = career.userClub {
-                Text(selected <= 18 ? "Bye week" : fields[id / 16].status(for: id, entering: selected, name: { career.clubs[$0].name }))
-            }
-            ForEach(fixtures) { fixture in
-                VStack(alignment: .leading) {
-                    LabeledContent(scheduleName(fixture.away, fields), value: fixture.awayScore.map(String.init) ?? "Away")
-                    LabeledContent(scheduleName(fixture.home, fields), value: fixture.homeScore.map(String.init) ?? "Home")
-                    Text("Stadium · \(StadiumRoof.of(club: fixture.home).label)").font(.caption)
-                    if let film = career.archivedGame(for: fixture) {
-                        NavigationLink("Open game film") { ArchivedGameRoom(game: career, entry: film) }
-                    } else if fixture.week > 18, fixture.played,
-                              let saved = career.opposingPlayoffBook(year: career.year, fixture: fixture.id) {
-                        NavigationLink("Box score") {
-                            ArchivedBoxDestination(game: career, entry: saved, saved: saved.book)
-                        }
-                    }
-                }
-            }
-        }
-        .navigationTitle("Season schedule")
-        .onAppear { selected = min(22, career.week) }
-    }
-
-    private func scheduleName(_ club: Int, _ fields: [PlayoffPicture]) -> String {
-        fields.isEmpty ? career.clubs[club].name : fields[club / 16].seededName(club) { career.clubs[$0].name }
-    }
+    var body: some View { ScheduleDesk(career: career) }
 }
