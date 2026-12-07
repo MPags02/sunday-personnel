@@ -86,8 +86,8 @@ public extension Career {
         let teachers = clubs.map { staffMember(.development, club: $0.id) }
         let lastReleases = m.releasingClubsForUnsignedPlayers(in: year, clubs: clubs)
         let hasTeamLines = teamStatistics != nil
-        var archive = playerHistory ?? [:]
-        var medical = injuriesByPlayer
+        var archive = historyArchive.active ?? [:]
+        var medical = medicalArchive.live
         let checkup = "Spring \(year + 1) · before retention"
         // Older careers have a permanent identity even when the original seed was not saved.
         let leagueSeed = developmentSeed ?? id.uuidString.utf8.reduce(UInt64(0)) { ($0 &* 31) &+ UInt64($1) }
@@ -268,11 +268,11 @@ public extension Career {
             }
             return p
         }
-        playerHistory = archive
+        historyArchive.active = archive
         campWork = pendingCamp
         statistics = [:]
         seasonInstruction = nil
-        injuriesByPlayer = medical
+        medicalArchive.live = medical
         teamStatistics = [:]
         draft?.remainingVisits = 6
         market = m
@@ -534,5 +534,7 @@ public extension Career {
         market?.round = 0
         market?.offseasonDepartures = nil
         finishRivalQuarterbackCompetitions()
+        fileRetiredPlayerHistories()
+        market?.fileTransactions(before: year)
     }
 }

@@ -62,25 +62,37 @@ public struct LeagueLeader: Identifiable {
 public extension Career {
     /// A nil season spans every regular season in this universe.
     func leagueLeaders(in season: Int?, for stat: LeaderStat) -> [LeagueLeader] {
-        let archive = playerHistory ?? [:]
+        leagueLeaders(in: season, for: stat, checkingCancellation: {})
+    }
+
+    func leagueLeaders(in season: Int?, for stat: LeaderStat,
+                       checkingCancellation: () throws -> Void) rethrows -> [LeagueLeader] {
+        try checkingCancellation()
         var totals: [Int: Double] = [:]
-        for (id, rows) in archive {
+        try historyArchive.visit(in: season, while: {
+            try checkingCancellation()
+            return true
+        }) { id, rows in
             for row in rows where season == nil || row.year == season {
                 totals[id, default: 0] += stat.count(row.line)
             }
         }
         if season == nil || season == year {
-            for (id, line) in statistics where archive[id]?.last?.year != year {
+            for (id, line) in statistics {
+                try checkingCancellation()
+                guard filedSeasons(for: id)?.last?.year != year else { continue }
                 totals[id, default: 0] += stat.count(line)
             }
         }
+        try checkingCancellation()
         let ordered = totals.filter { $0.value > 0 }.sorted {
             $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value
         }.prefix(50)
         let people = currentPersonnel()
         var leaders: [LeagueLeader] = []
         for (id, total) in ordered {
-            let seasons = archive[id] ?? []
+            try checkingCancellation()
+            let seasons = priorSeasons(id)
             let player = people[id]?.player ?? retirees?.last(where: { $0.id == id })?.athlete
             var contributions: [LeaderContribution] = []
 
@@ -113,6 +125,7 @@ public extension Career {
                                         name: player?.name ?? seasons.last?.name ?? "Former player",
                                         athlete: player, contributions: contributions))
         }
+        try checkingCancellation()
         return leaders
     }
 }

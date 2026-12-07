@@ -122,14 +122,21 @@ public extension Career {
     /// Names can repeat within a league. Only attributed transactions belong to
     /// an individual player's history. Old archives still retain their original wire.
     func playerMoves(_ id: Int, limit: Int = 10) -> [String] {
-        market?.recentMoves(limit: limit) { $0.playerIDs?.contains(id) == true } ?? []
+        playerMoves(id, limit: limit, checkingCancellation: {})
+    }
+
+    func playerMoves(_ id: Int, limit: Int = 10, checkingCancellation: () throws -> Void) rethrows -> [String] {
+        try checkingCancellation()
+        return try market?.recentMoves(limit: limit, checkingCancellation: checkingCancellation) {
+            $0.playerIDs?.contains(id) == true
+        } ?? []
     }
 
     func rosterMoves(for ids: Set<Int>, limit: Int = 6) -> [Int: [String]] {
-        guard let seasons = market?.transactionSeasons, limit > 0 else { return [:] }
+        guard let market, limit > 0 else { return [:] }
         var pending = ids, moves: [Int: [String]] = [:]
-        for year in seasons.keys.sorted(by: >) {
-            for entry in (seasons[year] ?? []).reversed() {
+        for year in market.transactionYears.sorted(by: >) {
+            for entry in (market.transactions(in: year) ?? []).reversed() {
                 for id in entry.playerIDs ?? [] where pending.contains(id) {
                     moves[id, default: []].append(entry.dated(year))
                     if moves[id]!.count == limit { pending.remove(id) }
@@ -190,7 +197,7 @@ public extension Career {
             }.joined(separator: ", ")
         })
         add("Compensatory picks", compensatoryReport(for: id, named: named))
-        let moves = market?.recentMoves(limit: 8) { entry in
+        let moves = market?.recentMoves(limit: 8, checkingCancellation: {}) { entry in
             if let teams = entry.clubIDs { return teams.contains(id) }
             // Historical transactions held only text. Keep public, named club moves.
             return entry.summary.contains(club.name) && ["traded ", "signed ", "selected ", "chose ", "hired ", "appointed ", "claimed ", "activated ", "released ", "joined ", "extension with", "franchise tag"].contains(where: entry.summary.contains)
@@ -201,11 +208,13 @@ public extension Career {
 }
 
 private extension LeagueMarket {
-    func recentMoves(limit: Int, matching: (LeagueTransaction) -> Bool) -> [String] {
-        guard limit > 0, let seasons = transactionSeasons else { return [] }
+    func recentMoves(limit: Int, checkingCancellation: () throws -> Void,
+                     matching: (LeagueTransaction) -> Bool) rethrows -> [String] {
+        guard limit > 0 else { return [] }
         var result: [String] = []
-        for year in seasons.keys.sorted(by: >) {
-            for entry in (seasons[year] ?? []).reversed() where matching(entry) {
+        for year in transactionYears.sorted(by: >) {
+            try checkingCancellation()
+            for entry in (transactions(in: year) ?? []).reversed() where matching(entry) {
                 result.append(entry.dated(year))
                 if result.count >= limit { return result }
             }

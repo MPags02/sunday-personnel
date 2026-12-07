@@ -170,20 +170,37 @@ struct LeagueGameStats: Codable, Equatable {
 /// A completed season opens only when a GM inspects individual game lines from that year.
 struct ArchivedLeagueGames: Codable, Equatable {
     let count: Int
-    private let data: Data
+    private let page: CareerArchivePage
+
+    private enum CodingKeys: String, CodingKey { case count, data }
 
     init?(_ games: [LeagueGameStats]) {
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
         guard let data = try? encoder.encode(games) else { return nil }
-        self.data = data
+        page = CareerArchivePage.storing(data)
         count = games.count
     }
 
-    func read() -> [LeagueGameStats]? { try? PropertyListDecoder().decode([LeagueGameStats].self, from: data) }
+    init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        count = try fields.decode(Int.self, forKey: .count)
+        page = CareerArchivePage.storing(try fields.decode(Data.self, forKey: .data))
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var fields = encoder.container(keyedBy: CodingKeys.self)
+        try fields.encode(count, forKey: .count)
+        // Older readers and the audit tools expect the original binary plist inside this field.
+        try fields.encode(page.read(), forKey: .data)
+    }
+
+    func read() -> [LeagueGameStats]? {
+        try? PropertyListDecoder().decode([LeagueGameStats].self, from: page.read())
+    }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.count == rhs.count && (lhs.data == rhs.data || lhs.read() == rhs.read())
+        lhs.count == rhs.count && (lhs.page == rhs.page || lhs.read() == rhs.read())
     }
 }
 
@@ -267,11 +284,18 @@ public extension Career {
 
     /// Visit the active game lines, then decode one archived season at a time.
     internal func forEachGameLogPage(in years: Set<Int>? = nil, _ visit: ([LeagueGameStats]) -> Void) {
+        forEachGameLogPage(in: years, checkingCancellation: {}, visit)
+    }
+
+    internal func forEachGameLogPage(in years: Set<Int>? = nil, checkingCancellation: () throws -> Void,
+                                     _ visit: ([LeagueGameStats]) throws -> Void) rethrows {
         if let current = leagueGameStats {
-            visit(years.map { filter in current.filter { filter.contains($0.year) } } ?? current)
+            try checkingCancellation()
+            try visit(years.map { filter in current.filter { filter.contains($0.year) } } ?? current)
         }
         for (year, archive) in leagueGameSeasons ?? [:] where years?.contains(year) != false {
-            if let games = archive.read() { visit(games) }
+            try checkingCancellation()
+            if let games = archive.read() { try visit(games) }
         }
     }
 
@@ -287,23 +311,37 @@ public extension Career {
     }
 
     func leaderGames(for player: Int, season: Int?, stat: LeaderStat) -> [LeaderGameLine] {
-        gameLog(for: player, season: season, stat: stat, position: nil)
+        leaderGames(for: player, season: season, stat: stat, checkingCancellation: {})
+    }
+
+    func leaderGames(for player: Int, season: Int?, stat: LeaderStat,
+                     checkingCancellation: () throws -> Void) rethrows -> [LeaderGameLine] {
+        try gameLog(for: player, season: season, stat: stat, position: nil, checkingCancellation: checkingCancellation)
     }
 
     func appearances(for player: Athlete, season: Int) -> [LeaderGameLine] {
-        gameLog(for: player.id, season: season, stat: nil, position: player.position)
+        appearances(for: player, season: season, checkingCancellation: {})
     }
 
-    private func gameLog(for player: Int, season: Int?, stat: LeaderStat?, position: Position?) -> [LeaderGameLine] {
+    func appearances(for player: Athlete, season: Int,
+                     checkingCancellation: () throws -> Void) rethrows -> [LeaderGameLine] {
+        try gameLog(for: player.id, season: season, stat: nil, position: player.position,
+                    checkingCancellation: checkingCancellation)
+    }
+
+    private func gameLog(for player: Int, season: Int?, stat: LeaderStat?, position: Position?,
+                         checkingCancellation: () throws -> Void) rethrows -> [LeaderGameLine] {
+        try checkingCancellation()
         let years: Set<Int>?
         if let season { years = [season] }
-        else if let played = playerHistory?[player] { years = Set(played.map(\.year) + [year]) }
+        else if let played = filedSeasons(for: player) { years = Set(played.map(\.year) + [year]) }
         else if statistics[player] != nil { years = [year] }
         else { years = nil }
         var recorded = Set<Int>()
         var rows: [Int: LeaderGameLine] = [:]
-        forEachGameLogPage(in: years) { records in
+        try forEachGameLogPage(in: years, checkingCancellation: checkingCancellation) { records in
             for record in records {
+                try checkingCancellation()
                 let id = record.id
                 recorded.insert(id)
                 if rows[id] == nil { rows[id] = record.contribution(for: player, stat: stat, position: position) }
@@ -312,6 +350,7 @@ public extension Career {
         // The full game book has the position-specific box line, including special-teams-only appearances.
         for entry in filmArchive ?? [] where years?.contains(entry.year) != false
             && (1...18).contains(entry.week) && (!recorded.contains(entry.id) || (position != nil && rows[entry.id] != nil)) {
+            try checkingCancellation()
             guard let book = entry.gameBook?.read() else { continue }
             let visitor = book.away.first { $0.id == player }
             guard let saved = visitor ?? book.home.first(where: { $0.id == player }), saved.line.snaps > 0 else { continue }
@@ -347,6 +386,7 @@ public extension Career {
             }
             rows[entry.id] = appearance
         }
+        try checkingCancellation()
         return rows.values.sorted { ($0.year, $0.week, $0.fixture) > ($1.year, $1.week, $1.fixture) }
     }
 }
