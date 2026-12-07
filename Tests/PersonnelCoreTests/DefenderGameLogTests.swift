@@ -35,3 +35,39 @@ final class DefenderGameLogTests: XCTestCase {
         XCTAssertFalse(try row().valueLabel(for: nil).contains("tackle"))
     }
 }
+
+final class GameLogFigureTests: XCTestCase {
+    func testAGameFilesAColumnPerStatAndLeavesUnfiledFiguresUnknown() throws {
+        let clubs = Career(seed: 73665).clubs
+        var game = try FootballGame(home: clubs[0], away: clubs[1], seed: 137)
+        var book = game.finish()
+        let passer = clubs[0].depth(at: .qb)[0]
+        let fixture = Fixture(id: 27, week: 11, home: book.homeID, away: book.awayID)
+        var line = PlayerLine()
+        line.snaps = 60
+        line.attempts = 30
+        line.completions = 21
+        line.passYards = 254
+        line.passTD = 2
+        line.interceptions = 1
+        line.rushes = 3
+        line.rushYards = 17
+        book.players[passer.id] = line
+        let filed = try XCTUnwrap(LeagueGameStats(book, year: 2031, fixture: fixture, homeRoster: [passer.id]))
+        let row = try XCTUnwrap(filed.contribution(for: passer.id, stat: nil, position: .qb))
+        let columns = GameLogFigure.columns(for: .qb, games: [row])
+        XCTAssertEqual(columns.map { $0.text(row.figures[$0]) }, ["21", "30", "254", "2", "1", "17"])
+        XCTAssertEqual(Set(columns.map(\.short)).count, columns.count)
+        // The same numbers come out of the full box line a filmed game keeps.
+        for column in columns { XCTAssertEqual(line.gameLogFigures[column], row.figures[column]) }
+        // Pass protection was not charted for him, so that column stays unknown instead of reading zero.
+        XCTAssertNil(row.figures[.sacksAllowed])
+        XCTAssertEqual(GameLogFigure.sacksAllowed.text(nil), "-")
+        XCTAssertEqual([row, row].total(.passYards), 508)
+        XCTAssertNil([row, row].total(.sacksAllowed))
+        // A leaderboard log without a position opens on the opened statistic's table and marks its column.
+        XCTAssertEqual(GameLogFigure.columns(for: nil, stat: .passing, games: [row]), columns)
+        XCTAssertTrue(GameLogFigure.columns(for: .wr, stat: .kickReturnYards, games: []).contains(.kickReturnYards))
+        XCTAssertEqual(GameLogFigure.sacks.text(1.5), "1.5")
+    }
+}
