@@ -51,11 +51,11 @@ private struct FifthYearOptionSection: View {
             }
             .accessibilityElement(children: .combine)
             HStack(alignment: .top, spacing: 8) {
-                DeskFigure(title: "\(option.optionYear) option", value: money(option.salary))
-                DeskFigure(title: "\(option.optionYear - 1) locks in", value: money(option.fourthYearSalary))
-                DeskFigure(title: "\(option.optionYear) room after",
+                CapFigure(title: "\(option.optionYear) option", value: money(option.salary))
+                CapFigure(title: "\(option.optionYear - 1) locks in", value: money(option.fourthYearSalary))
+                CapFigure(title: "\(option.optionYear) room after",
                            value: option.roomAfter < 0 ? "Short " + money(-option.roomAfter) : money(option.roomAfter),
-                           tint: option.roomAfter < 0 ? deskOrange : nil)
+                           tint: option.roomAfter < 0 ? Palette.alertOnGreen : nil)
             }
             LabeledContent("Guaranteed now for \(String(option.optionYear - 1))", value: money(option.fourthYearAlreadyGuaranteed))
                 .font(.subheadline)

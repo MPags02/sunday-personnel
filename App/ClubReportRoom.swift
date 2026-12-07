@@ -358,7 +358,7 @@ struct FixtureLine: View {
             }
             Text(verbatim: result?.text ?? (next ? "Scout" : ""))
                 .font(.footnote.weight(.bold)).monospacedDigit()
-                .foregroundStyle(result.map { $0.won == true ? Color.accentColor : ($0.won == false ? deskAlert : Color.primary) } ?? Color.accentColor)
+                .foregroundStyle(result.map { $0.won == true ? Color.accentColor : ($0.won == false ? Palette.alertOnGreen : Color.primary) } ?? Color.accentColor)
                 .frame(width: 70, alignment: .trailing)
         }
         .padding(.horizontal, 6)

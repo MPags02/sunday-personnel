@@ -83,7 +83,7 @@ struct ReserveRoom: View {
                 let line = career.marketLine(for: p, observer: club)
                 let status = reserveStatus(p, eligibility: eligibility)
                 let cleared = p.weeksOut == 0 && eligibility == .eligible
-                let tint: Color? = cleared ? MoveInk.up : (eligibility == .seasonEnding ? MoveInk.down : nil)
+                let tint: Color? = cleared ? Palette.gain : (eligibility == .seasonEnding ? Palette.alert : nil)
                 NavigationLink {
                     AthleteCard(athlete: p, line: career.statistics[p.id])
                 } label: {
@@ -309,7 +309,7 @@ struct InjuryReturnRoom: View {
                                             detail: "\(exit.release.player.position.rawValue)\(exit.release.rank) · Age \(exit.release.player.age)",
                                             overall: exit.release.overall.replacingOccurrences(of: " OVR", with: ""),
                                             columns: Self.columns, values: [money(exit.guarantee), money(exit.roomAfter)],
-                                            tints: [nil, exit.roomAfter < 0 ? MoveInk.down : nil])
+                                            tints: [nil, exit.roomAfter < 0 ? Palette.alert : nil])
                                         .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
@@ -504,7 +504,7 @@ private struct WaiverClaimRoom: View {
                             .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
                         Text(verbatim: money(salary)).frame(width: 70, alignment: .trailing)
                         Text(verbatim: after.map { money($0) } ?? "–").fontWeight(.semibold)
-                            .foregroundStyle((after ?? 0) < 0 ? MoveInk.down : Color.primary)
+                            .foregroundStyle((after ?? 0) < 0 ? Palette.alert : Color.primary)
                             .frame(width: 96, alignment: .trailing)
                     }
                     .font(.subheadline).monospacedDigit()

@@ -113,7 +113,7 @@ struct SetupHero: View {
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Ink.green, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Palette.clubGreen, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -126,7 +126,7 @@ struct SetupBarLabel: View {
             .lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.center)
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: 48)
-            .background(Ink.green, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Palette.clubGreen, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .contentShape(Rectangle())
     }
 }

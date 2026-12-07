@@ -168,11 +168,6 @@ enum CareerFeedback {
     }
 }
 
-enum Ink {
-    static let green = Color(red: 0.065, green: 0.24, blue: 0.20)
-    static let lime = Color(red: 0.77, green: 0.90, blue: 0.49)
-}
-
 struct CareerHome: View {
     @EnvironmentObject var store: FrontOffice
     var body: some View {
@@ -557,7 +552,7 @@ private struct InterviewBrief: View {
                 .frame(maxWidth: .infinity).padding(.vertical, 8)
                 .background {
                     if count == 0 { shape.strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])) }
-                    else { shape.fill(count > 1 ? Ink.green : Color(uiColor: .secondarySystemGroupedBackground)) }
+                    else { shape.fill(count > 1 ? Palette.clubGreen : Color(uiColor: .secondarySystemGroupedBackground)) }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: "Round \(round): \(count) \(count == 1 ? "pick" : "picks")"))

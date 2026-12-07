@@ -745,7 +745,7 @@ private struct TradeDeskFigures: View {
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
-        .background(Ink.green, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Palette.clubGreen, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: figures.map { "\($0.label) \($0.value)" }.joined(separator: ", ")))
         .accessibilityIdentifier("trade-desk-figures")
@@ -1270,7 +1270,6 @@ struct TradeProposalRoom: View {
 }
 
 /// The tone for a deal the partner turns down or cannot take, readable on the club green.
-private let tradeAlert = Color(red: 1, green: 0.54, blue: 0.36)
 
 /// The key number of a deal, pinned above everything on the partner's card: its answer as one word, what it gets
 /// against what it gives in draft picks, and how far apart the two sides are.
@@ -1349,7 +1348,7 @@ private struct TradeVerdict: View {
         let state = reading()
         let club = game.clubs[offer.seller]
         let room = game.market?.capRoom(for: club) ?? 0
-        let tone = state.good ? Ink.lime : tradeAlert
+        let tone = state.good ? Palette.lime : Palette.alertOnGreen
         let top = max(state.get, state.give)
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
@@ -1364,8 +1363,8 @@ private struct TradeVerdict: View {
                 Spacer(minLength: 4)
                 Text(verbatim: state.word).font(.system(.title, design: .serif).bold()).foregroundStyle(tone)
             }
-            bar("They get", state.get, of: top, color: Ink.lime)
-            bar("They give", state.give, of: top, color: Color(red: 0.56, green: 0.82, blue: 1))
+            bar("They get", state.get, of: top, color: Palette.lime)
+            bar("They give", state.give, of: top, color: Palette.fieldPass)
             Text(verbatim: state.note).font(.footnote.weight(.semibold))
                 .foregroundStyle(state.word.isEmpty ? Color.white : tone)
                 .lineLimit(3).fixedSize(horizontal: false, vertical: true)
@@ -1373,7 +1372,7 @@ private struct TradeVerdict: View {
         .foregroundStyle(Color.white)
         .padding(.horizontal, 14).padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Ink.green, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Palette.clubGreen, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: state.spoken))
         .accessibilityIdentifier("trade-meter")
