@@ -626,8 +626,9 @@ private extension LeagueHistoryReader {
         guard !Task.isCancelled else { return nil }
 
         let recent: PlayerFileSeasonOverview.RecentSeason?
-        if career.exhibitionWorkIfOnlyGameFilm(for: athlete) == nil, let season = career.latestStatSeason(for: athlete.id) {
-            let splits = career.statClubSplits(for: athlete.id, year: season.year, at: athlete.position)
+        if career.exhibitionWorkIfOnlyGameFilm(for: athlete, history: seasons) == nil,
+           let season = career.latestStatSeason(for: athlete.id, history: seasons) {
+            let splits = career.statClubSplits(for: athlete.id, year: season.year, at: athlete.position, history: seasons)
             recent = .init(year: season.year, line: season.line, splits: splits)
         } else {
             recent = nil
