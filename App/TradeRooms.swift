@@ -964,7 +964,7 @@ struct TradeProposalRoom: View {
             } header: {
                 Text("Cap and roster")
             } footer: {
-                Text("A traded contract moves whole to the new club. A trade leaves no dead money.")
+                Text("The receiving club takes over the remaining contract. Restructured bonus charges stay with the sending club.")
             }
         }
     }
