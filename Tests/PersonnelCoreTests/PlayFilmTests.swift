@@ -84,6 +84,10 @@ final class PlayFilmTests: XCTestCase {
         for seed in 1...192 {
             let home = career.clubs[seed % 32], away = career.clubs[(seed + 7) % 32]
             var simulation = try FootballGame(home: home, away: away, seed: UInt64(seed))
+            var freeZoneDefenders: [Int: Set<Int>] = [:]
+            simulation.observePass = { _, snap, matchup, _ in
+                freeZoneDefenders[snap] = Set(matchup.catchHelp?.pursuers.map { $0.defender.id } ?? [])
+            }
             let game = simulation.finish()
             let teamBreakups = game.events.compactMap { $0.pass?.breakupByID }
             let tippedToTeammate = game.events.filter { $0.kind == .interception && $0.pass?.lineDeflection.map { $0.batterID != $0.catcherID } == true }
@@ -122,8 +126,16 @@ final class PlayFilmTests: XCTestCase {
                     if pass.pressured { seen.insert("pressured interception") }
                 }
                 if pass.target == .outlet && defender != play.coverID { seen.insert("switch to outlet defender") }
-                if pass.breakupByID != nil {
-                    XCTAssertEqual(pass.breakupByID, pass.catchPointDefenderID ?? defender)
+                if let credited = pass.breakupByID {
+                    if freeZoneDefenders[play.id]?.contains(credited) == true {
+                        // A free zone can play the inaccurate ball away from the intended catch point.
+                        XCTAssertEqual(pass.catchable, false)
+                        XCTAssertEqual(pass.breakupContact, .ball)
+                        XCTAssertNil(pass.interceptionAttemptID)
+                        XCTAssertTrue(play.defensiveUnit.contains(credited))
+                    } else {
+                        XCTAssertEqual(credited, pass.catchPointDefenderID ?? defender)
+                    }
                     XCTAssertEqual(rows["Breakup"], pass.breakupByID.map(name))
                     XCTAssertEqual(rows["In coverage"], pass.breakupByID == defender ? nil : defender.map(name))
                     XCTAssertNotNil(pass.breakupContact)

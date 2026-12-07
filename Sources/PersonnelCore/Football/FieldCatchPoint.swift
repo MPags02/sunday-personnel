@@ -177,19 +177,26 @@ enum FieldCatchPoint {
                                  short: Double, across: Double, receiverBack: Double = 0) -> Bool {
         let remaining = hypot(position.forward + short, position.lateral - across)
         guard remaining < hypot(short - receiverBack, across) else { return false }
-        let reach = max(0.45, min(0.90, 0.68 + (defender.skills.technique - receiver.skills.hands) * 0.003))
-        return remaining <= reach
+        return remaining <= handReach(of: defender, against: receiver)
+    }
+
+    static func handReach(of defender: Athlete, against receiver: Athlete) -> Double {
+        max(0.45, min(0.90, 0.68 + (defender.skills.technique - receiver.skills.hands) * 0.003))
     }
 
     /// A marker who followed the flight can reach a ball beyond the receiver's catch radius.
     static func recoversOffTargetThrow(_ arrival: Arrival, receiver: Athlete, geometry: ThrowGeometry,
                                       quarterback: Athlete, miss: Double, elements: Double = 1, seed: UInt64) -> Bool {
         guard arrival.markerTrackedBall else { return false }
-        var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
-        let bearing = 2 * Double.pi * draw.unit()
-        let ball = missedBall(geometry: geometry, quarterback: quarterback, miss: miss, elements: elements, bearing: bearing)
+        let ball = offTargetBall(geometry: geometry, quarterback: quarterback, miss: miss, elements: elements, seed: seed)
         return reachesBallFirst(arrival.position, defender: arrival.defender, receiver: receiver,
                                 short: ball.back, across: ball.across)
+    }
+
+    static func offTargetBall(geometry: ThrowGeometry, quarterback: Athlete, miss: Double,
+                              elements: Double = 1, seed: UInt64) -> (back: Double, across: Double) {
+        var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
+        return missedBall(geometry: geometry, quarterback: quarterback, miss: miss, elements: elements, bearing: 2 * Double.pi * draw.unit())
     }
 
     private static func missedBall(geometry: ThrowGeometry, quarterback: Athlete, miss: Double,
