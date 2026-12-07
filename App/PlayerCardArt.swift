@@ -136,9 +136,11 @@ struct PlayerHeadshot: View {
     let athlete: Athlete
     let career: Career
     let affiliation: String
+    /// Enlarges the portrait, such as on a report's opening card.
+    var scale: CGFloat = 1
     var body: some View {
         let portrait = PlayerPortrait(career: career.id, player: athlete.id, affiliation: affiliation)
-        PlayerPortraitView(portrait: portrait).frame(width: 37,height: 41)
+        PlayerPortraitView(portrait: portrait).frame(width: 37 * scale, height: 41 * scale)
             .background(Color(uiColor: cardColor(portrait.ground))).clipShape(RoundedRectangle(cornerRadius: 4))
     }
 }
