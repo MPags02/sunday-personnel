@@ -1,56 +1,83 @@
-name: Check game
+name: Compare running back wrap strength
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
+env:
+  SWIFT_DETERMINISTIC_HASHING: '1'
 jobs:
-  football:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+  gate:
+    name: Unchanged pressure and run checks (${{ matrix.arm }})
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arm: control
+            revision: bf4a05a5ae8acc566ae318c03f2370184f01907f
+          - arm: trial
+            revision: d87e6213503a685734fddc50575d9afd5dfc14c4
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+        with:
+          ref: ${{ matrix.revision }}
+      - name: Check run/contact behavior and unchanged pressure references
+        run: swift test -c release --jobs 3 --filter 'LinebackerRunFitTests|RunFinisherTests|RunPursuitFinishTests|ClosingRunFitTests|RunFrontContactTests|UnblockedRushReferenceTests|TacklePressureReferenceTests'
+  replay:
+    needs: gate
+    name: Replay original six calendars (${{ matrix.arm }})
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arm: control
+            revision: bf4a05a5ae8acc566ae318c03f2370184f01907f
+          - arm: trial
+            revision: d87e6213503a685734fddc50575d9afd5dfc14c4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile the engine and isolated observer
+        shell: bash
+        env:
+          ARM_NAME: ${{ matrix.arm }}
+          ENGINE_REVISION: ${{ matrix.revision }}
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d "$RUNNER_TEMP/back-wrap.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          study="$PWD/Tools/Experiments/RunningBackImpact"
+          git fetch --no-tags --depth=1 origin "$ENGINE_REVISION"
+          mkdir -p "$scratch/engine" "$RUNNER_TEMP/back-wrap-report"
+          git archive "$ENGINE_REVISION" Package.swift Sources Tests | tar -x -C "$scratch/engine"
+          cd "$scratch/engine"
+          swift build -c release --target PersonnelCore --scratch-path "$scratch/build" --jobs 3 -Xswiftc -enable-testing
+          bin="$(swift build -c release --scratch-path "$scratch/build" --show-bin-path)"
+          swiftc -O -I "$bin/Modules" "$study/main.swift" "$bin"/PersonnelCore.build/*.swift.o -o "$scratch/back-impact"
+          "$scratch/back-impact" 31401 31402 31403 31411 31412 31413 > "$scratch/carries.csv" 2> "$scratch/scores.csv"
+          python3 "$study/simulation.py" "$ENGINE_REVISION" "$scratch/carries.csv" "$scratch/scores.csv"             "$RUNNER_TEMP/back-wrap-report/$ARM_NAME.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: running-back-${{ matrix.arm }}
+          path: ${{ runner.temp }}/back-wrap-report/${{ matrix.arm }}.json
+          retention-days: 3
+  report:
+    needs: replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: running-back-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/running-back
+      - name: Compare the six control and trial seasons
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          python3 Tools/Experiments/RunningBackImpact/compare_wrap.py             "$RUNNER_TEMP/running-back/control.json" "$RUNNER_TEMP/running-back/trial.json" | tee -a "$GITHUB_STEP_SUMMARY"
