@@ -258,6 +258,7 @@ public extension Career {
         clubs[id].plan.fourthDownWillingness = head.fourthDownWillingness
         clubs[id].plan.gameManagement = Double(head.adaptation) / 100
         clubs[id].plan.situationalJudgment = Double(head.evaluation) / 100
+        clubs[id].plan.discipline = Double(head.teaching) / 100
         clubs[id].plan.defense = dc.defense
         clubs[id].plan.adaptation = Double(caller.adaptation) / 100
         clubs[id].plan.defensiveAdaptation = Double(dc.adaptation) / 100

@@ -68,7 +68,9 @@ public struct PreSnapFoul: Codable, Equatable {
     }
 
     /// The chance of each foul on this snap, by the player who would commit it.
-    static func chances(offense: [Athlete], defense: [Athlete], snap: Snap) -> [(kind: Kind, playerID: Int?, chance: Double)] {
+    /// Each club's rate is its head coach's discipline against a typical club (#489); one leaves the chances as they were.
+    static func chances(offense: [Athlete], defense: [Athlete], snap: Snap, offenseRate: Double = 1,
+                        defenseRate: Double = 1) -> [(kind: Kind, playerID: Int?, chance: Double)] {
         let passingDown = snap.down >= 3
         let shortYardage = passingDown && snap.toGo <= 2
         var options = [(kind: Kind, playerID: Int?, chance: Double)]()
@@ -89,17 +91,32 @@ public struct PreSnapFoul: Codable, Equatable {
             options.append((.offside, player.id, jump * jumpShare(player.position) * discipline(player)))
         }
         options.append((.tooManyMen, nil, 0.0007 * (shortYardage || snap.yardsToGoal <= 10 ? 3.5 : 1)))
-        return options
+        guard offenseRate != 1 || defenseRate != 1 else { return options }
+        return options.map { option in
+            let offensive = [.falseStart, .delayOfGame, .illegalFormation].contains(option.kind)
+            return (option.kind, option.playerID, option.chance * (offensive ? offenseRate : defenseRate))
+        }
     }
 
     /// One draw on the snap's own stream decides whether anyone moves early and who.
-    static func resolve(offense: [Athlete], defense: [Athlete], snap: Snap, seed: UInt64) -> PreSnapFoul? {
+    static func resolve(offense: [Athlete], defense: [Athlete], snap: Snap, seed: UInt64, offenseRate: Double = 1,
+                        defenseRate: Double = 1) -> PreSnapFoul? {
         var whistle = RandomSource(seed: seed ^ 0x7d2d7144a12eb909)
         var pick = whistle.unit()
-        for option in chances(offense: offense, defense: defense, snap: snap) {
+        for option in chances(offense: offense, defense: defense, snap: snap, offenseRate: offenseRate, defenseRate: defenseRate) {
             pick -= option.chance
             if pick < 0 { return PreSnapFoul(kind: option.kind, playerID: option.playerID) }
         }
         return nil
+    }
+}
+
+public extension GameRecord {
+    /// Pre-snap flags thrown on this club in the game, for the head coach's discipline readout (#489).
+    func preSnapFlags(on club: Int) -> Int {
+        events.filter { play in
+            guard let foul = play.preSnapFoul else { return false }
+            return foul.offensive ? play.offenseID == club : play.offenseID != club && (homeID == club || awayID == club)
+        }.count
     }
 }
