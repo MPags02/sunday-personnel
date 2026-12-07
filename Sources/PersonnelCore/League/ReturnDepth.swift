@@ -44,7 +44,7 @@ public extension Career {
         for position in ReturnDuty.positions {
             for (rank, player) in team.depth(at: position).enumerated() {
                 var depth = "\(position.rawValue)\(rank + 1)"
-                if player.weeksOut > 0 { depth += " · Out \(player.weeksOut) wk" }
+                if player.weeksOut > 0 { depth += " · " + (injuryStatus(of: player)?.short ?? "Out \(player.weeksOut) wk") }
                 else if player.id == appointment { depth += " · \(duty.rawValue)1" }
                 else if player.id == expected { depth += fixture == nil ? " · Staff projection" : " · Coach’s choice" }
                 let workload = latestStatSeason(for: player.id).map { "\($0.year) · \($0.line.snapSummary(at: player.position))" }
@@ -68,7 +68,7 @@ public extension Career {
             return "Coach selects"
         }
         if let player = team.players.first(where: { $0.id == assigned }) {
-            return player.name + (player.weeksOut > 0 ? " · Out \(player.weeksOut) wk" : "")
+            return player.name + (player.weeksOut > 0 ? " · " + (injuryStatus(of: player)?.short ?? "Out \(player.weeksOut) wk") : "")
         }
         if let player = market?.reserves?.injured[club]?.first(where: { $0.id == assigned }) {
             return player.name + " · Injured reserve"
