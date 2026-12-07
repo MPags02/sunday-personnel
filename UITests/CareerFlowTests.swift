@@ -1217,6 +1217,46 @@ final class CareerFlowTests: XCTestCase {
         capture("Payroll table", in: app)
     }
 
+    func testSimulatorMemoryAfterOneSeason() throws {
+        try exerciseArchiveMemory(age: 1)
+    }
+
+    func testSimulatorMemoryAfterThirtySeasons() throws {
+        try exerciseArchiveMemory(age: 30)
+    }
+
+    private func exerciseArchiveMemory(age: Int) throws {
+        let app = try launch(fixture: "archive-memory-\(age)", arguments: ["-welcomeTourSeen", "YES"])
+        XCTAssertTrue(app.buttons["Advance week 1"].waitForExistence(timeout: 60))
+
+        func openArchivedGame(in app: XCUIApplication) {
+            selectTab("League", in: app)
+            tap(app.buttons["League history"], app: app)
+            tap(app.buttons["Archived game film"], app: app)
+            XCTAssertTrue(app.navigationBars["Film archive"].waitForExistence(timeout: 30))
+            let game = app.buttons.matching(
+                NSPredicate(format: "identifier BEGINSWITH %@", "film-archive-game-")
+            ).firstMatch
+            tap(game, app: app)
+            XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 30))
+        }
+
+        openArchivedGame(in: app)
+        selectTab("Office", in: app)
+        tap(app.buttons["Advance week 1"], app: app)
+        XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 90))
+        awaitIdle(app)
+        app.terminate()
+
+        let reopened = XCUIApplication()
+        reopened.launchArguments = ["-welcomeTourSeen", "YES"]
+        reopened.launch()
+        tap(reopened.buttons["saved-career-00000000-0000-4000-8000-000000000444"], app: reopened)
+        XCTAssertTrue(reopened.buttons["Advance week 2"].waitForExistence(timeout: 90))
+        openArchivedGame(in: reopened)
+        reopened.terminate()
+    }
+
     func testSavedCareerShelfShowsRecordAndReopens() throws {
         for appearance in ["light", "dark"] {
             var arguments = ["-appearance", appearance]

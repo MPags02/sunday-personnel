@@ -73,6 +73,22 @@ case "inspect":
     }
     try describeArchive(in: folder(arguments[2]), age: age)
 
+case "simulator-fixture":
+    guard arguments.count == 5, let age = Int(arguments[3]), [1, 30].contains(age) else {
+        fatalError("Use simulator-fixture CHECKPOINT_DIRECTORY AGE FIXTURE_DIRECTORY")
+    }
+    let disk = CareerDisk(directory: folder(arguments[2]))
+    let saved = try disk.resume(id)
+    let exported = try disk.export(id)
+    let completed = saved.career.history.filter { $0.beforeFirstAppointment != true }.count
+    guard saved.notice == nil, !exported.fromBackup, completed == age,
+          saved.career.week == 1, saved.career.userClub != nil else {
+        fatalError("Expected a verified opening-week fixture for age \(age)")
+    }
+    let destination = folder(arguments[4]).appendingPathComponent("archive-memory-\(age).career.lzma")
+    let compressed = try (exported.data as NSData).compressed(using: .lzma) as Data
+    try compressed.write(to: destination, options: .atomic)
+
 default:
     fatalError("Unknown archive audit command")
 }

@@ -1,4 +1,4 @@
-name: Measure released career archives on Apple Silicon
+name: Measure released career archives and iPhone Simulator memory
 on:
   workflow_dispatch:
 permissions:
@@ -7,18 +7,25 @@ permissions:
 jobs:
   archive:
     runs-on: macos-26
-    timeout-minutes: 100
+    timeout-minutes: 150
     env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Verify sample careers and measure the packed archive categories
+      - name: Verify sample careers, measure the archive and exercise the iPhone app
         shell: bash
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
           scratch="$(mktemp -d "$RUNNER_TEMP/pack-breakdown.XXXXXX")"
-          trap 'rm -rf -- "$scratch"' EXIT
+          device=""
+          cleanup() {
+            if [[ -n "$device" ]]; then xcrun simctl delete "$device" || true; fi
+            rm -f -- UITests/Fixtures/archive-memory-1.career.lzma UITests/Fixtures/archive-memory-30.career.lzma
+            rm -rf -- "$scratch"
+          }
+          trap cleanup EXIT
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 \
             -Xfrontend -solver-scope-threshold=20000000 \
@@ -33,5 +40,34 @@ jobs:
               rm -rf -- "$scratch/$previous"
             fi
             "$scratch/inspect" inspect "$scratch/$age" "$age" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [[ "$age" == 1 || "$age" == 30 ]]; then
+              "$scratch/inspect" simulator-fixture "$scratch/$age" "$age" UITests/Fixtures
+            fi
             previous="$age"
+          done
+          rm -rf -- "$scratch/$previous"
+
+          xcodebuild -runFirstLaunch
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          runtime="com.apple.CoreSimulator.SimRuntime.iOS-${sdk//./-}"
+          if ! xcrun simctl list runtimes -j | jq -e --arg runtime "$runtime" 'any(.runtimes[]; .identifier == $runtime and .isAvailable)' >/dev/null; then
+            xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
+          fi
+          device=$(xcrun simctl create "Sunday archive memory" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$runtime")
+          xcrun simctl bootstatus "$device" -b
+
+          build_args=(-project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release
+                      -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device"
+                      -destination-timeout 180 -derivedDataPath "$scratch/build")
+          xcodebuild build-for-testing "${build_args[@]}"
+          for age in 1 30; do
+            if [[ "$age" == 1 ]]; then
+              method=testSimulatorMemoryAfterOneSeason
+            else
+              method=testSimulatorMemoryAfterThirtySeasons
+              xcrun simctl uninstall "$device" com.mpags02.SundayPersonnel
+            fi
+            python3 Tools/Experiments/ReleasedArchiveBreakdown/sample_simulator.py "$age" "$GITHUB_STEP_SUMMARY" \
+              xcodebuild test-without-building "${build_args[@]}" -parallel-testing-enabled NO \
+              "-only-testing:SundayPersonnelUITests/CareerFlowTests/$method" -resultBundlePath "$scratch/$age.xcresult"
           done
