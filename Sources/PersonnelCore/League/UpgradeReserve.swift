@@ -34,7 +34,7 @@ extension Career {
             for (rank, p) in depth.enumerated() where !returners.contains(p.id) {
                 guard canReleaseReserve(p, club: club, ledger: ledger), let deal = ledger.contracts[p.id],
                       let cover = depth.dropFirst(rank + 1).first ?? depth.last(where: { $0.id != p.id }) else { continue }
-                let savings = deal.current - (deal.releaseCharges.first ?? 0)
+                let savings = ledger.releaseSavings(for: p.id)
                 guard savings > 0 else { continue }
                 let value = assessment(p)
                 let coverGrade = assessment(cover).projectedGrade
