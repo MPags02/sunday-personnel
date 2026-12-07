@@ -164,13 +164,13 @@ public extension Career {
         if placement?.entry == .seasonEnding { return .seasonEnding }
         if market?.phase == .camp, placement?.entry == .designatedAtCutdown { return .gamesRemaining(4) }
         guard market?.phase == .season else { return .seasonEnding }
-        if week > 18 && !hasPostseasonGame(for: club) { return .seasonEnding }
+        if week >= firstPlayoffWeek && !hasPostseasonGame(for: club) { return .seasonEnding }
         if let placement {
             var games = schedule.lazy.filter { $0.played && $0.week >= placement.firstWeek && $0.includes(club) }.count
             // A top seed's Wild Card bye counts. A regular-season bye has no completed fixture.
-            if placement.firstWeek <= 19, week > 19,
-               schedule.contains(where: { $0.week == 20 && $0.includes(club) }),
-               !schedule.contains(where: { $0.week == 19 && $0.includes(club) }) {
+            if placement.firstWeek <= firstPlayoffWeek, week > firstPlayoffWeek,
+               schedule.contains(where: { $0.week == firstPlayoffWeek + 1 && $0.includes(club) }),
+               !schedule.contains(where: { $0.week == firstPlayoffWeek && $0.includes(club) }) {
                 games += 1
             }
             if games < 4 { return .gamesRemaining(4 - games) }
@@ -184,7 +184,7 @@ public extension Career {
     }
 
     func injuredReserveReturnsRemaining(for club: Int) -> Int {
-        let postseason = week > 18 && market?.phase == .season
+        let postseason = week >= firstPlayoffWeek && market?.phase == .season
         if postseason && !hasPostseasonGame(for: club) { return 0 }
         let limit = postseason ? 10 : 8
         return max(0, limit - (market?.reserves?.injuredReserveSeason?.clubDesignations[club] ?? 0))
@@ -198,7 +198,7 @@ public extension Career {
 
     private func hasPostseasonGame(for club: Int) -> Bool {
         if schedule.contains(where: { $0.week == week && $0.includes(club) }) { return true }
-        return week == 19 && Standings.seeds(Standings.table(schedule), conference: club / 16).first == club
+        return week == firstPlayoffWeek && Standings.seeds(standings, conference: club / 16).first == club
     }
 
     func injuryReturn(for id: Int, club: Int) -> InjuryReturnReview? {
