@@ -963,6 +963,15 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 10))
         tap(app.buttons["Scoring plays"], app: app)
         XCTAssertTrue(app.navigationBars["Scoring plays"].waitForExistence(timeout: 10))
+        let scoringPlay = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'scoring-play-'")).firstMatch
+        XCTAssertTrue(scoringPlay.waitForExistence(timeout: 15))
+        tap(scoringPlay, app: app)
+        XCTAssertTrue(app.navigationBars["Scoring play"].waitForExistence(timeout: 10))
+        let scoreChange = app.staticTexts["scoring-play-score-change"]
+        XCTAssertTrue(scoreChange.waitForExistence(timeout: 10))
+        XCTAssertTrue(scoreChange.label.contains("away–home"), scoreChange.label)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Scoring plays"].waitForExistence(timeout: 10))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 10))
         let box = app.buttons["Box score"]
