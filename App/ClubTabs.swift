@@ -733,22 +733,31 @@ private struct CampRoom: View {
     }
 }
 
+/// What a button on the depth chart opens.
+private enum TeamRoute: Hashable { case returnDepth, leaders }
+
+/// The Team tab (#485): the club's figures, then the depth chart as a rail of position cards over one position's
+/// table, or the whole roster as one sortable table.
 struct DepthChart: View {
     @EnvironmentObject var store: FrontOffice
     let career: Career
     let club: Int
     let editable: Bool
     @State private var position: Position
+    @State private var unit: DepthUnit
     @State private var view = TeamView.depth
+    @State private var columns = DepthColumns.figures
+    @State private var openPlayer: Int?
+    @State private var route: TeamRoute?
     init(career: Career, club: Int, editable: Bool, startingAt position: Position = .qb) {
         self.career = career
         self.club = club
         self.editable = editable
         _position = State(initialValue: position)
+        _unit = State(initialValue: DepthUnit(holding: position))
     }
     var body: some View {
         let team = career.clubs[club]
-        let players = team.depth(at: position)
         Group {
           if view == .roster {
             RosterTable(career: career, club: club, editable: editable, view: $view)
@@ -756,13 +765,10 @@ struct DepthChart: View {
           List {
             Section {
                 TeamViewPicker(selection: $view)
-                PositionStrip(selection: $position)
-                if editable {
-                    NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
-                        .accessibilityIdentifier("return-depth")
-                    NavigationLink("Team leaders") { StatLeadersRoom(game: career, club: club, showsTeam: true) }
-                        .accessibilityIdentifier("team-leaders")
-                }
+                summary(team)
+                DepthUnitPicker(selection: $unit)
+                PositionRail(career: career, club: club, positions: unit.positions, selection: $position)
+                if editable { links }
                 if position == .k, let duty = team.emergencyPlacekickDuty {
                     NavigationLink {
                         AthleteCard(athlete: duty.player, line: career.statistics[duty.player.id], depthClub: editable ? club : nil)
@@ -773,54 +779,26 @@ struct DepthChart: View {
                         }
                     }
                 }
-                if players.count > 1 {
-                    NavigationLink {
-                        DepthComparison(career: career, club: club, position: position)
-                    } label: {
-                        Text("Compare players")
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                }
             }
-            let jobs = position.startingJobs(in: team.plan)
-            Section("\(team.name) · \(jobs) \(jobs == 1 ? "starter" : "starters")") {
-                ForEach(Array(players.enumerated()), id: \.element.id) { rank, player in
-                    NavigationLink {
-                        AthleteCard(athlete: player, line: career.statistics[player.id], depthClub: editable ? club : nil)
-                    } label: {
-                        HStack {
-                            PlayerHeadshot(athlete: player, career: career, affiliation: team.name)
-                            VStack(alignment: .leading, spacing: 3) {
-                                MarketLineText(line: career.marketLine(for: player, observer: career.userClub ?? club), job: "\(position.rawValue)\(rank + 1)")
-                                if player.weeksOut > 0 {
-                                    // An icon and weight mark the injury, so color is not the only signal.
-                                    HStack(spacing: 4) {
-                                        Image(systemName: "cross.case.fill").accessibilityHidden(true)
-                                        Text("Out \(player.weeksOut) wk")
-                                    }.font(.subheadline.weight(.semibold))
-                                } else {
-                                    Text("Age \(player.age)").font(.subheadline).foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                    }
-                    .swipeActions(edge: .leading) {
-                        if editable && rank > 0 {
-                            Button("Promote") { move(player.id, to: rank - 1) }.tint(.green)
-                        }
-                    }
-                    .accessibilityIdentifier("depth-\(player.id)")
-                }
-                .onMove { from, destination in
-                    guard let source = from.first, editable else { return }
-                    move(players[source].id, to: destination > source ? destination - 1 : destination)
-                }
-                .moveDisabled(!editable)
-            }
+            DepthLadderSection(career: career, club: club, position: position, editable: editable,
+                               columns: $columns, openPlayer: $openPlayer)
+          }
+          .onChange(of: unit) { _, next in
+              if !next.positions.contains(position), let first = next.positions.first { position = first }
           }
           }
         }.navigationTitle("Depth chart")
+            .navigationDestination(item: $openPlayer) { id in
+                if let player = team.players.first(where: { $0.id == id }) {
+                    AthleteCard(athlete: player, line: career.statistics[player.id], depthClub: editable ? club : nil)
+                }
+            }
+            .navigationDestination(item: $route) { route in
+                switch route {
+                case .returnDepth: ReturnDepthRoom(club: club)
+                case .leaders: StatLeadersRoom(game: career, club: club, showsTeam: true)
+                }
+            }
             .toolbar {
                 if editable {
                     // The Team tab's root: the club's season stats stay one tap away without moving the depth chart down.
@@ -829,13 +807,39 @@ struct DepthChart: View {
                             Label("Club stats", systemImage: "chart.bar.xaxis")
                         }.accessibilityIdentifier("club-season-stats")
                     }
-                    if view == .depth { ToolbarItem(placement: .topBarTrailing) { EditButton() } }
                 }
             }
     }
 
-    private func move(_ id: Int, to rank: Int) {
-        store.edit(feedback: .depthChart) { $0.moveOnDepthChart(id, to: rank, for: club) }
+    /// The club's roster count, cap room and injuries in one line of figures.
+    private func summary(_ team: GameClub) -> some View {
+        var items: [(label: String, value: String)] = [(label: "Players", value: String(team.players.count))]
+        if let market = career.market { items.append((label: "Cap room", value: money(market.capRoom(for: team)))) }
+        items.append((label: "Injured", value: String(team.players.filter { $0.weeksOut > 0 }.count)))
+        return FigureStrip(items: items)
+            .listRowSeparator(.hidden)
+            .accessibilityIdentifier("team-summary")
+    }
+
+    /// Return depth and the team's leaders, side by side so the position's table stays near the top.
+    private var links: some View {
+        HStack(spacing: 8) {
+            linkButton("Return depth", symbol: "arrow.uturn.backward", id: "return-depth") { route = .returnDepth }
+            linkButton("Team leaders", symbol: "list.number", id: "team-leaders") { route = .leaders }
+        }
+        .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 8, trailing: 12))
+    }
+
+    private func linkButton(_ title: String, symbol: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                .foregroundStyle(Color.primary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Color(uiColor: .secondarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityIdentifier(id)
     }
 }
 
