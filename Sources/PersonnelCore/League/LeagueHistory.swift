@@ -47,8 +47,14 @@ public struct SalaryComparable: Equatable, Codable {
 public extension Career {
     /// Hall of Fame status, league awards and All-Pro or Pro Bowl selections, newest first.
     func awardHistory(for player: Int) -> [String] {
+        awardHistory(for: player, checkingCancellation: {})
+    }
+
+    func awardHistory(for player: Int, checkingCancellation: () throws -> Void) rethrows -> [String] {
+        try checkingCancellation()
         guard player >= 0 else { return [] }
-        return (hallOfFameLine(for: player).map { [$0] } ?? []) + leagueAwardHistory(for: player) + positionHonors(for: player)
+        let selections = try positionHonors(for: player, checkingCancellation: checkingCancellation)
+        return (hallOfFameLine(for: player).map { [$0] } ?? []) + leagueAwardHistory(for: player) + selections
     }
 
     func leagueAwardHistory(for player: Int) -> [String] {
@@ -131,7 +137,7 @@ public extension Career {
         return file.first?.rows ?? []
     }
 
-    func priorSeasons(_ playerID: Int) -> [PlayerSeason] { playerHistory?[playerID] ?? [] }
+    func priorSeasons(_ playerID: Int) -> [PlayerSeason] { filedSeasons(for: playerID) ?? [] }
 
     func currentPersonnel() -> [Int: (player: Athlete, club: Int)] {
         var people: [Int: (Athlete, Int)] = [:]
@@ -148,7 +154,7 @@ public extension Career {
 
     mutating func archiveStatistics() {
         guard honors?.contains(where: { $0.year == year }) != true else { return }
-        var archive = playerHistory ?? [:]
+        var archive = historyArchive.active ?? [:]
         var offense: (Athlete, Double)?
         var defense: (Athlete, Double)?
         var rookie: (Athlete, Double)?
@@ -179,7 +185,7 @@ public extension Career {
                 if max(value, defensive) > (rookie?.1 ?? -.infinity) { rookie = (p,max(value,defensive)) }
             }
         }
-        playerHistory = archive
+        historyArchive.active = archive
         // The awards read the same production ballot as the All-Pro teams (#433). The older totals remain only for a
         // season with no qualified ballot.
         let ballot = AwardBallot(lines: honorBallot(year: year), standings: Standings.table(schedule), rookies: rookies)
