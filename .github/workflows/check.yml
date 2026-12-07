@@ -1,34 +1,13 @@
-name: Compare running back wrap strength
+name: Separate runner strength, speed and awareness contributions
 on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 env:
   SWIFT_DETERMINISTIC_HASHING: '1'
 jobs:
-  gate:
-    name: Verify both exact engine checks from the original run
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    env:
-      GH_TOKEN: ${{ github.token }}
-      ORIGINAL_RUN: '47895713899'
-      ORIGINAL_WORKFLOW_SHA: f2766d48b60b6c1bd4e6de8c2509e93e5ef62191
-    steps:
-      - name: Require the unchanged pressure and run successes
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ORIGINAL_RUN" --jq '.head_sha')" = "$ORIGINAL_WORKFLOW_SHA"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ORIGINAL_RUN/jobs" | jq -e '
-            [.jobs[] | select(.name | startswith("Unchanged pressure and run checks ("))] |
-            (map(.name) | sort) == ["Unchanged pressure and run checks (control)", "Unchanged pressure and run checks (trial)"]
-            and all(.[]; .status == "completed" and .conclusion == "success")
-          '
   replay:
-    needs: gate
-    name: Replay original six calendars (${{ matrix.arm }})
+    name: Separate traits over the original six calendars (${{ matrix.arm }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 80
@@ -36,10 +15,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: control
-            revision: bf4a05a5ae8acc566ae318c03f2370184f01907f
-          - arm: trial
-            revision: d87e6213503a685734fddc50575d9afd5dfc14c4
+          - arm: released
+            revision: 549f3b676ce03cef66d050738b987ead2813ca50
+          - arm: projected
+            revision: 025639936ac6f16a4b1024d682cfd59890f812d5
     steps:
       - uses: actions/checkout@v4
       - name: Compile the engine and isolated observer
@@ -64,6 +43,11 @@ jobs:
           bin="$(swift build -c release --scratch-path "$scratch/build" --show-bin-path)"
           swiftc -O -I "$bin/Modules" "$study/main.swift" "$bin"/PersonnelCore.build/*.swift.o -o "$scratch/back-impact"
           "$scratch/back-impact" 31401 31402 31403 31411 31412 31413 > "$scratch/carries.csv" 2> "$scratch/scores.csv"
+          "$scratch/back-impact" --opening-only 31401 > "$scratch/repeat.csv" 2> "$scratch/repeat-scores.csv"
+          awk -F, 'NR == 1 || ($1 == 31401 && $2 == "opening")' "$scratch/carries.csv" > "$scratch/control.csv"
+          awk -F, '$1 == 31401 && $2 == "opening"' "$scratch/scores.csv" > "$scratch/control-scores.csv"
+          cmp "$scratch/control.csv" "$scratch/repeat.csv"
+          cmp "$scratch/control-scores.csv" "$scratch/repeat-scores.csv"
           python3 "$study/simulation.py" "$ENGINE_REVISION" "$scratch/carries.csv" "$scratch/scores.csv"             "$RUNNER_TEMP/back-wrap-report/$ARM_NAME.json"
       - uses: actions/upload-artifact@v4
         with:
@@ -81,8 +65,15 @@ jobs:
           pattern: running-back-*
           merge-multiple: true
           path: ${{ runner.temp }}/running-back
-      - name: Compare the six control and trial seasons
+      - name: Compare paired trait contrasts and contact stages
         shell: bash
         run: |
           set -euo pipefail
-          python3 Tools/Experiments/RunningBackImpact/compare_wrap.py             "$RUNNER_TEMP/running-back/control.json" "$RUNNER_TEMP/running-back/trial.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 Tools/Experiments/RunningBackImpact/compare_traits.py             "$RUNNER_TEMP/running-back/released.json" "$RUNNER_TEMP/running-back/projected.json" |
+            tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runner-trait-contrasts
+          path: ${{ runner.temp }}/running-back/trait-contrasts.json
+          if-no-files-found: error
+          retention-days: 3

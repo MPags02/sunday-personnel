@@ -11,7 +11,10 @@ from statistics import covariance, fmean
 from nfl import Carry, build_season, situation
 
 
-ARMS = {"opening", "halfPower", "halfPowerSpeedAwareness"}
+ARMS = {
+    "opening", "halfPower", "halfSpeed", "halfAwareness",
+    "halfPowerSpeed", "halfPowerAwareness", "halfSpeedAwareness", "halfPowerSpeedAwareness",
+}
 STAGES = ("beforeChartedContact", "afterChartedContact", "withoutChartedContact")
 
 
@@ -113,7 +116,7 @@ def main():
                 summary["clubsAtOrBelowThreeYPC"] = sum(line.ypc <= 3 for line in clubs.values())
             results[seed][arm] = summary
     if len(results) == 0 or any(set(arms) != ARMS for arms in results.values()):
-        raise ValueError("Each seed must include all three arms")
+        raise ValueError("Each seed must include all eight arms")
     report = {"engineRevision": args.revision, "seeds": results}
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
