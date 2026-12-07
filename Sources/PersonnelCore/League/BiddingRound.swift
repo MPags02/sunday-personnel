@@ -29,11 +29,18 @@ public struct SpringMarketEntry: Codable, Equatable, Identifiable {
         bid?.outcome == .waiting && market?.phase == .freeAgency && market?.freeAgents.contains { $0.id == id } == true
     }
 
+    /// The submitting club reads the same dated assessment in the results list and on the card.
+    public func marketLine(in career: Career, observer: Int) -> MarketLine {
+        guard rangeObserver == observer, let filedRange else {
+            return career.marketLine(for: player, observer: observer)
+        }
+        return MarketLine(position: player.position, name: player.name, range: filedRange)
+    }
+
     public func card(in career: Career, year: Int, observer: Int, showBid: Bool) -> PlayerCardFace {
         let terms = signing?.terms ?? (showBid ? bid?.terms : nil)
         let salary = terms.map { String(format: "$%.2fM", Double($0.originalAnnual) / 1_000) } ?? "None"
-        let filed = rangeObserver == observer ? filedRange : nil
-        let grade = filed ?? career.proScoutingReport(for: player, observer: observer).range
+        let grade = marketLine(in: career, observer: observer).range
         return PlayerCardFace(player, career: career.id, affiliation: signing.map { career.clubs[$0.club].name } ?? "Free agent",
             edition: "\(year) free agency", grade: grade, gradeLabel: Int(grade) == nil ? "Scout range" : "Known OVR",
             context: salary, contextLabel: signing == nil ? "Offered per year" : "Signed per year")
