@@ -596,7 +596,8 @@ struct MarketLineText: View {
 private struct FreeAgentBoardRequest: Equatable {
     let snapshot: UUID
     let club: Int
-    let position: Position
+    /// Nil is every position at once.
+    let position: Position?
 }
 
 private struct FreeAgentBoardLoad: Equatable {
@@ -635,7 +636,7 @@ private actor FreeAgentBoardReader {
     private var valuations: [Int: FreeAgentQuote] = [:]
     private var potentials: [Int: String] = [:]
 
-    func board(in career: Career, club: Int, position: Position) -> FreeAgentBoard? {
+    func board(in career: Career, club: Int, position: Position?) -> FreeAgentBoard? {
         guard let reports = try? career.rankedFreeAgentReports(for: club, at: position,
                                                               checkingCancellation: { try Task.checkCancellation() }),
               !Task.isCancelled else { return nil }
@@ -682,15 +683,32 @@ private actor FreeAgentBoardReader {
     }
 }
 
+/// The free agency desk (#480): the club's room and roster, then the market as one table across every
+/// position, the GM's offers with their answers, and the club's own expiring contracts.
 struct FreeAgentsRoom: View {
-    /// How the list is ordered. Each order uses only what the club's staff already shows the GM.
-    private enum Order: String, CaseIterable {
-        case read = "Staff read", value = "Staff valuation", age = "Youngest first"
+    /// How the table is ordered. Each order uses only what the club's staff already shows the GM.
+    fileprivate enum Order: String, CaseIterable {
+        case age = "Age", read = "Read", value = "Value"
+        var name: String {
+            switch self {
+            case .age: "Youngest first"
+            case .read: "Staff read"
+            case .value: "Staff valuation"
+            }
+        }
     }
+
+    private enum Desk: String, CaseIterable {
+        case market = "Market", offers = "Offers", resign = "Re-sign"
+    }
+
+    /// With every position listed, the valuation order ranks this many of the staff's best reads.
+    private static let valuedInAll = 60
 
     @EnvironmentObject var store: FrontOffice
     let club: Int
-    @State private var position: Position = .wr
+    @State private var desk = Desk.market
+    @State private var position: Position? = nil
     @State private var order = Order.read
     @State private var snapshot = UUID()
     @State private var loaded: (request: FreeAgentBoardRequest, board: FreeAgentBoard)?
@@ -700,45 +718,25 @@ struct FreeAgentsRoom: View {
         let career = store.career
         let request = FreeAgentBoardRequest(snapshot: snapshot, club: club, position: position)
         let load = FreeAgentBoardLoad(board: request, needsValues: order == .value)
-        let board = loaded.flatMap { $0.request == request ? $0.board : nil }
-        let rows: [FreeAgentBoard.Row]? = switch order {
-        case .read: board?.staff
-        case .age: board?.youngest
-        case .value: board?.valuationOrder
-        }
         List {
-            PositionStrip(selection: $position)
             if let career, let market = career.market {
-                if let round = market.lastBiddingRound {
-                    NavigationLink("Last bidding round") { BiddingRoundRoom(round: round, career: career, club: club) }
+                Section {
+                    DeskFigures(items: [(label: "Cap room", value: money(market.capRoom(for: career.clubs[club]))),
+                                        (label: "Roster", value: String(career.clubs[club].players.count)),
+                                        (label: "Answers", value: String(career.offerAnswers.count))])
+                        .listRowBackground(Ink.green)
+                    Picker("Free agency desk", selection: $desk) {
+                        ForEach(Desk.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }.pickerStyle(.segmented).accessibilityIdentifier("free-agent-desk")
                 }
-                if market.phase == .freeAgency, let supply = career.draft?.remainingSupply[position] {
-                    LabeledContent("Draft alternatives", value: supply.summary)
-                }
-                if let rows {
-                    if rows.isEmpty {
-                        Text("No free agents at this position. Try another position.")
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(rows) { row in
-                        FreeAgentBoardRow(row: row, career: career, request: request, reader: reader)
-                    }
-                } else {
-                    ProgressView(load.needsValues ? "Loading staff valuations…" : "Loading free agents…")
+                switch desk {
+                case .market: marketSections(career: career, market: market, request: request, load: load)
+                case .offers: offerSections(career: career, market: market)
+                case .resign: resignSections(career: career, market: market)
                 }
             }
         }
         .navigationTitle("Free agents")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Picker("Order", selection: $order) {
-                        ForEach(Order.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                    }
-                } label: { Label("Order", systemImage: "arrow.up.arrow.down") }
-                .accessibilityIdentifier("free-agent-order")
-            }
-        }
         .onReceive(store.$career) { _ in
             // Same-week roster, practice and staff edits can alter the list or its valuations.
             snapshot = UUID()
@@ -746,6 +744,105 @@ struct FreeAgentsRoom: View {
         }
         .task(id: load) {
             if let career, career.market != nil { await loadBoard(load, career: career) }
+        }
+    }
+
+    @ViewBuilder
+    private func marketSections(career: Career, market: LeagueMarket, request: FreeAgentBoardRequest,
+                                load: FreeAgentBoardLoad) -> some View {
+        let board = loaded.flatMap { $0.request == request ? $0.board : nil }
+        let rows: [FreeAgentBoard.Row]? = switch order {
+        case .read: board?.staff
+        case .age: board?.youngest
+        case .value: board?.valuationOrder
+        }
+        Section {
+            PositionStrip(selection: $position, all: "All positions")
+            if let round = market.lastBiddingRound {
+                NavigationLink("Last bidding round") { BiddingRoundRoom(round: round, career: career, club: club) }
+            }
+            if market.phase == .freeAgency, let position, let supply = career.draft?.remainingSupply[position] {
+                LabeledContent("Draft alternatives", value: supply.summary)
+            }
+        }
+        Section {
+            if let rows {
+                if rows.isEmpty {
+                    Text(position == nil ? "No free agents are available." : "No free agents at this position. Try another position.")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(rows) { row in
+                    FreeAgentBoardRow(row: row, career: career, request: request, reader: reader)
+                }
+            } else {
+                ProgressView(load.needsValues ? "Loading staff valuations…" : "Loading free agents…")
+            }
+        } header: {
+            FreeAgentTableHeader(order: $order)
+        } footer: {
+            if position == nil && order == .value {
+                Text("With every position listed, the valuation order ranks the staff's \(Self.valuedInAll) best reads.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func offerSections(career: Career, market: LeagueMarket) -> some View {
+        let pending = market.offers.filter { $0.clubID == club }
+        Section("Outstanding offers") {
+            if pending.isEmpty {
+                Text("No offers are waiting on an answer.").foregroundStyle(.secondary)
+            }
+            ForEach(pending, id: \.playerID) { offer in
+                if let player = market.freeAgents.first(where: { $0.id == offer.playerID }) {
+                    NavigationLink {
+                        DealEditor(player: player, club: club, extending: false)
+                    } label: {
+                        HStack(spacing: 8) {
+                            PlayerHeadshot(athlete: player, career: career, affiliation: "Free agent")
+                            VStack(alignment: .leading, spacing: 2) {
+                                MarketLineText(line: career.marketLine(for: player, observer: club))
+                                Text(verbatim: offer.deal.marketSummary).font(.subheadline).monospacedDigit()
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("pending-offer-\(player.id)")
+                }
+            }
+        }
+        // Every offer is answered: yes or no, and why (#468).
+        let answers = career.offerAnswers
+        Section("Answers this year") {
+            if answers.isEmpty {
+                Text("Answers to your offers will appear here.").foregroundStyle(.secondary)
+            }
+            OfferAnswerRows(career: career, club: club, answers: answers)
+        }
+    }
+
+    @ViewBuilder
+    private func resignSections(career: Career, market: LeagueMarket) -> some View {
+        let expiring = market.expiringPlayers(on: career.clubs[club])
+        Section("Expiring contracts") {
+            if expiring.isEmpty {
+                Text("No contracts are up for renewal right now.").foregroundStyle(.secondary)
+            }
+            ForEach(expiring) { player in
+                NavigationLink {
+                    PlayerContract(club: club, playerID: player.id)
+                } label: {
+                    HStack(spacing: 8) {
+                        PlayerHeadshot(athlete: player, career: career, affiliation: career.clubs[club].name)
+                        MarketLineText(line: career.marketLine(for: player, observer: club))
+                    }
+                }
+                .accessibilityIdentifier("resign-player-\(player.id)")
+            }
+        }
+        if market.phase == .retention {
+            Section {
+                NavigationLink("Review expiring contracts") { ExpiringContractsRoom(club: club) }
+            }
         }
     }
 
@@ -761,7 +858,8 @@ struct FreeAgentsRoom: View {
             loaded = (request, board)
         }
         if load.needsValues, board.valuationOrder == nil,
-           let order = await reader.valuationOrder(in: career, request: request, rows: board.staff),
+           let order = await reader.valuationOrder(in: career, request: request,
+                                                   rows: request.position == nil ? Array(board.staff.prefix(Self.valuedInAll)) : board.staff),
            !Task.isCancelled, request.snapshot == snapshot, request.position == position {
             board.valuationOrder = order
             loaded = (request, board)
@@ -769,7 +867,48 @@ struct FreeAgentsRoom: View {
     }
 }
 
+/// The table's column titles. Tapping one orders the table by it.
+private struct FreeAgentTableHeader: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Binding var order: FreeAgentsRoom.Order
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if !typeSize.isAccessibilitySize {
+                Text("Player").frame(maxWidth: .infinity, alignment: .leading)
+            }
+            ForEach(FreeAgentsRoom.Order.allCases, id: \.self) { column in
+                Button { order = column } label: {
+                    Text(verbatim: column.rawValue + (order == column ? " ↓" : ""))
+                        .fontWeight(order == column ? .bold : .regular)
+                        .foregroundStyle(order == column ? Color.primary : Color.secondary)
+                        .frame(width: typeSize.isAccessibilitySize ? nil : FreeAgentColumn.width(column), alignment: .trailing)
+                        .frame(minHeight: 32)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text(verbatim: "Order by \(column.name)"))
+                .accessibilityAddTraits(order == column ? .isSelected : [])
+                .accessibilityIdentifier("free-agent-sort-\(column.rawValue)")
+            }
+        }
+        .font(.caption)
+        .padding(.trailing, typeSize.isAccessibilitySize ? 0 : 18)
+    }
+}
+
+private enum FreeAgentColumn {
+    static func width(_ column: FreeAgentsRoom.Order) -> CGFloat {
+        switch column {
+        case .age: 34
+        case .read: 62
+        case .value: 64
+        }
+    }
+}
+
 private struct FreeAgentBoardRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let row: FreeAgentBoard.Row
     let career: Career
     let request: FreeAgentBoardRequest
@@ -779,22 +918,45 @@ private struct FreeAgentBoardRow: View {
     var body: some View {
         let player = row.player
         let details = loaded.flatMap { $0.request == request ? $0.details : nil }
+        let role = details?.quote.role ?? "Loading staff valuation…"
+        let value = details.map { money($0.quote.estimate) }
         return NavigationLink {
             FreeAgentFile(player: player, club: request.club)
         } label: {
-            HStack {
+            HStack(spacing: 8) {
                 PlayerHeadshot(athlete: player, career: career, affiliation: "Free agent")
-                VStack(alignment: .leading, spacing: 2) {
-                    MarketLineText(line: row.line)
-                    Text(details?.quote.role ?? "Loading staff valuation…")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    let line = details.map {
-                        "Age \(player.age)\u{00A0}· Pot \($0.potential)\u{00A0}· Value \(money($0.quote.estimate))/yr"
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 2) {
+                        MarketLineText(line: row.line)
+                        Text(verbatim: role).font(.subheadline).foregroundStyle(Color.secondary)
+                        Text(verbatim: "Age \(player.age)" + (details.map { " · Pot \($0.potential)" } ?? "") + (value.map { " · Value \($0)/yr" } ?? ""))
+                            .font(.footnote.weight(.semibold)).foregroundStyle(Color.primary).monospacedDigit()
                     }
-                    Text(line ?? "Age \(player.age)")
-                        .font(.footnote.weight(.semibold)).foregroundStyle(Color.primary).monospacedDigit()
+                } else {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: player.name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
+                            .lineLimit(1).minimumScaleFactor(0.75)
+                        Text(verbatim: "\(player.position.rawValue) · \(role)").font(.caption).foregroundStyle(Color.secondary)
+                            .lineLimit(1).minimumScaleFactor(0.75)
+                        Text(verbatim: details.map { "Pot \($0.potential)" } ?? " ").font(.caption).monospacedDigit()
+                            .foregroundStyle(Color.secondary).lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(verbatim: String(player.age)).font(.footnote.weight(.semibold)).monospacedDigit()
+                        .foregroundStyle(Color.primary)
+                        .frame(width: FreeAgentColumn.width(.age), alignment: .trailing)
+                    RatingChip(range: row.line.range)
+                        .frame(width: FreeAgentColumn.width(.read), alignment: .trailing)
+                    Text(verbatim: value ?? "").font(.footnote.weight(.semibold)).monospacedDigit()
+                        .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.75)
+                        .frame(width: FreeAgentColumn.width(.value), alignment: .trailing)
                 }
             }
+            // VoiceOver and the UI tests read one line: position, name, overall, job and the staff's figures.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: [row.line.text, role, "Age \(player.age)",
+                                                details.map { "Potential \($0.potential)" },
+                                                value.map { "Value \($0) a year" }].compactMap { $0 }.joined(separator: ", ")))
         }
         .accessibilityIdentifier("free-agent-\(player.id)")
         .task(id: request) {
@@ -882,20 +1044,73 @@ struct DealEditor: View {
                         let grade = career.displayedProGrade(player, observer: club, onMarket: !extending)
                         let affiliation = extending ? career.clubs[club].name :
                             (market.freeAgents.contains { $0.id == player.id } ? "Free agent" : signedClub.map { career.clubs[$0].name } ?? "Free agent")
-                        FootballPlayerCard(face: PlayerCardFace(player, career: career.id, affiliation: affiliation,
-                            edition: "\(career.personnelYear) \(extending ? "contract extension" : "free agency")",
-                            grade: grade.grade, gradeLabel: grade.label,
-                            context: money(value.estimate) + "/yr", contextLabel: "Staff valuation"))
-                        if let prospect = career.collegeFile(for: player.id) {
-                            NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
-                        }
-                        LabeledContent("Current cap room", value: money(market.capRoom(for: career.clubs[club])))
+                        DealHeaderCard(player: player, career: career, affiliation: affiliation, range: grade.grade, title: grade.label,
+                                       figures: headerFigures(value: value, market: market, career: career))
+                            .listRowInsets(EdgeInsets()).listRowBackground(Ink.green)
+                        PriorityMeters(priorities: career.contractPriorities(of: player))
                         let priority = value.agentFocus(for: player)
                         LabeledContent("Agent priority", value: priority)
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel("Agent priority")
                             .accessibilityValue(priority)
                             .accessibilityIdentifier("contract-agent-priority")
+                    }
+                    if !extending, let answer = career.offerAnswer(for: player.id) {
+                        OfferAnswerSections(answer: answer, title: "His last answer") { change in
+                            switch change.name {
+                            case "Pay per year": annual = Double(change.amount) / 1_000
+                            case "Total guarantee": guarantee = Double(change.amount) / 1_000
+                            default: years = change.amount
+                            }
+                        }
+                    }
+                    Section("Offer") {
+                        if let term = career.initialRookieTerm(for: player, club: club), !extending {
+                            LabeledContent("First rookie contract", value: "\(term) years")
+                        } else { YearPills(years: $years) }
+                        // Each amount can be typed or stepped. The steppers give way to the label at accessibility text sizes.
+                        LabeledContent("Annual salary ($M)") {
+                            HStack(spacing: 8) {
+                                TextField("Salary", value: $annual, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityIdentifier("annual-offer")
+                                if !typeSize.isAccessibilitySize {
+                                    Stepper("Annual salary", value: $annual, in: 0...Double(market.cap) / 1_000, step: 0.25).labelsHidden()
+                                }
+                            }
+                        }
+                        if !typeSize.isAccessibilitySize {
+                            MarkedSlider(value: $annual, range: 0...max(1, Double(max(value.estimate, lastOfferAsk(career) ?? 0)) * 1.6 / 1_000), step: 0.05,
+                                         label: "Annual salary", marks: salaryMarks(value: value, career: career))
+                        }
+                        LabeledContent("Total guarantee ($M)") {
+                            HStack(spacing: 8) {
+                                TextField("Guarantee", value: $guarantee, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                                if !typeSize.isAccessibilitySize {
+                                    Stepper("Total guarantee", value: $guarantee, in: 0...Double(market.cap) * 7 / 1_000, step: 0.5).labelsHidden()
+                                }
+                            }
+                        }
+                        if !typeSize.isAccessibilitySize {
+                            MarkedSlider(value: $guarantee, range: 0...max(0.5, annual * Double(years)), step: 0.25, label: "Total guarantee")
+                        }
+                        if let deal {
+                            // The guarantee is part of the whole contract, not a second yearly figure (#478).
+                            LabeledContent("Total value", value: money(deal.salaries.reduce(0, +)))
+                                .accessibilityIdentifier("offer-total-value")
+                        }
+                        Picker("Salary loading", selection: $shape) {
+                            ForEach(SalaryShape.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        }.pickerStyle(.segmented)
+                        if !extending && market.offers.contains(where: { offer in
+                            market.freeAgents.contains { $0.id == offer.playerID && $0.id != player.id && $0.position == player.position }
+                        }) {
+                            Toggle("Only if earlier \(player.position.rawValue) offers fall through", isOn: $fallback)
+                        }
+                    }
+                    .disabled(outcome != nil)
+                    Section {
+                        if let prospect = career.collegeFile(for: player.id) {
+                            NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
+                        }
                         if !extending {
                             DisclosureGroup {
                                 if let preference = career.coachPreferenceLine(value, observer: club) { Text(preference) }
@@ -933,46 +1148,7 @@ struct DealEditor: View {
                                 ForEach(read.lines, id: \.self) { Text($0) }
                             }
                         }
-                    }
-                    if !extending, let answer = career.offerAnswer(for: player.id) {
-                        OfferAnswerSections(answer: answer, title: "His last answer")
-                    }
-                    Section("Offer") {
-                        if let term = career.initialRookieTerm(for: player, club: club), !extending {
-                            LabeledContent("First rookie contract", value: "\(term) years")
-                        } else { Stepper("Years · \(years)", value: $years, in: 1...7) }
-                        // Each amount can be typed or stepped. The steppers give way to the label at accessibility text sizes.
-                        LabeledContent("Annual salary ($M)") {
-                            HStack(spacing: 8) {
-                                TextField("Salary", value: $annual, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityIdentifier("annual-offer")
-                                if !typeSize.isAccessibilitySize {
-                                    Stepper("Annual salary", value: $annual, in: 0...Double(market.cap) / 1_000, step: 0.25).labelsHidden()
-                                }
-                            }
-                        }
-                        LabeledContent("Total guarantee ($M)") {
-                            HStack(spacing: 8) {
-                                TextField("Guarantee", value: $guarantee, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
-                                if !typeSize.isAccessibilitySize {
-                                    Stepper("Total guarantee", value: $guarantee, in: 0...Double(market.cap) * 7 / 1_000, step: 0.5).labelsHidden()
-                                }
-                            }
-                        }
-                        if let deal {
-                            // The guarantee is part of the whole contract, not a second yearly figure.
-                            LabeledContent("Total value", value: money(deal.salaries.reduce(0, +)))
-                                .accessibilityIdentifier("offer-total-value")
-                        }
-                        Picker("Salary loading", selection: $shape) {
-                            ForEach(SalaryShape.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                        }
-                        if !extending && market.offers.contains(where: { offer in
-                            market.freeAgents.contains { $0.id == offer.playerID && $0.id != player.id && $0.position == player.position }
-                        }) {
-                            Toggle("Only if earlier \(player.position.rawValue) offers fall through", isOn: $fallback)
-                        }
-                    }
-                    .disabled(outcome != nil)
+                    } header: { Text(extending ? "Staff notes" : "Scouting") }
                     if !extending && market.freeAgents.contains(where: { $0.id == player.id }) {
                         ConditionalReleaseSection(career: career, club: club, incoming: player, releasing: $releasing)
                     }
@@ -989,6 +1165,9 @@ struct DealEditor: View {
                         switch preview {
                         case .success(let outlook):
                             Section {
+                                if outlook.seasons.count > 1 && !typeSize.isAccessibilitySize {
+                                    CapChargeBars(seasons: outlook.seasons)
+                                }
                                 if let first = outlook.seasons.first {
                                     capRow(first, weeks: outlook.remainingSalaryWeeks)
                                     let later = Array(outlook.seasons.dropFirst())
@@ -1075,6 +1254,34 @@ struct DealEditor: View {
                 }
                 initialized = true
             }
+    }
+
+    /// The figures on the player's card: the staff's value, the club's room, and his ask or counter once he has given one.
+    private func headerFigures(value: Valuation, market: LeagueMarket, career: Career) -> [(label: String, value: String)] {
+        var figures = [(label: "Staff value", value: money(value.estimate) + "/yr"),
+                       (label: "Cap room", value: money(market.capRoom(for: career.clubs[club])))]
+        if let ask = lastOfferAsk(career) {
+            figures.append((label: "His ask", value: money(ask) + "/yr"))
+        } else if let counter = career.agentCounter(for: player.id, extending: extending) {
+            figures.append((label: "His counter", value: money(counter.terms.originalAnnual) + "/yr"))
+        }
+        return figures
+    }
+
+    /// His ask from his last answer, in thousands. Nothing is shown before he has answered an offer.
+    private func lastOfferAsk(_ career: Career) -> Int? {
+        extending ? nil : career.offerAnswer(for: player.id)?.ask
+    }
+
+    /// Marks under the salary slider: the staff's value, and his ask or counter once he has given one.
+    private func salaryMarks(value: Valuation, career: Career) -> [(title: String, at: Double)] {
+        var marks = [(title: "staff value", at: Double(value.estimate) / 1_000)]
+        if let ask = lastOfferAsk(career) {
+            marks.append((title: "his ask", at: Double(ask) / 1_000))
+        } else if let counter = career.agentCounter(for: player.id, extending: extending) {
+            marks.append((title: "his counter", at: Double(counter.terms.originalAnnual) / 1_000))
+        }
+        return marks
     }
 
     private func signingStatus(in market: LeagueMarket) -> String? {
