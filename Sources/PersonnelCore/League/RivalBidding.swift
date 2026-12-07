@@ -268,7 +268,7 @@ extension Career {
                 for pos in Position.allCases {
                     funding[pos] = (0..<4).map { signingRoom(m, club: club, signing: pos, offset: $0) }
                     let depth = club.depth(at: pos) + returning.filter { $0.position == pos }
-                    incumbents[pos] = depth.map { evaluation(of: $0, for: id).projectedGrade }.sorted(by: >)
+                    incumbents[pos] = depth.map { springClubValuation(of: $0, for: id).projectedGrade }.sorted(by: >)
                     let vacant = max(0, pos.startingJobs(in: club.plan) - depth.count)
                     vacantStarters += vacant
                     openings[pos] = max(1, vacant)
@@ -280,7 +280,7 @@ extension Career {
             // Each club reads the pool in a neutral listing. Its own reads, not the listing, decide its bids.
             for p in listing where p.weeksOut <= weeksUntilNeeded && !reserved.contains(p.position) {
                 guard spring || solicited.contains(p.id) || (healthy[p.position]?.count ?? 0) < p.position.startingJobs(in: club.plan) else { continue }
-                let value = springBidValuation(of: p, for: id)
+                let value = springBidValuation(of: p, for: id, includesReport: !spring)
                 let supply = draftSupply[p.position]?.veteranBidFactor(at: p.position, earlyPicks: picks) ?? 1
                 let ask = max(750, Int(Double(value.estimate * random.integer(86...113)) * supply / 100))
                 let proposedYears = m.phase == .season ? 1 : random.integer(1...4)
