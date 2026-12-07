@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 struct ReserveRoom: View {
@@ -109,7 +110,7 @@ struct ReserveRoom: View {
                 Section("Waiver wire") {
                     if lists.waivers.isEmpty { Text("No pending waivers.").foregroundStyle(.secondary) }
                     ForEach(lists.waivers) { w in
-                        WaiverWireLink(career: career, club: club, w: w)
+                        WaiverWireLink(career: career, club: club, w: w, line: career.marketLine(for: w.athlete, observer: club))
                     }
                 }
             }
@@ -205,6 +206,7 @@ private struct WaiverWireLink: View {
     let career: Career
     let club: Int
     let w: WaiverPlayer
+    let line: MarketLine?
     var body: some View {
         NavigationLink {
             if w.formerClub == club {
@@ -212,49 +214,131 @@ private struct WaiverWireLink: View {
             } else { WaiverClaimRoom(waiver: w, club: club) }
         } label: {
             VStack(alignment: .leading) {
-                MarketLineText(line: career.marketLine(for: w.athlete, observer: club))
+                if let line {
+                    MarketLineText(line: line)
+                } else {
+                    Text(w.athlete.name).font(.headline)
+                }
                 Text("\(career.clubs[w.formerClub].name) · \(money(w.contract.current))")
                     .font(.subheadline).foregroundStyle(.secondary)
-                if w.claims.contains(club) { Text("Claim filed").font(.caption) }
+                if w.claims.contains(club) { Text("Claim filed").font(.caption).accessibilityHidden(true) }
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
-        }.accessibilityIdentifier(w.formerClub == club ? "own-waiver-\(w.id)" : "waiver-\(w.id)")
+        }
+        .accessibilityValue(w.claims.contains(club) ? "Claim filed" : "")
+        .accessibilityIdentifier(w.formerClub == club ? "own-waiver-\(w.id)" : "waiver-\(w.id)")
+    }
+}
+
+private enum WeeklyWaiverCategory: String, CaseIterable {
+    case available = "Available", claimed = "Claimed", cleared = "Cleared"
+
+    func results(in report: WeeklyWaiverReport) -> [WeeklyWaiverReport.Result] {
+        switch self {
+        case .available: []
+        case .claimed: report.claimed
+        case .cleared: report.cleared
+        }
+    }
+}
+
+private actor WeeklyWaiverReader {
+    struct Read {
+        let report: WeeklyWaiverReport?
+        let lines: [Int: MarketLine]
+    }
+
+    func read(in career: Career, club: Int, category: WeeklyWaiverCategory, report existing: WeeklyWaiverReport?) -> Read? {
+        guard !Task.isCancelled else { return nil }
+        let report: WeeklyWaiverReport?
+        let players: [Athlete]
+        switch category {
+        case .available:
+            report = existing
+            players = (career.market?.reserves?.waivers ?? []).map(\.athlete)
+        case .claimed, .cleared:
+            let weekly = existing ?? career.weeklyWaiverReport
+            report = weekly
+            let ids = Set(category.results(in: weekly).compactMap(\.playerID))
+            if ids.isEmpty {
+                players = []
+            } else {
+                let people = career.currentPersonnel()
+                players = ids.sorted().compactMap { people[$0]?.player }
+            }
+        }
+
+        var lines: [Int: MarketLine] = [:]
+        for athlete in players {
+            guard !Task.isCancelled else { return nil }
+            lines[athlete.id] = career.marketLine(for: athlete, observer: club)
+        }
+        return Read(report: report, lines: lines)
     }
 }
 
 struct WeeklyWaiverRoom: View {
-    @EnvironmentObject var store: FrontOffice
-    let club: Int
-    private enum Category: String, CaseIterable { case available = "Available", claimed = "Claimed", cleared = "Cleared" }
-    @State private var category = Category.available
-    var body: some View {
-        List {
-            if let career = store.career {
-                let report = career.weeklyWaiverReport
-                Picker("Wire activity", selection: $category) {
-                    ForEach(Category.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }.pickerStyle(.segmented)
-                switch category {
-                case .available:
-                    Section("Available this week · \(report.available.count)") {
-                        ForEach(report.available) { w in WaiverWireLink(career: career, club: club, w: w) }
-                        if report.available.isEmpty { Text("No players on waivers.").foregroundStyle(.secondary) }
-                    }
-                case .claimed: results("Claimed", report.claimed, career)
-                case .cleared: results("Cleared waivers", report.cleared, career)
-                }
-            }
-        }.navigationTitle("Waiver wire report")
+    private struct Request: Equatable {
+        let revision, career: UUID
+        let category: WeeklyWaiverCategory
     }
 
-    private func results(_ title: String, _ rows: [WeeklyWaiverReport.Result], _ career: Career) -> some View {
-        let people = career.currentPersonnel()
-        return Section("\(title) · \(rows.count)") {
+    @EnvironmentObject var store: FrontOffice
+    let club: Int
+    @State private var category = WeeklyWaiverCategory.available
+    @State private var revision = UUID()
+    @State private var report: WeeklyWaiverReport?
+    @State private var prepared: [WeeklyWaiverCategory: [Int: MarketLine]] = [:]
+    @State private var reader = WeeklyWaiverReader()
+
+    var body: some View {
+        let request = store.career.map { Request(revision: revision, career: $0.id, category: category) }
+        List {
+            if let career = store.career {
+                Picker("Wire activity", selection: $category) {
+                    ForEach(WeeklyWaiverCategory.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }.pickerStyle(.segmented)
+
+                switch category {
+                case .available:
+                    let waivers = career.market?.reserves?.waivers ?? []
+                    Section("Available this week · \(waivers.count)") {
+                        ForEach(waivers) { w in
+                            WaiverWireLink(career: career, club: club, w: w, line: prepared[.available]?[w.id])
+                        }
+                        if waivers.isEmpty { Text("No players on waivers.").foregroundStyle(.secondary) }
+                    }
+                case .claimed, .cleared:
+                    if let report, let lines = prepared[category] {
+                        results(category == .claimed ? "Claimed" : "Cleared waivers", category.results(in: report), lines: lines)
+                    } else {
+                        ProgressView("Loading waiver results…")
+                    }
+                }
+            }
+        }
+        .navigationTitle("Waiver wire report")
+        .onReceive(store.$career.dropFirst()) { _ in
+            revision = UUID()
+            report = nil
+            prepared.removeAll()
+        }
+        .task(id: request) {
+            guard let request, let career = store.career, career.id == request.career, prepared[request.category] == nil,
+                  let result = await reader.read(in: career, club: club, category: request.category, report: report),
+                  !Task.isCancelled, revision == request.revision, category == request.category else { return }
+            report = result.report
+            prepared[request.category] = result.lines
+        }
+    }
+
+    private func results(_ title: String, _ rows: [WeeklyWaiverReport.Result], lines: [Int: MarketLine]) -> some View {
+        Section("\(title) · \(rows.count)") {
             ForEach(rows) { row in
                 VStack(alignment: .leading) {
-                    if let player = row.playerID.flatMap({ people[$0]?.player }) {
-                        MarketLineText(line: career.marketLine(for: player, observer: club))
+                    if let line = row.playerID.flatMap({ lines[$0] }) {
+                        MarketLineText(line: line)
                     } else { Text(row.name).font(.headline) }
                     Text([row.clubs, row.period].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.subheadline).foregroundStyle(.secondary)
