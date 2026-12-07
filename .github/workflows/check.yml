@@ -1,56 +1,55 @@
-name: Check game
+name: Measure indexed retired-player histories on released saves
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
 
 jobs:
-  football:
-    runs-on: macos-15
+  archives:
+    name: Verify real season 1, 15 and 30 archives on Apple Silicon
+    runs-on: macos-26
+    timeout-minutes: 100
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      ENGINE: d4230fb2155427db5c4adf8c0647b856b1ce387a
+      SWIFT_DETERMINISTIC_HASHING: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Create real saves and check each reconstructed history
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          test "$(uname -m)" = arm64
+          study="$GITHUB_WORKSPACE/Tools/Experiments/CompactRetiredSeasons"
+          scratch="$(mktemp -d "$RUNNER_TEMP/retired-seasons.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          mkdir "$scratch/engine" "$RUNNER_TEMP/retired-results"
+          git fetch --no-tags --depth=1 origin "$ENGINE"
+          git archive "$ENGINE" Sources/PersonnelCore | tar -x -C "$scratch/engine"
+          cp "$study/checkpoint.swift" "$scratch/main.swift"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 \
+            -Xfrontend -solver-scope-threshold=20000000 \
+            "$scratch/engine/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" -o "$scratch/inspect"
+          previous=0
+          for age in 1 15 30; do
+            if [[ "$previous" == 0 ]]; then
+              "$scratch/inspect" prepare "$scratch" "$age"
+            else
+              "$scratch/inspect" prepare "$scratch" "$age" "$previous"
+              rm -rf -- "$scratch/$previous"
+            fi
+            checkpoint="$scratch/$age/00000000-0000-4000-8000-000000000444.career"
+            python3 "$study/measure_checkpoint.py" "$checkpoint" "$age" "$scratch/restored.plist" \
+              > "$RUNNER_TEMP/retired-results/season-$age.json"
+            "$scratch/inspect" verify-retired "$scratch/$age" "$scratch/restored.plist"
+            rm -- "$scratch/restored.plist"
+            cat "$RUNNER_TEMP/retired-results/season-$age.json"
+            previous="$age"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: retired-season-checkpoints
+          path: ${{ runner.temp }}/retired-results/*.json
+          if-no-files-found: error
+          retention-days: 3

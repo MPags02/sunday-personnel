@@ -146,21 +146,51 @@ def active_ids(career):
     return active
 
 
-def measure(career, compression):
-    active = active_ids(career)
-    eligible = sorted({row["athlete"]["id"] for row in career.get("retirees", [])} - active)
-    histories = career["playerHistory"]
-    histories = {str(player): histories[str(player)] for player in eligible if histories.get(str(player))}
-    if not histories:
-        raise ValueError("Expected filed histories in bundled career")
+def compare_pages(current, original, compression):
+    if not current:
+        raise ValueError("Expected filed player histories")
+    histories = {player: plistlib.loads(entry["data"]) for player, entry in current.items()}
+    if any(not isinstance(rows, list) or not rows for rows in histories.values()):
+        raise ValueError("Expected season rows for every filed player")
     counts = Counter()
     data_types = Counter()
     for seasons in histories.values():
         walk(seasons, counts, data_types)
     keys = sorted(counts, key=lambda key: (-counts[key], key))
     key_indices = {key: idx for idx, key in enumerate(keys)}
-    current = {}
     indexed = {}
+    for player, seasons in histories.items():
+        encoded = bytearray()
+        encode_value(seasons, encoded, key_indices)
+        indexed[player] = {**current[player], "data": bytes(encoded)}
+
+    stored = plist({"fields": keys, "players": indexed})
+    reopened = plistlib.loads(stored)
+    if reopened["fields"] != keys or set(reopened["players"]) != set(current):
+        raise ValueError("The field table or player index changed")
+    restored = {}
+    for player, entry in reopened["players"].items():
+        stream = io.BytesIO(entry["data"])
+        rows = decode_value(stream, reopened["fields"])
+        if stream.read(1) or plist(rows) != plist(histories[player]):
+            raise ValueError(f"Player {player} did not round-trip")
+        restored[player] = {**entry, "data": plist(rows)}
+        if {**restored[player], "data": current[player]["data"]} != current[player]:
+            raise ValueError(f"Player {player}'s archive metadata changed")
+    metrics = {"players": len(histories), "seasons": sum(map(len, histories.values())),
+               "fieldCount": len(keys), "values": data_types,
+               "currentRawBytes": len(original), "indexedRawBytes": len(stored),
+               "currentLZ4Bytes": compressed_size(original, compression),
+               "indexedLZ4Bytes": compressed_size(stored, compression)}
+    return metrics, plist(restored)
+
+
+def measure(career, compression):
+    active = active_ids(career)
+    eligible = sorted({row["athlete"]["id"] for row in career.get("retirees", [])} - active)
+    histories = career["playerHistory"]
+    histories = {str(player): histories[str(player)] for player in eligible if histories.get(str(player))}
+    current = {}
     for player, seasons in histories.items():
         names = [row for row in seasons if "name" in row]
         entry = {"firstYear": min(row["year"] for row in seasons),
@@ -170,26 +200,8 @@ def measure(career, compression):
             if "position" in names[-1]:
                 entry["lastNamedPosition"] = names[-1]["position"]
         current[player] = {**entry, "data": plist(seasons)}
-        encoded = bytearray()
-        encode_value(seasons, encoded, key_indices)
-        indexed[player] = {**entry, "data": bytes(encoded)}
-
-    stored = plist({"fields": keys, "players": indexed})
-    reopened = plistlib.loads(stored)
-    if reopened["fields"] != keys or set(reopened["players"]) != set(current):
-        raise ValueError("The field table or player index changed")
-    for player, entry in reopened["players"].items():
-        stream = io.BytesIO(entry["data"])
-        restored = decode_value(stream, reopened["fields"])
-        if stream.read(1) or {**entry, "data": plist(restored)} != current[player]:
-            raise ValueError(f"Player {player} did not round-trip")
-    original = plist(current)
-    return {"players": len(histories), "seasons": sum(map(len, histories.values())),
-            "fieldCount": len(keys), "values": data_types,
-            "currentRawBytes": len(original), "indexedRawBytes": len(stored),
-            "currentLZ4Bytes": compressed_size(original, compression),
-            "indexedLZ4Bytes": compressed_size(stored, compression)}
-
+    metrics, _ = compare_pages(current, plist(current), compression)
+    return metrics
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

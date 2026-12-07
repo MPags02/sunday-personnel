@@ -20,3 +20,5 @@ Run the experiment on macOS with Apple's Compression library available.
 ```sh
 python3 Tools/Experiments/CompactRetiredSeasons/compare.py 549f3b676ce03cef66d050738b987ead2813ca50
 ```
+
+The hosted checkpoint workflow opens the actual filed retired-history page from the released Swift writer, compares the shared field table, and uses the same Swift player-history reader to verify each restored player and archive index entry. It generates ages 1, 15 and 30 in temporary storage and uploads only section sizes, counts and checkpoint digests.
