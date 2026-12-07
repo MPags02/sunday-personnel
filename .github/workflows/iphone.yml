@@ -19,9 +19,9 @@ on:
         type: boolean
         default: false
       tap_through:
-        description: Tap through a whole season, job board to draft, and list every dead button (#479-#496)
-        type: boolean
-        default: false
+        description: One SeasonTapThroughTests method to run alone (lists every dead button at that stop)
+        type: string
+        default: ''
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: false
@@ -31,12 +31,12 @@ permissions:
 jobs:
   play:
     runs-on: macos-26
-    timeout-minutes: ${{ inputs.tap_through && 170 || 75 }}
+    timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
       LARGE_SCREENSHOTS: ${{ inputs.large_screenshots || false }}
       ACCESSIBILITY_ONLY: ${{ inputs.accessibility_only || false }}
-      TAP_THROUGH: ${{ inputs.tap_through || false }}
+      TAP_THROUGH: ${{ inputs.tap_through || '' }}
     steps:
       - uses: actions/checkout@v4
       - name: Exercise a career on the simulator
@@ -52,8 +52,8 @@ jobs:
           fi
           model='iPhone 17 Pro'
           tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests)
-          if [[ "$TAP_THROUGH" == true ]]; then
-            tests=(-only-testing:SundayPersonnelUITests/SeasonTapThroughTests)
+          if [[ -n "$TAP_THROUGH" ]]; then
+            tests=(-only-testing:"SundayPersonnelUITests/SeasonTapThroughTests/$TAP_THROUGH")
           elif [[ "$ACCESSIBILITY_ONLY" == true ]]; then
             tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
           elif [[ "$LARGE_SCREENSHOTS" == true ]]; then
