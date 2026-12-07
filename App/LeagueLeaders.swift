@@ -101,7 +101,11 @@ struct LeagueLeaders: View {
                         NavigationLink {
                             LeagueLeaderDetail(game: game, row: row, season: season, stat: stat)
                         } label: {
-                            LabeledContent("\(row.rank). \(row.name)", value: row.total.formatted())
+                            HStack(spacing: 12) {
+                                let club = row.contributions.last?.club.flatMap { game.clubs.indices.contains($0) ? game.clubs[$0].name : nil }
+                                PlayerFace(career: game.id, playerID: row.id, affiliation: club ?? "Free agent")
+                                LabeledContent("\(row.rank). \(row.name)", value: row.total.formatted())
+                            }
                         }.accessibilityIdentifier("league-leader-\(row.id)")
                     }
                 } else {
