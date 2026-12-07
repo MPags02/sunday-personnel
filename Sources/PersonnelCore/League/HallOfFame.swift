@@ -56,7 +56,7 @@ public enum HallOfFameVote {
     /// Seasons a player must sit out after his last recorded season.
     public static let waitingSeasons = 5
     public static let seniorWait = 20
-    static let inductionBar = 60.0
+    public static let inductionBar = 60.0
     static let seniorBar = 40.0
     static let finalistBar = 30.0
 
