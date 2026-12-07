@@ -28,12 +28,11 @@ extension Career {
         let guaranteedYears = dead.lastIndex(where: { $0 > 0 }).map { $0 + 1 } ?? 0
         return (0..<max(pay.count, guaranteedYears)).map { year in
             let salary = pay.indices.contains(year) ? pay[year] : 0
-            let guarantees = dead.indices.contains(year) ? dead[year] : 0
             let room: Int
             if ledger.phase.preparesNextSeason {
                 room = signingRoom(ledger, club: opening.club, signing: waiver.athlete.position, offset: year)
             } else { room = ledger.capRoom(for: opening.club, year: year) }
-            return room - salary - guarantees
+            return room - salary - opening.capExpense(in: ledger, year: year)
         }
     }
 
