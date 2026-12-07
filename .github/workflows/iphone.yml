@@ -1,4 +1,4 @@
-name: Check custom season dates through the archived iPhone player card
+name: Verify the custom iPhone calendar, statistics, offer dates and archived film
 on:
   workflow_dispatch:
 permissions:
@@ -7,7 +7,7 @@ permissions:
 jobs:
   play:
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 85
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
       SWIFT_DETERMINISTIC_HASHING: '1'
@@ -41,6 +41,10 @@ jobs:
           model='iPhone 17 Pro'
           tests=(
             -only-testing:SundayPersonnelUITests/CareerFlowTests/testCustomCalendarFindsWeekTwentyOneInArchivedFilm
+            -only-testing:SundayPersonnelUITests/CareerFlowTests/testCustomLeagueSetupAndLeagueEditorMarkTheCareer
+            -only-testing:SundayPersonnelUITests/CareerFlowTests/testSeasonStatsTableSortsSwitchesGroupsAndOpensAPlayersSeasons
+            -only-testing:SundayPersonnelUITests/CareerFlowTests/testTeamLeadersOpenFromTheTeamTabAndSwitchToTheLeague
+            -only-testing:SundayPersonnelUITests/CareerFlowTests/testInSeasonOfferIsAnsweredWithAVerdictAndTheAgentsFigures
           )
           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
           device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" --arg name "$model" 'first(.devices[$rt][]? | select(.name == $name) | .udid) // empty')
