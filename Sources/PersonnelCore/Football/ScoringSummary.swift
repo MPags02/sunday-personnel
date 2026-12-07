@@ -282,9 +282,22 @@ public extension GameRecord {
     }
 }
 
+public struct ArchivedFilmPlayback {
+    public let clips, keyPlays: [PlayEvent]
+    public let summary: GameScoringSummary?
+}
+
 public extension FilmEntry {
-    var recordedScoringSummary: GameScoringSummary? {
-        scoringSummary?.restoring(plays) ?? GameScoringSummary(events: plays, home: home, away: away, finalHome: homePoints, finalAway: awayPoints, completeFilm: false)
+    var recordedScoringSummary: GameScoringSummary? { scoringSummary(from: plays) }
+
+    func loadPlayback() -> ArchivedFilmPlayback {
+        let clips = plays
+        return ArchivedFilmPlayback(clips: clips, keyPlays: keyPlays(from: clips), summary: scoringSummary(from: clips))
+    }
+
+    private func scoringSummary(from clips: [PlayEvent]) -> GameScoringSummary? {
+        scoringSummary?.restoring(clips) ?? GameScoringSummary(events: clips, home: home, away: away,
+                                                              finalHome: homePoints, finalAway: awayPoints, completeFilm: false)
     }
 }
 
