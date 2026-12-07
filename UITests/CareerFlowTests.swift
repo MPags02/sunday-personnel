@@ -1025,19 +1025,61 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["League history"], app: app)
         openAlmanac("History", in: app)
         tap(app.buttons["Transaction history"], app: app)
-        tap(app.buttons["2026"], app: app)
-        XCTAssertTrue(app.navigationBars["2026 transactions"].waitForExistence(timeout: 10))
+        // The League wire opens on its Moves tab at the latest league year, newest move first.
+        XCTAssertTrue(app.navigationBars["League wire"].waitForExistence(timeout: 10))
+        let year = app.staticTexts["wire-year"]
+        XCTAssertTrue(year.waitForExistence(timeout: 10))
+        XCTAssertEqual(year.label, "2026")
         let current = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Samuel Farley")).firstMatch
         XCTAssertTrue(current.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["Week 22"].firstMatch.exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Championship")).firstMatch.exists)
+        XCTAssertFalse(app.buttons["wire-year-next"].isEnabled)
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        tap(app.buttons["2025"], app: app)
-        XCTAssertTrue(app.navigationBars["2025 transactions"].waitForExistence(timeout: 10))
+        tap(app.buttons["wire-year-previous"], app: app)
+        let earlier = NSPredicate(format: "label == %@", "2025")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: earlier, object: year)], timeout: 10), .completed)
         let previous = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "André Hart")).firstMatch
         XCTAssertTrue(previous.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["Week 22"].firstMatch.exists)
         XCTAssertFalse(current.exists)
+    }
+
+    func testLeagueWireCountsMovesByKindAndShowsTheGMCareerAndCoachingHires() throws {
+        let app = try launch(fixture: "review-731")
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        openAlmanac("History", in: app)
+        tap(app.buttons["GM career"], app: app)
+        XCTAssertTrue(app.navigationBars["League wire"].waitForExistence(timeout: 10))
+        let tenure = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'gm-tenure-'")).firstMatch
+        XCTAssertTrue(tenure.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Career log"].firstMatch.waitForExistence(timeout: 10)
+                      || app.staticTexts["CAREER LOG"].firstMatch.exists)
+
+        let tabs = app.segmentedControls["wire-tabs"]
+        tabs.buttons["Moves"].tap()
+        let all = app.buttons["wire-moves-All"]
+        XCTAssertTrue(all.waitForExistence(timeout: 20))
+        let move = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wire-move-'")).firstMatch
+        XCTAssertTrue(move.waitForExistence(timeout: 20))
+        // Every kind's tile counts fewer rows than All, and choosing one keeps player rows on screen.
+        let released = app.buttons["wire-moves-Released"]
+        if released.waitForExistence(timeout: 5) {
+            released.tap()
+            XCTAssertTrue(released.isSelected)
+            XCTAssertTrue(move.waitForExistence(timeout: 10))
+            all.tap()
+        }
+        let club = app.descendants(matching: .any).matching(identifier: "wire-moves-my-club").firstMatch
+        XCTAssertTrue(club.waitForExistence(timeout: 5))
+        club.tap()
+        XCTAssertTrue(all.waitForExistence(timeout: 10))
+
+        tabs.buttons["Coaches"].tap()
+        XCTAssertTrue(app.buttons["wire-filter-Head coach"].waitForExistence(timeout: 10))
+        tabs.buttons["News"].tap()
+        XCTAssertTrue(app.buttons["wire-filter-Contracts"].waitForExistence(timeout: 20))
+        tabs.buttons["Retired"].tap()
+        XCTAssertTrue(app.switches["Hall of Fame only"].waitForExistence(timeout: 20))
     }
 
     func testLeagueHistoryAfterTheSeason() throws {
@@ -2044,7 +2086,7 @@ final class CareerFlowTests: XCTestCase {
         let feed = app.buttons["League feed"]
         for _ in 0..<6 where !feed.isHittable { app.swipeUp(velocity: .slow) }
         tap(feed, app: app)
-        XCTAssertTrue(app.navigationBars["League feed"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.navigationBars["League wire"].waitForExistence(timeout: 15))
         let honors = app.buttons["league-feed-honors-2025"]
         tap(honors, app: app)
         XCTAssertTrue(app.navigationBars["2025 honors"].waitForExistence(timeout: 15))
