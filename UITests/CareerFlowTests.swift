@@ -1086,6 +1086,56 @@ final class CareerFlowTests: XCTestCase {
         capture("League leaders", in: app)
     }
 
+    func testStaffTableOpensACoachFileAndAnAppointment() throws {
+        let app = try launch(fixture: "week1-918-first", arguments: ["-welcomeTourSeen", "YES"])
+        selectTab("Office", in: app)
+        tap(app.buttons["Manage staff"], app: app)
+        XCTAssertTrue(app.navigationBars["Staff"].waitForExistence(timeout: 10))
+        let coaches = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'staff-member-'"))
+        XCTAssertTrue(coaches.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(coaches.count, 5, "The coaches on the staff are rows of one table.")
+        for figure in ["Teaching", "adaptability", "evaluation", "a year"] {
+            XCTAssertTrue((coaches.firstMatch.value as? String)?.contains(figure) == true, "\(figure) is missing from the row.")
+        }
+        XCTAssertTrue(app.descendants(matching: .any)["staff-budget-room"].exists)
+        capture("Staff table", in: app)
+        // The three ratings are explained in words on the same screen.
+        let key = app.descendants(matching: .any)["staff-rating-key"]
+        for _ in 0..<4 where !key.exists { app.swipeUp() }
+        XCTAssertTrue(key.exists, "The staff table explains what the ratings mean.")
+        capture("Staff rating key", in: app)
+        for _ in 0..<4 { app.swipeDown() }
+
+        app.segmentedControls.buttons["Schemes"].tap()
+        capture("Staff schemes", in: app)
+        app.segmentedControls.buttons["Moves"].tap()
+        capture("Staff moves", in: app)
+        app.segmentedControls.buttons["Staff"].tap()
+
+        tap(coaches.firstMatch, app: app)
+        let replace = app.buttons["staff-replace"]
+        XCTAssertTrue(replace.waitForExistence(timeout: 10), "A coach file ends in the action that replaces him.")
+        capture("Coach file", in: app)
+        replace.tap()
+        let candidates = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'staff-candidate-'"))
+        XCTAssertTrue(candidates.firstMatch.waitForExistence(timeout: 10), "A head coach can always be replaced from within.")
+        capture("Staff candidates", in: app)
+        app.segmentedControls.buttons["Pay"].tap()
+        XCTAssertTrue(candidates.firstMatch.waitForExistence(timeout: 10))
+        tap(candidates.firstMatch, app: app)
+        let appoint = app.buttons["staff-appoint"]
+        XCTAssertTrue(appoint.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Appointment"].exists)
+        capture("Staff appointment", in: app)
+        // The appointment either fits the owner's budget or says that it does not.
+        if appoint.isEnabled {
+            appoint.tap()
+            XCTAssertTrue(candidates.firstMatch.waitForExistence(timeout: 30), "An appointment returns to the candidates.")
+        } else {
+            XCTAssertTrue(app.staticTexts["staff-hire-blocked"].exists, "A blocked appointment says why.")
+        }
+    }
+
     func testRosterTableListsEveryPlayerSortsAndOpensAPlayerFile() throws {
         let app = try launch(fixture: "week1-918-first", arguments: ["-welcomeTourSeen", "YES"])
         selectTab("Team", in: app)
