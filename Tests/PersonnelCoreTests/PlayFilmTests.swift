@@ -81,12 +81,15 @@ final class PlayFilmTests: XCTestCase {
         let career = Career(seed: 211)
         let name = career.filmNameLookup()
         var seen = Set<String>()
+        var missedThrowBreakups = Set<MissedThrowBreakup>()
         for seed in 1...192 {
             let home = career.clubs[seed % 32], away = career.clubs[(seed + 7) % 32]
             var simulation = try FootballGame(home: home, away: away, seed: UInt64(seed))
             var freeZoneDefenders: [Int: Set<Int>] = [:]
+            var routeSupport: [Int: RouteSupportAssignments] = [:]
             simulation.observePass = { _, snap, matchup, _ in
                 freeZoneDefenders[snap] = Set(matchup.catchHelp?.pursuers.map { $0.defender.id } ?? [])
+                routeSupport[snap] = matchup.routeSupport
             }
             let game = simulation.finish()
             let teamBreakups = game.events.compactMap { $0.pass?.breakupByID }
@@ -127,7 +130,35 @@ final class PlayFilmTests: XCTestCase {
                 }
                 if pass.target == .outlet && defender != play.coverID { seen.insert("switch to outlet defender") }
                 if let credited = pass.breakupByID {
-                    if freeZoneDefenders[play.id]?.contains(credited) == true {
+                    if let pursuit = pass.missedThrowBreakup {
+                        XCTAssertEqual(pass.catchable, false)
+                        XCTAssertEqual(pass.breakupContact, .ball)
+                        XCTAssertNil(pass.interceptionAttemptID)
+                        XCTAssertNotEqual(pass.target, .outlet)
+                        XCTAssertNil(pass.screen)
+                        XCTAssertNotEqual(pass.bracket?.receiverID, play.targetID)
+                        XCTAssertTrue(play.defensiveUnit.contains(credited))
+                        switch pursuit {
+                        case .trackedMarker:
+                            XCTAssertEqual(credited, defender)
+                            XCTAssertEqual(chart["Breakup read"], "Marker tracked the throw")
+                        case .supportingSafety:
+                            let assigned = routeSupport[play.id]
+                            let support: RouteSupport?
+                            if pass.secondRead?.targeted == true {
+                                support = pass.lookedDeep ? assigned?.secondAfterDeep : assigned?.secondAfterShort
+                            } else {
+                                support = pass.target == .downfield ? assigned?.deep : assigned?.short
+                            }
+                            XCTAssertEqual(credited, support?.defender.id)
+                            XCTAssertFalse(freeZoneDefenders[play.id]?.contains(credited) == true)
+                            XCTAssertEqual(chart["Breakup read"], "Safety closed on the throw")
+                        }
+                        if missedThrowBreakups.insert(pursuit).inserted {
+                            let saved = try JSONEncoder().encode(pass)
+                            XCTAssertEqual(try JSONDecoder().decode(PassEvidence.self, from: saved), pass)
+                        }
+                    } else if freeZoneDefenders[play.id]?.contains(credited) == true {
                         // A free zone can play the inaccurate ball away from the intended catch point.
                         XCTAssertEqual(pass.catchable, false)
                         XCTAssertEqual(pass.breakupContact, .ball)
@@ -143,7 +174,7 @@ final class PlayFilmTests: XCTestCase {
                     XCTAssertNotEqual(pass.drop, true)
                     if pass.targetOpen == true {
                         XCTAssertEqual(pass.breakupContact, .ball)
-                        if pass.breakupByID == defender {
+                        if pass.breakupByID == defender, pass.missedThrowBreakup == nil {
                             // The marker reached the ball: an off-target throw he failed to secure,
                             // or a catchable ball he knocked away from his side of the receiver.
                             XCTAssertEqual(pass.catchPointDefenderID, defender)
@@ -166,6 +197,7 @@ final class PlayFilmTests: XCTestCase {
                     XCTAssertNil(BoxStat.passesDefended.contribution(play, for: play.offenseID))
                     seen.insert(pass.target == .outlet ? "outlet breakup" : "primary breakup")
                 }
+                if pass.breakupByID == nil { XCTAssertNil(pass.missedThrowBreakup) }
                 if pass.drop == true { XCTAssertNil(pass.breakupByID); seen.insert("drop") }
                 if pass.result == .sacked { XCTAssertNil(rows["In coverage"]); seen.insert("sack") }
                 XCTAssertFalse(film.result.contains(pass.observation))
@@ -173,6 +205,7 @@ final class PlayFilmTests: XCTestCase {
         }
         XCTAssertEqual(seen, ["pressured interception", "switch to outlet defender", "primary breakup", "outlet breakup", "drop", "sack",
                               "covering defender reached off-target pass", "covering defender knocked away a catchable pass"])
+        XCTAssertEqual(missedThrowBreakups, [.trackedMarker, .supportingSafety])
     }
 
     func testProgressionsRecordOnlyReachedWindowsAndSurviveSaving() throws {
