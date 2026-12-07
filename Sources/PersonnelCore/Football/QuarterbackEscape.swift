@@ -44,9 +44,10 @@ struct QuarterbackEscape {
     /// An already covered progression can outlast a block. Start the run only while
     /// the QB can still clear the neighboring shoulder without a defender reaching him.
     /// An impatient passer who stayed on his covered first read decides soon after it closes.
+    /// A passer whose short first read is open still takes a lane he sees beating that throw (#393).
     static func afterCoveredReads(_ matchup: PassMatchup, ready: Double, depth: Double, edge: Double,
                                   inside: Double, extra: Double, interiorFirst: Bool, outside: Double? = nil,
-                                  edgeRusher: Athlete? = nil, seed: UInt64, impatient: Bool = false)
+                                  edgeRusher: Athlete? = nil, seed: UInt64, impatient: Bool = false, openThrow: Int? = nil)
         -> (path: Self, decision: Double, depth: Double)? {
         guard let front = matchup.rushPersonnel, let situation = matchup.scrambleSituation,
               !situation.mustKeepGoing, (!matchup.finalPassingChance || situation.down == 4), let support = matchup.scrambleSupport,
@@ -54,7 +55,7 @@ struct QuarterbackEscape {
         let qb = matchup.quarterback
         var draw = RandomSource(seed: seed ^ 0xca7146d513b2f807)
         let scan = 2.05 + sqrt(draw.unit()) * 2.30 + qb.style.patience * 0.82 - (qb.skills.awareness - 70) * 0.004
-        let decision = impatient ? ready + 0.25 + sqrt(draw.unit()) * 1.10 : max(ready + 0.16, scan)
+        let decision = openThrow != nil ? ready : impatient ? ready + 0.25 + sqrt(draw.unit()) * 1.10 : max(ready + 0.16, scan)
         let threat = min(edge, inside, extra)
         guard decision < threat else { return nil }
         let first = extra < min(edge, inside) ? matchup.blitz?.rusher : (interiorFirst ? front.inside : edgeRusher ?? front.edge)
@@ -82,7 +83,10 @@ struct QuarterbackEscape {
             + min(2, lane.room - lineTime) + (qb.skills.speed - defender.skills.speed) * 0.07
         let needed = min(situation.distance, matchup.yardsToGoal)
         if situation.down == 4 && visibleGain < Double(needed) { return nil }
-        let conversion = situation.down == 3 ? min(0.15, max(-0.33, (visibleGain - Double(needed)) * 0.05)) : 0
+        // He gives up an open throw only for a lane that clearly gains more.
+        if let openThrow, visibleGain < Double(openThrow) + 5 { return nil }
+        // On third down a covered read ends the drive, so a lane short of the sticks still beats a forced throw.
+        let conversion = situation.down == 3 ? 0.08 + min(0.10, max(-0.12, (visibleGain - Double(needed)) * 0.04)) : 0
         let willingness = 0.51 + (qb.skills.speed - 70) * 0.013 - (qb.style.risk - 0.5) * 0.40
             + (qb.skills.awareness - 70) * 0.003 + conversion
         guard draw.unit() < chance(willingness) else { return nil }
