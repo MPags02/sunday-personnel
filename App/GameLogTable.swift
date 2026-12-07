@@ -137,10 +137,10 @@ struct GameLogRow: View {
 
     private func spoken(result: String, own: Int, other: Int, hosting: Bool, opponent: Int) -> String {
         let where_ = "\(Career.weekName(week)), \(hosting ? "vs." : "at") \(game.clubs[opponent].name), \(result) \(own) to \(other)"
-        let figures = columns.compactMap { column in
+        let said = columns.compactMap { column in
             figures[column].map { "\(column.label) \(column.text($0))" }
         }
-        return ([where_] + figures).joined(separator: ", ")
+        return ([where_] + said).joined(separator: ", ")
     }
 }
 
