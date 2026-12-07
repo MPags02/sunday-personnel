@@ -42,10 +42,19 @@ def load(root, arm):
 def metrics(season):
     row = season["backfield"]
     all_runs = season["rushing"]["All designed runs"]
+    carry_skills = season["actualSkills"]["carrier RB"]
+    held = row["heldYardsAfterContact"]
+    escaped = row["escapedYardsAfterContact"]
+    unmarked_or_before_contact = row["yards"] - held - escaped
     return {
         "Club rushing spread": row["rawSpread"],
         "Bottom-quartile YPC": row["bottomQuartileYPC"],
         "Running-back YPC": row["yards"] / row["carries"],
+        "YPC before or without charted contact": unmarked_or_before_contact / row["carries"],
+        "YPC from held charted contact": held / row["carries"],
+        "YPC from escaped charted contact": escaped / row["carries"],
+        "Rated power of RB carriers on designed runs": carry_skills["power"] / carry_skills["count"],
+        "Rated speed of RB carriers on designed runs": carry_skills["speed"] / carry_skills["count"],
         "Designed-run YPC": all_runs["yards"] / all_runs["runs"],
         "Carries per club-game": row["carries"] / row["clubGames"],
         "Points per club-game": row["pointsPerClubGame"],
