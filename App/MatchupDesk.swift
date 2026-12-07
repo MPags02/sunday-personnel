@@ -2,7 +2,7 @@ import SwiftUI
 
 // The matchup brief (#495): both clubs side by side, in the look of the office desk (#481).
 // The GM's players carry their true ratings. The opponent's carry our staff's read, as a range (#237).
-// Every figure comes from the engine (OpponentDesk.swift in PersonnelCore).
+// Every figure comes from the engine (League/OpponentDesk.swift in the engine).
 
 // MARK: Shared pieces
 
