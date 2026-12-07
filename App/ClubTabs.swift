@@ -1090,7 +1090,7 @@ private actor GameFilmReader {
         guard !Task.isCancelled else { return nil }
         let name = career.filmNameLookup()
         let position = player.flatMap { id in
-            career.currentPersonnel()[id]?.player.position ?? career.priorSeasons(id).last?.position
+            career.currentPersonnel(for: id)?.player.position ?? career.priorSeasons(id).last?.position
         }
         return GameFilmLookup(name: name, position: position)
     }

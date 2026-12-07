@@ -198,7 +198,7 @@ extension LeagueHistoryReader {
 
     fileprivate func honoreeFile(in game: Career, player: Int) -> HonoreeFile? {
         guard !Task.isCancelled else { return nil }
-        if let athlete = game.currentPersonnel()[player]?.player ?? game.retirees?.last(where: { $0.id == player })?.athlete {
+        if let athlete = game.currentPersonnel(for: player)?.player ?? game.retirees?.last(where: { $0.id == player })?.athlete {
             return .athlete(athlete)
         }
         return .history(awards: game.awardHistory(for: player), seasons: game.priorSeasons(player))
