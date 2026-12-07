@@ -1049,12 +1049,34 @@ final class CareerFlowTests: XCTestCase {
         assertVisibleWithoutScrolling(rows.firstMatch, in: app)
         XCTAssertTrue(app.buttons["stat-sort-passYards"].isSelected, "Passing yards is the opening sort.")
         capture("Season stats passing", in: app)
+        let seasons = app.buttons["season-stats-season"]
+        XCTAssertTrue(seasons.waitForExistence(timeout: 10))
+        XCTAssertTrue(seasons.isHittable)
+        XCTAssertNotEqual(seasons.value as? String, "Career totals", "Opening shows the newest recorded season.")
+
+        let firstPlayer = rows.firstMatch.identifier
+        let originalRank = app.buttons[firstPlayer].label
+        let search = app.searchFields["Find a player"]
+        if !search.isHittable { app.swipeDown() }
+        tap(search, app: app)
+        let missingName = "NoSuchStatLine443"
+        search.typeText(missingName)
+        XCTAssertTrue(app.descendants(matching: .any)["season-stats-no-results"].waitForExistence(timeout: 10))
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: missingName.count))
+        XCTAssertTrue(app.buttons[firstPlayer].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.buttons[firstPlayer].label, originalRank)
+        search.typeText("\n")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
 
         // A header tap re-ranks the table by that column.
         let touchdowns = app.buttons["stat-sort-passTouchdowns"]
         XCTAssertTrue(touchdowns.exists)
         touchdowns.tap()
         XCTAssertTrue(touchdowns.isSelected)
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
+        tap(touchdowns, app: app)
+        XCTAssertEqual(touchdowns.value as? String, "Sorted lowest first")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
 
         let rushing = app.buttons["stat-group-rushing"]
         XCTAssertTrue(rushing.exists)
