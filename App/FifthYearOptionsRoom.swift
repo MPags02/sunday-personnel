@@ -1,19 +1,25 @@
 import SwiftUI
 
 struct FifthYearOptionsRoom: View {
+    var body: some View {
+        List { FifthYearOptionCards() }
+            .navigationTitle("Fifth-year options")
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// One card for each first-round pick whose fifth-year option is due (#496): the price, what it locks in,
+/// the room it leaves, his playing time by season, and the decision.
+struct FifthYearOptionCards: View {
     @EnvironmentObject private var store: FrontOffice
 
     var body: some View {
         let options = store.career?.fifthYearOptions ?? []
-        List {
-            if options.isEmpty {
-                Text("There are no pending options.").foregroundStyle(.secondary)
-            } else {
-                ForEach(options) { option in FifthYearOptionSection(option: option) }
-            }
+        if options.isEmpty {
+            Section { Text("There are no pending options.").foregroundStyle(.secondary) }
+        } else {
+            ForEach(options) { option in FifthYearOptionSection(option: option) }
         }
-        .navigationTitle("Fifth-year options")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -24,36 +30,68 @@ private struct FifthYearOptionSection: View {
     let option: FifthYearOption
 
     var body: some View {
-        Section("\(option.position.rawValue) \(option.name)") {
-            LabeledContent("Draft pick", value: "#\(option.draftSlot)")
-            LabeledContent("Salary tier", value: option.tier.rawValue)
-            LabeledContent("\(option.optionYear) option", value: money(option.salary))
-            LabeledContent("Current fourth-year guarantee", value: money(option.fourthYearAlreadyGuaranteed))
-            LabeledContent("Fourth-year salary guaranteed if exercised", value: money(option.fourthYearSalary))
-            LabeledContent("Option-year signing room",
-                           value: option.roomAfter < 0 ? "Short " + money(-option.roomAfter) : money(option.roomAfter))
-            ForEach(option.seasons) { season in
-                let honor = season.proBowl.map { $0 ? "Pro Bowl" : "No Pro Bowl" } ?? "Pro Bowl uncharted"
-                LabeledContent(String(season.year), value: "\(season.playingTime) · \(honor)")
+        let career = store.career
+        let club = career?.userClub
+        let player = club.flatMap { id in career?.clubs[id].players.first { $0.id == option.id } }
+        Section {
+            HStack(spacing: 10) {
+                if let career, let club, let player {
+                    PlayerHeadshot(athlete: player, career: career, affiliation: career.clubs[club].name)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: option.name).font(.system(.title3, design: .serif).weight(.bold))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Text(verbatim: "\(option.position.rawValue) · Pick \(option.draftSlot) · \(option.tier.rawValue)")
+                        .font(.caption).foregroundStyle(Color.secondary)
+                }
+                Spacer(minLength: 4)
+                if let career, let club, let player {
+                    RatingChip(range: career.marketLine(for: player, observer: club).range)
+                }
             }
-            Text("Declining adds no guarantee. The deal ends after \(option.optionYear - 1) unless you extend it.")
-                .font(.footnote).foregroundStyle(.secondary)
-            Button("Exercise option") { confirmExercise = true }
-                .disabled(!option.canExercise || store.busy)
-                .accessibilityIdentifier("fifth-year-exercise-\(option.id)")
-                .confirmationDialog("Exercise \(option.name)'s option?", isPresented: $confirmExercise, titleVisibility: .visible) {
-                    Button("Guarantee \(money(option.salary)) for \(option.optionYear)") { decide(true) }
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text("Both remaining seasons become fully guaranteed.")
-                }
-            Button("Decline option", role: .destructive) { confirmDecline = true }
-                .disabled(store.busy)
-                .confirmationDialog("Decline \(option.name)'s option?", isPresented: $confirmDecline, titleVisibility: .visible) {
-                    Button("Decline option", role: .destructive) { decide(false) }
-                    Button("Cancel", role: .cancel) {}
-                }
+            .accessibilityElement(children: .combine)
+            HStack(alignment: .top, spacing: 8) {
+                CapFigure(title: "\(option.optionYear) option", value: money(option.salary))
+                CapFigure(title: "\(option.optionYear - 1) locks in", value: money(option.fourthYearSalary))
+                CapFigure(title: "\(option.optionYear) room after",
+                           value: option.roomAfter < 0 ? "Short " + money(-option.roomAfter) : money(option.roomAfter),
+                           tint: option.roomAfter < 0 ? Palette.alertOnGreen : nil)
+            }
+            LabeledContent("Guaranteed now for \(String(option.optionYear - 1))", value: money(option.fourthYearAlreadyGuaranteed))
+                .font(.subheadline)
+            FigureTable(columns: ["Season", "Snaps", "Share", "Pro Bowl"], rows: option.seasons.map { season in
+                [String(season.year), season.snaps.map { String($0) } ?? "–", share(season),
+                 season.proBowl.map { $0 ? "Yes" : "No" } ?? "–"]
+            })
+            .font(.subheadline)
+            HStack(spacing: 8) {
+                Button("Exercise option") { confirmExercise = true }
+                    .buttonStyle(DeskButtonStyle(kind: .primary))
+                    .disabled(!option.canExercise || store.busy)
+                    .accessibilityIdentifier("fifth-year-exercise-\(option.id)")
+                    .alert("Exercise \(option.name)'s option?", isPresented: $confirmExercise) {
+                        Button("Guarantee \(money(option.salary)) for \(String(option.optionYear))") { decide(true) }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Both remaining seasons become fully guaranteed.")
+                    }
+                Button("Decline option") { confirmDecline = true }
+                    .buttonStyle(DeskButtonStyle(kind: .warning))
+                    .disabled(store.busy)
+                    .accessibilityIdentifier("fifth-year-decline-\(option.id)")
+                    .alert("Decline \(option.name)'s option?", isPresented: $confirmDecline) {
+                        Button("Decline option", role: .destructive) { decide(false) }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Declining adds no guarantee. The deal ends after \(String(option.optionYear - 1)) unless you extend it.")
+                    }
+            }
         }
+    }
+
+    private func share(_ season: RookieOptionSeason) -> String {
+        guard let snaps = season.snaps, let plays = season.clubPlays, plays > 0 else { return "–" }
+        return "\(100 * snaps / plays)%"
     }
 
     private func decide(_ exercise: Bool) {

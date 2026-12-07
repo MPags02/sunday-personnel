@@ -41,6 +41,15 @@ final class CareerFlowTests: XCTestCase {
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.5)).tap()
     }
 
+    /// Opens one tab of the League almanac (#487) from the League tab's "League history" row.
+    private func openAlmanac(_ tab: String, in app: XCUIApplication) {
+        let tabs = app.segmentedControls["almanac-tabs"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 20))
+        let choice = tabs.buttons[tab]
+        XCTAssertTrue(choice.waitForExistence(timeout: 10))
+        choice.tap()
+    }
+
     private func awaitIdle(_ app: XCUIApplication) {
         let predicate = NSPredicate { _,_ in !app.activityIndicators.firstMatch.exists }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)], timeout: 90), .completed)
@@ -117,11 +126,14 @@ final class CareerFlowTests: XCTestCase {
             "The UI test bundle is missing the \(name) fixture.")
         let app = XCUIApplication()
         app.launchEnvironment["SUNDAY_CAREER_FIXTURE"] = file.path
-        app.launchArguments = arguments
+        app.launchArguments = arguments + Self.tourSeen
         app.launch()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 60), "The \(name) fixture did not open.")
         return app
     }
+
+    /// A new iPhone opens on the welcome tour (#449). Tests that are not about the tour start past it.
+    private static let tourSeen = ["-welcomeTourSeen", "YES"]
 
     private func firstJob(in app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'")).firstMatch
@@ -129,8 +141,8 @@ final class CareerFlowTests: XCTestCase {
 
     func testRestructureShowsTheFutureChargeAndPostsTheBonus() throws {
         let app = try launch(fixture: "week1-918")
+        // The Personnel tab opens on the payroll table.
         selectTab("Personnel", in: app)
-        tap(app.buttons["Contracts and salaries"], app: app)
         // This frozen contract has two remaining years and enough future cap room for the quoted bonus.
         let veteran = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Manuel Lowe")).firstMatch
         func payrollCapHit() throws -> Decimal {
@@ -160,7 +172,7 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["keep-player"], app: app)
         XCTAssertTrue(app.navigationBars["Contract"].waitForExistence(timeout: 10))
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Payroll"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Personnel"].waitForExistence(timeout: 10))
         XCTAssertEqual(try payrollCapHit(), originalCapHit - Decimal(5) / 10)
     }
 
@@ -323,6 +335,11 @@ final class CareerFlowTests: XCTestCase {
         let app = try launch(fixture: "week1-918")
         selectTab("Personnel", in: app)
         tap(app.buttons["Free agents"], app: app)
+        // The market opens on every position at once (#480). The receivers are one chip away.
+        XCTAssertTrue(app.buttons["position-chip-All"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["position-chip-All"].isSelected)
+        capture("Free agent market, all positions", in: app)
+        tap(app.buttons["position-chip-WR"], app: app)
         // The top receiver can cost more than the club's cap room.
         let agents = app.buttons.matching(NSPredicate(format: "identifier MATCHES %@", "free-agent-[0-9]+"))
         let player = agents.element(boundBy: 1)
@@ -393,6 +410,7 @@ final class CareerFlowTests: XCTestCase {
         let app = try launch(fixture: "week1-918")
         selectTab("Personnel", in: app)
         tap(app.buttons["Free agents"], app: app)
+        tap(app.buttons["position-chip-WR"], app: app)
         let agents = app.buttons.matching(NSPredicate(format: "identifier MATCHES %@", "free-agent-[0-9]+"))
         let player = agents.element(boundBy: 1)
         XCTAssertTrue(player.waitForExistence(timeout: 10))
@@ -428,6 +446,11 @@ final class CareerFlowTests: XCTestCase {
         let reports = app.segmentedControls["broadcast-report"]
         XCTAssertFalse(reports.exists, "There is nothing to report before the first play.")
         tap(app.buttons["Next snap"], app: app)
+        capture("Broadcast plays", in: app)
+        tap(reports.buttons["Team"], app: app)
+        capture("Broadcast team figures", in: app)
+        tap(reports.buttons["Leaders"], app: app)
+        capture("Broadcast leaders", in: app)
         tap(reports.buttons["Box score"], app: app)
         let points = app.buttons["box-stat-Points"]
         for _ in 0..<4 where !points.exists { app.swipeUp() }
@@ -456,7 +479,7 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(firstPlayer.waitForExistence(timeout: 10))
         let wire = app.buttons[firstPlayer.identifier]
         tap(wire, app: app)
-        let file = app.navigationBars.buttons["File claim"]
+        let file = app.buttons["File claim"]
         XCTAssertTrue(file.waitForExistence(timeout: 10))
         XCTAssertFalse(file.isEnabled)
         tap(app.buttons["waiver-release"], app: app)
@@ -523,6 +546,7 @@ final class CareerFlowTests: XCTestCase {
             if calendarAction.label == "Open retention period" { break }
             calendarAction.tap()
             tap(app.buttons["To season review"], app: app)
+            tap(app.buttons["advance-go"], app: app)
             awaitIdle(app)
         }
         tap(retain, app: app)
@@ -585,7 +609,10 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Expiring contracts"].waitForExistence(timeout: 10))
         capture("Expiring contracts", in: app)
         let expiring = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'expiring-player-'")).firstMatch
+        // A tap opens the row's moves: extend, tag or the contract.
         tap(expiring, app: app)
+        XCTAssertTrue(app.buttons["Negotiate extension"].waitForExistence(timeout: 10))
+        tap(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'expiring-contract-'")).firstMatch, app: app)
         XCTAssertTrue(app.navigationBars["Contract"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["contract-morale"].exists)
         assertVisibleWithoutScrolling(app.buttons["Negotiate extension"], in: app)
@@ -652,7 +679,27 @@ final class CareerFlowTests: XCTestCase {
         var selections = 0
         var filedRole = ""
         var filedTakeaway = ""
+        var watchedAPick = false
         while selections < 24 {
+            // Draft day is live (#490): rivals pick one at a time while the GM watches, or he skips to his turn.
+            let skip = app.buttons["draft-my-pick"]
+            if skip.waitForExistence(timeout: 3) {
+                XCTAssertFalse(app.buttons["draft-player"].exists)
+                if !watchedAPick {
+                    watchedAPick = true
+                    XCTAssertTrue(app.buttons["draft-reel-play"].isHittable)
+                    let tracker = app.buttons["Draft tracker"]
+                    let before = tracker.value as? String ?? ""
+                    tap(app.buttons["draft-next-pick"], app: app)
+                    let moved = NSPredicate { _, _ in
+                        let value = tracker.value as? String ?? ""
+                        return value.hasPrefix("Latest pick") && value != before
+                    }
+                    XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 30), .completed)
+                    capture("Watching the draft", in: app)
+                }
+                if skip.exists { skip.tap(); awaitIdle(app) }
+            }
             if camp.exists { break }
             if app.staticTexts["draft-complete"].exists {
                 app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -765,8 +812,14 @@ final class CareerFlowTests: XCTestCase {
         let campReport = app.buttons["camp-report"]
         XCTAssertTrue(campReport.waitForExistence(timeout: 30))
         tap(campReport, app: app)
-        XCTAssertTrue(app.navigationBars["Camp report"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Training camp"].waitForExistence(timeout: 10))
+        // The report opens on the club's own movers; the battles and the league's camp stories are one tap away.
+        XCTAssertTrue(app.buttons["Our camp"].waitForExistence(timeout: 10))
         capture("Camp report", in: app)
+        tap(app.buttons["League"], app: app)
+        tap(app.buttons["Battles"], app: app)
+        XCTAssertTrue(app.buttons["position-chip-QB"].waitForExistence(timeout: 10))
+        capture("Camp battles", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         // The finished draft leads to camp and its proposed roster.
         tap(camp, app: app)
@@ -825,6 +878,9 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(approve.waitForExistence(timeout: 10))
         XCTAssertTrue(approve.isHittable)
         // An incumbent who played last regular season shows that dated workload beside his cutdown decision.
+        // The staff's cuts open first. Veterans who played last season are sure to be among the keeps.
+        tap(app.buttons["Sign"], app: app)
+        tap(app.buttons["Keep"], app: app)
         let worked = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'cutdown-worked-'")).firstMatch
         tap(worked, app: app)
         let workload = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]{4} regular season · [0-9].*'")).firstMatch
@@ -833,6 +889,12 @@ final class CareerFlowTests: XCTestCase {
         // The expanded row may open near either bar. Move it until the whole decision reads in place.
         _ = playerFile.waitForExistence(timeout: 3)
         revealBetweenBars(top: workload, bottom: playerFile, in: app)
+        // The approval is pinned above the tab bar, so the decision also has to clear it.
+        for _ in 0..<4 where playerFile.frame.maxY > approve.frame.minY - 8 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: approve.frame.minY - playerFile.frame.maxY - 24)),
+                        withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
         assertVisibleWithoutScrolling(workload, in: app)
         assertVisibleWithoutScrolling(playerFile, in: app)
         XCTAssertLessThan(workload.frame.maxY, playerFile.frame.minY)
@@ -853,9 +915,11 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Begin the season"], app: app)
         XCTAssertTrue(app.buttons["Advance week 1"].waitForExistence(timeout: 90))
         selectTab("League", in: app)
+        // The standings open on the GM's conference; club 1 plays in the Continental.
+        tap(app.segmentedControls.buttons["Continental"], app: app)
         tap(app.buttons["standings-club-1"], app: app)
         let decision = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'earned a starting job ahead of'")).firstMatch
-        for _ in 0..<3 where !decision.exists || !decision.isHittable { app.swipeUp() }
+        for _ in 0..<8 where !decision.exists || !decision.isHittable { app.swipeUp() }
         XCTAssertTrue(decision.waitForExistence(timeout: 15))
         capture("Opening depth chart decision", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -865,22 +929,22 @@ final class CareerFlowTests: XCTestCase {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
         tap(app.buttons["League history"], app: app)
-        tap(app.buttons["Record book"], app: app)
-        XCTAssertTrue(app.navigationBars["Record book"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.navigationBars["League almanac"].waitForExistence(timeout: 15))
+        openAlmanac("Records", in: app)
 
         func seeRecords(_ title: String) {
             let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "record-entry-\(title)-"))
             XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 25), "Missing \(title) record")
         }
         seeRecords("Single season")
-        let spans = app.segmentedControls.firstMatch
+        let spans = app.segmentedControls["record-book-span"]
         tap(spans.buttons["Single game"], app: app)
         tap(spans.buttons["Career"], app: app)
         seeRecords("Career")
         tap(spans.buttons["Single game"], app: app)
         seeRecords("Single game")
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        openAlmanac("History", in: app)
         tap(app.buttons["Club histories"], app: app)
         tap(app.buttons["club-history-0"], app: app)
         let leader = app.buttons["club-career-leader-Passing yards"]
@@ -895,6 +959,7 @@ final class CareerFlowTests: XCTestCase {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
         tap(app.buttons["League history"], app: app)
+        openAlmanac("History", in: app)
         tap(app.buttons["Retired players"], app: app)
         let rival = app.buttons["retired-player-2917"]
         let own = app.buttons["retired-player-1833"]
@@ -930,13 +995,14 @@ final class CareerFlowTests: XCTestCase {
         let app = try launch(fixture: "week1-918-first")
         selectTab("League", in: app)
         tap(app.buttons["League history"], app: app)
-        tap(app.buttons["history-honors"], app: app)
-        tap(app.buttons["honor-season-2025"], app: app)
+        openAlmanac("Awards", in: app)
         let quarterback = app.buttons["season-honoree-QB-2303"]
+        _ = quarterback.waitForExistence(timeout: 15)
+        // The awards and the vote sit above the All-Pro table, which the list builds as it scrolls.
+        for _ in 0..<4 where !quarterback.exists { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(quarterback.waitForExistence(timeout: 15))
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        openAlmanac("History", in: app)
         tap(app.buttons["season-history-2025"], app: app)
         let link = app.buttons["All-Pro and Pro Bowl"]
         for _ in 0..<4 where !link.isHittable { app.swipeUp(velocity: .slow) }
@@ -957,30 +1023,74 @@ final class CareerFlowTests: XCTestCase {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
         tap(app.buttons["League history"], app: app)
+        openAlmanac("History", in: app)
         tap(app.buttons["Transaction history"], app: app)
-        tap(app.buttons["2026"], app: app)
-        XCTAssertTrue(app.navigationBars["2026 transactions"].waitForExistence(timeout: 10))
+        // The League wire opens on its Moves tab at the latest league year, newest move first.
+        XCTAssertTrue(app.navigationBars["League wire"].waitForExistence(timeout: 10))
+        let year = app.staticTexts["wire-year"]
+        XCTAssertTrue(year.waitForExistence(timeout: 10))
+        XCTAssertEqual(year.label, "2026")
         let current = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Samuel Farley")).firstMatch
         XCTAssertTrue(current.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["Week 22"].firstMatch.exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Championship")).firstMatch.exists)
+        XCTAssertFalse(app.buttons["wire-year-next"].isEnabled)
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        tap(app.buttons["2025"], app: app)
-        XCTAssertTrue(app.navigationBars["2025 transactions"].waitForExistence(timeout: 10))
+        tap(app.buttons["wire-year-previous"], app: app)
+        let earlier = NSPredicate(format: "label == %@", "2025")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: earlier, object: year)], timeout: 10), .completed)
         let previous = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "André Hart")).firstMatch
         XCTAssertTrue(previous.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["Week 22"].firstMatch.exists)
         XCTAssertFalse(current.exists)
+    }
+
+    func testLeagueWireCountsMovesByKindAndShowsTheGMCareerAndCoachingHires() throws {
+        let app = try launch(fixture: "review-731")
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        openAlmanac("History", in: app)
+        tap(app.buttons["GM career"], app: app)
+        XCTAssertTrue(app.navigationBars["League wire"].waitForExistence(timeout: 10))
+        let tenure = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'gm-tenure-'")).firstMatch
+        XCTAssertTrue(tenure.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Career log"].firstMatch.waitForExistence(timeout: 10)
+                      || app.staticTexts["CAREER LOG"].firstMatch.exists)
+
+        let tabs = app.segmentedControls["wire-tabs"]
+        tabs.buttons["Moves"].tap()
+        let all = app.buttons["wire-moves-All"]
+        XCTAssertTrue(all.waitForExistence(timeout: 20))
+        let move = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wire-move-'")).firstMatch
+        XCTAssertTrue(move.waitForExistence(timeout: 20))
+        // Every kind's tile counts fewer rows than All, and choosing one keeps player rows on screen.
+        let released = app.buttons["wire-moves-Released"]
+        if released.waitForExistence(timeout: 5) {
+            released.tap()
+            XCTAssertTrue(released.isSelected)
+            XCTAssertTrue(move.waitForExistence(timeout: 10))
+            all.tap()
+        }
+        let club = app.descendants(matching: .any).matching(identifier: "wire-moves-my-club").firstMatch
+        XCTAssertTrue(club.waitForExistence(timeout: 5))
+        club.tap()
+        XCTAssertTrue(all.waitForExistence(timeout: 10))
+
+        tabs.buttons["Coaches"].tap()
+        XCTAssertTrue(app.buttons["wire-filter-Head coach"].waitForExistence(timeout: 10))
+        tabs.buttons["News"].tap()
+        XCTAssertTrue(app.buttons["wire-filter-Contracts"].waitForExistence(timeout: 20))
+        tabs.buttons["Retired"].tap()
+        XCTAssertTrue(app.switches["Hall of Fame only"].waitForExistence(timeout: 20))
     }
 
     func testLeagueHistoryAfterTheSeason() throws {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
         tap(app.buttons["League history"], app: app)
+        // The almanac lists every champion on its History tab and opens on the latest season's recap.
+        openAlmanac("History", in: app)
         let season = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'season-history-'")).firstMatch
         assertVisibleWithoutScrolling(season, in: app)
-        assertVisibleWithoutScrolling(app.buttons["Award winners"], in: app)
-        season.tap()
+        openAlmanac("Recap", in: app)
         let leaders = app.buttons["League leaders"]
         assertVisibleWithoutScrolling(leaders, in: app)
         let finalFilm = app.buttons["Championship film"]
@@ -990,25 +1100,19 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["award-season-stats"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Career player card"].exists)
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        finalFilm.tap()
-        XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 10))
-        tap(app.buttons["Scoring plays"], app: app)
-        XCTAssertTrue(app.navigationBars["Scoring plays"].waitForExistence(timeout: 10))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 10))
-        let box = app.buttons["Box score"]
-        assertVisibleWithoutScrolling(box, in: app)
-        box.tap()
-        assertVisibleWithoutScrolling(app.buttons["Players"], in: app)
-        app.buttons["Players"].tap()
-        let archivedPasser = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'saved-game-player-'")).firstMatch
-        assertVisibleWithoutScrolling(archivedPasser, in: app)
+        tap(finalFilm, app: app)
+        XCTAssertTrue(app.navigationBars["Game film"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["game-day-home-score"].waitForExistence(timeout: 10))
+        let reports = app.segmentedControls["game-day-report"]
+        XCTAssertTrue(reports.waitForExistence(timeout: 10))
+        reports.buttons["Box score"].tap()
+        let archivedPasser = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'box-player-'")).firstMatch
+        XCTAssertTrue(archivedPasser.waitForExistence(timeout: 10))
         XCTAssertTrue(archivedPasser.label.contains("QB") && archivedPasser.label.contains("TD"))
-        archivedPasser.tap()
+        tap(archivedPasser, app: app)
         let passing = app.descendants(matching: .any)["stat-line-passing"]
         for _ in 0..<4 where !passing.exists { app.swipeUp() }
         XCTAssertTrue(passing.waitForExistence(timeout: 10))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         leaders.tap()
@@ -1042,8 +1146,7 @@ final class CareerFlowTests: XCTestCase {
     func testSeasonStatsTableSortsSwitchesGroupsAndOpensAPlayersSeasons() throws {
         let app = try launch(fixture: "review-731", arguments: ["-welcomeTourSeen", "YES"])
         selectTab("League", in: app)
-        tap(app.buttons["league-season-stats"], app: app)
-        XCTAssertTrue(app.navigationBars["Season stats"].waitForExistence(timeout: 10))
+        tap(app.segmentedControls.buttons["Stats"], app: app)
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'season-stats-row-'"))
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
         assertVisibleWithoutScrolling(rows.firstMatch, in: app)
@@ -1086,6 +1189,56 @@ final class CareerFlowTests: XCTestCase {
         capture("League leaders", in: app)
     }
 
+    func testStaffTableOpensACoachFileAndAnAppointment() throws {
+        let app = try launch(fixture: "week1-918-first", arguments: ["-welcomeTourSeen", "YES"])
+        selectTab("Office", in: app)
+        tap(app.buttons["Manage staff"], app: app)
+        XCTAssertTrue(app.navigationBars["Staff"].waitForExistence(timeout: 10))
+        let coaches = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'staff-member-'"))
+        XCTAssertTrue(coaches.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(coaches.count, 5, "The coaches on the staff are rows of one table.")
+        for figure in ["Teaching", "adaptability", "evaluation", "a year"] {
+            XCTAssertTrue((coaches.firstMatch.value as? String)?.contains(figure) == true, "\(figure) is missing from the row.")
+        }
+        XCTAssertTrue(app.descendants(matching: .any)["staff-budget-room"].exists)
+        capture("Staff table", in: app)
+        // The three ratings are explained in words on the same screen.
+        let key = app.descendants(matching: .any)["staff-rating-key"]
+        for _ in 0..<4 where !key.exists { app.swipeUp() }
+        XCTAssertTrue(key.exists, "The staff table explains what the ratings mean.")
+        capture("Staff rating key", in: app)
+        for _ in 0..<4 { app.swipeDown() }
+
+        app.segmentedControls.buttons["Schemes"].tap()
+        capture("Staff schemes", in: app)
+        app.segmentedControls.buttons["Moves"].tap()
+        capture("Staff moves", in: app)
+        app.segmentedControls.buttons["Staff"].tap()
+
+        tap(coaches.firstMatch, app: app)
+        let replace = app.buttons["staff-replace"]
+        XCTAssertTrue(replace.waitForExistence(timeout: 10), "A coach file ends in the action that replaces him.")
+        capture("Coach file", in: app)
+        replace.tap()
+        let candidates = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'staff-candidate-'"))
+        XCTAssertTrue(candidates.firstMatch.waitForExistence(timeout: 10), "A head coach can always be replaced from within.")
+        capture("Staff candidates", in: app)
+        app.segmentedControls.buttons["Pay"].tap()
+        XCTAssertTrue(candidates.firstMatch.waitForExistence(timeout: 10))
+        tap(candidates.firstMatch, app: app)
+        let appoint = app.buttons["staff-appoint"]
+        XCTAssertTrue(appoint.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Appointment"].exists)
+        capture("Staff appointment", in: app)
+        // The appointment either fits the owner's budget or says that it does not.
+        if appoint.isEnabled {
+            appoint.tap()
+            XCTAssertTrue(candidates.firstMatch.waitForExistence(timeout: 30), "An appointment returns to the candidates.")
+        } else {
+            XCTAssertTrue(app.staticTexts["staff-hire-blocked"].exists, "A blocked appointment says why.")
+        }
+    }
+
     func testRosterTableListsEveryPlayerSortsAndOpensAPlayerFile() throws {
         let app = try launch(fixture: "week1-918-first", arguments: ["-welcomeTourSeen", "YES"])
         selectTab("Team", in: app)
@@ -1111,6 +1264,15 @@ final class CareerFlowTests: XCTestCase {
 
         rows.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        // A file opened from the table steps through the table's players in its order.
+        let fileCard = app.descendants(matching: .any).matching(identifier: "player-card").firstMatch
+        XCTAssertTrue(fileCard.waitForExistence(timeout: 10))
+        let firstFile = fileCard.label
+        XCTAssertFalse(app.buttons["player-previous"].isEnabled, "The first player has nobody before him.")
+        app.buttons["player-next"].tap()
+        XCTAssertTrue(app.buttons["player-previous"].isEnabled)
+        XCTAssertNotEqual(fileCard.label, firstFile, "The next arrow must open the next player's file.")
+        capture("Player file stepped from the roster table", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(cap.waitForExistence(timeout: 10), "The roster table stays open after a player file.")
         app.buttons["Depth chart"].tap()
@@ -1134,6 +1296,9 @@ final class CareerFlowTests: XCTestCase {
         let ratings = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'player-rating-'"))
         XCTAssertTrue(ratings.firstMatch.waitForExistence(timeout: 10))
         assertVisibleWithoutScrolling(ratings.firstMatch, in: app)
+        // The moves for the GM's own player stay pinned under the file in every area.
+        XCTAssertTrue(app.buttons["player-contract-desk"].isHittable)
+        XCTAssertTrue(app.buttons["release-player"].isHittable)
         capture("Player file ratings", in: app)
 
         tap(app.buttons["player-area-Stats"], app: app)
@@ -1142,6 +1307,8 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["player-area-Development"], app: app)
         XCTAssertTrue(part("player-potential").waitForExistence(timeout: 10))
         XCTAssertTrue(part("player-mentoring").waitForExistence(timeout: 10))
+        XCTAssertTrue(part("player-development-outlook").exists)
+        XCTAssertTrue(app.buttons["release-player"].isHittable)
         capture("Player file development", in: app)
 
         tap(app.buttons["player-area-Contract"], app: app)
@@ -1170,9 +1337,80 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertFalse(release.exists, "A released player's file must not offer the release again.")
     }
 
+    func testWelcomeTourOnANewIPhoneThenHelpOpensTheScreenItNames() throws {
+        // A new iPhone opens on the tour. Walk every step, then confirm it stays away and can be replayed.
+        var app = XCUIApplication()
+        app.launchArguments = ["-welcomeTourSeen", "NO"]
+        app.launch()
+        let title = app.staticTexts["welcome-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["welcome-skip"].isHittable)
+        try app.performAccessibilityAudit(for: .sufficientElementDescription)
+        var titles: Set<String> = []
+        for step in 1...4 {
+            XCTAssertTrue(app.staticTexts["Step \(step) of 4"].waitForExistence(timeout: 5))
+            titles.insert(title.label)
+            capture("Welcome tour step \(step)", in: app)
+            XCTAssertEqual(app.buttons["welcome-back"].exists, step > 1)
+            let next = app.buttons["welcome-next"]
+            XCTAssertEqual(next.label, step == 4 ? "Start" : "Next")
+            next.tap()
+        }
+        XCTAssertEqual(titles.count, 4, "Each step has its own title.")
+        let start = app.buttons["Start a career"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        XCTAssertFalse(title.exists)
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["Start a career"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.staticTexts["welcome-title"].waitForExistence(timeout: 3), "The tour showed a second time.")
+        tap(app.buttons["Game guide"], app: app)
+        // Before a job is taken the table has no screens to open, so its rows are not buttons.
+        XCTAssertTrue(app.staticTexts["Take a job to open these screens. The question mark on each tab brings this table back."].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["help-route-trade"].exists)
+        capture("Game guide before a career", in: app)
+        tap(app.buttons["replay-welcome-tour"], app: app)
+        XCTAssertTrue(app.staticTexts["welcome-title"].waitForExistence(timeout: 10))
+        app.buttons["welcome-skip"].tap()
+        tap(app.buttons["Glossary"], app: app)
+        XCTAssertTrue(app.descendants(matching: .any)["glossary-staffRead"].waitForExistence(timeout: 10))
+        capture("Glossary", in: app)
+        app.terminate()
+
+        // After the first run the same table sits behind the question mark on every tab, and each row
+        // opens the screen it names (#493).
+        app = try launch(fixture: "week2-918-first")
+        for name in ["Office", "Team", "Personnel", "Game day", "League"] {
+            selectTab(name, in: app)
+            XCTAssertTrue(app.buttons["help-desk"].waitForExistence(timeout: 15), "\(name) has no help button.")
+        }
+        tap(app.buttons["help-desk"], app: app)
+        XCTAssertTrue(app.navigationBars["Help"].waitForExistence(timeout: 10))
+        try app.performAccessibilityAudit(for: .sufficientElementDescription)
+        capture("Where to go help", in: app)
+        tap(app.buttons["help-route-trade"], app: app)
+        XCTAssertTrue(app.navigationBars["Trade desk"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.tabBars.buttons["Personnel"].firstMatch.isSelected)
+        capture("Trade desk from help", in: app)
+        // A row for a tab's first screen switches tabs and pushes nothing.
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["help-desk"], app: app)
+        tap(app.buttons["help-route-starters"], app: app)
+        XCTAssertTrue(app.navigationBars["Depth chart"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.tabBars.buttons["Team"].firstMatch.isSelected)
+        // The glossary is the sheet's second table.
+        tap(app.buttons["help-desk"], app: app)
+        tap(app.buttons["Glossary"], app: app)
+        XCTAssertTrue(app.descendants(matching: .any)["glossary-staffRead"].waitForExistence(timeout: 10))
+        app.buttons["Done"].tap()
+    }
+
     func testStartACareerAndHireFromTheJobBoard() throws {
         // The one test that still builds a new career from a seed, so the first appointment stays covered.
         let app = XCUIApplication()
+        app.launchArguments = Self.tourSeen
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
         app.launch()
         let start = app.buttons["Start a career"]
@@ -1181,13 +1419,15 @@ final class CareerFlowTests: XCTestCase {
         capture("Start a career", in: app)
         start.tap()
         XCTAssertTrue(app.navigationBars["New career"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Standard scouting ranges and owner review horizons."].exists)
+        // Difficulty is three cards: each shows a sample staff read and the time owners give (#493).
+        XCTAssertTrue(app.buttons["career-difficulty-standard"].isSelected)
         capture("New career settings", in: app)
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .contrast])
-        let difficulty = app.buttons["career-difficulty"]
+        let difficulty = app.buttons["career-difficulty-challenging"]
         XCTAssertTrue(difficulty.exists, app.debugDescription)
         tap(difficulty, app: app)
-        tap(app.buttons["Challenging"], app: app)
+        XCTAssertTrue(difficulty.isSelected)
+        XCTAssertFalse(app.buttons["career-difficulty-standard"].isSelected)
         let sandbox = app.switches["career-sandbox"]
         XCTAssertTrue(sandbox.exists, app.debugDescription)
         XCTAssertEqual(sandbox.value as? String, "0")
@@ -1216,6 +1456,7 @@ final class CareerFlowTests: XCTestCase {
         capture("Club identity at interview", in: app)
         XCTAssertTrue(accept.isHittable)
         // The roster outlook names players by the club staff's read and says nothing is decided yet.
+        tap(app.buttons["Roster"], app: app)
         let outlook = app.staticTexts["roster-outlook-intro"]
         for _ in 0..<6 where !(outlook.exists && outlook.isHittable) { app.swipeUp() }
         XCTAssertTrue(outlook.label.contains("after you accept"))
@@ -1229,8 +1470,7 @@ final class CareerFlowTests: XCTestCase {
         let displayedRoom = try XCTUnwrap(officeRoom.value as? String)
         capture("Front office", in: app)
         selectTab("Personnel", in: app)
-        tap(app.buttons["Contracts and salaries"], app: app)
-        XCTAssertTrue(app.navigationBars["Payroll"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Personnel"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Carried from 2025"].exists)
         XCTAssertTrue(app.staticTexts["Adjusted cap"].exists)
         let payrollRoom = app.descendants(matching: .any)["payroll-cap-room"].firstMatch
@@ -1238,14 +1478,19 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertEqual(payrollRoom.label, "Current cap room")
         XCTAssertEqual(try XCTUnwrap(payrollRoom.value as? String), displayedRoom)
         capture("Payroll with cap rollover", in: app)
-        // The payroll is a table: years, cap hit, guarantee and cut savings, sorted by a heading tap.
-        let guaranteeSort = app.buttons["payroll-sort-guaranteed"]
-        tap(guaranteeSort, app: app)
-        XCTAssertTrue(guaranteeSort.isSelected)
+        // The payroll is a table: overall, cap hit, years and cut savings, sorted by a heading tap.
+        let savingsSort = app.buttons["payroll-sort-savings"]
+        tap(savingsSort, app: app)
+        XCTAssertTrue(savingsSort.isSelected)
         let paid = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'payroll-player-'")).firstMatch
         XCTAssertTrue(paid.waitForExistence(timeout: 10))
         XCTAssertTrue((paid.value as? String)?.contains("Guaranteed remaining") == true)
         capture("Payroll table", in: app)
+        // The desk's other tables: expiring deals, fifth-year options and the last bidding round.
+        for name in ["Expiring", "Options", "Results"] {
+            tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch, app: app)
+            capture("Personnel desk \(name)", in: app)
+        }
     }
 
     func testSavedCareerShelfShowsRecordAndReopens() throws {
@@ -1318,9 +1563,8 @@ final class CareerFlowTests: XCTestCase {
         let app = try launch(fixture: "week1-918-first")
         selectTab("Team", in: app)
         XCTAssertTrue(app.navigationBars["Depth chart"].exists)
-        app.buttons["Edit"].tap()
-        XCTAssertTrue(app.buttons["Done"].exists)
-        app.buttons["Done"].tap()
+        // Every row carries a grip, so the order changes without an edit mode.
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'depth-grip-'")).firstMatch.waitForExistence(timeout: 10))
         let backup = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH 'QB2'")).firstMatch
         XCTAssertTrue(backup.waitForExistence(timeout: 10))
         let promotedID = backup.identifier
@@ -1332,6 +1576,7 @@ final class CareerFlowTests: XCTestCase {
         // The order survives a relaunch that opens the saved career from the shelf.
         app.terminate()
         let relaunched = XCUIApplication()
+        relaunched.launchArguments = Self.tourSeen
         relaunched.launch()
         // Another fixture can have the same club and week. Reopen the career that was edited.
         tap(relaunched.buttons["saved-career-5D0E0001-0000-4000-8000-000000918001"], app: relaunched)
@@ -1454,55 +1699,51 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 30))
         selectTab("Game day", in: app)
         XCTAssertTrue(app.navigationBars["Game film"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["game-day-home-score"].waitForExistence(timeout: 20))
+        let reports = app.segmentedControls["game-day-report"]
+        XCTAssertTrue(reports.waitForExistence(timeout: 10))
+        capture("Game day", in: app)
+        reports.buttons["Film"].tap()
         tap(app.buttons["All plays"], app: app)
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Q1'")).firstMatch.exists)
-        tap(app.buttons["Box score"], app: app)
-        XCTAssertTrue(app.navigationBars["Box score"].waitForExistence(timeout: 20))
-        capture("Box score", in: app)
-        assertVisibleWithoutScrolling(app.buttons["Players"], in: app)
-        app.buttons["Players"].tap()
+        for _ in 0..<4 where !reports.isHittable { app.swipeDown() }
+        reports.buttons["Box score"].tap()
         let passer = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'box-player-'")).firstMatch
+        XCTAssertTrue(passer.waitForExistence(timeout: 20))
+        capture("Box score", in: app)
         assertVisibleWithoutScrolling(passer, in: app)
         XCTAssertTrue(passer.label.contains("QB") && passer.label.contains("TD") && passer.label.contains("INT"))
         passer.tap()
         assertVisibleWithoutScrolling(app.staticTexts["individual-game-line"], in: app)
+        capture("Player game", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        tap(app.buttons["game-position-filter"], app: app)
-        tap(app.buttons["OT"], app: app)
+        // The linemen's table sits below the passing, rushing and receiving tables.
         let tackle = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'box-player-' AND label CONTAINS 'allowed'")).firstMatch
-        assertVisibleWithoutScrolling(tackle, in: app)
+        for _ in 0..<8 where !tackle.exists || !tackle.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(tackle.waitForExistence(timeout: 10))
         XCTAssertTrue(tackle.label.contains("charted pass block"))
         capture("Tackle game lines", in: app)
-        app.buttons["Charting"].tap()
+        for _ in 0..<8 where !reports.isHittable { app.swipeDown() }
+        reports.buttons["Team"].tap()
+        // A film row's chart opens on a tap, so open the first play when the note is not already on screen.
+        func assertFilmNote(_ format: String) {
+            let note = app.descendants(matching: .any).matching(NSPredicate(format: format)).firstMatch
+            if !note.waitForExistence(timeout: 5) {
+                let snap = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'snap-'")).firstMatch
+                XCTAssertTrue(snap.waitForExistence(timeout: 10))
+                snap.tap()
+            }
+            XCTAssertTrue(note.waitForExistence(timeout: 10))
+        }
         tap(app.buttons["box-stat-Extra blocker pickups"], app: app)
         XCTAssertTrue(app.staticTexts["Extra blocker pickups"].waitForExistence(timeout: 15))
-        let chip = app.descendants(matching: .any).matching(NSPredicate(format:
-            "label CONTAINS 'Pickup:'")).firstMatch
-        XCTAssertTrue(chip.waitForExistence(timeout: 10))
+        assertFilmNote("label CONTAINS 'Pickup:'")
         capture("Protection pickup film", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        // A club can go a game without a deep safety assignment. Then check the other club's film.
-        let deepSafety = app.buttons["box-stat-Deep safety assignments"]
-        for _ in 0..<4 where !deepSafety.exists { app.swipeUp() }
-        if deepSafety.label.hasSuffix(", 0") {
-            for _ in 0..<4 where !deepSafety.isHittable { app.swipeDown() }
-            let clubPicker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Club, '")).firstMatch
-            for _ in 0..<6 where !clubPicker.isHittable { app.swipeDown() }
-            let current = String(clubPicker.label.dropFirst("Club, ".count))
-            let before = Set(app.buttons.allElementsBoundByIndex.map(\.label))
-            clubPicker.tap()
-            XCTAssertTrue(app.buttons[current].waitForExistence(timeout: 10))
-            let other = try XCTUnwrap(app.buttons.allElementsBoundByIndex.first { !before.contains($0.label) && $0.label != current })
-            let otherName = other.label
-            other.tap()
-            let switched = app.buttons.matching(NSPredicate(format: "label == %@", "Club, " + otherName)).firstMatch
-            XCTAssertTrue(switched.waitForExistence(timeout: 10))
-            XCTAssertFalse(deepSafety.label.hasSuffix(", 0"), "Neither club recorded a deep safety assignment.")
-        }
-        tap(deepSafety, app: app)
+        // The row is a link when either club recorded a deep safety assignment, and the film opens on that club.
+        tap(app.buttons["box-stat-Deep safety assignments"], app: app)
         XCTAssertTrue(app.staticTexts["Deep safety assignments"].waitForExistence(timeout: 15))
-        let safety = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'In coverage:' OR label CONTAINS 'Breakup:'")).firstMatch
-        XCTAssertTrue(safety.waitForExistence(timeout: 10))
+        assertFilmNote("label CONTAINS 'In coverage:' OR label CONTAINS 'Breakup:'")
         capture("Safety coverage film", in: app)
     }
 
@@ -1601,6 +1842,7 @@ final class CareerFlowTests: XCTestCase {
         // The choice belongs to the iPhone, so the career shelf offers it before any career opens.
         func openAppearance() -> XCUIApplication {
             let app = XCUIApplication()
+            app.launchArguments = Self.tourSeen
             app.launch()
             let link = app.buttons["Appearance"]
             XCTAssertTrue(link.waitForExistence(timeout: 20))
@@ -1652,12 +1894,12 @@ final class CareerFlowTests: XCTestCase {
         }
 
         darkScreenshot("Front office")
+        tap(app.segmentedControls["office-desk"].buttons["Club"], app: app)
         revealEmptyState("No injuries on your active roster.")
         darkScreenshot("Front office", named: "medical report")
         selectTab("Team", in: app)
         darkScreenshot("Depth chart")
         selectTab("Personnel", in: app)
-        revealEmptyState("No pending contract offers. Offers you submit will appear here.")
         darkScreenshot("Personnel")
         tap(app.buttons["Free agents"], app: app)
         darkScreenshot("Free agents")
@@ -1679,9 +1921,9 @@ final class CareerFlowTests: XCTestCase {
         goBack()
         selectTab("Game day", in: app)
         darkScreenshot("Game film")
-        tap(app.buttons["Box score"], app: app)
-        darkScreenshot("Box score")
-        goBack()
+        app.segmentedControls["game-day-report"].buttons["Box score"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'box-player-'")).firstMatch.waitForExistence(timeout: 20))
+        darkScreenshot("Game film", named: "Box score")
         selectTab("League", in: app)
         darkScreenshot("League")
     }
@@ -1691,7 +1933,7 @@ final class CareerFlowTests: XCTestCase {
         // The career shelf opens before any career, so check it without a fixture.
         func inspectShelf(_ arguments: [String]) throws {
             let shelf = XCUIApplication()
-            shelf.launchArguments = arguments
+            shelf.launchArguments = arguments + Self.tourSeen
             shelf.launch()
             let start = shelf.buttons["Start a career"]
             XCTAssertTrue(start.waitForExistence(timeout: 20))
@@ -1774,12 +2016,14 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["trade-sort-value"].isSelected)
         XCTAssertTrue(target.waitForExistence(timeout: 10))
         target.tap()
-        // The verdict is pinned above the deal, and the club's answer opens with it.
+        // The verdict is pinned above the deal. One tap asks the club what it would take and puts its
+        // package on the table.
         let meter = element("trade-meter")
         XCTAssertTrue(meter.waitForExistence(timeout: 20))
+        capture("Rival player on the trade table", in: app)
+        tap(app.buttons["trade-what-would-it-take"], app: app)
         XCTAssertTrue(app.staticTexts["trade-answer"].waitForExistence(timeout: 20))
         capture("What would it take", in: app)
-        tap(app.buttons["trade-use-package"], app: app)
         XCTAssertTrue(meter.waitForExistence(timeout: 10))
         XCTAssertTrue(meter.label.contains("accepts") || meter.label.contains("agrees on price"), meter.label)
         for _ in 0..<4 where !element("trade-price").exists { app.swipeUp() }
@@ -1814,10 +2058,11 @@ final class CareerFlowTests: XCTestCase {
 
     func testOpenLeagueFeedAndFollowSeasonHonors() throws {
         let app = try launch(fixture: "week1-918-first")
+        tap(app.segmentedControls["office-desk"].buttons["News"], app: app)
         let feed = app.buttons["League feed"]
         for _ in 0..<6 where !feed.isHittable { app.swipeUp(velocity: .slow) }
         tap(feed, app: app)
-        XCTAssertTrue(app.navigationBars["League feed"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.navigationBars["League wire"].waitForExistence(timeout: 15))
         let honors = app.buttons["league-feed-honors-2025"]
         tap(honors, app: app)
         XCTAssertTrue(app.navigationBars["2025 honors"].waitForExistence(timeout: 15))
@@ -1828,5 +2073,95 @@ final class CareerFlowTests: XCTestCase {
         let card = app.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "Brian", "Holt")).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10))
+    }
+
+    // MARK: Season tap-through (#479-#496)
+
+    // Each stop of the season is its own test, so each fits one iPhone CI job. The later stops start from the
+    // frozen fixtures in UITests/Fixtures (Tools/CareerFixtures describes them).
+
+    func testTapThroughANewCareerAndWeekOne() throws {
+        let t = SeasonTapThrough(test: self)
+        t.app.launchArguments = ["-welcomeTourSeen", "YES"]
+        t.app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
+        t.app.launch()
+        t.stop = "New career"
+        t.press(t.app.buttons["Start a career"])
+        XCTAssertTrue(t.app.navigationBars["New career"].waitForExistence(timeout: 15))
+        t.crawl(depth: 1, path: "New career")
+        t.press(t.app.buttons["Create career"])
+        XCTAssertTrue(t.app.navigationBars["Job offers"].waitForExistence(timeout: 60))
+        t.crawl(depth: 1, path: "Job offers")
+        t.takeAJob()
+        t.stop = "Week 1"
+        t.crawlTabs(["Office", "Team", "Personnel", "Game day", "League"], depth: 2)
+        t.press(t.barButton("Advance week 1"))
+        t.awaitIdle()
+        t.stop = "Week 2"
+        t.crawlTabs(["Office", "Game day"], depth: 2)
+        t.report()
+    }
+
+    func testTapThroughTheSeasonToTheReview() throws {
+        let t = SeasonTapThrough(test: self)
+        try t.launch(fixture: "week2-918")
+        t.advance(pick: "Trade deadline")
+        t.stop = "Trade deadline"
+        t.crawlTabs(["Office", "Personnel", "League"], depth: 1)
+        t.advance(pick: "To the playoffs")
+        t.stop = "Playoffs"
+        t.crawlTabs(["Office", "Game day", "League"], depth: 1)
+        t.advance(pick: "To season review")
+        t.stop = "Season review"
+        t.crawlTabs(["Office", "Game day"], depth: 1)
+        t.report()
+    }
+
+    func testTapThroughTheSeasonReviewAndRetention() throws {
+        let t = SeasonTapThrough(test: self)
+        try t.launch(fixture: "review-731")
+        t.stop = "Season review"
+        t.crawlTabs(["Office", "Team", "Personnel", "Game day", "League"], depth: 2)
+        t.press(t.barButton("Open retention period"))
+        t.awaitIdle()
+        if t.firstJob.waitForExistence(timeout: 10) {
+            t.crawl(depth: 1, path: "Job offers after dismissal")
+            t.takeAJob()
+        }
+        t.stop = "Retention"
+        t.crawlTabs(["Office", "Personnel"], depth: 2)
+        t.report()
+    }
+
+    func testTapThroughFreeAgency() throws {
+        let t = SeasonTapThrough(test: self)
+        try t.launch(fixture: "retention-731")
+        t.press(t.barButton("Open free agency"))
+        t.press(t.app.buttons["End retention and open free agency"])
+        t.awaitIdle()
+        t.stop = "Free agency"
+        t.crawlTabs(["Office", "Personnel"], depth: 2)
+        t.selectTab("Office")
+        t.press(t.app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Resolve bidding round'")).firstMatch)
+        t.awaitIdle()
+        t.stop = "Free agency round 2"
+        t.crawlTabs(["Office", "Personnel"], depth: 1)
+        t.report()
+    }
+
+    func testTapThroughTheDraftAndCamp() throws {
+        let t = SeasonTapThrough(test: self)
+        try t.launch(fixture: "draft-731")
+        t.stop = "Before the draft"
+        t.crawlTabs(["Office", "Personnel"], depth: 1)
+        t.press(t.barButton("Start the draft"))
+        t.press(t.app.buttons["Begin the draft"])
+        t.awaitIdle()
+        t.stop = "Draft"
+        t.press(t.barButton("Make your draft pick"))
+        t.runTheDraft()
+        t.stop = "Camp"
+        t.crawlTabs(["Office", "Team", "Personnel"], depth: 1)
+        t.report()
     }
 }

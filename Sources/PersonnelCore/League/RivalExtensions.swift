@@ -30,7 +30,8 @@ extension Career {
                 ledger.extensions[player.id] = terms
                 tradeInbox?.removeAll { $0.wanted.players.contains(player.id) || $0.offered.players.contains(player.id) }
                 ledger.appendNews("\(player.name) agreed to a \(terms.years)-year extension with \(club.name).",
-                                  clubs: [club.id], players: [player.id], headline: ledger.contractHeadline(for: terms))
+                                  clubs: [club.id], players: [player.id], headline: ledger.contractHeadline(for: terms),
+                                  figures: TransactionFigures(deal: terms))
             }
         }
         market = ledger

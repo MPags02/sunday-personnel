@@ -51,7 +51,7 @@ enum RosterColumn: String, CaseIterable, Identifiable {
     var width: CGFloat {
         switch self {
         case .age: 28
-        case .overall: 36
+        case .overall: 40
         case .potential: 44
         case .capHit: 54
         case .years: 26
@@ -167,9 +167,10 @@ struct RosterTable: View {
             Section {
                 ForEach(rows) { entry in
                     NavigationLink {
-                        AthleteCard(athlete: entry.athlete, line: career.statistics[entry.id], depthClub: editable ? club : nil)
+                        AthleteCard(athlete: entry.athlete, line: career.statistics[entry.id], depthClub: editable ? club : nil,
+                                    siblings: rows.map(\.athlete))
                     } label: {
-                        RosterRow(entry: entry, sort: sort, showsTable: showsTable)
+                        RosterRow(entry: entry, sort: sort, showsTable: showsTable, career: career, affiliation: career.clubs[club].name)
                     }
                     .accessibilityIdentifier("roster-\(entry.id)")
                 }
@@ -251,6 +252,8 @@ private struct RosterRow: View {
     let entry: RosterEntry
     let sort: RosterColumn?
     let showsTable: Bool
+    let career: Career
+    let affiliation: String
     @ScaledMetric(relativeTo: .caption) private var scale: CGFloat = 1
 
     var body: some View {
@@ -259,6 +262,7 @@ private struct RosterRow: View {
         Group {
             if showsTable {
                 HStack(spacing: 4) {
+                    PlayerHeadshot(athlete: entry.athlete, career: career, affiliation: affiliation).padding(.trailing, 2)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: entry.athlete.name).font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.75)
@@ -272,11 +276,17 @@ private struct RosterRow: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     ForEach(RosterColumn.allCases) { column in
-                        Text(verbatim: entry.text(column))
-                            .font(.caption.weight(column == sort || column == .overall ? .bold : .regular)).monospacedDigit()
-                            .foregroundStyle(Color.primary)
-                            .lineLimit(1).minimumScaleFactor(0.7)
-                            .frame(width: column.width * scale, alignment: .trailing)
+                        Group {
+                            // The overall wears its tier's color, as it does on the depth chart (#485).
+                            if column == .overall { RatingTag(range: entry.line.range) }
+                            else {
+                                Text(verbatim: entry.text(column))
+                                    .font(.caption.weight(column == sort ? .bold : .regular)).monospacedDigit()
+                                    .foregroundStyle(Color.primary)
+                                    .lineLimit(1).minimumScaleFactor(0.7)
+                            }
+                        }
+                        .frame(width: column.width * scale, alignment: .trailing)
                     }
                 }
             } else {
