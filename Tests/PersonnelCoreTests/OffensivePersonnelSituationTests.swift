@@ -43,7 +43,7 @@ final class OffensivePersonnelSituationTests: XCTestCase {
     }
 
     func testGamesUseFewerTightEndsOnLongPassingDownsAndMoreInShortYardage() throws {
-        let pairCount = 4, gamesPerPair = 60
+        let pairCount = 4, gamesPerPair = 240
         let clubs = Career(seed: 64511).clubs.filter { $0.depth(at: .te).filter { $0.weeksOut == 0 }.count >= 2 }
         guard clubs.count >= pairCount * 2 else {
             return XCTFail("The fixture needs teams that can field two healthy tight ends")
