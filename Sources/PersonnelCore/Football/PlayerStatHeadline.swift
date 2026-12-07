@@ -40,8 +40,12 @@ public extension PlayerLine {
 
 public extension Career {
     func latestStatSeason(for id: Int) -> (year: Int, line: PlayerLine)? {
+        latestStatSeason(for: id, history: priorSeasons(id))
+    }
+
+    internal func latestStatSeason(for id: Int, history: @autoclosure () -> [PlayerSeason]) -> (year: Int, line: PlayerLine)? {
         if let current = statistics[id] { return (year, current) }
-        if let last = priorSeasons(id).last { return (last.year, last.line) }
+        if let last = history().last { return (last.year, last.line) }
         if let recent = market?.lastSeason[id] {
             return (market?.phase.preparesNextSeason == true ? year : year - 1, recent)
         }
