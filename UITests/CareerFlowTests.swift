@@ -907,6 +907,11 @@ final class CareerFlowTests: XCTestCase {
         let archivedPasser = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'saved-game-player-'")).firstMatch
         assertVisibleWithoutScrolling(archivedPasser, in: app)
         XCTAssertTrue(archivedPasser.label.contains("QB") && archivedPasser.label.contains("TD"))
+        archivedPasser.tap()
+        let passing = app.descendants(matching: .any)["stat-line-passing"]
+        for _ in 0..<4 where !passing.exists { app.swipeUp() }
+        XCTAssertTrue(passing.waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         leaders.tap()
