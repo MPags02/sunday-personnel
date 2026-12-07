@@ -133,11 +133,21 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Contracts and salaries"], app: app)
         // This frozen contract has two remaining years and enough future cap room for the quoted bonus.
         let veteran = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Manuel Lowe")).firstMatch
+        func payrollCapHit() throws -> Decimal {
+            for _ in 0..<6 where !veteran.isHittable { app.swipeUp() }
+            let details = try XCTUnwrap(veteran.value as? String)
+            let column = try XCTUnwrap(details.split(separator: ",").map {
+                $0.trimmingCharacters(in: .whitespaces)
+            }.first { $0.hasPrefix("Cap hit $") && $0.hasSuffix("M") })
+            let amount = column.dropFirst("Cap hit $".count).dropLast()
+            return try XCTUnwrap(Decimal(string: String(amount), locale: Locale(identifier: "en_US_POSIX")))
+        }
+        let originalCapHit = try payrollCapHit()
         tap(veteran, app: app)
         tap(app.buttons["Restructure contract"], app: app)
         let room = app.descendants(matching: .any)["restructure-room-created"]
         XCTAssertTrue(room.waitForExistence(timeout: 10))
-        XCTAssertEqual(room.value as? String, "$0.5m")
+        XCTAssertEqual(room.value as? String, "$0.50M")
         tap(app.buttons["confirm-restructure"], app: app)
         awaitIdle(app)
         XCTAssertTrue(app.navigationBars["Contract"].waitForExistence(timeout: 20))
@@ -149,6 +159,9 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["release-room-after"].exists)
         tap(app.buttons["keep-player"], app: app)
         XCTAssertTrue(app.navigationBars["Contract"].waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Payroll"].waitForExistence(timeout: 10))
+        XCTAssertEqual(try payrollCapHit(), originalCapHit - Decimal(5) / 10)
     }
 
     func testWeeklyStarterInjuryOpensTheAffectedDepthChart() throws {
