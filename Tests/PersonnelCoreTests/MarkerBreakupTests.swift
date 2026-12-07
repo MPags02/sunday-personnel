@@ -207,4 +207,55 @@ final class MarkerBreakupTests: XCTestCase {
         XCTAssertTrue(sawDrop)
         XCTAssertTrue(sawBreakup)
     }
+    // Diagnostic only. Compare ordinary real-drive calls to a deliberately tight match at the catch.
+    func testTraceCatchContestAvailability() throws {
+        let clubs = Career(seed: 39_067).clubs
+        var quarterback = try XCTUnwrap(clubs[0].depth(at: .qb).first)
+        var receiver = try XCTUnwrap(clubs[0].depth(at: .wr).first)
+        var marker = try XCTUnwrap(clubs[1].depth(at: .cb).first)
+        quarterback.style.risk = 1
+        quarterback.skills.technique = 95
+        receiver.skills.speed = 65
+        receiver.skills.hands = 70
+        marker.skills.technique = 93
+        marker.skills.power = 96
+        for shell in [Coverage.press, .quarters] {
+            for coverage: Double in [55, 70, 85] {
+                var matchup = PassMatchup(quarterback: quarterback, receiver: receiver, outlet: receiver,
+                                          protection: 120, rush: 40, coverage: coverage,
+                                          attack: .spread, shell: shell, yardsToGoal: 67, holdsOutlet: true)
+                matchup.verticalReadAdjustment = 1
+                matchup.duties = CoverageDuties(short: marker, deep: marker, outlet: marker)
+                var closedAtBall = 0, catchable = 0, first: UInt64?
+                for seed: UInt64 in 1...8_192 {
+                    let result = Passing.resolve(matchup, seed: seed)
+                    guard result.targetOpen == false, result.catchPointDefenderID != nil else { continue }
+                    closedAtBall += 1
+                    if result.catchable == true { catchable += 1 }
+                    if result.catchable == true, result.breakupContact == .receiver { first = first ?? seed }
+                }
+                print("PASS CONTEST shell=\(shell) coverage=\(coverage) closedAtBall=\(closedAtBall) catchable=\(catchable) dislodgedSeed=\(String(describing: first))")
+            }
+        }
+        var closedAtBall = 0, catchable = 0
+        var example: (home: Int, away: Int, seed: UInt64)?
+        for number in 0..<24_000 {
+            let home = number % 32, away = (number * 7 + 5) % 32
+            let seed = 84_300_000 + UInt64(number)
+            guard home != away else { continue }
+            var game = try FootballGame(home: clubs[home], away: clubs[away], seed: seed,
+                                        fourthQuarterSeconds: 78, homeDriveAt: 47, homeTimeouts: 1, homeDeficit: 6)
+            guard let play = game.advance(), let result = play.pass,
+                  result.targetOpen == false, result.catchPointDefenderID != nil else { continue }
+            closedAtBall += 1
+            if result.catchable == true {
+                catchable += 1
+                if result.breakupContact == .receiver, example == nil {
+                    example = (home, away, seed)
+                }
+            }
+        }
+        print("DRIVE CONTEST closedAtBall=\(closedAtBall) catchable=\(catchable) dislodged=\(String(describing: example))")
+    }
+
 }
