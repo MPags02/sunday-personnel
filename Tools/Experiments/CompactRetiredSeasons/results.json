@@ -1,0 +1,56 @@
+{
+  "camp-731": {
+    "currentLZ4Bytes": 97155,
+    "currentRawBytes": 263701,
+    "fieldCount": 172,
+    "indexedLZ4Bytes": 39537,
+    "indexedRawBytes": 86008,
+    "players": 173,
+    "seasons": 241,
+    "sha256": "bfc63a1f7f5ad6676eaa0f561f2734df496bd9c9fa479f56857e56f27bba47cd",
+    "values": {
+      "bool": 498,
+      "dict": 2865,
+      "float": 245,
+      "int": 15651,
+      "list": 229,
+      "str": 796
+    }
+  },
+  "review-731": {
+    "currentLZ4Bytes": 26697,
+    "currentRawBytes": 83616,
+    "fieldCount": 143,
+    "indexedLZ4Bytes": 12217,
+    "indexedRawBytes": 23012,
+    "players": 64,
+    "seasons": 64,
+    "sha256": "c9abaf52eee780f951bc231e1a0883f9a9be48f6cb1f925e24eeea8ce140d8c0",
+    "values": {
+      "bool": 70,
+      "dict": 700,
+      "float": 64,
+      "int": 3949,
+      "list": 77,
+      "str": 147
+    }
+  },
+  "week2-918": {
+    "currentLZ4Bytes": 25705,
+    "currentRawBytes": 78980,
+    "fieldCount": 144,
+    "indexedLZ4Bytes": 12240,
+    "indexedRawBytes": 22610,
+    "players": 59,
+    "seasons": 59,
+    "sha256": "6c77ad3db7874a10b47fb181bbd87e7305eb3226adccc393c18848ce8de0bd11",
+    "values": {
+      "bool": 62,
+      "dict": 723,
+      "float": 61,
+      "int": 3943,
+      "list": 75,
+      "str": 141
+    }
+  }
+}
