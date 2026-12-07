@@ -26,7 +26,7 @@ final class ThrowTimingTests: XCTestCase {
     func testCleanIntermediateThrowsLeaveLaterThanShortOnes() throws {
         let league = Career(seed: 316_316)
         var short: [Double] = [], intermediate: [Double] = []
-        for fixture in league.schedule.prefix(48) {
+        for fixture in league.schedule.prefix(64) {
             var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
                                         seed: UInt64(316_316_000 + fixture.id))
             for play in game.finish().events {
