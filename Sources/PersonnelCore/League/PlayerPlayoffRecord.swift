@@ -42,10 +42,31 @@ public struct PlayoffAppearance: Identifiable {
     }
 }
 
+fileprivate struct PlayoffSeasonCoverage {
+    var booksOnFile = 0
+    var leagueGamesPlayed = 0
+}
+
 public struct PlayerPlayoffRecord {
     public let games: [PlayoffAppearance]
     public let total: PlayerLine
     public let booksOnFile, leagueGamesPlayed: Int
+    private let coverageByYear: [Int: PlayoffSeasonCoverage]
+
+    fileprivate init(games: [PlayoffAppearance], coverageByYear: [Int: PlayoffSeasonCoverage]) {
+        self.games = games
+        self.coverageByYear = coverageByYear
+        total = games.reversed().reduce(into: PlayerLine()) { $0.add($1.player.line) }
+        booksOnFile = coverageByYear.values.reduce(0) { $0 + $1.booksOnFile }
+        leagueGamesPlayed = coverageByYear.values.reduce(0) { $0 + $1.leagueGamesPlayed }
+    }
+
+    /// Filter already-loaded appearances and coverage without opening any game books again.
+    public func duringSeason(_ year: Int) -> PlayerPlayoffRecord {
+        let coverage = coverageByYear[year].map { [year: $0] } ?? [:]
+        return PlayerPlayoffRecord(games: games.filter { $0.year == year }, coverageByYear: coverage)
+    }
+
     public var coverage: String? {
         guard booksOnFile < leagueGamesPlayed else { return nil }
         return "Partial league records · \(booksOnFile) of \(leagueGamesPlayed) playoff games on file"
@@ -85,13 +106,13 @@ public extension Career {
     func playoffRecord(for player: Int, season: Int?, checkingCancellation: () throws -> Void) rethrows -> PlayerPlayoffRecord {
         try checkingCancellation()
         var games: [PlayoffAppearance] = []
-        var recorded: Set<Int> = []
+        var recorded: [Int: Set<Int>] = [:]
         func read(year: Int, week: Int, fixture: Int, home: Int, away: Int, homePoints: Int,
                   awayPoints: Int, participants: Set<Int>?, book: ArchivedGameBook?) {
-            guard let book, recorded.insert(year * 1_000 + fixture).inserted else { return }
+            guard let book, recorded[year, default: []].insert(fixture).inserted else { return }
             guard participants?.contains(player) != false else { return }
             guard let decoded = book.read() else {
-                recorded.remove(year * 1_000 + fixture)
+                recorded[year]?.remove(fixture)
                 return
             }
             let visitor = decoded.away.first { $0.id == player }
@@ -114,12 +135,14 @@ public extension Career {
         }
         try checkingCancellation()
         games.sort { ($0.year, $0.week, $0.fixture) > ($1.year, $1.week, $1.fixture) }
-        var total = PlayerLine()
-        for game in games.reversed() { total.add(game.player.line) }
+        var coverage = recorded.mapValues { PlayoffSeasonCoverage(booksOnFile: $0.count) }
         // Fourteen entrants play thirteen elimination games in a completed postseason.
-        let previous = Set(history.map(\.year)).filter { $0 != year && (season == nil || $0 == season) }
-        let current = season == nil || season == year ? schedule.filter { $0.week > 18 && $0.played }.count : 0
-        return PlayerPlayoffRecord(games: games, total: total, booksOnFile: recorded.count,
-                                   leagueGamesPlayed: previous.count * 13 + current)
+        for finished in history where finished.year != year && (season == nil || finished.year == season) {
+            coverage[finished.year, default: PlayoffSeasonCoverage()].leagueGamesPlayed = 13
+        }
+        if season == nil || season == year {
+            coverage[year, default: PlayoffSeasonCoverage()].leagueGamesPlayed = schedule.filter { $0.week > 18 && $0.played }.count
+        }
+        return PlayerPlayoffRecord(games: games, coverageByYear: coverage)
     }
 }
