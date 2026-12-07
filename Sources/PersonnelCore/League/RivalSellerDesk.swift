@@ -43,21 +43,22 @@ extension Career {
     /// The veterans a selling rival will listen on. A club judges its own players by their true ratings (#237).
     func rivalSaleCandidates(for id: Int, reason: RivalSaleReason) -> [Athlete] {
         guard let ledger = market else { return [] }
-        let club = clubs[id]
-        return club.players.filter { player in
-            guard player.weeksOut == 0, player.grade >= 66, let deal = ledger.contracts[player.id], deal.years > 0,
-                  deal.developmentalPay == nil else { return false }
-            if let signed = ledger.signings?[player.id], signed.club == id, signed.year >= year - 1, deal.matchesSigning(signed.terms) {
-                return false
-            }
-            switch reason {
-            case .capRelief:
-                return deal.current >= ledger.cap * 3 / 100 && evaluation(of: player, for: id).estimate < deal.current
-            case .outOfContention, .rebuilding:
-                guard player.position != .k, player.position != .p else { return false }
-                let expiring = deal.years == 1 && ledger.extensions[player.id] == nil
-                return player.age >= 29 || (expiring && player.age >= 26)
-            }
+        return clubs[id].players.filter { isListedForSale($0, club: id, reason: reason, ledger: ledger) }
+    }
+
+    private func isListedForSale(_ player: Athlete, club: Int, reason: RivalSaleReason, ledger: LeagueMarket) -> Bool {
+        guard player.weeksOut == 0, player.grade >= 66, let deal = ledger.contracts[player.id], deal.years > 0,
+              deal.developmentalPay == nil else { return false }
+        if let signed = ledger.signings?[player.id], signed.club == club, signed.year >= year - 1, deal.matchesSigning(signed.terms) {
+            return false
+        }
+        switch reason {
+        case .capRelief:
+            return deal.current >= ledger.cap * 3 / 100 && evaluation(of: player, for: club).estimate < deal.current
+        case .outOfContention, .rebuilding:
+            guard player.position != .k, player.position != .p else { return false }
+            let expiring = deal.years == 1 && ledger.extensions[player.id] == nil
+            return player.age >= 29 || (expiring && player.age >= 26)
         }
     }
 
@@ -79,9 +80,13 @@ extension Career {
     /// A selling rival asks less than its full value for a player it listed. Other packages keep the full price.
     func saleAskingShare(_ trade: TradeProposal) -> Double {
         guard trade.wanted.picks.isEmpty, !trade.wanted.players.isEmpty,
-              let reason = rivalSaleReason(for: trade.seller) else { return 1 }
-        let listed = Set(rivalSaleCandidates(for: trade.seller, reason: reason).map(\.id))
-        guard trade.wanted.players.allSatisfy(listed.contains) else { return 1 }
+              let ledger = market, let reason = rivalSaleReason(for: trade.seller) else { return 1 }
+        let players = clubs[trade.seller].players
+        let listed = trade.wanted.players.allSatisfy { id in
+            guard let player = players.first(where: { $0.id == id }) else { return false }
+            return isListedForSale(player, club: trade.seller, reason: reason, ledger: ledger)
+        }
+        guard listed else { return 1 }
         return reason.askingShare * rentalShare(trade.wanted.players)
     }
 
@@ -215,13 +220,21 @@ extension Career {
         var trial = self
         if let spot { try? trial.release(spot.id, from: buyer) }
         let id = (UInt64(year) << 40) | (UInt64(max(0, week)) << 32) | UInt64(max(0, player.id))
+        var infeasiblePlayers = Set<[Int]>()
         for package in packages {
+            guard !infeasiblePlayers.contains(package.offered.players) else { continue }
             let swap = !package.offered.players.isEmpty
             if full && !swap && spot == nil { continue }
             let base = swap ? self : trial
             var proposal = TradeProposal(id: id, buyer: buyer, seller: seller, offered: package.offered,
                                          wanted: wanted, year: year, week: week)
-            guard (try? base.assess(proposal))?.acceptable == true else { continue }
+            guard let assessment = try? base.assess(proposal) else { continue }
+            // The trade's roster and cap check depends on the players. Rookie funding also depends on the picks.
+            guard assessment.feasible else {
+                infeasiblePlayers.insert(package.offered.players)
+                continue
+            }
+            guard assessment.acceptable else { continue }
             // Both offseason clubs must still fund their rookies and a legal 53 without relying on camp cuts (#265).
             guard base.offseasonFloorsHold(after: proposal) else { continue }
             let reason: String
