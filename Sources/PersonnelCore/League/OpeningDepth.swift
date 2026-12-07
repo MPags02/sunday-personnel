@@ -123,13 +123,18 @@ public extension Career {
 
     /// The briefing's wire lines with their players named as `wireLine` does. A briefing line carries no player
     /// ids, so it borrows those the season's transaction file recorded for the same text.
-    var briefingWire: [String] {
+    var briefingWire: [String] { briefingWire(limit: nil) }
+
+    func briefingWire(limit: Int?) -> [String] {
         guard let m = market else { return [] }
+        let news = m.briefingNews
+        let shown = limit.map { news.suffix(max(0, $0)) } ?? news[...]
+        guard !shown.isEmpty else { return [] }
         var filed: [String: [Int]] = [:]
         for entry in m.transactions(in: m.newsYear ?? year) ?? [] where entry.playerIDs != nil {
             filed[entry.summary] = entry.playerIDs
         }
-        return m.briefingNews.map { wireLine($0, players: filed[$0]) }
+        return shown.map { wireLine($0, players: filed[$0]) }
     }
 
     /// A player on any roster, reserve list or the open market.
