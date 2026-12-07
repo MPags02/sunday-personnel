@@ -16,12 +16,18 @@ struct LinebackerRunFit {
         0.80 + space * 2.25 + stride * Self.strideYards + readAdvantage * Self.depthPerRead + timingGain - neutralCarry
     }
 
+    /// A held wrap limits the extra ground a large strength mismatch can gain or surrender.
+    private var wrapPowerYards: Double {
+        let contestedPower = powerAdvantage / (1 + abs(powerAdvantage) / 24)
+        return contestedPower * 0.024
+    }
+
     /// A glancing wrap can start before a square tackle and take several more
     /// strides to finish. Both distances refer to the same block and approach.
     func carryThroughContact(space: Double, stride: Double, angle: Double, tired: Double) -> (neutral: Double, gained: Double) {
         let momentum = (stride - 0.5) * 0.65 + (space - 0.5) * 0.55
         let travel = 1.8 + (angle - 0.5) * 4.6 + momentum
-        return (max(0, travel), max(0, travel + powerAdvantage * 0.024 - tired))
+        return (max(0, travel), max(0, travel + wrapPowerYards - tired))
     }
 
     /// How far a pro back carries the tackler once he is met (#380). Most tackles finish him within a yard or two;
@@ -30,7 +36,7 @@ struct LinebackerRunFit {
     func carryAfterContact(space: Double, stride: Double, angle: Double, tired: Double) -> Double {
         let momentum = (stride - 0.5) * 0.65 + (space - 0.5) * 0.55
         let typical = max(0.3, 1.8 + momentum)
-        return max(0, typical * -log(max(1e-6, 1 - angle)) + powerAdvantage * 0.024 - tired)
+        return max(0, typical * -log(max(1e-6, 1 - angle)) + wrapPowerYards - tired)
     }
 
     func escapeChance(space: Double, zone: Bool, tired: Double) -> Double {

@@ -2,6 +2,26 @@ import XCTest
 @testable import PersonnelCore
 
 final class LinebackerRunFitTests: XCTestCase {
+    func testHeldWrapBoundsTravelFromStrengthInBothRunFinishes() {
+        let defender = Skills(power: 66, speed: 66, technique: 66, awareness: 66, hands: 66, stamina: 66)
+        func travel(runnerPower: Double) -> [Double] {
+            let fit = LinebackerRunFit(runnerAwareness: 66, runnerPower: runnerPower, defender: defender)
+            return [
+                fit.carryThroughContact(space: 0.5, stride: 0.5, angle: 0.5, tired: 0.1).gained,
+                fit.carryAfterContact(space: 0.5, stride: 0.5, angle: 0.5, tired: 0.1),
+            ]
+        }
+        let even = travel(runnerPower: 66)
+        let stronger = travel(runnerPower: 90)
+        let weaker = travel(runnerPower: 42)
+        XCTAssertEqual(even[0], 1.7, accuracy: 0.0001)
+        XCTAssertEqual(even[1], 1.8 * log(2) - 0.1, accuracy: 0.0001)
+        for index in even.indices {
+            XCTAssertEqual(stronger[index] - even[index], 0.288, accuracy: 0.0001)
+            XCTAssertEqual(even[index] - weaker[index], 0.288, accuracy: 0.0001)
+        }
+    }
+
     func testRunFitFilmUsesContactSampleAndLeavesUnobservedSkillsOpen() throws {
         var game = Career(seed: 49901)
         try game.acceptJob(23)
