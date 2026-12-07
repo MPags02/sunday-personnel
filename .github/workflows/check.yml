@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0d0b765a454f6d9a06891477c6e21f02a0213f7b
+          ref: ca20489a27da4a5df6f491eb6e01457728d65c25
       - name: Check the portable save audit
         shell: bash
         run: |
@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 087b2ca3a09bbeda88b625f7d9e97960717a3956
+          ref: e0413c6cf10151bfaebcbce22b98138aa3d24611
       - name: Check the portable save audit
         shell: bash
         run: |
@@ -67,7 +67,7 @@ jobs:
             if [[ "$arm" == control ]]; then
               revision=d4230fb2155427db5c4adf8c0647b856b1ce387a
             else
-              revision=0d0b765a454f6d9a06891477c6e21f02a0213f7b
+              revision=ca20489a27da4a5df6f491eb6e01457728d65c25
             fi
             git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$revision"
             mkdir -p "$scratch/$arm"
@@ -85,7 +85,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
   apple-v10:
-    name: Verify the released V10 block boundary on Apple Silicon
+    name: Verify the real V10 block boundary on Apple Silicon
     needs: v10
     runs-on: macos-26
     timeout-minutes: 50
@@ -98,7 +98,7 @@ jobs:
           test "$(uname -m)" = arm64
           scratch="$(mktemp -d "$RUNNER_TEMP/chunked-vault.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
-          revision=087b2ca3a09bbeda88b625f7d9e97960717a3956
+          revision=e0413c6cf10151bfaebcbce22b98138aa3d24611
           git fetch --no-tags --depth=1 origin "$revision"
           git archive "$revision" | tar -x -C "$scratch"
           swift test --package-path "$scratch" --scratch-path "$scratch/build" -c release --jobs 3 \
