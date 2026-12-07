@@ -359,11 +359,23 @@ public extension Career {
                           cover: cover, premium: premium, shortfall: max(0, review.difference))
     }
 
-    private func tradeRoster(_ club: Int, sending: TradeAssets, receiving: TradeAssets, from other: Int) -> GameClub {
+    internal func tradeRoster(_ club: Int, sending: TradeAssets, receiving: TradeAssets, from other: Int,
+                              waiving waived: [Athlete] = []) -> GameClub {
         var projected = clubs[club]
-        projected.players.removeAll { sending.players.contains($0.id) }
+        projected.players.removeAll { player in sending.players.contains(player.id) || waived.contains { $0.id == player.id } }
         projected.players.append(contentsOf: clubs[other].players.filter { receiving.players.contains($0.id) })
         return projected
+    }
+
+    internal func tradeCapRoom(_ ledger: LeagueMarket, roster: GameClub, departures: [Int],
+                               waived: [Athlete], year: Int) -> Int {
+        let acceleration = departures.reduce(0) { $0 + ledger.bonusDifferenceOnDeparture(for: $1, year: year) }
+        let releaseCost = waived.reduce(0) { total, player in
+            let charges = ledger.releaseCharges(for: player.id)
+            let guarantee = charges.indices.contains(year) ? charges[year] : 0
+            return total + guarantee + ledger.bonusDifferenceOnDeparture(for: player.id, year: year)
+        }
+        return ledger.capRoom(for: roster, year: year) - acceleration - releaseCost
     }
 
     /// The human manager's chart preserves the order of retained players and appends arrivals.
@@ -435,10 +447,11 @@ public extension Career {
         }
         if let wait = draftWaitAfterTrade(trade, for: club) { reserve.insert(wait, at: 0) }
         guard !departing.isEmpty || !arriving.isEmpty else { return reserve }
-        let projected = tradeRoster(club, sending: sent, receiving: received, from: other)
+        let waived = buying ? [] : tradeRoomReleases(trade) ?? []
+        let projected = tradeRoster(club, sending: sent, receiving: received, from: other, waiving: waived)
         let room = m.capRoom(for: clubs[club])
-        let after = m.capRoom(for: projected)
-        let later = m.capRoom(for: projected, year: 1)
+        let after = tradeCapRoom(m, roster: projected, departures: sent.players, waived: waived, year: 0)
+        let later = tradeCapRoom(m, roster: projected, departures: sent.players, waived: waived, year: 1)
         let season = [.season, .review].contains(m.phase) ? year : year + 1
         var lines = ["\(season) cap room · \(money(room)) → \(money(after))",
                      "\(season + 1) cap room after trade · \(money(later))"] + reserve
@@ -447,7 +460,9 @@ public extension Career {
             let years = deal.years + (m.extensions[player.id]?.years ?? 0)
             let guaranteed = deal.guaranteed + (m.extensions[player.id]?.guaranteed ?? 0)
             let extensionPay = m.extensions[player.id].map { "\n" + $0.tradeExtensionLabel } ?? ""
-            lines.append("\(player.name) · \(money(deal.current)) cap hit, \(years) \(years == 1 ? "year" : "years") under contract, \(money(guaranteed)) guaranteed remaining." + extensionPay)
+            let bonus = m.remainingBonus(for: player.id)
+            let bonusNote = bonus > 0 ? "\n\(money(bonus)) in bonus cap charges stays with the sending club." : ""
+            lines.append("\(player.name) · \(money(deal.current)) cap hit for the receiving club, \(years) \(years == 1 ? "year" : "years") under contract, \(money(guaranteed)) guaranteed remaining." + extensionPay + bonusNote)
         }
         let positions = Set((departing + arriving).map(\.position))
         for pos in Position.allCases where positions.contains(pos) {
@@ -521,13 +536,14 @@ public extension Career {
             // A rival the GM sends players to waives its cheapest reserves when the trade would put it over the limit.
             let waived = id == trade.seller ? tradeRoomReleases(trade) : []
             let total = roster.players.count - sent.players.count + received.players.count - (waived?.count ?? 0)
-            guard waived != nil, total <= (m.phase == .season ? 53 : 90), total >= 11 else {
+            guard let waived, total <= (m.phase == .season ? 53 : 90), total >= 11 else {
                 return TradeAssessment(acceptable: false, reason: "\(roster.name) needs a roster spot.", difference: 0, feasible: false)
             }
             let other = id == trade.seller ? trade.buyer : trade.seller
-            var projected = tradeRoster(id, sending: sent, receiving: received, from: other)
-            if let waived, !waived.isEmpty { projected.players.removeAll { player in waived.contains { $0.id == player.id } } }
-            guard (0..<capYears).allSatisfy({ m.capRoom(for: projected, year: $0) >= 0 }) else {
+            let projected = tradeRoster(id, sending: sent, receiving: received, from: other, waiving: waived)
+            guard (0..<capYears).allSatisfy({
+                tradeCapRoom(m, roster: projected, departures: sent.players, waived: waived, year: $0) >= 0
+            }) else {
                 return TradeAssessment(acceptable: false, reason: "\(roster.name) needs cap room.", difference: 0, feasible: false)
             }
         }
@@ -594,10 +610,12 @@ public extension Career {
         let acquired = clubs[trade.seller].players.filter { trade.wanted.players.contains($0.id) }
         for player in sent {
             market?.recordActiveDeparture(player.id, from: trade.buyer)
+            market?.accelerateBonus(for: player.id, from: trade.buyer)
             clubs[trade.buyer].vacateReturns(player.id)
         }
         for player in acquired {
             market?.recordActiveDeparture(player.id, from: trade.seller)
+            market?.accelerateBonus(for: player.id, from: trade.seller)
             clubs[trade.seller].vacateReturns(player.id)
         }
         clubs[trade.buyer].players.removeAll { trade.offered.players.contains($0.id) }
