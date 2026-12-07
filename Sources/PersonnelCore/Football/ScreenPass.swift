@@ -95,15 +95,19 @@ struct ScreenPass {
                                      geometry: geometry, release: release, flight: flight, seed: seed)
     }
 
+    /// The defender credited with ending a run that stopped short of the goal: the chaser, who is the next defender to
+    /// reach the receiver, and whether he was there in time. Only the credit is decided here.
+    func tackler(after run: Run, receiver: Athlete, air: Int, release: Double, flight: Double, shell: Coverage, seed: UInt64,
+                 yardsToGoal: Int? = nil) -> (defender: Athlete, reached: Bool)? {
+        guard let path = chase(after: run, release: release, shell: shell, seed: seed, yardsToGoal: yardsToGoal) else { return nil }
+        let reached = finisher(after: run, receiver: receiver, air: air, release: release, flight: flight, shell: shell,
+                               seed: seed, yardsToGoal: yardsToGoal) != nil
+        return (path.defender, reached)
+    }
+
     /// The receiver ran through the first defender. The next defender in the pursuit order chases
     /// from his landmark at the throw. He finishes the play only if he can physically reach the spot
     /// where the run ended by the time the receiver gets there. The run itself is unchanged.
-    /// The defender credited with ending a run that stopped short of the goal: the chaser, who is the next defender to
-    /// reach the receiver whether or not he was there in time. Only the credit is decided here.
-    func tackler(after run: Run, release: Double, shell: Coverage, seed: UInt64, yardsToGoal: Int? = nil) -> Athlete? {
-        chase(after: run, release: release, shell: shell, seed: seed, yardsToGoal: yardsToGoal)?.defender
-    }
-
     func finisher(after run: Run, receiver: Athlete, air: Int, release: Double, flight: Double,
                   shell: Coverage, seed: UInt64, yardsToGoal: Int? = nil) -> Athlete? {
         guard let path = chase(after: run, release: release, shell: shell, seed: seed, yardsToGoal: yardsToGoal) else { return nil }
