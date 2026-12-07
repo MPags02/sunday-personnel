@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// A step that ends a period of the year or the career. The office asks before taking one (#282).
@@ -480,13 +481,44 @@ private struct AdvanceCalendar: View {
     }
 }
 
+private struct DepthChartScouting {
+    let lines: [Int: MarketLine]
+    let emergencyKicker: String?
+}
+
+private actor DepthChartScoutingReader {
+    func read(in career: Career, club: Int, players: [Athlete], emergencyKicker: Athlete?) -> DepthChartScouting? {
+        let observer = career.userClub ?? club
+        var lines: [Int: MarketLine] = [:]
+        for player in players {
+            guard !Task.isCancelled else { return nil }
+            lines[player.id] = career.marketLine(for: player, observer: observer)
+        }
+        guard !Task.isCancelled else { return nil }
+        let kickerName = emergencyKicker.map { player in
+            career.userClub.map { career.nameWithUnbrokenOverall(player, observer: $0) } ?? player.name
+        }
+        return .init(lines: lines, emergencyKicker: kickerName)
+    }
+}
+
 struct DepthChart: View {
+    private struct ScoutingRequest: Hashable {
+        let career: UUID
+        let revision: UUID
+        let club: Int
+        let position: Position
+    }
+
     @EnvironmentObject var store: FrontOffice
     let career: Career
     let club: Int
     let editable: Bool
     @State private var position: Position
     @State private var view = TeamView.depth
+    @State private var revision = UUID()
+    @State private var scouting: [ScoutingRequest: DepthChartScouting] = [:]
+    @State private var reader = DepthChartScoutingReader()
     init(career: Career, club: Int, editable: Bool, startingAt position: Position = .qb) {
         self.career = career
         self.club = club
@@ -496,6 +528,9 @@ struct DepthChart: View {
     var body: some View {
         let team = career.clubs[club]
         let players = team.depth(at: position)
+        let duty = view == .depth && position == .k ? team.emergencyPlacekickDuty : nil
+        let request = view == .depth ? ScoutingRequest(career: career.id, revision: revision, club: club, position: position) : nil
+        let grades = request.flatMap { scouting[$0] }
         Group {
           if view == .roster {
             RosterTable(career: career, club: club, editable: editable, view: $view)
@@ -510,12 +545,12 @@ struct DepthChart: View {
                     NavigationLink("Team leaders") { StatLeadersRoom(game: career, club: club, showsTeam: true) }
                         .accessibilityIdentifier("team-leaders")
                 }
-                if position == .k, let duty = team.emergencyPlacekickDuty {
+                if let duty {
                     NavigationLink {
                         AthleteCard(athlete: duty.player, line: career.statistics[duty.player.id], depthClub: editable ? club : nil)
                     } label: {
                         VStack(alignment: .leading) {
-                            Text("Emergency kicker · " + (career.userClub.map { career.nameWithUnbrokenOverall(duty.player, observer: $0) } ?? duty.player.name))
+                            Text("Emergency kicker · " + (grades?.emergencyKicker ?? duty.player.name))
                             Text(duty.report).font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
@@ -539,7 +574,14 @@ struct DepthChart: View {
                         HStack {
                             PlayerHeadshot(athlete: player, career: career, affiliation: team.name)
                             VStack(alignment: .leading, spacing: 3) {
-                                MarketLineText(line: career.marketLine(for: player, observer: career.userClub ?? club), job: "\(position.rawValue)\(rank + 1)")
+                                let job = "\(position.rawValue)\(rank + 1)"
+                                if let line = grades?.lines[player.id] {
+                                    MarketLineText(line: line, job: job)
+                                } else {
+                                    Text(verbatim: "\(job) · \(player.name)")
+                                        .font(.headline).foregroundStyle(Color.primary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                                 if player.weeksOut > 0 {
                                     // An icon and weight mark the injury, so color is not the only signal.
                                     HStack(spacing: 4) {
@@ -568,6 +610,16 @@ struct DepthChart: View {
           }
           }
         }.navigationTitle("Depth chart")
+            .onReceive(store.$career.dropFirst()) { _ in
+                revision = UUID()
+                scouting.removeAll()
+            }
+            .task(id: request) {
+                guard let request, scouting[request] == nil,
+                      let result = await reader.read(in: career, club: club, players: players, emergencyKicker: duty?.player),
+                      !Task.isCancelled, revision == request.revision, position == request.position else { return }
+                scouting[request] = result
+            }
             .toolbar {
                 if editable {
                     // The Team tab's root: the club's season stats stay one tap away without moving the depth chart down.
