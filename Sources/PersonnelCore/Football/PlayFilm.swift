@@ -551,7 +551,9 @@ public extension PlayEvent {
             film.chart.append(FilmFact(label: "Two-minute warning", value: String(format: "%d:%02d", clock / 60, clock % 60)))
         }
         if let clock = timeoutClock, timeoutTeam == offenseID {
-            film.chart.append(FilmFact(label: "Offensive timeout", value: String(format: "%d:%02d · Field goal setup", clock / 60, clock % 60)))
+            // Only the closing seconds of a half or an overtime bring a timeout to set up a kick (#489).
+            let reason = clock <= 40 ? "Field goal setup" : "Play clock running out"
+            film.chart.append(FilmFact(label: "Offensive timeout", value: String(format: "%d:%02d · ", clock / 60, clock % 60) + reason))
         } else if let team = timeoutTeam {
             let offensive = team == offenseID
             let club = clubName?(team) ?? (offensive ? "Offense" : "Defense")

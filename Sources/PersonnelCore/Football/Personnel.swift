@@ -153,6 +153,9 @@ public struct StaffPlan: Equatable, Codable {
     public var sneakPreference: Double?
     var receiverMotionPreference: Double?
     var fourthDownWillingness: Double?
+    /// The head coach's Adaptability, 0 to 1: how well he manages fourth downs, tries and timeouts (#489).
+    /// Unknown counts as an ordinary manager.
+    public var gameManagement: Double?
     public var blitzRate: Double?
     public var nickelRate: Double?
     public var offensiveFamiliarity: Double?

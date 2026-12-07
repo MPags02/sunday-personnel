@@ -30,7 +30,8 @@ enum TryStrategy {
     }()
 
     static func goesForTwo(afterSix margin: Int, quarter: Int, seconds: Int, timeouts: Int, opponentTimeouts: Int,
-                           aggression: Double, kickChance: Double, twoChance: Double, lastChance: Bool) -> Bool {
+                           aggression: Double, kickChance: Double, twoChance: Double, lastChance: Bool,
+                           managementEdge: Double = 0) -> Bool {
         let disposition = 0.12 + 0.76 * min(1, max(0, aggression))
         if lastChance {
             if margin == -2 { return true }
@@ -87,7 +88,8 @@ enum TryStrategy {
             let valueOfTyingScore = protectedLead == 3 ? 0.55 : 0.16
             caution += valueOfTyingScore * (1 - disposition) * twoGain * min(1, clock / 65)
         }
-        return advantage > caution
+        // A sound game manager gives tradition less weight against the numbers (#489).
+        return advantage > caution * (1 - managementEdge * 1.6)
     }
 }
 

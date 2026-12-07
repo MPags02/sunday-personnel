@@ -106,6 +106,11 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
                         actions: count == 0 ? [] : [Choice("navigate", "Watch contributing plays", option: "\(base)/stat/\(stat.rawValue)")])
         page.rows.append(row)
     }
+    // The head coach's game management, read from the plays already on the page (#489).
+    let decisions = game.coachDecisions(for: club)
+    page.rows.append(Entry(key: "coach-decisions",
+                           cells: ["Coach's decisions", "\(decisions.wentForIt) of \(decisions.fourthDowns) fourth downs", ""],
+                           detail: "Coach's decisions · \(team.name)\n\n\(decisions.fourthDownLine)\n\(decisions.timeoutLine)"))
     var leadingPasser: (id: Int, name: String, dropbacks: Int)?
     for id in game.participants(for: club) {
         guard let line = game.players[id] else { continue }
