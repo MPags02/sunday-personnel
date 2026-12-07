@@ -111,6 +111,27 @@ enum CareerFeedback {
         }
     }
 
+    /// A small saved step that the screen keeps animating through, such as one pick of a live draft (#490):
+    /// no spinner and the app stays usable. Other career actions wait for it.
+    @Published private(set) var stepping = false
+    func step(_ action: @escaping (inout Career) throws -> Void) {
+        guard !busy, !stepping, let current = career else { return }
+        stepping = true
+        Task {
+            do {
+                career = try await Task.detached(priority: .userInitiated) { [disk] in
+                    var next = current
+                    try action(&next)
+                    try disk.save(next)
+                    return next
+                }.value
+            } catch {
+                self.error = error.localizedDescription
+            }
+            stepping = false
+        }
+    }
+
     func advanceCalendar(to week: Int) {
         guard let current = career else { return }
         run(recovering: current.id, feedback: .advance) { [disk] in
@@ -122,7 +143,7 @@ enum CareerFeedback {
 
     private func run(recovering id: UUID? = nil, feedback: CareerFeedback? = nil,
                      _ operation: @escaping () throws -> (career: Career, notice: String?)) {
-        guard !busy else { return }
+        guard !busy, !stepping else { return }
         busy = true
         Task {
             do {
