@@ -261,7 +261,7 @@ struct RatingChangeRows: View {
         ForEach(changes) { change in
             let found = people[change.playerID]
             let athlete = own ? roster.first(where: { $0.id == change.playerID }) : found?.player
-            let home = found.map { career.clubs[$0.club].name } ?? career.clubs[club].name
+            let home = found.flatMap { career.clubs.indices.contains($0.club) ? career.clubs[$0.club].name : nil } ?? (found == nil ? career.clubs[club].name : "Free agent")
             let row = MoveRow(athlete: athlete, career: career, affiliation: home, name: change.name,
                               detail: (own ? "" : "\(home) · ") + "\(change.position.rawValue) · Age \(change.age)",
                               note: change.reason, overall: String(change.after), read: !own, chipIndex: 1,

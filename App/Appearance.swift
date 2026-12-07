@@ -49,7 +49,7 @@ struct AppearanceSection: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
+                // One element per card: the button itself carries the label and the selected trait.
                 .accessibilityLabel(Text(choice.title))
                 .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
             }

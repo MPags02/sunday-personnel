@@ -138,6 +138,7 @@ struct BoardColumnHeader: View {
         HStack(spacing: 8) {
             heading("RK", index: 0, label: "Sort by public rank").frame(width: 30)
             Text("PROSPECT").foregroundStyle(Color.secondary)
+                .lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
             Spacer(minLength: 0)
             HStack(spacing: 4) {
                 heading("NOW", index: 1, label: "Sort by today's read")
