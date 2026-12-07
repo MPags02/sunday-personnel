@@ -151,7 +151,7 @@ final class FieldInterceptionReturnTests: XCTestCase {
     }
 
     func testTheReceiversSpotAndStrideAtThePickDecideTheReturn() throws {
-        let samples = try markerPicks(40)
+        let samples = try markerPicks(80)
         func replay(_ chart: (InterceptionStart) -> InterceptionStart) -> (yards: Int, scores: Int, targetStops: Int) {
             var yards = 0, scores = 0, stops = 0
             for (n, (play, interceptor, offense, start)) in samples.enumerated() {
