@@ -104,6 +104,8 @@ struct BroadcastRoom: View {
                     }
                 }
             }
+            .listSectionSpacing(.compact)
+            .contentMargins(.top, 8, for: .scrollContent)
             .navigationTitle("Broadcast")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Close") { dismiss() } }
