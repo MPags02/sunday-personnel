@@ -56,7 +56,8 @@ final class EndZoneCoverageTests: XCTestCase {
                 func change(_ id: Int, _ value: (PlayerLine) -> Int) -> Int {
                     value(after.players[id] ?? PlayerLine()) - value(before.players[id] ?? PlayerLine())
                 }
-                guard pass.bracket == nil, let marker = play.targetDefender else { continue }
+                // A pass the line batted down at the snap never reached the end zone.
+                guard pass.bracket == nil, pass.lineDeflection == nil, let marker = play.targetDefender else { continue }
                 let atBall = pass.catchPointDefenderID
                 if let atBall { XCTAssertTrue(play.defensiveUnit.contains(atBall)) }
                 switch pass.result {
