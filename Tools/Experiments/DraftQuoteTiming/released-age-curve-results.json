@@ -1,0 +1,526 @@
+{
+  "1": {
+    "injuryReview": {
+      "checkpointBytes": 3384186,
+      "freeAgents": 55,
+      "gmActions": 0,
+      "injuryReviewClubs": 13,
+      "pairs": 4,
+      "seconds": {
+        "advanceWeek": {
+          "pairedMedianChange": -0.08274252050000008,
+          "pairsFaster": 3,
+          "releasedMedian": 1.8621196665,
+          "rosterReuseMedian": 1.78520925
+        },
+        "workloadTotal": {
+          "pairedMedianChange": -0.08274252050000008,
+          "pairsFaster": 3,
+          "releasedMedian": 1.8621196665,
+          "rosterReuseMedian": 1.78520925
+        }
+      },
+      "settledCareerSHA256": "093fc095b2e909e4a6a77b8de9feb29d6e2cfbf88352bb9ee4f3eae3e71964b2",
+      "version": 1,
+      "week": 8,
+      "year": 2026
+    },
+    "offseason": {
+      "checkpointBytes": 6140949,
+      "freeAgents": 43,
+      "gmActions": 8,
+      "injuryReviewClubs": 0,
+      "pairs": 4,
+      "seconds": {
+        "cutdown": {
+          "pairedMedianChange": -0.00012691649999999998,
+          "pairsFaster": 3,
+          "releasedMedian": 0.0011047085,
+          "rosterReuseMedian": 0.0010326670000000001
+        },
+        "exhibitions": {
+          "pairedMedianChange": 0.002519624499999984,
+          "pairsFaster": 2,
+          "releasedMedian": 0.6468230835,
+          "rosterReuseMedian": 0.676368604
+        },
+        "finalGMAction": {
+          "pairedMedianChange": -0.004490459000000002,
+          "pairsFaster": 3,
+          "releasedMedian": 0.1105080625,
+          "rosterReuseMedian": 0.1166770625
+        },
+        "gmDraft": {
+          "pairedMedianChange": -0.05070889650000002,
+          "pairsFaster": 3,
+          "releasedMedian": 0.429721854,
+          "rosterReuseMedian": 0.3709619375
+        },
+        "meanGMAction": {
+          "pairedMedianChange": -0.006327573125000003,
+          "pairsFaster": 3,
+          "releasedMedian": 0.0536791406875,
+          "rosterReuseMedian": 0.046341645875
+        },
+        "openDraft": {
+          "pairedMedianChange": -0.012232896000000014,
+          "pairsFaster": 3,
+          "releasedMedian": 0.137675,
+          "rosterReuseMedian": 0.1267316665
+        },
+        "openFreeAgency": {
+          "pairedMedianChange": 0.026871167000000015,
+          "pairsFaster": 0,
+          "releasedMedian": 0.2088693125,
+          "rosterReuseMedian": 0.2337526875
+        },
+        "openingDay": {
+          "pairedMedianChange": -0.18778164649999995,
+          "pairsFaster": 3,
+          "releasedMedian": 2.2928260209999998,
+          "rosterReuseMedian": 2.1270846665
+        },
+        "retention": {
+          "pairedMedianChange": -0.0004041454999999944,
+          "pairsFaster": 2,
+          "releasedMedian": 0.15788108299999998,
+          "rosterReuseMedian": 0.1574769375
+        },
+        "sixBiddingRounds": {
+          "pairedMedianChange": -0.24263872950000004,
+          "pairsFaster": 4,
+          "releasedMedian": 1.225333792,
+          "rosterReuseMedian": 1.0185395
+        },
+        "workloadTotal": {
+          "pairedMedianChange": -0.4168135845000003,
+          "pairsFaster": 4,
+          "releasedMedian": 5.112012813,
+          "rosterReuseMedian": 4.7090027295
+        }
+      },
+      "settledCareerSHA256": "e882014d8b722b3570c0e94932b8692e2492923ed7d4fd7899bfb15203f86aaa",
+      "version": 1,
+      "week": 23,
+      "year": 2026
+    },
+    "scheduled": {
+      "checkpointBytes": 3037426,
+      "freeAgents": 72,
+      "gmActions": 0,
+      "injuryReviewClubs": 15,
+      "pairs": 4,
+      "seconds": {
+        "advanceWeek": {
+          "pairedMedianChange": 0.005344291000000001,
+          "pairsFaster": 1,
+          "releasedMedian": 0.321475313,
+          "rosterReuseMedian": 0.33264425
+        },
+        "workloadTotal": {
+          "pairedMedianChange": 0.005344291000000001,
+          "pairsFaster": 1,
+          "releasedMedian": 0.321475313,
+          "rosterReuseMedian": 0.33264425
+        }
+      },
+      "settledCareerSHA256": "37d79abe20753f96422291b4bcf78711c3d0892649f910824d0ed81c1354531d",
+      "version": 1,
+      "week": 5,
+      "year": 2026
+    }
+  },
+  "10": {
+    "injuryReview": {
+      "checkpointBytes": 23302224,
+      "freeAgents": 431,
+      "gmActions": 0,
+      "injuryReviewClubs": 22,
+      "pairs": 4,
+      "seconds": {
+        "advanceWeek": {
+          "pairedMedianChange": -0.037498582999999974,
+          "pairsFaster": 3,
+          "releasedMedian": 1.0996029790000001,
+          "rosterReuseMedian": 1.0522058955
+        },
+        "workloadTotal": {
+          "pairedMedianChange": -0.037498582999999974,
+          "pairsFaster": 3,
+          "releasedMedian": 1.0996029790000001,
+          "rosterReuseMedian": 1.0522058955
+        }
+      },
+      "settledCareerSHA256": "b5d69450c51e3d7fd6ce5fabc4412f67fec0200fc0b1377b0eebff3b3456d5ea",
+      "version": 8,
+      "week": 8,
+      "year": 2035
+    },
+    "offseason": {
+      "checkpointBytes": 25342503,
+      "freeAgents": 412,
+      "gmActions": 10,
+      "injuryReviewClubs": 0,
+      "pairs": 4,
+      "seconds": {
+        "cutdown": {
+          "pairedMedianChange": -0.00012049950000000021,
+          "pairsFaster": 4,
+          "releasedMedian": 0.012970124999999999,
+          "rosterReuseMedian": 0.0127784375
+        },
+        "exhibitions": {
+          "pairedMedianChange": -0.033160250500000044,
+          "pairsFaster": 3,
+          "releasedMedian": 0.571957021,
+          "rosterReuseMedian": 0.541558854
+        },
+        "finalGMAction": {
+          "pairedMedianChange": -0.042281188000000025,
+          "pairsFaster": 3,
+          "releasedMedian": 0.580314583,
+          "rosterReuseMedian": 0.529897937
+        },
+        "gmDraft": {
+          "pairedMedianChange": 0.003744958000000187,
+          "pairsFaster": 2,
+          "releasedMedian": 3.2886263749999998,
+          "rosterReuseMedian": 3.1570931455
+        },
+        "meanGMAction": {
+          "pairedMedianChange": 0.0003749603500000087,
+          "pairsFaster": 2,
+          "releasedMedian": 0.3288387291,
+          "rosterReuseMedian": 0.31568583120000004
+        },
+        "openDraft": {
+          "pairedMedianChange": 0.015519645999999998,
+          "pairsFaster": 1,
+          "releasedMedian": 1.607507937,
+          "rosterReuseMedian": 1.628253646
+        },
+        "openFreeAgency": {
+          "pairedMedianChange": -0.006540770999999945,
+          "pairsFaster": 3,
+          "releasedMedian": 0.6816119795,
+          "rosterReuseMedian": 0.667130896
+        },
+        "openingDay": {
+          "pairedMedianChange": -0.02465772899999996,
+          "pairsFaster": 3,
+          "releasedMedian": 1.7827115414999999,
+          "rosterReuseMedian": 1.7560093335
+        },
+        "retention": {
+          "pairedMedianChange": 0.002726083000000018,
+          "pairsFaster": 0,
+          "releasedMedian": 0.26846335450000003,
+          "rosterReuseMedian": 0.27166083350000003
+        },
+        "sixBiddingRounds": {
+          "pairedMedianChange": -0.502029625,
+          "pairsFaster": 4,
+          "releasedMedian": 5.7825197500000005,
+          "rosterReuseMedian": 5.2298409585000005
+        },
+        "workloadTotal": {
+          "pairedMedianChange": -0.7172914164999993,
+          "pairsFaster": 4,
+          "releasedMedian": 14.1213233755,
+          "rosterReuseMedian": 13.404031959000001
+        }
+      },
+      "settledCareerSHA256": "8ada5c471c98f67f1a285caf9088a48a670fb107c6f3e504e5771da5af9c0a01",
+      "version": 8,
+      "week": 23,
+      "year": 2035
+    },
+    "scheduled": {
+      "checkpointBytes": 22882371,
+      "freeAgents": 440,
+      "gmActions": 0,
+      "injuryReviewClubs": 23,
+      "pairs": 4,
+      "seconds": {
+        "advanceWeek": {
+          "pairedMedianChange": 0.047610561999999995,
+          "pairsFaster": 1,
+          "releasedMedian": 0.41465812550000003,
+          "rosterReuseMedian": 0.459775208
+        },
+        "workloadTotal": {
+          "pairedMedianChange": 0.047610561999999995,
+          "pairsFaster": 1,
+          "releasedMedian": 0.41465812550000003,
+          "rosterReuseMedian": 0.459775208
+        }
+      },
+      "settledCareerSHA256": "cfc3810f8931c47d401861973a24bb314880dc08606e44bc85e74b6e4cfd9fb4",
+      "version": 8,
+      "week": 5,
+      "year": 2035
+    }
+  },
+  "20": {
+    "injuryReview": {
+      "checkpointBytes": 43854975,
+      "freeAgents": 427,
+      "gmActions": 0,
+      "injuryReviewClubs": 22,
+      "pairs": 4,
+      "seconds": {
+        "advanceWeek": {
+          "pairedMedianChange": 0.07875485400000004,
+          "pairsFaster": 1,
+          "releasedMedian": 1.0711419585000002,
+          "rosterReuseMedian": 1.1438178749999999
+        },
+        "workloadTotal": {
+          "pairedMedianChange": 0.07875485400000004,
+          "pairsFaster": 1,
+          "releasedMedian": 1.0711419585000002,
+          "rosterReuseMedian": 1.1438178749999999
+        }
+      },
+      "settledCareerSHA256": "09e66ea448403fcbdd5b77b67222e27692988217e3493a75c6992c9601579e79",
+      "version": 8,
+      "week": 8,
+      "year": 2045
+    },
+    "offseason": {
+      "checkpointBytes": 45965324,
+      "freeAgents": 399,
+      "gmActions": 12,
+      "injuryReviewClubs": 0,
+      "pairs": 4,
+      "seconds": {
+        "cutdown": {
+          "pairedMedianChange": -0.00012389550000000034,
+          "pairsFaster": 3,
+          "releasedMedian": 0.010525062,
+          "rosterReuseMedian": 0.010417062500000001
+        },
+        "exhibitions": {
+          "pairedMedianChange": 0.001374729000000019,
+          "pairsFaster": 1,
+          "releasedMedian": 0.540688396,
+          "rosterReuseMedian": 0.542278292
+        },
+        "finalGMAction": {
+          "pairedMedianChange": -4.3020500000018336e-05,
+          "pairsFaster": 2,
+          "releasedMedian": 0.309522604,
+          "rosterReuseMedian": 0.3108097085
+        },
+        "gmDraft": {
+          "pairedMedianChange": 0.052897792,
+          "pairsFaster": 2,
+          "releasedMedian": 2.252166979,
+          "rosterReuseMedian": 2.31539175
+        },
+        "meanGMAction": {
+          "pairedMedianChange": 0.004406932416666676,
+          "pairsFaster": 2,
+          "releasedMedian": 0.18765876904166667,
+          "rosterReuseMedian": 0.192927739625
+        },
+        "openDraft": {
+          "pairedMedianChange": -0.0016597289999999987,
+          "pairsFaster": 2,
+          "releasedMedian": 1.5967765,
+          "rosterReuseMedian": 1.5939533125
+        },
+        "openFreeAgency": {
+          "pairedMedianChange": 0.0006100420000000328,
+          "pairsFaster": 1,
+          "releasedMedian": 0.5211219995,
+          "rosterReuseMedian": 0.5219173960000001
+        },
+        "openingDay": {
+          "pairedMedianChange": 0.08491985450000006,
+          "pairsFaster": 0,
+          "releasedMedian": 1.3319399585,
+          "rosterReuseMedian": 1.418199667
+        },
+        "retention": {
+          "pairedMedianChange": 0.003474291500000004,
+          "pairsFaster": 1,
+          "releasedMedian": 0.2660422295,
+          "rosterReuseMedian": 0.269516521
+        },
+        "sixBiddingRounds": {
+          "pairedMedianChange": -0.5747312700000002,
+          "pairsFaster": 4,
+          "releasedMedian": 4.448154812,
+          "rosterReuseMedian": 3.8406414585
+        },
+        "workloadTotal": {
+          "pairedMedianChange": -0.48328108249999957,
+          "pairsFaster": 4,
+          "releasedMedian": 11.0243508535,
+          "rosterReuseMedian": 10.5482180015
+        }
+      },
+      "settledCareerSHA256": "2273f21f10e1e3186fc0f1080e65eb5ff892f815c4ea4726cdb7e314f2a400c9",
+      "version": 8,
+      "week": 23,
+      "year": 2045
+    },
+    "scheduled": {
+      "checkpointBytes": 43440486,
+      "freeAgents": 425,
+      "gmActions": 0,
+      "injuryReviewClubs": 18,
+      "pairs": 4,
+      "seconds": {
+        "advanceWeek": {
+          "pairedMedianChange": 0.011887895999999981,
+          "pairsFaster": 2,
+          "releasedMedian": 0.3779560205,
+          "rosterReuseMedian": 0.38973512499999996
+        },
+        "workloadTotal": {
+          "pairedMedianChange": 0.011887895999999981,
+          "pairsFaster": 2,
+          "releasedMedian": 0.3779560205,
+          "rosterReuseMedian": 0.38973512499999996
+        }
+      },
+      "settledCareerSHA256": "cece1d998ecaf9617c831ae262e782b57285e9ffc7c157034d64b1aea3d6a193",
+      "version": 8,
+      "week": 5,
+      "year": 2045
+    }
+  },
+  "30": {
+    "injuryReview": {
+      "checkpointBytes": 64420663,
+      "freeAgents": 408,
+      "gmActions": 0,
+      "injuryReviewClubs": 24,
+      "pairs": 4,
+      "seconds": {
+        "advanceWeek": {
+          "pairedMedianChange": -0.031283916999999994,
+          "pairsFaster": 3,
+          "releasedMedian": 0.8420883125,
+          "rosterReuseMedian": 0.8144242500000001
+        },
+        "workloadTotal": {
+          "pairedMedianChange": -0.031283916999999994,
+          "pairsFaster": 3,
+          "releasedMedian": 0.8420883125,
+          "rosterReuseMedian": 0.8144242500000001
+        }
+      },
+      "settledCareerSHA256": "090c6cab085e3eac4adea5792f95815b72695596350bc324eb73f5b3a6c2853d",
+      "version": 8,
+      "week": 8,
+      "year": 2055
+    },
+    "offseason": {
+      "checkpointBytes": 66562378,
+      "freeAgents": 392,
+      "gmActions": 12,
+      "injuryReviewClubs": 0,
+      "pairs": 4,
+      "seconds": {
+        "cutdown": {
+          "pairedMedianChange": -0.0002363955000000001,
+          "pairsFaster": 3,
+          "releasedMedian": 0.0110669165,
+          "rosterReuseMedian": 0.010873458499999999
+        },
+        "exhibitions": {
+          "pairedMedianChange": 0.029903730000000017,
+          "pairsFaster": 1,
+          "releasedMedian": 0.5483019785000001,
+          "rosterReuseMedian": 0.5827337085
+        },
+        "finalGMAction": {
+          "pairedMedianChange": 0.012765666499999995,
+          "pairsFaster": 2,
+          "releasedMedian": 0.39115225,
+          "rosterReuseMedian": 0.40500089549999996
+        },
+        "gmDraft": {
+          "pairedMedianChange": 0.0013140624999998796,
+          "pairsFaster": 2,
+          "releasedMedian": 2.9018808125,
+          "rosterReuseMedian": 2.903194875
+        },
+        "meanGMAction": {
+          "pairedMedianChange": 0.00011030575000001153,
+          "pairsFaster": 2,
+          "releasedMedian": 0.2418010433333333,
+          "rosterReuseMedian": 0.24191134908333334
+        },
+        "openDraft": {
+          "pairedMedianChange": -0.018297604500000064,
+          "pairsFaster": 3,
+          "releasedMedian": 1.1438349795,
+          "rosterReuseMedian": 1.1270868955000002
+        },
+        "openFreeAgency": {
+          "pairedMedianChange": -0.002421041500000054,
+          "pairsFaster": 2,
+          "releasedMedian": 0.7956483125,
+          "rosterReuseMedian": 0.79063075
+        },
+        "openingDay": {
+          "pairedMedianChange": -0.05842522900000002,
+          "pairsFaster": 4,
+          "releasedMedian": 2.9422833955,
+          "rosterReuseMedian": 2.8848726664999997
+        },
+        "retention": {
+          "pairedMedianChange": 0.01169554149999999,
+          "pairsFaster": 2,
+          "releasedMedian": 0.2704075415,
+          "rosterReuseMedian": 0.2819470415
+        },
+        "sixBiddingRounds": {
+          "pairedMedianChange": -0.5163058534999996,
+          "pairsFaster": 4,
+          "releasedMedian": 5.5775456665,
+          "rosterReuseMedian": 5.080692104500001
+        },
+        "workloadTotal": {
+          "pairedMedianChange": -0.5519716659999991,
+          "pairsFaster": 4,
+          "releasedMedian": 14.222378353,
+          "rosterReuseMedian": 13.701872687000002
+        }
+      },
+      "settledCareerSHA256": "cc9c3249a57ca04911ff21bb67e3b36b2f5c4454d951d4e14631e6e6483d7590",
+      "version": 8,
+      "week": 23,
+      "year": 2055
+    },
+    "scheduled": {
+      "checkpointBytes": 64054854,
+      "freeAgents": 409,
+      "gmActions": 0,
+      "injuryReviewClubs": 25,
+      "pairs": 4,
+      "seconds": {
+        "advanceWeek": {
+          "pairedMedianChange": 0.004587125499999983,
+          "pairsFaster": 2,
+          "releasedMedian": 0.3654411875,
+          "rosterReuseMedian": 0.3718298755
+        },
+        "workloadTotal": {
+          "pairedMedianChange": 0.004587125499999983,
+          "pairsFaster": 2,
+          "releasedMedian": 0.3654411875,
+          "rosterReuseMedian": 0.3718298755
+        }
+      },
+      "settledCareerSHA256": "c266c12853d7cdc938bb779e560e15dfabec5f2dad95867bb882253b17fd2042",
+      "version": 8,
+      "week": 5,
+      "year": 2055
+    }
+  }
+}
