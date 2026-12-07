@@ -476,7 +476,7 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(firstPlayer.waitForExistence(timeout: 10))
         let wire = app.buttons[firstPlayer.identifier]
         tap(wire, app: app)
-        let file = app.navigationBars.buttons["File claim"]
+        let file = app.buttons["File claim"]
         XCTAssertTrue(file.waitForExistence(timeout: 10))
         XCTAssertFalse(file.isEnabled)
         tap(app.buttons["waiver-release"], app: app)
@@ -809,8 +809,14 @@ final class CareerFlowTests: XCTestCase {
         let campReport = app.buttons["camp-report"]
         XCTAssertTrue(campReport.waitForExistence(timeout: 30))
         tap(campReport, app: app)
-        XCTAssertTrue(app.navigationBars["Camp report"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Training camp"].waitForExistence(timeout: 10))
+        // The report opens on the club's own movers; the battles and the league's camp stories are one tap away.
+        XCTAssertTrue(app.buttons["Our camp"].waitForExistence(timeout: 10))
         capture("Camp report", in: app)
+        tap(app.buttons["League"], app: app)
+        tap(app.buttons["Battles"], app: app)
+        XCTAssertTrue(app.buttons["position-chip-QB"].waitForExistence(timeout: 10))
+        capture("Camp battles", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         // The finished draft leads to camp and its proposed roster.
         tap(camp, app: app)
@@ -869,6 +875,9 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(approve.waitForExistence(timeout: 10))
         XCTAssertTrue(approve.isHittable)
         // An incumbent who played last regular season shows that dated workload beside his cutdown decision.
+        // The staff's cuts open first. Veterans who played last season are sure to be among the keeps.
+        tap(app.buttons["Sign"], app: app)
+        tap(app.buttons["Keep"], app: app)
         let worked = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'cutdown-worked-'")).firstMatch
         tap(worked, app: app)
         let workload = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]{4} regular season · [0-9].*'")).firstMatch
@@ -877,6 +886,12 @@ final class CareerFlowTests: XCTestCase {
         // The expanded row may open near either bar. Move it until the whole decision reads in place.
         _ = playerFile.waitForExistence(timeout: 3)
         revealBetweenBars(top: workload, bottom: playerFile, in: app)
+        // The approval is pinned above the tab bar, so the decision also has to clear it.
+        for _ in 0..<4 where playerFile.frame.maxY > approve.frame.minY - 8 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: approve.frame.minY - playerFile.frame.maxY - 24)),
+                        withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
         assertVisibleWithoutScrolling(workload, in: app)
         assertVisibleWithoutScrolling(playerFile, in: app)
         XCTAssertLessThan(workload.frame.maxY, playerFile.frame.minY)
