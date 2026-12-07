@@ -40,8 +40,43 @@ final class ReceptionHelpTests: XCTestCase {
                     return
                 }
                 if played != control || together?.playerID != solo?.playerID {
-                    // A free underneath defender can rally first to an open short catch.
-                    RouteCatchRunTests.checkRally(played, credit: together, matchup: matchup)
+                    if let help = matchup.catchHelp, let safety = played.catchPursuit?.supportTacklerID,
+                       played.catchPursuit?.beatenDefenderID == nil,
+                       control.yards == matchup.yardsToGoal, played.yards < control.yards {
+                        // Near the goal, the supporting safety can finish the stop before the rallying defender is credited.
+                        let assignments = matchup.routeSupport
+                        let support: RouteSupport?
+                        if played.secondRead?.targeted == true {
+                            support = played.lookedDeep ? assignments?.secondAfterDeep : assignments?.secondAfterShort
+                        } else {
+                            support = played.target == .downfield ? assignments?.deep : assignments?.short
+                        }
+                        XCTAssertEqual(support?.defender.id, safety)
+                        XCTAssertEqual(together?.playerID, safety)
+                        XCTAssertNil(solo)
+                        XCTAssertEqual(played.result, .caught)
+                        XCTAssertEqual(control.result, .caught)
+                        XCTAssertEqual(played.target, .underneath)
+                        XCTAssertEqual(played.target, control.target)
+                        XCTAssertEqual(played.targetOpen, true)
+                        XCTAssertEqual(played.targetOpen, control.targetOpen)
+                        XCTAssertEqual(played.targetAirYards, control.targetAirYards)
+                        XCTAssertEqual(played.actionTime, control.actionTime)
+                        let air = played.targetAirYards ?? 0
+                        XCTAssertTrue((1..<RouteCatchRun.rallyDepth).contains(air))
+                        XCTAssertLessThanOrEqual(matchup.yardsToGoal, 16)
+                        XCTAssertTrue((1...7).contains(matchup.yardsToGoal - air))
+                        XCTAssertTrue(free.contains { defender in
+                            var oneRally = alone
+                            oneRally.catchHelp = ReceptionHelpAssignments(pursuers: [defender],
+                                leftReceivers: help.leftReceivers, backID: help.backID)
+                            var credit: TackleCredit?
+                            let replay = Passing.resolve(oneRally, seed: seed) { credit = $0 }
+                            return replay == played && credit == together
+                        }, "Restoring one free underneath defender must reproduce the safety's stop.")
+                    } else {
+                        RouteCatchRunTests.checkRally(played, credit: together, matchup: matchup)
+                    }
                     rallies += 1
                     return
                 }
