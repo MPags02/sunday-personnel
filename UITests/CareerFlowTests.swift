@@ -41,6 +41,15 @@ final class CareerFlowTests: XCTestCase {
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.5)).tap()
     }
 
+    /// Opens one tab of the League almanac (#487) from the League tab's "League history" row.
+    private func openAlmanac(_ tab: String, in app: XCUIApplication) {
+        let tabs = app.segmentedControls["almanac-tabs"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 20))
+        let choice = tabs.buttons[tab]
+        XCTAssertTrue(choice.waitForExistence(timeout: 10))
+        choice.tap()
+    }
+
     private func awaitIdle(_ app: XCUIApplication) {
         let predicate = NSPredicate { _,_ in !app.activityIndicators.firstMatch.exists }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)], timeout: 90), .completed)
@@ -870,22 +879,22 @@ final class CareerFlowTests: XCTestCase {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
         tap(app.buttons["League history"], app: app)
-        tap(app.buttons["Record book"], app: app)
-        XCTAssertTrue(app.navigationBars["Record book"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.navigationBars["League almanac"].waitForExistence(timeout: 15))
+        openAlmanac("Records", in: app)
 
         func seeRecords(_ title: String) {
             let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "record-entry-\(title)-"))
             XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 25), "Missing \(title) record")
         }
         seeRecords("Single season")
-        let spans = app.segmentedControls.firstMatch
+        let spans = app.segmentedControls["record-book-span"]
         tap(spans.buttons["Single game"], app: app)
         tap(spans.buttons["Career"], app: app)
         seeRecords("Career")
         tap(spans.buttons["Single game"], app: app)
         seeRecords("Single game")
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        openAlmanac("History", in: app)
         tap(app.buttons["Club histories"], app: app)
         tap(app.buttons["club-history-0"], app: app)
         let leader = app.buttons["club-career-leader-Passing yards"]
@@ -900,6 +909,7 @@ final class CareerFlowTests: XCTestCase {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
         tap(app.buttons["League history"], app: app)
+        openAlmanac("History", in: app)
         tap(app.buttons["Retired players"], app: app)
         let rival = app.buttons["retired-player-2917"]
         let own = app.buttons["retired-player-1833"]
@@ -935,13 +945,14 @@ final class CareerFlowTests: XCTestCase {
         let app = try launch(fixture: "week1-918-first")
         selectTab("League", in: app)
         tap(app.buttons["League history"], app: app)
-        tap(app.buttons["history-honors"], app: app)
-        tap(app.buttons["honor-season-2025"], app: app)
+        openAlmanac("Awards", in: app)
         let quarterback = app.buttons["season-honoree-QB-2303"]
+        _ = quarterback.waitForExistence(timeout: 15)
+        // The awards and the vote sit above the All-Pro table, which the list builds as it scrolls.
+        for _ in 0..<4 where !quarterback.exists { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(quarterback.waitForExistence(timeout: 15))
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        openAlmanac("History", in: app)
         tap(app.buttons["season-history-2025"], app: app)
         let link = app.buttons["All-Pro and Pro Bowl"]
         for _ in 0..<4 where !link.isHittable { app.swipeUp(velocity: .slow) }
@@ -962,6 +973,7 @@ final class CareerFlowTests: XCTestCase {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
         tap(app.buttons["League history"], app: app)
+        openAlmanac("History", in: app)
         tap(app.buttons["Transaction history"], app: app)
         tap(app.buttons["2026"], app: app)
         XCTAssertTrue(app.navigationBars["2026 transactions"].waitForExistence(timeout: 10))
@@ -982,10 +994,11 @@ final class CareerFlowTests: XCTestCase {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
         tap(app.buttons["League history"], app: app)
+        // The almanac lists every champion on its History tab and opens on the latest season's recap.
+        openAlmanac("History", in: app)
         let season = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'season-history-'")).firstMatch
         assertVisibleWithoutScrolling(season, in: app)
-        assertVisibleWithoutScrolling(app.buttons["Award winners"], in: app)
-        season.tap()
+        openAlmanac("Recap", in: app)
         let leaders = app.buttons["League leaders"]
         assertVisibleWithoutScrolling(leaders, in: app)
         let finalFilm = app.buttons["Championship film"]
@@ -995,7 +1008,7 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["award-season-stats"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Career player card"].exists)
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        finalFilm.tap()
+        tap(finalFilm, app: app)
         XCTAssertTrue(app.navigationBars["Game film"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["game-day-home-score"].waitForExistence(timeout: 10))
         let reports = app.segmentedControls["game-day-report"]

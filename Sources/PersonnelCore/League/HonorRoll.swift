@@ -252,6 +252,23 @@ struct AwardBallot {
         return pick.score / bar
     }
 
+    /// Every skill player's most valuable player measure, best first, as `init` weighs it. Ties go to the lower id.
+    static func mostValuableRanking(lines: [HonorBallotLine], standings: [TeamStanding]) -> [(pick: HonorSelection, value: Double)] {
+        let scored = HonorBallot.scores(lines)
+        let record = Dictionary(uniqueKeysWithValues: standings.map { row -> (Int, Double) in
+            let games = row.wins + row.losses + row.ties
+            return (row.id, games == 0 ? 0.5 : (Double(row.wins) + 0.5 * Double(row.ties)) / Double(games))
+        })
+        var ranked: [(pick: HonorSelection, value: Double)] = []
+        for slot in [HonorSlot.qb, .rb, .wr, .te] {
+            for pick in scored[slot] ?? [] {
+                guard pick.score > 0, let bar = scored[slot]?.prefix(2 * slot.allProSpots).last?.score, bar > 0 else { continue }
+                ranked.append((pick, pick.score * (pick.score / bar) * (record[pick.club] ?? 0.5)))
+            }
+        }
+        return ranked.sorted { $0.value != $1.value ? $0.value > $1.value : $0.pick.player < $1.pick.player }
+    }
+
     init(lines: [HonorBallotLine], standings: [TeamStanding], rookies: Set<Int>) {
         let scored = HonorBallot.scores(lines)
         let record = Dictionary(uniqueKeysWithValues: standings.map { row -> (Int, Double) in
@@ -295,7 +312,7 @@ public extension Career {
         honorBallot(year: season, checkingCancellation: {})
     }
 
-    private func honorBallot(year season: Int, checkingCancellation: () throws -> Void) rethrows -> [HonorBallotLine] {
+    internal func honorBallot(year season: Int, checkingCancellation: () throws -> Void) rethrows -> [HonorBallotLine] {
         var fallback: [Int: (name: String, position: Position)]?
         func legacyIdentity(for id: Int) -> (name: String, position: Position)? {
             if fallback == nil {
