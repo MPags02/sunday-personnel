@@ -1691,6 +1691,29 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertGreaterThan(large.order, normal.order * 1.2)
     }
 
+    func testScoutMatchupShowsProtectionAndTendencies() throws {
+        let app = try launch(fixture: "week1-650")
+        selectTab("Office", in: app)
+        tap(app.buttons["Scout this matchup"], app: app)
+        XCTAssertTrue(app.navigationBars["Matchup brief"].waitForExistence(timeout: 15))
+        let blocker = app.buttons["matchup-blocker-file"]
+        XCTAssertTrue(blocker.waitForExistence(timeout: 20))
+        let blockerLabel = blocker.label
+        XCTAssertTrue(blockerLabel.hasPrefix("Review "), blockerLabel)
+        tap(blocker, app: app)
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 15))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Matchup brief"].waitForExistence(timeout: 15))
+        XCTAssertTrue(blocker.waitForExistence(timeout: 15))
+        XCTAssertEqual(blocker.label, blockerLabel)
+
+        let tendency = app.descendants(matching: .any)["matchup-opponent-pressure"]
+        for _ in 0..<6 where !tendency.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(tendency.waitForExistence(timeout: 15))
+        XCTAssertTrue(tendency.isHittable)
+        XCTAssertTrue("\(tendency.label) \(tendency.value as? String ?? "")".contains("%"))
+    }
+
     func testTradeFindersPriceARivalPlayerAndShopOneOfOurs() throws {
         // Week 2 of the season: the trade window is open and the roster is at its limit.
         let app = try launch(fixture: "week2-918-first", arguments: ["-welcomeTourSeen", "YES"])
