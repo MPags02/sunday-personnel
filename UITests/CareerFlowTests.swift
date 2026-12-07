@@ -1076,7 +1076,27 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(cap.exists)
         cap.tap()
         XCTAssertTrue(cap.isSelected)
+        XCTAssertEqual(cap.value as? String, "Sorted highest first")
         capture("Roster table by cap hit", in: app)
+
+        let readyToReverse = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            cap.isHittable && rows.firstMatch.isHittable
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [readyToReverse], timeout: 10), .completed,
+                       "Sorting must leave the Cap heading and the first ranked player available.")
+        let highestCap = rows.firstMatch.identifier
+        cap.tap()
+        let reversed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "identifier != %@", highestCap),
+                                                    object: rows.firstMatch)
+        XCTAssertEqual(XCTWaiter.wait(for: [reversed], timeout: 10), .completed)
+        XCTAssertEqual(cap.value as? String, "Sorted lowest first")
+        assertVisibleWithoutScrolling(rows.firstMatch, in: app)
+        tap(app.buttons["roster-position"], app: app)
+        tap(app.buttons["QB"], app: app)
+        let quarterback = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH 'QB'"),
+                                                       object: rows.firstMatch)
+        XCTAssertEqual(XCTWaiter.wait(for: [quarterback], timeout: 10), .completed)
+        XCTAssertTrue(cap.isSelected, "Changing the position keeps the chosen sort.")
 
         rows.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
