@@ -177,7 +177,7 @@ final class FieldGoalClockTests: XCTestCase {
             (20, 3, 64511020), (7, 22, 64511007)
         ]
         // Keep playing actual overtime series until both clock decisions occur as play outcomes evolve.
-        let furtherGames: [(Int, Int, UInt64)] = (0..<96).map { index in
+        let furtherGames: [(Int, Int, UInt64)] = (0..<384).map { index in
             let home = index % clubs.count
             return (home, (home + 15) % clubs.count, UInt64(64_511_000 + index))
         }
