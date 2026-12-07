@@ -4,6 +4,7 @@ final class TransferFlowTests: XCTestCase {
     func testBringWindowsCareerThroughFilesAndExportNextWeek() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchArguments = ["-welcomeTourSeen", "YES"]
         app.launch()
         app.buttons["Import career"].tap()
         chooseFile("Windows GM", in: app)
