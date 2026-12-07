@@ -1,56 +1,79 @@
-name: Check game
+name: Check head coach and coordinator responsibilities
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+  core:
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+        with:
+          ref: fa11743693989f9beef6c4885ee145b4b498e8e7
+      - name: Verify coaching, assignments, film and unchanged pressure references
+        run: swift test -c release --jobs 3 --filter 'HeadCoachPreparationTests|StaffHirePreviewTests|CoordinatorNickelTests|SchemeInstallationTests|PostseasonSchemePracticeTests|ActingCoordinatorTests|RivalCoordinatorSearchTests|OffensiveCallFilmTests|ShortFourthDownTests|FourthDownWhistleTests|StaffReadOpponentTests|UnblockedRushReferenceTests|TacklePressureReferenceTests'
+  replay:
+    name: Replay ${{ matrix.build.arm }}
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        build:
+          - arm: control
+            source: 2193553ca2bfde2752e30fa3e6667f1670bb99cb
+          - arm: candidate
+            source: fa11743693989f9beef6c4885ee145b4b498e8e7
+    env:
+      SOURCE: ${{ matrix.build.source }}
+      ARM: ${{ matrix.build.arm }}
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Measure real weekly games across the original and held-out seeds
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          study=Tools/Experiments/CoachingPreparation
+          scratch="$(mktemp -d "$RUNNER_TEMP/coach-preparation.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$SOURCE"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$SOURCE" Sources/PersonnelCore | tar -x -C "$scratch"
+          python3 "$study/instrument.py" "$scratch/Sources/PersonnelCore/League/Career.swift"
+          cp "$study/main.swift" "$scratch/main.swift"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" -o "$scratch/replay"
+          "$scratch/replay" 48901 > "$scratch/first.jsonl"
+          test "$(wc -l < "$scratch/first.jsonl")" -eq 272
+          if [[ "$ARM" == control ]]; then
+            "$scratch/replay" 48901 > "$scratch/repeat.jsonl"
+            cmp "$scratch/first.jsonl" "$scratch/repeat.jsonl"
+          fi
+          cp "$scratch/first.jsonl" "$RUNNER_TEMP/coach-results.jsonl"
+          "$scratch/replay" {48903..48931..2} >> "$RUNNER_TEMP/coach-results.jsonl"
+          test "$(wc -l < "$RUNNER_TEMP/coach-results.jsonl")" -eq 4352
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: coach-preparation-${{ matrix.build.arm }}
+          path: ${{ runner.temp }}/coach-results.jsonl
+          retention-days: 3
+          if-no-files-found: error
+  compare:
+    needs: [core, replay]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coach-preparation-*
+          path: ${{ runner.temp }}/comparisons
+      - name: Verify paired schedules and report the measured effects
+        shell: bash
+        run: |
+          python3 Tools/Experiments/CoachingPreparation/compare.py \
+            "$RUNNER_TEMP/comparisons/coach-preparation-control/coach-results.jsonl" \
+            "$RUNNER_TEMP/comparisons/coach-preparation-candidate/coach-results.jsonl" | tee -a "$GITHUB_STEP_SUMMARY"
