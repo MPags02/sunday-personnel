@@ -39,6 +39,8 @@ public struct FootballGame {
     /// A lead back his staff has sat down for the rest of a decided game, by side.
     private var restingBack: [Int?] = [nil, nil]
     private var recentRushes: [[Int?]] = [[], []]
+    /// Each side's designed carries so far in this game, which its coordinator weighs when he calls the next play (#474).
+    private var runGame = [RunForm(), RunForm()]
     private var recentDropbacks: [[PlayEvent]] = [[], []]
     public private(set) var record: GameRecord
     /// Capture the staff's calls for a scouting exercise without consuming another random draw.
@@ -233,7 +235,7 @@ public struct FootballGame {
             if seriesBackID == nil || !(attackers.byPosition[.rb] ?? []).contains(where: { $0.id == seriesBackID }) {
                 var assignment = RandomSource(seed: random.state ^ 0xb5be8993b6147e6b)
                 seriesBackID = attackers.backToStartSeries(wear: wear, work: backfieldWork, draw: assignment.unit(),
-                                                           resting: restingBack[side])
+                                                           resting: restingBack[side], form: strength.backfieldForm)
             }
             let seriesLoad = seriesBackID.flatMap { backfieldWork[$0]?.floor } ?? 0
             let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear, quarterback: relief,
@@ -291,7 +293,8 @@ public struct FootballGame {
             event.personnel?.underCenter = shortCall?.underCenter
             let situationRate = strength.passCallRate(quarter: quarter, seconds: seconds, margin: margin,
                                                  down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side],
-                                                 shortCall: shortCall, withinKickRange: withinRange, spot: spot)
+                                                 shortCall: shortCall, withinKickRange: withinRange, spot: spot,
+                                                 runForm: runGame[originalSide])
             // The coordinator calls the play and its personnel together. A short-yardage call already weighs the group.
             let regularRate = shortCall == nil
                 ? strength.personnelPassRate(situationRate, heavy: heavy, heavyShare: heavyShare, ends: attackers.byPosition[.te] ?? [])
@@ -379,6 +382,7 @@ public struct FootballGame {
                 handleBall(&event, group: group)
                 if !kneel {
                     let run = event.kind == .run || (event.kind == .fumble && event.passerID == nil)
+                    if run { runGame[originalSide].record(event.yards) }
                     if safetyDown && event.kind == .completion && event.pass?.target == .downfield && event.yards >= 15 {
                         recentRushes[originalSide].removeAll(keepingCapacity: true)
                     } else {

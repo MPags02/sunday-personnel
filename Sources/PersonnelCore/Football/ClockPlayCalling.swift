@@ -101,11 +101,18 @@ extension StaffPlan {
         return 1 / (1 + exp(-(logit(league) + shift)))
     }
 
+    /// The coordinator leans away from a running game that keeps failing in this game, and toward one that works (#474).
+    func leaned(_ rate: Double, by runForm: RunForm) -> Double {
+        let lean = RunGameForm.passLean(runForm, adaptation: adaptation)
+        guard lean != 0 else { return rate }
+        return 1 / (1 + exp(-(log(rate / (1 - rate)) + lean)))
+    }
+
     func passCallRate(quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int,
                       trailingTimeouts: Int, shortCall: ShortYardageCall? = nil, withinKickRange: Bool = false,
-                      spot: Int = 50) -> Double {
+                      spot: Int = 50, runForm: RunForm = RunForm()) -> Double {
         let usual = shortCall?.passRate
-            ?? situationalPassRate(quarter: quarter, seconds: seconds, down: down, distance: distance)
+            ?? leaned(situationalPassRate(quarter: quarter, seconds: seconds, down: down, distance: distance), by: runForm)
         // Backed up, a sack can be a safety. The clock and score below can still overrule the caution.
         let base = max(0, usual - BackedUpCall.passReduction(spot: spot, down: down, distance: distance,
                                                              aggression: aggression))
