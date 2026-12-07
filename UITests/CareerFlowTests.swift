@@ -1417,6 +1417,32 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Back to board"], app: app)
     }
 
+    func testSeasonScheduleKeepsTheChampionshipFilmAndRivalPlayoffBox() throws {
+        let app = try launch(fixture: "review-731", arguments: ["-welcomeTourSeen", "YES"])
+        selectTab("League", in: app)
+        tap(app.buttons["Season schedule"], app: app)
+        XCTAssertTrue(app.navigationBars["Season schedule"].waitForExistence(timeout: 10))
+        let week = app.buttons["schedule-week"]
+        let film = app.buttons["schedule-film-284"]
+        let box = app.buttons["schedule-box-282"]
+        let clubOnly = app.switches["My club only"]
+        tap(film, app: app)
+        XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["2026 · Championship"].exists)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        tap(week, app: app)
+        tap(app.buttons["Conference finals"], app: app)
+        XCTAssertTrue(box.waitForExistence(timeout: 15))
+        XCTAssertFalse(film.exists)
+        clubOnly.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        let hidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: box)
+        XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 10), .completed)
+        clubOnly.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        tap(box, app: app)
+        XCTAssertTrue(app.navigationBars["2026 · Conference finals"].waitForExistence(timeout: 20))
+    }
+
     func testWeekOneGameFilmAndBoxScore() throws {
         // Week 1 was played after promoting the backup quarterback.
         let app = try launch(fixture: "week2-918-first")

@@ -1469,19 +1469,52 @@ struct LeagueRoom: View {
     }
 }
 
+private struct SeasonScheduleArchive {
+    var films: [Int: FilmEntry] = [:]
+    var boxes: [Int: PlayoffGameBook] = [:]
+}
+
+private extension LeagueHistoryReader {
+    func scheduleArchive(in career: Career) -> SeasonScheduleArchive? {
+        var archive = SeasonScheduleArchive()
+        for film in career.filmArchive ?? [] {
+            guard !Task.isCancelled else { return nil }
+            if film.year == career.year { archive.films[film.fixture] = film }
+        }
+        for box in career.otherPlayoffBooks ?? [] {
+            guard !Task.isCancelled else { return nil }
+            if box.year == career.year { archive.boxes[box.fixture] = box }
+        }
+        return archive
+    }
+}
+
 private struct SeasonScheduleRoom: View {
+    private struct Request: Equatable {
+        let career: UUID
+        let year, week, films, boxes: Int
+    }
+
     let career: Career
     @State private var selected = 1
     @State private var myClub = false
+    @State private var loaded: (request: Request, archive: SeasonScheduleArchive)?
 
     var body: some View {
+        let request = Request(career: career.id, year: career.year, week: career.week,
+                              films: career.filmArchive?.count ?? 0, boxes: career.otherPlayoffBooks?.count ?? 0)
+        let archive = loaded.flatMap { $0.request == request ? $0.archive : nil }
         let fields = selected >= 19 ? (0..<2).map { PlayoffPicture(schedule: career.schedule, conference: $0) } : []
         List {
             Picker("Week", selection: $selected) {
                 ForEach(Set(career.schedule.map(\.week)).sorted(), id: \.self) { w in Text(Career.weekName(w)).tag(w) }
             }
+            .accessibilityIdentifier("schedule-week")
             Toggle("My club only", isOn: $myClub)
             let fixtures = career.schedule.filter { $0.week == selected && (!myClub || $0.includes(career.userClub ?? -1)) }
+            if archive == nil && fixtures.contains(where: \.played) {
+                ProgressView("Loading saved game links…")
+            }
             if fixtures.isEmpty, let id = career.userClub {
                 Text(selected <= 18 ? "Bye week" : fields[id / 16].status(for: id, entering: selected, name: { career.clubs[$0].name }))
             }
@@ -1490,19 +1523,26 @@ private struct SeasonScheduleRoom: View {
                     LabeledContent(scheduleName(fixture.away, fields), value: fixture.awayScore.map(String.init) ?? "Away")
                     LabeledContent(scheduleName(fixture.home, fields), value: fixture.homeScore.map(String.init) ?? "Home")
                     Text("Stadium · \(StadiumRoof.of(club: fixture.home).label)").font(.caption)
-                    if let film = career.archivedGame(for: fixture) {
+                    if let film = archive?.films[fixture.id] {
                         NavigationLink("Open game film") { ArchivedGameRoom(game: career, entry: film) }
-                    } else if fixture.week > 18, fixture.played,
-                              let saved = career.opposingPlayoffBook(year: career.year, fixture: fixture.id) {
+                            .accessibilityIdentifier("schedule-film-\(fixture.id)")
+                    } else if fixture.week > 18, fixture.played, let saved = archive?.boxes[fixture.id] {
                         NavigationLink("Box score") {
                             ArchivedBoxDestination(game: career, entry: saved, saved: saved.book)
                         }
+                        .accessibilityIdentifier("schedule-box-\(fixture.id)")
                     }
                 }
             }
         }
         .navigationTitle("Season schedule")
         .onAppear { selected = min(22, career.week) }
+        .task(id: request) {
+            guard loaded?.request != request,
+                  let archive = await LeagueHistoryReader.shared.scheduleArchive(in: career),
+                  !Task.isCancelled else { return }
+            loaded = (request, archive)
+        }
     }
 
     private func scheduleName(_ club: Int, _ fields: [PlayoffPicture]) -> String {
