@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter, defaultdict
 import csv
+from hashlib import sha256
 from itertools import groupby
 import json
 from pathlib import Path
@@ -44,13 +45,18 @@ def main():
     parser.add_argument("carries", type=Path)
     parser.add_argument("scores", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--opening-only", action="store_true")
     args = parser.parse_args()
+    expected_arms = {"opening"} if args.opening_only else ARMS
     results = defaultdict(dict)
     fixtures = {}
     scores = {}
     with args.scores.open(newline="") as stream:
         for seed, arm, games, points in csv.reader(stream):
-            scores[int(seed), arm] = int(games), int(points)
+            key = int(seed), arm
+            if key in scores:
+                raise ValueError(f"Duplicate score arm: {key}")
+            scores[key] = int(games), int(points)
     with args.carries.open(newline="") as stream:
         for (seed, arm), rows in groupby(csv.DictReader(stream), lambda row: (int(row["seed"]), row["arm"])):
             counts = Counter()
@@ -115,9 +121,16 @@ def main():
                 summary["lowestQuartileClubYPC"] = fmean(sorted(line.ypc for line in clubs.values())[:8])
                 summary["clubsAtOrBelowThreeYPC"] = sum(line.ypc <= 3 for line in clubs.values())
             results[seed][arm] = summary
-    if len(results) == 0 or any(set(arms) != ARMS for arms in results.values()):
-        raise ValueError("Each seed must include all eight arms")
+    if not results or any(set(arms) != expected_arms for arms in results.values()):
+        raise ValueError(f"Each seed must include these arms: {sorted(expected_arms)}")
+    if set(scores) != {(seed, arm) for seed in results for arm in expected_arms}:
+        raise ValueError("Score arms do not match the observed carry arms")
     report = {"engineRevision": args.revision, "seeds": results}
+    if args.opening_only:
+        report["fixtureDigests"] = {
+            seed: sha256(json.dumps(sorted(games), separators=(",", ":")).encode()).hexdigest()
+            for seed, games in fixtures.items()
+        }
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
