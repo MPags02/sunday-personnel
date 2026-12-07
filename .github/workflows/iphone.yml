@@ -19,7 +19,7 @@ on:
         type: boolean
         default: false
       tap_through:
-        description: One SeasonTapThroughTests method to run alone (lists every dead button at that stop)
+        description: One CareerFlowTests tap-through method to run alone (lists every dead button at that stop)
         type: string
         default: ''
 concurrency:
@@ -53,7 +53,7 @@ jobs:
           model='iPhone 17 Pro'
           tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests)
           if [[ -n "$TAP_THROUGH" ]]; then
-            tests=(-only-testing:"SundayPersonnelUITests/SeasonTapThroughTests/$TAP_THROUGH")
+            tests=(-only-testing:"SundayPersonnelUITests/CareerFlowTests/$TAP_THROUGH")
           elif [[ "$ACCESSIBILITY_ONLY" == true ]]; then
             tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
           elif [[ "$LARGE_SCREENSHOTS" == true ]]; then
