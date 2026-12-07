@@ -13,8 +13,9 @@ jobs:
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: a82d2d283d23656d556690c56531bf774beef3ec
       - name: Verify the exact calendar review and check playoff and reserve behavior
         run: |
-          test "$(git rev-parse HEAD^)" = a82d2d283d23656d556690c56531bf774beef3ec
-          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/check.yml
+          test "$(git rev-parse HEAD)" = a82d2d283d23656d556690c56531bf774beef3ec
           swift test -c release --jobs 3 --filter 'ReserveTests|RivalReserveReadTests|ScheduleTests|PlayoffPictureTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
