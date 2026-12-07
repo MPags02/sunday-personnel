@@ -6,10 +6,27 @@ struct LinebackerRunFit {
     static func contactSensitivity(zone: Bool) -> Double { zone ? 0.0015 : 0.0035 }
 
     let readAdvantage, powerAdvantage: Double
+    private let escapePowerAdvantage: Double
 
     init(runnerAwareness: Double, runnerPower: Double, defender: Skills) {
+        self.init(runnerAwareness: runnerAwareness, runnerPower: runnerPower,
+                  escapePower: runnerPower, defender: defender)
+    }
+
+    init(handoffRunner runner: Athlete, defender: Skills) {
+        let power = runner.skills.power
+        // A 70-power back keeps the same escape chance. Halve the runner's
+        // departure from that chance at the same tackler, lane and fatigue.
+        let escapePower = runner.position == .rb ? (power + 70) / 2 : power
+        self.init(runnerAwareness: runner.skills.awareness, runnerPower: power,
+                  escapePower: escapePower, defender: defender)
+    }
+
+    private init(runnerAwareness: Double, runnerPower: Double, escapePower: Double, defender: Skills) {
+        let tacklePower = (defender.power + defender.technique) / 2
         readAdvantage = min(0.8, max(-0.8, (runnerAwareness - defender.awareness) * Self.readPerPoint))
-        powerAdvantage = runnerPower - (defender.power + defender.technique) / 2
+        powerAdvantage = runnerPower - tacklePower
+        escapePowerAdvantage = escapePower - tacklePower
     }
 
     func contactDepth(space: Double, stride: Double, timingGain: Double, neutralCarry: Double = 1.8) -> Double {
@@ -34,7 +51,7 @@ struct LinebackerRunFit {
     }
 
     func escapeChance(space: Double, zone: Bool, tired: Double) -> Double {
-        chance(0.144 + space * 0.108 + powerAdvantage * Self.contactSensitivity(zone: zone) - tired * 0.06)
+        chance(0.144 + space * 0.108 + escapePowerAdvantage * Self.contactSensitivity(zone: zone) - tired * 0.06)
     }
 }
 

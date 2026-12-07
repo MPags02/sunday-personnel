@@ -1242,8 +1242,7 @@ public struct FootballGame {
             let arrival = RunFitArrival(in: group, track: track, space: space, safetyDown: safetyDown,
                                         scraping: event.readOption?.scrapeID, draw: &fitDraw)
             func matchup(_ defender: Athlete) -> LinebackerRunFit {
-                LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power,
-                                 defender: defender.skills)
+                LinebackerRunFit(handoffRunner: back, defender: defender.skills)
             }
             var defender = arrival.defender, fit = matchup(defender)
             let stride = random.unit(), escapeDraw = timing.unit(), angle = timing.unit()
@@ -1307,7 +1306,8 @@ public struct FootballGame {
                 var finished = false
                 for (index, pursuer) in pursuers.enumerated() {
                     afterEscape += 1.5 + Double(index) * 2 + chase.unit() * 4
-                    let next = matchup(pursuer)
+                    let next = LinebackerRunFit(runnerAwareness: back.skills.awareness,
+                                                runnerPower: back.skills.power, defender: pursuer.skills)
                     if chase.unit() < next.escapeChance(space: space, zone: zone, tired: tired) { continue }
                     afterEscape += next.carryThroughContact(space: space, stride: chase.unit(), angle: chase.unit(), tired: tired).gained
                     chaseTackle = TackleCredit(playerID: pursuer.id)
