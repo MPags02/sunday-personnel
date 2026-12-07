@@ -279,6 +279,26 @@ struct OpenFieldChase {
     /// spot by the time the receiver gets there. The run itself never changes.
     func finisher(receiver: Athlete, excluded: Set<Int>, geometry: ThrowGeometry, flight: Double, firstContact: Int,
                   yardsAfterCatch: Int, shell: Coverage, release: Double, seed: UInt64, yardsToGoal: Int? = nil) -> Athlete? {
+        let race = endOfRun(receiver: receiver, excluded: excluded, geometry: geometry, flight: flight, firstContact: firstContact,
+                            yardsAfterCatch: yardsAfterCatch, shell: shell, release: release, seed: seed, yardsToGoal: yardsToGoal)
+        return race.order.first { $0.distanceAtArrival(width: race.width, depth: race.end, flight: race.atFinish) <= 1 }?.defender
+    }
+
+    /// The defender credited with ending a run that stopped short of the goal: the finisher when one reaches the end spot
+    /// in time, otherwise the pursuer nearest that spot when the receiver gets there, the first of them to reach him.
+    /// Only the credit is decided here; the run itself never changes.
+    func tackler(receiver: Athlete, excluded: Set<Int>, geometry: ThrowGeometry, flight: Double, firstContact: Int,
+                 yardsAfterCatch: Int, shell: Coverage, release: Double, seed: UInt64, yardsToGoal: Int? = nil) -> Athlete? {
+        let race = endOfRun(receiver: receiver, excluded: excluded, geometry: geometry, flight: flight, firstContact: firstContact,
+                            yardsAfterCatch: yardsAfterCatch, shell: shell, release: release, seed: seed, yardsToGoal: yardsToGoal)
+        let gaps = race.order.map { ($0.defender, $0.distanceAtArrival(width: race.width, depth: race.end, flight: race.atFinish)) }
+        return (gaps.first { $0.1 <= 1 } ?? gaps.min { $0.1 < $1.1 })?.0
+    }
+
+    /// The pursuers in order, and the end spot and the time the receiver gets there.
+    private func endOfRun(receiver: Athlete, excluded: Set<Int>, geometry: ThrowGeometry, flight: Double, firstContact: Int,
+                          yardsAfterCatch: Int, shell: Coverage, release: Double, seed: UInt64, yardsToGoal: Int?)
+        -> (order: [ReceptionPursuer], width: Double, end: Double, atFinish: Double) {
         // The same side draw as the held-receiver help, so both see the receiver in one place.
         var side = RandomSource(seed: seed ^ 0x7b61d082c61b528f)
         let left = receiver.id == backID ? side.unit() < 0.5 : leftReceivers.contains(receiver.id)
@@ -291,7 +311,7 @@ struct OpenFieldChase {
         let order = safeties + underneath.filter { !excluded.contains($0.defender.id) }
         let end = Double(geometry.airYards + yardsAfterCatch)
         let atFinish = flight + Self.runTime(receiver: receiver, firstContact: firstContact, yardsAfterCatch: yardsAfterCatch)
-        return order.first { $0.distanceAtArrival(width: width, depth: end, flight: atFinish) <= 1 }?.defender
+        return (order, width, end, atFinish)
     }
 
     /// Each free deep safety's spot and drop at the throw.
