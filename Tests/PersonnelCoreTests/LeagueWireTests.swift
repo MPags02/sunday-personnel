@@ -201,8 +201,10 @@ final class LeagueWireTests: XCTestCase {
 
     func testCoachingTreesCountEachCoachHiredOffAMentorsStaffOnce() throws {
         var (game, _) = try managed()
+        // Read before the assignment below, which holds the career for writing while it builds the list.
+        let year = game.year
         func hire(_ person: Int, _ role: StaffRole, mentor: String?, acting: Bool? = nil) -> CoachAppointment {
-            CoachAppointment(year: game.year, club: 1, previousClub: 2, person: person, name: "Coach \(person)", role: role,
+            CoachAppointment(year: year, club: 1, previousClub: 2, person: person, name: "Coach \(person)", role: role,
                              mentor: mentor, acting: acting)
         }
         game.staffOffice?.appointments = [hire(1, .offense, mentor: "Hal Brandt"), hire(1, .head, mentor: "Hal Brandt"),
