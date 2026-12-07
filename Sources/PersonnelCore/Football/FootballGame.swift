@@ -535,6 +535,12 @@ public struct FootballGame {
                     // defense keeps its timeouts and lets the leader kneel.
                     timeouts[1 - side] -= 1
                     event.timeoutTeam = defenders.club.id
+                } else if let stopAt = wastedTimeout(after: event, lateHalf: lateHalf, atWhistle: atWhistle) {
+                    // The play clock ran down before the staff had the next call in (#489).
+                    elapsed = seconds - stopAt
+                    timeouts[side] -= 1
+                    event.timeoutTeam = rosters[side].club.id
+                    event.timeoutClock = stopAt
                 } else {
                     clockRunning = true
                     let hurryingToKick = quarter == 2 || (quarter == 4 && margin == 0)
@@ -627,6 +633,17 @@ public struct FootballGame {
 
     /// After a stop that leaves the offense facing `down`, the defense needs one timeout for this whistle and one for
     /// each down still to play before the kick. Without them, or with more time than the offense can run off, it waits.
+    /// An offense whose head coach manages the play clock poorly sometimes spends a timeout before an ordinary
+    /// snap. It reads its own stream, so a club that never wastes one plays the same game. Returns the game clock
+    /// at the timeout, after the play clock has all but run out.
+    private func wastedTimeout(after event: PlayEvent, lateHalf: Bool, atWhistle: Int) -> Int? {
+        guard quarter <= 4, !lateHalf, down < 4, timeouts[side] > 0, atWhistle > 165, event.injuredID == nil,
+              [.run, .scramble, .sack, .completion].contains(event.kind) else { return nil }
+        var clock = RandomSource(seed: random.state ^ UInt64(truncatingIfNeeded: event.id) ^ 0x2b992ddfa23249d6)
+        guard clock.unit() < rosters[side].club.plan.wastedTimeoutChance else { return nil }
+        return atWhistle - clock.integer(34...38)
+    }
+
     static func downsBeforeKickCovered(down: Int, timeouts: Int, atWhistle: Int) -> Bool {
         guard (2...4).contains(down), timeouts >= 5 - down else { return false }
         return (5...min(120, 60 + 40 * (4 - down))).contains(atWhistle)
@@ -1899,7 +1916,8 @@ public struct FootballGame {
             let two = TryStrategy.goesForTwo(afterSix: afterSix, quarter: quarter, seconds: clock,
                 timeouts: timeouts[scoringSide], opponentTimeouts: timeouts[1 - scoringSide],
                 aggression: roster.club.plan.aggression, kickChance: Conversion.kickChance(kicker, roof: roof),
-                twoChance: matchup.successChance, lastChance: lastPlay || overtimeDecision)
+                twoChance: matchup.successChance, lastChance: lastPlay || overtimeDecision,
+                managementEdge: roster.club.plan.managementEdge)
             if two || quarter >= 4 || kicker.position != .k {
                 event.tryCall = TryCall(afterSix: afterSix, goForTwo: two, emergencyKickerID: kicker.position == .k ? nil : kicker.id)
             }
