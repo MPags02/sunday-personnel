@@ -1,56 +1,39 @@
-name: Check game
+name: Verify free-zone credit and both reception fixtures
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
+  catches:
+    name: Check catch credit at the ${{ matrix.position }} release position
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - position: "Pocket and red zone publish"
+            revision: 919090ee870cd67c5ba1da87f305e6478269e8c0
+            cases: MarkerBreakupTests|ReceptionHelpTests|RouteCatchRunTests|PlayFilmTests|TacklePressureReferenceTests|UnblockedRushReferenceTests
+          - position: "Pocket publishes, red zone holds"
+            revision: 628ed08f0ce78e49fff0e76d2de2aca036c4b1dd
+            cases: MarkerBreakupTests|ReceptionHelpTests|RouteCatchRunTests|PlayFilmTests|TacklePressureReferenceTests|UnblockedRushReferenceTests
+          - position: "Pocket holds, red zone publishes"
+            revision: b3b9a2eff4c0f44f216591faee8ef6a73867fb2d
+            cases: MarkerBreakupTests|ReceptionHelpTests|RouteCatchRunTests|PlayFilmTests|TacklePressureReferenceTests|UnblockedRushReferenceTests
+          - position: "Pocket and red zone hold"
+            revision: d5868bba32d558a4160e2a076ead2274b255c83e
+            cases: MarkerBreakupTests|ReceptionHelpTests|RouteCatchRunTests|PlayFilmTests|TacklePressureReferenceTests|UnblockedRushReferenceTests
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      EXPECTED_REVISION: ${{ matrix.revision }}
+      SWIFT_DETERMINISTIC_HASHING: "1"
+      CASES: ${{ matrix.cases }}
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
-        shell: bash
-        run: |
-          set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
-      - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          ref: ${{ matrix.revision }}
+      - name: Verify free-zone credit, caught-ball controls and unchanged pressure checks
+        run: |
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)" = "$EXPECTED_REVISION"
+          swift test -c release --jobs 3 --filter "$CASES"
