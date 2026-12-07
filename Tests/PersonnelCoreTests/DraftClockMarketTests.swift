@@ -34,6 +34,37 @@ final class DraftClockMarketTests: XCTestCase {
                     extra: nextYear[buyer], fillers: fillers)
     }
 
+    func testClockPricesMatchIndividualQuotesForSettledAndForecastRights() throws {
+        var room = try makeRoom()
+        var draft = try XCTUnwrap(room.game.draft)
+        let compensatory = PickRight(year: draft.year, round: 1, original: room.seller, owner: room.buyer, compensatory: 1)
+        let unlisted = PickRight(year: draft.year, round: 2, original: room.seller, owner: room.buyer)
+        let distant = PickRight(year: draft.year + 2, round: 5, original: room.buyer, owner: room.seller)
+        draft.order.append(compensatory)
+        draft.order.append(compensatory)
+        room.game.draft = draft
+        room.game.pickRights?.append(contentsOf: [compensatory, unlisted, distant, distant])
+        room.game.schedule = [
+            Fixture(id: 1, week: 1, home: room.buyer, away: room.seller, homeScore: 24, awayScore: 10),
+            Fixture(id: 2, week: 2, home: room.seller, away: room.buyer, homeScore: 17, awayScore: 17),
+            Fixture(id: 3, week: 3, home: room.seller, away: room.buyer, homeScore: nil, awayScore: nil),
+            Fixture(id: 4, week: 4, home: room.seller, away: room.buyer, homeScore: 10, awayScore: nil),
+            Fixture(id: 5, week: 19, home: room.seller, away: room.buyer, homeScore: 31, awayScore: 6)
+        ]
+        let rights = try XCTUnwrap(room.game.pickRights)
+        let singlePrices = Dictionary(rights.map { ($0.id, room.game.livePickPrice($0).bitPattern) },
+                                      uniquingKeysWith: { first, _ in first })
+        XCTAssertEqual(DraftClockMarket(game: room.game).prices.mapValues { $0.bitPattern }, singlePrices)
+        XCTAssertEqual(room.game.knownDraftSlot(compensatory)?.slot, draft.order.count - 1)
+        XCTAssertNil(room.game.knownDraftSlot(unlisted))
+
+        draft.order = []
+        room.game.draft = draft
+        let legacyPrices = Dictionary(rights.map { ($0.id, room.game.livePickPrice($0).bitPattern) },
+                                      uniquingKeysWith: { first, _ in first })
+        XCTAssertEqual(DraftClockMarket(game: room.game).prices.mapValues { $0.bitPattern }, legacyPrices)
+    }
+
     /// Every club reads the class in public order, half a point apart. The buyer sees one clear star.
     private func desk(_ room: Room, buyerStar: Double? = 90, sellerStar: Double? = nil, sellerSleeper: Double? = nil) -> DraftClockMarket {
         // The buyer's and a star-seeking seller's boards fall off far faster than the league's after their star.

@@ -26,7 +26,7 @@ struct DraftClockMarket {
     private var veteransByClub: [Int: [Position: Int]] = [:]
 
     init(game: Career) {
-        prices = Dictionary((game.pickRights ?? []).map { ($0.id, game.livePickPrice($0)) }, uniquingKeysWith: { first, _ in first })
+        prices = game.liveDraftPickPrices()
         let capScale = Double(game.market?.cap ?? LeagueMarket.standardCap) / Double(LeagueMarket.standardCap)
         unit = 29_000 * capScale
     }
