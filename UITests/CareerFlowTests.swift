@@ -1228,6 +1228,15 @@ final class CareerFlowTests: XCTestCase {
 
         rows.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        // A file opened from the table steps through the table's players in its order.
+        let fileCard = app.descendants(matching: .any).matching(identifier: "player-card").firstMatch
+        XCTAssertTrue(fileCard.waitForExistence(timeout: 10))
+        let firstFile = fileCard.label
+        XCTAssertFalse(app.buttons["player-previous"].isEnabled, "The first player has nobody before him.")
+        app.buttons["player-next"].tap()
+        XCTAssertTrue(app.buttons["player-previous"].isEnabled)
+        XCTAssertNotEqual(fileCard.label, firstFile, "The next arrow must open the next player's file.")
+        capture("Player file stepped from the roster table", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(cap.waitForExistence(timeout: 10), "The roster table stays open after a player file.")
         app.buttons["Depth chart"].tap()
@@ -1251,6 +1260,9 @@ final class CareerFlowTests: XCTestCase {
         let ratings = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'player-rating-'"))
         XCTAssertTrue(ratings.firstMatch.waitForExistence(timeout: 10))
         assertVisibleWithoutScrolling(ratings.firstMatch, in: app)
+        // The moves for the GM's own player stay pinned under the file in every area.
+        XCTAssertTrue(app.buttons["player-contract-desk"].isHittable)
+        XCTAssertTrue(app.buttons["release-player"].isHittable)
         capture("Player file ratings", in: app)
 
         tap(app.buttons["player-area-Stats"], app: app)
@@ -1259,6 +1271,8 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["player-area-Development"], app: app)
         XCTAssertTrue(part("player-potential").waitForExistence(timeout: 10))
         XCTAssertTrue(part("player-mentoring").waitForExistence(timeout: 10))
+        XCTAssertTrue(part("player-development-outlook").exists)
+        XCTAssertTrue(app.buttons["release-player"].isHittable)
         capture("Player file development", in: app)
 
         tap(app.buttons["player-area-Contract"], app: app)
