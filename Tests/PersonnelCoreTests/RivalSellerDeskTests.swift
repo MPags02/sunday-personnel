@@ -48,6 +48,8 @@ final class RivalSellerDeskTests: XCTestCase {
             var other = sale
             other.wanted = TradeAssets(players: [kept.id])
             XCTAssertEqual(career.saleAskingShare(other), 1)
+            other.wanted = TradeAssets(players: [veteran.id, kept.id])
+            XCTAssertEqual(career.saleAskingShare(other), 1, "Every player in the package must be listed for a discount.")
         }
         var withPick = sale
         withPick.wanted.picks = [try XCTUnwrap(career.availablePicks(seller).first).id]
