@@ -537,6 +537,7 @@ final class CareerFlowTests: XCTestCase {
             if calendarAction.label == "Open retention period" { break }
             calendarAction.tap()
             tap(app.buttons["To season review"], app: app)
+            tap(app.buttons["advance-go"], app: app)
             awaitIdle(app)
         }
         tap(retain, app: app)
@@ -869,7 +870,7 @@ final class CareerFlowTests: XCTestCase {
         selectTab("League", in: app)
         tap(app.buttons["standings-club-1"], app: app)
         let decision = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'earned a starting job ahead of'")).firstMatch
-        for _ in 0..<3 where !decision.exists || !decision.isHittable { app.swipeUp() }
+        for _ in 0..<8 where !decision.exists || !decision.isHittable { app.swipeUp() }
         XCTAssertTrue(decision.waitForExistence(timeout: 15))
         capture("Opening depth chart decision", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
