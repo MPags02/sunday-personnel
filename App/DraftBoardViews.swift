@@ -387,7 +387,7 @@ struct DraftSelectionRow: View {
     }
 }
 
-/// The reel of picks made since the GM's last turn: one selection at a time, with what it means for his board.
+/// The latest selection of a live draft (#490), with what it means for the GM's board.
 struct DraftReelCard: View {
     let prospect: Prospect
     let career: Career
