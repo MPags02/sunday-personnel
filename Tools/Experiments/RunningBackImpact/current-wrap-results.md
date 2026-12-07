@@ -34,3 +34,14 @@ The trial passed 24 focused tests and the unchanged control passed 23. Both clea
 The opening-roster trial improved the bottom quartile by 0.034 YPC in development and 0.014 in independent calendars. Independent league running-back YPC fell by 0.065 and scoring by 0.294 points per club-game. The independent raw spread shrank by 0.009 YPC and still exceeded twice the NFL comparison. Four of the six opening-roster seeds improved the raw spread, and the independent half-power arm spread widened. Keep this trial outside the release queue. The strength change reduces part of the spread, with most of the excess still present.
 
 The scope covers travel through a held wrap in both current formulas. The contact decision, carry selection and escape equation stay at their released settings. Changes to game outcomes can alter later play calls and possessions within the same fixture.
+
+## Where the spread remains
+
+| Cohort and engine | Before charted contact | After charted contact | Without a charted contact | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Development control | 0.093 | 0.270 | 0.138 | 0.501 |
+| Development trial | 0.096 | 0.199 | 0.141 | 0.436 |
+| Independent control | 0.072 | 0.236 | 0.091 | 0.399 |
+| Independent trial | 0.085 | 0.203 | 0.101 | 0.389 |
+
+Values are contributions to the sampling-corrected between-club variance in yards per carry. Each stage uses its covariance with total yards and the matching game-sampling correction. On independent calendars, the after-contact contribution fell by 0.033, while gains before or without a charted contact accounted for another 0.022 of variance. The stage comparison describes the simulated results. Later possessions and tackles can differ between engines.
