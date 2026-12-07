@@ -14,7 +14,14 @@ jobs:
         with:
           ref: 56bf17cb2ccde2636b11bdb6b342406ea5847906
       - name: Check the portable save audit
-        run: python3 -B -m unittest discover -s Tools -p 'test_audit_*.py'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v python3 >/dev/null; then
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends python3
+          fi
+          python3 -B -m unittest discover -s Tools -p 'test_audit_*.py'
       - name: Check archive migration, backups and pressure references
         run: swift test -c release --jobs 3 --filter 'CareerTests|CareerArchivePageTests|CareerTransferTests|CareerPlayerFileTests|LeagueLeaderTests|UnblockedRushReferenceTests|TacklePressureReferenceTests'
   v10:
@@ -27,7 +34,14 @@ jobs:
         with:
           ref: 8e7a5b9f139a5a11c7ee3af7dc74ef1ce5960734
       - name: Check the portable save audit
-        run: python3 -B -m unittest discover -s Tools -p 'test_audit_*.py'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v python3 >/dev/null; then
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends python3
+          fi
+          python3 -B -m unittest discover -s Tools -p 'test_audit_*.py'
       - name: Check archive migration, backups and pressure references
         run: swift test -c release --jobs 3 --filter 'CareerTests|CareerArchivePageTests|CareerTransferTests|CareerPlayerFileTests|LeagueLeaderTests|UnblockedRushReferenceTests|TacklePressureReferenceTests'
   compare:
