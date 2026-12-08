@@ -8,7 +8,8 @@ HERE = Path(__file__).resolve().parent
 stages = run_path(str(HERE / "verify-roster-stages.py"))
 career = run_path(str(HERE / "compare-escape-careers.py"))
 SEEDS = career["SEEDS"]
-PHASE = stages["STAGES"].index("Draft and camp opening")
+RETENTION = stages["STAGES"].index("Annual retention review")
+CAMP = stages["STAGES"].index("Draft and camp opening")
 METRICS = (
     "Rated speed of RB carriers on designed runs", "Running-back YPC",
     "Designed-run YPC", "Bottom-quartile YPC", "20+ gains per 100 carries",
@@ -32,8 +33,8 @@ def main():
     for seed in SEEDS:
         if any(old[seed, 1][key] != new[seed, 1][key] for key in BEFORE_FIRST_CAMP):
             raise ValueError(f"Released and treated season-one outcomes differ before the offseason for {seed}")
-        if old_stages[seed, 1][PHASE]["before"] != new_stages[seed, 1][PHASE]["before"]:
-            raise ValueError(f"First roster checkpoint before camp differs for {seed}")
+        if old_stages[seed, 1][RETENTION]["before"] != new_stages[seed, 1][RETENTION]["before"]:
+            raise ValueError(f"First roster checkpoint before annual development differs for {seed}")
 
     print("| Measure | Released season 1 | Age-only season 1 | Released season 6 | Age-only season 6 | Paired drift change [95% interval] |")
     print("| --- | ---: | ---: | ---: | ---: | ---: |")
@@ -45,17 +46,19 @@ def main():
         print(f"| {measure} | " + " | ".join(f"{value:.3f}" for value in points) + f" | {confidence(change)} |")
 
     print()
-    print("| RB speed during draft and camp opening | Released | Age only | Paired change [95% interval] |")
-    print("| --- | ---: | ---: | ---: |")
-    for name, column in (("Total", 0), ("Returning players", 1), ("Roster movement", 2)):
-        before = stages["estimate"](old_stages, ("RB",), "speed", PHASE)[column]
-        after = stages["estimate"](new_stages, ("RB",), "speed", PHASE)[column]
-        changes = [
-            stages["estimate"](new_stages, ("RB",), "speed", PHASE, seeds=(seed,))[column]
-            - stages["estimate"](old_stages, ("RB",), "speed", PHASE, seeds=(seed,))[column]
-            for seed in SEEDS
-        ]
-        print(f"| {name} | {before:+.3f} | {after:+.3f} | {confidence(changes)} |")
+    print("| RB speed checkpoint | Contribution | Released | Age only | Paired change [95% interval] |")
+    print("| --- | --- | ---: | ---: | ---: |")
+    for phase in (RETENTION, CAMP):
+        for name, column in (("Total", 0), ("Returning players", 1), ("Roster movement", 2)):
+            before = stages["estimate"](old_stages, ("RB",), "speed", phase)[column]
+            after = stages["estimate"](new_stages, ("RB",), "speed", phase)[column]
+            changes = [
+                stages["estimate"](new_stages, ("RB",), "speed", phase, seeds=(seed,))[column]
+                - stages["estimate"](old_stages, ("RB",), "speed", phase, seeds=(seed,))[column]
+                for seed in SEEDS
+            ]
+            label = stages["STAGES"][phase]
+            print(f"| {label} | {name} | {before:+.3f} | {after:+.3f} | {confidence(changes)} |")
 
 
 if __name__ == "__main__":

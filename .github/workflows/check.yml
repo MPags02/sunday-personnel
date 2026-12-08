@@ -19,7 +19,7 @@ jobs:
 
   career:
     needs: pressure
-    name: Career trends (${{ matrix.arm }}, ${{ matrix.cohort }})
+    name: Age-only career traces (${{ matrix.cohort }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
     timeout-minutes: 55
@@ -27,17 +27,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: released-420
-            revision: 17b1100a06622d1d936fd4dc929bf11aee6658ca
+          - revision: 17b1100a06622d1d936fd4dc929bf11aee6658ca
             cohort: first-four
             seeds: '381021 381047 381073 381091'
-          - arm: released-420
-            revision: 17b1100a06622d1d936fd4dc929bf11aee6658ca
+          - revision: 17b1100a06622d1d936fd4dc929bf11aee6658ca
             cohort: second-four
             seeds: '381107 381131 381163 381191'
     steps:
       - uses: actions/checkout@v4
-      - name: Verify the released ledgers and record the offseason roster checkpoints
+      - name: Record the age-only season and roster ledgers
         shell: bash
         env:
           REVISION: ${{ matrix.revision }}
