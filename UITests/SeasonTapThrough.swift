@@ -33,8 +33,12 @@ final class SeasonTapThrough {
         "retire", "send", "sign", "sim", "skip", "start the draft", "start a career", "study", "submit", "swap",
         "tag", "trade for", "trade-live-pick", "use counteroffer", "waive", "watch", "withdraw", "closer-look",
         "draft-my-pick", "draft-next-pick", "draft-player", "advance-go", "confirm-", "release-", "job-offer",
-        "delete", "erase", "reset", "import", "export", "share",
+        "delete", "erase", "reset", "import", "export", "share", "create", "career-difficulty",
     ]
+
+    /// Choices this iPhone keeps across launches and tests. The tap-throughs share one simulator with the other
+    /// UI tests, so a tap here would change how later tests draw (#493).
+    private static let persistentChoices: Set<String> = ["Light", "Dark", "System"]
 
     private static let placeholderPatterns = [
         "TODO", "TBD", "Lorem", "lorem", "placeholder", "Placeholder", "XXX", "NaN", "Optional(", "\\(", "%@", "%d",
@@ -47,10 +51,14 @@ final class SeasonTapThrough {
             ?? bundle.url(forResource: "\(name).career", withExtension: "lzma", subdirectory: "Fixtures"),
             "The UI test bundle is missing the \(name) fixture.")
         app.launchEnvironment["SUNDAY_CAREER_FIXTURE"] = file.path
-        app.launchArguments = ["-welcomeTourSeen", "YES"]
+        app.launchArguments = Self.launchArguments
         app.launch()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 60), "The \(name) fixture did not open.")
     }
+
+    /// Past the welcome tour, and in the system appearance whatever an earlier test chose, so a choice left on this
+    /// simulator cannot change what the crawl sees.
+    static let launchArguments = ["-welcomeTourSeen", "YES", "-appearance", "system"]
 
     func report() {
         let list = findings.map(\.description).joined(separator: "\n")
@@ -112,6 +120,11 @@ final class SeasonTapThrough {
                 if skip.exists { skip.tap(); awaitIdle() }
             }
             if camp.exists || app.staticTexts["draft-complete"].exists { break }
+            // A crawl that could not come back reselects the tab, which returns to the Office desk.
+            if !app.navigationBars["Draft board"].waitForExistence(timeout: 5),
+               barButton("Make your draft pick").waitForExistence(timeout: 5) {
+                barButton("Make your draft pick").tap()
+            }
             guard app.navigationBars["Draft board"].waitForExistence(timeout: 30) else {
                 note("Draft", kind: "Stuck", detail: "Neither the draft board nor the end of the draft appeared.")
                 capture("Draft stuck")
@@ -212,9 +225,10 @@ final class SeasonTapThrough {
         let window = root.frame
         let navBottom = all(in: root).filter { $0.elementType == .navigationBar }.map(\.frame.maxY).max() ?? window.minY
         let tabTop = all(in: root).filter { $0.elementType == .tabBar }.map(\.frame.minY).min() ?? window.maxY
-        let segments = all(in: root).filter { $0.elementType == .segmentedControl }
+        let nodes = all(in: root)
+        let segments = nodes.filter { $0.elementType == .segmentedControl }
         var seen = Set<String>()
-        return all(in: root).filter { element in
+        return nodes.enumerated().filter { index, element in
             guard [.button, .cell, .link, .segmentedControl].contains(element.elementType) || isRowLink(element),
                   element.isEnabled, !element.frame.isEmpty else { return false }
             let inNavBar = element.frame.maxY <= navBottom + 1
@@ -229,13 +243,25 @@ final class SeasonTapThrough {
             // A choice already made has nothing to do; a segment is a standard picker that the screen tests cover.
             if element.isSelected || segments.contains(where: { $0.frame.contains(element.frame) }) { return false }
             if Self.leavingWords.contains(element.label) || element.identifier.hasPrefix("help-route-") { return false }
+            if Self.persistentChoices.contains(element.label) { return false }
             let words = (element.identifier + " " + element.label).lowercased()
             if Self.actionWords.contains(where: { words.contains($0) }) { return false }
             if element.elementType == .segmentedControl { return false }
+            if isCovered(element, at: index, in: nodes) { return false }
             let key = family(of: element)
             if seen.contains(key) { return false }
             seen.insert(key)
             return true
+        }.map { $0.element }
+    }
+
+    /// Whether a button drawn later, such as the pinned Advance bar over the Office desk, covers the element's
+    /// middle. The crawl taps by coordinate, so a tap there would press that button instead (an advance, a new
+    /// career, the retention period).
+    private func isCovered(_ element: XCUIElementSnapshot, at index: Int, in nodes: [XCUIElementSnapshot]) -> Bool {
+        let middle = CGPoint(x: element.frame.midX, y: element.frame.midY)
+        return nodes[(index + 1)...].contains { other in
+            other.elementType == .button && other.frame.contains(middle) && !element.frame.contains(other.frame)
         }
     }
 
@@ -385,7 +411,23 @@ final class SeasonTapThrough {
             for _ in 0..<8 where !element.exists || !element.isHittable { app.swipeDown() }
         }
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing \(element.description) at \(stop)")
+        clearOfBottomBars(element)
         element.tap()
+    }
+
+    /// Scrolls a row out of the bottom of the screen, where a pinned bar (the Office desk's Advance bar, the
+    /// draft board's top of our board) would take the tap. A button pinned there itself does not move and is
+    /// tapped where it is.
+    private func clearOfBottomBars(_ element: XCUIElement) {
+        let comfortable = app.frame.maxY - 150
+        for _ in 0..<4 where element.exists && element.frame.midY > comfortable {
+            let before = element.frame.midY
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let shift = min(before - app.frame.midY, app.frame.height * 0.3)
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -shift)),
+                        withVelocity: .slow, thenHoldForDuration: 0.3)
+            if abs(element.frame.midY - before) < 1 { break }
+        }
     }
 
     func awaitIdle() {
