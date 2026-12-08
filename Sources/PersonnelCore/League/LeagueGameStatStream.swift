@@ -1,8 +1,31 @@
+import CoreFoundation
 import Foundation
 
 /// Sparse counts refer to the archived season's stat names and the game's existing roster.
 enum LeagueGameStatStream {
     typealias Counts = [String: [Int: Int]]
+
+    /// The old writer used binary plists keyed by decimal player IDs. Read that shape directly when filing a season.
+    static func decodeLegacyCounts(_ data: Data) -> Counts? {
+        guard data.starts(with: Data("bplist00".utf8)),
+              let object = try? PropertyListSerialization.propertyList(from: data, format: nil),
+              let source = object as? [String: [String: NSNumber]] else { return nil }
+        var counts: Counts = [:]
+        counts.reserveCapacity(source.count)
+        for (stat, values) in source {
+            var players: [Int: Int] = [:]
+            players.reserveCapacity(values.count)
+            for (key, number) in values {
+                let type = UInt8(bitPattern: number.objCType.pointee)
+                guard CFGetTypeID(number) != CFBooleanGetTypeID(),
+                      type != UInt8(ascii: "f"), type != UInt8(ascii: "d"),
+                      let player = Int(key), let count = Int(exactly: number),
+                      players.updateValue(count, forKey: player) == nil else { return nil }
+            }
+            counts[stat] = players
+        }
+        return counts
+    }
 
     static func encode(_ counts: Counts, statIndices: [String: Int], playerIndices: [Int: Int]) -> Data? {
         var data = Data()

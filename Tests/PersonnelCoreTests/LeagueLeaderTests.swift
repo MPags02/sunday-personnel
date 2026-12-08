@@ -136,6 +136,31 @@ final class LeagueLeaderTests: XCTestCase {
         XCTAssertNil(LeagueGameStatStream.decode(bytes, statNames: names, players: [10]))
     }
 
+    func testLegacyCountFastPathPreservesExactIntegersAndRejectsOtherShapes() throws {
+        let counts: LeagueGameStatStream.Counts = [
+            "rushing": [10: -7, 20: 0, 30: 42],
+            "futureMetric": [10: Int.min, 20: Int.max],
+            "empty": [:],
+        ]
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        XCTAssertEqual(LeagueGameStatStream.decodeLegacyCounts(try encoder.encode(counts)), counts)
+
+        let otherValues: [[String: NSObject]] = [
+            ["10": NSNumber(value: true)],
+            ["10": NSNumber(value: 1.25)],
+            ["10": NSNumber(value: UInt64.max)],
+            ["not-a-player": NSNumber(value: 1)],
+            ["10": NSNumber(value: 1), "010": NSNumber(value: 2)],
+        ]
+        for values in otherValues {
+            let alternate = try PropertyListSerialization.data(fromPropertyList: ["rushing": values], format: .binary, options: 0)
+            XCTAssertNil(LeagueGameStatStream.decodeLegacyCounts(alternate))
+        }
+        encoder.outputFormat = .xml
+        XCTAssertNil(LeagueGameStatStream.decodeLegacyCounts(try encoder.encode(counts)))
+    }
+
     func testCompressedLeaguePagesKeepTheLegacyDataOnDisk() throws {
         struct LegacyPage: Codable, Equatable {
             let count: Int

@@ -101,6 +101,11 @@ struct LeagueGameStats: Codable, Equatable {
     }
 
     func readCounts() -> [String: [Int: Int]]? { read() }
+
+    fileprivate func readCountsForFiling() -> LeagueGameStatStream.Counts? {
+        LeagueGameStatStream.decodeLegacyCounts(counts) ?? read()
+    }
+
     var homePlayerIDs: [Int] { homePlayers }
 
     func quarterbackWork() -> [QuarterbackOpponentWork] {
@@ -252,7 +257,7 @@ struct ArchivedLeagueGames: Codable, Equatable {
     /// Keep a legacy page if any game cannot be represented or the indexed page would be larger.
     func filingCounts() -> Self {
         guard !hasIndexedCounts, count > 0, let games = read(), games.count == count else { return self }
-        let values = games.compactMap { $0.readCounts() }
+        let values = games.compactMap { $0.readCountsForFiling() }
         guard values.count == count else { return self }
         let names = Set(values.flatMap { $0.keys }).sorted()
         let statIndices = Dictionary(uniqueKeysWithValues: names.enumerated().map { ($1, $0) })
