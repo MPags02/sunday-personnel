@@ -138,6 +138,10 @@ struct ScheduleDesk: View {
                     } else if fixture.week > 18, fixture.played,
                               let saved = career.opposingPlayoffBook(year: career.year, fixture: fixture.id) {
                         NavigationLink { ArchivedBoxDestination(game: career, entry: saved, saved: saved.book) } label: { tile }
+                    } else if fixture.week <= 18, fixture.played {
+                        // Any other club's game opens the box score the league keeps for it (#504).
+                        NavigationLink { LeagueBoxDestination(game: career, fixture: fixture) } label: { tile }
+                            .accessibilityIdentifier("league-box-\(fixture.id)")
                     } else if !fixture.played, let user = career.userClub, fixture.includes(user) {
                         NavigationLink {
                             MatchupDesk(game: career, club: user, opponent: fixture.home == user ? fixture.away : fixture.home)

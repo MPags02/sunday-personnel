@@ -234,3 +234,18 @@ struct ArchivedBoxDestination: View {
         }
     }
 }
+
+/// The box score of a regular-season game the GM's club did not play, rebuilt from the league's filed figures (#504).
+struct LeagueBoxDestination: View {
+    let game: Career
+    let fixture: Fixture
+
+    var body: some View {
+        if let saved = game.leagueBoxScore(year: game.year, fixture: fixture.id) {
+            ArchivedBoxDestination(game: game, entry: saved.result, saved: saved.book)
+        } else {
+            ContentUnavailableView("Box score unavailable", systemImage: "list.bullet",
+                                   description: Text("The league kept no player figures for this game."))
+        }
+    }
+}

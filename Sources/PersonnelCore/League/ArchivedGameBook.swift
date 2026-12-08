@@ -32,6 +32,13 @@ public struct GameBook: Codable, Equatable {
     public let away, home: [Player]
     public let sackPlays: [PlayEvent]?
 
+    init(totals: [Total], away: [Player], home: [Player], sackPlays: [PlayEvent]?) {
+        self.totals = totals
+        self.away = away
+        self.home = home
+        self.sackPlays = sackPlays
+    }
+
     init(game: GameRecord, clubs: [GameClub]) {
         sackPlays = game.events.filter { $0.kind == .sack }
         totals = BoxStat.allCases.compactMap { stat in
