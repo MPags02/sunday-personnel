@@ -323,6 +323,13 @@ final class HonorRollTests: XCTestCase {
             }
             XCTAssertEqual(archive.scores[year], expected)
         }
+
+        game.historyArchive.active?[archivedID] = [
+            PlayerSeason(year: 2026, club: 3, line: earlier, name: "Active", position: .qb)
+        ]
+        let overlapping = try XCTUnwrap(game.honorBallots(for: [2026, 2028])[2026])
+        XCTAssertEqual(overlapping, game.honorBallot(year: 2026))
+        XCTAssertEqual(overlapping.filter { $0.player == archivedID }.map(\.name), ["Active", "Corrected"])
     }
 
     func testHallOfFameVoteCapsTheClassAndAddsOneSenior() {

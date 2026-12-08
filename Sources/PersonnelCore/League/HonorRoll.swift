@@ -140,7 +140,7 @@ public enum HonorBallot {
 
         init(_ lines: [HonorBallotLine]) {
             func fullTime(_ offense: Bool) -> Double {
-                let snaps = lines.filter { (HonorSlot(rawValue: $0.position.rawValue)?.offense ?? false) == offense
+                let snaps = lines.lazy.filter { (HonorSlot(rawValue: $0.position.rawValue)?.offense ?? false) == offense
                     && ![.k, .p].contains($0.position) }
                     .map { Double($0.line.positionSnaps(at: $0.position)) }.filter { $0 > 0 }.sorted()
                 guard !snaps.isEmpty else { return 0 }
@@ -325,14 +325,17 @@ public extension Career {
             }
         }
 
-        for (id, seasons) in historyArchive.active ?? [:] {
-            append(id, seasons: seasons, in: nil)
-        }
-        for (id, file) in historyArchive.filed where years.contains(where: file.contains) {
-            guard file.firstYear <= file.lastYear, let seasons = file.read() else { continue }
+        let active = historyArchive.active ?? [:]
+        let filed = historyArchive.filed
+        // Order player IDs before reading any full lines. If an ID is present in both stores,
+        // keep its active line first, matching the stable sort used by the single-season ballot.
+        for id in Set(active.keys).union(filed.keys).sorted() {
+            if let seasons = active[id] { append(id, seasons: seasons, in: nil) }
+            guard let file = filed[id], years.contains(where: file.contains),
+                  let seasons = file.read() else { continue }
             append(id, seasons: seasons, in: file.firstYear...file.lastYear)
         }
-        return ballots.mapValues { lines in lines.sorted { $0.player < $1.player } }
+        return ballots
     }
 
     private func honorBallotLine(for id: Int, row: PlayerSeason,
