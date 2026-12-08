@@ -606,6 +606,12 @@ public extension Career {
         }
     }
 
+    /// The rival shortlist uses the club's bid figures without preparing an offer report.
+    internal func rivalExtensionValuation(of player: Athlete, for club: Int, ledger: LeagueMarket) -> Valuation {
+        contractAssessment(of: player, for: club, releasing: nil, extensionMarket: ledger, scout: club,
+                           includesReport: false)
+    }
+
     func evaluation(of p: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil,
                     workload: Double? = nil) -> Valuation {
         contractAssessment(of: p, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: club, workload: workload)
@@ -618,12 +624,14 @@ public extension Career {
     }
 
     /// The agent's price of this job uses public film, signed comparables and actual roster competition.
-    internal func agentEvaluation(of player: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil) -> Valuation {
-        contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: nil)
+    internal func agentEvaluation(of player: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil,
+                                  scoutingFilm: ProScoutingFilmEvidence? = nil) -> Valuation {
+        contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: nil,
+                           scoutingFilm: scoutingFilm)
     }
 
     /// Reuse the club's opening-day roster while pricing the current pool of draft alternatives.
-    internal func draftVeteranPrices(for club: Int) -> (Athlete) -> Int {
+    internal func draftVeteranPrices(for club: Int, scoutingFilm: [Int: ProScoutingFilmEvidence] = [:]) -> (Athlete) -> Int {
         let roster = contractRoster(for: club, releasing: nil, extensionMarket: nil, playerID: nil)
         let depth = Dictionary(grouping: roster.team.players, by: \.position)
         let grades = roster.team.players.reduce(into: [Int: Int]()) { grades, player in
@@ -632,7 +640,8 @@ public extension Career {
         return { player in
             contractAssessment(of: player, on: roster, extensionMarket: nil, scout: club,
                                projectedDepth: depth[player.position] ?? [], includesReport: false,
-                               depthRead: { grades[$0.id] ?? staffGrade(of: $0, for: club) }).estimate
+                               depthRead: { grades[$0.id] ?? staffGrade(of: $0, for: club) },
+                               scoutingFilm: scoutingFilm[player.id]).estimate
         }
     }
 
@@ -643,10 +652,11 @@ public extension Career {
     }
 
     private func contractAssessment(of player: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?,
-                                    workload: Double? = nil, includesReport: Bool = true) -> Valuation {
+                                    workload: Double? = nil, includesReport: Bool = true,
+                                    scoutingFilm: ProScoutingFilmEvidence? = nil) -> Valuation {
         let roster = contractRoster(for: club, releasing: releasing, extensionMarket: extensionMarket, playerID: player.id)
         return contractAssessment(of: player, on: roster, extensionMarket: extensionMarket, scout: scout,
-                                  workload: workload, includesReport: includesReport)
+                                  workload: workload, includesReport: includesReport, scoutingFilm: scoutingFilm)
     }
 
     private func contractRoster(for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, playerID: Int?) -> ContractRoster {
@@ -676,7 +686,7 @@ public extension Career {
 
     private func contractAssessment(of p: Athlete, on roster: ContractRoster, extensionMarket: LeagueMarket?, scout: Int?,
                                     workload: Double? = nil, projectedDepth: [Athlete]? = nil, includesReport: Bool = true,
-                                    depthRead: ((Athlete) -> Int)? = nil) -> Valuation {
+                                    depthRead: ((Athlete) -> Int)? = nil, scoutingFilm: ProScoutingFilmEvidence? = nil) -> Valuation {
         let team = roster.team
         let weeks = roster.weeks
         var atStart = p
@@ -684,7 +694,7 @@ public extension Career {
             atStart.weeksOut = max(0, p.weeksOut - roster.recovery)
         }
         let evidence = recentContractFilm(p.id)
-        let read = personnelRead(of: p, by: scout)
+        let read = personnelRead(of: p, by: scout, film: scoutingFilm)
         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
         let priorFilm = priorSeasons(p.id)
         let hasDesignedRuns = p.position == .qb && (evidence.rushUsage?.runs[.optionKeep] != nil ||

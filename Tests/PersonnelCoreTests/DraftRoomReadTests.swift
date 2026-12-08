@@ -73,12 +73,15 @@ final class DraftRoomReadTests: XCTestCase {
         let market = try XCTUnwrap(game.market)
         let recovery = MedicalCalendar.beforeContract(phase: .draft, week: game.week, played: game.completedPreseasonGames, offset: 0)
         let options = Dictionary(grouping: market.freeAgents.filter { $0.weeksOut <= recovery }, by: \.position)
+        let prepared = DraftVeteranPool(game: game)
+        XCTAssertEqual(prepared.byPosition.mapValues { $0.map(\.id) }, options.mapValues { $0.map(\.id) })
+        var clock = DraftClockMarket(game: game)
         var checked = 0, blindDiffers = 0
         for club in game.clubs.filter({ $0.id != user }).prefix(8) {
             let room = market.cap - market.committed(club)
             guard room >= 750 else { continue }
-            let found = game.affordableDraftAlternatives(for: club)
-            let price = game.draftVeteranPrices(for: club.id)
+            let found = clock.veteranAlternatives(for: club, game: game)
+            let price = game.draftVeteranPrices(for: club.id, scoutingFilm: prepared.scoutingFilm)
             for (position, players) in options {
                 let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
                 let bridge = try Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)
@@ -87,6 +90,7 @@ final class DraftRoomReadTests: XCTestCase {
                     XCTAssertEqual(price(player), fullQuote)
                     guard fullQuote <= budget else { return false }
                     let personal = game.agentEvaluation(of: player, for: club.id)
+                    XCTAssertEqual(game.agentEvaluation(of: player, for: club.id, scoutingFilm: prepared.scoutingFilm[player.id]), personal)
                     let appeal: Double = Evaluation.appeal(of: bridge, to: player, club: club, value: personal)
                     return appeal >= market.acceptanceTarget(for: personal)
                 }
