@@ -234,11 +234,24 @@ public struct CareerDisk {
         }
     }
 
+    #if canImport(CryptoKit)
+    private struct ExportCheckpoint {
+        let id: UUID
+        let signature: PrimarySignature
+        let title: String
+    }
+    #endif
+
     private final class Session {
         let lock = NSLock()
         var id: UUID?
         var validSignature: PrimarySignature?
         var history: HistoryCache?
+
+        #if canImport(CryptoKit)
+        // Keep only one checkpoint's digest and title when the iPhone returns to the shelf.
+        var exportCheckpoint: ExportCheckpoint?
+        #endif
 
         func clear() {
             id = nil
@@ -259,10 +272,14 @@ public struct CareerDisk {
         var modified: [UUID: Date] = [:]
         for file in saves {
             guard let id = UUID(uuidString: file.deletingPathExtension().lastPathComponent) else { continue }
-            let date = try file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate ?? .distantPast
+            // One unreadable file date must not hide every other career on the shelf.
+            let date = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
             modified[id] = max(modified[id] ?? .distantPast, date)
         }
-        return modified.keys.sorted { modified[$0] == modified[$1] ? $0.uuidString < $1.uuidString : modified[$0]! > modified[$1]! }
+        return modified.keys.sorted { left, right in
+            let a = modified[left] ?? .distantPast, b = modified[right] ?? .distantPast
+            return a == b ? left.uuidString < right.uuidString : a > b
+        }
     }
 
     /// Display data for the iPhone's saved-career shelf. A regular save writes it with the checkpoint label.
@@ -366,18 +383,80 @@ public struct CareerDisk {
         let savedAt: Date?
     }
 
-    private func snapshot(_ id: UUID, matchingPrimary: Snapshot? = nil) throws -> Snapshot {
+    private func snapshot(_ id: UUID, matchingPrimary: Snapshot? = nil, primaryData: Data? = nil) throws -> Snapshot {
         func read(_ suffix: String) throws -> Snapshot {
-            let data = try Data(contentsOf: url(id, suffix))
+            let data: Data
+            if suffix == "career", let primaryData {
+                data = primaryData
+            } else {
+                data = try Data(contentsOf: url(id, suffix))
+            }
             if suffix == "career", let matchingPrimary, matchingPrimary.career.id == id, matchingPrimary.data == data {
                 return matchingPrimary
             }
             let result = try decode(data, expectedID: id)
             return Snapshot(career: result.career, history: result.history, data: data, fromBackup: suffix == "backup", savedAt: result.savedAt)
         }
+        let primaryError: Error
         do { return try read("career") }
         catch let error as FormatError { throw error }
-        catch { return try read("backup") }
+        catch { primaryError = error }
+        do { return try read("backup") }
+        catch let error as FormatError { throw error }
+        catch {
+            // A career with neither file was removed; any other pair of failures is damage to both copies.
+            let manager = FileManager.default
+            guard ["career", "backup"].contains(where: { manager.fileExists(atPath: url(id, $0).path) }) else { throw primaryError }
+            throw SaveError.damaged
+        }
+    }
+
+    /// Moves every file of a career that cannot be opened into `folder`, so the shelf no longer lists it
+    /// and nothing is deleted. Returns the folder that now holds the files.
+    @discardableResult
+    public func setAside(_ id: UUID, in folder: URL) throws -> URL {
+        try session.lock.withLock {
+            let manager = FileManager.default
+            var target = folder.appendingPathComponent(id.uuidString, isDirectory: true)
+            var copy = 1
+            while manager.fileExists(atPath: target.path) {
+                copy += 1
+                target = folder.appendingPathComponent("\(id.uuidString) (\(copy))", isDirectory: true)
+            }
+            try manager.createDirectory(at: target, withIntermediateDirectories: true)
+            for suffix in ["career", "backup", "summary"] where manager.fileExists(atPath: url(id, suffix).path) {
+                try manager.moveItem(at: url(id, suffix), to: target.appendingPathComponent(id.uuidString).appendingPathExtension(suffix))
+            }
+            if session.id == id { session.clear() }
+            return target
+        }
+    }
+
+    /// Errors a player can act on. Both leave every file on disk as it was.
+    public enum SaveError: LocalizedError, Equatable {
+        /// The save and its backup copy both failed to read.
+        case damaged
+        /// The device ran out of storage before the save finished.
+        case outOfSpace
+
+        public var errorDescription: String? {
+            switch self {
+            case .damaged:
+                return "This career can't be opened because its save and its backup copy are both damaged. You can set it aside to clear it from your careers. Its files are kept."
+            case .outOfSpace:
+                return "There isn't enough free storage to save. Your career is safe at its last save. Free up some space, then try again."
+            }
+        }
+
+        static func isOutOfSpace(_ error: Error) -> Bool {
+            var current: NSError? = error as NSError
+            while let error = current {
+                if error.domain == NSCocoaErrorDomain && error.code == NSFileWriteOutOfSpaceError { return true }
+                if error.domain == NSPOSIXErrorDomain && error.code == Int(ENOSPC) { return true }
+                current = error.userInfo[NSUnderlyingErrorKey] as? NSError
+            }
+            return false
+        }
     }
 
     /// Release the decoded history and validation bytes when the player leaves a career.
@@ -392,6 +471,11 @@ public struct CareerDisk {
             session.id = id
             session.validSignature = saved.fromBackup ? nil : Self.primarySignature(of: saved.data)
             session.history = saved.history
+            #if canImport(CryptoKit)
+            if let signature = session.validSignature {
+                session.exportCheckpoint = ExportCheckpoint(id: id, signature: signature, title: title(saved.career))
+            }
+            #endif
             let notice = saved.fromBackup ? "Resumed the previous save. \(title(saved.career))." : nil
             return (saved.career, notice)
         }
@@ -399,8 +483,26 @@ public struct CareerDisk {
 
     public func export(_ id: UUID) throws -> (data: Data, title: String, fromBackup: Bool) {
         try session.lock.withLock {
-            let saved = try snapshot(id)
-            return (saved.data, title(saved.career), saved.fromBackup)
+            var primaryData: Data?
+            #if canImport(CryptoKit)
+            if let checkpoint = session.exportCheckpoint, checkpoint.id == id,
+               let primary = try? Data(contentsOf: url(id, "career")) {
+                // The validated content must match the same bytes that will be shared.
+                if Self.primarySignature(of: primary) == checkpoint.signature {
+                    return (primary, checkpoint.title, false)
+                }
+                primaryData = primary
+            }
+            #endif
+            let saved = try snapshot(id, primaryData: primaryData)
+            let label = title(saved.career)
+            #if canImport(CryptoKit)
+            if !saved.fromBackup {
+                session.exportCheckpoint = ExportCheckpoint(id: id, signature: Self.primarySignature(of: saved.data),
+                                                            title: label)
+            }
+            #endif
+            return (saved.data, label, saved.fromBackup)
         }
     }
 
@@ -425,7 +527,8 @@ public struct CareerDisk {
 
     private func localCopy(_ id: UUID, matchingPrimary: Snapshot? = nil) throws -> Snapshot? {
         guard ["career", "backup"].contains(where: { FileManager.default.fileExists(atPath: url(id, $0).path) }) else { return nil }
-        return try snapshot(id, matchingPrimary: matchingPrimary)
+        // An exported or shared copy may be the only way back into a career whose files are both damaged.
+        do { return try snapshot(id, matchingPrimary: matchingPrimary) } catch SaveError.damaged { return nil }
     }
 
     public func previewImport(_ data: Data) throws -> Import {
@@ -474,8 +577,10 @@ public struct CareerDisk {
             guard prior == incoming.previous else { throw TransferError.changed }
             if prior == incoming.data, priorIsPrimary { return incoming.career }
             guard prior == nil || replacing else { throw TransferError.confirmReplacement }
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try write(incoming.data, career: incoming.career, history: nil, confirmedPrimary: priorIsPrimary ? prior : nil)
+            do {
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                try write(incoming.data, career: incoming.career, history: nil, confirmedPrimary: priorIsPrimary ? prior : nil)
+            } catch let error where SaveError.isOutOfSpace(error) { throw SaveError.outOfSpace }
             return incoming.career
         }
     }
@@ -492,6 +597,12 @@ public struct CareerDisk {
     }
 
     public func save(_ career: Career) throws {
+        do { try encodeAndWrite(career) }
+        catch let error as SaveError { throw error }
+        catch let error where SaveError.isOutOfSpace(error) { throw SaveError.outOfSpace }
+    }
+
+    private func encodeAndWrite(_ career: Career) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
@@ -591,8 +702,12 @@ public struct CareerDisk {
         }
         try data.write(to: current, options: .atomic)
         session.id = career.id
-        session.validSignature = Self.primarySignature(of: data)
+        let signature = Self.primarySignature(of: data)
+        session.validSignature = signature
         session.history = history
+        #if canImport(CryptoKit)
+        session.exportCheckpoint = ExportCheckpoint(id: career.id, signature: signature, title: title(career))
+        #endif
         if let values = try? current.resourceValues(forKeys: [.contentModificationDateKey]), let date = values.contentModificationDate {
             writeSummary(ShelfOverview(career), for: career, size: data.count, modified: date)
         }
