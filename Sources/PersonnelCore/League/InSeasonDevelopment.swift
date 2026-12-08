@@ -28,7 +28,7 @@ enum InSeasonDevelopment {
         let teaching = Double((coach?.teaching ?? 65) + (coach?.specialty == pos ? 7 : 0)) / 65
         let practiceAccess = player.weeksOut > 0 ? 0.55 : 1.0
         let role = PlayerRole.preferred(at: pos, in: plan)
-        let fade = week >= 12 ? Aging.skillLosses(age: player.age + 1, position: pos, luck: 0.5) : Skills.zero
+        let fade = week >= 12 ? Aging.skillLosses(age: player.age + 1, position: pos, luck: 0.5, longevity: Aging.longevity(of: player)) : Skills.zero
         for skill in PersonnelSkill.allSkills {
             let fit = 0.8 + 0.4 * role.filmWeight(for: skill.key)
             let rate = DevelopmentWork.growthRate(age: player.age + 1, position: pos, workload: workload, teaching: teaching,
