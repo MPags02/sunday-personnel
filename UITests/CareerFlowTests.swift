@@ -1828,8 +1828,12 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(firstTitle.hasSuffix(scoutRange), firstTitle)
         XCTAssertTrue(app.staticTexts[firstTitle].waitForExistence(timeout: 15))
 
-        tap(app.buttons["Football role"], app: app)
+        let role = app.buttons["depth-role-picker"]
+        XCTAssertTrue(role.waitForExistence(timeout: 10))
+        XCTAssertEqual(role.value as? String, "Vertical passer")
+        tap(role, app: app)
         tap(app.buttons["Timing passer"], app: app)
+        XCTAssertEqual(role.value as? String, "Timing passer")
         XCTAssertTrue(app.staticTexts["Identify the rush and deliver to the first open window."].waitForExistence(timeout: 10))
         let timing = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'comparison-role-'")).firstMatch
         XCTAssertTrue(timing.waitForExistence(timeout: 15))

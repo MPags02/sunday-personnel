@@ -241,9 +241,12 @@ struct DepthComparison: View {
         let role = roles[roleIndex]
         let selected = [firstID, secondID].compactMap { $0 }.uniqued()
         return List {
-            Picker("Football role", selection: $roleIndex) {
-                ForEach(roles.indices, id: \.self) { i in Text(roles[i].name).tag(i) }
+            DraftFilterMenu("Football role", value: role.name) {
+                Picker("Football role", selection: $roleIndex) {
+                    ForEach(roles.indices, id: \.self) { i in Text(roles[i].name).tag(i) }
+                }.pickerStyle(.inline)
             }
+            .accessibilityIdentifier("depth-role-picker")
             Text(role.assignment).font(.subheadline)
             playerMenu("First player", selection: $firstID, players: prepared.players)
             playerMenu("Second player", selection: $secondID, players: prepared.players)
