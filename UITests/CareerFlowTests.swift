@@ -1065,13 +1065,14 @@ final class CareerFlowTests: XCTestCase {
         search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: missingName.count))
         XCTAssertTrue(app.buttons[firstPlayer].waitForExistence(timeout: 10))
         XCTAssertEqual(app.buttons[firstPlayer].label, originalRank)
-        search.typeText("\n")
+        let closeSearch = app.navigationBars["Season stats"].buttons
+            .matching(NSPredicate(format: "label IN %@", ["Close", "Cancel"])).firstMatch
+        tap(closeSearch, app: app)
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
 
         // A header tap re-ranks the table by that column.
         let touchdowns = app.buttons["stat-sort-passTouchdowns"]
-        XCTAssertTrue(touchdowns.exists)
-        touchdowns.tap()
+        tap(touchdowns, app: app)
         XCTAssertTrue(touchdowns.isSelected)
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
         tap(touchdowns, app: app)
