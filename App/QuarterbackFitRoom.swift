@@ -91,7 +91,7 @@ struct QuarterbackFitRoom: View {
                 }
             } else { ProgressView("Preparing division practice calls…") }
         }
-        .navigationTitle(prospect.athlete.name)
+        .navigationTitle(prospect.athlete.name).playerFiles()
         .navigationBarTitleDisplayMode(.inline)
         .task {
             guard environment == nil else { return }

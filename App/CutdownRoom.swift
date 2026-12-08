@@ -30,7 +30,7 @@ struct CutdownRoom: View {
             }
         }
         .listStyle(.plain)
-        .navigationTitle("Opening roster")
+        .navigationTitle("Opening roster").playerFiles()
         .onChange(of: store.busy) { prior, busy in
             if prior && !busy && approved {
                 approved = false
@@ -109,7 +109,8 @@ struct CutdownRoom: View {
                     detail: "\(item.positionLabel) · Age \(item.athlete.age)",
                     mark: item.protected ? "Protected" : (changed ? "Staff change" : nil),
                     overall: line.range, chipWidth: item.decision == .sign ? 64 : 44, columns: Self.columns,
-                    values: [money(item.capHit), item.decision == .sign ? "" : money(item.releaseCharge)])
+                    values: [money(item.capHit), item.decision == .sign ? "" : money(item.releaseCharge)],
+                    file: .athlete(item.athlete))
         }
     }
 
@@ -191,7 +192,7 @@ struct TrainingCampRoom: View {
             }
         }
         .listStyle(.plain)
-        .navigationTitle("Training camp")
+        .navigationTitle("Training camp").playerFiles()
     }
 
     @ViewBuilder private func battles(_ career: Career) -> some View {
@@ -314,6 +315,6 @@ struct DevelopmentUpdateRoom: View {
             }
         }
         .listStyle(.plain)
-        .navigationTitle("Development update")
+        .navigationTitle("Development update").playerFiles()
     }
 }

@@ -135,13 +135,15 @@ struct MoveRow: View {
     var columns: [MoveColumn] = []
     var values: [String] = []
     var tints: [Color?] = []
+    /// Whose file the name opens, where the row around it does something else (#500).
+    var file: PlayerFileTarget? = nil
 
     var body: some View {
         let line = mark.map { "\($0) · \(detail)" } ?? detail
         Group {
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(verbatim: name).font(.headline).foregroundStyle(Color.primary)
+                    Text(verbatim: name).font(.headline).foregroundStyle(Color.primary).opensPlayerFile(file)
                     Text(verbatim: line).font(.subheadline).foregroundStyle(Color.secondary)
                     if let note { Text(verbatim: note).font(.subheadline).foregroundStyle(Color.secondary) }
                     if let overall { MoveChip(text: overall, read: read) }
@@ -155,6 +157,7 @@ struct MoveRow: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: name).font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.75)
+                            .opensPlayerFile(file)
                         Text(verbatim: line).font(.caption2.weight(mark == nil ? .regular : .semibold))
                             .foregroundStyle(mark == nil ? Color.secondary : Color.primary).lineLimit(1).minimumScaleFactor(0.8)
                         if let note {

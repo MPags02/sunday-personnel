@@ -10,6 +10,7 @@ struct BiddingRoundRoom: View {
         List { BiddingRoundRows(round: round, career: career, club: club, search: search) }
             .searchable(text: $search, prompt: "Player, position or club")
             .navigationTitle("Bidding results")
+            .playerFiles()
     }
 }
 
@@ -93,6 +94,8 @@ struct BiddingRoundRows: View {
         return NavigationLink {
             List {
                 FootballPlayerCard(face: entry.card(in: career, year: round.year, observer: club, showBid: ours))
+                NavigationLink("Player file") { PlayerFileRoom(target: .player(entry.id)) }
+                    .accessibilityIdentifier("market-result-player-file")
                 let table = terms(entry)
                 if !table.isEmpty {
                     Section("Terms") {
@@ -126,12 +129,12 @@ struct BiddingRoundRows: View {
                    answer.phase == .freeAgency, answer.round == round.number, answer.leagueYear == round.year {
                     OfferAnswerSections(answer: answer)
                 }
-            }.navigationTitle(entry.player.name).navigationBarTitleDisplayMode(.inline)
+            }.navigationTitle(entry.player.name).playerFiles().navigationBarTitleDisplayMode(.inline)
         } label: {
             HStack {
                 PlayerHeadshot(athlete: entry.player, career: career, affiliation: destination)
                 VStack(alignment: .leading, spacing: 2) {
-                    MarketLineText(line: entry.marketLine(in: career, observer: club))
+                    MarketLineText(line: entry.marketLine(in: career, observer: club), file: .player(entry.id))
                     if let bid {
                         HStack(alignment: .firstTextBaseline) {
                             Text(verbatim: "Our bid \(short(bid.terms))").font(.footnote).monospacedDigit().foregroundStyle(Color.primary)

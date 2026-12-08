@@ -463,6 +463,8 @@ struct RoomMember: Identifiable {
     let id: Int
     let name, range: String
     let isSubject: Bool
+    /// Whose file the name opens (#500). Nil for the player whose file this is.
+    var file: PlayerFileTarget? = nil
 }
 
 /// Where a player ranks among the GM's players at his position: each one's chip and last name, best first.
@@ -486,6 +488,7 @@ struct PositionRoomRow: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: "\(member.name), \(member.range)"))
                 .accessibilityAddTraits(member.isSubject ? .isSelected : [])
+                .opensPlayerFile(member.file)
             }
         }
         .padding(.vertical, 2)

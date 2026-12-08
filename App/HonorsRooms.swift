@@ -21,17 +21,22 @@ private enum HonoreeFile {
     case history(awards: [String], seasons: [PlayerSeason], resume: HallOfFameResume)
 }
 
-private struct HonoreeFileRoom: View {
+struct HonoreeFileRoom: View {
     let game: Career
     let player: Int
     @State private var loaded: (player: Int, file: HonoreeFile)?
+
+    init(game: Career, player: Int) {
+        self.game = game
+        self.player = player
+    }
 
     var body: some View {
         let file = loaded.flatMap { $0.player == player ? $0.file : nil }
         Group {
             switch file {
             case .athlete(let athlete):
-                AthleteCard(athlete: athlete, line: nil)
+                AthleteCard(athlete: athlete, line: game.statistics[athlete.id])
             case .history(let awards, let seasons, let resume):
                 CareerSheet(game: game, player: player, awards: awards, seasons: seasons, resume: resume)
             case nil:
@@ -82,7 +87,7 @@ private struct CareerSheet: View {
                 }
             }
         }
-        .navigationTitle("Career file")
+        .navigationTitle("Career file").playerFiles()
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -525,6 +530,7 @@ struct RecordBookRoom: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                                     Text(verbatim: chaser.name).font(.subheadline.weight(.semibold))
+                                        .opensPlayerFile(.player(chaser.player))
                                     Spacer(minLength: 4)
                                     Text(verbatim: category.format(chaser.value)).font(.subheadline.weight(.bold)).monospacedDigit()
                                     Text(verbatim: "of \(category.format(record.value))").font(.caption).monospacedDigit()
@@ -637,7 +643,7 @@ struct ClubHistoryIndex: View {
                 }
             }
             .accessibilityIdentifier("club-history-\(team.id)")
-        }.navigationTitle("Club histories")
+        }.navigationTitle("Club histories").playerFiles()
     }
 }
 
@@ -758,7 +764,7 @@ struct ClubHistoryRoom: View {
                   !Task.isCancelled else { return }
             loadedLeaders = (request, leaders)
         }
-        .navigationTitle("\(game.clubs[club].name) history")
+        .navigationTitle("\(game.clubs[club].name) history").playerFiles()
     }
 }
 

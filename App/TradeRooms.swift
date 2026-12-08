@@ -392,6 +392,7 @@ private struct TradeRowView: View {
                     face
                     Text(verbatim: shortName(row.athlete.name)).font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.75)
+                        .opensPlayerFile(.athlete(row.athlete))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(verbatim: row.athlete.position.rawValue).font(.caption.weight(.bold))
                         .foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.7)
@@ -410,6 +411,7 @@ private struct TradeRowView: View {
                 face
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: row.line.player).font(.headline).foregroundStyle(Color.primary)
+                        .opensPlayerFile(.athlete(row.athlete))
                     Text(verbatim: row.detail).font(.subheadline).foregroundStyle(Color.secondary)
                     Text(verbatim: TradeColumn.allCases.map { "\($0.short(column.title)) \(row.text($0))" }.joined(separator: "\u{00A0}· "))
                         .font(.subheadline).foregroundStyle(Color.primary)
@@ -566,7 +568,7 @@ private struct TradeHub: View {
                 }
             }
         }
-        .navigationTitle("Trade desk")
+        .navigationTitle("Trade desk").playerFiles()
         .task(id: store.career?.tradeBoardKey ?? 0) {
             guard let game = store.career, game.tradeWindowOpen else { return }
             let asked = game.tradeBoardKey, observer = club
@@ -765,7 +767,11 @@ private struct TradeArrivals: View {
             Section("Acquired in last trade") {
                 ForEach(game.recentTradeArrivals) { player in
                     if let depth = game.tradeDepth(for: player.id) {
-                        LabeledContent(game.nameWithOverall(player, observer: club), value: depth.current)
+                        LabeledContent {
+                            Text(verbatim: depth.current)
+                        } label: {
+                            Text(verbatim: game.nameWithOverall(player, observer: club)).opensPlayerFile(.athlete(player))
+                        }
                         if let placement = depth.placement {
                             Button(placement.action) {
                                 store.edit(feedback: .depthChart) { try $0.placeTradeArrival(player.id, placementKey: placement.key) }
@@ -891,7 +897,7 @@ struct ShopOffersRoom: View {
                 }
             }
         }
-        .navigationTitle("Offers").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Offers").playerFiles().navigationBarTitleDisplayMode(.inline)
         .task(id: store.career.map(key) ?? "") {
             guard let game = store.career else { return }
             let asked = key(game), shopped = assets, position = wanting
@@ -994,7 +1000,7 @@ struct TradeProposalRoom: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(pane == "trade-pane-deal" ? "Trade table" : (pane == "trade-sending" ? "Add from your club" : "Add from their club"))
+        .navigationTitle(pane == "trade-pane-deal" ? "Trade table" : (pane == "trade-sending" ? "Add from your club" : "Add from their club")).playerFiles()
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .top, spacing: 0) {
             if let game = store.career, open(game) { top(game) }
@@ -1490,12 +1496,13 @@ struct DraftTradePinsRoom: View {
                 ProspectRatings(prospect: prospect, observer: club.id)
             } label: {
                 VStack(alignment: .leading, spacing: 3) {
-                    MarketLineText(line: career.marketLine(for: prospect, observer: club.id))
+                    MarketLineText(line: career.marketLine(for: prospect, observer: club.id),
+                                   file: .prospect(club: club.id, id: prospect.id))
                     Text(brief.takeaway)
                     Text("\(role.name) · \(estimate.confidence) · \(estimate.low)–\(estimate.high)")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
             }.accessibilityHint("Opens individual ratings")
-        }.navigationTitle("Pinned prospects").navigationBarTitleDisplayMode(.inline)
+        }.navigationTitle("Pinned prospects").playerFiles().navigationBarTitleDisplayMode(.inline)
     }
 }

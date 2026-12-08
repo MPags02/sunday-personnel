@@ -105,7 +105,7 @@ struct OfferAnswerRoom: View {
         List {
             if let career = store.career {
                 Section {
-                    MarketLineText(line: career.marketLine(for: answer.player, observer: club))
+                    MarketLineText(line: career.marketLine(for: answer.player, observer: club), file: .player(answer.id))
                     LabeledContent("Contract priorities", value: career.contractPriorities(of: answer.player).summary)
                 }
                 OfferAnswerSections(answer: answer)
@@ -120,6 +120,7 @@ struct OfferAnswerRoom: View {
             }
         }
         .navigationTitle(answer.player.name).navigationBarTitleDisplayMode(.inline)
+        .playerFiles()
     }
 }
 
@@ -133,7 +134,7 @@ struct OfferAnswerRows: View {
         ForEach(answers) { answer in
             NavigationLink { OfferAnswerRoom(answer: answer, club: club) } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    MarketLineText(line: career.marketLine(for: answer.player, observer: club))
+                    MarketLineText(line: career.marketLine(for: answer.player, observer: club), file: .player(answer.id))
                     Text(verbatim: "\(answer.label) · \(answer.when)").font(.subheadline)
                     if let short = answer.shortfall, answer.verdict == .no {
                         Text(verbatim: "Short by \(money(short)) a year").font(.subheadline).foregroundStyle(.secondary)
@@ -163,6 +164,7 @@ struct OfferAnswersRoom: View {
             }
         }
         .navigationTitle("Offer answers")
+        .playerFiles()
     }
 }
 

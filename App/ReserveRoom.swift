@@ -53,6 +53,7 @@ struct ReserveRoom: View {
         }
         .listStyle(.plain)
         .navigationTitle("Reserve lists")
+        .playerFiles()
         .alert("Release from practice squad?", isPresented: Binding(get: { practiceRelease != nil }, set: { if !$0 { practiceRelease = nil } }), presenting: practiceRelease) { player in
             Button("Release \(player.name)", role: .destructive) { store.edit { try $0.releasePracticePlayer(player.id) } }
             Button("Cancel", role: .cancel) {}
@@ -121,7 +122,7 @@ struct ReserveRoom: View {
                         MoveRow(athlete: p, career: career, affiliation: team.name, name: p.name,
                                 detail: "\(p.position.rawValue) · Age \(p.age)",
                                 overall: career.marketLine(for: p, observer: club).range,
-                                columns: Self.hurtColumns, values: ["\(p.weeksOut) wk"])
+                                columns: Self.hurtColumns, values: ["\(p.weeksOut) wk"], file: .athlete(p))
                         if phase == .camp {
                             Menu {
                                 if p.weeksOut >= 4 && designations > 0 {
@@ -263,13 +264,14 @@ private struct PracticeSigningsRoom: View {
         }
         .listStyle(.plain)
         .navigationTitle("Practice signings")
+        .playerFiles()
     }
 
     private func row(_ career: Career, _ p: Athlete, line: MarketLine) -> MoveRow {
         let potential = career.potentialRead(of: p, observer: club)
         return MoveRow(athlete: p, career: career, affiliation: "Free agent", name: p.name, detail: p.position.rawValue,
                        overall: line.range, chipWidth: 64, columns: Self.columns,
-                       values: [potential.peaked ? "Peak" : potential.text, String(p.age)])
+                       values: [potential.peaked ? "Peak" : potential.text, String(p.age)], file: .athlete(p))
     }
 }
 
@@ -290,7 +292,8 @@ struct InjuryReturnRoom: View {
                     Section {
                         MoveRow(athlete: review.player, career: career, affiliation: team.name, name: review.player.name,
                                 detail: "\(review.player.position.rawValue) · Age \(review.player.age)", mark: "Cleared",
-                                overall: career.marketLine(for: review.player, observer: club).range)
+                                overall: career.marketLine(for: review.player, observer: club).range,
+                                file: .athlete(review.player))
                         MoveFigures(items: [(label: "Before injury", value: review.priorRank.map { "\(review.player.position.rawValue)\($0)" } ?? "–"),
                                             (label: "Active roster", value: "\(review.active)/\(review.limit)")])
                         if !review.currentDepth.isEmpty { Text(review.currentDepth).font(.footnote).foregroundStyle(Color.secondary) }
@@ -309,7 +312,8 @@ struct InjuryReturnRoom: View {
                                             detail: "\(exit.release.player.position.rawValue)\(exit.release.rank) · Age \(exit.release.player.age)",
                                             overall: exit.release.overall.replacingOccurrences(of: " OVR", with: ""),
                                             columns: Self.columns, values: [money(exit.guarantee), money(exit.roomAfter)],
-                                            tints: [nil, exit.roomAfter < 0 ? Palette.alert : nil])
+                                            tints: [nil, exit.roomAfter < 0 ? Palette.alert : nil],
+                                            file: .athlete(exit.release.player))
                                         .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
@@ -340,6 +344,7 @@ struct InjuryReturnRoom: View {
             } else { Text("This player is no longer awaiting a return.") }
         }
         .navigationTitle("Return from IR").navigationBarTitleDisplayMode(.inline)
+        .playerFiles()
         .onChange(of: store.career?.clubs[club].players.contains { $0.id == playerID }) { _, active in
             if active == true { dismiss() }
         }
@@ -405,6 +410,7 @@ struct WeeklyWaiverRoom: View {
         }
         .listStyle(.plain)
         .navigationTitle("Waiver wire report")
+        .playerFiles()
     }
 
     private func figures(_ career: Career, team: GameClub, filed: Int) -> [MoveFigure] {
@@ -429,7 +435,8 @@ struct WeeklyWaiverRoom: View {
                 MoveRow(athlete: found?.player, career: career, affiliation: found.map { career.moveAffiliation($0.club) } ?? "",
                         name: found?.player.name ?? row.name,
                         detail: found.map { "\($0.player.position.rawValue) · \(route)" } ?? route,
-                        overall: found.map { career.marketLine(for: $0.player, observer: club).range }, chipWidth: 64)
+                        overall: found.map { career.marketLine(for: $0.player, observer: club).range }, chipWidth: 64,
+                        file: found.map { PlayerFileTarget.athlete($0.player) } ?? row.playerID.map { PlayerFileTarget.player($0) })
             }
             if rows.isEmpty { Text("None reported.").foregroundStyle(Color.secondary) }
         } header: {
@@ -459,6 +466,7 @@ private struct WaiverClaimRoom: View {
         }
         .navigationTitle("Waiver claim")
         .navigationBarTitleDisplayMode(.inline)
+        .playerFiles()
     }
 
     private func claimForm(_ career: Career, _ w: WaiverPlayer) -> some View {
@@ -533,7 +541,8 @@ private struct WaiverClaimRoom: View {
                                     detail: "\(option.player.position.rawValue)\(option.rank) · Age \(option.player.age)",
                                     overall: option.overall.replacingOccurrences(of: " OVR", with: ""),
                                     columns: Self.columns,
-                                    values: [money(option.charges.reduce(0, +)), "\(option.healthyAfter) \(option.player.position.rawValue)"])
+                                    values: [money(option.charges.reduce(0, +)), "\(option.healthyAfter) \(option.player.position.rawValue)"],
+                                    file: .athlete(option.player))
                         }
                     }
                     .buttonStyle(.plain)

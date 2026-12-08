@@ -104,7 +104,11 @@ struct LeagueLeaders: View {
                             HStack(spacing: 12) {
                                 let club = row.contributions.last?.club.flatMap { game.clubs.indices.contains($0) ? game.clubs[$0].name : nil }
                                 PlayerFace(career: game.id, playerID: row.id, affiliation: club ?? "Free agent")
-                                LabeledContent("\(row.rank). \(row.name)", value: row.total.formatted())
+                                LabeledContent {
+                                    Text(verbatim: row.total.formatted())
+                                } label: {
+                                    Text(verbatim: "\(row.rank). \(row.name)").opensPlayerFile(.player(row.id))
+                                }
                             }
                         }.accessibilityIdentifier("league-leader-\(row.id)")
                     }
@@ -113,7 +117,7 @@ struct LeagueLeaders: View {
                 }
             }
         }
-        .navigationTitle("League leaders")
+        .navigationTitle("League leaders").playerFiles()
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, prompt: "Find a leader")
         .task(id: request) {
@@ -141,9 +145,9 @@ private struct LeagueLeaderDetail: View {
             NavigationLink("Games") {
                 PlayerGameLogRoom(game: game, source: .leader(row, season: season, stat: stat))
             }
-            if let athlete = row.athlete {
-                NavigationLink("Player file") { AthleteCard(athlete: athlete, line: game.statistics[row.id]) }
-            }
+            // His card while he is on file, his career sheet when only his record is (#500).
+            NavigationLink("Player file") { PlayerFileRoom(target: row.athlete.map { PlayerFileTarget.athlete($0) } ?? .player(row.id)) }
+                .accessibilityIdentifier("league-leader-player-file")
             if stat == .receiving, let alignment = selectedPeriod?.rows, !alignment.isEmpty {
                 DisclosureGroup("Receiving alignment") { ForEach(alignment, id: \.self) { Text($0) } }
             }
@@ -159,7 +163,7 @@ private struct LeagueLeaderDetail: View {
                 }
             }
         }
-        .navigationTitle(row.name)
+        .navigationTitle(row.name).playerFiles()
         .navigationBarTitleDisplayMode(.inline)
         .task(id: stat == .receiving ? request : nil) {
             guard stat == .receiving, loadedAlignment?.request != request,

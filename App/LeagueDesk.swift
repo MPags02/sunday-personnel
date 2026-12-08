@@ -98,7 +98,7 @@ struct LeagueRoom: View {
             .padding(.bottom, 16)
         }
         .background(Color(uiColor: .systemGroupedBackground))
-        .navigationTitle("League")
+        .navigationTitle("League").playerFiles()
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 NavigationLink("Schedule") { SeasonScheduleRoom(career: career) }
@@ -787,6 +787,7 @@ struct LeagueLeadersBoard: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(verbatim: top.name).font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.8)
+                            .opensPlayerFile(.player(top.id))
                         Text(verbatim: detail(top)).font(.caption2).foregroundStyle(Color.secondary).lineLimit(1)
                     }
                     if entry.rows.count > 1 {
@@ -798,6 +799,7 @@ struct LeagueLeadersBoard: View {
                                 Text(verbatim: row.name)
                                     .foregroundStyle(own(row) ? Color.accentColor : Color.primary)
                                     .lineLimit(1).minimumScaleFactor(0.8)
+                                    .opensPlayerFile(.player(row.id))
                                 Spacer(minLength: 2)
                                 Text(verbatim: column.text(row.line)).fontWeight(.bold).foregroundStyle(Color.primary)
                             }
@@ -901,7 +903,7 @@ struct LeagueStatsBoard: View {
                         link(row, club: club) {
                             StatTableRow(rank: ranks(row, in: table) ? String(index + 1) : "", title: row.name,
                                          subtitle: subtitle(for: row), line: row.line, columns: group.tableColumns,
-                                         sort: sort, showsTable: false, face: game.face(for: row))
+                                         sort: sort, showsTable: false, face: game.face(for: row), file: .player(row.id))
                                 .foregroundStyle(Color.primary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -980,6 +982,7 @@ struct LeagueStatsBoard: View {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(verbatim: row.name).font(.footnote.weight(.semibold))
                                     .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.75)
+                                    .opensPlayerFile(.player(row.id))
                                 Text(verbatim: subtitle(for: row)).font(.caption2)
                                     .foregroundStyle(Color.secondary).lineLimit(1)
                             }

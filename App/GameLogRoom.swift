@@ -135,7 +135,7 @@ struct PlayerGameLogRoom: View {
                 ProgressView("Loading game log…")
             }
         }
-        .navigationTitle(playoffs ? "Playoff statistics" : person.name)
+        .navigationTitle(playoffs ? "Playoff statistics" : person.name).playerFiles()
         .navigationBarTitleDisplayMode(.inline)
         .task(id: playoffs ? nil : request) {
             guard !playoffs, loaded?.0 != request,
@@ -161,9 +161,9 @@ struct PlayerGameLogRoom: View {
             PersonRow(person: BroadcastPerson(id: athlete.id, career: game.id, name: athlete.name,
                                               position: athlete.position.rawValue,
                                               affiliation: club.flatMap { game.clubs.indices.contains($0) ? game.clubs[$0].name : nil } ?? "Free agent",
-                                              away: false, range: range, line: ""), portrait: 40)
+                                              away: false, range: range, line: ""), portrait: 40, file: .athlete(athlete))
         } else {
-            Text(verbatim: person.name).font(.headline)
+            Text(verbatim: person.name).font(.headline).opensPlayerFile(.player(person.id))
         }
     }
 
@@ -254,7 +254,7 @@ private struct GameFactsRoom: View {
                 }
             }
         }
-        .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(title).playerFiles().navigationBarTitleDisplayMode(.inline)
     }
 }
 

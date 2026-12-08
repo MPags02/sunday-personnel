@@ -16,6 +16,8 @@ struct MarketLineText: View {
     let line: MarketLine
     /// Replaces the position, such as a depth chart job.
     var job: String? = nil
+    /// Whose file the name opens, where the row around it opens something else (#500).
+    var file: PlayerFileTarget? = nil
 
     var body: some View {
         let player = job.map { "\($0) · \(line.name)" } ?? line.player
@@ -24,12 +26,12 @@ struct MarketLineText: View {
         Group {
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 4) {
-                    name
+                    name.opensPlayerFile(file)
                     RatingChip(range: line.range)
                 }
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    name
+                    name.opensPlayerFile(file)
                     Spacer(minLength: 0)
                     RatingChip(range: line.range)
                 }
@@ -185,6 +187,7 @@ struct FreeAgentsRoom: View {
             }
         }
         .navigationTitle("Free agents")
+        .playerFiles()
         .onReceive(store.$career) { _ in
             // Same-week roster, practice and staff edits can alter the list or its valuations.
             snapshot = UUID()
@@ -249,7 +252,7 @@ struct FreeAgentsRoom: View {
                         HStack(spacing: 8) {
                             PlayerHeadshot(athlete: player, career: career, affiliation: "Free agent")
                             VStack(alignment: .leading, spacing: 2) {
-                                MarketLineText(line: career.marketLine(for: player, observer: club))
+                                MarketLineText(line: career.marketLine(for: player, observer: club), file: .athlete(player))
                                 Text(verbatim: offer.deal.marketSummary).font(.subheadline).monospacedDigit()
                             }
                         }
@@ -281,7 +284,7 @@ struct FreeAgentsRoom: View {
                 } label: {
                     HStack(spacing: 8) {
                         PlayerHeadshot(athlete: player, career: career, affiliation: career.clubs[club].name)
-                        MarketLineText(line: career.marketLine(for: player, observer: club))
+                        MarketLineText(line: career.marketLine(for: player, observer: club), file: .athlete(player))
                     }
                 }
                 .accessibilityIdentifier("resign-player-\(player.id)")
@@ -685,7 +688,7 @@ struct DealEditor: View {
                     }
                 }
             }
-        }.navigationTitle(extending ? "Extension" : "Contract offer")
+        }.navigationTitle(extending ? "Extension" : "Contract offer").playerFiles()
             .navigationBarTitleDisplayMode(.inline)
             .task {
                 guard !initialized, let career = store.career else { return }
@@ -1316,7 +1319,7 @@ struct DraftRoom: View {
         }
         // The board's controls and its first prospects share one screen, on draft day too.
         .listSectionSpacing(.compact)
-        .navigationTitle(store.career?.market?.phase == .camp ? "Undrafted rookies" : "Draft board").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(store.career?.market?.phase == .camp ? "Undrafted rookies" : "Draft board").playerFiles().navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -1425,7 +1428,7 @@ struct ProspectRatings: View {
                     }
                 }
             }
-        }.navigationTitle("Individual ratings").navigationBarTitleDisplayMode(.inline)
+        }.navigationTitle("Individual ratings").playerFiles().navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -1439,7 +1442,7 @@ struct ProspectCard: View {
         VStack(spacing: 0) {
             report
             draftAction
-        }.navigationTitle("Scouting report").navigationBarTitleDisplayMode(.inline)
+        }.navigationTitle("Scouting report").playerFiles().navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 if let career = store.career, career.market?.phase != .camp, let board = career.draft,

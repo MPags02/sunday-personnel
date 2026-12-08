@@ -5,6 +5,7 @@ struct FifthYearOptionsRoom: View {
         List { FifthYearOptionCards() }
             .navigationTitle("Fifth-year options")
             .navigationBarTitleDisplayMode(.inline)
+            .playerFiles()
     }
 }
 
@@ -40,7 +41,7 @@ private struct FifthYearOptionSection: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: option.name).font(.system(.title3, design: .serif).weight(.bold))
-                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .lineLimit(1).minimumScaleFactor(0.7).opensPlayerFile(player.map { PlayerFileTarget.athlete($0) })
                     Text(verbatim: "\(option.position.rawValue) · Pick \(option.draftSlot) · \(option.tier.rawValue)")
                         .font(.caption).foregroundStyle(Color.secondary)
                 }

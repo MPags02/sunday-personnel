@@ -28,7 +28,7 @@ struct ScheduleDesk: View {
             .padding(.horizontal, 16).padding(.vertical, 8)
         }
         .background(Color(uiColor: .systemGroupedBackground))
-        .navigationTitle("Season schedule")
+        .navigationTitle("Season schedule").playerFiles()
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { selected = min(22, career.week) }
     }
