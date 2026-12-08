@@ -565,7 +565,7 @@ final class CareerTests: XCTestCase {
         game.market?.transactionSeasons = transactionSeasons
         // The season before the first appointment is complete, so its film and league logs leave the live save.
         XCTAssertTrue(game.filmArchive?.contains { $0.year < game.year } == true)
-        let disk = CareerDisk(directory: dir)
+        let disk = CareerDisk(directory: dir, fileCompletedFilm: false)
         try disk.save(game)
         let file = dir.appendingPathComponent(game.id.uuidString).appendingPathExtension("career")
         let decoder = PropertyListDecoder()
@@ -609,7 +609,7 @@ final class CareerTests: XCTestCase {
         let v8Backup = v8File.deletingPathExtension().appendingPathExtension("backup")
         let v8Bytes = try PropertyListEncoder().encode(legacyEight)
         try v8Bytes.write(to: v8File)
-        let v8Disk = CareerDisk(directory: v8Directory)
+        let v8Disk = CareerDisk(directory: v8Directory, fileCompletedFilm: false)
         let v8Career = try v8Disk.load(game.id)
         XCTAssertEqual(v8Career, game)
         try v8Disk.save(v8Career)
@@ -651,7 +651,7 @@ final class CareerTests: XCTestCase {
         // Import a save containing both kinds of game log. Its first autosave must keep the exact vault.
         let incoming = try PropertyListEncoder().encode(mixed)
         let importDirectory = dir.appendingPathComponent("mixed-version-nine")
-        let importDisk = CareerDisk(directory: importDirectory)
+        let importDisk = CareerDisk(directory: importDirectory, fileCompletedFilm: false)
         var imported = try importDisk.install(importDisk.previewImport(incoming))
         let userClub = try XCTUnwrap(imported.userClub)
         imported.clubs[userClub].plan.aggression = 0.25
@@ -682,7 +682,7 @@ final class CareerTests: XCTestCase {
         let v10Bytes = try PropertyListEncoder().encode(v10)
         try v10Bytes.write(to: v10File)
 
-        let v10Disk = CareerDisk(directory: v10Directory)
+        let v10Disk = CareerDisk(directory: v10Directory, fileCompletedFilm: false)
         let reopenedV10 = try v10Disk.load(game.id)
         XCTAssertEqual(reopenedV10, game)
         try v10Disk.save(reopenedV10)
@@ -702,7 +702,7 @@ final class CareerTests: XCTestCase {
         legacyBlockEnvelope.dynasty.vaultBlocks = blockedLegacy
         let legacyBlockBytes = try PropertyListEncoder().encode(legacyBlockEnvelope)
         try legacyBlockBytes.write(to: legacyBlockFile)
-        let legacyBlockDisk = CareerDisk(directory: legacyBlockDirectory)
+        let legacyBlockDisk = CareerDisk(directory: legacyBlockDirectory, fileCompletedFilm: false)
         let legacyInBlocks = try legacyBlockDisk.load(game.id)
         XCTAssertEqual(legacyInBlocks, game)
         try legacyBlockDisk.save(legacyInBlocks)
@@ -721,7 +721,7 @@ final class CareerTests: XCTestCase {
 
         // A blocked vault can also mix indexed and legacy game pages through the import workflow.
         let mixedBlockDirectory = dir.appendingPathComponent("blocked-mixed-vault")
-        let mixedBlockDisk = CareerDisk(directory: mixedBlockDirectory)
+        let mixedBlockDisk = CareerDisk(directory: mixedBlockDirectory, fileCompletedFilm: false)
         let mixedRaw = try PropertyListEncoder().encode(mixedVault)
         let mixedBlocks = SeasonVaultBlocks.split(mixedRaw, blockBytes: min(mixedRaw.count / 2, SeasonVaultBlocks.blockSize))
         var blockedMixed = mixed
@@ -788,7 +788,7 @@ final class CareerTests: XCTestCase {
         let oldFile = migrationDirectory.appendingPathComponent(file.lastPathComponent)
         let previousBytes = try PropertyListEncoder().encode(previous)
         try previousBytes.write(to: oldFile)
-        let migrationDisk = CareerDisk(directory: migrationDirectory)
+        let migrationDisk = CareerDisk(directory: migrationDirectory, fileCompletedFilm: false)
         let legacy = try migrationDisk.load(game.id)
         XCTAssertEqual(legacy, game)
         XCTAssertTrue(try XCTUnwrap(legacy.clubFilmArchive.first { $0.id == priorFilm.id }).hasFiledPlays)
@@ -833,7 +833,7 @@ final class CareerTests: XCTestCase {
         game.filmArchive?.removeFirst()
         try disk.save(game)
         XCTAssertNotEqual(try decoder.decode(Packed.self, from: Data(contentsOf: file)).dynasty.vault, vault)
-        let reopened = CareerDisk(directory: dir)
+        let reopened = CareerDisk(directory: dir, fileCompletedFilm: false)
         var resumed = try reopened.load(game.id)
         XCTAssertEqual(resumed, game)
         try resumed.advanceWeek()
