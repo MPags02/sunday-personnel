@@ -297,27 +297,56 @@ public extension Career {
 
     private func honorBallot(year season: Int, checkingCancellation: () throws -> Void) rethrows -> [HonorBallotLine] {
         var fallback: [Int: (name: String, position: Position)]?
-        func legacyIdentity(for id: Int) -> (name: String, position: Position)? {
-            if fallback == nil {
-                var people: [Int: (name: String, position: Position)] = [:]
-                for retired in retirees ?? [] { people[retired.id] = (retired.athlete.name, retired.athlete.position) }
-                for (player, entry) in currentPersonnel() { people[player] = (entry.player.name, entry.player.position) }
-                fallback = people
-            }
-            return fallback?[id]
-        }
         var lines: [HonorBallotLine] = []
         try historyArchive.visit(in: season, while: {
             try checkingCancellation()
             return true
         }) { id, seasons in
-            guard let row = seasons.last(where: { $0.year == season }) else { return }
-            let identity = row.name == nil || row.position == nil ? legacyIdentity(for: id) : nil
-            guard let position = row.position ?? identity?.position else { return }
-            let name = row.name ?? identity?.name ?? "Player \(id)"
-            lines.append(HonorBallotLine(player: id, name: name, position: position, club: row.club, line: row.line))
+            guard let row = seasons.last(where: { $0.year == season }),
+                  let line = honorBallotLine(for: id, row: row, fallback: &fallback) else { return }
+            lines.append(line)
         }
         return lines.sorted { $0.player < $1.player }
+    }
+
+    /// Read each relevant file once for the requested ballots.
+    internal func honorBallots(for years: [Int]) -> [Int: [HonorBallotLine]] {
+        let selected = Set(years)
+        var ballots: [Int: [HonorBallotLine]] = [:]
+        var fallback: [Int: (name: String, position: Position)]?
+
+        func append(_ id: Int, seasons: [PlayerSeason], in range: ClosedRange<Int>?) {
+            var included = Set<Int>()
+            for row in seasons.reversed() where selected.contains(row.year) && range?.contains(row.year) != false
+                && included.insert(row.year).inserted {
+                if let line = honorBallotLine(for: id, row: row, fallback: &fallback) {
+                    ballots[row.year, default: []].append(line)
+                }
+            }
+        }
+
+        for (id, seasons) in historyArchive.active ?? [:] {
+            append(id, seasons: seasons, in: nil)
+        }
+        for (id, file) in historyArchive.filed where years.contains(where: file.contains) {
+            guard file.firstYear <= file.lastYear, let seasons = file.read() else { continue }
+            append(id, seasons: seasons, in: file.firstYear...file.lastYear)
+        }
+        return ballots.mapValues { lines in lines.sorted { $0.player < $1.player } }
+    }
+
+    private func honorBallotLine(for id: Int, row: PlayerSeason,
+                                 fallback: inout [Int: (name: String, position: Position)]?) -> HonorBallotLine? {
+        if (row.name == nil || row.position == nil) && fallback == nil {
+            var people: [Int: (name: String, position: Position)] = [:]
+            for retired in retirees ?? [] { people[retired.id] = (retired.athlete.name, retired.athlete.position) }
+            for (player, entry) in currentPersonnel() { people[player] = (entry.player.name, entry.player.position) }
+            fallback = people
+        }
+        let identity = fallback?[id]
+        guard let position = row.position ?? identity?.position else { return nil }
+        let name = row.name ?? identity?.name ?? "Player \(id)"
+        return HonorBallotLine(player: id, name: name, position: position, club: row.club, line: row.line)
     }
 
     /// The season's All-Pro and Pro Bowl teams. Seasons closed before honors were kept are rebuilt from season lines.
