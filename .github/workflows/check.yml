@@ -1,28 +1,20 @@
-name: Verify and time shared draft veteran scouting film
+name: Verify and time archived veteran injury summaries
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   core:
-    name: Verify shared veteran scouting film and unchanged pressures (${{ matrix.scope }})
+    name: Verify draft veteran injury summaries and unchanged pressure references
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - scope: released engine
-            revision: 33c2af011b2e91652e43e79c1c6a8ffa3b9d6bc0
-          - scope: iPhone redesign
-            revision: 386fc3c3b3c897a1c4364464a4a024d4f2bbc50e
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.revision }}
-      - name: Check staff reads, agent quotes, live draft and unchanged pressure references
-        run: swift test -c release --jobs 3 --filter 'DraftClockMarketTests|RivalPickTradeTests|RivalDraftReadTests|DraftCapitalTests|DraftRoomReadTests|ContractPrioritiesTests|LiveDraftTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+          ref: ebe96f58ff22c5698db6c763f107431ba9d48a63
+      - name: Check exact veteran quotes, archived injury behavior and draft decisions
+        run: swift test -c release --jobs 3 --filter 'DraftRoomReadTests|DraftClockMarketTests|RivalDraftReadTests|MedicalHistoryTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
 
   compare:
     name: Match early and long-career drafts on Apple Silicon
@@ -30,8 +22,8 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 90
     env:
-      BASELINE: d4230fb2155427db5c4adf8c0647b856b1ce387a
-      CANDIDATE: 33c2af011b2e91652e43e79c1c6a8ffa3b9d6bc0
+      BASELINE: 2e15bf89098c330db648fb87b5c920d7f034d98c
+      CANDIDATE: ebe96f58ff22c5698db6c763f107431ba9d48a63
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
@@ -82,7 +74,7 @@ jobs:
           python3 "$source_dir/summarize.py" "$RUNNER_TEMP/draft-pick-timings" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: shared-draft-veteran-film-timings
+          name: draft-veteran-injury-summary-timings
           path: ${{ runner.temp }}/draft-pick-timings
           if-no-files-found: error
           retention-days: 3
