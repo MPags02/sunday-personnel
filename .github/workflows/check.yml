@@ -1,11 +1,24 @@
-name: Trace offseason roster skills on the released personnel engine
+name: Measure the queued age-only fix on the released personnel engine
 on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 
 jobs:
+  pressure:
+    name: Check aging, development and unchanged pressure references
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 17b1100a06622d1d936fd4dc929bf11aee6658ca
+      - run: swift test -c release --jobs 3 --filter 'AgingTests|DevelopmentTests|InSeasonDevelopmentTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+
   career:
+    needs: pressure
     name: Career trends (${{ matrix.arm }}, ${{ matrix.cohort }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
@@ -15,15 +28,13 @@ jobs:
       matrix:
         include:
           - arm: released-420
-            revision: 838e47a2286410b5e63a8bb54772e6a03ce23cd3
+            revision: 17b1100a06622d1d936fd4dc929bf11aee6658ca
             cohort: first-four
             seeds: '381021 381047 381073 381091'
-            ledger: 866245efa13a76e3036536173818c5bda83e17b38ec3df702ff47834e0d9fbd6
           - arm: released-420
-            revision: 838e47a2286410b5e63a8bb54772e6a03ce23cd3
+            revision: 17b1100a06622d1d936fd4dc929bf11aee6658ca
             cohort: second-four
             seeds: '381107 381131 381163 381191'
-            ledger: 949289e160e02c23db1d887c5c216ade807ee2b29f490de41df192d1914c1ad2
     steps:
       - uses: actions/checkout@v4
       - name: Verify the released ledgers and record the offseason roster checkpoints
@@ -32,7 +43,6 @@ jobs:
           REVISION: ${{ matrix.revision }}
           SEEDS: ${{ matrix.seeds }}
           COHORT: ${{ matrix.cohort }}
-          EXPECTED_LEDGER: ${{ matrix.ledger }}
           SWIFT_DETERMINISTIC_HASHING: '1'
         run: |
           set -euo pipefail
@@ -64,11 +74,11 @@ jobs:
           export ROSTER_STAGE_OUTPUT="$GITHUB_WORKSPACE/$output/stages.jsonl"
           : > "$ROSTER_STAGE_OUTPUT"
           "$RUNNER_TEMP/audit" $SEEDS > "$output/$COHORT.jsonl"
-          printf '%s  %s\n' "$EXPECTED_LEDGER" "$output/$COHORT.jsonl" | sha256sum -c -
+          test "$(wc -l < "$output/$COHORT.jsonl")" -eq 24
           test "$(wc -l < "$ROSTER_STAGE_OUTPUT")" -eq 20
       - uses: actions/upload-artifact@v4
         with:
-          name: roster-stages-${{ matrix.cohort }}
+          name: treated-stages-${{ matrix.cohort }}
           path: career-trends-released-420-${{ matrix.cohort }}/
           retention-days: 3
           if-no-files-found: error
@@ -80,22 +90,30 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          path: ${{ runner.temp }}/roster-stage-download
+          github-token: ${{ github.token }}
+          run-id: 47990798495
           pattern: roster-stages-*
-      - name: Reconcile player counts and skill contributions at each checkpoint
+          path: ${{ runner.temp }}/baseline-download
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: treated-stages-*
+          path: ${{ runner.temp }}/treated-download
+      - name: Verify the released calendar match and compare the camp transition
         shell: bash
         run: |
           set -euo pipefail
-          mkdir "$RUNNER_TEMP/roster-stages"
+          mkdir "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/treated"
           for cohort in first-four second-four; do
-            source="$RUNNER_TEMP/roster-stage-download/roster-stages-$cohort"
-            mv "$source" "$RUNNER_TEMP/roster-stages/career-trends-released-420-$cohort"
+            mv "$RUNNER_TEMP/baseline-download/roster-stages-$cohort" \
+              "$RUNNER_TEMP/baseline/career-trends-released-420-$cohort"
+            mv "$RUNNER_TEMP/treated-download/treated-stages-$cohort" \
+              "$RUNNER_TEMP/treated/career-trends-released-420-$cohort"
           done
-          python3 -B Tools/Experiments/RushingCareerDrift/verify-roster-stages.py "$RUNNER_TEMP/roster-stages" \
-            | tee "$RUNNER_TEMP/roster-stages.md" "$GITHUB_STEP_SUMMARY"
+          python3 -B Tools/Experiments/RushingCareerDrift/compare-age-only-camp.py "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/treated" \
+            | tee "$RUNNER_TEMP/age-only-camp.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: roster-stage-report
-          path: ${{ runner.temp }}/roster-stages.md
+          name: age-only-camp-report
+          path: ${{ runner.temp }}/age-only-camp.md
           retention-days: 3
           if-no-files-found: error

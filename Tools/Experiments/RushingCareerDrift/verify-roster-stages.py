@@ -72,9 +72,9 @@ def load(directory):
     return records
 
 
-def estimate(records, groups, trait, step_index):
+def estimate(records, groups, trait, step_index, seeds=SEEDS):
     totals = []
-    for seed in SEEDS:
+    for seed in seeds:
         same_players = turnover = 0.0
         for age in range(1, 6):
             step = records[seed, age][step_index]
