@@ -102,8 +102,11 @@ struct BoxScoreRows: View {
     @ViewBuilder
     private func playerRows(club: Int) -> some View {
         let request = PlayerRequest(careerID: career.id, year: career.year, week: career.week, club: club, game: game)
-        if let loadedPlayers, loadedPlayers.request == request {
-            let rows = loadedPlayers.rows
+        // During a live game the record grows with every snap. The rows on screen stay while the next read
+        // runs, so the list no longer blinks to a spinner on each play (#502).
+        let shown = loadedPlayers.flatMap { $0.request.careerID == request.careerID && $0.request.club == club ? $0 : nil }
+        if let shown {
+            let rows = shown.rows
             let positions = Set(rows.compactMap(\.position))
             Picker("Position", selection: $selection.position) {
                 Text("All positions").tag(Optional<Position>.none)
@@ -111,6 +114,12 @@ struct BoxScoreRows: View {
                     Text($0.rawValue).tag(Optional($0))
                 }
             }.accessibilityIdentifier("game-position-filter")
+            .task(id: request) {
+                guard shown.request != request,
+                      let rows = await BoxScorePlayerReader.shared.rows(in: career, game: game, club: club),
+                      !Task.isCancelled else { return }
+                loadedPlayers = (request, rows)
+            }
             ForEach(rows.filter { position == nil || $0.position == position }) { row in
                 NavigationLink {
                     GameRoom(game: game, career: career, playerID: row.id)
