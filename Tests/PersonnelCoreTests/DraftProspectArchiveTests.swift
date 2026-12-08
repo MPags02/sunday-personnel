@@ -12,6 +12,7 @@ final class DraftProspectArchiveTests: XCTestCase {
         var former = try XCTUnwrap(game.draft?.board.first { personnel[$0.id] == nil && game.market?.contracts[$0.id] == nil })
         former.collegeClassYear = game.year - 2
         former.openQuestion = "What did his own staff see?"
+        let collegeStats = try XCTUnwrap(former.collegeStats)
         var active = former
         active.athlete = try XCTUnwrap(game.clubs[club].players.first)
         game.draftArchive = [former.id: former, active.id: active]
@@ -60,6 +61,7 @@ final class DraftProspectArchiveTests: XCTestCase {
         let imported = try migration.load(game.id)
         XCTAssertEqual(imported.draftArchive, game.draftArchive)
         XCTAssertEqual(imported.collegeFile(for: former.id), original.collegeFile(for: former.id))
+        XCTAssertEqual(imported.collegeFile(for: former.id)?.collegeStats, collegeStats)
         XCTAssertEqual(Set(imported.prospectArchive.filed.keys), [former.id])
         let standalone = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(imported))
         XCTAssertEqual(standalone.draftArchive, game.draftArchive)
