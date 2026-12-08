@@ -3,6 +3,9 @@ import Dispatch
 #if canImport(CryptoKit)
 import CryptoKit
 #endif
+#if canImport(Darwin)
+import Darwin
+#endif
 
 public struct CareerDisk {
     private typealias PlayerHistory = [Int: [PlayerSeason]]
@@ -572,23 +575,7 @@ public struct CareerDisk {
     // Called under the session lock by both autosave and a confirmed import.
     private func write(_ data: Data, career: Career, history: HistoryCache?, confirmedPrimary: Data? = nil) throws {
         let current = url(career.id, "career")
-        let prior: Data?
-        do { prior = try Data(contentsOf: current) }
-        catch let error as CocoaError where error.code == .fileReadNoSuchFile { prior = nil }
-        if let confirmedPrimary, prior != confirmedPrimary { throw TransferError.changed }
-        if let prior {
-            // A file that still matches its validated content can become the recovery copy without decoding it again.
-            var valid = confirmedPrimary != nil || (session.id == career.id &&
-                session.validSignature.map { $0 == Self.primarySignature(of: prior) } == true)
-            if !valid {
-                do { _ = try decode(prior, expectedID: career.id); valid = true }
-                catch let error as FormatError { throw error }
-                catch { /* Keep the existing backup when the primary is damaged. */ }
-            }
-            if valid {
-                try prior.write(to: url(career.id, "backup"), options: .atomic)
-            }
-        }
+        try backUpPreviousCheckpoint(at: current, id: career.id, confirmedPrimary: confirmedPrimary)
         try data.write(to: current, options: .atomic)
         session.id = career.id
         session.validSignature = Self.primarySignature(of: data)
@@ -597,6 +584,69 @@ public struct CareerDisk {
             writeSummary(ShelfOverview(career), for: career, size: data.count, modified: date)
         }
     }
+
+    private func backUpPreviousCheckpoint(at current: URL, id: UUID, confirmedPrimary: Data?) throws {
+        let backup = url(id, "backup")
+        #if canImport(CryptoKit) && canImport(Darwin)
+        if confirmedPrimary == nil, session.id == id, let signature = session.validSignature,
+           (try? Self.copyValidatedCheckpoint(from: current, to: backup, expecting: signature)) == true {
+            return
+        }
+        #endif
+        let prior: Data?
+        do { prior = try Data(contentsOf: current) }
+        catch let error as CocoaError where error.code == .fileReadNoSuchFile { prior = nil }
+        if let confirmedPrimary, prior != confirmedPrimary { throw TransferError.changed }
+        if let prior {
+            // A file that still matches its validated content can become the recovery copy without decoding it again.
+            var valid = confirmedPrimary != nil || (session.id == id &&
+                session.validSignature.map { $0 == Self.primarySignature(of: prior) } == true)
+            if !valid {
+                do { _ = try decode(prior, expectedID: id); valid = true }
+                catch let error as FormatError { throw error }
+                catch { /* Keep the existing backup when the primary is damaged. */ }
+            }
+            if valid {
+                try prior.write(to: backup, options: .atomic)
+            }
+        }
+    }
+
+    #if canImport(CryptoKit) && canImport(Darwin)
+    /// The new envelope is already in memory. Stream a known prior checkpoint instead of allocating a second envelope.
+    private static func copyValidatedCheckpoint(from current: URL, to backup: URL, expecting signature: PrimarySignature) throws -> Bool {
+        let manager = FileManager.default
+        let attributes = try manager.attributesOfItem(atPath: current.path)
+        guard attributes[.type] as? FileAttributeType == .typeRegular else { return false }
+        let directory = try manager.url(for: .itemReplacementDirectory, in: .userDomainMask,
+                                        appropriateFor: current, create: true)
+        defer { try? manager.removeItem(at: directory) }
+        let staged = directory.appendingPathComponent("previous-checkpoint")
+        guard manager.createFile(atPath: staged.path, contents: nil) else { return false }
+
+        let input = try FileHandle(forReadingFrom: current)
+        defer { try? input.close() }
+        let output = try FileHandle(forWritingTo: staged)
+        defer { try? output.close() }
+
+        var digest = SHA256()
+        while try autoreleasepool(invoking: {
+            guard let chunk = try input.read(upToCount: 1_048_576), !chunk.isEmpty else { return false }
+            digest.update(data: chunk)
+            try output.write(contentsOf: chunk)
+            return true
+        }) {}
+        guard digest.finalize() == signature else { return false }
+        try output.close()
+        // Publish only bytes that matched the previously validated file.
+        return staged.withUnsafeFileSystemRepresentation { source in
+            backup.withUnsafeFileSystemRepresentation { destination in
+                guard let source, let destination else { return false }
+                return Darwin.rename(source, destination) == 0
+            }
+        }
+    }
+    #endif
 
     private func writeSummary(_ overview: ShelfOverview, for career: Career, size: Int, modified: Date) {
         let summary = SaveSummary(id: career.id, label: overview.title, size: size, modified: modified,

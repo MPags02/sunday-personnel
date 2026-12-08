@@ -42,6 +42,8 @@ final class CareerTests: XCTestCase {
         XCTAssertNotNil(firstOverview.record)
         try career.advanceWeek()
         try disk.save(career)
+        let backup = primary.deletingPathExtension().appendingPathExtension("backup")
+        XCTAssertEqual(try Data(contentsOf: backup), firstBytes)
         XCTAssertEqual(try disk.load(career.id), career)
         disk.closeSession()
         let nextOverview = try disk.shelfOverview(for: career.id)
@@ -89,6 +91,32 @@ final class CareerTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: backup), lastGood)
         try damaged.write(to: current, options: .atomic)
         XCTAssertEqual(try disk.load(game.id), first)
+    }
+
+    func testExternallyReplacedValidCheckpointBecomesTheExactBackup() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let disk = CareerDisk(directory: dir)
+        var game = Career(seed: 1844)
+        try game.acceptJob(game.openings[0])
+        try disk.save(game)
+
+        var alternate = game
+        alternate.calendarNotice = "Another complete checkpoint"
+        let other = dir.appendingPathComponent("other", isDirectory: true)
+        try CareerDisk(directory: other).save(alternate)
+        let file = game.id.uuidString + ".career"
+        let replacement = try Data(contentsOf: other.appendingPathComponent(file))
+        let primary = dir.appendingPathComponent(file)
+        try replacement.write(to: primary, options: .atomic)
+
+        try game.advanceWeek()
+        try disk.save(game)
+        let backup = primary.deletingPathExtension().appendingPathExtension("backup")
+        XCTAssertEqual(try Data(contentsOf: backup), replacement)
+        XCTAssertEqual(try disk.load(game.id), game)
+        try Data([0]).write(to: primary, options: .atomic)
+        XCTAssertEqual(try disk.load(game.id), alternate)
     }
 
     func testOlderJSONCareerOpensAndMigratesOnNextSave() throws {
