@@ -9,7 +9,7 @@ struct ExchangeFumble {
     let lost: Bool
     let yards: Int
 
-    static func resolve(_ event: PlayEvent, group: Formation, spot: Int, seed: UInt64) -> ExchangeFumble? {
+    static func resolve(_ event: PlayEvent, group: Formation, spot: Int, seed: UInt64, rate clubRate: Double = 1) -> ExchangeFumble? {
         let back = group.back
         guard spot >= 3, event.carrierID == back.id, event.sneak == nil, event.receiverMotion?.handoff != true,
               event.chartedHandoff == true || event.readOption?.kept == false else { return nil }
@@ -17,7 +17,8 @@ struct ExchangeFumble {
         // Sure hands on both sides of the exchange make it rarer.
         let hands = (group.passer.skills.hands + back.skills.hands) / 2
         let rate = 0.0087 * min(1.6, max(0.5, 1 + (68 - hands) * 0.025))
-        guard draw.unit() < rate else { return nil }
+        // The head coach's ball-security habits scale the club's chance on the same draw (#489).
+        guard draw.unit() < rate * clubRate else { return nil }
         let lost = draw.unit() < 0.27
         let yards = -min(spot - 1, Int(draw.unit() * 4.5))
         let recoverer: Athlete

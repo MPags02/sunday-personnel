@@ -92,7 +92,7 @@ extension Career {
             familiarity = CoordinatorOutlook.seasonFamiliarity(opening: opening, weeklyGain: coach.defensiveInstallStep,
                                                                preseasonWeeks: preseasonWeeks)
         } else {
-            familiarity = CoordinatorOutlook.seasonFamiliarity(opening: opening)
+            familiarity = CoordinatorOutlook.seasonFamiliarity(opening: opening, weeklyGain: coach.installStep)
         }
         let system = (role.filmPrefix ?? "") + (role == .offense ? coach.attack.rawValue : coach.defense.rawValue)
         return w.adaptation * Double(coach.adaptation) + w.teaching * Double(coach.teaching)

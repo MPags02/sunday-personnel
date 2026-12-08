@@ -157,6 +157,25 @@ public struct StaffPlan: Equatable, Codable {
     /// The play caller's own lean toward a second back in 21 and 22 personnel (1 is ordinary). Absent from older saves.
     var backfieldLean: Double?
     var fourthDownWillingness: Double?
+    /// The head coach's Adaptability, 0 to 1: how well he manages fourth downs, tries and timeouts (#489).
+    /// Unknown counts as an ordinary manager.
+    public var gameManagement: Double?
+    /// The head coach's Evaluation, 0 to 1: his judgment on fourth downs and tries (#489). Unknown counts as ordinary.
+    public var situationalJudgment: Double?
+    /// The head coach's Teaching, 0 to 1: how disciplined his club is before the snap (#489). Unknown counts as ordinary.
+    public var discipline: Double?
+    /// How often this club draws a pre-snap flag against a typical club. NFL coaches with long tenures ran about
+    /// nine flags a season apart from best to worst, on roughly 36 pre-snap flags a club, so the range is 12.5% each way.
+    /// How often this club's ball carriers put the ball on the ground against a typical club. NFL coaches explain
+    /// about 30% of a club's season-to-season swing in fumbles (Berry and Fowler 2021); on about 20 fumbles a club
+    /// season that is a coach-to-coach spread of about 12%, or 21% each way from the best coach to the worst.
+    var fumbleRate: Double {
+        1 - min(0.25, max(-0.25, (discipline ?? 0.695) - 0.695)) * 0.9
+    }
+
+    var preSnapFlagRate: Double {
+        1 - min(0.25, max(-0.25, (discipline ?? 0.695) - 0.695)) * 0.53
+    }
     public var blitzRate: Double?
     public var nickelRate: Double?
     public var offensiveFamiliarity: Double?

@@ -361,7 +361,8 @@ public struct FootballGame {
                 event.shortYardage = shortFront
                 let exchangeSeed = random.state
                 resolveRun(group, safetyDown: safetyDown, frontBlock: &frontRunBlock, event: &event)
-                if let fumble = ExchangeFumble.resolve(event, group: group, spot: spot, seed: exchangeSeed) {
+                if let fumble = ExchangeFumble.resolve(event, group: group, spot: spot, seed: exchangeSeed,
+                                                             rate: attackers.club.plan.fumbleRate) {
                     exchange = fumble
                     fumble.apply(to: &event, group: group)
                 }
@@ -379,7 +380,8 @@ public struct FootballGame {
                 }
                 if exchange == nil {
                     event.contactFumble = ContactFumble.resolve(event, group: group, facts: contactFacts,
-                                                                fumblerOnly: onlyFumblerAdvances(event), seed: random.state)
+                                                                fumblerOnly: onlyFumblerAdvances(event), seed: random.state,
+                                                                rate: attackers.club.plan.fumbleRate)
                 }
                 if exchange == nil, carryFumbled, let carrier = group.offense.first(where: { $0.id == event.carrierID }) {
                     event.contactFumble = ContactFumble.resolveCarry(event, group: group, carrier: carrier,
@@ -550,6 +552,12 @@ public struct FootballGame {
                     // defense keeps its timeouts and lets the leader kneel.
                     timeouts[1 - side] -= 1
                     event.timeoutTeam = defenders.club.id
+                } else if let stopAt = wastedTimeout(after: event, lateHalf: lateHalf, atWhistle: atWhistle) {
+                    // The play clock ran down before the staff had the next call in (#489).
+                    elapsed = seconds - stopAt
+                    timeouts[side] -= 1
+                    event.timeoutTeam = rosters[side].club.id
+                    event.timeoutClock = stopAt
                 } else {
                     clockRunning = true
                     let hurryingToKick = quarter == 2 || (quarter == 4 && margin == 0)
@@ -642,6 +650,17 @@ public struct FootballGame {
 
     /// After a stop that leaves the offense facing `down`, the defense needs one timeout for this whistle and one for
     /// each down still to play before the kick. Without them, or with more time than the offense can run off, it waits.
+    /// An offense whose head coach manages the play clock poorly sometimes spends a timeout before an ordinary
+    /// snap. It reads its own stream, so a club that never wastes one plays the same game. Returns the game clock
+    /// at the timeout, after the play clock has all but run out.
+    private func wastedTimeout(after event: PlayEvent, lateHalf: Bool, atWhistle: Int) -> Int? {
+        guard quarter <= 4, !lateHalf, down < 4, timeouts[side] > 0, atWhistle > 165, event.injuredID == nil,
+              [.run, .scramble, .sack, .completion].contains(event.kind) else { return nil }
+        var clock = RandomSource(seed: random.state ^ UInt64(truncatingIfNeeded: event.id) ^ 0x2b992ddfa23249d6)
+        guard clock.unit() < rosters[side].club.plan.wastedTimeoutChance else { return nil }
+        return atWhistle - clock.integer(34...38)
+    }
+
     static func downsBeforeKickCovered(down: Int, timeouts: Int, atWhistle: Int) -> Bool {
         guard (2...4).contains(down), timeouts >= 5 - down else { return false }
         return (5...min(120, 60 + 40 * (4 - down))).contains(atWhistle)
@@ -805,8 +824,8 @@ public struct FootballGame {
         }
         if !help {
             var screenCall = RandomSource(seed: random.state ^ 0xbad8cf6d12a1f390)
-            matchup.screen = group.screen(for: attack, outlet: outlet, duties: duties, inside: inside,
-                                          blitz: blitzer, draw: &screenCall)
+            matchup.screen = group.screen(for: attack, outlet: outlet, duties: duties, inside: inside, blitz: blitzer,
+                                          mustReachSticks: event.down >= 3 && (3...9).contains(event.toGo), draw: &screenCall)
         }
         matchup.edgeWidth = outside.rusher.style.vertical
         let farSide = group.farEdgeMatchup
@@ -864,7 +883,9 @@ public struct FootballGame {
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
         let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown,
                                             draw: &assignment, rushing: blitzer?.rusher.id, planned: pattern)
-        if event.down >= 3 && event.toGo >= 5 && group.target.position != .rb
+        matchup.passExpectation = PassExpectation.rate(down: event.down, distance: event.toGo)
+        matchup.sticksDistance = event.toGo
+        if event.down >= 3 && event.toGo >= 3 && group.target.position != .rb
             && matchup.screen == nil && event.pressureResponse != .quickRelease && !quickCall {
             matchup.conversionDistance = event.toGo
         }
@@ -1031,7 +1052,8 @@ public struct FootballGame {
         let defense = unit(last?.defensiveUnit, defenders, [(.edge, 2), (.dt, 2), (.lb, 2), (.cb, 3), (.s, 2)])
         let snap = PreSnapFoul.Snap(down: down, toGo: distance, yardsToGoal: 100 - spot,
                                     twoMinute: (quarter == 2 || quarter >= 4) && seconds <= 120, road: side == 1)
-        return PreSnapFoul.resolve(offense: offense, defense: defense, snap: snap, seed: random.state)
+        return PreSnapFoul.resolve(offense: offense, defense: defense, snap: snap, seed: random.state,
+                                   offenseRate: attackers.club.plan.preSnapFlagRate, defenseRate: defenders.club.plan.preSnapFlagRate)
     }
 
     private mutating func chooseSneak(_ group: Formation, front: ShortYardageFront?, inPlaceOfPass: Bool,
@@ -1390,7 +1412,7 @@ public struct FootballGame {
     /// The same chance as before that the runner loses the ball, from the same draw. The carry keeps its
     /// yards and credits, and the loose ball is resolved like any other after the play.
     private mutating func finishCarry(_ carrier: Athlete, event: inout PlayEvent) {
-        carryFumbled = random.unit() < max(0.002, 0.011 - (carrier.skills.hands - 65) * 0.00035)
+        carryFumbled = random.unit() < max(0.002, 0.011 - (carrier.skills.hands - 65) * 0.00035) * rosters[side].club.plan.fumbleRate
         event.kind = .run
     }
 
@@ -1914,7 +1936,8 @@ public struct FootballGame {
             let two = TryStrategy.goesForTwo(afterSix: afterSix, quarter: quarter, seconds: clock,
                 timeouts: timeouts[scoringSide], opponentTimeouts: timeouts[1 - scoringSide],
                 aggression: roster.club.plan.aggression, kickChance: Conversion.kickChance(kicker, roof: roof),
-                twoChance: matchup.successChance, lastChance: lastPlay || overtimeDecision)
+                twoChance: matchup.successChance, lastChance: lastPlay || overtimeDecision,
+                managementEdge: roster.club.plan.judgmentEdge)
             if two || quarter >= 4 || kicker.position != .k {
                 event.tryCall = TryCall(afterSix: afterSix, goForTwo: two, emergencyKickerID: kicker.position == .k ? nil : kicker.id)
             }
