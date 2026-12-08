@@ -1,0 +1,99 @@
+{
+  "artifactSha256": "3b391e415cf9800beb35c265a0a8d894d87f285d47930871744ea56f77c66dc2",
+  "baseline": "f5690ee369cdb8a9f1469463e9c49b7743f8e0ac",
+  "candidate": "10d5924575f9d6212f565e455e5fe36872a20bba",
+  "timings": {
+    "1": {
+      "gmPicks": {
+        "baselineSeconds": [
+          0.484032416,
+          0.417481293,
+          0.417998459,
+          0.462607249
+        ],
+        "candidateSeconds": [
+          0.411938959,
+          0.432605124,
+          0.422147874,
+          0.414683126
+        ],
+        "pairedMedianChangeSeconds": -0.021887353999999998,
+        "pairsFaster": 2,
+        "steps": 8
+      },
+      "veteranScans": {
+        "baselineSeconds": [
+          0.016778082,
+          0.018006749,
+          0.016408417,
+          0.022294791
+        ],
+        "candidateSeconds": [
+          0.016057583,
+          0.016565582,
+          0.017844208,
+          0.016667625
+        ],
+        "pairedMedianChangeSeconds": -0.0010808329999999998,
+        "pairsFaster": 3,
+        "steps": 8
+      }
+    },
+    "30": {
+      "gmPicks": {
+        "baselineSeconds": [
+          3.395743793,
+          3.2950642500000002,
+          3.310791084,
+          3.441951625,
+          3.350348543,
+          3.365614584
+        ],
+        "candidateSeconds": [
+          2.839413918,
+          3.545736458,
+          2.853097834,
+          3.2568445,
+          2.96393275,
+          3.340563249
+        ],
+        "pairedMedianChangeSeconds": -0.28576145899999994,
+        "pairsFaster": 5,
+        "steps": 11
+      },
+      "veteranScans": {
+        "baselineSeconds": [
+          1.295107293,
+          1.509284583,
+          1.281457083,
+          1.325952041,
+          1.310844751,
+          1.346676043
+        ],
+        "candidateSeconds": [
+          1.032746292,
+          1.26743921,
+          1.076080708,
+          1.317465334,
+          1.047049999,
+          1.122549168
+        ],
+        "pairedMedianChangeSeconds": -0.23298612399999996,
+        "pairsFaster": 6,
+        "steps": 8
+      }
+    }
+  },
+  "verifiedPayloads": {
+    "1": {
+      "checkpointSha256": "9455b377ea81774006aa1e3bb066e0a0f2d4122f5db8f8bbe5cc17e5fa26ceae",
+      "settledCareerSha256": "a0ade9cd74acdbfa0ec514c026cbc3efc4d0b35f5fb1e53d2545655cdba86b1b",
+      "veteranAlternativesSha256": "77b3a8bfd4e4e42050fff94b9f52579266652a817e60ff4ebcf72836677cd6d3"
+    },
+    "30": {
+      "checkpointSha256": "87ab84fef81381f85f1d3832be43f95689ffd86ad8d88789d5cd342de8b50b1f",
+      "settledCareerSha256": "692c914fbcb12ff2d5c9fded1416cb60195e34a427c3550f7a7f084179dec7a8",
+      "veteranAlternativesSha256": "ac71b232ddf1baee8259f10ce39406fbbe43191e5c3681adae981d029c013af9"
+    }
+  }
+}
