@@ -46,7 +46,7 @@ for age, count in ((1, 4), (30, 6)):
     earlier = [trial["elapsed"] / 1_000_000 for trial in desk["baseline"]]
     later = [trial["elapsed"] / 1_000_000 for trial in desk["review"]]
     changes = [right - left for left, right in zip(earlier, later)]
-    print(f"| {age} | Week 9 rival trade desks ({moved} players moved) | {count} | {median(earlier):.3f} ms | "
+    print(f"| {age} | Week 9 seller desk ({moved} players moved) | {count} | {median(earlier):.3f} ms | "
           f"{median(later):.3f} ms | {median(changes):+.3f} ms | {sum(change < 0 for change in changes)} |")
 print()
 print("All checkpoints come from the same generated career. Draft times cover the complete action.")
