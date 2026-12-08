@@ -33,6 +33,12 @@ struct PackedOpenTrace {
         return PackedOpenTrace(name: phase, started: ProcessInfo.processInfo.systemUptime, bytesBefore: memory.bytes)
     }
 
+    static func measure<Value>(_ phase: String, _ body: () throws -> Value) rethrows -> Value {
+        let sample = begin(phase)
+        defer { sample?.finish() }
+        return try body()
+    }
+
     func finish() {
         let ended = ProcessInfo.processInfo.systemUptime
         let memory = footprint()

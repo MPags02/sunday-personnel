@@ -1,11 +1,11 @@
-name: Attribute packed V8 open phases on Apple Silicon
+name: Attribute V8 vault fields on Apple Silicon
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   compare:
-    name: Attribute exact packed-career open phases
+    name: Attribute exact packed-career vault fields
     runs-on: macos-26
     timeout-minutes: 110
     env:
@@ -13,7 +13,7 @@ jobs:
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Compare exact values and attribute the overlapping archive reads
+      - name: Compare exact values and measure vault expansion, typed fields and validation
         shell: bash
         run: |
           set -euo pipefail
@@ -62,7 +62,7 @@ jobs:
           python3 -B "$study/compare-packed-open.py" "$report" | tee "$report/summary.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: packed-open-phase-profile
+          name: packed-open-vault-fields
           path: ${{ runner.temp }}/packed-open-report
           if-no-files-found: error
           retention-days: 3

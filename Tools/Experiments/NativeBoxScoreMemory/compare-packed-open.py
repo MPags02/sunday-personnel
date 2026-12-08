@@ -7,9 +7,32 @@ import sys
 
 root = Path(sys.argv[1])
 workers = {f"player-shard-{index}" for index in range(4)} | {"live-career", "season-vault", "retired-histories"}
-expected = workers | {"decode", "envelope", "parallel-archives", "vault-restore", "live-validation"}
+vault_steps = ("vault-expand", "vault-decode", "vault-validate-transactions",
+               "vault-validate-medical", "vault-open-film")
+vault_fields = tuple(f"vault-field-{key}" for key in (
+    "container", "cutoff", "film", "filedFilm", "playoffBooks", "leagueGames", "transactions",
+    "filedTransactions", "injuries", "filedMedical", "retirees", "draftClasses",
+))
+expected = workers | {"decode", "envelope", "parallel-archives", "vault-restore", "live-validation"} | set(vault_steps) | set(vault_fields)
 mib = 1048576
-print("# Packed V8 open phases on Apple Silicon")
+
+
+def assert_sequential(phases, parent, children):
+    outer = phases[parent]
+    ended = outer["started"]
+    for name in children:
+        inner = phases[name]
+        assert ended <= inner["started"] <= inner["ended"] <= outer["ended"], name
+        ended = inner["ended"]
+
+
+def row_summary(spans, name):
+    elapsed = median(row[name]["ended"] - row[name]["started"] for row in spans)
+    memory = median(row[name]["bytesAfter"] for row in spans)
+    return f"| {name} | {elapsed*1000:.1f} ms | {memory/mib:.2f} MiB |"
+
+
+print("# Packed V8 season vault fields on Apple Silicon")
 print()
 print("The archive workers overlap. Their elapsed times and process-wide memory readings cannot be added.")
 for age in (2, 30):
@@ -33,6 +56,8 @@ for age in (2, 30):
             assert decode["started"] <= phase["started"] <= phase["ended"] <= decode["ended"]
             assert 0 < phase["bytesAfter"] <= phase["peakAfter"] <= row["peak"]
         assert all(archive["started"] <= phases[name]["started"] <= phases[name]["ended"] <= archive["ended"] for name in workers)
+        assert_sequential(phases, "season-vault", vault_steps)
+        assert_sequential(phases, "vault-decode", vault_fields)
         spans.append(phases)
     delta_ms = median((right["elapsed"] - left["elapsed"]) * 1000 for left, right in zip(plain, traced))
     print(f"\n## {age} completed seasons\n")
@@ -45,6 +70,13 @@ for age in (2, 30):
     print("| --- | ---: | ---: |")
     for name in ("decode", "envelope", "parallel-archives", "live-career", "season-vault", "retired-histories",
                  *(f"player-shard-{i}" for i in range(4)), "vault-restore", "live-validation"):
-        elapsed = median(row[name]["ended"] - row[name]["started"] for row in spans)
-        memory = median(row[name]["bytesAfter"] for row in spans)
-        print(f"| {name} | {elapsed*1000:.1f} ms | {memory/mib:.2f} MiB |")
+        print(row_summary(spans, name))
+    print("\nThe next table isolates sequential work inside the vault worker. The field measures are nested inside vault-decode.")
+    print("Process memory readings include the other open workers.")
+    print("\n| Vault phase | Median elapsed | Median process footprint at end |")
+    print("| --- | ---: | ---: |")
+    for name in vault_steps:
+        print(row_summary(spans, name))
+        if name == "vault-decode":
+            for field in vault_fields:
+                print(row_summary(spans, field))
