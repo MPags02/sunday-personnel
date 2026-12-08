@@ -280,6 +280,19 @@ final class HonorRollTests: XCTestCase {
             let recentPick = (2030...2037).contains(year) ? [pick(recent, 7)] : []
             return SeasonHonorRoll(year: year, firstTeam: first + recentPick, secondTeam: [], proBowl: first + recentPick, firstTeamBar: [:])
         }
+        var filed = game
+        for id in [decorated, recent] {
+            let rows = try XCTUnwrap(filed.historyArchive.active?.removeValue(forKey: id))
+            filed.historyArchive.filed[id] = try XCTUnwrap(FiledPlayerSeasons(rows))
+        }
+        for year in 2037...2042 {
+            let expected = HallOfFameVote.vote(year: year, eligible: game.hallOfFameEligible(in: year))
+            let actual = HallOfFameVote.vote(year: year, eligible: filed.hallOfFameEligible(in: year))
+            XCTAssertEqual(actual, expected, "Filed and inline archives disagree for the \(year) ballot")
+        }
+        XCTAssertTrue(filed.hallOfFameEligible(in: 2038).contains { $0.player == decorated })
+        XCTAssertFalse(filed.hallOfFameEligible(in: 2037).contains { $0.player == decorated })
+
         game.voteHallOfFame()
         let vote = try XCTUnwrap(game.hallOfFame?.last)
         XCTAssertEqual(vote.year, 2040)
