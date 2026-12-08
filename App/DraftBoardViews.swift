@@ -94,7 +94,7 @@ struct ProspectBoardRow: View {
                         }
                         HStack(spacing: 5) {
                             ReportDots(prospect: prospect)
-                            Text(verbatim: "\(prospect.school) · \(prospect.projectedRound)").font(.caption)
+                            Text(verbatim: "\(prospect.school) · Age \(prospect.athlete.age) · \(prospect.projectedRound)").font(.caption)
                                 .foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.8)
                         }
                         if let roleLine {
