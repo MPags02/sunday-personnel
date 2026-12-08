@@ -268,7 +268,7 @@ struct ClubTabs: View {
         let team = career.clubs[club]
         let standing = table[club]
         let games = standing.wins + standing.losses + standing.ties
-        let division = Standings.ranked(table.filter { $0.id / 4 == club / 4 })
+        let division = Standings.ranked(table.filter { $0.id / 4 == club / 4 }, table: table)
         let place = division.firstIndex(where: { $0.id == club }).map { $0 + 1 }
         let placeText = games == 0 ? "" : (place.map { "\(Self.ordinal($0)) in the division" } ?? "")
         let phase = career.market?.phase
@@ -282,7 +282,18 @@ struct ClubTabs: View {
             figures.append(DeskFigure(label: "On pace", value: games == 0 ? "No games yet" : "\(pace)–\(17 - pace)"))
             let order = PlayoffPicture(schedule: career.schedule, conference: club / 16).order
             if games > 0, let seat = order.firstIndex(of: club) {
-                figures.append(DeskFigure(label: "Seed now", value: "\(Self.ordinal(seat + 1)) · \(seat < 7 ? "In" : "Out")", good: seat < 7))
+                figures.append(DeskFigure(label: seat < 7 ? "Seed now" : "Conference", value: "\(Self.ordinal(seat + 1)) · \(seat < 7 ? "In" : "Out")", good: seat < 7))
+            }
+        } else {
+            // The playoffs: where the club stands in them (#512).
+            let field = PlayoffPicture(schedule: career.schedule, conference: club / 16)
+            let alive = career.schedule.contains { $0.week >= career.week && $0.includes(club) && !$0.played }
+            if let seed = field.seed(for: club) {
+                let onBye = career.week == 19 && seed == 1
+                figures.append(DeskFigure(label: "Playoffs", value: alive ? "#\(seed) · \(career.weekName)" : (onBye ? "#1 seed · Bye" : "#\(seed) seed · Out"),
+                                          good: alive || onBye))
+            } else {
+                figures.append(DeskFigure(label: "Playoffs", value: "Missed", good: false))
             }
         }
         let kicker = "\(String(career.personnelYear))  /  \(career.calendarPeriod.uppercased())"
@@ -358,6 +369,37 @@ struct ClubTabs: View {
                        action: "Set depth", urgent: true, spoken: injuries.title, file: .athlete(player))
     }
 
+    /// The club's place in the playoff race or the playoffs, opening the picture.
+    private var playoffStatusRow: some View {
+        let field = PlayoffPicture(schedule: career.schedule, conference: club / 16)
+        return deskLink(DeskRow(symbol: "trophy", title: field.status(for: club, entering: career.week, name: { career.clubs[$0].name }),
+                                action: "Open")) { PlayoffPictureRoom(career: career, conference: club / 16) }
+    }
+
+    /// How the season ended, the last game and the season's books, once the championship is played (#512).
+    @ViewBuilder private func seasonReviewToDo(_ finish: SeasonFinish) -> some View {
+        let outcome = career.playoffResult(for: club, in: finish)
+        let record = finish.standings.first { $0.id == club }?.label ?? ""
+        deskLink(DeskRow(symbol: "trophy", title: outcome.result,
+                         detail: [record, outcome.seed.map { "#\($0) seed" } ?? "",
+                                  finish.champion == club ? "" : "Champion: \(career.clubs[finish.champion].name)"]
+                             .filter { !$0.isEmpty }.joined(separator: " · "),
+                         action: "Open", urgent: true), id: "season-result") {
+            PlayoffPictureRoom(career: career, conference: club / 16)
+        }
+        if let last = career.previousClubGame(club) {
+            DeskHeading(title: "Last game")
+            LastGameCard(career: career, club: club, entry: last)
+        }
+        DeskHeading(title: "The season")
+        deskLink(DeskRow(symbol: "book", title: "Season recap", action: "Open"), id: "season-recap") {
+            SeasonRecapRoom(game: career, season: finish)
+        }
+        deskLink(DeskRow(symbol: "rosette", title: "Awards and All-Pro", action: "Open"), id: "season-awards") {
+            SeasonHonorsRoom(game: career, year: finish.year)
+        }
+    }
+
     @ViewBuilder private var weekToDo: some View {
         let cleared = career.clearedFromIR(for: club)
         let events = career.officeCalendarEvents ?? []
@@ -365,7 +407,15 @@ struct ClubTabs: View {
         let injuries = career.weeklyStarterInjuries(for: club)
         let answers = career.latestOfferAnswers
         let stoppedNotice = career.calendarEvents == nil ? career.calendarNotice : nil
+        // An IR move or an uneven trade can leave the active roster short of 53 (#506).
+        let openSpots = max(0, 53 - career.clubs[club].players.count)
         let clear = cleared.isEmpty && events.isEmpty && deadline == nil && injuries == nil && answers.isEmpty && stoppedNotice == nil
+            && openSpots == 0
+        // In the playoffs the club's place in them leads the desk (#512).
+        if career.week >= 19 {
+            DeskHeading(title: "Playoffs", urgent: true)
+            playoffStatusRow
+        }
         DeskHeading(title: clear ? "All clear" : "Needs you", urgent: !clear)
         if let injuries {
             deskLink(injuryRow(injuries), id: "week-starter-injuries") { injuredStarterDepth(injuries) }
@@ -397,6 +447,11 @@ struct ClubTabs: View {
         if let deadline {
             deskLink(DeskRow(symbol: "clock", title: deadline, action: "Trade desk"), id: "week-trade-deadline") { TradeDesk(club: club) }
         }
+        if openSpots > 0 {
+            deskLink(DeskRow(symbol: "person.badge.plus", title: openSpots == 1 ? "1 open roster spot" : "\(openSpots) open roster spots",
+                             detail: "\(53 - openSpots) / 53 on the active roster", action: "Free agents"),
+                     id: "week-open-roster-spots") { FreeAgentsRoom(club: club) }
+        }
         // Offers settle as the week is played. Their answers wait here (#468).
         if !answers.isEmpty {
             deskLink(DeskRow(symbol: "envelope.open", title: "Offer answers", detail: OfferAnswerTally.summary(answers), action: "Open"),
@@ -408,11 +463,7 @@ struct ClubTabs: View {
             LastGameCard(career: career, club: club, entry: last)
         }
         DeskHeading(title: "Optional this week")
-        if career.week >= 15 {
-            let field = PlayoffPicture(schedule: career.schedule, conference: club / 16)
-            deskLink(DeskRow(symbol: "trophy", title: field.status(for: club, entering: career.week, name: { career.clubs[$0].name }),
-                             action: "Open")) { PlayoffPictureRoom(career: career, conference: club / 16) }
-        }
+        if (15...18).contains(career.week) { playoffStatusRow }
         deskLink(DeskRow(symbol: "list.bullet.rectangle", title: "Waiver wire report", action: "Open")) { WeeklyWaiverRoom(club: club) }
         if let update = career.developmentUpdate, update.club == club, update.year == career.year {
             deskLink(DeskRow(symbol: "chart.line.uptrend.xyaxis", title: "Development update",
@@ -467,6 +518,7 @@ struct ClubTabs: View {
             Divider()
         } else {
             DeskHeading(title: market.phase.rawValue)
+            if market.phase == .review, let finish = career.history.last { seasonReviewToDo(finish) }
         }
         switch market.phase {
         case .freeAgency:
@@ -563,6 +615,9 @@ struct ClubTabs: View {
             .accessibilityElement(children: .combine)
             Divider()
         }
+        deskLink(DeskRow(symbol: "cross.case", title: "Injured reserve and practice squad", action: "Open"), id: "office-reserve") {
+            ReserveRoom(club: club)
+        }
         DeskHeading(title: "Staff")
         DeskCard {
             VStack(spacing: 8) {
@@ -584,7 +639,7 @@ struct ClubTabs: View {
         }
         if career.seasonEnded, let finish = career.history.last {
             let table = Standings.table(career.schedule)
-            let division = Standings.ranked(table.filter { $0.id / 4 == club / 4 })
+            let division = Standings.ranked(table.filter { $0.id / 4 == club / 4 }, table: table)
             DeskHeading(title: "Season review")
             DeskCard {
                 VStack(spacing: 8) {
@@ -682,6 +737,13 @@ struct ClubTabs: View {
                     matchupCard(fixture, table: table)
                 } else if !career.seasonEnded, career.week <= 18 {
                     DeskCard { Text("Your club has a bye this week.").font(.subheadline.weight(.semibold)) }
+                } else if !career.seasonEnded {
+                    // No game in a playoff week: the first seed's bye, or a season that is over (#512).
+                    let field = PlayoffPicture(schedule: career.schedule, conference: club / 16)
+                    DeskCard {
+                        Text(verbatim: field.status(for: club, entering: career.week, name: { career.clubs[$0].name }))
+                            .font(.subheadline.weight(.semibold))
+                    }
                 }
                 let tiles = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
                 tiles {
@@ -693,7 +755,8 @@ struct ClubTabs: View {
                             .accessibilityValue(room)
                             .accessibilityIdentifier("office-cap-room")
                     }
-                    OfficeTile(value: "\(team.players.count)", label: "Active roster")
+                    // In season the count reads against the 53, so an open spot shows (#506).
+                    OfficeTile(value: career.seasonEnded ? "\(team.players.count)" : "\(team.players.count) / 53", label: "Active roster")
                     OfficeTile(value: "\(team.players.filter { $0.weeksOut > 0 }.count)", label: "Injured")
                 }
                 Picker("Desk", selection: $deskTab) {
@@ -771,7 +834,7 @@ private struct CampRoom: View {
 }
 
 /// What a button on the depth chart opens.
-private enum TeamRoute: Hashable { case returnDepth, leaders }
+private enum TeamRoute: Hashable { case returnDepth, leaders, reserve }
 
 /// The Team tab (#485): the club's figures, then the depth chart as a rail of position cards over one position's
 /// table, or the whole roster as one sortable table.
@@ -836,6 +899,7 @@ struct DepthChart: View {
                 switch route {
                 case .returnDepth: ReturnDepthRoom(club: club)
                 case .leaders: StatLeadersRoom(game: career, club: club, showsTeam: true)
+                case .reserve: ReserveRoom(club: club)
                 }
             }
             .toolbar {
@@ -869,6 +933,8 @@ struct DepthChart: View {
         HStack(spacing: 8) {
             linkButton("Return depth", symbol: "arrow.uturn.backward", id: "return-depth") { route = .returnDepth }
             linkButton("Team leaders", symbol: "list.number", id: "team-leaders") { route = .leaders }
+            // Injured reserve and the practice squad sit beside the chart they change (#506).
+            linkButton("Reserve", symbol: "cross.case", id: "team-reserve") { route = .reserve }
         }
         .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 8, trailing: 12))
     }
