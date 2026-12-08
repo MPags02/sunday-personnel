@@ -954,7 +954,10 @@ public extension Career {
         try resolveMarketRound(settlingWaivers: true)
     }
 
-    internal mutating func resolveMarketRound(settlingWaivers: Bool, automaticCampRecruitment: Bool = false) throws {
+    /// `roundBidders` is for a read on a copy (`rivalOfferCounts`): it receives the clubs whose cap-backed offers
+    /// reached each player during the round, and the copy's market is left unsaved.
+    internal mutating func resolveMarketRound(settlingWaivers: Bool, automaticCampRecruitment: Bool = false,
+                                              roundBidders: (([Int: Set<Int>]) -> Void)? = nil) throws {
         guard let phase = market?.phase, [.freeAgency,.season,.camp].contains(phase) else { throw DealError.wrongPhase }
         if settlingWaivers { settleWaivers() }
         let user = userClub
@@ -1104,6 +1107,10 @@ public extension Career {
                 }
             }
         } while (freeAgency || recruiting || reviewing) && searches.contains(where: \.active)
+        if let roundBidders {
+            roundBidders(biddersByPlayer)
+            return
+        }
         m.freeAgents.removeAll { signed.contains($0.id) }
         m.unsignedSpringMarket?.players.subtract(signed)
         for id in signed { m.releasedFreeAgents?.players[id] = nil }
