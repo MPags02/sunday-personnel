@@ -35,8 +35,17 @@ final class SackLossTests: XCTestCase {
 
         let fixture = Fixture(id: 1, week: 2, home: 1, away: 2)
         let weekly = try XCTUnwrap(LeagueGameStats(game, year: 2030, fixture: fixture, homeRoster: Set(10...20)))
-        let stored = try PropertyListDecoder().decode(LeagueGameStats.self, from: PropertyListEncoder().encode(weekly))
-        let work = try XCTUnwrap(stored.quarterbackWork().first { $0.club == 1 })
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        let serialized = try encoder.encode(weekly)
+        var stored = try PropertyListDecoder().decode(LeagueGameStats.self, from: serialized)
+        let measured = stored.quarterbackWork()
+        XCTAssertEqual(stored.memoizedQuarterbackWork(), measured)
+        XCTAssertEqual(stored.memoizedQuarterbackWork(), measured)
+        let before = try PropertyListSerialization.propertyList(from: serialized, format: nil)
+        let after = try PropertyListSerialization.propertyList(from: encoder.encode(stored), format: nil)
+        XCTAssertEqual(try XCTUnwrap(before as? NSDictionary), try XCTUnwrap(after as? NSDictionary))
+        let work = try XCTUnwrap(measured.first { $0.club == 1 })
         // The uncredited sack still counts as a play and its 15 yards are charged.
         XCTAssertEqual(work.plays, 4)
         XCTAssertEqual(work.yards, 12 - 16)
