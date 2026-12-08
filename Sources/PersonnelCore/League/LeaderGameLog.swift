@@ -208,7 +208,7 @@ struct LeagueGameStats: Codable, Equatable {
 }
 
 /// A completed season opens only when a GM inspects individual game lines from that year.
-struct ArchivedLeagueGames: Codable, Equatable {
+struct ArchivedLeagueGames: Codable, Equatable, Sendable {
     let count: Int
     private let page: CareerArchivePage
     private let indexedChecksum: UInt64?
@@ -282,14 +282,50 @@ struct ArchivedLeagueGames: Codable, Equatable {
                   season.page == old.page else { return nil }
             return year
         })
-        guard !reusable.isEmpty else { return seasons.mapValues { $0.filingCounts() } }
-        let filed = readFiled()
+        let filed = reusable.isEmpty ? [:] : readFiled()
         var result = seasons
+        var unfiled: [(year: Int, season: Self)] = []
         for (year, season) in seasons where !season.hasIndexedCounts {
-            let prior = reusable.contains(year) ? filed[year] : nil
-            result[year] = prior ?? season.filingCounts()
+            if reusable.contains(year), let prior = filed[year] {
+                result[year] = prior
+            } else {
+                unfiled.append((year, season))
+            }
         }
+        guard unfiled.count >= 8 else {
+            for (year, season) in unfiled { result[year] = season.filingCounts() }
+            return result
+        }
+
+        // Only two pages can be expanded at a time. Keep each worker's temporary plist
+        // objects scoped to its current season, and keep the save lock held by the caller.
+        let pending = unfiled.sorted { $0.year < $1.year }
+        let converted = FiledSeasons()
+        DispatchQueue.concurrentPerform(iterations: 2) { worker in
+            var pages: [Int: Self] = [:]
+            for index in stride(from: worker, to: pending.count, by: 2) {
+                let (year, season) = pending[index]
+                #if canImport(ObjectiveC)
+                pages[year] = autoreleasepool { season.filingCounts() }
+                #else
+                pages[year] = season.filingCounts()
+                #endif
+            }
+            converted.add(pages)
+        }
+        result.merge(converted.snapshot()) { _, filed in filed }
         return result
+    }
+
+    private final class FiledSeasons: @unchecked Sendable {
+        private let lock = NSLock()
+        private var pages: [Int: ArchivedLeagueGames] = [:]
+
+        func add(_ completed: [Int: ArchivedLeagueGames]) {
+            lock.withLock { pages.merge(completed) { _, filed in filed } }
+        }
+
+        func snapshot() -> [Int: ArchivedLeagueGames] { lock.withLock { pages } }
     }
 
     func read() -> [LeagueGameStats]? {

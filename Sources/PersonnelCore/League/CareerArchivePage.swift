@@ -5,7 +5,7 @@ import Compression
 
 /// A raw plist page or a portable LZ4 block. The disk envelope records the decoded length
 /// only for compressed pages, so historical raw pages keep their original representation.
-struct CareerArchivePage: Equatable {
+struct CareerArchivePage: Equatable, Sendable {
     private static let maximumBlockSize = 128 * 1_024 * 1_024
     let bytes: Data
     let expandedSize: Int?

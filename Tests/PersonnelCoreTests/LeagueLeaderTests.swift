@@ -221,6 +221,25 @@ final class LeagueLeaderTests: XCTestCase {
             XCTFail("Changing a season's bytes must skip the previous archive")
             return [:]
         }
+
+        // Exercise the bounded filing path with reused, changed, already indexed, and unreadable pages.
+        let invalidWire = LegacyPage(count: games.count, data: Data([0]))
+        let invalid = try decoder.decode(ArchivedLeagueGames.self, from: binary.encode(invalidWire))
+        var mature = Dictionary(uniqueKeysWithValues: (2016...2024).map { ($0, recorded) })
+        mature[2025] = recorded
+        mature[2026] = changed
+        mature[2027] = filed
+        mature[2028] = invalid
+        let parallel = ArchivedLeagueGames.filingCounts(in: mature, matching: previous) { [2025: cached] }
+        XCTAssertEqual(parallel.keys.sorted(), mature.keys.sorted())
+        for (year, original) in mature {
+            let result = try XCTUnwrap(parallel[year])
+            let expected = year == 2025 ? cached : original.filingCounts()
+            let resultWire = try decoder.decode(LegacyPage.self, from: binary.encode(result))
+            let expectedWire = try decoder.decode(LegacyPage.self, from: binary.encode(expected))
+            XCTAssertEqual(resultWire, expectedWire, "Filing changed the page for \(year)")
+            XCTAssertEqual(result.hasIndexedCounts, expected.hasIndexedCounts, "Filing changed the format for \(year)")
+        }
     }
 
     func testGameRecordsRankLiveAndArchivedSeasonPagesTogether() throws {
