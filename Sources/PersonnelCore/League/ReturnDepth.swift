@@ -35,7 +35,7 @@ public extension Career {
         let appointment = team.returnerID(for: duty)
         let fixture = market?.phase == .season ? schedule.first { !$0.played && $0.week >= week && $0.includes(club) } : nil
         if let fixture {
-            team = weeklyPlan(for: club, against: fixture.home == club ? fixture.away : fixture.home).team
+            team = weeklyGameTeam(for: club, against: fixture.home == club ? fixture.away : fixture.home)
         }
         team.kickReturnerID = nil
         team.puntReturnerID = nil

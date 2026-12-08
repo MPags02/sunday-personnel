@@ -260,8 +260,8 @@ public extension Career {
             result.notes.append("The starting QB job is open. The coach scripted calls for a neutral practice passer.")
         }
         for rival in rivals {
-            let offense = practice.weeklyPlan(for: club, against: rival.id).team
-            let defense = practice.weeklyPlan(for: rival.id, against: club).team
+            let offense = practice.weeklyGameTeam(for: club, against: rival.id)
+            let defense = practice.weeklyGameTeam(for: rival.id, against: club)
             let seed = UInt64(year) &* 1_000_003 &+ UInt64(club * 32 + rival.id)
             let before = result.callCount
             for atHome in [true, false] {
