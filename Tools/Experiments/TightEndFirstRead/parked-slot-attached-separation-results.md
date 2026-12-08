@@ -13,7 +13,7 @@ The comparison uses [control](https://github.com/MPags02/sunday-personnel/commit
 
 Each effect compares the 92-versus-75 rating advantage before and after the patch. Intervals resample paired calendar seeds. First-target share uses targeted passes as its denominator.
 
-The attached-route change reduced the pooled elite first-target advantage by 0.73 percentage points for GM teams and 0.65 for rivals. The elite GM sack-rate difference increased by 0.33 per 100 pass calls. Both pooled scoring-margin and win intervals include zero. This supports the attached-route target adjustment at this projected release position.
+The attached-route change reduced the pooled elite first-target advantage by 0.73 percentage points for GM teams and 0.65 for rivals. The elite GM sack-rate difference increased by 0.33 per 100 pass calls. The elite GM scoring-margin advantage fell by 0.66 points per game (-1.20 to -0.15). The rival scoring-margin interval and both win intervals include zero. The target-share result holds at this projected release position, with the higher GM sack-rate difference recorded alongside it.
 
 The projection applies the passing-down and spring rows and holds the Season schedule's App-only row. Use the actual published predecessor and the shared Mac gate. The broader running-back and linebacker effects remain open.
 
