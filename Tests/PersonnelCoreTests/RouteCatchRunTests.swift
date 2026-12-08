@@ -69,7 +69,7 @@ final class RouteCatchRunTests: XCTestCase {
         var trailing = (catches: 0, yards: 0)
         var inFront = (catches: 0, yards: 0)
         // Formation changes can make the isolated in-front catch less common.
-        for index in 0..<768 where trailing.catches < 12 || inFront.catches < 8 {
+        for index in 0..<2400 where trailing.catches < 36 || inFront.catches < 24 {
             let home = index % clubs.count
             let away = (index + 5) % clubs.count
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 385_001 + UInt64(index))
@@ -92,8 +92,8 @@ final class RouteCatchRunTests: XCTestCase {
                 }
             }
         }
-        XCTAssertGreaterThanOrEqual(trailing.catches, 12)
-        XCTAssertGreaterThanOrEqual(inFront.catches, 8)
+        XCTAssertGreaterThanOrEqual(trailing.catches, 36)
+        XCTAssertGreaterThanOrEqual(inFront.catches, 24)
         XCTAssertGreaterThan(trailing.yards * inFront.catches, inFront.yards * trailing.catches)
     }
 
