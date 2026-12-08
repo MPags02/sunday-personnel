@@ -29,7 +29,7 @@ for age, pairs in ((1, 4), (30, 6)):
                 counts.add(len(steps))
                 readings.append(sum(steps))
             totals.append(readings)
-        if len(counts) != 1 or (phase == "veteranScans" and counts != {32}):
+        if len(counts) != 1 or (phase == "veteranScans" and counts != {8}):
             raise ValueError(f"Different numbers of {phase} steps at season {age}")
         differences = [candidate - baseline for baseline, candidate in zip(*totals)]
         result.setdefault(age, {})[phase] = {

@@ -14,9 +14,9 @@ jobs:
       matrix:
         include:
           - scope: released engine
-            revision: c51d5e04af9da24f0b622f14c564771cd02aaac0
+            revision: 33c2af011b2e91652e43e79c1c6a8ffa3b9d6bc0
           - scope: iPhone redesign
-            revision: 757d0698fc1bd741f5d31c2446c847fa883a73a4
+            revision: 386fc3c3b3c897a1c4364464a4a024d4f2bbc50e
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 90
     env:
       BASELINE: d4230fb2155427db5c4adf8c0647b856b1ce387a
-      CANDIDATE: c51d5e04af9da24f0b622f14c564771cd02aaac0
+      CANDIDATE: 33c2af011b2e91652e43e79c1c6a8ffa3b9d6bc0
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
