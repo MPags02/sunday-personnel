@@ -151,6 +151,7 @@ extension Career {
     mutating func runSellerDesk() {
         guard tradeWindowOpen, let ledger = market, ledger.phase != .draft else { return }
         let limit = ledger.phase == .season ? 53 : 90
+        let pickForecast = TradePickForecast(schedule: schedule)
         var committed = Set<Int>()
         for seller in clubs.indices where seller != userClub && !committed.contains(seller) {
             let reason = rivalSaleReason(for: seller)
@@ -166,7 +167,7 @@ extension Career {
                 }
                 buyers.sort { a, b in a.gain == b.gain ? a.club < b.club : a.gain > b.gain }
                 for (buyer, _) in buyers.prefix(4) {
-                    if let trade = saleProposal(player, from: seller, to: buyer, limit: limit) {
+                    if let trade = saleProposal(player, from: seller, to: buyer, limit: limit, pickForecast: pickForecast) {
                         if let spot = trade.release { try? release(spot.id, from: buyer) }
                         transferAssets(trade.proposal)
                         committed.insert(seller)
@@ -190,13 +191,13 @@ extension Career {
         }.min { a, b in a.grade == b.grade ? a.id < b.id : a.grade < b.grade }
     }
 
-    private func saleProposal(_ player: Athlete, from seller: Int, to buyer: Int, limit: Int)
+    private func saleProposal(_ player: Athlete, from seller: Int, to buyer: Int, limit: Int, pickForecast: TradePickForecast)
         -> (proposal: TradeProposal, release: Athlete?)? {
         let wanted = TradeAssets(players: [player.id])
         guard let worth = try? tradeValue(wanted, from: seller, for: buyer), worth > 0 else { return nil }
         let contending = market?.phase == .season || offices[buyer].targetWins >= 10
         let budget = worth * (contending ? 1.1 : 1.0) * rentalShare([player.id])
-        var picks: [(right: PickRight, value: Double)] = availablePicks(buyer).map { ($0, expectedPickValue($0)) }
+        var picks: [(right: PickRight, value: Double)] = availablePicks(buyer).map { ($0, expectedPickValue($0, forecast: pickForecast)) }
         picks.sort { a, b in a.value == b.value ? a.right.id < b.right.id : a.value < b.value }
         var pickSets: [[PickRight]] = picks.map { [$0.right] }
         let cheap = picks.prefix(6)
@@ -228,7 +229,7 @@ extension Career {
             let base = swap ? self : trial
             var proposal = TradeProposal(id: id, buyer: buyer, seller: seller, offered: package.offered,
                                          wanted: wanted, year: year, week: week)
-            guard let assessment = try? base.assess(proposal) else { continue }
+            guard let assessment = try? base.assess(proposal, pickForecast: pickForecast) else { continue }
             // The trade's roster and cap check depends on the players. Rookie funding also depends on the picks.
             guard assessment.feasible else {
                 infeasiblePlayers.insert(package.offered.players)

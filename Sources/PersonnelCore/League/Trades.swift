@@ -77,6 +77,36 @@ public enum TradeError: String, LocalizedError {
     public var errorDescription: String? { rawValue }
 }
 
+/// The two rival desks read a fixed schedule while their clubs exchange players and picks.
+struct TradePickForecast {
+    struct Record {
+        private var games = 0, wins = 0, ties = 0
+
+        mutating func record(_ winner: Int?, for club: Int) {
+            games += 1
+            wins += winner == club ? 1 : 0
+            ties += winner == nil ? 1 : 0
+        }
+
+        // Four prior wins and losses keep neighboring projected picks close early in the season.
+        var winRate: Double { (4 + Double(wins) + Double(ties) / 2) / Double(8 + games) }
+    }
+
+    private var records: [Int: Record] = [:]
+
+    init(schedule: [Fixture]) {
+        for game in schedule where game.week <= 18 && game.played {
+            let winner = game.winner
+            records[game.home, default: Record()].record(winner, for: game.home)
+            if game.away != game.home {
+                records[game.away, default: Record()].record(winner, for: game.away)
+            }
+        }
+    }
+
+    func winRate(for club: Int) -> Double { records[club, default: Record()].winRate }
+}
+
 extension Deal {
     public var tradeExtensionLabel: String {
         let pay = String(format: "$%.2fM", Double(originalAnnual) / 1_000)
@@ -221,17 +251,26 @@ public extension Career {
     }
 
     func expectedPickValue(_ pick: PickRight) -> Double {
+        expectedPickValue(pick, forecast: nil)
+    }
+
+    internal func expectedPickValue(_ pick: PickRight, forecast: TradePickForecast?) -> Double {
         let capScale = Double(market?.cap ?? LeagueMarket.standardCap) / Double(LeagueMarket.standardCap)
         if let quote = knownDraftSlot(pick) {
             // Preserve the existing value at the midpoint of each 32-pick round.
             let roundEquivalent = 0.5 + (Double(quote.slot) - 0.5) / 32
             return 29_000 * capScale / pow(roundEquivalent, 1.25)
         }
-        let played = schedule.filter { $0.week <= 18 && $0.played && $0.includes(pick.original) }
-        let wins = played.filter { $0.winner == pick.original }.count
-        let ties = played.filter { $0.winner == nil }.count
-        // Four prior wins and losses keep neighboring projected picks close early in the season.
-        let winRate = (4 + Double(wins) + Double(ties) / 2) / Double(8 + played.count)
+        let winRate: Double
+        if let forecast {
+            winRate = forecast.winRate(for: pick.original)
+        } else {
+            var record = TradePickForecast.Record()
+            for game in schedule where game.week <= 18 && game.played && game.includes(pick.original) {
+                record.record(game.winner, for: pick.original)
+            }
+            winRate = record.winRate
+        }
         let yearsAway = max(0, pick.year - year - 1)
         let uncertainty = 1 / Double(1 + yearsAway)
         let slotFactor = 1.0 + (0.5 - winRate) * 1.15 * uncertainty
@@ -264,14 +303,16 @@ public extension Career {
         return trade.offered.picks.contains(right) || trade.wanted.picks.contains(right)
     }
 
-    internal func tradeValue(_ assets: TradeAssets, from owner: Int, for observer: Int, livePicks: Bool = false) throws -> Double {
+    internal func tradeValue(_ assets: TradeAssets, from owner: Int, for observer: Int, livePicks: Bool = false,
+                             pickForecast: TradePickForecast? = nil) throws -> Double {
         guard Set(assets.players).count == assets.players.count, Set(assets.picks).count == assets.picks.count else { throw TradeError.ownership }
-        let rights = availablePicks(owner)
         var value = 0.0
         for id in assets.players { value += try playerTradeValue(id, from: owner, for: observer) }
+        guard !assets.picks.isEmpty else { return value }
+        let rights = availablePicks(owner)
         for id in assets.picks {
             guard let right = rights.first(where: { $0.id == id }) else { throw TradeError.ownership }
-            value += pickTradeValue(right, live: livePicks)
+            value += pickTradeValue(right, live: livePicks, forecast: pickForecast)
         }
         return value
     }
@@ -293,8 +334,8 @@ public extension Career {
         return Double(projection.estimate) * 0.68 + control + Double(youth) * 450
     }
 
-    private func pickTradeValue(_ right: PickRight, live: Bool) -> Double {
-        live ? livePickPrice(right) : expectedPickValue(right)
+    private func pickTradeValue(_ right: PickRight, live: Bool, forecast: TradePickForecast? = nil) -> Double {
+        live ? livePickPrice(right) : expectedPickValue(right, forecast: forecast)
     }
 
     /// What the observing club thinks a player is worth, whichever club owns him.
@@ -520,12 +561,17 @@ public extension Career {
     /// The seller's decision on a proposal. `ignoringLimits` prices it without the roster and cap checks, so the
     /// trade desk can show a price beside whatever still blocks the deal (#464).
     func assess(_ trade: TradeProposal, ignoringLimits: Bool = false, pricingCore: Bool = true) throws -> TradeAssessment {
+        try assess(trade, ignoringLimits: ignoringLimits, pricingCore: pricingCore, pickForecast: nil)
+    }
+
+    internal func assess(_ trade: TradeProposal, ignoringLimits: Bool = false, pricingCore: Bool = true,
+                         pickForecast: TradePickForecast?) throws -> TradeAssessment {
         guard tradeWindowOpen else { throw TradeError.deadline }
         guard let m = market, clubs.indices.contains(trade.buyer), clubs.indices.contains(trade.seller),
               trade.buyer != trade.seller, trade.year == year, !trade.offered.empty, !trade.wanted.empty else { throw TradeError.package }
         let onClock = tradingLivePicks(trade)
-        let incoming = try tradeValue(trade.offered, from: trade.buyer, for: trade.seller, livePicks: onClock)
-        let fullPrice = try tradeValue(trade.wanted, from: trade.seller, for: trade.seller, livePicks: onClock)
+        let incoming = try tradeValue(trade.offered, from: trade.buyer, for: trade.seller, livePicks: onClock, pickForecast: pickForecast)
+        let fullPrice = try tradeValue(trade.wanted, from: trade.seller, for: trade.seller, livePicks: onClock, pickForecast: pickForecast)
         // A rival listening on a veteran it has decided to sell asks only part of its value (#367).
         // A club asks a premium for a core starter, on top of its value (#467).
         let outgoing = (fullPrice > 0 ? fullPrice * saleAskingShare(trade) : fullPrice)
