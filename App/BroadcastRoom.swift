@@ -517,7 +517,7 @@ private struct DriveField: View {
                 ForEach(1..<10, id: \.self) { ten in
                     Rectangle().fill(Color.white.opacity(0.28)).frame(width: 1).offset(x: x(Double(ten * 10)))
                     Text(verbatim: String(ten <= 5 ? ten * 10 : 100 - ten * 10))
-                        .font(.system(size: 9, weight: .bold)).foregroundStyle(Color.white.opacity(0.8))
+                        .scaledSystemFont(9, weight: .bold).foregroundStyle(Color.white.opacity(0.8))
                         .position(x: x(Double(ten * 10)), y: height - 8)
                 }
                 ForEach(bars) { bar in
@@ -577,7 +577,7 @@ private struct LastPlayCard: View {
             VStack(spacing: 2) {
                 Text(verbatim: play.broadcastKind).font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
                 Text(verbatim: play.broadcastYards).font(.system(.largeTitle, design: .serif).bold()).monospacedDigit()
-                    .foregroundStyle(play.broadcastTone).lineLimit(1).minimumScaleFactor(0.5)
+                    .foregroundStyle(play.broadcastTone).lineLimit(1).minimumScaleFactor(0.75)
                     .contentTransition(.numericText())
                 if let tag = play.broadcastTag {
                     Text(verbatim: tag.title).font(.caption2.weight(.bold)).foregroundStyle(Color.primary)

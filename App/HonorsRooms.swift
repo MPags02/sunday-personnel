@@ -169,7 +169,7 @@ struct SeasonHonorsRoom: View {
                                 AlmanacBar(fraction: line.share / 100, tint: index == 0 ? Palette.goldInk : Color("PitchAccent"))
                                     .frame(width: 44)
                                 Text(verbatim: String(format: "%.0f", line.share)).font(.subheadline.weight(.bold))
-                                    .monospacedDigit().foregroundStyle(Color.primary).frame(width: 30, alignment: .trailing)
+                                    .monospacedDigit().foregroundStyle(Color.primary).scaledColumn(30, .trailing)
                             }
                         }
                         .accessibilityIdentifier("mvp-vote-\(line.player)")
@@ -278,9 +278,9 @@ struct HallOfFameRoom: View {
                         Text(verbatim: "Class of \(String(vote.year))")
                         Spacer(minLength: 4)
                         ForEach(["AWD", "AP1", "AP2", "PB", "CH"], id: \.self) {
-                            AlmanacLabel(text: $0).frame(width: 26, alignment: .trailing)
+                            AlmanacLabel(text: $0).scaledColumn(26, .trailing)
                         }
-                        AlmanacLabel(text: "Score").frame(width: 44, alignment: .trailing)
+                        AlmanacLabel(text: "Score").scaledColumn(44, .trailing)
                     }
                 } footer: {
                     Text("AWD: MVP and Defender of the year. AP1, AP2: All-Pro teams. PB: Pro Bowls. CH: championships. ST: seasons as a starter.")
@@ -293,7 +293,7 @@ struct HallOfFameRoom: View {
                             HonoreeLink(game: game, player: finalist.player) {
                                 HStack(spacing: 8) {
                                     Text(verbatim: String(finalist.voteRank)).font(.caption.weight(.bold)).monospacedDigit()
-                                        .foregroundStyle(Color.secondary).frame(width: 22, alignment: .leading)
+                                        .foregroundStyle(Color.secondary).scaledColumn(22, .leading)
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(verbatim: finalist.name).font(.subheadline.weight(.semibold))
                                             .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.8)
@@ -307,9 +307,9 @@ struct HallOfFameRoom: View {
                                                mark: HallOfFameVote.inductionBar / scale)
                                         .frame(width: 80)
                                     Text(verbatim: String(format: "%.1f", finalist.resume.score)).font(.subheadline.weight(.bold))
-                                        .monospacedDigit().foregroundStyle(Color.primary).frame(width: 46, alignment: .trailing)
+                                        .monospacedDigit().foregroundStyle(Color.primary).scaledColumn(46, .trailing)
                                     Text(verbatim: inducted.contains(finalist.player) ? "IN" : "").font(.caption2.weight(.bold))
-                                        .foregroundStyle(Palette.goldInk).frame(width: 18, alignment: .trailing)
+                                        .foregroundStyle(Palette.goldInk).scaledColumn(18, .trailing)
                                 }
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel(Text(verbatim: "\(finalist.voteRank), \(finalist.name), score \(String(format: "%.1f", finalist.resume.score))\(inducted.contains(finalist.player) ? ", inducted" : "")"))
@@ -348,10 +348,10 @@ private struct HallMemberRow: View {
             Spacer(minLength: 2)
             ForEach(Array(counts.enumerated()), id: \.offset) { _, count in
                 Text(verbatim: count == 0 ? "·" : String(count)).font(.subheadline).monospacedDigit()
-                    .foregroundStyle(count == 0 ? Color.secondary : Color.primary).frame(width: 26, alignment: .trailing)
+                    .foregroundStyle(count == 0 ? Color.secondary : Color.primary).scaledColumn(26, .trailing)
             }
             Text(verbatim: String(format: "%.1f", resume.score)).font(.system(.subheadline, design: .serif).bold())
-                .monospacedDigit().foregroundStyle(Palette.goldInk).frame(width: 44, alignment: .trailing)
+                .monospacedDigit().foregroundStyle(Palette.goldInk).scaledColumn(44, .trailing)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(member.name), \(resume.summary), score \(String(format: "%.1f", resume.score))"))
@@ -580,13 +580,13 @@ struct RecordBookRoom: View {
                                         .font(.caption).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.8)
                                 }
                                 Spacer(minLength: 4)
-                                Text(verbatim: String(coach.seasons)).monospacedDigit().frame(width: 30, alignment: .trailing)
-                                Text(verbatim: coach.record).fontWeight(.bold).monospacedDigit().frame(width: 64, alignment: .trailing)
+                                Text(verbatim: String(coach.seasons)).monospacedDigit().scaledColumn(30, .trailing)
+                                Text(verbatim: coach.record).fontWeight(.bold).monospacedDigit().scaledColumn(64, .trailing)
                                 Text(verbatim: coach.playoffWins + coach.playoffLosses > 0 ? "\(coach.playoffWins)–\(coach.playoffLosses)" : "–")
-                                    .monospacedDigit().frame(width: 48, alignment: .trailing)
+                                    .monospacedDigit().scaledColumn(48, .trailing)
                                 Text(verbatim: coach.titles > 0 ? String(coach.titles) : "–").fontWeight(.bold).monospacedDigit()
                                     .foregroundStyle(coach.titles > 0 ? Palette.goldInk : Color.secondary)
-                                    .frame(width: 36, alignment: .trailing)
+                                    .scaledColumn(36, .trailing)
                             }
                             .font(.subheadline)
                             .accessibilityElement(children: .ignore)
@@ -596,10 +596,10 @@ struct RecordBookRoom: View {
                         HStack(spacing: 4) {
                             Text("Head coaches")
                             Spacer(minLength: 4)
-                            AlmanacLabel(text: "Yrs").frame(width: 30, alignment: .trailing)
-                            AlmanacLabel(text: "W-L").frame(width: 64, alignment: .trailing)
-                            AlmanacLabel(text: "Playoff").frame(width: 48, alignment: .trailing)
-                            AlmanacLabel(text: "Titles").frame(width: 36, alignment: .trailing)
+                            AlmanacLabel(text: "Yrs").scaledColumn(30, .trailing)
+                            AlmanacLabel(text: "W-L").scaledColumn(64, .trailing)
+                            AlmanacLabel(text: "Playoff").scaledColumn(48, .trailing)
+                            AlmanacLabel(text: "Titles").scaledColumn(36, .trailing)
                         }
                     }
                 }
@@ -686,11 +686,11 @@ struct ClubHistoryRoom: View {
             Section {
                 ForEach(seasons) { season in
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(verbatim: String(season.year)).fontWeight(.bold).monospacedDigit().frame(width: 44, alignment: .leading)
-                        Text(verbatim: season.standing.label).monospacedDigit().frame(width: 50, alignment: .leading)
-                        Text(verbatim: almanacOrdinal(season.divisionFinish)).foregroundStyle(Color.secondary).frame(width: 34, alignment: .leading)
+                        Text(verbatim: String(season.year)).fontWeight(.bold).monospacedDigit().scaledColumn(44, .leading)
+                        Text(verbatim: season.standing.label).monospacedDigit().scaledColumn(50, .leading)
+                        Text(verbatim: almanacOrdinal(season.divisionFinish)).foregroundStyle(Color.secondary).scaledColumn(34, .leading)
                         Text(verbatim: season.seed.map(String.init) ?? "–").monospacedDigit().foregroundStyle(Color.secondary)
-                            .frame(width: 26, alignment: .leading)
+                            .scaledColumn(26, .leading)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(verbatim: season.result)
                                 .foregroundStyle(titles.contains(season.year) ? Palette.goldInk : (season.seed == nil ? Color.secondary : Color.primary))
@@ -705,10 +705,10 @@ struct ClubHistoryRoom: View {
                 }
             } header: {
                 HStack(spacing: 6) {
-                    AlmanacLabel(text: "Year").frame(width: 44, alignment: .leading)
-                    AlmanacLabel(text: "W-L").frame(width: 50, alignment: .leading)
-                    AlmanacLabel(text: "Div").frame(width: 34, alignment: .leading)
-                    AlmanacLabel(text: "Seed").frame(width: 26, alignment: .leading)
+                    AlmanacLabel(text: "Year").scaledColumn(44, .leading)
+                    AlmanacLabel(text: "W-L").scaledColumn(50, .leading)
+                    AlmanacLabel(text: "Div").scaledColumn(34, .leading)
+                    AlmanacLabel(text: "Seed").scaledColumn(26, .leading)
                     AlmanacLabel(text: "Finish and coach")
                     Spacer(minLength: 0)
                 }
@@ -779,12 +779,12 @@ private struct ClubWinsChart: View {
             HStack(alignment: .bottom, spacing: 3) {
                 ForEach(seasons) { season in
                     VStack(spacing: 2) {
-                        Text(verbatim: String(season.standing.wins)).font(.system(size: 10, weight: .bold)).monospacedDigit()
+                        Text(verbatim: String(season.standing.wins)).scaledSystemFont(10, weight: .bold).monospacedDigit()
                         RoundedRectangle(cornerRadius: 2)
                             .fill(titles.contains(season.year) ? Palette.goldInk
                                   : (season.seed != nil ? Color("PitchAccent") : Color(uiColor: .systemGray3)))
                             .frame(height: CGFloat(season.standing.wins) * 4 + 2)
-                        Text(verbatim: "'" + String(String(season.year).suffix(2))).font(.system(size: 9)).monospacedDigit()
+                        Text(verbatim: "'" + String(String(season.year).suffix(2))).scaledSystemFont(9).monospacedDigit()
                             .foregroundStyle(Color.secondary)
                     }
                     .frame(maxWidth: .infinity)
