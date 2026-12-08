@@ -18,6 +18,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if ! command -v python3 >/dev/null; then
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends python3
+          fi
           git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
           study="$GITHUB_WORKSPACE/Tools/Experiments/InterceptionsByDepth"
           scratch="$(mktemp -d "$RUNNER_TEMP/interception-depth.XXXXXX")"
