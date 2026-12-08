@@ -97,27 +97,25 @@ extension Career {
         return max(0.3, Double(max(0, 19 - week)) / 18)
     }
 
-    /// A buyer for a listed veteran: a club whose staff reads him as a clear upgrade on a starter. In season only a
-    /// contender (.600 or better after four games) buys; in the offseason any club that is not selling may.
-    private func saleBuyerUpgrade(_ player: Athlete, buyer: Int) -> Int? {
+    /// In season only a contender (.600 or better after four games) buys. In the offseason any club that is not
+    /// selling may buy. The number is the minimum upgrade over its current starter.
+    private func saleBuyerMinimumGain(for buyer: Int) -> Int? {
         guard buyer != userClub, let ledger = market else { return nil }
-        let threshold: Int
         if ledger.phase == .season {
             let record = regularSeasonRecord(of: buyer)
-            guard record.games >= 4, record.wins * 5 >= record.games * 3 else { return nil }
-            threshold = 3
-        } else {
-            guard rivalSaleReason(for: buyer) == nil else { return nil }
-            threshold = 5
+            return record.games >= 4 && record.wins * 5 >= record.games * 3 ? 3 : nil
         }
+        return rivalSaleReason(for: buyer) == nil ? 5 : nil
+    }
+
+    private func saleBuyerGain(for player: Athlete, buyer: Int) -> Int {
         let club = clubs[buyer]
         let seats = player.position.startingJobs(in: club.plan)
         let starters = club.depth(at: player.position).filter { $0.weeksOut == 0 }.prefix(seats)
         // The buyer reads the target through its staff and knows its own starters exactly (#237).
         let read = staffGrade(of: player, for: buyer)
         let weakest = starters.count < seats ? 45 : starters.map(\.grade).min() ?? 45
-        let gain = read - weakest
-        return gain >= threshold ? gain : nil
+        return read - weakest
     }
 
     /// The buyer's least valued releasable reserve, by its staff read, when a full roster needs a spot.
@@ -152,6 +150,8 @@ extension Career {
         guard tradeWindowOpen, let ledger = market, ledger.phase != .draft else { return }
         let limit = ledger.phase == .season ? 53 : 90
         var committed = Set<Int>()
+        // A stored nil means the club is ineligible in the current league state.
+        var buyerMinimumGains: [Int: Int?] = [:]
         for seller in clubs.indices where seller != userClub && !committed.contains(seller) {
             let reason = rivalSaleReason(for: seller)
             var listed = reason.map { rivalSaleCandidates(for: seller, reason: $0) } ?? []
@@ -162,13 +162,23 @@ extension Career {
             sale: for player in listed {
                 var buyers: [(club: Int, gain: Int)] = []
                 for buyer in clubs.indices where buyer != seller && !committed.contains(buyer) {
-                    if let gain = saleBuyerUpgrade(player, buyer: buyer) { buyers.append((buyer, gain)) }
+                    let minimumGain: Int?
+                    if let cached = buyerMinimumGains[buyer] {
+                        minimumGain = cached
+                    } else {
+                        minimumGain = saleBuyerMinimumGain(for: buyer)
+                        buyerMinimumGains.updateValue(minimumGain, forKey: buyer)
+                    }
+                    guard let minimumGain else { continue }
+                    let gain = saleBuyerGain(for: player, buyer: buyer)
+                    if gain >= minimumGain { buyers.append((buyer, gain)) }
                 }
                 buyers.sort { a, b in a.gain == b.gain ? a.club < b.club : a.gain > b.gain }
                 for (buyer, _) in buyers.prefix(4) {
                     if let trade = saleProposal(player, from: seller, to: buyer, limit: limit) {
                         if let spot = trade.release { try? release(spot.id, from: buyer) }
                         transferAssets(trade.proposal)
+                        buyerMinimumGains.removeAll(keepingCapacity: true)
                         committed.insert(seller)
                         committed.insert(buyer)
                         break sale
