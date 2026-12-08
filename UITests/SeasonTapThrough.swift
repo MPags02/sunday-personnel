@@ -149,6 +149,12 @@ final class SeasonTapThrough {
             if !visited.contains("draft-report") {
                 visited.insert("draft-report")
                 crawl(depth: 1, path: "Scouting report on the clock")
+                // The report's crawl can end back on the board or the desk; open a prospect again.
+                if !pick.waitForExistence(timeout: 3) {
+                    if !candidate.waitForExistence(timeout: 3) { press(barButton("Make your draft pick")) }
+                    press(candidate)
+                    XCTAssertTrue(pick.waitForExistence(timeout: 20))
+                }
             }
             pick.tap()
             awaitIdle()
@@ -223,14 +229,13 @@ final class SeasonTapThrough {
         closeMenus()
     }
 
-    /// Whether a tap on a picker (a button that shows its choice as a value) opened its menu over the same
-    /// navigation screen, rather than a new screen.
+    /// Whether a tap opened a menu (a picker's choices, a role menu) over the same navigation screen rather than
+    /// a new screen: the navigation titles are unchanged and only the cover over the tabs differs.
     private func isMenuOver(_ after: XCUIElementSnapshot, from before: XCUIElementSnapshot, target: XCUIElementSnapshot) -> Bool {
         let titles = { (root: XCUIElementSnapshot) in
             self.all(in: root).filter { $0.elementType == .navigationBar }.map(\.identifier)
         }
-        let value = (target.value as? String) ?? ""
-        return !value.isEmpty && titles(after) == titles(before)
+        return !titles(before).isEmpty && titles(after) == titles(before)
     }
 
     /// Closes an open menu with a tap above it, then once more if the screen has not come back.
