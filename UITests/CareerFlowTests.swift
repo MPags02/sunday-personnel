@@ -888,6 +888,22 @@ final class CareerFlowTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["Opening roster"].waitForExistence(timeout: 10))
         XCTAssertTrue(approve.isHittable)
+
+        // Damon Young is a healthy starting center in the saved camp.
+        let center = app.descendants(matching: .any)["cutdown-worked-1826"]
+        tap(center, app: app)
+        let protection = app.buttons["cutdown-protection-1826"]
+        func waitForProtection(_ label: String) {
+            let hasLabel = NSPredicate(format: "label == %@", label)
+            let changed = XCTNSPredicateExpectation(predicate: hasLabel, object: protection)
+            XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 25), .completed)
+        }
+        waitForProtection("Protect roster spot")
+        tap(protection, app: app)
+        waitForProtection("Let staff decide")
+        tap(protection, app: app)
+        waitForProtection("Protect roster spot")
+        XCTAssertTrue(approve.isHittable)
         approve.tap()
         tap(app.buttons["Confirm opening roster"], app: app)
         awaitIdle(app)
