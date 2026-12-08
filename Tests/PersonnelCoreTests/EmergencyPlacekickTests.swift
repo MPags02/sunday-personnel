@@ -59,6 +59,8 @@ final class EmergencyPlacekickTests: XCTestCase {
                    seconds: Int = 710, margin: Int = 0, timeouts: Int = 3) -> Int {
             var staff = team.plan
             staff.fourthDownWillingness = willingness
+            // An ordinary judge, so only the willingness and the clock move the choice (#489).
+            staff.situationalJudgment = nil
             return (1..<100).count { draw in
                 kicker.longFourthDown(spot: spot, toGo: toGo, quarter: 4, seconds: seconds,
                     scoreMargin: margin, timeouts: timeouts, offense: attackers, defense: defenders,
