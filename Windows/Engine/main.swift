@@ -372,6 +372,7 @@ func respond(_ r: Request) throws -> Page {
     case "workout": try game.scout(id, method: .workout)
     case "interview": try game.scout(id, method: .interview)
     case "preseason": try game.playPreseason()
+    case "restStarters": try game.setPreseasonRest(game.restPreseasonStarters != true)
     case "finishPreseason":
         try game.finishPreseason()
         destination = "Cutdown"
