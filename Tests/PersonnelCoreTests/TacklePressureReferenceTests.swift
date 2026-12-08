@@ -29,4 +29,21 @@ final class TacklePressureReferenceTests: XCTestCase {
             XCTAssertEqual(Double(total.first) / total.expected, 1, accuracy: 0.08, "\(position)")
         }
     }
+
+    /// Film filed before #471 summed whole rates per 100. It loads with the expectation it was saved with, and a
+    /// season that straddles the change adds the new per-1000 rates to it.
+    func testFilmFiledBeforeFinerTablesKeepsItsSavedExpectation() throws {
+        let old = Data(#"{"sets":3,"pressures":1,"expectedHundredths":27}"#.utf8)
+        let legacy = try JSONDecoder().decode(PressureReference.self, from: old)
+        XCTAssertEqual(legacy.sets, 3)
+        XCTAssertEqual(legacy.expected, 0.27, accuracy: 1e-9)
+        let fresh = PressureReference(deep: false, helped: false, manPressure: false, pressured: false, lane: .interior)
+        XCTAssertEqual(fresh.expected, 0.082, accuracy: 1e-9)
+        let straddling = legacy.combined(with: fresh)
+        XCTAssertEqual(straddling.sets, 4)
+        XCTAssertEqual(straddling.expected, 0.352, accuracy: 1e-9)
+        let reloaded = try JSONDecoder().decode(PressureReference.self, from: JSONEncoder().encode(straddling))
+        XCTAssertEqual(reloaded, straddling)
+        XCTAssertEqual(try JSONDecoder().decode(PressureReference.self, from: JSONEncoder().encode(legacy)), legacy)
+    }
 }
