@@ -1465,7 +1465,12 @@ struct DraftRoom: View {
             .sheet(item: $selectedProspect) { player in
                 NavigationStack {
                     ProspectCard(club: club, prospectID: player.id)
-                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back to board") { selectedProspect = nil } } }
+                        // An icon keeps the "Scouting report" title whole between this and Compare (#531).
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button { selectedProspect = nil } label: { Label("Back to board", systemImage: "chevron.down") }
+                            }
+                        }
                 }
             }
             .onChange(of: store.career?.draft?.cursor) { _, cursor in
