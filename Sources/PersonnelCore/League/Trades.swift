@@ -653,7 +653,7 @@ public extension Career {
         let give = package(sent, trade.offered.picks), get = package(acquired, trade.wanted.picks)
         let context = trade.reason.map { " " + $0 } ?? ""
         market?.appendNews("\(clubs[trade.buyer].name) traded \(give) to \(clubs[trade.seller].name) for \(get)." + context,
-                           clubs: [trade.buyer,trade.seller], players: (sent + acquired).map(\.id))
+                           clubs: [trade.buyer,trade.seller], players: (sent + acquired).map(\.id), headline: .trade)
         tradeInbox?.removeAll { $0.id == trade.id }
         refreshTradeCalls()
     }

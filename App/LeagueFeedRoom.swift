@@ -197,6 +197,7 @@ private struct WireCrest: View {
 private enum WireNewsFilter: String, CaseIterable {
     case all = "All", mine = "My club", contract = "Contracts", holdout = "Holdouts", record = "Records"
     case milestone = "Milestones", retirement = "Retired", honors = "Honors"
+    case trade = "Trades", playoffs = "Playoffs"
 
     var kind: LeagueHeadline.Kind? {
         switch self {
@@ -207,6 +208,8 @@ private enum WireNewsFilter: String, CaseIterable {
         case .milestone: return .milestone
         case .retirement: return .retirement
         case .honors: return .honors
+        case .trade: return .trade
+        case .playoffs: return .playoffs
         }
     }
 }
@@ -215,7 +218,8 @@ private func wireTint(_ kind: LeagueHeadline.Kind) -> Color {
     switch kind {
     case .contract: return Color("PitchAccent")
     case .holdout: return Color(uiColor: .systemOrange)
-    case .record, .honors: return Color(uiColor: .systemYellow)
+    case .record, .honors, .playoffs: return Color(uiColor: .systemYellow)
+    case .trade: return Color(uiColor: .systemTeal)
     case .milestone: return Color(uiColor: .systemBlue)
     case .retirement: return Color(uiColor: .systemGray)
     }

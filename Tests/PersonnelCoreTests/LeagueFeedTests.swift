@@ -76,11 +76,38 @@ final class LeagueFeedTests: XCTestCase {
         market.appendNews("\(player.name) continued his holdout.", clubs: [1], players: [player.id], headline: .holdout)
         game.market = market
 
-        let feed = game.leagueFeed
+        // The career's own trades are news too (#515); this test follows the entries it filed.
+        let feed = game.leagueFeed.filter { $0.kind != .trade }
         XCTAssertEqual(feed.map(\.kind), [.holdout, .contract])
         XCTAssertEqual(feed.map(\.week), [3, 2])
         XCTAssertEqual(feed.map(\.playerID), [player.id, player.id])
         XCTAssertEqual(feed.map(\.clubID), [1, 1])
+    }
+
+    func testPlayoffResultsAndTradesReachTheLeagueNews() throws {
+        var game = Career(seed: 512)
+        let user = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(user)
+        XCTAssertFalse(game.leagueFeed.contains { $0.kind == .playoffs })
+        while game.week <= 22 { try game.advanceWeek() }
+
+        let playoffs = game.leagueFeed.filter { $0.kind == .playoffs }
+        let played = game.schedule.filter { $0.week > 18 && $0.played }
+        XCTAssertEqual(playoffs.count, played.count)
+        let title = try XCTUnwrap(playoffs.first)
+        let final = try XCTUnwrap(played.first { $0.week == 22 })
+        XCTAssertEqual(title.week, 22)
+        XCTAssertEqual(title.clubID, final.winner)
+        XCTAssertTrue(title.summary.contains("won the championship"))
+        XCTAssertNil(title.playerID)
+        XCTAssertEqual(Set(playoffs.map(\.id)).count, playoffs.count)
+
+        var market = try XCTUnwrap(game.market)
+        market.appendNews("Two clubs made a trade.", clubs: [3, 4], players: [game.clubs[3].players[0].id], headline: .trade)
+        game.market = market
+        let trade = try XCTUnwrap(game.leagueFeed.first { $0.kind == .trade })
+        XCTAssertEqual(trade.clubID, 3)
+        XCTAssertNil(trade.playerID)
     }
 
     func testClosedSeasonsFileMilestoneAndTrueRecordBreakOnce() throws {

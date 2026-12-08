@@ -4,6 +4,8 @@ public struct LeagueHeadline: Identifiable, Equatable {
     public enum Kind: String, Codable {
         case holdout = "Holdout", retirement = "Retirement", milestone = "Milestone"
         case record = "League record", contract = "Contract", honors = "Honors"
+        /// In-season news (#515). Careers saved before these have no such entries.
+        case trade = "Trade", playoffs = "Playoffs"
     }
 
     public let id: String
@@ -56,7 +58,8 @@ public extension Career {
                 guard let kind = entry.headline else { continue }
                 var headline = LeagueHeadline(id: "wire-\(season)-\(index)", kind: kind, summary: wireLine(entry),
                                               year: season, phase: entry.phase, week: entry.week,
-                                              playerID: entry.playerIDs?.first, clubID: entry.clubIDs?.first)
+                                              // A trade is two clubs' news, so it leads with the club and not one player.
+                                              playerID: kind == .trade ? nil : entry.playerIDs?.first, clubID: entry.clubIDs?.first)
                 let read = WireSentence.read(entry.summary, names: names, clubs: entry.clubIDs ?? [])
                 let terms = Career.wireTerms(years: entry.figures?.years ?? read.years,
                                              guaranteed: entry.figures?.guaranteed ?? read.guaranteed)
@@ -98,6 +101,25 @@ public extension Career {
                 figure: seasons > 0 ? String(seasons) : nil, caption: seasons == 1 ? "Season" : "Seasons"))
         }
 
+        // Playoff results (#515): this season's games from the schedule, and the champion of a closed season.
+        for game in schedule where game.week > 18 {
+            guard let winner = game.winner, let home = game.homeScore, let away = game.awayScore else { continue }
+            let loser = clubs[game.home == winner ? game.away : game.home].name
+            let score = "\(max(home, away))–\(min(home, away))"
+            let round = Career.weekName(game.week)
+            let summary = game.week == 22 ? "\(clubs[winner].name) won the championship, beating \(loser) \(score)."
+                : "\(clubs[winner].name) beat \(loser) \(score) in the \(round.lowercased())."
+            headlines.append(LeagueHeadline(id: "playoff-\(year)-\(game.id)", kind: .playoffs, summary: summary,
+                year: year, phase: .season, week: game.week, playerID: nil, clubID: winner, figure: score, caption: round))
+        }
+        for finish in history where finish.year >= fromYear && finish.year != year
+            && clubs.indices.contains(finish.champion) && clubs.indices.contains(finish.runnerUp) {
+            headlines.append(LeagueHeadline(id: "champion-\(finish.year)", kind: .playoffs,
+                summary: "\(clubs[finish.champion].name) won the \(finish.year) championship over \(clubs[finish.runnerUp].name).",
+                year: finish.year, phase: .review, week: 0, playerID: nil, clubID: finish.champion,
+                figure: String(finish.year), caption: "Champion"))
+        }
+
         let production = try productionHeadlines(closed: closed, fromYear: fromYear, checkingCancellation: checkingCancellation)
         headlines.append(contentsOf: production)
         try checkingCancellation()
@@ -105,7 +127,7 @@ public extension Career {
             if $0.year != $1.year { return $0.year > $1.year }
             if $0.dateOrder != $1.dateOrder { return $0.dateOrder > $1.dateOrder }
             return $0.id.compare($1.id, options: .numeric) == .orderedDescending
-        }.prefix(30))
+        }.prefix(40))
     }
 
     private func productionHeadlines(closed: Set<Int>, fromYear: Int,
