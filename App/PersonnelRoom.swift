@@ -86,9 +86,7 @@ struct PersonnelRoom: View {
                     }
                 }
                 if !m.briefingNews.isEmpty {
-                    Section("Transaction wire") {
-                        ForEach(Array(career.briefingWire.suffix(16).reversed().enumerated()), id: \.offset) { _, message in Text(message) }
-                    }
+                    PersonnelWireSection(career: career)
                 }
             }
         }.navigationTitle("Personnel")
@@ -117,6 +115,48 @@ private actor ExpiringContractReader {
             )
         }
         return quotes
+    }
+}
+
+private extension LeagueHistoryReader {
+    func personnelWire(in career: Career) -> [String]? {
+        guard !Task.isCancelled else { return nil }
+        return Array(career.briefingWire(limit: 16).reversed())
+    }
+}
+
+private struct PersonnelWireSection: View {
+    private struct Request: Equatable {
+        let career: UUID
+        let revision: UUID
+    }
+
+    @EnvironmentObject private var store: FrontOffice
+    let career: Career
+    @State private var revision = UUID()
+    @State private var loaded: (request: Request, lines: [String])?
+
+    var body: some View {
+        let request = Request(career: career.id, revision: revision)
+        Section("Transaction wire") {
+            if let loaded, loaded.request == request {
+                ForEach(Array(loaded.lines.enumerated()), id: \.offset) { index, message in
+                    Text(message).accessibilityIdentifier("personnel-wire-\(index)")
+                }
+            } else {
+                ProgressView("Reading the transaction wire…")
+            }
+        }
+        .onReceive(store.$career.dropFirst()) { _ in
+            revision = UUID()
+            loaded = nil
+        }
+        .task(id: request) {
+            guard loaded?.request != request,
+                  let lines = await LeagueHistoryReader.shared.personnelWire(in: career),
+                  !Task.isCancelled, revision == request.revision else { return }
+            loaded = (request, lines)
+        }
     }
 }
 
