@@ -51,11 +51,10 @@ struct BroadcastRoom: View {
         withAnimation(.easeInOut(duration: 0.45)) { advance(to: count) }
     }
 
-    /// The plays of the possession on the field, oldest first. A kickoff or a change of possession starts a new one.
+    /// The plays of the possession on the field, oldest first. A kickoff or a change of possession starts a new
+    /// one. A finished drive stays drawn until the next snap is revealed, so a score sits over the drive that made it.
     private var drive: [PlayEvent] {
         guard let last = visible.last else { return [] }
-        let next = finished ? nil : game.events[cursor]
-        if let next, next.kind == .kickoff || next.offenseID != last.offenseID { return [] }
         var plays: [PlayEvent] = []
         for play in visible.reversed() {
             guard play.offenseID == last.offenseID, play.kind != .kickoff else { break }
@@ -106,6 +105,8 @@ struct BroadcastRoom: View {
             }
             .listSectionSpacing(.compact)
             .contentMargins(.top, 8, for: .scrollContent)
+            // The week is already played, so a player's file would give the result away before the final whistle.
+            .modifier(LivePlayerNames(open: finished))
             .navigationTitle("Broadcast").playerFiles()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Close") { dismiss() } }
@@ -119,6 +120,8 @@ struct BroadcastRoom: View {
                 }
             }
         }
+        // A swipe down would end the watch with no way back in. Close stays.
+        .interactiveDismissDisabled(!finished)
     }
 
     // MARK: Situation
@@ -171,7 +174,7 @@ struct BroadcastRoom: View {
     }
 
     private var driveSummary: String {
-        let plays = drive.filter { $0.kind != .punt && $0.kind != .fieldGoal && $0.kind != .missedKick }
+        let plays = drive.filter { ![.punt, .fieldGoal, .missedKick, .offensivePenalty, .defensivePenalty].contains($0.kind) }
         let yards = plays.filter(\.movesTheBall).reduce(0) { $0 + $1.yards }
         return "Drive · \(plays.count) \(plays.count == 1 ? "play" : "plays") · \(yards) yd"
     }
@@ -280,13 +283,18 @@ struct BroadcastRoom: View {
             transportButton("Snap", "forward.frame.fill", label: "Next snap") { step(to: cursor + 1) }
             transportButton("Drive", "forward.end.fill", label: "End of drive") {
                 let offense = game.events[cursor].offenseID
-                let end = game.events[cursor...].firstIndex { $0.offenseID != offense } ?? game.events.count
+                // The half's opening kickoff ends a drive too, even when the same club has the ball again.
+                let end = game.events.indices.dropFirst(cursor + 1).first {
+                    game.events[$0].offenseID != offense || game.events[$0].kind == .kickoff
+                } ?? game.events.count
                 step(to: end)
             }
+            let highlight = game.events[cursor...].firstIndex { $0.isHighlight }
             transportButton("Big play", "star.fill", label: "Next highlight") {
-                let index = game.events[cursor...].firstIndex { $0.isHighlight }
-                step(to: index.map { $0 + 1 } ?? game.events.count)
+                if let highlight { step(to: highlight + 1) }
             }
+            .disabled(highlight == nil)
+            .opacity(highlight == nil ? 0.4 : 1)
             transportButton("Final", "flag.checkered", label: "Final whistle") { step(to: game.events.count) }
             Button { speed = speed == 1 ? 2 : (speed == 2 ? 4 : 1) } label: {
                 Text(verbatim: "\(speed)x").font(.subheadline.weight(.bold)).monospacedDigit()
@@ -315,6 +323,16 @@ struct BroadcastRoom: View {
     }
 }
 
+/// Player names open no file while the game is still being revealed (#501).
+private struct LivePlayerNames: ViewModifier {
+    @Environment(\.openPlayerFile) private var openFile
+    let open: Bool
+
+    func body(content: Content) -> some View {
+        content.environment(\.openPlayerFile, open ? openFile : nil)
+    }
+}
+
 private struct TransportLabel: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         VStack(spacing: 2) {
@@ -340,7 +358,7 @@ extension PlayEvent {
         case .scramble: "SCRAMBLE"
         case .fumble: "FUMBLE"
         case .kneel: "KNEEL"
-        case .kickoff: "KICKOFF"
+        case .kickoff: onside == nil ? "KICKOFF" : "ONSIDE KICK"
         case .punt: "PUNT"
         case .fieldGoal, .missedKick: "FIELD GOAL"
         case .offensivePenalty, .defensivePenalty: "PENALTY"
@@ -353,7 +371,7 @@ extension PlayEvent {
         case .interception: "INT"
         case .fieldGoal: "GOOD"
         case .missedKick: "NO"
-        case .kickoff: returnYards.map { "\($0)" } ?? "TB"
+        case .kickoff: onside != nil ? "ONSIDE" : (returnYards.map { "\($0)" } ?? "TB")
         case .offensivePenalty, .defensivePenalty: "FLAG"
         case .punt: "\(yards)"
         default: yards > 0 ? "+\(yards)" : "\(yards)"
