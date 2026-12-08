@@ -28,10 +28,8 @@ extension StaffPlan {
         return odds / (1 + odds)
     }
 
-    /// The chance that the offense burns a timeout before an ordinary snap to beat the play clock or fix a
-    /// substitution. NFL coaches ranged from about 1.1 to 2.9 such timeouts a game in 2018-21, across about
-    /// 55 snaps outside the closing minutes of a half. A half holds three, so the rate runs above that simple share.
-    var wastedTimeoutChance: Double { 0.064 - managementEdge * 0.123 }
+    /// The chance the offense spends a timeout to beat the play clock before an ordinary snap.
+    var wastedTimeoutChance: Double { 0.5 * (0.064 - managementEdge * 0.123) }
 
     /// How readily the coach follows the numbers on a long fourth down. Positive lowers the bar to go.
     var fourthDownJudgment: Double { judgmentEdge * 1.2 }
