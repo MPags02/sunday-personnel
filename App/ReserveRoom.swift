@@ -541,8 +541,7 @@ private struct WaiverClaimRoom: View {
                                     detail: "\(option.player.position.rawValue)\(option.rank) · Age \(option.player.age)",
                                     overall: option.overall.replacingOccurrences(of: " OVR", with: ""),
                                     columns: Self.columns,
-                                    values: [money(option.charges.reduce(0, +)), "\(option.healthyAfter) \(option.player.position.rawValue)"],
-                                    file: .athlete(option.player))
+                                    values: [money(option.charges.reduce(0, +)), "\(option.healthyAfter) \(option.player.position.rawValue)"])
                         }
                     }
                     .buttonStyle(.plain)
