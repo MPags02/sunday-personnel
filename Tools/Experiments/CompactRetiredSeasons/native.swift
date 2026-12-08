@@ -19,6 +19,10 @@ enum RetiredHistoryWriter: String {
     }
 }
 
+private enum RetiredHistoryReader {
+    case v8, reconstructed, direct
+}
+
 func measureNativeRetiredHistory(_ checkpoint: URL, age: Int, writer: RetiredHistoryWriter) throws {
     let file = try Data(contentsOf: checkpoint)
     let object = try PropertyListSerialization.propertyList(from: file, format: nil)
@@ -49,11 +53,12 @@ func measureNativeRetiredHistory(_ checkpoint: URL, age: Int, writer: RetiredHis
             var newEntry = try indexed.restoredEntry(for: String(id))
             guard let recoveredData = newEntry["data"] as? Data else { fatalError("Missing the reconstructed player") }
             let restored = try decoder.decode([PlayerSeason].self, from: recoveredData)
+            let direct = try indexed.decodeRows([PlayerSeason].self, for: String(id))
             let oldRows = try IndexedRetiredHistory.rows(in: oldEntry)
             let newRows = try IndexedRetiredHistory.rows(in: newEntry)
             oldEntry["data"] = nil
             newEntry["data"] = nil
-            guard old == restored, NSArray(array: oldRows).isEqual(to: newRows),
+            guard old == restored, old == direct, NSArray(array: oldRows).isEqual(to: newRows),
                   NSDictionary(dictionary: oldEntry).isEqual(to: newEntry) else {
                 fatalError("Player history or metadata changed for \(id)")
             }
@@ -63,22 +68,37 @@ func measureNativeRetiredHistory(_ checkpoint: URL, age: Int, writer: RetiredHis
 
     let step = max(1, ids.count / 32)
     let selected = Array(stride(from: 0, to: ids.count, by: step).prefix(32)).map { ids[$0] }
-    var legacyTimes: [Double] = [], indexedTimes: [Double] = []
-    for trial in 0..<6 {
-        for compact in trial.isMultiple(of: 2) ? [false, true] : [true, false] {
+    let selectedRows = selected.reduce(0) { count, id in count + legacy[id]!.read()!.count }
+    let readOrder: [[RetiredHistoryReader]] = [
+        [.v8, .reconstructed, .direct],
+        [.reconstructed, .direct, .v8],
+        [.direct, .v8, .reconstructed],
+        [.v8, .direct, .reconstructed],
+        [.reconstructed, .v8, .direct],
+        [.direct, .reconstructed, .v8],
+    ]
+    var times: [RetiredHistoryReader: [Double]] = [:]
+    for order in readOrder {
+        for reader in order {
             let (rows, seconds) = try timed {
                 try selected.reduce(0) { count, id in
-                    if compact {
+                    let seasons: [PlayerSeason]
+                    switch reader {
+                    case .v8:
+                        guard let original = legacy[id]?.read() else { fatalError("Missing the selected player") }
+                        seasons = original
+                    case .reconstructed:
                         let entry = try indexed.restoredEntry(for: String(id))
                         guard let raw = entry["data"] as? Data else { fatalError("Missing the selected player") }
-                        return count + (try decoder.decode([PlayerSeason].self, from: raw)).count
+                        seasons = try decoder.decode([PlayerSeason].self, from: raw)
+                    case .direct:
+                        seasons = try indexed.decodeRows([PlayerSeason].self, for: String(id))
                     }
-                    guard let expected = legacy[id]?.read() else { fatalError("Missing the selected player") }
-                    return count + expected.count
+                    return count + seasons.count
                 }
             }
-            precondition(rows >= selected.count)
-            if compact { indexedTimes.append(seconds) } else { legacyTimes.append(seconds) }
+            precondition(rows == selectedRows)
+            times[reader, default: []].append(seconds)
         }
     }
 
@@ -89,7 +109,10 @@ func measureNativeRetiredHistory(_ checkpoint: URL, age: Int, writer: RetiredHis
         "legacyRawBytes": legacyPage.expandedSize ?? legacyPage.bytes.count, "indexedRawBytes": indexedBytes.count,
         "conversionSeconds": conversion, "compressionSeconds": compression,
         "legacyOpenSeconds": oldOpen, "indexedOpenSeconds": newOpen,
-        "selectedPlayers": selected.count, "selectedLegacySeconds": legacyTimes, "selectedIndexedSeconds": indexedTimes,
+        "selectedPlayers": selected.count, "selectedRows": selectedRows,
+        "indexedSHA256": SHA256.hash(data: indexedBytes).map { String(format: "%02x", $0) }.joined(),
+        "selectedLegacySeconds": times[.v8]!, "selectedIndexedSeconds": times[.reconstructed]!,
+        "selectedDirectSeconds": times[.direct]!,
     ]
     let json = try JSONSerialization.data(withJSONObject: report, options: [.sortedKeys])
     print(String(decoding: json, as: UTF8.self))
@@ -127,5 +150,53 @@ func verifyCompactValues(writer: RetiredHistoryWriter) throws {
         fatalError("The compact decoder accepted a truncated player slice")
     } catch {
         print("Verified scalar types, nested rows, metadata and truncated-slice rejection.")
+    }
+    do {
+        _ = try broken.decodeRows([RetiredDecoderFixture].self, for: "19")
+        fatalError("The direct reader accepted a truncated slice")
+    } catch {}
+    try verifyDirectDecoder()
+}
+
+private struct RetiredDecoderFixture: Codable, Equatable {
+    let year: Int
+    let clubSplits: [Int: Int]
+    let count: UInt64
+    let number: Double
+    let flag: Bool
+    let name: String?
+    let payload: Data
+    let date: Date
+}
+
+private func verifyDirectDecoder() throws {
+    let fixture = RetiredDecoderFixture(year: Int.min, clubSplits: [-4: -91, 6: 2], count: UInt64.max, number: -2.75,
+                                       flag: true, name: nil, payload: Data([255, 1, 0]),
+                                       date: Date(timeIntervalSinceReferenceDate: 300_756.125))
+    let encoder = PropertyListEncoder()
+    encoder.outputFormat = .binary
+    let entry: [String: Any] = ["data": try encoder.encode([fixture])]
+    let index = try IndexedRetiredHistory(IndexedRetiredHistory.encode(["19": entry]))
+    let recovered = try index.decodeRows([RetiredDecoderFixture].self, for: "19")
+    precondition(recovered == [fixture])
+
+    let optionalNames: [String?] = [nil, "$null", "A. Example"]
+    let rawNames = try encoder.encode(optionalNames)
+    let nativeNames = try PropertyListDecoder().decode([String?].self, from: rawNames)
+    let decodedValues = try PropertyListSerialization.propertyList(from: rawNames, format: nil)
+    let directNames = try RetiredHistoryDecoder(decodedValues).decode([String?].self)
+    precondition(directNames == nativeNames)
+
+    let badRows = [
+        ["year": true],
+        ["year": false, "clubSplits": fixture.clubSplits, "count": fixture.count, "number": fixture.number,
+         "flag": fixture.flag, "payload": fixture.payload, "date": fixture.date],
+        ["year": 42, "clubSplits": ["other": "invalid"]],
+    ]
+    for row in badRows {
+        do {
+            _ = try RetiredHistoryDecoder(row).decode(RetiredDecoderFixture.self)
+            fatalError("Accepted an invalid retired-season row")
+        } catch is DecodingError {}
     }
 }

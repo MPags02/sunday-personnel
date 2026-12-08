@@ -1,11 +1,11 @@
-name: Measure the single-pass retired-history writer
+name: Measure direct retired-history reads
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   archive:
-    name: Compare native retired-history writers on Apple Silicon
+    name: Compare selected retired histories on Apple Silicon
     runs-on: macos-26
     timeout-minutes: 120
     env:
@@ -13,14 +13,14 @@ jobs:
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Verify codec boundaries and measure exact retired histories
+      - name: Verify all typed rows and compare the three readers
         shell: bash
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
           study="$GITHUB_WORKSPACE/Tools/Experiments/CompactRetiredSeasons"
-          scratch="$(mktemp -d "$RUNNER_TEMP/native-retired-index.XXXXXX")"
-          reports="$RUNNER_TEMP/native-retired-results"
+          scratch="$(mktemp -d "$RUNNER_TEMP/native-retired-reader.XXXXXX")"
+          reports="$RUNNER_TEMP/native-retired-reader-results"
           trap 'rm -rf -- "$scratch"' EXIT
           mkdir "$scratch/engine" "$reports"
           git fetch --no-tags --depth=1 origin "$ENGINE"
@@ -30,7 +30,7 @@ jobs:
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$scratch/engine/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" \
             "$study/IndexedRetiredHistory.swift" "$study/FrequencyIndexedRetiredHistory.swift" \
-            "$study/native.swift" -o "$scratch/check"
+            "$study/RetiredHistoryDecoder.swift" "$study/native.swift" -o "$scratch/check"
           "$scratch/check" check-compact-codec
           for age in 1 30; do
             if [[ "$age" == 1 ]]; then
@@ -40,19 +40,15 @@ jobs:
               rm -rf -- "$scratch/1"
             fi
             for pair in 1 2; do
-              order=(frequency single-pass)
-              if (( pair % 2 == 0 )); then order=(single-pass frequency); fi
-              for writer in "${order[@]}"; do
-                "$scratch/check" measure-native "$scratch/$age" "$age" "$writer" |
-                  tee "$reports/$age-$writer-$pair.json"
-              done
+              "$scratch/check" measure-native "$scratch/$age" "$age" single-pass |
+                tee "$reports/$age-$pair.json"
             done
           done
-          python3 -B "$study/compare-writers.py" "$reports" | tee "$reports/summary.md" "$GITHUB_STEP_SUMMARY"
+          python3 -B "$study/compare-readers.py" "$reports" | tee "$reports/summary.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: matched-retired-index-writers
-          path: ${{ runner.temp }}/native-retired-results
+          name: matched-retired-history-readers
+          path: ${{ runner.temp }}/native-retired-reader-results
           if-no-files-found: ignore
           retention-days: 3

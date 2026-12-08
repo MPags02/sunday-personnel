@@ -39,12 +39,21 @@ struct IndexedRetiredHistory {
     }
 
     func restoredEntry(for id: String) throws -> [String: Any] {
-        guard var entry = players[id], let slice = entry["data"] as? Data else { throw FormatError.invalidPage }
+        guard var entry = players[id] else { throw FormatError.invalidPage }
+        entry["data"] = try Self.plist(rows(for: id))
+        return entry
+    }
+
+    func decodeRows<T: Decodable>(_ type: T.Type, for id: String) throws -> T {
+        try RetiredHistoryDecoder(rows(for: id)).decode(type)
+    }
+
+    private func rows(for id: String) throws -> [[String: Any]] {
+        guard let slice = players[id]?["data"] as? Data else { throw FormatError.invalidPage }
         var reader = SliceReader(fields: fields, bytes: Array(slice))
         guard let rows = try reader.value(at: 0) as? [[String: Any]],
               !rows.isEmpty, reader.remaining == 0 else { throw FormatError.invalidPage }
-        entry["data"] = try Self.plist(rows)
-        return entry
+        return rows
     }
 
     static func rows(in entry: [String: Any]) throws -> [[String: Any]] {
