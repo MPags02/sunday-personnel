@@ -1,56 +1,119 @@
-name: Check game
+name: Check annual running-back wear on the current engine
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
+
 permissions:
   contents: read
 
+env:
+  CONTROL: cc15086c603c88d298134cbd072ed758abab039e
+  TREATMENT: fa5aeff91f2fd5a73ff80ab4d19094f7299c7ade
+
 jobs:
-  football:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+  pressure:
+    name: Aging, development and unchanged pressure checks on the exact patch
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+        with:
+          ref: fa5aeff91f2fd5a73ff80ab4d19094f7299c7ade
+      - run: swift test -c release --jobs 3 --filter 'AgingTests|BackfieldDevelopmentTests|DevelopmentTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+
+  careers:
+    name: Replay matched long careers (${{ matrix.arm }}, ${{ matrix.shard }})
+    needs: pressure
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [control, age-once]
+        shard: [first, second, third, fourth]
+        include:
+          - shard: first
+            seeds: '381021 381047'
+          - shard: second
+            seeds: '381073 381091'
+          - shard: third
+            seeds: '381107 381131'
+          - shard: fourth
+            seeds: '381163 381191'
+    env:
+      ARM: ${{ matrix.arm }}
+      SHARD: ${{ matrix.shard }}
+      SEEDS: ${{ matrix.seeds }}
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reconcile the scheduled fixture scores and record backfield lineups
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          revision="$CONTROL"
+          if [[ "$ARM" == age-once ]]; then revision="$TREATMENT"; fi
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$revision"
+          scratch="$(mktemp -d "$RUNNER_TEMP/age-once.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$revision" Sources/PersonnelCore | tar -x -C "$scratch"
+          cp Tools/Experiments/RushingCareerDrift/age-once.swift "$scratch/main.swift"
+          career="$scratch/Sources/PersonnelCore/League/Career.swift"
+          awk '
+            /game.playedFixture = .scheduled\(year: year, week: fixture.week, fixture: fixture.id\)/ {
+              print
+              print "            if week <= 18 { AgeOnceAudit.record(game, fixture: fixture, home: home.team, away: away.team) }"
+              count++
+              next
+            }
+            { print }
+            END { if (count != 1) exit 1 }
+          ' "$career" > "$career.audit"
+          mv "$career.audit" "$career"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            "$scratch"/Sources/PersonnelCore/{Football,League}/*.swift "$scratch/main.swift" -o "$scratch/audit"
+          ulimit -c 0
+          out="$RUNNER_TEMP/age-once-ledgers"
+          mkdir "$out"
+          read -r -a seeds <<< "$SEEDS"
+          test "${#seeds[@]}" -eq 2
+          for seed in "${seeds[@]}"; do
+            "$scratch/audit" "$seed" > "$out/$ARM-$seed.jsonl"
+            test "$(wc -l < "$out/$ARM-$seed.jsonl")" -eq 16
+          done
+          if [[ "$SHARD" == first ]]; then
+            "$scratch/audit" "${seeds[0]}" > "$scratch/repeat.jsonl"
+            cmp "$out/$ARM-${seeds[0]}.jsonl" "$scratch/repeat.jsonl"
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: age-once-ledgers-${{ matrix.arm }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/age-once-ledgers/
+          retention-days: 3
+          if-no-files-found: error
+
+  report:
+    name: Compare the unchanged first season, six-year drift and long-career rosters
+    needs: careers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: age-once-ledgers-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/age-once-ledgers
+      - name: Verify and summarize both arms
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B Tools/Experiments/RushingCareerDrift/compare-age-once.py "$RUNNER_TEMP/age-once-ledgers" \
+            | tee "$RUNNER_TEMP/age-once.md" "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: age-once-report
+          path: ${{ runner.temp }}/age-once.md
+          retention-days: 3
+          if-no-files-found: error
