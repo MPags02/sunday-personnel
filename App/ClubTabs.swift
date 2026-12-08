@@ -454,14 +454,15 @@ struct ClubTabs: View {
                                     .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                                     .accessibilityHidden(true)
                                 Text(verbatim: "\(player.position.rawValue) \(player.name)").font(.subheadline.weight(.semibold))
-                                    .lineLimit(1).minimumScaleFactor(0.8).opensPlayerFile(.athlete(player))
+                                    .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.8)
                                 Spacer(minLength: 4)
                                 RatingChip(range: career.marketLine(for: player, observer: club).range)
                                     .frame(width: 48, alignment: .trailing)
                                 Text(verbatim: String(player.age)).font(.subheadline).monospacedDigit()
                                     .foregroundStyle(Color.secondary).frame(width: 32, alignment: .trailing)
                             }
-                            .accessibilityElement(children: .combine)
+                            .contentShape(Rectangle())
+                            .opensPlayerFile(.athlete(player))
                         }
                     }
                 }
@@ -568,11 +569,13 @@ struct ClubTabs: View {
         ForEach(injured) { athlete in
             HStack(spacing: 10) {
                 DeskRow(portrait: portrait(athlete, clubID: club), title: "\(athlete.position.rawValue) \(athlete.name)",
-                        range: career.marketLine(for: athlete, observer: club).range, file: .athlete(athlete))
+                        range: career.marketLine(for: athlete, observer: club).range)
                 Text(verbatim: "\(athlete.weeksOut) wk").font(.subheadline.weight(.bold)).monospacedDigit()
                     .foregroundStyle(Color.primary)
             }
-            .accessibilityElement(children: .combine)
+            // The row does nothing else, so all of it opens his file (#500).
+            .contentShape(Rectangle())
+            .opensPlayerFile(.athlete(athlete))
             Divider()
         }
         DeskHeading(title: "Staff")
