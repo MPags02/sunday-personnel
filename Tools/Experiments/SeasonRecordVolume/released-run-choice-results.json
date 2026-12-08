@@ -1,0 +1,94 @@
+{
+  "adjacentPairedLeaderChanges": {
+    "run-response": {
+      "passingYards": {
+        "efficiencyComponent": 169.71186714356136,
+        "leaderChange": 123.3125,
+        "opportunityComponent": -46.39936714356142
+      },
+      "receivingYards": {
+        "efficiencyComponent": 52.3831030019508,
+        "leaderChange": 18.28125,
+        "opportunityComponent": -34.101853001950786
+      },
+      "receptions": {
+        "efficiencyComponent": 2.4318053916568476,
+        "leaderChange": 4.546875,
+        "opportunityComponent": 2.115069608343153
+      }
+    },
+    "scramble": {
+      "passingYards": {
+        "efficiencyComponent": -95.59915574181926,
+        "leaderChange": -95.796875,
+        "opportunityComponent": -0.19771925818077135
+      },
+      "receivingYards": {
+        "efficiencyComponent": -34.4192340923531,
+        "leaderChange": 5.34375,
+        "opportunityComponent": 39.76298409235309
+      },
+      "receptions": {
+        "efficiencyComponent": 1.0437990999101743,
+        "leaderChange": 0.109375,
+        "opportunityComponent": -0.9344240999101749
+      }
+    }
+  },
+  "engines": {
+    "kick-penalties": {
+      "clubGames": 34816,
+      "leaguePassAttemptsPerClubGame": 33.02610868566177,
+      "leagueReceivingTargetsPerClubGame": 32.081198299632355,
+      "medianLeader": {
+        "fieldGoals": 41.0,
+        "passingYards": 4583.5,
+        "receivingYards": 1506.0,
+        "receptions": 124.0
+      },
+      "seasons": 64,
+      "seasonsAboveRecord": {
+        "fieldGoals": 13,
+        "passingYards": 1,
+        "receivingYards": 2,
+        "receptions": 4
+      }
+    },
+    "run-response": {
+      "clubGames": 34816,
+      "leaguePassAttemptsPerClubGame": 32.94330193014706,
+      "leagueReceivingTargetsPerClubGame": 31.983111213235293,
+      "medianLeader": {
+        "fieldGoals": 42.0,
+        "passingYards": 4562.0,
+        "receivingYards": 1550.5,
+        "receptions": 125.5
+      },
+      "seasons": 64,
+      "seasonsAboveRecord": {
+        "fieldGoals": 12,
+        "passingYards": 1,
+        "receivingYards": 3,
+        "receptions": 5
+      }
+    },
+    "scramble": {
+      "clubGames": 34816,
+      "leaguePassAttemptsPerClubGame": 32.413200827205884,
+      "leagueReceivingTargetsPerClubGame": 31.451573988970587,
+      "medianLeader": {
+        "fieldGoals": 41.0,
+        "passingYards": 4514.0,
+        "receivingYards": 1533.5,
+        "receptions": 123.0
+      },
+      "seasons": 64,
+      "seasonsAboveRecord": {
+        "fieldGoals": 8,
+        "passingYards": 1,
+        "receivingYards": 3,
+        "receptions": 4
+      }
+    }
+  }
+}
