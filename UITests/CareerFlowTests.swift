@@ -208,6 +208,33 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertEqual(try payrollCapHit(), originalCapHit - Decimal(5) / 10)
     }
 
+    func testScheduleDeskArchiveRoutesOpenTheSamePlayoffGames() throws {
+        let app = try launch(fixture: "review-731")
+        selectTab("League", in: app)
+        tap(app.buttons["Season schedule"], app: app)
+        XCTAssertTrue(app.navigationBars["Season schedule"].waitForExistence(timeout: 10))
+        tap(app.segmentedControls.buttons["League"], app: app)
+        let film = app.buttons["schedule-film-284"]
+        let box = app.buttons["schedule-box-282"]
+        tap(film, app: app)
+        XCTAssertTrue(app.navigationBars["Game film"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.descendants(matching: .any)["game-day-home-score"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.segmentedControls.buttons["Film"].exists)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        tap(app.buttons["Conference finals"], app: app)
+        XCTAssertTrue(box.waitForExistence(timeout: 15))
+        XCTAssertFalse(film.exists)
+        tap(app.segmentedControls.buttons["My club"], app: app)
+        XCTAssertTrue(box.waitForNonExistence(timeout: 10))
+        tap(app.segmentedControls.buttons["League"], app: app)
+        tap(box, app: app)
+        XCTAssertTrue(app.navigationBars["Game film"].waitForExistence(timeout: 20))
+        tap(app.segmentedControls.buttons["Box score"], app: app)
+        let savedPlayer = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'box-player-'")).firstMatch
+        XCTAssertTrue(savedPlayer.waitForExistence(timeout: 15))
+    }
+
     func testWeeklyStarterInjuryOpensTheAffectedDepthChart() throws {
         // The fixture stops at the first week that reports a new starter injury.
         let app = try launch(fixture: "injury-26901")
