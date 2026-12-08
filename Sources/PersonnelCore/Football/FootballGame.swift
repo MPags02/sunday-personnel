@@ -521,7 +521,11 @@ public struct FootballGame {
                             && !replyFits(Self.secondsAtChange(atWhistle: atWhistle, down: down, runoff: runoff))
                     }
                 }
-                if finalFieldGoal || stopBeforePunt || buyBackBeforeHalf {
+                // A play that runs through the two-minute warning stops the clock for free, so nobody spends a
+                // timeout at that whistle.
+                let warningStopsClock = Self.twoMinuteWarning(quarter: quarter, playoff: playoff, before: seconds,
+                                                              atWhistle: atWhistle, nextSnap: atWhistle) != nil
+                if (finalFieldGoal || stopBeforePunt || buyBackBeforeHalf) && !warningStopsClock {
                     timeouts[1 - side] -= 1
                     event.timeoutTeam = defenders.club.id
                     if !buyBackBeforeHalf { event.receivingTimeoutAt = atWhistle }
@@ -544,7 +548,7 @@ public struct FootballGame {
                         timeouts[clockManager] -= 1
                         event.timeoutTeam = rosters[clockManager].club.id
                     }
-                } else if atWhistle > 0 && timeouts[1 - side] > 0 && event.kind != .kneel
+                } else if atWhistle > 0 && timeouts[1 - side] > 0 && event.kind != .kneel && !warningStopsClock
                             && Self.defenseStillChases(deficit: margin, atWhistle: atWhistle, down: down,
                                 aggression: defenders.club.plan.aggression)
                             && defenseStopsClock(margin: margin, atWhistle: atWhistle) {
