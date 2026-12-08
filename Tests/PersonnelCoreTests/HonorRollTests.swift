@@ -280,6 +280,58 @@ final class HonorRollTests: XCTestCase {
         XCTAssertFalse(game.hallOfFame?.last?.finalists.contains { $0.player == decorated } ?? true)
     }
 
+    func testSharedArchiveReadsMatchSingleSeasonBallotsAndLegacyHonors() throws {
+        var game = Career(seed: 484)
+        let quarterback = try XCTUnwrap(game.clubs[0].depth(at: .qb).first)
+        let archivedID = 900_004
+        var earlier = PlayerLine()
+        earlier.snaps = 800
+        earlier.passYards = 3_300
+        var later = earlier
+        later.passYards = 3_900
+        game.history = [2026, 2027, 2028].map {
+            SeasonFinish(year: $0, champion: 0, runnerUp: 1, standings: Standings.table(game.schedule))
+        }
+        game.playerHistory = [
+            quarterback.id: [PlayerSeason(year: 2026, club: 0, line: earlier)],
+            archivedID: [
+                PlayerSeason(year: 2026, club: 1, line: earlier, name: "Initial", position: .qb),
+                PlayerSeason(year: 2028, club: 2, line: earlier, name: "Later", position: .qb),
+                PlayerSeason(year: 2026, club: 1, line: later, name: "Corrected", position: .qb)
+            ]
+        ]
+        let rows = try XCTUnwrap(game.historyArchive.active?.removeValue(forKey: archivedID))
+        game.historyArchive.filed[archivedID] = try XCTUnwrap(FiledPlayerSeasons(rows))
+        let stored = HonorBallot.vote(year: 2028, lines: game.honorBallot(year: 2028))
+        game.honorRolls = [stored]
+
+        let ballots = game.honorBallots(for: [2026, 2027, 2028])
+        for year in 2026...2028 {
+            XCTAssertEqual(ballots[year] ?? [], game.honorBallot(year: year))
+        }
+        XCTAssertEqual(ballots[2026]?.first(where: { $0.player == archivedID })?.name, "Corrected")
+        XCTAssertEqual(ballots[2026]?.first(where: { $0.player == quarterback.id })?.name, quarterback.name)
+        XCTAssertNil(ballots[2027])
+
+        let archive = game.honorArchive
+        for year in 2026...2028 {
+            XCTAssertEqual(archive.rolls[year], game.honorRoll(year: year))
+            let expected = archive.rolls[year].map { _ in
+                HonorBallot.scores(game.honorBallot(year: year)).mapValues { picks in
+                    Dictionary(uniqueKeysWithValues: picks.map { ($0.player, $0.score) })
+                }
+            }
+            XCTAssertEqual(archive.scores[year], expected)
+        }
+
+        game.historyArchive.active?[archivedID] = [
+            PlayerSeason(year: 2026, club: 3, line: earlier, name: "Active", position: .qb)
+        ]
+        let overlapping = try XCTUnwrap(game.honorBallots(for: [2026, 2028])[2026])
+        XCTAssertEqual(overlapping, game.honorBallot(year: 2026))
+        XCTAssertEqual(overlapping.filter { $0.player == archivedID }.map(\.name), ["Active", "Corrected"])
+    }
+
     func testHallOfFameVoteCapsTheClassAndAddsOneSenior() {
         func candidate(_ id: Int, score firstTeams: Int, last: Int) -> HallOfFameCandidate {
             var resume = HallOfFameResume()
