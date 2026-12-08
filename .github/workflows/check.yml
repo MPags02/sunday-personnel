@@ -1,4 +1,4 @@
-name: Measure the current scoring effect of play-clock timeouts
+name: Check a lower offensive play-clock timeout rate
 on:
   workflow_dispatch:
 
@@ -8,13 +8,25 @@ permissions:
 
 env:
   BEFORE: cc15086c603c88d298134cbd072ed758abab039e
-  REVISION: cc15086c603c88d298134cbd072ed758abab039e
+  REVISION: 414c9ea88331d0573044bbb2362f8e829c64f94b
 
 jobs:
-  calendars:
+  pressure:
+    name: Existing management, clock and pressure checks on the exact rate trial
     runs-on: ubuntu-latest
     container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
     timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 414c9ea88331d0573044bbb2362f8e829c64f94b
+      - run: swift test -c release --jobs 3 --filter 'HeadCoachGameManagementTests|ClockPlayCallingTests|FieldGoalClockTests|LateClockTimeoutTests|LateChaseTimeoutTests|TimeoutRationingTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+
+  calendars:
+    needs: pressure
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 65
     strategy:
       fail-fast: false
       matrix:
@@ -38,7 +50,7 @@ jobs:
       REPEAT_FIRST: ${{ matrix.repeat }}
     steps:
       - uses: actions/checkout@v4
-      - name: Replay 12 current calendars with the timeout control
+      - name: Replay the released and lower rate on the same 12 calendars
         shell: bash
         run: |
           set -euo pipefail
@@ -64,27 +76,32 @@ jobs:
             END { if (hits != 1) exit 2 }
           ' "$trades" > "$trades.audit"
           mv "$trades.audit" "$trades"
-          clock="$scratch/Sources/PersonnelCore/Football/FootballGame.swift"
+          clock="$scratch/Sources/PersonnelCore/Football/GameManagement.swift"
           awk '
-            /^[[:space:]]*private func wastedTimeout\(after event: PlayEvent, lateHalf: Bool, atWhistle: Int\) -> Int\? \{/ {
-              print
-              print "        guard !ScoringTimeoutControl.disabled else { return nil }"
-              found++
-              next
-            }
+            /var wastedTimeoutChance: Double/ { found += sub(/0\.5 \*/, "TimeoutRateAudit.multiplier *") }
             { print }
             END { if (found != 1) exit 2 }
           ' "$clock" > "$clock.audit"
           mv "$clock.audit" "$clock"
+          career="$scratch/Sources/PersonnelCore/League/Career.swift"
+          awk '
+            { print }
+            /game.playedFixture = .scheduled\(year: year, week: fixture.week, fixture: fixture.id\)/ {
+              print "            if week <= 18 { TimeoutRateAudit.record(game, fixture: fixture, home: home.team, away: away.team) }"
+              found++
+            }
+            END { if (found != 1) exit 2 }
+          ' "$career" > "$career.audit"
+          mv "$career.audit" "$career"
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 \
             -Xfrontend -solver-scope-threshold=20000000 \
             "$scratch"/Sources/PersonnelCore/{Football,League}/*.swift "$scratch/main.swift" \
             -o "$scratch/audit"
-          SUNDAY_DISABLE_PLAY_CLOCK_TIMEOUT=0 "$scratch/audit" 1 "$FIRST_SEED" "scoring-output/control-$SHARD.json"
-          SUNDAY_DISABLE_PLAY_CLOCK_TIMEOUT=1 "$scratch/audit" 12 "$FIRST_SEED" "scoring-output/after-$SHARD.json"
+          SUNDAY_TIMEOUT_RATE=released "$scratch/audit" 12 "$FIRST_SEED" "scoring-output/before-$SHARD.json"
+          SUNDAY_TIMEOUT_RATE=half "$scratch/audit" 12 "$FIRST_SEED" "scoring-output/after-$SHARD.json"
           if [[ "$REPEAT_FIRST" == yes ]]; then
-            SUNDAY_DISABLE_PLAY_CLOCK_TIMEOUT=1 "$scratch/audit" 1 "$FIRST_SEED" "$scratch/repeat.json"
+            SUNDAY_TIMEOUT_RATE=half "$scratch/audit" 1 "$FIRST_SEED" "$scratch/repeat.json"
             "$scratch/audit" --check-repeat "scoring-output/after-$SHARD.json" "$scratch/repeat.json"
           fi
       - uses: actions/upload-artifact@v4
@@ -125,31 +142,22 @@ jobs:
               -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/$endpoint/artifacts/$id/zip" \
               --output "$scratch/$id.zip"
             printf '%s  %s\n' "$digest" "$scratch/$id.zip" | sha256sum -c -
-            unzip -p "$scratch/$id.zip" "after-$shard.json" > "$RUNNER_TEMP/personnel-scoring/before-$shard.json"
+            unzip -p "$scratch/$id.zip" "after-$shard.json" > "$RUNNER_TEMP/personnel-scoring/reference-$shard.json"
           done <<'BASELINES'
           matched-first 16210650365 1718420a061f57cc73451be688393e874175f7c682573d41e6662601006ff90d
           matched-second 16210256479 eea48c536c1e07a083ae0a24db253cec082ba14870d4658a7575c61507e83437
           heldout-first 16208783960 0fa358fbc3e45e9d421c261e746dc69f7482cadee5cfda0cb5bad257fe396151
           heldout-second 16209765929 f109093940345531e140ec49dd1d6c1c130705df7f1dcd5e0a35d735527ff202
           BASELINES
-          python3 -B - "$RUNNER_TEMP/personnel-scoring" <<'PY'
-          import json
-          from pathlib import Path
-          import sys
-
-          root = Path(sys.argv[1])
-          for shard in ("matched-first", "matched-second", "heldout-first", "heldout-second"):
-              baseline = json.loads((root / f"before-{shard}.json").read_text())[:1]
-              repeated = root / f"control-{shard}.json"
-              if len(baseline) != 1 or baseline != json.loads(repeated.read_text()):
-                  raise ValueError(f"The exact current-engine repeat differs for {shard}")
-              repeated.unlink()
-          PY
+          python3 -B Tools/Experiments/ScoringAcrossTheLeague/timeout-rate.py "$RUNNER_TEMP/personnel-scoring" \
+            | tee "$RUNNER_TEMP/timeout-use.md" "$GITHUB_STEP_SUMMARY"
           python3 -B Tools/Experiments/ScoringAcrossTheLeague/trade-batch-scoring.py \
-            "$RUNNER_TEMP/personnel-scoring" --personnel "$BEFORE" "$BEFORE without play-clock timeouts" > "$RUNNER_TEMP/personnel-scoring.json"
+            "$RUNNER_TEMP/personnel-scoring" --personnel "$BEFORE" "$REVISION" > "$RUNNER_TEMP/personnel-scoring.json"
       - uses: actions/upload-artifact@v4
         with:
           name: timeout-scoring-report
-          path: ${{ runner.temp }}/personnel-scoring.json
+          path: |
+            ${{ runner.temp }}/personnel-scoring.json
+            ${{ runner.temp }}/timeout-use.md
           retention-days: 3
           if-no-files-found: error

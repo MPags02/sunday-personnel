@@ -1,10 +1,59 @@
 import Foundation
-
-enum ScoringTimeoutControl {
-    static let disabled = ProcessInfo.processInfo.environment["SUNDAY_DISABLE_PLAY_CLOCK_TIMEOUT"] == "1"
-}
 @testable import PersonnelCore
 
+enum TimeoutRateAudit {
+    struct Club: Codable {
+        let id: Int
+        let management: Double
+        var playClock = 0, other = 0, otherLate = 0
+
+        init(_ club: GameClub) {
+            id = club.id
+            management = club.plan.gameManagement ?? StaffPlan.ordinaryGameManagement
+        }
+
+        mutating func record(_ event: PlayEvent) {
+            if event.isPlayClockTimeout {
+                playClock += 1
+            } else {
+                other += 1
+                if (event.quarter == 2 || event.quarter == 4) && event.seconds <= 120 {
+                    otherLate += 1
+                }
+            }
+        }
+    }
+
+    struct Row: Codable {
+        let fixture: Int
+        let home, away: Club
+    }
+
+    static let multiplier: Double = {
+        let setting = ProcessInfo.processInfo.environment["SUNDAY_TIMEOUT_RATE"]
+        switch setting {
+        case "released": return 1
+        case "half": return 0.5
+        default: fatalError("Expected SUNDAY_TIMEOUT_RATE to be released or half")
+        }
+    }()
+    static var fixtures: [Row] = []
+
+    static func record(_ game: GameRecord, fixture: Fixture, home: GameClub, away: GameClub) {
+        precondition(fixture.home == home.id && fixture.away == away.id)
+        var homeRow = Club(home), awayRow = Club(away)
+        for event in game.events {
+            guard let club = event.timeoutTeam else { continue }
+            if club == homeRow.id {
+                homeRow.record(event)
+            } else {
+                precondition(club == awayRow.id)
+                awayRow.record(event)
+            }
+        }
+        fixtures.append(Row(fixture: fixture.id, home: homeRow, away: awayRow))
+    }
+}
 struct ClubScoring: Codable {
     let club: String
     let clubID: Int
@@ -215,6 +264,7 @@ struct Season: Codable {
     let featuredFlowByClub: [Int: FeaturedFlow]
     let schedule: [ScheduledScore]
     let trades: [ScoringTrade]
+    let timeouts: [TimeoutRateAudit.Row]
 }
 
 func openingOffenseGradeSum(_ team: GameClub, in career: Career) -> Int {
@@ -341,6 +391,7 @@ for index in 0..<count {
     let openingOffense = career.clubs.map { openingOffenseGradeSum($0, in: career) }
     let openingTrades = ScoringTradeAudit.journal(in: career)
     ScoringTradeAudit.current = []
+    TimeoutRateAudit.fixtures.removeAll(keepingCapacity: true)
     var flowByClub = [Int: FeaturedFlow]()
     var chart = [String:Int](), deep = [String:Int](), redZone = [String:Int](), featured = 0
     while career.week <= 18 {
@@ -365,6 +416,8 @@ for index in 0..<count {
     }
     let games = career.schedule.filter { $0.week <= 18 }
     precondition(games.count == 272 && featured == 17)
+    let timeouts = TimeoutRateAudit.fixtures.sorted { $0.fixture < $1.fixture }
+    precondition(timeouts.count == 272 && Set(timeouts.map(\.fixture)) == Set(games.map(\.id)))
     let clubs = career.clubs.map { team in
         var totals = ClubScoring(club: team.name, clubID: team.id, openingOffenseGradeSum: openingOffense[team.id])
         let schedule = games.filter { $0.includes(team.id) }
@@ -377,6 +430,7 @@ for index in 0..<count {
                           featuredDrivesStartingInsideTwenty: deep,
                           featuredDrivesSnappingInRedZone: redZone, featuredGames: featured,
                           featuredFlowByClub: flowByClub, schedule: games.map(ScheduledScore.init),
-                          trades: ScoringTradeAudit.verify(in: career, user: club, seed: seed, opening: openingTrades)))
+                          trades: ScoringTradeAudit.verify(in: career, user: club, seed: seed, opening: openingTrades),
+                          timeouts: timeouts))
 }
 try encoder.encode(seasons).write(to: file)
