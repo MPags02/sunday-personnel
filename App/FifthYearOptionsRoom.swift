@@ -46,7 +46,7 @@ private struct FifthYearOptionSection: View {
                 }
                 Spacer(minLength: 4)
                 if let career, let club, let player {
-                    RatingChip(range: career.marketLine(for: player, observer: club).range)
+                    RatingChip(career.marketLine(for: player, observer: club))
                 }
             }
             .accessibilityElement(children: .combine)

@@ -462,6 +462,8 @@ struct MoraleBars: View {
 struct RoomMember: Identifiable {
     let id: Int
     let name, range: String
+    /// True when `range` is the staff's read of him.
+    let read: Bool
     let isSubject: Bool
 }
 
@@ -473,7 +475,7 @@ struct PositionRoomRow: View {
         HStack(alignment: .top, spacing: 4) {
             ForEach(members) { member in
                 VStack(spacing: 4) {
-                    RatingChip(range: member.range)
+                    RatingChip(text: member.range, read: member.read)
                     Text(verbatim: member.name.split(separator: " ").last.map(String.init) ?? member.name)
                         .font(.caption2.weight(member.isSubject ? .bold : .regular))
                         .foregroundStyle(member.isSubject ? Color.primary : Color.secondary)

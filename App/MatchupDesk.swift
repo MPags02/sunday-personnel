@@ -299,7 +299,7 @@ struct MatchupDesk: View {
                         .lineLimit(1).minimumScaleFactor(0.75)
                     HStack(spacing: 5) {
                         if trailing { Text(verbatim: player.position.rawValue).font(.caption2.weight(.bold)).foregroundStyle(Color.secondary) }
-                        RatingChip(range: game.marketLine(for: player, observer: club).range)
+                        RatingChip(game.marketLine(for: player, observer: club))
                         if !trailing { Text(verbatim: player.position.rawValue).font(.caption2.weight(.bold)).foregroundStyle(Color.secondary) }
                     }
                     if !stat.isEmpty {
@@ -477,7 +477,7 @@ struct DeskPlayerRow: View {
     var flag: String? = nil
 
     var body: some View {
-        let range = career.marketLine(for: player, observer: observer).range
+        let overall = career.marketLine(for: player, observer: observer)
         HStack(spacing: 8) {
             DeskFace(career: career, player: player, club: club)
             VStack(alignment: .leading, spacing: 2) {
@@ -499,12 +499,12 @@ struct DeskPlayerRow: View {
                     .foregroundStyle(alert ? Palette.alertOnGreen : Color.secondary)
                     .frame(width: figure.width, alignment: .trailing)
             }
-            RatingChip(range: range).frame(width: 64, alignment: .trailing)
+            RatingChip(overall).frame(width: 64, alignment: .trailing)
         }
         .frame(minHeight: 48)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(player.position.rawValue) \(player.name), \(range) overall"))
+        .accessibilityLabel(Text(verbatim: "\(player.position.rawValue) \(player.name), \(overall.range) overall"))
         .accessibilityValue(Text(verbatim: ([flag ?? ""] + figures.map { $0.text } + [detail]).filter { !$0.isEmpty }.joined(separator: ", ")))
     }
 }

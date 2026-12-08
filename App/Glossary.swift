@@ -148,7 +148,7 @@ struct GlossaryEntry: View {
                     Text(term.title).font(.subheadline.weight(.bold)).foregroundStyle(Color.primary)
                     Spacer(minLength: 4)
                     // The chips a screen draws, so the words and the picture match.
-                    ForEach(samples, id: \.self) { RatingChip(range: $0) }
+                    ForEach(samples, id: \.text) { RatingChip(text: $0.text, read: $0.read) }
                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
                         .foregroundStyle(Color.secondary)
                         .rotationEffect(.degrees(expanded ? 90 : 0))
@@ -168,11 +168,11 @@ struct GlossaryEntry: View {
         .accessibilityIdentifier("glossary-\(term.rawValue)")
     }
 
-    private var samples: [String] {
+    private var samples: [(text: String, read: Bool)] {
         switch term {
-        case .staffRead: ["63–67"]
-        case .overall: ["81"]
-        case .ratingTiers: ["91", "86", "81"]
+        case .staffRead: [(text: "63–67", read: true)]
+        case .overall: [(text: "81", read: false)]
+        case .ratingTiers: ["91", "86", "81"].map { (text: $0, read: false) }
         default: []
         }
     }

@@ -34,7 +34,10 @@ public struct SpringMarketEntry: Codable, Equatable, Identifiable {
         guard rangeObserver == observer, let filedRange else {
             return career.marketLine(for: player, observer: observer)
         }
-        return MarketLine(position: player.position, name: player.name, range: filedRange)
+        // The filed text is the assessment on the day of the round. Whether it was a read is asked of the club's
+        // knowledge of him, not of the text.
+        return MarketLine(position: player.position, name: player.name, range: filedRange,
+                          read: !career.proScoutingReport(for: player, observer: observer).known)
     }
 
     public func card(in career: Career, year: Int, observer: Int, showBid: Bool) -> PlayerCardFace {

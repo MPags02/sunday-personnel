@@ -63,11 +63,11 @@ struct AlmanacPlayerRow<Trailing: View>: View {
     let lead: String?
     let name: String
     let detail: String
-    let chip: String?
+    let chip: (text: String, read: Bool)?
     let trailing: Trailing
 
     init(game: Career, player: Int, club: Int?, lead: String? = nil, name: String, detail: String,
-         chip: String? = nil, @ViewBuilder trailing: () -> Trailing) {
+         chip: (text: String, read: Bool)? = nil, @ViewBuilder trailing: () -> Trailing) {
         self.game = game
         self.player = player
         self.club = club
@@ -93,7 +93,7 @@ struct AlmanacPlayerRow<Trailing: View>: View {
                 }
             }
             Spacer(minLength: 4)
-            if let chip { RatingChip(range: chip) }
+            if let chip { RatingChip(text: chip.text, read: chip.read) }
             trailing
         }
     }
@@ -130,10 +130,17 @@ func almanacShortClub(_ game: Career, _ club: Int) -> String {
 struct AlmanacPeople {
     /// The overall the GM's club shows for each active player: exact for its own, a read for everyone else.
     let chips: [Int: String]
+    /// The players whose chip is a staff read, not a rating the club knows.
+    let reads: Set<Int>
     /// Each active player's club, or -1 for one without a club.
     let clubs: [Int: Int]
 
-    static let none = AlmanacPeople(chips: [:], clubs: [:])
+    static let none = AlmanacPeople(chips: [:], reads: [], clubs: [:])
+
+    /// A player's chip with whether it is a read, for `RatingChip` and `AlmanacPlayerRow`.
+    func chip(_ player: Int) -> (text: String, read: Bool)? {
+        chips[player].map { (text: $0, read: reads.contains(player)) }
+    }
 }
 
 extension LeagueHistoryReader {
@@ -141,14 +148,17 @@ extension LeagueHistoryReader {
         guard !Task.isCancelled, !players.isEmpty else { return .none }
         let people = game.currentPersonnel()
         var chips: [Int: String] = [:], clubs: [Int: Int] = [:]
+        var reads = Set<Int>()
         for id in Set(players) {
             guard let entry = people[id] else { continue }
             clubs[id] = entry.club
             if let observer = game.userClub {
-                chips[id] = game.marketLine(for: entry.player, observer: observer).range
+                let line = game.marketLine(for: entry.player, observer: observer)
+                chips[id] = line.range
+                if line.read { reads.insert(id) }
             }
         }
-        return AlmanacPeople(chips: chips, clubs: clubs)
+        return AlmanacPeople(chips: chips, reads: reads, clubs: clubs)
     }
 
     func activePlayers(in game: Career) -> Set<Int>? {

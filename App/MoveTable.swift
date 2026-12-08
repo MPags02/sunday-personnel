@@ -42,30 +42,6 @@ struct MoveFigures: View {
     }
 }
 
-/// A player's overall in a table. A known rating is the filled tier chip. A staff read is always inside a
-/// dashed outline, even when the read is a single number, so an estimate never looks like a known rating.
-struct MoveChip: View {
-    let text: String
-    var read = false
-
-    @ViewBuilder var body: some View {
-        if read, Int(text) != nil {
-            Text(verbatim: text)
-                .font(.subheadline.weight(.bold)).monospacedDigit().lineLimit(1)
-                .foregroundStyle(Color.primary)
-                .padding(.horizontal, 8).padding(.vertical, 4)
-                .frame(minWidth: 38)
-                .background {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-                }
-                .fixedSize()
-        } else {
-            RatingChip(range: text)
-        }
-    }
-}
-
 /// One right-aligned figure column of a roster moves table.
 struct MoveColumn {
     let title: String
@@ -129,6 +105,7 @@ struct MoveRow: View {
     /// A second short line, such as the staff's reason for a rating change.
     var note: String? = nil
     let overall: String?
+    /// True when `overall` is a staff read. Callers pass the engine's flag with the text.
     var read = false
     var chipWidth: CGFloat = 44
     var chipIndex = 0
@@ -144,7 +121,7 @@ struct MoveRow: View {
                     Text(verbatim: name).font(.headline).foregroundStyle(Color.primary)
                     Text(verbatim: line).font(.subheadline).foregroundStyle(Color.secondary)
                     if let note { Text(verbatim: note).font(.subheadline).foregroundStyle(Color.secondary) }
-                    if let overall { MoveChip(text: overall, read: read) }
+                    if let overall { RatingChip(text: overall, read: read) }
                     if !figures.isEmpty {
                         Text(verbatim: figures.joined(separator: "\u{00A0}· ")).font(.subheadline).foregroundStyle(Color.primary)
                     }
@@ -164,7 +141,7 @@ struct MoveRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     ForEach(0...columns.count, id: \.self) { index in
                         if index == chipIndex, let overall {
-                            MoveChip(text: overall, read: read).frame(width: chipWidth * scale)
+                            RatingChip(text: overall, read: read).frame(width: chipWidth * scale)
                         }
                         if index < columns.count {
                             Text(verbatim: index < values.count ? values[index] : "")

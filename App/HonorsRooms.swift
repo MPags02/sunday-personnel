@@ -160,7 +160,7 @@ struct SeasonHonorsRoom: View {
                         HonoreeLink(game: game, player: line.player) {
                             AlmanacPlayerRow(game: game, player: line.player, club: line.club, name: line.name,
                                              detail: voteDetail(line, standings: standings),
-                                             chip: people.chips[line.player]) {
+                                             chip: people.chip(line.player)) {
                                 AlmanacBar(fraction: line.share / 100, tint: index == 0 ? Palette.goldInk : Color("PitchAccent"))
                                     .frame(width: 44)
                                 Text(verbatim: String(format: "%.0f", line.share)).font(.subheadline.weight(.bold))
@@ -191,7 +191,7 @@ struct SeasonHonorsRoom: View {
                             HonoreeLink(game: game, player: pick.player) {
                                 AlmanacPlayerRow(game: game, player: pick.player, club: pick.club, lead: slotLabel(pick.slot),
                                                  name: pick.name, detail: clubName(game, pick.club),
-                                                 chip: people.chips[pick.player]) {
+                                                 chip: people.chip(pick.player)) {
                                     Text(verbatim: String(format: "%.1f", pick.score)).font(.subheadline.weight(.semibold))
                                         .monospacedDigit().foregroundStyle(Color.primary).frame(minWidth: 40, alignment: .trailing)
                                 }

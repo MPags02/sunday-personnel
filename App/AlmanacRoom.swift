@@ -130,7 +130,7 @@ struct SeasonRecapRoom: View {
                             HonoreeLink(game: game, player: leader.row.id) {
                                 AlmanacPlayerRow(game: game, player: leader.row.id, club: club, name: leader.row.name,
                                                  detail: (leader.row.position.map { $0.rawValue + " · " } ?? "") + leader.title,
-                                                 chip: data.people.chips[leader.row.id]) {
+                                                 chip: data.people.chip(leader.row.id)) {
                                     VStack(alignment: .trailing, spacing: 1) {
                                         Text(verbatim: leader.column.text(leader.row.line)).font(.subheadline.weight(.bold))
                                             .monospacedDigit().foregroundStyle(Color.primary)
@@ -156,7 +156,7 @@ struct SeasonRecapRoom: View {
                                                  detail: "\(move.position.rawValue) · Age \(move.age)") {
                                     Text(verbatim: String(move.before)).font(.subheadline).monospacedDigit()
                                         .foregroundStyle(Color.secondary).frame(width: 28, alignment: .trailing)
-                                    RatingChip(range: String(move.after))
+                                    RatingChip(text: String(move.after), read: false)
                                     Text(verbatim: (move.change > 0 ? "+" : "") + String(move.change))
                                         .font(.subheadline.weight(.bold)).monospacedDigit()
                                         .foregroundStyle(move.change > 0 ? Color("PitchAccent") : Palette.alert)
@@ -321,7 +321,7 @@ struct SeasonAwardRows: View {
                     AwardSeasonFile(game: game, year: award.year, title: win.award, playerID: win.player, name: win.name)
                 } label: {
                     AlmanacPlayerRow(game: game, player: win.player, club: people.clubs[win.player], name: win.name,
-                                     detail: label, chip: people.chips[win.player]) { EmptyView() }
+                                     detail: label, chip: people.chip(win.player)) { EmptyView() }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(verbatim: "\(label), \(win.name)"))
                 }

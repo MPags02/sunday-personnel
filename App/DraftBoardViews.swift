@@ -384,12 +384,12 @@ struct DraftClockCard: View {
 extension Career {
     /// The overall the GM's screens show for a drafted player: his true rating once he is on the GM's own roster
     /// (#239), the staff's read for everyone else.
-    func draftedRange(of prospect: Prospect, observer: Int) -> String {
+    func draftedLine(of prospect: Prospect, observer: Int) -> MarketLine {
         if prospect.teamID == observer, clubs.indices.contains(observer),
            let player = clubs[observer].players.first(where: { $0.id == prospect.id }) {
-            return marketLine(for: player, observer: observer).range
+            return marketLine(for: player, observer: observer)
         }
-        return marketLine(for: prospect, observer: observer).range
+        return marketLine(for: prospect, observer: observer)
     }
 }
 
@@ -420,7 +420,7 @@ struct DraftSelectionRow: View {
                 }
             }
             Spacer(minLength: 2)
-            RatingChip(range: career.draftedRange(of: prospect, observer: club))
+            RatingChip(career.draftedLine(of: prospect, observer: club))
         }
     }
 
@@ -432,7 +432,7 @@ struct DraftSelectionRow: View {
 
     static func spokenLine(_ prospect: Prospect, career: Career, club: Int) -> String {
         let slot = prospect.draftSlot.map { "#\($0) · " } ?? ""
-        return "\(slot)\(prospect.athlete.position.rawValue) · \(prospect.athlete.name) · \(career.draftedRange(of: prospect, observer: club)) OVR, "
+        return "\(slot)\(prospect.athlete.position.rawValue) · \(prospect.athlete.name) · \(career.draftedLine(of: prospect, observer: club).range) OVR, "
             + clubLine(prospect, career: career, club: club)
     }
 }
@@ -471,7 +471,7 @@ struct DraftReelCard: View {
                     .font(.caption).monospacedDigit().foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.8)
             }
             Spacer(minLength: 2)
-            RatingChip(range: career.draftedRange(of: prospect, observer: club))
+            RatingChip(career.draftedLine(of: prospect, observer: club))
         }
         .frame(minHeight: 56)
     }
@@ -625,7 +625,7 @@ struct PositionRoomRows: View {
                             .foregroundStyle(Color.secondary)
                     }
                     Spacer(minLength: 2)
-                    RatingChip(range: career.marketLine(for: player, observer: club).range)
+                    RatingChip(career.marketLine(for: player, observer: club))
                 }
                 .accessibilityElement(children: .combine)
             }

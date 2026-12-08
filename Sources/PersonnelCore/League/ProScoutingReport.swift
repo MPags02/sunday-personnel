@@ -10,6 +10,9 @@ struct ExhibitionFile: Codable, Equatable {
 public struct MarketLine: Equatable {
     public let position: Position
     public let name, range: String
+    /// True when `range` is the observing club's staff read, false when the club knows the player's true rating
+    /// (#237). Screens draw the two differently, so this is set where the line is made, never guessed from the text.
+    public let read: Bool
     public var player: String { "\(position.rawValue) · \(name)" }
     public var overall: String { "\(range) OVR" }
     public var text: String { "\(player) · \(overall)" }
@@ -22,7 +25,7 @@ public extension Prospect {
     }
 
     internal func marketLine(estimate: ScoutingEstimate) -> MarketLine {
-        MarketLine(position: athlete.position, name: athlete.name, range: "\(estimate.low)–\(estimate.high)")
+        MarketLine(position: athlete.position, name: athlete.name, range: "\(estimate.low)–\(estimate.high)", read: true)
     }
 }
 
@@ -320,7 +323,8 @@ public extension Career {
     /// Existing callers may still pass their market state.
     /// The position, name and scouted range used to scan a list of possible signings.
     func marketLine(for player: Athlete, observer: Int) -> MarketLine {
-        MarketLine(position: player.position, name: player.name, range: proScoutingReport(for: player, observer: observer).range)
+        let report = proScoutingReport(for: player, observer: observer)
+        return MarketLine(position: player.position, name: player.name, range: report.range, read: !report.known)
     }
 
     /// A name with the rating shown on this observer's player card. Statistics and play-by-play use the name alone.

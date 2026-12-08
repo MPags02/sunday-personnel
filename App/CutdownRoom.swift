@@ -108,7 +108,7 @@ struct CutdownRoom: View {
             MoveRow(athlete: item.athlete, career: career, affiliation: team.name, name: item.athlete.name,
                     detail: "\(item.positionLabel) · Age \(item.athlete.age)",
                     mark: item.protected ? "Protected" : (changed ? "Staff change" : nil),
-                    overall: line.range, chipWidth: item.decision == .sign ? 64 : 44, columns: Self.columns,
+                    overall: line.range, read: line.read, chipWidth: item.decision == .sign ? 64 : 44, columns: Self.columns,
                     values: [money(item.capHit), item.decision == .sign ? "" : money(item.releaseCharge)])
         }
     }
@@ -206,9 +206,10 @@ struct TrainingCampRoom: View {
                 NavigationLink {
                     AthleteCard(athlete: p, line: career.statistics[p.id])
                 } label: {
+                    let line = career.marketLine(for: p, observer: club)
                     MoveRow(athlete: p, career: career, affiliation: team.name, name: p.name,
                             detail: "\(position.rawValue)\(index + 1) · Age \(p.age)",
-                            overall: career.marketLine(for: p, observer: club).range, columns: Self.battleColumns,
+                            overall: line.range, read: line.read, columns: Self.battleColumns,
                             values: [potential.peaked ? "Peak" : potential.text,
                                      String(career.preseasonStatistics?[p.id]?.snaps ?? 0),
                                      call == .release ? "Cut" : (call == nil ? "" : "Keep")],

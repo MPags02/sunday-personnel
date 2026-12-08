@@ -133,8 +133,8 @@ struct WelcomeTour: View {
             }
         default:
             SetupTileRow {
-                TourChip(chips: ["84"], title: "Your players", detail: "Exact, from the day they join")
-                TourChip(chips: ["63–67"], title: "Everyone else", detail: "Your staff's read. It can be wrong.")
+                TourChip(chips: ["84"], read: false, title: "Your players", detail: "Exact, from the day they join")
+                TourChip(chips: ["63–67"], read: true, title: "Everyone else", detail: "Your staff's read. It can be wrong.")
             }
             SetupCard {
                 TourTier(chip: "90", name: "All-Pro", count: "About 1 a club")
@@ -208,11 +208,13 @@ private struct TourRow: View {
 /// A rating chip as a screen draws it, with what it means.
 private struct TourChip: View {
     let chips: [String]
+    /// True when the chips are staff reads.
+    let read: Bool
     let title, detail: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) { ForEach(chips, id: \.self) { RatingChip(range: $0) } }.accessibilityHidden(true)
+            HStack(spacing: 6) { ForEach(chips, id: \.self) { RatingChip(text: $0, read: read) } }.accessibilityHidden(true)
             Text(verbatim: title).font(.subheadline.weight(.bold)).foregroundStyle(Color.primary)
             Text(verbatim: detail).font(.footnote).foregroundStyle(Color.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -231,7 +233,7 @@ private struct TourTier: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            RatingChip(range: chip).accessibilityHidden(true)
+            RatingChip(text: chip, read: false).accessibilityHidden(true)
             Text(verbatim: name).font(.subheadline.weight(.bold)).foregroundStyle(Color.primary)
             Spacer(minLength: 4)
             Text(verbatim: count).font(.footnote).monospacedDigit().foregroundStyle(Color.secondary)

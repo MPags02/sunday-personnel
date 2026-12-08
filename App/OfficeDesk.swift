@@ -181,6 +181,8 @@ struct OfficeHero<Track: View>: View {
 struct DeskPerson {
     let portrait: PlayerPortrait
     let name, position, range: String
+    /// True when `range` is the staff's read of him.
+    let read: Bool
 }
 
 /// One figure for both clubs, with a bar each side so the larger one is plain at a glance.
@@ -262,7 +264,7 @@ struct DeskMatchup: View {
                             .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     Spacer(minLength: 4)
-                    RatingChip(range: best.range)
+                    RatingChip(text: best.range, read: best.read)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -290,7 +292,8 @@ struct DeskRow: View {
     var portrait: PlayerPortrait? = nil
     var symbol = "circle"
     let title: String
-    var range: String? = nil
+    /// The club's overall for the player the row is about.
+    var overall: MarketLine? = nil
     var detail: String? = nil
     var action: String? = nil
     var urgent = false
@@ -314,7 +317,7 @@ struct DeskRow: View {
                 HStack(spacing: 6) {
                     Text(verbatim: title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
                         .lineLimit(3).multilineTextAlignment(.leading)
-                    if let range { RatingChip(range: range) }
+                    if let overall { RatingChip(overall) }
                 }
                 if let detail, !detail.isEmpty {
                     Text(verbatim: detail).font(.caption).monospacedDigit().foregroundStyle(Color.secondary)

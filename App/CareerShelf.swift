@@ -255,7 +255,7 @@ private struct DifficultyCard: View {
                     Text(verbatim: difficulty.name).font(.subheadline.weight(.bold)).foregroundStyle(Color.primary)
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
-                RatingChip(range: sampleRead)
+                RatingChip(text: sampleRead, read: true)
                 SetupKicker(title: "Scout range")
                 Text(verbatim: ownerTime).font(.subheadline.weight(.bold)).foregroundStyle(Color.primary)
                     .lineLimit(1).minimumScaleFactor(0.7)

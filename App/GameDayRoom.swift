@@ -490,10 +490,10 @@ private struct BoxRows: View {
         if !players.isEmpty {
             Section {
                 HStack(spacing: 6) {
-                    SmallRatingChip(range: "84")
+                    RatingChip(text: "84", read: false, size: .small)
                     Text("Your player").font(.caption).foregroundStyle(Color.secondary)
                     Spacer().frame(width: 10)
-                    SmallRatingChip(range: "78–82")
+                    RatingChip(text: "78–82", read: true, size: .small)
                     Text("Staff read").font(.caption).foregroundStyle(Color.secondary)
                 }
                 .accessibilityElement(children: .ignore)
@@ -550,7 +550,7 @@ private struct BoxPlayerRow: View {
                         .clipShape(RoundedRectangle(cornerRadius: 4))
                     Text(verbatim: shortName).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
                         .lineLimit(1).minimumScaleFactor(0.75)
-                    if let range = person.range { SmallRatingChip(range: range) }
+                    if let range = person.range { RatingChip(text: range, read: person.read, size: .small) }
                     Spacer(minLength: 0)
                     ForEach(columns) { column in
                         Text(verbatim: column.text(player.line)).font(.footnote).monospacedDigit()
@@ -562,7 +562,7 @@ private struct BoxPlayerRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
                         Text(verbatim: player.name).font(.headline).foregroundStyle(Color.primary)
-                        if let range = person.range { RatingChip(range: range) }
+                        if let range = person.range { RatingChip(text: range, read: person.read) }
                     }
                     Text(verbatim: columns.map { "\($0.id) \($0.text(player.line))" }.joined(separator: "\u{00A0}· "))
                         .font(.subheadline).foregroundStyle(Color.primary)
@@ -639,7 +639,7 @@ struct PlayerGameRoom: View {
                         }
                     }
                     Spacer(minLength: 0)
-                    if let range = person.range { RatingChip(range: range) }
+                    if let range = person.range { RatingChip(text: range, read: person.read) }
                 }
             }
             if let player {

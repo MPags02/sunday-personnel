@@ -88,7 +88,7 @@ struct ReserveRoom: View {
                     AthleteCard(athlete: p, line: career.statistics[p.id])
                 } label: {
                     MoveRow(athlete: p, career: career, affiliation: team.name, name: p.name,
-                            detail: "\(p.position.rawValue) · Age \(p.age)", overall: line.range,
+                            detail: "\(p.position.rawValue) · Age \(p.age)", overall: line.range, read: line.read,
                             columns: Self.statusColumns, values: [shortStatus(p, eligibility: eligibility)],
                             tints: [tint])
                 }
@@ -117,10 +117,11 @@ struct ReserveRoom: View {
             let designations = career.cutdownInjuryDesignationsRemaining(for: club)
             Section {
                 ForEach(hurt) { p in
+                    let line = career.marketLine(for: p, observer: club)
                     HStack(spacing: 8) {
                         MoveRow(athlete: p, career: career, affiliation: team.name, name: p.name,
                                 detail: "\(p.position.rawValue) · Age \(p.age)",
-                                overall: career.marketLine(for: p, observer: club).range,
+                                overall: line.range, read: line.read,
                                 columns: Self.hurtColumns, values: ["\(p.weeksOut) wk"])
                         if phase == .camp {
                             Menu {
@@ -165,10 +166,11 @@ struct ReserveRoom: View {
                     NavigationLink {
                         AthleteCard(athlete: p, line: career.statistics[p.id])
                     } label: {
+                        let line = career.marketLine(for: p, observer: club)
                         MoveRow(athlete: p, career: career, affiliation: team.name, name: p.name,
                                 detail: "\(p.position.rawValue) · Age \(p.age)",
                                 mark: p.weeksOut > 0 ? "Out \(p.weeksOut) wk" : (full ? "Roster full" : nil),
-                                overall: career.marketLine(for: p, observer: club).range,
+                                overall: line.range, read: line.read,
                                 columns: Self.practiceColumns,
                                 values: [potential.peaked ? "Peak" : potential.text, "+" + money(career.practicePromotionCharge(p.id))])
                     }
@@ -268,7 +270,7 @@ private struct PracticeSigningsRoom: View {
     private func row(_ career: Career, _ p: Athlete, line: MarketLine) -> MoveRow {
         let potential = career.potentialRead(of: p, observer: club)
         return MoveRow(athlete: p, career: career, affiliation: "Free agent", name: p.name, detail: p.position.rawValue,
-                       overall: line.range, chipWidth: 64, columns: Self.columns,
+                       overall: line.range, read: line.read, chipWidth: 64, columns: Self.columns,
                        values: [potential.peaked ? "Peak" : potential.text, String(p.age)])
     }
 }
@@ -286,11 +288,12 @@ struct InjuryReturnRoom: View {
         Group {
             if let career = store.career, let review = career.injuryReturn(for: playerID, club: club) {
                 let team = career.clubs[club]
+                let line = career.marketLine(for: review.player, observer: club)
                 List {
                     Section {
                         MoveRow(athlete: review.player, career: career, affiliation: team.name, name: review.player.name,
                                 detail: "\(review.player.position.rawValue) · Age \(review.player.age)", mark: "Cleared",
-                                overall: career.marketLine(for: review.player, observer: club).range)
+                                overall: line.range, read: line.read)
                         MoveFigures(items: [(label: "Before injury", value: review.priorRank.map { "\(review.player.position.rawValue)\($0)" } ?? "–"),
                                             (label: "Active roster", value: "\(review.active)/\(review.limit)")])
                         if !review.currentDepth.isEmpty { Text(review.currentDepth).font(.footnote).foregroundStyle(Color.secondary) }
@@ -307,7 +310,7 @@ struct InjuryReturnRoom: View {
                                     MoveRow(athlete: exit.release.player, career: career, affiliation: team.name,
                                             name: exit.release.player.name,
                                             detail: "\(exit.release.player.position.rawValue)\(exit.release.rank) · Age \(exit.release.player.age)",
-                                            overall: exit.release.overall.replacingOccurrences(of: " OVR", with: ""),
+                                            overall: exit.release.overall.replacingOccurrences(of: " OVR", with: ""), read: false,
                                             columns: Self.columns, values: [money(exit.guarantee), money(exit.roomAfter)],
                                             tints: [nil, exit.roomAfter < 0 ? Palette.alert : nil])
                                         .contentShape(Rectangle())
@@ -361,10 +364,11 @@ private struct WaiverWireLink: View {
                 AthleteCard(athlete: w.athlete, line: career.statistics[w.id])
             } else { WaiverClaimRoom(waiver: w, club: club) }
         } label: {
+            let line = career.marketLine(for: w.athlete, observer: club)
             MoveRow(athlete: w.athlete, career: career, affiliation: former, name: w.athlete.name,
                     detail: "\(w.athlete.position.rawValue) · Age \(w.athlete.age) · \(former)",
                     mark: w.claims.contains(club) ? "Claim filed" : nil,
-                    overall: career.marketLine(for: w.athlete, observer: club).range, chipWidth: 64,
+                    overall: line.range, read: line.read, chipWidth: 64,
                     columns: Self.columns, values: [money(w.contract.current)])
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
@@ -426,10 +430,11 @@ struct WeeklyWaiverRoom: View {
             ForEach(rows) { row in
                 let found = people[row.playerID ?? -1]
                 let route = [row.clubs, row.period].filter { !$0.isEmpty }.joined(separator: " · ")
+                let line = found.map { career.marketLine(for: $0.player, observer: club) }
                 MoveRow(athlete: found?.player, career: career, affiliation: found.map { career.moveAffiliation($0.club) } ?? "",
                         name: found?.player.name ?? row.name,
                         detail: found.map { "\($0.player.position.rawValue) · \(route)" } ?? route,
-                        overall: found.map { career.marketLine(for: $0.player, observer: club).range }, chipWidth: 64)
+                        overall: line?.range, read: line?.read ?? false, chipWidth: 64)
             }
             if rows.isEmpty { Text("None reported.").foregroundStyle(Color.secondary) }
         } header: {
@@ -480,7 +485,7 @@ private struct WaiverClaimRoom: View {
                 } label: {
                     MoveRow(athlete: w.athlete, career: career, affiliation: former, name: w.athlete.name,
                             detail: "\(w.athlete.position.rawValue) · Age \(w.athlete.age) · \(former)",
-                            overall: line.range, chipWidth: 64)
+                            overall: line.range, read: line.read, chipWidth: 64)
                 }
                 .accessibilityLabel(line.text)
                 MoveFigures(items: claimFigures(career, w))
@@ -531,7 +536,7 @@ private struct WaiverClaimRoom: View {
                         spot(selected: releasing == option.id) {
                             MoveRow(athlete: option.player, career: career, affiliation: team.name, name: option.player.name,
                                     detail: "\(option.player.position.rawValue)\(option.rank) · Age \(option.player.age)",
-                                    overall: option.overall.replacingOccurrences(of: " OVR", with: ""),
+                                    overall: option.overall.replacingOccurrences(of: " OVR", with: ""), read: false,
                                     columns: Self.columns,
                                     values: [money(option.charges.reduce(0, +)), "\(option.healthyAfter) \(option.player.position.rawValue)"])
                         }

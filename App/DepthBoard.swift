@@ -92,24 +92,6 @@ extension Athlete {
     }
 }
 
-/// A club's overall for a player in a tight space: the same colors and dashed outline as `RatingChip`, smaller.
-struct RatingTag: View {
-    let range: String
-
-    var body: some View {
-        let tier = Int(range).map(RatingTier.init(overall:))
-        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-        Text(verbatim: range.replacingOccurrences(of: "–", with: "\u{2060}–\u{2060}"))
-            .font(.caption.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-            .foregroundStyle(tier?.ink ?? Color.primary)
-            .padding(.horizontal, 5).padding(.vertical, 2)
-            .background {
-                if let tier { shape.fill(tier.fill) }
-                else { shape.strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1, dash: [3, 2])) }
-            }
-    }
-}
-
 /// Offense, Defense or Special teams, as three pills.
 struct DepthUnitPicker: View {
     @Binding var selection: DepthUnit
@@ -157,7 +139,7 @@ struct PositionRail: View {
             ForEach(positions) { position in
                 let depth = team.depth(at: position)
                 let selected = position == selection
-                let overall = depth.first.map { career.marketLine(for: $0, observer: observer).range }
+                let overall = depth.first.map { career.marketLine(for: $0, observer: observer) }
                 Button { selection = position } label: {
                     VStack(spacing: 3) {
                         Text(position.rawValue).font(.caption.weight(.bold))
@@ -167,7 +149,7 @@ struct PositionRail: View {
                             if !typeSize.isAccessibilitySize {
                                 PlayerHeadshot(athlete: starter, career: career, affiliation: team.name)
                             }
-                            RatingTag(range: overall)
+                            RatingChip(overall, size: .column)
                             Text(verbatim: starter.lastName).font(.caption2.weight(.semibold))
                                 .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.6)
                         } else {
@@ -446,7 +428,7 @@ private struct DepthLadderRow: View {
                             }
                     }
                 } else {
-                    RatingChip(range: line.range).frame(width: DepthColumns.figureWidths[0], alignment: .trailing)
+                    RatingChip(line).frame(width: DepthColumns.figureWidths[0], alignment: .trailing)
                     Text(verbatim: potential.peaked ? "Peak" : potential.text)
                         .foregroundStyle(potential.peaked ? Color.secondary : Color.primary)
                         .frame(width: DepthColumns.figureWidths[1], alignment: .trailing)

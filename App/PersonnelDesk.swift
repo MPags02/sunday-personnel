@@ -5,27 +5,6 @@ import UIKit
 // The Personnel tab is the club's cap and contracts desk (#496): the cap for three seasons, four doors to the
 // markets, and the payroll, expiring deals, fifth-year options and bidding results as tables.
 
-/// A club's overall for a player in a table column. A known rating is filled in its tier's color; a staff
-/// read is a range inside a dashed outline. The row's spoken label already carries the number.
-struct DeskChip: View {
-    let range: String
-
-    var body: some View {
-        let tier = Int(range).map(RatingTier.init(overall:))
-        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
-        Text(verbatim: range.replacingOccurrences(of: "–", with: "\u{2060}–\u{2060}"))
-            .font(.caption.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-            .foregroundStyle(tier?.ink ?? Color.primary)
-            .padding(.horizontal, 5).padding(.vertical, 3)
-            .frame(minWidth: 30)
-            .background {
-                if let tier { shape.fill(tier.fill) }
-                else { shape.strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1, dash: [3, 2])) }
-            }
-            .accessibilityHidden(true)
-    }
-}
-
 /// The desk's buttons: one lime primary action, quiet secondary actions, and an outlined warning action.
 struct DeskButtonStyle: ButtonStyle {
     enum Kind { case primary, quiet, warning }
@@ -639,7 +618,7 @@ struct PayrollTable: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     ForEach(PayrollColumn.table) { column in
                         if column == .overall {
-                            DeskChip(range: line.range).frame(width: column.width * scale, alignment: .trailing)
+                            RatingChip(line, size: .column).frame(width: column.width * scale, alignment: .trailing).accessibilityHidden(true)
                         } else {
                             let figure = value(column, player, career, market)
                             Text(verbatim: text(column, player, career, market))
@@ -843,7 +822,7 @@ struct ExpiringBoard: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            DeskChip(range: line.range).frame(width: 34, alignment: .trailing)
+            RatingChip(line, size: .column).frame(width: 34, alignment: .trailing).accessibilityHidden(true)
             Text(verbatim: first).font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(Color.primary)
                 .lineLimit(1).minimumScaleFactor(0.7).frame(width: 56, alignment: .trailing)
             Text(verbatim: second).font(.caption).monospacedDigit().foregroundStyle(Color.primary)

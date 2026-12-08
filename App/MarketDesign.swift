@@ -35,6 +35,8 @@ struct DealHeaderCard: View {
     let affiliation: String
     /// "81" for the GM's own player, "63–67" for the staff's read of anyone else.
     let range: String
+    /// True when `range` is the staff's read, false for a rating the club knows.
+    let read: Bool
     /// What the overall is, such as "Staff read".
     let title: String
     let figures: [(label: String, value: String)]
@@ -53,7 +55,7 @@ struct DealHeaderCard: View {
                         .foregroundStyle(Color.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 0)
-                RatingChip(range: range)
+                RatingChip(text: range, read: read)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: "\(player.position.rawValue) · \(player.name) · \(range) OVR"))

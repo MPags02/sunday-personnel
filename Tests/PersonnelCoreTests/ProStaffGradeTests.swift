@@ -483,7 +483,7 @@ final class ProStaffGradeTests: XCTestCase {
         let restored = try JSONDecoder().decode(SpringBiddingRound.self, from: JSONEncoder().encode(round))
         let entry = try XCTUnwrap(restored.entries.first)
         let filed = entry.marketLine(in: game, observer: club)
-        XCTAssertEqual(filed, MarketLine(position: athlete.position, name: athlete.name, range: "70–78"))
+        XCTAssertEqual(filed, MarketLine(position: athlete.position, name: athlete.name, range: "70–78", read: true))
         XCTAssertEqual(entry.card(in: game, year: round.year, observer: club, showBid: true).grade, filed.range)
 
         let otherRead = game.marketLine(for: athlete, observer: other)

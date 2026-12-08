@@ -457,7 +457,7 @@ private struct InterviewBrief: View {
                     if let player = team.players.first(where: { $0.id == call.playerID }) {
                         SetupPlayerRow(portrait: portrait(player, team), tag: call.topic,
                                        name: "\(player.position.rawValue) \(player.name)",
-                                       range: career.marketLine(for: player, observer: club).range,
+                                       overall: career.marketLine(for: player, observer: club),
                                        detail: call.figures)
                     } else {
                         VStack(alignment: .leading, spacing: 2) {
@@ -524,7 +524,7 @@ private struct InterviewBrief: View {
                         if index > 0 { Divider() }
                         SetupPlayerRow(portrait: portrait(player, team),
                                        name: "\(player.position.rawValue) \(player.name)",
-                                       range: career.marketLine(for: player, observer: club).range,
+                                       overall: career.marketLine(for: player, observer: club),
                                        detail: "Age \(player.age)",
                                        trailing: market.contractLabel(for: player.id, currentTerms: "\(money(deal.current)) · \(deal.years) yr"))
                     }

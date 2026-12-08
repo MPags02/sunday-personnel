@@ -81,27 +81,57 @@ enum RatingTier {
     }
 }
 
-/// A club's overall for a player, set apart from his name. A known rating is a filled chip in its tier's
-/// color. A staff read is a range inside a dashed outline, so an estimate never looks like a known rating.
+/// A club's overall for a player, set apart from his name (#527). A known rating is a filled chip in its tier's
+/// color. A staff read sits inside a dashed outline, even when the read is a single number, so an estimate never
+/// looks like a known rating. The caller says which it is; the chip never decides from the text.
 /// The number carries the meaning; the color only repeats it.
 struct RatingChip: View {
+    enum Size {
+        /// Beside a name on a card or list row.
+        case regular
+        /// Beside a name in a tight row, a size smaller.
+        case small
+        /// Inside a fixed-width table column or grid cell: the small chip, allowed to shrink to fit.
+        case column
+    }
+
     /// "81" for a known rating, "63–67" for a read.
-    let range: String
+    let text: String
+    /// True for a staff read, false for a rating the club knows.
+    let read: Bool
+    var size = Size.regular
+
+    init(text: String, read: Bool, size: Size = .regular) {
+        self.text = text
+        self.read = read
+        self.size = size
+    }
+
+    /// The engine's line for a player says whether its range is a read.
+    init(_ line: MarketLine, size: Size = .regular) {
+        self.init(text: line.range, read: line.read, size: size)
+    }
 
     var body: some View {
-        let tier = Int(range).map(RatingTier.init(overall:))
-        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        // Text that is not one number is never filled, whatever the caller said.
+        let tier = read ? nil : Int(text).map(RatingTier.init(overall:))
+        let small = size != .regular
+        let shape = RoundedRectangle(cornerRadius: small ? 6 : 8, style: .continuous)
         // Word joiners keep both ends of a range on one line.
-        Text(verbatim: range.replacingOccurrences(of: "–", with: "\u{2060}–\u{2060}"))
-            .font(.subheadline.weight(.bold)).monospacedDigit().lineLimit(1)
+        Text(verbatim: text.replacingOccurrences(of: "–", with: "\u{2060}–\u{2060}"))
+            .font((small ? Font.caption : Font.subheadline).weight(.bold)).monospacedDigit().lineLimit(1)
+            .minimumScaleFactor(size == .column ? 0.7 : 1)
             .foregroundStyle(tier?.ink ?? Color.primary)
-            .padding(.horizontal, 8).padding(.vertical, 4)
-            .frame(minWidth: 38)
+            .padding(.horizontal, small ? 5 : 8).padding(.vertical, small ? 2 : 4)
+            .frame(minWidth: size == .regular ? 38 : (size == .small ? 28 : nil))
             .background {
                 if let tier { shape.fill(tier.fill) }
-                else { shape.strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])) }
+                else {
+                    shape.strokeBorder(Color.secondary,
+                                       style: StrokeStyle(lineWidth: small ? 1 : 1.5, dash: small ? [3, 2] : [4, 3]))
+                }
             }
-            .fixedSize()
+            .fixedSize(horizontal: size != .column, vertical: size != .column)
     }
 }
 

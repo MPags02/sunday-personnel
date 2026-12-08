@@ -319,7 +319,7 @@ private struct WireNewsTab: View {
                     HStack(spacing: 6) {
                         Text(verbatim: title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
                             .lineLimit(1).minimumScaleFactor(0.8)
-                        if let player, let chip = people.known.chips[player] { RatingChip(range: chip) }
+                        if let player, let chip = people.known.chip(player) { RatingChip(text: chip.text, read: chip.read) }
                     }
                 } else {
                     // A headline about someone no longer on file keeps its sentence.
@@ -503,7 +503,7 @@ private struct WireMovesTab: View {
                         HStack(spacing: 6) {
                             Text(verbatim: name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
                                 .lineLimit(1).minimumScaleFactor(0.8)
-                            if let chip = people.known.chips[player] { RatingChip(range: chip) }
+                            if let chip = people.known.chip(player) { RatingChip(text: chip.text, read: chip.read) }
                         }
                         HStack(spacing: 6) {
                             WireTag(text: move.kind.tag, tint: wireTint(move.kind))
@@ -605,7 +605,7 @@ private struct WireMovesTab: View {
                     if let player = piece.player {
                         HonoreeLink(game: career, player: player) {
                             AlmanacPlayerRow(game: career, player: player, club: side.club, name: piece.name,
-                                             detail: piece.position?.rawValue ?? "", chip: people.known.chips[player]) { EmptyView() }
+                                             detail: piece.position?.rawValue ?? "", chip: people.known.chip(player)) { EmptyView() }
                         }
                         .padding(.leading, 12)
                     } else {

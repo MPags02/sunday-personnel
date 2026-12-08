@@ -25,13 +25,13 @@ struct MarketLineText: View {
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 4) {
                     name
-                    RatingChip(range: line.range)
+                    RatingChip(line)
                 }
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     name
                     Spacer(minLength: 0)
-                    RatingChip(range: line.range)
+                    RatingChip(line)
                 }
             }
         }
@@ -89,7 +89,7 @@ private actor FreeAgentBoardReader {
                                                               checkingCancellation: { try Task.checkCancellation() }),
               !Task.isCancelled else { return nil }
         let staff = reports.map { player, report in
-            FreeAgentBoard.Row(player: player, line: MarketLine(position: player.position, name: player.name, range: report.range))
+            FreeAgentBoard.Row(player: player, line: MarketLine(position: player.position, name: player.name, range: report.range, read: !report.known))
         }
         let youngest = staff.enumerated().sorted {
             ($0.element.player.age, $0.offset) < ($1.element.player.age, $1.offset)
@@ -393,7 +393,7 @@ private struct FreeAgentBoardRow: View {
                     Text(verbatim: String(player.age)).font(.footnote.weight(.semibold)).monospacedDigit()
                         .foregroundStyle(Color.primary)
                         .frame(width: FreeAgentColumn.width(.age), alignment: .trailing)
-                    RatingChip(range: row.line.range)
+                    RatingChip(row.line)
                         .frame(width: FreeAgentColumn.width(.read), alignment: .trailing)
                     Text(verbatim: value ?? "").font(.footnote.weight(.semibold)).monospacedDigit()
                         .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.75)
@@ -489,10 +489,10 @@ struct DealEditor: View {
                 Form {
                     Section {
                         let signedClub = market.signings?[player.id]?.club
-                        let grade = career.displayedProGrade(player, observer: club, onMarket: !extending)
+                        let report = career.proScoutingReport(for: player, observer: club)
                         let affiliation = extending ? career.clubs[club].name :
                             (market.freeAgents.contains { $0.id == player.id } ? "Free agent" : signedClub.map { career.clubs[$0].name } ?? "Free agent")
-                        DealHeaderCard(player: player, career: career, affiliation: affiliation, range: grade.grade, title: grade.label,
+                        DealHeaderCard(player: player, career: career, affiliation: affiliation, range: report.range, read: !report.known, title: report.gradeLabel,
                                        figures: headerFigures(value: value, market: market, career: career))
                             .listRowInsets(EdgeInsets()).listRowBackground(Palette.clubGreen)
                         PriorityMeters(priorities: career.contractPriorities(of: player))

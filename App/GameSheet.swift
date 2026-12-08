@@ -41,6 +41,8 @@ struct GameSheet {
         let away: Bool
         /// The GM's club's overall: exact for his own players, the staff's range for anyone else.
         let range: String?
+        /// True when `range` is the staff's read.
+        let read: Bool
         let athlete: Athlete?
     }
 
@@ -114,7 +116,7 @@ struct GameSheet {
         return BroadcastPerson(
             id: id, career: career.id, name: known?.name ?? names(id), position: known?.position?.rawValue,
             affiliation: career.clubs.indices.contains(club) ? career.clubs[club].name : "Free agent",
-            away: known?.away ?? false, range: known?.range, line: known?.line.broadcastLine ?? "")
+            away: known?.away ?? false, range: known?.range, read: known?.read ?? true, line: known?.line.broadcastLine ?? "")
     }
 
     func film(_ play: PlayEvent, focus: BoxStat? = nil, in career: Career) -> PlayFilm {
@@ -153,10 +155,10 @@ actor GameSheetReader {
         func player(_ id: Int, name: String?, position: Position?, line: PlayerLine, club: Int, away: Bool) -> GameSheet.Player {
             let known = cast[id]?.player
             let last = known == nil && (name == nil || position == nil) ? career.priorSeasons(id).last : nil
-            let range = known.flatMap { athlete in observer.map { career.marketLine(for: athlete, observer: $0).range } }
+            let overall = known.flatMap { athlete in observer.map { career.marketLine(for: athlete, observer: $0) } }
             return GameSheet.Player(id: id, name: name ?? known?.name ?? last?.name ?? names(id),
                                     position: position ?? known?.position ?? last?.position, line: line,
-                                    club: club, away: away, range: range, athlete: known)
+                                    club: club, away: away, range: overall?.range, read: overall?.read ?? true, athlete: known)
         }
         func index(_ away: [GameSheet.Player], _ home: [GameSheet.Player]) -> [Int: GameSheet.Player] {
             Dictionary((away + home).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -319,24 +321,3 @@ struct LineColumn: Identifiable {
         }
     }
 }
-
-/// A club's overall beside a name in a table row: the same marks as `RatingChip`, a size smaller.
-struct SmallRatingChip: View {
-    let range: String
-
-    var body: some View {
-        let tier = Int(range).map(RatingTier.init(overall:))
-        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-        Text(verbatim: range.replacingOccurrences(of: "–", with: "\u{2060}–\u{2060}"))
-            .font(.caption.weight(.bold)).monospacedDigit().lineLimit(1)
-            .foregroundStyle(tier?.ink ?? Color.primary)
-            .padding(.horizontal, 5).padding(.vertical, 2)
-            .frame(minWidth: 28)
-            .background {
-                if let tier { shape.fill(tier.fill) }
-                else { shape.strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1.2, dash: [3, 2])) }
-            }
-            .fixedSize()
-    }
-}
-

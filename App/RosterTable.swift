@@ -348,7 +348,7 @@ private struct RosterRow: View {
                     ForEach(RosterColumn.allCases) { column in
                         Group {
                             // The overall wears its tier's color, as it does on the depth chart (#485).
-                            if column == .overall { RatingTag(range: entry.line.range) }
+                            if column == .overall { RatingChip(entry.line, size: .column) }
                             else {
                                 Text(verbatim: entry.text(column))
                                     .font(.caption.weight(column == sort ? .bold : .regular)).monospacedDigit()

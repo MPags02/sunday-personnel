@@ -25,24 +25,6 @@ private struct TradeCaps: View {
     }
 }
 
-/// A club's overall for a player at table size: a filled chip for a known rating, a dashed outline for a read.
-private struct TradeRating: View {
-    let range: String
-
-    var body: some View {
-        let tier = Int(range).map(RatingTier.init(overall:))
-        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-        Text(verbatim: range.replacingOccurrences(of: "–", with: "\u{2060}–\u{2060}"))
-            .font(.caption.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-            .foregroundStyle(tier?.ink ?? Color.primary)
-            .padding(.horizontal, 4).padding(.vertical, 2)
-            .background {
-                if let tier { shape.fill(tier.fill) }
-                else { shape.strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1, dash: [3, 2])) }
-            }
-    }
-}
-
 /// A draft pick as a row: its round in a badge, its label, and the table's value for it.
 private struct TradePickLine: View {
     let game: Career
@@ -396,7 +378,7 @@ private struct TradeRowView: View {
                     Text(verbatim: row.athlete.position.rawValue).font(.caption.weight(.bold))
                         .foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.7)
                         .frame(width: 30 * scale, alignment: .leading)
-                    TradeRating(range: row.line.range).frame(width: TradeColumn.overall.width * scale, alignment: .trailing)
+                    RatingChip(row.line, size: .column).frame(width: TradeColumn.overall.width * scale, alignment: .trailing)
                     figure(.age)
                     figure(.capHit)
                     figure(.years)

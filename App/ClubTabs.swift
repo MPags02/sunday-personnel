@@ -332,7 +332,7 @@ struct ClubTabs: View {
         let reads = rival.players.map { ($0, career.proScoutingReport(for: $0, observer: club)) }
         let top = reads.max { ($0.1.low + $0.1.high, -$0.0.id) < ($1.1.low + $1.1.high, -$1.0.id) }
         let best = top.map { DeskPerson(portrait: portrait($0.0, clubID: other), name: $0.0.name,
-                                        position: $0.0.position.rawValue, range: $0.1.range) }
+                                        position: $0.0.position.rawValue, range: $0.1.range, read: !$0.1.known) }
         let record = theirGames == 0 ? "" : theirs.label
         return NavigationLink {
             MatchupBrief(game: career, club: club, opponent: other)
@@ -352,9 +352,9 @@ struct ClubTabs: View {
         guard injuries.players.count == 1, let player = injuries.players.first else {
             return DeskRow(symbol: "cross.case", title: injuries.title, action: "Set depth", urgent: true)
         }
-        let range = career.marketLine(for: player, observer: club).range
+        let overall = career.marketLine(for: player, observer: club)
         return DeskRow(portrait: portrait(player, clubID: club), title: "\(player.position.rawValue) \(player.name)",
-                       range: range, detail: "Starter · \(WeeklyStarterInjuries.absence(player))",
+                       overall: overall, detail: "Starter · \(WeeklyStarterInjuries.absence(player))",
                        action: "Set depth", urgent: true, spoken: injuries.title)
     }
 
@@ -382,7 +382,7 @@ struct ClubTabs: View {
         if let first = cleared.first {
             if cleared.count == 1 {
                 deskLink(DeskRow(portrait: portrait(first, clubID: club), title: "\(first.position.rawValue) \(first.name)",
-                                 range: career.marketLine(for: first, observer: club).range,
+                                 overall: career.marketLine(for: first, observer: club),
                                  detail: "Cleared from injured reserve", action: "Review", urgent: true,
                                  spoken: "\(career.nameWithOverall(first, observer: club)) cleared · Review return")) {
                     InjuryReturnRoom(playerID: first.id, club: club)
@@ -442,7 +442,7 @@ struct ClubTabs: View {
                                 Text(verbatim: "\(player.position.rawValue) \(player.name)").font(.subheadline.weight(.semibold))
                                     .lineLimit(1).minimumScaleFactor(0.8)
                                 Spacer(minLength: 4)
-                                RatingChip(range: career.marketLine(for: player, observer: club).range)
+                                RatingChip(career.marketLine(for: player, observer: club))
                                     .frame(width: 48, alignment: .trailing)
                                 Text(verbatim: String(player.age)).font(.subheadline).monospacedDigit()
                                     .foregroundStyle(Color.secondary).frame(width: 32, alignment: .trailing)
@@ -485,7 +485,7 @@ struct ClubTabs: View {
             }
             ForEach(team.players.filter { career.isHoldingOut($0.id) }) { player in
                 deskLink(DeskRow(portrait: portrait(player, clubID: club), title: "\(player.name) is holding out",
-                                 range: career.marketLine(for: player, observer: club).range, action: "Contract", urgent: true),
+                                 overall: career.marketLine(for: player, observer: club), action: "Contract", urgent: true),
                          id: "holdout-\(player.id)") { PlayerContract(club: club, playerID: player.id) }
             }
             deskLink(DeskRow(symbol: "checklist", title: "Review proposed 53", detail: "\(team.players.count) / 53 on the active roster",
@@ -553,7 +553,7 @@ struct ClubTabs: View {
         ForEach(injured) { athlete in
             HStack(spacing: 10) {
                 DeskRow(portrait: portrait(athlete, clubID: club), title: "\(athlete.position.rawValue) \(athlete.name)",
-                        range: career.marketLine(for: athlete, observer: club).range)
+                        overall: career.marketLine(for: athlete, observer: club))
                 Text(verbatim: "\(athlete.weeksOut) wk").font(.subheadline.weight(.bold)).monospacedDigit()
                     .foregroundStyle(Color.primary)
             }
@@ -1096,24 +1096,24 @@ struct AthleteCard: View {
         guard let club = career.userClub, !file.retired else { return nil }
         let own = file.club == club
         var ranked = career.clubs[club].depth(at: athlete.position).map { player in
-            (player: player, range: career.displayedProGrade(player, observer: club).grade)
+            (player: player, line: career.marketLine(for: player, observer: club))
         }
         if !ranked.contains(where: { $0.player.id == athlete.id }) {
             guard !own else { return nil }
-            ranked.append((player: athlete, range: career.displayedProGrade(athlete, observer: club, onMarket: file.club == nil).grade))
+            ranked.append((player: athlete, line: career.marketLine(for: athlete, observer: club)))
         }
         guard ranked.count > 1 else { return nil }
         ranked.sort { left, right in
-            let a = RatingSpan(left.range)?.middle ?? 0, b = RatingSpan(right.range)?.middle ?? 0
+            let a = RatingSpan(left.line.range)?.middle ?? 0, b = RatingSpan(right.line.range)?.middle ?? 0
             return a == b ? left.player.id < right.player.id : a > b
         }
         // A read is a wider chip than a known rating, so a row with one holds four players.
-        let limit = ranked.contains { Int($0.range) == nil } ? 4 : 5
+        let limit = ranked.contains { $0.line.read } ? 4 : 5
         var shown = Array(ranked.prefix(limit))
         if !shown.contains(where: { $0.player.id == athlete.id }), let subject = ranked.first(where: { $0.player.id == athlete.id }) {
             shown[shown.count - 1] = subject
         }
-        let members = shown.map { RoomMember(id: $0.player.id, name: $0.player.name, range: $0.range, isSubject: $0.player.id == athlete.id) }
+        let members = shown.map { RoomMember(id: $0.player.id, name: $0.player.name, range: $0.line.range, read: $0.line.read, isSubject: $0.player.id == athlete.id) }
         return (own ? "Our \(athlete.position.rawValue) room" : "Where he would rank with us", members)
     }
 

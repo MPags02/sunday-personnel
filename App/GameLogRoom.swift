@@ -157,11 +157,11 @@ struct PlayerGameLogRoom: View {
         let person = source.person
         if let athlete = source.athlete {
             let club = game.currentPersonnel(for: athlete.id)?.club
-            let range = game.userClub.map { game.marketLine(for: athlete, observer: $0).range }
+            let overall = game.userClub.map { game.marketLine(for: athlete, observer: $0) }
             PersonRow(person: BroadcastPerson(id: athlete.id, career: game.id, name: athlete.name,
                                               position: athlete.position.rawValue,
                                               affiliation: club.flatMap { game.clubs.indices.contains($0) ? game.clubs[$0].name : nil } ?? "Free agent",
-                                              away: false, range: range, line: ""), portrait: 40)
+                                              away: false, range: overall?.range, read: overall?.read ?? true, line: ""), portrait: 40)
         } else {
             Text(verbatim: person.name).font(.headline)
         }

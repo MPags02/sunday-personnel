@@ -166,7 +166,7 @@ struct SetupPlayerRow: View {
     let portrait: PlayerPortrait
     var tag: String? = nil
     let name: String
-    let range: String
+    let overall: MarketLine
     var detail: String? = nil
     var trailing: String? = nil
 
@@ -190,7 +190,7 @@ struct SetupPlayerRow: View {
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 4) {
-                RatingChip(range: range)
+                RatingChip(overall)
                 if let trailing {
                     Text(verbatim: trailing).font(.footnote.weight(.semibold)).monospacedDigit()
                         .foregroundStyle(Color.primary).multilineTextAlignment(.trailing)

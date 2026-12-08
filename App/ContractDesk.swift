@@ -147,7 +147,7 @@ struct PlayerContract: View {
                     }
                 }
                 Spacer(minLength: 4)
-                RatingChip(range: line.range)
+                RatingChip(line)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: line.text))

@@ -197,14 +197,14 @@ struct BroadcastRoom: View {
         let known = cast[id]
         let club = known?.club ?? -1
         let away = club == game.awayID
-        let observer = career.userClub
+        let overall = known.flatMap { entry in career.userClub.map { career.marketLine(for: entry.player, observer: $0) } }
         return BroadcastPerson(
             id: id, career: career.id,
             name: known?.player.name ?? filmNames?(id) ?? "Player #\(id)",
             position: known?.player.position.rawValue,
             affiliation: career.clubs.indices.contains(club) ? career.clubs[club].name : "Free agent",
             away: away,
-            range: known.flatMap { entry in observer.map { career.marketLine(for: entry.player, observer: $0).range } },
+            range: overall?.range, read: overall?.read ?? true,
             line: boxScore.record.players[id]?.broadcastLine ?? "")
     }
 
@@ -414,6 +414,8 @@ struct BroadcastPerson: Identifiable {
     let away: Bool
     /// The GM's club's overall: exact for his own players, the staff's range for the opponent's.
     let range: String?
+    /// True when `range` is the staff's read. Unused when there is no range.
+    let read: Bool
     let line: String
 
     var portrait: PlayerPortrait { PlayerPortrait(career: career, player: id, affiliation: affiliation, away: away) }
@@ -437,7 +439,7 @@ struct PersonRow: View {
                 }
             }
             Spacer(minLength: 0)
-            if let range = person.range { RatingChip(range: range) }
+            if let range = person.range { RatingChip(text: range, read: person.read) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: [person.position, person.name, person.range.map { "\($0) overall" },
