@@ -101,7 +101,8 @@ struct DraftClockMarket {
             }
             return unit * Career.livePickRelative(slot: max(1, Double(draft.cursor + 1) + k))
         }
-        func top(_ scores: [Int: Double], among ids: [Int]) -> (id: Int, score: Double)? {
+        func top<IDs: Sequence>(_ scores: [Int: Double], among ids: IDs) -> (id: Int, score: Double)?
+            where IDs.Element == Int {
             var best: (id: Int, score: Double)?
             for id in ids {
                 guard let score = scores[id] else { continue }
@@ -110,8 +111,8 @@ struct DraftClockMarket {
             return best
         }
         // The chance a player is gone after `picks` selections, from his place on the public board.
-        func risk(_ id: Int, among ids: [Int], picks: Int) -> Double {
-            guard picks > 0, let place = ids.firstIndex(of: id) else { return 0 }
+        func risk<IDs: Sequence>(_ id: Int, among ids: IDs, picks: Int) -> Double where IDs.Element == Int {
+            guard picks > 0, let place = ids.enumerated().first(where: { $0.element == id })?.offset else { return 0 }
             return max(0, Double(picks - place) / Double(picks + 1))
         }
 
@@ -130,7 +131,7 @@ struct DraftClockMarket {
             let picks = index - draft.cursor
             let scores = room(buyer, game: game, draft: draft)
             guard let target = top(scores, among: available),
-                  let fallback = top(scores, among: available.dropFirst(picks).filter { $0 != target.id }) else { continue }
+                  let fallback = top(scores, among: available.dropFirst(picks).lazy.filter { $0 != target.id }) else { continue }
             // The buyer never pays more than its expected loss from waiting for its next turn.
             let buyerGain = risk(target.id, among: available, picks: picks) * (value(target.score) - value(fallback.score))
             let chartGap = spot - backPrice
@@ -140,12 +141,12 @@ struct DraftClockMarket {
             var sellerCanCall = false
             if let sellerScores, let sellerTarget {
                 // After the trade the buyer takes its player at once, and the seller waits through the remaining picks.
-                let remaining = available.filter { $0 != target.id }
+                let remaining = available.lazy.filter { $0 != target.id }
                 let cost: Double
                 if sellerTarget.id == target.id {
-                    cost = value(sellerTarget.score) - (top(sellerScores, among: Array(remaining.dropFirst(picks - 1))).map { value($0.score) } ?? 0)
+                    cost = value(sellerTarget.score) - (top(sellerScores, among: remaining.dropFirst(picks - 1)).map { value($0.score) } ?? 0)
                 } else {
-                    let instead = top(sellerScores, among: remaining.dropFirst(picks - 1).filter { $0 != sellerTarget.id }).map { value($0.score) } ?? 0
+                    let instead = top(sellerScores, among: remaining.dropFirst(picks - 1).lazy.filter { $0 != sellerTarget.id }).map { value($0.score) } ?? 0
                     cost = risk(sellerTarget.id, among: remaining, picks: picks - 1) * (value(sellerTarget.score) - instead)
                 }
                 floor = max(chartGap, cost + margin)
