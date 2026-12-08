@@ -31,6 +31,23 @@ final class RivalExtensionTests: XCTestCase {
         XCTAssertEqual(movesAfterReview, transactions.filter { $0.playerIDs == [player.id] })
     }
 
+    func testRivalExtensionShortlistUsesTheSameReceiverBidFiguresAsTheReport() throws {
+        var career = Career(seed: 61750)
+        let club = career.clubs[1]
+        var receiver = try XCTUnwrap(club.depth(at: .wr).first)
+        receiver.weeksOut = 4
+        for years in [1, 2] {
+            career.market?.contracts[receiver.id] = try Deal(annual: 9_000, years: years, guaranteed: 9_000, shape: .even)
+            let ledger = try XCTUnwrap(career.market)
+            let report = career.evaluation(of: receiver, for: club.id, extensionMarket: ledger)
+            let bid = career.rivalExtensionValuation(of: receiver, for: club.id, ledger: ledger)
+            XCTAssertNotNil(report.receiving)
+            XCTAssertEqual(bid.estimate, report.estimate)
+            XCTAssertEqual(bid.projectedGrade, report.projectedGrade)
+            XCTAssertEqual(bid.expectedRole, report.expectedRole)
+        }
+    }
+
     func testRivalExtensionCannotSpendReservedCapInALaterSeason() throws {
         let (initial, player, club, old) = try extensionFixture()
         var career = initial
