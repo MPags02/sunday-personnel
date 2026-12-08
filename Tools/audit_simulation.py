@@ -27,8 +27,12 @@ LEADERS = ("passing", "rushing", "receiving", "catches", "sacks")
 
 def load_archive_page(data, expanded_size=None):
     """Read an original binary plist or its compressed raw LZ4 block."""
+    return plistlib.loads(expand_archive_page(data, expanded_size))
+
+
+def expand_archive_page(data, expanded_size=None):
     if expanded_size is None:
-        return plistlib.loads(data)
+        return data
     if not len(data) < expanded_size <= min(128 * 1024 * 1024, len(data) * 255):
         raise ValueError("Invalid archive page size")
 
@@ -58,7 +62,7 @@ def load_archive_page(data, expanded_size=None):
         if position == len(data):
             if len(result) != expanded_size:
                 raise ValueError("Archive block did not expand to its stored size")
-            return plistlib.loads(result)
+            return result
         if position + 2 > len(data):
             raise ValueError("Truncated archive block offset")
         distance = data[position] | (data[position + 1] << 8)
@@ -73,14 +77,14 @@ def load_archive_page(data, expanded_size=None):
     raise ValueError("Archive block has no final literal sequence")
 
 
-def checked_archive_bytes(page, field, *, count=None):
+def checked_archive_bytes(page, field, *, count=None, checksum_field="checksum"):
     data = page[field]
     checksum = 14695981039346656037
     for byte in data:
         checksum = ((checksum ^ byte) * 1099511628211) & 0xffffffffffffffff
     if count is not None:
         checksum = ((checksum ^ count) * 1099511628211) & 0xffffffffffffffff
-    if checksum != page["checksum"]:
+    if checksum != page[checksum_field]:
         raise ValueError("Archive page checksum does not match")
     return data
 
@@ -103,6 +107,17 @@ def restore_vault(career, vault):
     for key, field in (("leagueGames", "leagueGameSeasons"), ("draftClasses", "draftArchive")):
         if vault.get(key):
             career[field] = {**vault[key], **career.get(field, {})}
+    if "filedDraftClasses" in vault:
+        files = vault["filedDraftClasses"]
+        draft = career.setdefault("draftArchive", {})
+        if not files or files.keys() & draft.keys():
+            raise ValueError("Invalid filed prospect archive")
+        for player, page in files.items():
+            key = int(player)
+            prospect = plistlib.loads(checked_archive_bytes(page, "bytes", count=key & 0xffffffffffffffff))
+            if prospect["athlete"]["id"] != key:
+                raise ValueError("Invalid filed prospect identity")
+            draft[player] = prospect
     transactions = vault.get("transactions", {})
     if "filedTransactions" in vault:
         filed = vault["filedTransactions"]
@@ -139,6 +154,27 @@ def restore_vault(career, vault):
             reports[player] = records + reports.get(player, [])
 
 
+def load_vault_blocks(vault):
+    blocks = vault["blocks"]
+    if not isinstance(blocks, list) or not 2 <= len(blocks) <= 32:
+        raise ValueError("Invalid season vault block count")
+    limit = 16 * 1024 * 1024
+    payloads = []
+    for ordinal, block in enumerate(blocks):
+        payload = block.get("bytes")
+        expanded = block.get("expandedSize")
+        if not isinstance(payload, bytes) or not 0 < len(payload) <= limit:
+            raise ValueError("Invalid season vault block bytes")
+        if expanded is not None and (type(expanded) is not int
+                                     or not len(payload) < expanded <= min(limit, len(payload) * 255)):
+            raise ValueError("Invalid season vault block size")
+        payloads.append((checked_archive_bytes(block, "bytes", count=ordinal), expanded))
+    raw = bytearray()
+    for payload, expanded in payloads:
+        raw.extend(expand_archive_page(payload, expanded))
+    return plistlib.loads(raw)
+
+
 def read_career(path, *, include_history=True):
     with path.open("rb") as file:
         try:
@@ -149,8 +185,20 @@ def read_career(path, *, include_history=True):
     if "dynasty" in envelope:
         dynasty = envelope["dynasty"]
         career = plistlib.loads(dynasty["live"])
-        if "vault" in dynasty:
-            restore_vault(career, load_archive_page(dynasty["vault"], dynasty.get("expandedVault")))
+        version = envelope.get("version")
+        chunked = "vaultBlocks" in dynasty
+        if ((version == 10 and not chunked) or (chunked and version not in (10, 11))
+                or (chunked and ("vault" in dynasty or "expandedVault" in dynasty))):
+            raise ValueError("Invalid season vault layout")
+        vault = {}
+        if chunked:
+            vault = load_vault_blocks(dynasty["vaultBlocks"])
+        elif "vault" in dynasty:
+            vault = load_archive_page(dynasty["vault"], dynasty.get("expandedVault"))
+        if ("filedDraftClasses" in vault) != (version == 11):
+            raise ValueError("Invalid filed prospect layout")
+        if vault:
+            restore_vault(career, vault)
         if not include_history:
             return career
         history = {}
@@ -198,9 +246,69 @@ def gather_seasons(career):
 
 def season_games(career, year):
     archive = career.get("leagueGameSeasons", {}).get(str(year))
-    games = plistlib.loads(archive["data"]) if archive else []
+    games = []
+    if archive:
+        if "indexedChecksum" in archive:
+            count = archive["count"]
+            if type(count) is not int or count < 1:
+                raise ValueError("Invalid indexed game count")
+            raw = checked_archive_bytes(archive, "data", count=count, checksum_field="indexedChecksum")
+            page = plistlib.loads(raw)
+            names = page["statNames"]
+            if len(page["games"]) != count or len(set(names)) != len(names):
+                raise ValueError("Invalid indexed game page")
+            games = [{**game, "indexedStatNames": names} for game in page["games"]]
+        else:
+            games = plistlib.loads(archive["data"])
     games.extend(row for row in career.get("leagueGameStats", []) if row["year"] == year)
     return games
+
+
+def game_log_counts(game):
+    names = game.get("indexedStatNames")
+    if names is None:
+        return plistlib.loads(game["counts"])
+    players = game["awayPlayers"] + game["homePlayers"]
+    data = iter(game["counts"])
+
+    def read_uint():
+        value = 0
+        for shift in range(0, 64, 7):
+            byte = next(data, None)
+            if byte is None or (byte & 127) > ((2**64 - 1) >> shift):
+                raise ValueError("Invalid indexed game count")
+            value |= (byte & 127) << shift
+            if byte < 128:
+                return value
+        raise ValueError("Invalid indexed game count")
+
+    stat_count = read_uint()
+    if stat_count > len(names):
+        raise ValueError("Invalid indexed game stat count")
+    result = {}
+    first_unused = 0
+    for _ in range(stat_count):
+        stat = read_uint()
+        entries = read_uint()
+        if not first_unused <= stat < len(names) or entries > len(players):
+            raise ValueError("Invalid indexed game stat")
+        first_unused = stat + 1
+        line = {}
+        player = 0
+        for entry in range(entries):
+            delta = read_uint()
+            if delta >= len(players) - player or (entry and delta == 0):
+                raise ValueError("Invalid indexed game player")
+            player += delta
+            value = read_uint()
+            key = str(players[player])
+            if key in line:
+                raise ValueError("Duplicate indexed game player")
+            line[key] = value // 2 if value & 1 == 0 else -1 - value // 2
+        result[names[stat]] = line
+    if next(data, None) is not None:
+        raise ValueError("Trailing bytes in indexed game counts")
+    return result
 
 
 def career_leader_seasons(career, seasons, totals):
@@ -1127,7 +1235,7 @@ def audit(career):
                 continue
             seen.add(key)
             where = list(key)
-            box = plistlib.loads(game["counts"])
+            box = game_log_counts(game)
             for defender, units in box.pop("halfSackUnits", {}).items():
                 box.setdefault("sacks", {})[defender] = units / 2
             sets = box.get("chartedPassBlocks", {})
