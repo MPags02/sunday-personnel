@@ -662,12 +662,21 @@ public struct CareerDisk {
         var failure: Error?
     }
 
+    /// Drain transient Apple Foundation objects without shortening the lifetime of the decoded value.
+    private static func withDecodePool<Value>(_ action: () throws -> Value) rethrows -> Value {
+        #if canImport(ObjectiveC)
+        return try autoreleasepool(invoking: action)
+        #else
+        return try action()
+        #endif
+    }
+
     private func decode(_ data: Data, expectedID: UUID?) throws -> (career: Career, history: HistoryCache?, savedAt: Date?) {
-        let envelope: Envelope
-        if data.starts(with: Data("bplist00".utf8)) {
-            envelope = try PropertyListDecoder().decode(Envelope.self, from: data)
-        } else {
-            envelope = try JSONDecoder().decode(Envelope.self, from: data)
+        let envelope = try Self.withDecodePool {
+            if data.starts(with: Data("bplist00".utf8)) {
+                return try PropertyListDecoder().decode(Envelope.self, from: data)
+            }
+            return try JSONDecoder().decode(Envelope.self, from: data)
         }
         var career: Career
         var history: HistoryCache?
@@ -697,34 +706,36 @@ public struct CareerDisk {
             let vaultPage = dynasty.vault.map { CareerArchivePage($0, expandedSize: dynasty.expandedVault) }
             let restored = Restore()
             DispatchQueue.concurrentPerform(iterations: dynasty.pages.count + 3) { index in
-                do {
-                    let decoder = PropertyListDecoder()
-                    if index == dynasty.pages.count + 2 {
-                        guard let page = dynasty.retiredHistory else { return }
-                        let retired = try page.read(with: decoder)
-                        restored.lock.withLock { restored.retired = retired }
-                    } else if index == dynasty.pages.count + 1 {
-                        guard let page = vaultPage else { return }
-                        let stored = try decoder.decode(SeasonVault.self, from: page.read())
-                        let transactionsAreFiled = transactionsAreRequired || (medicalIsRequired && stored.filedTransactions != nil)
-                        try stored.validateTransactions(filed: transactionsAreFiled)
-                        try stored.validateMedical(filed: medicalIsRequired)
-                        let filmIsFiled = filmIsRequired || (filedVault && stored.filedFilm != nil)
-                        let vault = try stored.openingFilm(filed: filmIsFiled)
-                        restored.lock.withLock {
-                            restored.vault = vault
-                            restored.vaultFilmIsFiled = filmIsFiled
+                Self.withDecodePool {
+                    do {
+                        let decoder = PropertyListDecoder()
+                        if index == dynasty.pages.count + 2 {
+                            guard let page = dynasty.retiredHistory else { return }
+                            let retired = try page.read(with: decoder)
+                            restored.lock.withLock { restored.retired = retired }
+                        } else if index == dynasty.pages.count + 1 {
+                            guard let page = vaultPage else { return }
+                            let stored = try decoder.decode(SeasonVault.self, from: page.read())
+                            let transactionsAreFiled = transactionsAreRequired || (medicalIsRequired && stored.filedTransactions != nil)
+                            try stored.validateTransactions(filed: transactionsAreFiled)
+                            try stored.validateMedical(filed: medicalIsRequired)
+                            let filmIsFiled = filmIsRequired || (filedVault && stored.filedFilm != nil)
+                            let vault = try stored.openingFilm(filed: filmIsFiled)
+                            restored.lock.withLock {
+                                restored.vault = vault
+                                restored.vaultFilmIsFiled = filmIsFiled
+                            }
+                        } else if index == dynasty.pages.count {
+                            let live = try decoder.decode(Career.self, from: dynasty.live)
+                            guard live.playerHistory == nil else { throw CocoaError(.fileReadCorruptFile) }
+                            restored.lock.withLock { restored.live = live }
+                        } else {
+                            let page = try decoder.decode(PlayerHistory.self, from: pages[index].read())
+                            guard page.keys.allSatisfy({ ($0 & 3) == index }) else { throw CocoaError(.fileReadCorruptFile) }
+                            restored.lock.withLock { restored.records.merge(page) { existing, _ in existing } }
                         }
-                    } else if index == dynasty.pages.count {
-                        let live = try decoder.decode(Career.self, from: dynasty.live)
-                        guard live.playerHistory == nil else { throw CocoaError(.fileReadCorruptFile) }
-                        restored.lock.withLock { restored.live = live }
-                    } else {
-                        let page = try decoder.decode(PlayerHistory.self, from: pages[index].read())
-                        guard page.keys.allSatisfy({ ($0 & 3) == index }) else { throw CocoaError(.fileReadCorruptFile) }
-                        restored.lock.withLock { restored.records.merge(page) { existing, _ in existing } }
-                    }
-                } catch { restored.lock.withLock { restored.failure = error } }
+                    } catch { restored.lock.withLock { restored.failure = error } }
+                }
             }
             if let failure = restored.failure { throw failure }
             guard let live = restored.live, restored.records.count + restored.retired.count == dynasty.players,
