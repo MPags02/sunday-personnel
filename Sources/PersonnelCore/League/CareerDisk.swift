@@ -88,14 +88,19 @@ public struct CareerDisk {
             func count<T>(_ items: [T], kept: Int?, past: (T) -> Bool) -> Int {
                 kept.map { min($0, items.count) } ?? items.prefix(while: past).count
             }
+            func archivedPrefix<T: Equatable>(_ items: [T], count: Int, reusing cached: [T]?) -> [T] {
+                let prefix = items.prefix(count)
+                if let cached, cached.count == count, prefix.elementsEqual(cached) { return cached }
+                return Array(prefix)
+            }
             if let film = career.filmArchive {
                 let moved = count(film, kept: shape?.film.count) { $0.year < cutoff }
-                vault.film = Array(film.prefix(moved))
+                vault.film = archivedPrefix(film, count: moved, reusing: shape?.film)
                 career.filmArchive = Array(film.dropFirst(moved))
             }
             if let books = career.otherPlayoffBooks {
                 let moved = count(books, kept: shape?.playoffBooks.count) { $0.year < cutoff }
-                vault.playoffBooks = Array(books.prefix(moved))
+                vault.playoffBooks = archivedPrefix(books, count: moved, reusing: shape?.playoffBooks)
                 career.otherPlayoffBooks = Array(books.dropFirst(moved))
             }
             if let games = career.leagueGameSeasons {
@@ -129,7 +134,7 @@ public struct CareerDisk {
             }
             if let retired = career.retirees {
                 let moved = count(retired, kept: shape?.retirees.count) { $0.year < cutoff }
-                vault.retirees = Array(retired.prefix(moved))
+                vault.retirees = archivedPrefix(retired, count: moved, reusing: shape?.retirees)
                 career.retirees = Array(retired.dropFirst(moved))
             }
             if let drafted = career.draftArchive {
