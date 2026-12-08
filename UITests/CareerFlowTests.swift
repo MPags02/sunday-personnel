@@ -1158,8 +1158,15 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(snap.waitForExistence(timeout: 15))
         XCTAssertFalse(snap.label.isEmpty)
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Film archive"].waitForExistence(timeout: 10))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let archive = app.navigationBars["Film archive"]
+        XCTAssertTrue(archive.waitForExistence(timeout: 10))
+        let closeSearch = archive.buttons["Close"]
+        if closeSearch.exists && closeSearch.isHittable {
+            closeSearch.tap()
+        }
+        let archiveBack = archive.buttons["BackButton"]
+        XCTAssertTrue(archiveBack.waitForExistence(timeout: 10))
+        archiveBack.tap()
         XCTAssertTrue(app.navigationBars["League almanac"].waitForExistence(timeout: 10))
 
         openAlmanac("History", in: app)

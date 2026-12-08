@@ -1,113 +1,12 @@
-name: Verify the default completed-film writer on V10 and V11
+name: Verify both V11 archive types on iPhone
 on:
   workflow_dispatch:
 permissions:
   contents: read
 
 jobs:
-  earlier:
-    name: Check the completed-film default on the verified V10 layout
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 5b1a4d551554d5ce8764f110a463867a5da9670a
-      - name: Check closed film migration, transfers, and original pressure suites
-        run: swift test -c release --jobs 3 --filter 'CompletedFilmFilingTests|CareerTests.testCompletedSeasonsSaveOnceAndReloadExactly|CareerTransferTests|GameLogFigureTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
-
-  mixed:
-    name: Check the V11 save with both prospect and film pages
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 50
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 96574e4f7c7eebd53c25b77218a2a594b7f22088
-      - name: Check mixed vault migration, exact archives, backups, and original pressure suites
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! command -v python3 >/dev/null; then
-            apt-get update -qq
-            apt-get install -y --no-install-recommends python3
-          fi
-          python3 -B -m unittest discover -s Tools -p 'test_audit_*.py'
-          swift test -c release --jobs 3 --filter 'CompletedFilmFilingTests|DraftProspectArchiveTests|CareerTests.testCompletedSeasonsSaveOnceAndReloadExactly|CareerArchivePageTests|CareerTransferTests|GameLogFigureTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
-
-  native:
-    needs: mixed
-    runs-on: macos-26
-    timeout-minutes: 110
-    env:
-      ENGINE: 96574e4f7c7eebd53c25b77218a2a594b7f22088
-      SWIFT_DETERMINISTIC_HASHING: '1'
-    steps:
-      - uses: actions/checkout@v4
-      - name: Compare old and filed clips on the same Apple Silicon careers
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(uname -m)" = arm64
-          work="$(mktemp -d "$RUNNER_TEMP/sunday-completed-film.XXXXXX")"
-          trap 'rm -rf -- "$work"' EXIT
-          output="$RUNNER_TEMP/completed-film-timing"
-          mkdir "$output"
-          study="$GITHUB_WORKSPACE/Tools/Experiments/CurrentCompletedFilm"
-          git fetch --no-tags --depth=1 origin "$ENGINE"
-          git archive "$ENGINE" Sources/PersonnelCore | tar -x -C "$work"
-          swiftc -O -whole-module-optimization -swift-version 5 \
-            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
-            "$work/Sources/PersonnelCore/"{Football,League}/*.swift "$study/main.swift" -o "$work/profile"
-          printf '%s\n' "$ENGINE" > "$output/revision.txt"
-          "$work/profile" prepare "$work" 15
-          "$work/profile" prepare "$work" 30 15
-          id=00000000-0000-4000-8000-000000000445
-          for age in 15 30; do
-            control="$work/$age"
-            filed="$work/$age-filed"
-            mkdir "$filed"
-            cp "$control/$id.career" "$filed/$id.career"
-            "$work/profile" migrate "$filed" > "$output/$age-migration.json"
-            test "$(plutil -extract version raw "$control/$id.career")" = 11
-            test "$(plutil -extract version raw "$filed/$id.career")" = 11
-            cmp "$control/$id.career" "$filed/$id.backup"
-            "$work/profile" match "$control" "$filed"
-            shasum -a 256 "$control/$id.career" "$filed/$id.career" > "$output/$age-fixtures.sha256"
-            film="$(python3 -B -c 'import json, sys; print(json.load(open(sys.argv[1]))["filmID"])' "$output/$age-migration.json")"
-            for pair in 1 2 3 4; do
-              order=(control filed)
-              if (( pair % 2 == 0 )); then order=(filed control); fi
-              for arm in "${order[@]}"; do
-                path="$control"
-                if [[ "$arm" == filed ]]; then path="$filed"; fi
-                "$work/profile" inspect "$arm" "$path" "$film" > "$output/$age-$arm-$pair.json"
-              done
-            done
-            for arm in control filed; do
-              path="$control"
-              if [[ "$arm" == filed ]]; then path="$filed"; fi
-              next="$work/$age-$arm-next"
-              mkdir "$next"
-              cp "$path/$id.career" "$next/$id.career"
-              "$work/profile" advance "$arm" "$next" > "$output/$age-$arm-warm.json"
-              cmp "$path/$id.career" "$next/$id.backup"
-            done
-            "$work/profile" match "$work/$age-control-next" "$work/$age-filed-next"
-          done
-          python3 -B "$study/compare.py" "$output" | tee "$output/summary.md" "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: v11-completed-film-timing
-          path: ${{ runner.temp }}/completed-film-timing
-          if-no-files-found: error
-          retention-days: 3
-
   iphone:
     name: Open archived film and a filed prospect on iPhone
-    needs: mixed
     runs-on: macos-26
     timeout-minutes: 95
     env:
