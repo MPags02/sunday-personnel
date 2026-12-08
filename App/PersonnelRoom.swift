@@ -882,6 +882,7 @@ struct DraftRoom: View {
     @State private var revision = UUID()
     @State private var ranker = Ranker()
     @State private var ranked: (request: RankingRequest, rows: [RankedProspect])?
+    @State private var clockRecommendation: (request: ClockBoardRequest, choice: ClockRecommendation?)?
     /// Draft day's lists (#482): who is left, every selection so far, and the club's own class.
     private enum RoomTab: String, CaseIterable { case available = "Available", picks = "Picks", ourClass = "Our class" }
     @State private var roomTab = RoomTab.available
@@ -979,16 +980,6 @@ struct DraftRoom: View {
         } else {
             store.step { try $0.advanceDraftOnePick() }
         }
-    }
-
-    /// The best prospect still available by the staff's read: among the GM's pins when any are left.
-    private func topOfBoard(_ board: DraftOffice, career: Career) -> Prospect? {
-        let open = board.board.filter { $0.teamID == nil }
-        let pins = open.filter(\.pinned)
-        let read = (pins.isEmpty ? open : pins).map { (prospect: $0, grade: career.prospectEstimate(for: $0, observer: club).midpoint) }
-        return read.max { a, b in
-            a.grade != b.grade ? a.grade < b.grade : (a.prospect.publicRank ?? a.prospect.id) > (b.prospect.publicRank ?? b.prospect.id)
-        }?.prospect
     }
 
     private var sortColumn: Int {
@@ -1117,7 +1108,7 @@ struct DraftRoom: View {
 
     /// The bar pinned under draft day's lists. On a rival's clock it runs the live draft: play, one pick at a time,
     /// or straight to the GM's turn. On his own clock it offers the top of his board.
-    @ViewBuilder private var reelBar: some View {
+    @ViewBuilder private func reelBar(request: ClockBoardRequest?) -> some View {
         if !searching, let career = store.career, career.market?.phase == .draft, let board = career.draft,
            let pick = board.onClock {
             Group {
@@ -1140,12 +1131,16 @@ struct DraftRoom: View {
                         }
                         .accessibilityLabel("Draft speed").accessibilityValue("\(reelSpeed) times")
                     }
-                } else if let top = topOfBoard(board, career: career) {
-                    Button { searchFocused = false; selectedProspect = top } label: {
+                } else if let request, clockRecommendation?.request != request {
+                    ProgressView("Reading draft board…")
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                } else if let request, let prepared = clockRecommendation, prepared.request == request,
+                          let top = prepared.choice {
+                    Button { searchFocused = false; selectedProspect = top.prospect } label: {
                         HStack(spacing: 8) {
-                            Text(verbatim: "Top of our board: \(top.athlete.name)").lineLimit(1).minimumScaleFactor(0.7)
+                            Text(verbatim: "Top of our board: \(top.prospect.athlete.name)").lineLimit(1).minimumScaleFactor(0.7)
                             Spacer(minLength: 4)
-                            Text(verbatim: career.marketLine(for: top, observer: club).range).monospacedDigit()
+                            Text(verbatim: top.range).monospacedDigit()
                         }
                         .font(.subheadline.weight(.bold))
                         .padding(.horizontal, 14)
@@ -1257,7 +1252,35 @@ struct DraftRoom: View {
         var id: Int { prospect.id }
     }
 
+    private struct ClockBoardRequest: Equatable {
+        let career: UUID
+        let revision: UUID
+        let club: Int
+    }
+
+    private struct ClockRecommendation {
+        let prospect: Prospect
+        let range: String
+    }
+
     private actor Ranker {
+        /// The staff's highest midpoint among available pins, or all available prospects when no pins remain.
+        func recommendation(for board: DraftOffice, in career: Career, club: Int) -> ClockRecommendation? {
+            let hasPins = board.board.contains { $0.teamID == nil && $0.pinned }
+            var best: (prospect: Prospect, midpoint: Int, publicRank: Int)?
+            for prospect in board.board where prospect.teamID == nil && (!hasPins || prospect.pinned) {
+                guard !Task.isCancelled else { return nil }
+                let midpoint = career.prospectEstimate(for: prospect, observer: club).midpoint
+                let rank = prospect.publicRank ?? prospect.id
+                if let best, midpoint < best.midpoint || (midpoint == best.midpoint && rank >= best.publicRank) {
+                    continue
+                }
+                best = (prospect, midpoint, rank)
+            }
+            guard !Task.isCancelled, let prospect = best?.prospect else { return nil }
+            return ClockRecommendation(prospect: prospect, range: career.marketLine(for: prospect, observer: club).range)
+        }
+
         func rows(for board: DraftOffice, in career: Career, request: RankingRequest) -> [RankedProspect]? {
             let plan = career.clubs[request.club].plan
             let focus = request.focus
@@ -1346,6 +1369,10 @@ struct DraftRoom: View {
         }
         let showsProspects = career?.market?.phase != .camp && (!drafting || showingResults || roomTab == .available)
         let staffRequest = showsProspects && order != .publicBoard && career?.draft != nil ? request : nil
+        let clockRequest: ClockBoardRequest? = career.flatMap { career in
+            guard !searching, drafting, career.draft?.onClock?.owner == club else { return nil }
+            return ClockBoardRequest(career: career.id, revision: revision, club: club)
+        }
         List {
             if let career, career.market?.phase == .camp {
                 campRookies(career)
@@ -1383,10 +1410,19 @@ struct DraftRoom: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 if searching { searchField }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { reelBar }
+            .safeAreaInset(edge: .bottom, spacing: 0) { reelBar(request: clockRequest) }
             .onReceive(store.$career.dropFirst()) { _ in
                 revision = UUID()
                 ranked = nil
+                clockRecommendation = nil
+            }
+            .task(id: clockRequest) {
+                guard let career, let board = career.draft, let request = clockRequest,
+                      clockRecommendation?.request != request else { return }
+                let choice = await ranker.recommendation(for: board, in: career, club: request.club)
+                guard !Task.isCancelled, store.career?.id == request.career,
+                      revision == request.revision else { return }
+                clockRecommendation = (request, choice)
             }
             .task(id: staffRequest) {
                 guard let career, let board = career.draft, let request = staffRequest,
