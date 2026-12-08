@@ -224,10 +224,21 @@ extension Career {
     /// starter reviews only that position. Compare the actual starter, reserve, contract and cap before a bid goes to the agent.
     /// A club with an open roster spot can fill it without a release, or still release a reserve to fund the move (#317).
     func rivalReplacementSearches(in ledger: LeagueMarket, priority: [Athlete], user: Int?) throws -> [RivalMarketSearch] {
-        let available = Dictionary(grouping: priority.filter { $0.weeksOut == 0 }, by: \.position)
         let scheduled = scheduledUpgradeReview
         let missingStarters = lostStarterReviews
         let scope: [Int: Set<Position>]? = scheduled ? nil : missingStarters
+        let eligibleClubs = clubs.filter { club in
+            guard club.id != user, club.players.count <= 53, scope == nil || scope?[club.id] != nil else { return false }
+            // A trade offer already promised this roster and its cap room to another club.
+            return tradeInbox?.contains { $0.buyer == club.id && $0.seller == user && $0.reason != nil } != true
+        }
+        guard !eligibleClubs.isEmpty else { return [] }
+        let reviewedPositions = scope.map { scoped in
+            Set(eligibleClubs.flatMap { scoped[$0.id] ?? [] })
+        }
+        let available = Dictionary(grouping: priority.lazy.filter {
+            $0.weeksOut == 0 && (reviewedPositions?.contains($0.position) ?? true)
+        }, by: \.position)
         typealias RankedOffer = (score: Double, order: Int, position: Position, offer: MarketOffer)
         // A club does not call a player it cut since spring an upgrade over the roster it kept (#308).
         let releasedBy = ledger.activeReleasesSinceSpring(clubs: clubs)
@@ -235,9 +246,7 @@ extension Career {
             (player.id, proScoutingFilm(for: player))
         })
         var searches: [RivalMarketSearch] = []
-        for club in clubs where club.id != user && club.players.count <= 53 && (scope == nil || scope?[club.id] != nil) {
-            // A trade offer already promised this roster and its cap room to another club.
-            if tradeInbox?.contains(where: { $0.buyer == club.id && $0.seller == user && $0.reason != nil }) == true { continue }
+        for club in eligibleClubs {
             var evaluations: [Int: Valuation] = [:]
             func currentAssessment(_ player: Athlete) -> Valuation {
                 if let existing = evaluations[player.id] { return existing }
