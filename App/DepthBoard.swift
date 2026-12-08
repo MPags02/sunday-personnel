@@ -157,13 +157,15 @@ struct PositionRail: View {
             ForEach(positions) { position in
                 let depth = team.depth(at: position)
                 let selected = position == selection
-                let overall = depth.first.map { career.marketLine(for: $0, observer: observer).range }
+                // The card shows the man who will start: the first healthy player, as the coaches pick him (#510).
+                let lead = depth.first { $0.weeksOut == 0 } ?? depth.first
+                let overall = lead.map { career.marketLine(for: $0, observer: observer).range }
                 Button { selection = position } label: {
                     VStack(spacing: 3) {
                         Text(position.rawValue).font(.caption.weight(.bold))
                             .foregroundStyle(selected ? Color.primary : Color.secondary)
                             .lineLimit(1).minimumScaleFactor(0.7)
-                        if let starter = depth.first, let overall {
+                        if let starter = lead, let overall {
                             if !typeSize.isAccessibilitySize {
                                 PlayerHeadshot(athlete: starter, career: career, affiliation: team.name)
                             }
@@ -190,7 +192,7 @@ struct PositionRail: View {
                 .buttonStyle(.borderless)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: position.rawValue))
-                .accessibilityValue(Text(verbatim: depth.first.map { "\($0.name), overall \(overall ?? ""), \(depth.count) deep" } ?? "Empty"))
+                .accessibilityValue(Text(verbatim: lead.map { "\($0.name), overall \(overall ?? ""), \(depth.count) deep" } ?? "Empty"))
                 .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
                 .accessibilityIdentifier("position-chip-\(position.rawValue)")
             }
@@ -243,6 +245,8 @@ struct DepthLadderSection: View {
         let readings: [Int: [SkillReading]] = columns == .skills
             ? Dictionary(players.map { ($0.id, career.skillReadings(for: $0, observer: observer)) }, uniquingKeysWith: { first, _ in first })
             : [:]
+        // The starter badges follow the coaches: the first healthy players take the jobs (#510).
+        let starters = Set(players.filter { $0.weeksOut == 0 }.prefix(jobs).map(\.id))
         let labels = (players.first.flatMap { readings[$0.id] } ?? []).map(\.label)
         let best = bestRatings(readings, count: players.count)
         Section {
@@ -251,7 +255,7 @@ struct DepthLadderSection: View {
                 HStack(spacing: 4) {
                     Button { open(player) } label: {
                         DepthLadderRow(career: career, player: player, job: "\(position.rawValue)\(rank + 1)", rank: rank + 1,
-                                       starter: rank < jobs, affiliation: team.name, observer: observer,
+                                       starter: starters.contains(player.id), affiliation: team.name, observer: observer,
                                        columns: columns, readings: readings[player.id] ?? [], best: best, showsTable: showsTable)
                             .contentShape(Rectangle())
                     }
