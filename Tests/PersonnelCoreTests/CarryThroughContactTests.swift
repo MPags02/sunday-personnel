@@ -2,6 +2,31 @@ import XCTest
 @testable import PersonnelCore
 
 final class CarryThroughContactTests: XCTestCase {
+    func testOnlyBelowNeutralProBacksGainFirstWrapEscapeOdds() {
+        let defense = Skills(power: 70, speed: 70, technique: 70, awareness: 70, hands: 60, stamina: 75)
+        let style = Tendencies(vertical: 0.5, risk: 0.5, patience: 0.5)
+        for power in [45.0, 70.0, 95.0] {
+            var runner = Athlete(id: 1, name: "Runner", position: .rb, age: 25, skills: defense, style: style)
+            runner.skills.power = power
+            let fit = LinebackerRunFit(runnerAwareness: defense.awareness, runnerPower: power, defender: defense)
+            var technique = defense
+            technique.technique += 12
+            let betterDefender = LinebackerRunFit(runnerAwareness: defense.awareness, runnerPower: power, defender: technique)
+            for zone in [false, true] {
+                let released = fit.escapeChance(space: 0.5, zone: zone, tired: 0.1)
+                let first = fit.firstHandoffEscapeChance(for: runner, space: 0.5, zone: zone, tired: 0.1)
+                let factor = LinebackerRunFit.contactSensitivity(zone: zone)
+                let expected = released + max(0, (70 - power) * 0.5) * factor
+                XCTAssertEqual(first, expected, accuracy: 1e-12)
+                XCTAssertEqual(betterDefender.firstHandoffEscapeChance(for: runner, space: 0.5, zone: zone, tired: 0.1),
+                               first - 6 * factor, accuracy: 1e-12)
+                var receiver = runner
+                receiver.position = .wr
+                XCTAssertEqual(fit.firstHandoffEscapeChance(for: receiver, space: 0.5, zone: zone, tired: 0.1), released)
+            }
+        }
+    }
+
     func testSameLineAndContactSeparatePowerFromBlockingAndPreserveSquareFits() throws {
         let defense = Skills(power: 70, speed: 70, technique: 70, awareness: 70, hands: 60, stamina: 75)
         let strong = LinebackerRunFit(runnerAwareness: 75, runnerPower: 95, defender: defense)

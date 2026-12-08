@@ -1276,7 +1276,7 @@ public struct FootballGame {
                 fit = matchup(defender)
                 wrap.gained = fit.carryAfterContact(space: space, stride: stride, angle: angle, tired: tired)
             }
-            let escaped = escapeDraw < fit.escapeChance(space: space, zone: zone, tired: tired)
+            let escaped = escapeDraw < fit.firstHandoffEscapeChance(for: back, space: space, zone: zone, tired: tired)
             if !escaped {
                 if let support = firstSupport {
                     if let stopped = arrival.closingFit(after: support, fittedDepth: fittedDepth,

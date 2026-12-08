@@ -108,7 +108,7 @@ struct HandoffGapRead {
         let fit = LinebackerRunFit(runnerAwareness: runner.skills.awareness, runnerPower: runner.skills.power,
                                    defender: arrival.defender.skills)
         let contact = fit.carryThroughContact(space: 0, stride: wrap, angle: random.unit(), tired: tired)
-        let escaped = random.unit() < fit.escapeChance(space: 0, zone: zone, tired: tired)
+        let escaped = random.unit() < fit.firstHandoffEscapeChance(for: runner, space: 0, zone: zone, tired: tired)
         if escaped { return (depth + contact.gained + 4 + 7 * wrap * wrap, true) }
         let travel = arrival.travelThroughBackfieldWrap(at: depth, ordinary: contact.gained, approach: approach,
             runner: runner, pressed: pressed, tired: tired, seed: random.state)

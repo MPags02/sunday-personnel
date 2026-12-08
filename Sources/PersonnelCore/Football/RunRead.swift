@@ -34,7 +34,18 @@ struct LinebackerRunFit {
     }
 
     func escapeChance(space: Double, zone: Bool, tired: Double) -> Double {
-        chance(0.144 + space * 0.108 + powerAdvantage * Self.contactSensitivity(zone: zone) - tired * 0.06)
+        escapeChance(space: space, zone: zone, tired: tired, power: powerAdvantage)
+    }
+
+    /// A back still has momentum from the handoff on the first wrap. Reduce
+    /// the penalty for below-neutral strength at that wrap.
+    func firstHandoffEscapeChance(for runner: Athlete, space: Double, zone: Bool, tired: Double) -> Double {
+        let relief = runner.position == .rb ? max(0, (70 - runner.skills.power) / 2) : 0
+        return escapeChance(space: space, zone: zone, tired: tired, power: powerAdvantage + relief)
+    }
+
+    private func escapeChance(space: Double, zone: Bool, tired: Double, power: Double) -> Double {
+        chance(0.144 + space * 0.108 + power * Self.contactSensitivity(zone: zone) - tired * 0.06)
     }
 }
 
