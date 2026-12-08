@@ -4,7 +4,7 @@ struct CutdownRoom: View {
     @EnvironmentObject var store: FrontOffice
     @Environment(\.dismiss) private var dismiss
     let club: Int
-    @State private var confirm = false
+    @State private var pending: MoveConfirmation?
     @State private var approved = false
     @State private var group: CampPlayer.Decision?
 
@@ -119,19 +119,24 @@ struct CutdownRoom: View {
         return VStack(spacing: 6) {
             Text(verbatim: "\(count) on the roster · \(money(plan.capRoom)) cap room")
                 .font(.footnote).foregroundStyle(Color.secondary)
-            Button { confirm = true } label: {
+            Button {
+                pending = MoveConfirmation(
+                    title: "Opening roster",
+                    summary: "The staff's releases and signings go through and the roster is set for the opener.",
+                    figures: [(label: "On the roster", value: String(count)), (label: "Cap room", value: money(plan.capRoom))],
+                    confirm: "Confirm opening roster", keep: "Keep working"
+                ) {
+                    approved = true
+                    store.edit(done: "Opening roster approved") { try $0.completeCampRoster(for: club) }
+                }
+            } label: {
                 Text("Approve opening roster").fontWeight(.semibold).prominentLabel().frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
             .disabled(store.busy)
             .accessibilityLabel("Approve proposed 53")
             .accessibilityIdentifier("approve-cutdown")
-            .confirmationDialog("Approve staff releases and signings?", isPresented: $confirm) {
-                Button("Confirm opening roster") {
-                    approved = true
-                    store.edit { try $0.completeCampRoster(for: club) }
-                }
-            }
+            .confirmsMove($pending)
         }
         .padding(.horizontal).padding(.vertical, 8)
         .frame(maxWidth: .infinity)

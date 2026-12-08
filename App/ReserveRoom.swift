@@ -10,8 +10,7 @@ struct ReserveRoom: View {
     @EnvironmentObject var store: FrontOffice
     let club: Int
     @State private var tab = Tab.injured
-    @State private var practiceRelease: Athlete?
-    @State private var seasonReserve: Athlete?
+    @State private var pending: MoveConfirmation?
 
     private static let statusColumns = [MoveColumn("Status", 76)]
     private static let hurtColumns = [MoveColumn("Out", 44)]
@@ -53,16 +52,46 @@ struct ReserveRoom: View {
         }
         .listStyle(.plain)
         .navigationTitle("Reserve lists")
-        .alert("Release from practice squad?", isPresented: Binding(get: { practiceRelease != nil }, set: { if !$0 { practiceRelease = nil } }), presenting: practiceRelease) { player in
-            Button("Release \(player.name)", role: .destructive) { store.edit { try $0.releasePracticePlayer(player.id) } }
-            Button("Cancel", role: .cancel) {}
+        .confirmsMove($pending)
+    }
+
+    /// Asks before a hurt player leaves the active roster for injured reserve (#535). In camp the move ends his
+    /// season unless he is designated to return; in season he sits at least four games and a return is limited.
+    private func reserveMove(_ p: Athlete, career: Career, phase: LeaguePhase, active: Int, limit: Int,
+                             designatingReturn: Bool = false) -> MoveConfirmation {
+        let name = p.name
+        var figures: [(label: String, value: String)] = [
+            (label: "Projected recovery", value: "\(p.weeksOut) wk"),
+            (label: "Active roster after", value: "\(active - 1)/\(limit)"),
+        ]
+        let summary: String
+        if phase == .season {
+            summary = "\(name) goes on injured reserve and opens a roster spot. He must miss at least 4 games, and bringing him back uses one of your returns."
+            figures.append((label: "Returns left this season", value: String(career.injuredReserveReturnsRemaining(for: club))))
+        } else if designatingReturn {
+            summary = "\(name) goes on injured reserve, designated to return. He must miss the first 4 games, and the designation is spent."
+            figures.append((label: "Designations left at cutdown", value: String(career.cutdownInjuryDesignationsRemaining(for: club))))
+        } else {
+            summary = "\(name) goes on injured reserve and will miss the rest of the season."
         }
-        .confirmationDialog("Place on IR for the season?", isPresented: Binding(
-            get: { seasonReserve != nil }, set: { if !$0 { seasonReserve = nil } }
-        ), presenting: seasonReserve) { player in
-            Button("Place \(player.name) on IR", role: .destructive) { store.edit { try $0.placeOnIR(player.id) } }
-        } message: { player in
-            Text("\(player.name) will miss the rest of the season.")
+        return MoveConfirmation(title: "Injured reserve", summary: summary, figures: figures,
+                                confirm: "Place \(name) on IR", keep: "Keep on roster",
+                                destructive: phase != .season && !designatingReturn) {
+            store.edit(done: "\(name) placed on injured reserve") { try $0.placeOnIR(p.id, designatingReturn: designatingReturn) }
+        }
+    }
+
+    /// Asks before a reserve player takes an active roster spot (#535).
+    private func activation(_ p: Athlete, career: Career, slot: String?, active: Int, limit: Int, practice: Bool) -> MoveConfirmation {
+        let figures: [(label: String, value: String)] = [(label: "Active roster after", value: "\(active + 1)/\(limit)")]
+        let summary = practice
+            ? "\(p.name) signs to the active roster from the practice squad. \(career.practicePromotionLabel(p.id))"
+            : "\(p.name) comes off injured reserve\(slot.map { " at \($0)" } ?? "") and takes an active roster spot."
+        return MoveConfirmation(title: practice ? "Promote player" : "Activate player", summary: summary, figures: figures,
+                                confirm: practice ? "Promote \(p.name)" : "Activate \(p.name)", keep: "Not yet") {
+            store.edit(done: practice ? "\(p.name) promoted to the active roster" : "\(p.name) activated") {
+                try $0.activateReserve(p.id)
+            }
         }
     }
 
@@ -102,7 +131,7 @@ struct ReserveRoom: View {
                     } else {
                         let slot = career.injuryReturn(for: p.id, club: club)?.openSlot
                         Button(slot.map { "Activate \(p.name) at \($0)" } ?? "Activate \(p.name)") {
-                            store.edit { try $0.activateReserve(p.id) }
+                            pending = activation(p, career: career, slot: slot, active: team.players.count, limit: limit, practice: false)
                         }
                         .disabled(store.busy)
                         .accessibilityIdentifier("activate-injured-reserve-\(p.id)")
@@ -126,10 +155,13 @@ struct ReserveRoom: View {
                             Menu {
                                 if p.weeksOut >= 4 && designations > 0 {
                                     Button("Designate for return · \(designations) left at cutdown") {
-                                        store.edit { try $0.placeOnIR(p.id, designatingReturn: true) }
+                                        pending = reserveMove(p, career: career, phase: phase, active: team.players.count,
+                                                              limit: limit, designatingReturn: true)
                                     }
                                 }
-                                Button("Place on IR for the season", role: .destructive) { seasonReserve = p }
+                                Button("Place on IR for the season", role: .destructive) {
+                                    pending = reserveMove(p, career: career, phase: phase, active: team.players.count, limit: limit)
+                                }
                             } label: {
                                 Text("To IR").frame(width: 44)
                             }
@@ -137,7 +169,7 @@ struct ReserveRoom: View {
                             .accessibilityLabel("Place \(p.name) on IR · \(p.weeksOut) wk")
                         } else {
                             Button {
-                                store.edit { try $0.placeOnIR(p.id) }
+                                pending = reserveMove(p, career: career, phase: phase, active: team.players.count, limit: limit)
                             } label: {
                                 Text("To IR").frame(width: 44)
                             }
@@ -174,9 +206,22 @@ struct ReserveRoom: View {
                     }
                     Menu {
                         Section(career.practicePromotionLabel(p.id)) {
-                            Button("Promote to active roster") { store.edit { try $0.activateReserve(p.id) } }
+                            // A menu cannot show a reason under a greyed row, so the row itself says why.
+                            Button(p.weeksOut > 0 ? "Promote to active roster · Out \(p.weeksOut) wk"
+                                   : (full ? "Promote to active roster · Roster full" : "Promote to active roster")) {
+                                pending = activation(p, career: career, slot: nil, active: team.players.count,
+                                                     limit: phase == .season ? 53 : 90, practice: true)
+                            }
                                 .disabled(full || p.weeksOut > 0)
-                            Button("Release from practice squad", role: .destructive) { practiceRelease = p }
+                            Button("Release from practice squad", role: .destructive) {
+                                pending = MoveConfirmation(
+                                    title: "Release player",
+                                    summary: "\(p.name) leaves your practice squad and any club can sign him.",
+                                    confirm: "Release \(p.name)", keep: "Keep player", destructive: true
+                                ) {
+                                    store.edit(done: "\(p.name) released from the practice squad") { try $0.releasePracticePlayer(p.id) }
+                                }
+                            }
                         }
                     } label: { Image(systemName: "ellipsis.circle") }
                     .buttonStyle(.borderless).accessibilityLabel("Practice squad moves for \(p.name)")
@@ -236,7 +281,7 @@ private struct PracticeSigningsRoom: View {
                         HStack(spacing: 8) {
                             row(career, p, line: line)
                             Button {
-                                store.edit(feedback: .signing) { try $0.signPracticePlayer(p.id) }
+                                store.edit(feedback: .signing, done: "\(p.name) signed to the practice squad") { try $0.signPracticePlayer(p.id) }
                             } label: {
                                 Text("Sign").frame(width: 40)
                             }
@@ -278,7 +323,7 @@ struct InjuryReturnRoom: View {
     @Environment(\.dismiss) private var dismiss
     let playerID, club: Int
     @State private var position: Position?
-    @State private var pending: InjuryReturnReview.Exit?
+    @State private var pending: MoveConfirmation?
 
     private static let columns = [MoveColumn("Dead", 54), MoveColumn("Room after", 64)]
 
@@ -303,7 +348,19 @@ struct InjuryReturnRoom: View {
                                 ForEach(positions) { pos in Text(pos.rawValue).tag(Optional(pos)) }
                             }
                             ForEach(review.options.filter { $0.release.player.position == group }) { exit in
-                                Button { pending = exit } label: {
+                                Button {
+                                    pending = MoveConfirmation(
+                                        title: "Release and activate",
+                                        summary: "\(review.player.name) returns at \(exit.returnSlot) and \(exit.release.player.name) is released. \(exit.depthAfter)",
+                                        figures: [(label: "Stays guaranteed", value: money(exit.guarantee)),
+                                                  (label: "Cap room after", value: money(exit.roomAfter))],
+                                        confirm: "Release \(exit.release.player.name)", keep: "Keep both", destructive: true
+                                    ) {
+                                        store.edit(done: "\(review.player.name) activated, \(exit.release.player.name) released") {
+                                            try $0.activateReserve(playerID, releasing: exit.id)
+                                        }
+                                    }
+                                } label: {
                                     MoveRow(athlete: exit.release.player, career: career, affiliation: team.name,
                                             name: exit.release.player.name,
                                             detail: "\(exit.release.player.position.rawValue)\(exit.release.rank) · Age \(exit.release.player.age)",
@@ -318,25 +375,29 @@ struct InjuryReturnRoom: View {
                                 .accessibilityValue("\(money(exit.guarantee)) retained, \(money(exit.roomAfter)) room after")
                             }
                             if review.options.isEmpty { Text("No eligible roster spot.").foregroundStyle(Color.secondary) }
+                            if review.options.contains(where: { $0.roomAfter < 0 }) {
+                                DisabledReason(text: "A release shown in red would leave you over the cap, so it cannot be chosen.")
+                            }
                         } header: {
                             MoveHeader(title: "Release for this roster spot", columns: Self.columns)
                         }
                     } else {
                         Button(review.openSlot.map { "Activate \(review.player.name) at \($0)" } ?? "Activate \(review.player.name)") {
-                            store.edit { try $0.activateReserve(playerID) }
+                            let name = review.player.name
+                            pending = MoveConfirmation(
+                                title: "Activate player",
+                                summary: "\(name) comes off injured reserve\(review.openSlot.map { " at \($0)" } ?? "") and takes an active roster spot.",
+                                figures: [(label: "Active roster after", value: "\(review.active + 1)/\(review.limit)")],
+                                confirm: "Activate \(name)", keep: "Not yet"
+                            ) {
+                                store.edit(done: "\(name) activated") { try $0.activateReserve(playerID) }
+                            }
                         }
                             .disabled(store.busy)
                     }
                 }
                 .listStyle(.plain)
-                .alert("Release and activate?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }), presenting: pending) { exit in
-                    Button("Release \(exit.release.player.name)", role: .destructive) {
-                        store.edit { try $0.activateReserve(playerID, releasing: exit.id) }
-                    }
-                    Button("Cancel", role: .cancel) {}
-                } message: { exit in
-                    Text("\(review.player.name) returns at \(exit.returnSlot).\n\(exit.depthAfter)\n\(money(exit.guarantee)) stays guaranteed. \(money(exit.roomAfter)) cap room after.")
-                }
+                .confirmsMove($pending)
             } else { Text("This player is no longer awaiting a return.") }
         }
         .navigationTitle("Return from IR").navigationBarTitleDisplayMode(.inline)
@@ -490,7 +551,7 @@ private struct WaiverClaimRoom: View {
                     Text(name.map { "Filed · Release \($0) on award" } ?? (agreed == nil ? "Filed · Open spot" : "Filed · Release unavailable"))
                         .accessibilityIdentifier("filed-waiver-release")
                     Button("Withdraw claim") {
-                        store.edit { try $0.withdrawClaim(w.id) }
+                        store.edit(done: "Claim on \(w.athlete.name) withdrawn") { try $0.withdrawClaim(w.id) }
                         releasing = nil
                     }.disabled(store.busy)
                 }
@@ -551,7 +612,9 @@ private struct WaiverClaimRoom: View {
                 Text(verbatim: reason).font(.footnote).foregroundStyle(Color.secondary)
                 Button {
                     let selected = releasing
-                    store.edit { try $0.claim(w.id, releasing: selected) }
+                    store.edit(done: filed ? "Claim on \(w.athlete.name) updated" : "Claim filed for \(w.athlete.name)") {
+                        try $0.claim(w.id, releasing: selected)
+                    }
                 } label: {
                     Text(filed ? "Update claim" : "File claim").fontWeight(.semibold).prominentLabel()
                         .frame(maxWidth: .infinity, minHeight: 44)

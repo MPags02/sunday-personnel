@@ -176,7 +176,7 @@ struct ReleaseSheet: View {
                     }
                     Section {
                         Button("Release \(player.name)", role: .destructive) {
-                            store.edit { try $0.release(playerID) }
+                            store.edit(done: "\(player.name) released") { try $0.release(playerID) }
                             dismiss()
                         }
                         .disabled(store.busy)
