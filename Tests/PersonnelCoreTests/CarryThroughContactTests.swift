@@ -16,7 +16,7 @@ final class CarryThroughContactTests: XCTestCase {
                 let released = fit.escapeChance(space: 0.5, zone: zone, tired: 0.1)
                 let first = fit.firstHandoffEscapeChance(for: runner, space: 0.5, zone: zone, tired: 0.1)
                 let factor = LinebackerRunFit.contactSensitivity(zone: zone)
-                let expected = released + max(0, (70 - power) * 0.5) * factor
+                let expected = released + max(0, (70 - power) * 0.25) * factor
                 XCTAssertEqual(first, expected, accuracy: 1e-12)
                 XCTAssertEqual(betterDefender.firstHandoffEscapeChance(for: runner, space: 0.5, zone: zone, tired: 0.1),
                                first - 6 * factor, accuracy: 1e-12)

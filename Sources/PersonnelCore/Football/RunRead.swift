@@ -40,7 +40,7 @@ struct LinebackerRunFit {
     /// A back still has momentum from the handoff on the first wrap. Reduce
     /// the penalty for below-neutral strength at that wrap.
     func firstHandoffEscapeChance(for runner: Athlete, space: Double, zone: Bool, tired: Double) -> Double {
-        let relief = runner.position == .rb ? max(0, (70 - runner.skills.power) / 2) : 0
+        let relief = runner.position == .rb ? max(0, (70 - runner.skills.power) / 4) : 0
         return escapeChance(space: space, zone: zone, tired: tired, power: powerAdvantage + relief)
     }
 
