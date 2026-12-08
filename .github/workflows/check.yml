@@ -1,11 +1,11 @@
-name: Measure direct retired-history reads
+name: Measure bounded retired-history rebuilds
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   archive:
-    name: Compare selected retired histories on Apple Silicon
+    name: Compare full V8 and bounded mixed retired sections
     runs-on: macos-26
     timeout-minutes: 120
     env:
@@ -13,7 +13,7 @@ jobs:
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Verify all typed rows and compare the three readers
+      - name: Verify complete retired histories and time bounded rebuilds
         shell: bash
         run: |
           set -euo pipefail
@@ -30,8 +30,9 @@ jobs:
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$scratch/engine/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" \
             "$study/IndexedRetiredHistory.swift" "$study/FrequencyIndexedRetiredHistory.swift" \
-            "$study/RetiredHistoryDecoder.swift" "$study/native.swift" -o "$scratch/check"
-          "$scratch/check" check-compact-codec
+            "$study/RetiredHistoryDecoder.swift" "$study/native.swift" \
+            "$study/BoundedRetiredHistory.swift" "$study/BoundedRetiredBenchmark.swift" -o "$scratch/check"
+          "$scratch/check" check-bounded-retired
           for age in 1 30; do
             if [[ "$age" == 1 ]]; then
               "$scratch/check" prepare "$scratch" 1
@@ -40,15 +41,17 @@ jobs:
               rm -rf -- "$scratch/1"
             fi
             for pair in 1 2; do
-              "$scratch/check" measure-native "$scratch/$age" "$age" single-pass |
+              order=old-first
+              if [[ "$pair" == 2 ]]; then order=old-last; fi
+              "$scratch/check" measure-bounded "$scratch/$age" "$age" "$order" |
                 tee "$reports/$age-$pair.json"
             done
           done
-          python3 -B "$study/compare-readers.py" "$reports" | tee "$reports/summary.md" "$GITHUB_STEP_SUMMARY"
+          python3 -B "$study/compare-bounded.py" "$reports" | tee "$reports/summary.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: matched-retired-history-readers
+          name: bounded-retired-history-rebuilds
           path: ${{ runner.temp }}/native-retired-reader-results
           if-no-files-found: ignore
           retention-days: 3

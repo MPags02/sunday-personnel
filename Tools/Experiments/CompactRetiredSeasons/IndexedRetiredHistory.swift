@@ -11,6 +11,7 @@ struct IndexedRetiredHistory {
     private let players: Entries
 
     var count: Int { players.count }
+    var playerIDs: Entries.Keys { players.keys }
 
     init(_ data: Data) throws {
         let object = try PropertyListSerialization.propertyList(from: data, format: nil)

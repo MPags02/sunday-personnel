@@ -79,6 +79,17 @@ case "check-compact-codec":
     try verifyCompactValues(writer: .frequency)
     try verifyCompactValues(writer: .singlePass)
 
+case "measure-bounded":
+    guard arguments.count == 5, let age = Int(arguments[3]), [1, 30].contains(age),
+          ["old-first", "old-last"].contains(arguments[4]) else {
+        fatalError("Use measure-bounded CHECKPOINT_DIRECTORY AGE old-first|old-last")
+    }
+    let file = folder(arguments[2]).appendingPathComponent(id.uuidString).appendingPathExtension("career")
+    try measureBoundedRetiredHistory(file, age: age, oldFirst: arguments[4] == "old-first")
+
+case "check-bounded-retired":
+    try verifyBoundedRetiredHistory()
+
 case "verify-retired":
     guard arguments.count == 4 else {
         fatalError("Use verify-retired CHECKPOINT_DIRECTORY RESTORED_HISTORY")
