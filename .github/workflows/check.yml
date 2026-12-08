@@ -1,36 +1,107 @@
-name: Recover the completed current-main quarterback report
+name: Reproduce current careers and test young quarterback growth on fixed fixtures
 on:
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
+
 jobs:
+  replay:
+    name: Match passer fixture controls (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - shard: first
+            seeds: '39011 39013'
+          - shard: second
+            seeds: '39017 39019'
+          - shard: third
+            seeds: '39023 39029'
+    env:
+      ENGINE: 26b041c2f26ea7e7faf2d0eb7f3713ee159b0535
+      SHARD: ${{ matrix.shard }}
+      SEEDS: ${{ matrix.seeds }}
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replay the original and half-growth games with identical opponents
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v python3 >/dev/null; then
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends python3
+          fi
+          scratch="$(mktemp -d "$RUNNER_TEMP/qb-retention-growth.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          study=Tools/Experiments/YoungPasserDevelopment
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --depth=1 --no-tags origin "$ENGINE"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$ENGINE" Sources/PersonnelCore | tar -x -C "$scratch"
+          python3 -B "$study/instrument-growth.py" "$scratch/Sources/PersonnelCore/League/Career.swift"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift \
+            "$study/main.swift" "$study/GrowthReplay.swift" -o "$scratch/replay"
+          export GROWTH_REPLAY_LEDGER="$scratch/$SHARD-paired.jsonl"
+          touch "$GROWTH_REPLAY_LEDGER"
+          read -r first second <<< "$SEEDS"
+          "$scratch/replay" "$first" "$second" > "$scratch/$SHARD-official.jsonl"
+          test "$(wc -l < "$GROWTH_REPLAY_LEDGER")" -eq 18
+          test "$(wc -l < "$scratch/$SHARD-official.jsonl")" -eq 18
+          if [[ "$SHARD" == first ]]; then
+            export GROWTH_REPLAY_LEDGER="$scratch/repeat-paired.jsonl"
+            touch "$GROWTH_REPLAY_LEDGER"
+            "$scratch/replay" "$first" > "$scratch/repeat-official.jsonl"
+            head -n 9 "$scratch/$SHARD-official.jsonl" | cmp - "$scratch/repeat-official.jsonl"
+            head -n 9 "$scratch/$SHARD-paired.jsonl" | cmp - "$GROWTH_REPLAY_LEDGER"
+          fi
+          tar -czf "$RUNNER_TEMP/$SHARD-growth.tar.gz" -C "$scratch" "$SHARD-official.jsonl" "$SHARD-paired.jsonl"
+          printf '%s\n' "$SHARD-official.jsonl" "$SHARD-paired.jsonl" | diff -u - <(tar -tzf "$RUNNER_TEMP/$SHARD-growth.tar.gz")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: passer-fixed-growth-${{ matrix.shard }}
+          path: ${{ runner.temp }}/${{ matrix.shard }}-growth.tar.gz
+          retention-days: 3
+          if-no-files-found: error
+
   report:
+    name: Verify the 54 reference seasons and compare the matched game results
+    needs: replay
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          github-token: ${{ github.token }}
-          run-id: 47663100979
-          pattern: released-passer-pressure-*
-          path: ${{ runner.temp }}/earlier
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 48003071911
-          pattern: current-passer-pressure-*
-          path: ${{ runner.temp }}/current
-      - name: Verify film and compare both released sets of careers
+          pattern: passer-fixed-growth-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/replays
+      - name: Reconcile release baselines, replayed boxes and the passing rates
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 -B Tools/Experiments/YoungPasserDevelopment/current-release-passer.py \
-            "$RUNNER_TEMP/earlier" "$RUNNER_TEMP/current" \
-            | tee "$RUNNER_TEMP/current-passer-results.md" "$GITHUB_STEP_SUMMARY"
+          work="$(mktemp -d "$RUNNER_TEMP/qb-growth-report.XXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          mkdir "$work/official" "$work/paired"
+          for shard in first second third; do
+            bundle="$RUNNER_TEMP/replays/$shard-growth.tar.gz"
+            printf '%s\n' "$shard-official.jsonl" "$shard-paired.jsonl" | diff -u - <(tar -tzf "$bundle")
+            tar -xOzf "$bundle" "$shard-official.jsonl" > "$work/official/$shard.jsonl"
+            tar -xOzf "$bundle" "$shard-paired.jsonl" > "$work/paired/$shard.jsonl"
+          done
+          study=Tools/Experiments/YoungPasserDevelopment/compare-growth.py
+          python3 -B "$study" download "$work/released"
+          python3 -B "$study" "$work/released" "$work/official" "$work/paired" \
+            | tee "$RUNNER_TEMP/fixed-growth.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: current-quarterback-stability-results
-          path: ${{ runner.temp }}/current-passer-results.md
-          if-no-files-found: error
+          name: fixed-growth-report
+          path: ${{ runner.temp }}/fixed-growth.md
           retention-days: 3
+          if-no-files-found: error

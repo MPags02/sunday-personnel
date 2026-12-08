@@ -149,6 +149,7 @@ func run(seed: UInt64, seasons: Int) throws {
     career.staffOffice?.secureJob = true
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys
+    var previousGrowth: [Int: PassingGrowth] = [:]
 
     for offset in 0..<seasons {
         PasserFilmAudit.games = 0
@@ -160,6 +161,7 @@ func run(seed: UInt64, seasons: Int) throws {
                 openingDepth[passer.id] = (club.id, index + 1)
             }
         }
+        GrowthReplay.startSeason(previous: previousGrowth, opening: opening, depth: openingDepth)
         var lastSeen = opening
         var step = "regular season"
         do {
@@ -179,11 +181,14 @@ func run(seed: UInt64, seasons: Int) throws {
                 step = "retention and annual development"
                 try career.openRetention()
             }
+            let atRetention = next ? quarterbacks(career) : [:]
             let passers = passerLines(finished, opening: opening, lastSeen: lastSeen, openingDepth: openingDepth,
-                                      afterAnnual: next ? quarterbacks(career) : [:])
+                                      afterAnnual: atRetention)
             let film = PasserFilmAudit.checkedFilm(for: passers, games: games)
             let season = Season(seed: seed, offset: offset, year: year, games: games, passers: passers, dropbackFilm: film)
             print(String(decoding: try encoder.encode(season), as: UTF8.self))
+            try GrowthReplay.write(seed: seed, offset: offset, year: year, encoder: encoder)
+            previousGrowth = PassingGrowth.measure(passers, opening: opening, retention: atRetention)
             guard next else { continue }
 
             step = "free agency"
