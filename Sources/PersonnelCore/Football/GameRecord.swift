@@ -170,29 +170,32 @@ public struct FilmCounts: Codable, Equatable {
 /// League pressure rates on comparable calls. Only charted work enters the reference.
 public struct PressureReference: Codable, Equatable {
     public private(set) var sets = 0, pressures = 0
+    /// Film filed before #471 summed whole rates per 100. Those sums are kept as they were saved.
     private var expectedHundredths = 0
+    /// From #471 the tables are rates per 1000. Nil on film filed before.
+    private var expectedThousandths: Int?
 
-    // Per 100 assignments. Within each route depth: a four-man rush, a five-man rush, then both with an edge chip.
+    // Per 1000 assignments. Within each route depth: a four-man rush, a five-man rush, then both with an edge chip.
     // Rates are the league's first charted pressures on the same calls (a free rusher who forced the passer's
     // hand, #446), measured on the current engine across twelve league calendars (#292). An underneath first
     // read off a quick game's three-step drop leaves sooner, so it has its own underneath rates.
-    private static let edgeRates = [11, 7, 5, 5, 21, 16, 10, 11]
-    private static let interiorRates = [8, 8, 7, 9, 14, 17, 12, 13]
-    private static let edgeThreeStepRates = [5, 3, 1, 2]
-    private static let interiorThreeStepRates = [4, 4, 4, 4]
-    private static let historicalRates = [10, 18, 5, 11, 41, 49, 28, 41]
+    private static let edgeRates = [108, 73, 49, 50, 208, 156, 100, 114]
+    private static let interiorRates = [82, 82, 71, 87, 138, 169, 123, 134]
+    private static let edgeThreeStepRates = [52, 35, 13, 16]
+    private static let interiorThreeStepRates = [43, 37, 38, 45]
+    private static let historicalRates = [100, 180, 50, 110, 410, 490, 280, 410]
 
     // When the back helps inside, the edge gets a solo rush on the same dropback.
-    private static let edgeWithInsideHelp = [5, 4, 11, 10]
-    private static let interiorWithInsideHelp = [6, 10, 13, 17]
+    private static let edgeWithInsideHelp = [53, 43, 114, 103]
+    private static let interiorWithInsideHelp = [60, 102, 127, 167]
     // Off a three-step drop, pooled over four- and five-man rushes: too few five-man sets to measure apart.
-    private static let edgeWithInsideHelpThreeStep = [3, 3]
-    private static let interiorWithInsideHelpThreeStep = [3, 3]
+    private static let edgeWithInsideHelpThreeStep = [25, 25]
+    private static let interiorWithInsideHelpThreeStep = [27, 27]
 
     // A rusher no one blocked: interior then edge, each underneath then deep; off a three-step drop,
     // interior then edge underneath. Measured first pressures.
-    private static let unblockedRates = [21, 52, 11, 31]
-    private static let unblockedThreeStepRates = [14, 4]
+    private static let unblockedRates = [210, 522, 108, 307]
+    private static let unblockedThreeStepRates = [136, 37]
 
     /// `manPressure` means a fifth rusher came. Before #66 every five-man rush was a Pressure man call.
     /// `threeStep` is an underneath first read off a quick game's three-step drop (#256).
@@ -200,25 +203,27 @@ public struct PressureReference: Codable, Equatable {
          unblocked: Bool = false, threeStep: Bool = false) {
         let index = (deep ? 4 : 0) + (helped ? 2 : 0) + (manPressure ? 1 : 0)
         let quick = threeStep && !deep, call = (helped ? 2 : 0) + (manPressure ? 1 : 0)
+        let rate: Int
         switch lane {
         case let lane? where unblocked && quick:
-            expectedHundredths = Self.unblockedThreeStepRates[lane == .edge ? 1 : 0]
+            rate = Self.unblockedThreeStepRates[lane == .edge ? 1 : 0]
         case .edge where quick && helped && helpLane == .interior:
-            expectedHundredths = Self.edgeWithInsideHelpThreeStep[manPressure ? 1 : 0]
+            rate = Self.edgeWithInsideHelpThreeStep[manPressure ? 1 : 0]
         case .interior where quick && helped && helpLane == .interior:
-            expectedHundredths = Self.interiorWithInsideHelpThreeStep[manPressure ? 1 : 0]
-        case .edge where quick && !unblocked: expectedHundredths = Self.edgeThreeStepRates[call]
-        case .interior where quick && !unblocked: expectedHundredths = Self.interiorThreeStepRates[call]
+            rate = Self.interiorWithInsideHelpThreeStep[manPressure ? 1 : 0]
+        case .edge where quick && !unblocked: rate = Self.edgeThreeStepRates[call]
+        case .interior where quick && !unblocked: rate = Self.interiorThreeStepRates[call]
         case let lane? where unblocked:
-            expectedHundredths = Self.unblockedRates[(lane == .edge ? 2 : 0) + (deep ? 1 : 0)]
+            rate = Self.unblockedRates[(lane == .edge ? 2 : 0) + (deep ? 1 : 0)]
         case .edge where helped && helpLane == .interior:
-            expectedHundredths = Self.edgeWithInsideHelp[(deep ? 2 : 0) + (manPressure ? 1 : 0)]
+            rate = Self.edgeWithInsideHelp[(deep ? 2 : 0) + (manPressure ? 1 : 0)]
         case .interior where helped && helpLane == .interior:
-            expectedHundredths = Self.interiorWithInsideHelp[(deep ? 2 : 0) + (manPressure ? 1 : 0)]
-        case .edge: expectedHundredths = Self.edgeRates[index]
-        case .interior: expectedHundredths = Self.interiorRates[index]
-        case nil: expectedHundredths = Self.historicalRates[index]
+            rate = Self.interiorWithInsideHelp[(deep ? 2 : 0) + (manPressure ? 1 : 0)]
+        case .edge: rate = Self.edgeRates[index]
+        case .interior: rate = Self.interiorRates[index]
+        case nil: rate = Self.historicalRates[index]
         }
+        expectedThousandths = rate
         sets = 1
         pressures = pressured ? 1 : 0
     }
@@ -228,9 +233,12 @@ public struct PressureReference: Codable, Equatable {
         sum.sets += other.sets
         sum.pressures += other.pressures
         sum.expectedHundredths += other.expectedHundredths
+        if expectedThousandths != nil || other.expectedThousandths != nil {
+            sum.expectedThousandths = (expectedThousandths ?? 0) + (other.expectedThousandths ?? 0)
+        }
         return sum
     }
-    public var expected: Double { Double(expectedHundredths) / 100 }
+    public var expected: Double { Double(expectedHundredths) / 100 + Double(expectedThousandths ?? 0) / 1000 }
 
     /// The play's first read went underneath off a quick game's three-step drop: no deep look, screen or marker route.
     static func threeStep(_ event: PlayEvent, _ pass: PassEvidence) -> Bool {

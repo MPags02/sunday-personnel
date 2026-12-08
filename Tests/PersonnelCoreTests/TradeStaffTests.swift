@@ -324,7 +324,7 @@ final class TradeStaffTests: XCTestCase {
         line.film?.rushingReference = blocking
         let deep = Evaluation.value(player, to: career.clubs[team], line: line, cap: 255_000)
         XCTAssertGreaterThan(quick.estimate, deep.estimate)
-        XCTAssertTrue(quick.evidence.contains("23 pressures on 120 charted rushes · 9.6 expected · 7 sacks"))
+        XCTAssertTrue(quick.evidence.contains("23 pressures on 120 charted rushes · 9.8 expected · 7 sacks"))
     }
 
     func testSamePressureTotalCarriesDifferentValueDependingOnTheJob() throws {
