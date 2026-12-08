@@ -54,7 +54,9 @@ final class DraftRoomReadTests: XCTestCase {
         let (initial, club) = try newCareer(seed: 918)
         var game = initial
         game.market?.phase = .draft
-        let player = try XCTUnwrap(game.market?.freeAgents.first)
+        let receivers = try XCTUnwrap(game.market?.freeAgents.filter { $0.position == .wr })
+        XCTAssertGreaterThanOrEqual(receivers.count, 2)
+        let player = try XCTUnwrap(receivers.first)
         let index = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.position == player.position })
         var reserve = game.clubs[club].players.remove(at: index)
         let recovery = MedicalCalendar.beforeContract(phase: .draft, week: game.week, played: game.completedPreseasonGames, offset: 0)
@@ -63,8 +65,13 @@ final class DraftRoomReadTests: XCTestCase {
             reserve.weeksOut = weeksOut
             lists.injured[club] = [reserve]
             game.market?.reserves = lists
-            let price = game.draftVeteranPrices(for: club)
-            XCTAssertEqual(price(player), game.evaluation(of: player, for: club).estimate)
+            let quotes = game.draftVeteranQuotes(for: club, scoutingFilm: [:])
+            for receiver in receivers.prefix(2) {
+                XCTAssertEqual(quotes.price(receiver), game.evaluation(of: receiver, for: club).estimate)
+                let direct = game.agentEvaluation(of: receiver, for: club)
+                XCTAssertNotNil(direct.receiving)
+                XCTAssertEqual(quotes.agent(receiver), direct)
+            }
         }
     }
 
@@ -73,20 +80,24 @@ final class DraftRoomReadTests: XCTestCase {
         let market = try XCTUnwrap(game.market)
         let recovery = MedicalCalendar.beforeContract(phase: .draft, week: game.week, played: game.completedPreseasonGames, offset: 0)
         let options = Dictionary(grouping: market.freeAgents.filter { $0.weeksOut <= recovery }, by: \.position)
+        let prepared = DraftVeteranPool(game: game)
+        XCTAssertEqual(prepared.byPosition.mapValues { $0.map(\.id) }, options.mapValues { $0.map(\.id) })
+        var clock = DraftClockMarket(game: game)
         var checked = 0, blindDiffers = 0
         for club in game.clubs.filter({ $0.id != user }).prefix(8) {
             let room = market.cap - market.committed(club)
             guard room >= 750 else { continue }
-            let found = game.affordableDraftAlternatives(for: club)
-            let price = game.draftVeteranPrices(for: club.id)
+            let found = clock.veteranAlternatives(for: club, game: game)
+            let quotes = game.draftVeteranQuotes(for: club.id, scoutingFilm: prepared.scoutingFilm)
             for (position, players) in options {
                 let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
                 let bridge = try Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)
                 let affordable = players.filter { (player: Athlete) -> Bool in
                     let fullQuote = game.evaluation(of: player, for: club.id).estimate
-                    XCTAssertEqual(price(player), fullQuote)
+                    XCTAssertEqual(quotes.price(player), fullQuote)
                     guard fullQuote <= budget else { return false }
                     let personal = game.agentEvaluation(of: player, for: club.id)
+                    XCTAssertEqual(quotes.agent(player), personal)
                     let appeal: Double = Evaluation.appeal(of: bridge, to: player, club: club, value: personal)
                     return appeal >= market.acceptanceTarget(for: personal)
                 }
