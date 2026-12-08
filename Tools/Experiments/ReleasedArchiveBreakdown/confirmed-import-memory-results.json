@@ -1,0 +1,82 @@
+{
+  "arms": {
+    "baseline": {
+      "age": 30,
+      "phases": {
+        "advance_and_save": {
+          "peak_rss_kib": 661392,
+          "samples": 57,
+          "seconds": 10.213
+        },
+        "film_after_import": {
+          "peak_rss_kib": 743456,
+          "samples": 159,
+          "seconds": 32.091
+        },
+        "film_after_reopen": {
+          "peak_rss_kib": 622896,
+          "samples": 146,
+          "seconds": 33.239
+        },
+        "launch_and_import": {
+          "peak_rss_kib": 928752,
+          "samples": 35,
+          "seconds": 22.123
+        },
+        "launch_saved_shelf": {
+          "peak_rss_kib": 313264,
+          "samples": 16,
+          "seconds": 6.69
+        },
+        "reopen_save": {
+          "peak_rss_kib": 724608,
+          "samples": 23,
+          "seconds": 8.548
+        }
+      },
+      "target_sample_interval_seconds": 0.1
+    },
+    "candidate": {
+      "age": 30,
+      "phases": {
+        "advance_and_save": {
+          "peak_rss_kib": 611168,
+          "samples": 38,
+          "seconds": 8.422
+        },
+        "film_after_import": {
+          "peak_rss_kib": 629584,
+          "samples": 127,
+          "seconds": 26.258
+        },
+        "film_after_reopen": {
+          "peak_rss_kib": 644688,
+          "samples": 136,
+          "seconds": 26.009
+        },
+        "launch_and_import": {
+          "peak_rss_kib": 689232,
+          "samples": 51,
+          "seconds": 15.915
+        },
+        "launch_saved_shelf": {
+          "peak_rss_kib": 319552,
+          "samples": 26,
+          "seconds": 5.589
+        },
+        "reopen_save": {
+          "peak_rss_kib": 719056,
+          "samples": 25,
+          "seconds": 7.33
+        }
+      },
+      "target_sample_interval_seconds": 0.1
+    }
+  },
+  "artifactSha256": "aa7bd0367ee0594e0ed0f46b4a8d966b50fd08a0d8b3b76463c19c4075c1ac70",
+  "revisions": {
+    "baseline": "26b041c2f26ea7e7faf2d0eb7f3713ee159b0535",
+    "candidate": "ab7ba8c4729a7a2d3b0a7edd50b25771b7135329",
+    "fixture": "756ee2d2083d81439c79cd8079872831269e4c86652f765742cae602144ef940"
+  }
+}
