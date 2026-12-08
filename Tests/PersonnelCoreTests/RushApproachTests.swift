@@ -14,7 +14,7 @@ final class RushApproachTests: XCTestCase {
                       let front = matchup.rushPersonnel, let lane = pass.rushLane else { continue }
                 let release = Passing.releaseTime(matchup.quarterback, window: pass.routeTime, disguise: Passing.disguise(matchup, deep: pass.lookedDeep))
                 let threeStep = pass.hotAnswer == true
-                    || Passing.threeStepDrop(matchup, deep: pass.lookedDeep, toMarker: pass.firstBreakAtMarker != nil)
+                    || Passing.threeStepDrop(matchup, deep: pass.lookedDeep, toMarker: pass.firstBreakAtMarker != nil, seed: seed)
                 let depth = ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: release, seed: seed,
                                                ownGoal: matchup.ownGoal, threeStep: threeStep).depthBehindLine
                 let far = pass.farEdgeLed == true && lane == .edge ? matchup.farEdge?.rusher : nil
@@ -50,7 +50,7 @@ final class RushApproachTests: XCTestCase {
                 XCTAssertEqual(blitz.rusher.id, chart.rusherID)
                 let release = Passing.releaseTime(matchup.quarterback, window: pass.routeTime, disguise: Passing.disguise(matchup, deep: pass.lookedDeep))
                 let threeStep = pass.hotAnswer == true
-                    || Passing.threeStepDrop(matchup, deep: pass.lookedDeep, toMarker: pass.firstBreakAtMarker != nil)
+                    || Passing.threeStepDrop(matchup, deep: pass.lookedDeep, toMarker: pass.firstBreakAtMarker != nil, seed: seed)
                 let depth = ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: release, seed: seed,
                                                ownGoal: matchup.ownGoal, threeStep: threeStep).depthBehindLine
                 let earliest = RushApproach.firstApproach(width: blitz.alignment.width, depth: depth, rusher: blitz.rusher,

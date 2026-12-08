@@ -228,6 +228,7 @@ public struct PressureReference: Codable, Equatable {
     /// The play's first read went underneath off a quick game's three-step drop: no deep look, screen or marker route.
     static func threeStep(_ event: PlayEvent, _ pass: PassEvidence) -> Bool {
         event.attack == .quick && !pass.lookedDeep && pass.screen == nil && pass.firstBreakAtMarker == nil
+            && pass.fullDrop != true
     }
     func benchmark(total: Int) -> String {
         let value = String(format: "%.1f expected", expected)

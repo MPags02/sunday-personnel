@@ -332,7 +332,7 @@ public struct FootballGame {
                                               margin: margin, staff: strength, event: &event)) {
                 if empty || !chooseSneak(group, front: shortFront, inPlaceOfPass: true, event: &event) {
                     let pressures = recentDropbacks[originalSide].filter { $0.pass?.pressured == true && $0.pass?.screen == nil }
-                    let adjusts = pressures.count >= 2 && random.unit() < (strength.adaptation ?? 0.5)
+                    let adjusts = pressures.count >= ReceivingPlay.pressuresBeforeAnswer && random.unit() < (strength.adaptation ?? 0.5)
                     let response = adjusts ? group.protectionResponse(to: pressures, scheme: strength.offense) : nil
                     event.pressureResponse = response
                     // Backed up, the coordinator may call the quick game so the ball is out before the rush gets home.
@@ -794,6 +794,7 @@ public struct FootballGame {
                                   protection: outside.protection - 9 * learning, rush: outside.rush, coverage: coverage,
                                   attack: attack, shell: shell, yardsToGoal: 100 - spot, holdsOutlet: help)
         matchup.throwScatter = roof?.throwScatter ?? 1
+        if attack == .quick && !quickCall && event.pressureResponse != .quickRelease { matchup.fullDropShare = ReceivingPlay.quickSystemFullDropShare }
         matchup.interiorRush = (inside.protection - 9 * learning, inside.rush)
         matchup.rushPersonnel = (outside.rusher, inside.rusher)
         matchup.throwingLane = ThrowingLaneFront(edge: (outside.rusher, outside.blocker), inside: (inside.rusher, inside.blocker),
