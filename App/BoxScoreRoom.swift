@@ -12,27 +12,6 @@ struct BoxScoreSelection {
     init(game: GameRecord, career: Career) { away = career.userClub != game.homeID }
 }
 
-struct BoxScoreRoom: View {
-    let game: GameRecord
-    let career: Career
-    @State private var selection: BoxScoreSelection
-
-    init(game: GameRecord, career: Career) {
-        self.game = game
-        self.career = career
-        _selection = State(initialValue: BoxScoreSelection(game: game, career: career))
-    }
-
-    var body: some View {
-        List {
-            ScoringSummaryLink(career: career, game: game)
-            BoxScoreRows(game: game, career: career, selection: $selection)
-        }
-        .navigationTitle("Box score").playerFiles()
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
 /// The rows of a box score, for use in a list. The caller keeps the selection while other rows are on screen.
 struct BoxScoreRows: View {
     private struct PlayerRequest: Equatable {

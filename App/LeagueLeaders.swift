@@ -101,14 +101,13 @@ struct LeagueLeaders: View {
                         NavigationLink {
                             LeagueLeaderDetail(game: game, row: row, season: season, stat: stat)
                         } label: {
-                            HStack(spacing: 12) {
-                                let club = row.contributions.last?.club.flatMap { game.clubs.indices.contains($0) ? game.clubs[$0].name : nil }
-                                PlayerFace(career: game.id, playerID: row.id, affiliation: club ?? "Free agent")
-                                LabeledContent {
-                                    Text(verbatim: row.total.formatted())
-                                } label: {
-                                    Text(verbatim: "\(row.rank). \(row.name)").opensPlayerFile(.player(row.id))
-                                }
+                            // The almanac's player row, so the top 50 reads like the other leader tables (#529).
+                            let club = row.contributions.last.flatMap { $0.club }
+                                .flatMap { game.clubs.indices.contains($0) ? $0 : nil }
+                            AlmanacPlayerRow(game: game, player: row.id, club: club, lead: String(row.rank), name: row.name,
+                                             detail: club.map { game.clubs[$0].name } ?? "Free agent", file: .player(row.id)) {
+                                Text(verbatim: row.total.formatted()).font(.subheadline.weight(.bold)).monospacedDigit()
+                                    .foregroundStyle(Color.primary)
                             }
                         }.accessibilityIdentifier("league-leader-\(row.id)")
                     }
