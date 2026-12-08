@@ -852,8 +852,10 @@ final class CareerFlowTests: XCTestCase {
         // The report opens on the club's own movers; the battles and the league's camp stories are one tap away.
         XCTAssertTrue(app.buttons["Our camp"].waitForExistence(timeout: 10))
         capture("Camp report", in: app)
-        tap(app.buttons["League"], app: app)
-        tap(app.buttons["Battles"], app: app)
+        // The tab bar also has a League button, so the camp switch is named.
+        let campView = app.segmentedControls["camp-view"]
+        tap(campView.buttons["League"], app: app)
+        tap(campView.buttons["Battles"], app: app)
         XCTAssertTrue(app.buttons["position-chip-QB"].waitForExistence(timeout: 10))
         capture("Camp battles", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()

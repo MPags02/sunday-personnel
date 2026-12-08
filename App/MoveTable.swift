@@ -2,6 +2,13 @@ import SwiftUI
 
 typealias MoveFigure = (label: String, value: String)
 
+extension Career {
+    /// A club's name for a row. The personnel index files free agents and waived players under club -1.
+    func moveAffiliation(_ club: Int) -> String {
+        clubs.indices.contains(club) ? clubs[club].name : "Free agent"
+    }
+}
+
 /// The club green card of headline figures at the top of a roster moves screen (#494).
 struct MoveFigures: View {
     @Environment(\.dynamicTypeSize) private var typeSize
