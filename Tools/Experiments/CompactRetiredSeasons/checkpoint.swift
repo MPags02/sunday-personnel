@@ -67,6 +67,16 @@ case "prepare":
     }
     print("Verified season \(targetAge) checkpoint.")
 
+case "measure-native":
+    guard arguments.count == 4, let age = Int(arguments[3]), [1, 30].contains(age) else {
+        fatalError("Use measure-native CHECKPOINT_DIRECTORY AGE")
+    }
+    let file = folder(arguments[2]).appendingPathComponent(id.uuidString).appendingPathExtension("career")
+    try measureNativeRetiredHistory(file, age: age)
+
+case "check-compact-codec":
+    try verifyCompactValues()
+
 case "verify-retired":
     guard arguments.count == 4 else {
         fatalError("Use verify-retired CHECKPOINT_DIRECTORY RESTORED_HISTORY")

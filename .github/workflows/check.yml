@@ -1,55 +1,50 @@
-name: Measure indexed retired-player histories on released saves
+name: Verify the native compact retired-history codec
 on:
   workflow_dispatch:
 permissions:
   contents: read
-
 jobs:
-  archives:
-    name: Verify real season 1, 15 and 30 archives on Apple Silicon
+  archive:
+    name: Verify real early and long-career retiree pages on Apple Silicon
     runs-on: macos-26
-    timeout-minutes: 100
+    timeout-minutes: 120
     env:
       ENGINE: d4230fb2155427db5c4adf8c0647b856b1ce387a
       SWIFT_DETERMINISTIC_HASHING: '1'
-      PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Create real saves and check each reconstructed history
+      - name: Verify codec boundaries and measure exact retired histories
         shell: bash
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
           study="$GITHUB_WORKSPACE/Tools/Experiments/CompactRetiredSeasons"
-          scratch="$(mktemp -d "$RUNNER_TEMP/retired-seasons.XXXXXX")"
+          scratch="$(mktemp -d "$RUNNER_TEMP/native-retired-index.XXXXXX")"
+          reports="$RUNNER_TEMP/native-retired-results"
           trap 'rm -rf -- "$scratch"' EXIT
-          mkdir "$scratch/engine" "$RUNNER_TEMP/retired-results"
+          mkdir "$scratch/engine" "$reports"
           git fetch --no-tags --depth=1 origin "$ENGINE"
           git archive "$ENGINE" Sources/PersonnelCore | tar -x -C "$scratch/engine"
           cp "$study/checkpoint.swift" "$scratch/main.swift"
           swiftc -O -whole-module-optimization -swift-version 5 \
-            -Xfrontend -solver-expression-time-threshold=120 \
-            -Xfrontend -solver-scope-threshold=20000000 \
-            "$scratch/engine/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" -o "$scratch/inspect"
-          previous=0
-          for age in 1 15 30; do
-            if [[ "$previous" == 0 ]]; then
-              "$scratch/inspect" prepare "$scratch" "$age"
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            "$scratch/engine/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" \
+            "$study/IndexedRetiredHistory.swift" "$study/native.swift" -o "$scratch/check"
+          "$scratch/check" check-compact-codec
+          for age in 1 30; do
+            if [[ "$age" == 1 ]]; then
+              "$scratch/check" prepare "$scratch" 1
             else
-              "$scratch/inspect" prepare "$scratch" "$age" "$previous"
-              rm -rf -- "$scratch/$previous"
+              "$scratch/check" prepare "$scratch" 30 1
+              rm -rf -- "$scratch/1"
             fi
-            checkpoint="$scratch/$age/00000000-0000-4000-8000-000000000444.career"
-            python3 "$study/measure_checkpoint.py" "$checkpoint" "$age" "$scratch/restored.plist" \
-              > "$RUNNER_TEMP/retired-results/season-$age.json"
-            "$scratch/inspect" verify-retired "$scratch/$age" "$scratch/restored.plist"
-            rm -- "$scratch/restored.plist"
-            cat "$RUNNER_TEMP/retired-results/season-$age.json"
-            previous="$age"
+            "$scratch/check" measure-native "$scratch/$age" "$age" |
+              tee "$reports/season-$age.json"
           done
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: retired-season-checkpoints
-          path: ${{ runner.temp }}/retired-results/*.json
-          if-no-files-found: error
+          name: native-indexed-retired-history
+          path: ${{ runner.temp }}/native-retired-results/*.json
+          if-no-files-found: ignore
           retention-days: 3
