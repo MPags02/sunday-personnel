@@ -51,24 +51,12 @@ jobs:
             xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
           fi
           model='iPhone 17 Pro'
-          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests)
-          # The season tap-through tests each take most of a job, so they run one at a time through tap_through.
-          for method in $(grep -oE 'func testTapThrough[A-Za-z]+' UITests/CareerFlowTests.swift | cut -d' ' -f2); do
-            tests+=(-skip-testing:"SundayPersonnelUITests/CareerFlowTests/$method")
-          done
-          if [[ -n "$TAP_THROUGH" ]]; then
-            tests=(-only-testing:"SundayPersonnelUITests/CareerFlowTests/$TAP_THROUGH")
-          elif [[ "$ACCESSIBILITY_ONLY" == true ]]; then
-            tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
-          elif [[ "$LARGE_SCREENSHOTS" == true ]]; then
-            model='iPhone 17 Pro Max'
-            tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testFindLateRoundProspectWithoutScrolling
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testStartACareerAndHireFromTheJobBoard
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testScoutDraftBoardAndCompareProspects
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testWeekOneGameFilmAndBoxScore
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testFullRosterOfferRetainsItsNamedRelease
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testFileEditAndWithdrawWaiverClaimFromFullRoster)
-          fi
+          manifest="$RUNNER_TEMP/BroadcastScoringTests.txt"
+          printf '%s\n' testBroadcastBoxScoreWaitsForEachPlay > "$manifest"
+          tests=()
+          while IFS= read -r method; do
+            tests+=("-only-testing:SundayPersonnelUITests/CareerFlowTests/$method")
+          done < "$manifest"
           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
           device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" --arg name "$model" 'first(.devices[$rt][]? | select(.name == $name) | .udid) // empty')
           if [[ -z "$device" ]]; then
@@ -76,6 +64,12 @@ jobs:
           fi
           xcrun simctl bootstatus "$device" -b
           xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 "${tests[@]}" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
+      - name: Verify the broadcast scoring walkthrough ran
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcrun xcresulttool get test-results tests --schema-version 0.1.0 --path "$RUNNER_TEMP/Career.xcresult" |
+            python3 .github/scripts/iphone-test-shard.py verify "$RUNNER_TEMP/BroadcastScoringTests.txt"
       - name: Export screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Career.xcresult" --output-path "$RUNNER_TEMP/Screenshots"
