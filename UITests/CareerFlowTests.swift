@@ -1,3 +1,4 @@
+import Darwin
 import XCTest
 import UIKit
 
@@ -1270,6 +1271,72 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(paid.waitForExistence(timeout: 10))
         XCTAssertTrue((paid.value as? String)?.contains("Guaranteed remaining") == true)
         capture("Payroll table", in: app)
+    }
+
+    func testSimulatorMemoryAfterOneSeason() throws {
+        try exerciseArchiveMemory(age: 1)
+    }
+
+    func testSimulatorMemoryAfterThirtySeasons() throws {
+        try exerciseArchiveMemory(age: 30)
+    }
+
+    private func exerciseArchiveMemory(age: Int) throws {
+        var phases: [String: [UInt64]] = [:]
+        func measure<T>(_ phase: String, _ action: () throws -> T) rethrows -> T {
+            // CoreSimulator shares the host's uptime clock. Use the same clock as the sampler.
+            let start = clock_gettime_nsec_np(CLOCK_UPTIME_RAW)
+            let result = try action()
+            phases[phase] = [start, clock_gettime_nsec_np(CLOCK_UPTIME_RAW)]
+            return result
+        }
+
+        let app = try measure("launch_and_import") {
+            let launched = try launch(fixture: "archive-memory-\(age)", arguments: ["-welcomeTourSeen", "YES"])
+            XCTAssertTrue(launched.buttons["Advance week 1"].waitForExistence(timeout: 60))
+            return launched
+        }
+
+        func openArchivedGame(in app: XCUIApplication) {
+            selectTab("League", in: app)
+            tap(app.buttons["League history"], app: app)
+            tap(app.buttons["Archived game film"], app: app)
+            XCTAssertTrue(app.navigationBars["Film archive"].waitForExistence(timeout: 30))
+            let game = app.buttons.matching(
+                NSPredicate(format: "identifier BEGINSWITH %@", "film-archive-game-")
+            ).firstMatch
+            tap(game, app: app)
+            XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 30))
+        }
+
+        measure("film_after_import") { openArchivedGame(in: app) }
+        selectTab("Office", in: app)
+        measure("advance_and_save") {
+            tap(app.buttons["Advance week 1"], app: app)
+            XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 90))
+            awaitIdle(app)
+        }
+        app.terminate()
+
+        let reopened = XCUIApplication()
+        reopened.launchArguments = ["-welcomeTourSeen", "YES"]
+        measure("launch_saved_shelf") {
+            reopened.launch()
+            XCTAssertTrue(reopened.buttons["saved-career-00000000-0000-4000-8000-000000000444"].waitForExistence(timeout: 60))
+        }
+        measure("reopen_save") {
+            tap(reopened.buttons["saved-career-00000000-0000-4000-8000-000000000444"], app: reopened)
+            XCTAssertTrue(reopened.buttons["Advance week 2"].waitForExistence(timeout: 90))
+        }
+        measure("film_after_reopen") { openArchivedGame(in: reopened) }
+        reopened.terminate()
+
+        let records: [String: Any] = ["age": age, "clock": "CLOCK_UPTIME_RAW", "archiveMemoryPhaseTimes": phases]
+        let data = try JSONSerialization.data(withJSONObject: records)
+        let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "public.json")
+        attachment.name = "Archive memory phase times"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     func testSavedCareerShelfShowsRecordAndReopens() throws {
