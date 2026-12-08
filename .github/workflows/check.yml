@@ -69,12 +69,13 @@ jobs:
             head -n 6 "$RUNNER_TEMP/$COHORT.jsonl" | diff -u - "$work/repeat.jsonl"
             head -n 6 "$RUNNER_TEMP/$COHORT-lead.jsonl" | diff -u - "$TRANSFER_LEDGER"
           fi
+          bundle="$RUNNER_TEMP/lead-back-$COHORT.tar.gz"
+          tar -czf "$bundle" -C "$RUNNER_TEMP" "$COHORT.jsonl" "$COHORT-lead.jsonl"
+          printf '%s\n' "$COHORT.jsonl" "$COHORT-lead.jsonl" | diff -u - <(tar -tzf "$bundle")
       - uses: actions/upload-artifact@v4
         with:
           name: lead-back-moves-${{ matrix.cohort }}
-          path: |
-            ${{ runner.temp }}/${{ matrix.cohort }}.jsonl
-            ${{ runner.temp }}/${{ matrix.cohort }}-lead.jsonl
+          path: ${{ runner.temp }}/lead-back-${{ matrix.cohort }}.tar.gz
           retention-days: 3
           if-no-files-found: error
 
@@ -93,7 +94,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B Tools/Experiments/RunningBackImpact/compare-moves.py report "$RUNNER_TEMP/ledgers" \
+          cd "$RUNNER_TEMP/ledgers"
+          for cohort in first-four second-four; do
+            printf '%s\n' "$cohort.jsonl" "$cohort-lead.jsonl" | diff -u - <(tar -tzf "lead-back-$cohort.tar.gz")
+            tar -xzf "lead-back-$cohort.tar.gz"
+          done
+          sha256sum --check <<'RELEASED_LEDGERS'
+          866245efa13a76e3036536173818c5bda83e17b38ec3df702ff47834e0d9fbd6  first-four.jsonl
+          949289e160e02c23db1d887c5c216ade807ee2b29f490de41df192d1914c1ad2  second-four.jsonl
+          RELEASED_LEDGERS
+          python3 -B "$GITHUB_WORKSPACE/Tools/Experiments/RunningBackImpact/compare-moves.py" report "$PWD" \
             | tee "$RUNNER_TEMP/lead-back-moves.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
