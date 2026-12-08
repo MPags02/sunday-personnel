@@ -1253,7 +1253,8 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["stat-sort-rushYards"].isSelected)
         capture("Season stats rushing", in: app)
 
-        tapPastName(rows.firstMatch)
+        // The row is the pinned name cell. His name opens his file (#500), so tap his rank, ahead of the name.
+        rows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).tap()
         let bySeason = app.buttons["season-stats-by-season"]
         tap(bySeason, app: app)
         let season = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'player-stat-season-'")).firstMatch

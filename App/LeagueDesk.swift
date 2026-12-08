@@ -1007,18 +1007,25 @@ struct LeagueStatsBoard: View {
                     .frame(height: 36)
                     Divider()
                     ForEach(rows) { row in
-                        HStack(spacing: 0) {
-                            ForEach(columns) { column in
-                                Text(verbatim: column.text(row.line))
-                                    .font(.footnote.weight(column == sort ? .bold : .regular)).monospacedDigit()
-                                    .foregroundStyle(column == sort ? Color.accentColor : Color.primary)
-                                    .lineLimit(1).minimumScaleFactor(0.7)
-                                    .frame(width: columnWidth, alignment: .trailing)
+                        // His name opens his file, so his figures open his stat line as well (#500).
+                        NavigationLink {
+                            SeasonStatLineRoom(game: game, row: row, season: season, club: club, lead: group)
+                        } label: {
+                            HStack(spacing: 0) {
+                                ForEach(columns) { column in
+                                    Text(verbatim: column.text(row.line))
+                                        .font(.footnote.weight(column == sort ? .bold : .regular)).monospacedDigit()
+                                        .foregroundStyle(column == sort ? Color.accentColor : Color.primary)
+                                        .lineLimit(1).minimumScaleFactor(0.7)
+                                        .frame(width: columnWidth, alignment: .trailing)
+                                }
                             }
+                            .frame(height: rowHeight)
+                            .padding(.trailing, 8)
+                            .background(rowTint(row))
+                            .contentShape(Rectangle())
                         }
-                        .frame(height: rowHeight)
-                        .padding(.trailing, 8)
-                        .background(rowTint(row))
+                        .buttonStyle(.plain)
                         .accessibilityHidden(true)
                         Divider()
                     }
