@@ -11,10 +11,12 @@ study="Tools/Experiments/RushingCareerDrift"
 reader="$study/compare-held-out-wrap.py"
 revision=26b041c2f26ea7e7faf2d0eb7f3713ee159b0535
 
-curl --silent --show-error --fail --location -H "Authorization: Bearer $GH_TOKEN" \
-    "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/16163764675/zip" > "$work/first-four.zip"
-curl --silent --show-error --fail --location -H "Authorization: Bearer $GH_TOKEN" \
-    "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/16165300432/zip" > "$work/second-four.zip"
+curl --silent --show-error --fail --location --retry 4 --retry-delay 2 --retry-max-time 60 \
+    -H "Authorization: Bearer $GH_TOKEN" --output "$work/first-four.zip" \
+    "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/16163764675/zip"
+curl --silent --show-error --fail --location --retry 4 --retry-delay 2 --retry-max-time 60 \
+    -H "Authorization: Bearer $GH_TOKEN" --output "$work/second-four.zip" \
+    "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/16165300432/zip"
 python3 -B "$study/fixed-transfer-report.py" prepare "$work"
 plan="$(python3 -B "$reader" plan released-474 "$COHORT")"
 read -r -a inputs <<< "$plan"
