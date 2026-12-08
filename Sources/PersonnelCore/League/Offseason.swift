@@ -164,14 +164,14 @@ public extension Career {
                 let line = statistics[p.id] ?? PlayerLine()
                 let away = TrainingAttendance.shareAway(attendance, player: p, line: line, signed: true)
                 var preparation = individualReview(p.id)
-                if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away, standing: overallRead(of: p, by: nil)) {
+                if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away, fieldSnaps: line.positionSnaps(at: p.position),
+                                                                         standing: overallRead(of: p, by: nil)) {
+                    // A retiring player gives up his unpaid salary, guaranteed or not. Only signing bonus the club
+                    // already paid is left to charge, and it all comes due on this year's cap (#567).
                     m.accelerateBonus(for: p.id, from: id)
                     var deal = m.contracts[p.id]
                     deal?.payYear()
-                    if let deal {
-                        m.chargeRelease(deal, club: id)
-                        if let agreed = m.extensions[p.id] { m.chargeRelease(agreed, club: id, offset: deal.years) }
-                    }
+                    m.chargeRetirement(deal, agreed: m.extensions[p.id], club: id)
                     m.contracts[p.id] = nil
                     m.extensions[p.id] = nil
                     retirees = (retirees ?? []) + [RetiredPlayer(athlete: p, clubID: id, year: year)]
@@ -236,7 +236,8 @@ public extension Career {
             let local = formerClub.flatMap { clubLines?[$0] } ?? (clubLines == nil ? line : PlayerLine())
             var preparation = individualReview(p.id)
             if seasonsWithoutASnap(p.id, playedThisSeason: line.snaps > 0, archive: archive) >= Self.seasonsUnsignedBeforeLeaving
-                || preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away, standing: overallRead(of: p, by: nil)) {
+                || preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away, fieldSnaps: line.positionSnaps(at: p.position),
+                                                                         standing: overallRead(of: p, by: nil)) {
                 // A player who never had a club record still leaves the league. His last club stays unrecorded.
                 let last = archive[p.id]?.last(where: { clubs.indices.contains($0.club) })
                 retirees = (retirees ?? []) + [RetiredPlayer(athlete: p, clubID: last?.club ?? -1, year: year)]
