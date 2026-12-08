@@ -443,11 +443,6 @@ final class CareerFlowTests: XCTestCase {
         capture("Conditional roster spot", in: app)
         assertVisibleWithoutScrolling(app.buttons["Submit offer"], in: app)
         XCTAssertTrue(app.buttons["Submit offer"].isEnabled, "Choose a player whose offer fits the club's cap room.")
-        app.buttons["Submit offer"].tap()
-        assertVisibleWithoutScrolling(app.buttons["Update offer"], in: app)
-        assertVisibleWithoutScrolling(app.buttons["Withdraw offer"], in: app)
-        app.buttons["Withdraw offer"].tap()
-        XCTAssertTrue(app.buttons["Submit offer"].waitForExistence(timeout: 10))
 
         tap(app.buttons["conditional-release"], app: app)
         let firstQB = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'QB1'")).firstMatch
@@ -462,6 +457,18 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(passer.isHittable)
         XCTAssertEqual(passer.value as? String, backup)
         capture("Receiver offer outlook", in: app)
+
+        // In season one tap sends the offer and brings back his answer (#499). The named release goes with it.
+        XCTAssertTrue(app.buttons["Submit offer"].isEnabled)
+        app.buttons["Submit offer"].tap()
+        awaitIdle(app)
+        let verdict = app.descendants(matching: .any).matching(identifier: "offer-answer-verdict").firstMatch
+        XCTAssertTrue(verdict.waitForExistence(timeout: 15), "The answer opens without a second tap.")
+        tap(app.buttons["offer-answer-done"], app: app)
+        let signed = app.descendants(matching: .any).matching(identifier: "offer-outcome").firstMatch
+        XCTAssertTrue(signed.waitForExistence(timeout: 5) || app.buttons["Submit offer"].waitForExistence(timeout: 5),
+                      "He signed, or the offer screen is ready for new terms.")
+        XCTAssertFalse(app.buttons["Withdraw offer"].exists, "Nothing is left waiting on an answer.")
     }
 
     func testInSeasonOfferIsAnsweredWithAVerdictAndTheAgentsFigures() throws {
@@ -485,13 +492,11 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Submit offer"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Submit offer"].isEnabled, "Choose a player whose offer fits the club's cap room.")
         app.buttons["Submit offer"].tap()
-        // In season the GM can ask for the answer without playing the week (#468).
-        assertVisibleWithoutScrolling(app.buttons["offer-answer-now"], in: app)
-        app.buttons["offer-answer-now"].tap()
+        // In season the same tap brings back his answer, without playing the week (#468, #499).
         awaitIdle(app)
         let verdict = app.descendants(matching: .any).matching(identifier: "offer-answer-verdict").firstMatch
-        for _ in 0..<8 where !verdict.exists { app.swipeDown() }
-        XCTAssertTrue(verdict.waitForExistence(timeout: 10), "Every offer gets a yes or a no.")
+        XCTAssertTrue(verdict.waitForExistence(timeout: 15), "Every offer gets a yes or a no.")
+        XCTAssertFalse(app.buttons["offer-answer-now"].exists, "One tap, not two.")
         let answer = verdict.value as? String ?? ""
         XCTAssertTrue(["Yes", "No", "Not yet", "Not sent"].contains { answer.hasPrefix($0 + ", ") }, answer)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Your offer · '")).firstMatch.exists)
@@ -2244,6 +2249,45 @@ final class CareerFlowTests: XCTestCase {
         t.stop = "Retention"
         t.crawlTabs(["Office", "Personnel"], depth: 2)
         t.report()
+    }
+
+    func testASpringOfferIsConfirmedAndTheRoundShowsHowItEnded() throws {
+        let app = try launch(fixture: "retention-731")
+        tap(app.buttons["Open free agency"], app: app)
+        tap(app.buttons["End retention and open free agency"], app: app)
+        awaitIdle(app)
+        selectTab("Personnel", in: app)
+        tap(app.buttons["Free agents"], app: app)
+        tap(app.buttons["position-chip-WR"], app: app)
+        let agents = app.buttons.matching(NSPredicate(format: "identifier MATCHES %@", "free-agent-[0-9]+"))
+        XCTAssertTrue(agents.firstMatch.waitForExistence(timeout: 15))
+        tap(agents.firstMatch, app: app)
+        tap(app.buttons["make-offer"], app: app)
+        XCTAssertTrue(app.textFields["annual-offer"].waitForExistence(timeout: 10))
+        // How many other clubs are bidding, never who or how much (#499).
+        let rivals = app.descendants(matching: .any).matching(identifier: "rival-offers").firstMatch
+        XCTAssertTrue(rivals.waitForExistence(timeout: 10))
+        let counted = NSPredicate { _, _ in !rivals.label.contains("Checking") }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: counted, object: nil)], timeout: 60), .completed)
+        XCTAssertTrue(app.buttons["Submit offer"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Submit offer"].isEnabled, "Choose a player whose offer fits the club's cap room.")
+        app.buttons["Submit offer"].tap()
+        let submitted = app.descendants(matching: .any).matching(identifier: "offer-submitted").firstMatch
+        XCTAssertTrue(submitted.waitForExistence(timeout: 15), "A spring offer says it went in.")
+        XCTAssertTrue(submitted.label.hasPrefix("Offer submitted"), submitted.label)
+        assertVisibleWithoutScrolling(app.buttons["Update offer"], in: app)
+        capture("Spring offer submitted", in: app)
+
+        // Resolving the round opens the results, with the GM's own offer and how it ended first.
+        selectTab("Office", in: app)
+        tap(app.buttons["Resolve bidding round 1"], app: app)
+        awaitIdle(app)
+        XCTAssertTrue(app.navigationBars["Bidding results"].waitForExistence(timeout: 20),
+                      "The round's results open on their own when the GM had an offer in.")
+        let results = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'market-result-'"))
+        XCTAssertTrue(results.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(results.firstMatch.label.contains("Our bid"), "His own offer leads the list: \(results.firstMatch.label)")
+        capture("Bidding round results after resolving", in: app)
     }
 
     func testTapThroughFreeAgency() throws {

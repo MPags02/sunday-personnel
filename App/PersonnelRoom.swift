@@ -193,6 +193,9 @@ struct FreeAgentsRoom: View {
         .task(id: load) {
             if let career, career.market != nil { await loadBoard(load, career: career) }
         }
+        .task(id: desk == .offers ? career.flatMap { RivalOfferRead.Key($0) } : nil) {
+            if desk == .offers { store.readRivalOffers() }
+        }
     }
 
     @ViewBuilder
@@ -251,6 +254,9 @@ struct FreeAgentsRoom: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 MarketLineText(line: career.marketLine(for: player, observer: club))
                                 Text(verbatim: offer.deal.marketSummary).font(.subheadline).monospacedDigit()
+                                if let rivals = store.rivalOfferCount(for: player.id) {
+                                    Text(verbatim: RivalOfferRead.line(rivals)).font(.footnote).foregroundStyle(Color.secondary)
+                                }
                             }
                         }
                     }
@@ -474,6 +480,26 @@ struct DealEditor: View {
     @State private var initialized = false
     @State private var fallback = false
     @State private var releasing: Int?
+    /// The offer the GM just sent, until the store has saved it (#499).
+    @State private var sent: Sent?
+    /// His answer to an offer sent in season or at camp, shown the moment it is back.
+    @State private var shownAnswer: OfferAnswer?
+    private enum Sent { case forAnswer, forRound }
+
+    /// In season and at camp nothing else is waiting on the offer, so he answers at once (#499). A spring offer
+    /// waits for the bidding round, when every club's offers are weighed together.
+    private func answersAtOnce(_ market: LeagueMarket) -> Bool {
+        !extending && [.season, .camp].contains(market.phase)
+    }
+
+    /// Loads one change that would have met his ask into the terms being edited.
+    private func load(_ change: OfferAnswer.Change) {
+        switch change.name {
+        case "Pay per year": annual = Double(change.amount) / 1_000
+        case "Total guarantee": guarantee = Double(change.amount) / 1_000
+        default: years = change.amount
+        }
+    }
 
     var body: some View {
         Group {
@@ -504,13 +530,7 @@ struct DealEditor: View {
                             .accessibilityIdentifier("contract-agent-priority")
                     }
                     if !extending, let answer = career.offerAnswer(for: player.id) {
-                        OfferAnswerSections(answer: answer, title: "His last answer") { change in
-                            switch change.name {
-                            case "Pay per year": annual = Double(change.amount) / 1_000
-                            case "Total guarantee": guarantee = Double(change.amount) / 1_000
-                            default: years = change.amount
-                            }
-                        }
+                        OfferAnswerSections(answer: answer, title: "His last answer") { load($0) }
                     }
                     Section("Offer") {
                         if let term = career.initialRookieTerm(for: player, club: club), !extending {
@@ -552,6 +572,12 @@ struct DealEditor: View {
                             market.freeAgents.contains { $0.id == offer.playerID && $0.id != player.id && $0.position == player.position }
                         }) {
                             Toggle("Only if earlier \(player.position.rawValue) offers fall through", isOn: $fallback)
+                        }
+                        if !extending, market.phase == .freeAgency, market.freeAgents.contains(where: { $0.id == player.id }) {
+                            // The count only, never the clubs or their terms (#499).
+                            let count = store.rivalOfferCount(for: player.id)
+                            LabeledContent("Other clubs bidding", value: count.map(String.init) ?? "Checking…")
+                                .accessibilityIdentifier("rival-offers")
                         }
                     }
                     .disabled(outcome != nil)
@@ -687,6 +713,36 @@ struct DealEditor: View {
             }
         }.navigationTitle(extending ? "Extension" : "Contract offer")
             .navigationBarTitleDisplayMode(.inline)
+            .onChange(of: store.busy) { _, busy in
+                guard !busy, let sent else { return }
+                self.sent = nil
+                guard store.error == nil else { return }
+                switch sent {
+                case .forAnswer:
+                    shownAnswer = store.career?.offerAnswer(for: player.id)
+                case .forRound:
+                    AccessibilityNotification.Announcement("Offer submitted").post()
+                }
+            }
+            .sheet(item: $shownAnswer) { answer in
+                NavigationStack {
+                    List {
+                        OfferAnswerSections(answer: answer) { change in
+                            load(change)
+                            shownAnswer = nil
+                        }
+                    }
+                    .navigationTitle(answer.player.name).navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { shownAnswer = nil }.accessibilityIdentifier("offer-answer-done")
+                        }
+                    }
+                }
+            }
+            .task(id: store.career.flatMap { RivalOfferRead.Key($0) }) {
+                if !extending { store.readRivalOffers() }
+            }
             .task {
                 guard !initialized, let career = store.career else { return }
                 let value = career.evaluation(of: player, for: club, extensionMarket: extending ? career.market : nil)
@@ -754,7 +810,18 @@ struct DealEditor: View {
     private func offerActions(in market: LeagueMarket, deal: Deal?, blocked: String?) -> some View {
         let pending = market.offers.contains { $0.playerID == player.id && $0.clubID == club }
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
+        let instant = answersAtOnce(market)
         return VStack(spacing: 4) {
+          // A spring offer waits for the round. Say that it went in, and how many other clubs he is hearing from (#499).
+          if pending, !instant, !extending {
+              let rivals = store.rivalOfferCount(for: player.id).map { " · " + RivalOfferRead.line($0) } ?? ""
+              Label("Offer submitted" + rivals, systemImage: "checkmark.circle.fill")
+                  .font(.footnote.weight(.semibold)).foregroundStyle(Color.primary)
+                  .lineLimit(2).minimumScaleFactor(0.8)
+                  .accessibilityIdentifier("offer-submitted")
+              Text("He answers when bidding round \(market.round) is resolved.")
+                  .font(.caption).foregroundStyle(Color.secondary)
+          }
           // The terms stay in view beside the button while the form scrolls.
           if let blocked, initialized {
               Label(blocked, systemImage: "exclamationmark.circle").font(.footnote.weight(.semibold))
@@ -767,12 +834,17 @@ struct DealEditor: View {
           layout {
             Button {
                 guard let deal else { return }
-                store.edit(feedback: extending ? .signing : nil) {
+                if !extending { sent = instant ? .forAnswer : .forRound }
+                store.edit(feedback: extending ? .signing : .offer) {
                     if extending { try $0.negotiateExtension(player.id, deal: deal) }
-                    else { try $0.makeOffer(to: player.id, deal: deal, fallback: fallback, releasing: releasing) }
+                    else {
+                        try $0.makeOffer(to: player.id, deal: deal, fallback: fallback, releasing: releasing)
+                        // One tap sends the offer and brings back his answer (#499).
+                        if instant { try $0.resolveMarketRound() }
+                    }
                 }
             } label: {
-                Text(extending ? "Offer extension" : (pending ? "Update offer" : "Submit offer"))
+                Text(extending ? "Offer extension" : (pending ? (instant ? "Get his answer" : "Update offer") : "Submit offer"))
                     .fontWeight(.semibold).prominentLabel().frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(OfferButtonStyle())
@@ -781,16 +853,6 @@ struct DealEditor: View {
                 Button("Withdraw offer") { store.edit { $0.withdrawOffer(to: player.id) } }
                     .frame(minHeight: 44)
             }
-          }
-          // In season and at camp an offer waits for the week or the next game. The GM can ask for the answer now.
-          if pending, !extending, [.season, .camp].contains(market.phase) {
-              Button {
-                  store.edit(feedback: .signing) { try $0.resolveMarketRound() }
-              } label: {
-                  Text("Get his answer now").frame(maxWidth: .infinity, minHeight: 44)
-              }
-              .buttonStyle(.bordered)
-              .accessibilityIdentifier("offer-answer-now")
           }
         }
         .disabled(store.busy)
