@@ -14,9 +14,9 @@ jobs:
       matrix:
         include:
           - scope: released main
-            revision: c8c0db45dcec3c8ee9b1d256e9a4c44617c31da3
+            revision: 2e15bf89098c330db648fb87b5c920d7f034d98c
           - scope: redesign preview
-            revision: 8cf667ba86426893973d9916a09a8dfd052ec271
+            revision: c1f2010d61332fba4a549b3e57c58e72246c76a9
     env:
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
