@@ -144,6 +144,7 @@ struct BoardColumnHeader: View {
                     .frame(minHeight: 32).contentShape(Rectangle())
             }
             .accessibilityLabel(Text(verbatim: "Sort prospects by public rank"))
+            .accessibilityAddTraits(active == 0 ? .isSelected : [])
             Spacer(minLength: 0)
             HStack(spacing: 4) {
                 heading("NOW", index: 1, label: "Sort by today's read")

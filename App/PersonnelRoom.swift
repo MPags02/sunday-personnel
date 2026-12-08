@@ -2,9 +2,11 @@ import Combine
 import SwiftUI
 import UIKit
 
-/// Money in millions, written the way the engine's own reports write it: "$12.50M" (#463).
+/// Money in millions, written the way the engine's own reports write it: "$12.50M" (#463). A negative amount
+/// carries its sign before the dollar sign: "-$15.16M", not "$-15.16M".
 func money(_ thousands: Int) -> String {
-    String(format: "$%.2fM", Double(thousands) / 1_000)
+    let figure = String(format: "$%.2fM", Double(abs(thousands)) / 1_000)
+    return thousands < 0 ? "-" + figure : figure
 }
 
 /// A player's position and name, with the club's overall in a chip at the trailing edge (#280). At
