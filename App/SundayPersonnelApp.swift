@@ -72,6 +72,23 @@ enum CareerFeedback {
         disk.closeSession()
     }
 
+    /// Files a career that can't be opened stay on the device, moved where the Files app can reach them.
+    static var setAsideFolder: URL { URL.documentsDirectory.appending(path: "Damaged careers", directoryHint: .isDirectory) }
+
+    func setAside(_ id: UUID) {
+        guard !busy else { return }
+        busy = true
+        Task {
+            do {
+                let folder = Self.setAsideFolder
+                try await Task.detached(priority: .userInitiated) { [disk] in try disk.setAside(id, in: folder) }.value
+                error = "Set aside. Its files are in Files, On My iPhone, Sunday Personnel, Damaged careers."
+            } catch { self.error = error.localizedDescription }
+            list()
+            busy = false
+        }
+    }
+
     func importCareer(_ incoming: CareerDisk.Import) {
         run { [disk] in (try disk.install(incoming, replacing: incoming.replacesLocal), nil) }
     }
@@ -123,7 +140,11 @@ enum CareerFeedback {
                      _ operation: @escaping () throws -> (career: Career, notice: String?)) {
         guard !busy else { return }
         busy = true
+        // Ask iOS for time to finish when the player leaves mid-step, so the step and its save complete.
+        // Saves are atomic either way: a step cut short leaves the career at its last save.
+        let background = BackgroundTime()
         Task {
+            defer { background.end() }
             do {
                 let opened = try await Task.detached(priority: .userInitiated) { try operation() }.value
                 let completed = career.map { feedback?.didComplete(from: $0, to: opened.career) == true } ?? false
@@ -143,6 +164,23 @@ enum CareerFeedback {
             busy = false
             busyLabel = nil
         }
+    }
+}
+
+/// One background-task assertion, ended once whether the work finishes or iOS runs out of time.
+@MainActor private final class BackgroundTime {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init() {
+        id = UIApplication.shared.beginBackgroundTask(withName: "Save career") { [weak self] in
+            MainActor.assumeIsolated { self?.end() }
+        }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }
 
