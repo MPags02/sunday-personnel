@@ -1049,15 +1049,41 @@ final class CareerFlowTests: XCTestCase {
         assertVisibleWithoutScrolling(rows.firstMatch, in: app)
         XCTAssertTrue(app.buttons["stat-sort-passYards"].isSelected, "Passing yards is the opening sort.")
         capture("Season stats passing", in: app)
+        let seasons = app.buttons["season-stats-season"]
+        XCTAssertTrue(seasons.waitForExistence(timeout: 10))
+        XCTAssertTrue(seasons.isHittable)
+        XCTAssertEqual(seasons.value as? String, "2026", "Opening shows the newest recorded season.")
+
+        let firstPlayer = rows.firstMatch.identifier
+        let originalRank = app.buttons[firstPlayer].label
+        let search = app.searchFields["Find a player"]
+        if !search.isHittable { app.swipeDown() }
+        tap(search, app: app)
+        let missingName = "NoSuchStatLine443"
+        search.typeText(missingName)
+        XCTAssertTrue(app.descendants(matching: .any)["season-stats-no-results"].waitForExistence(timeout: 10))
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: missingName.count))
+        XCTAssertTrue(app.buttons[firstPlayer].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.buttons[firstPlayer].label, originalRank)
+        let closeSearch = app.navigationBars["Season stats"].buttons
+            .matching(NSPredicate(format: "label IN %@", ["Close", "Cancel"])).firstMatch
+        tap(closeSearch, app: app)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
 
         // A header tap re-ranks the table by that column.
         let touchdowns = app.buttons["stat-sort-passTouchdowns"]
-        XCTAssertTrue(touchdowns.exists)
-        touchdowns.tap()
+        tap(touchdowns, app: app)
         XCTAssertTrue(touchdowns.isSelected)
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
+        tap(touchdowns, app: app)
+        XCTAssertEqual(touchdowns.value as? String, "Sorted lowest first")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
 
+        // The sticky sort header can stay visible after the scroll moves the groups above the list.
         let rushing = app.buttons["stat-group-rushing"]
-        XCTAssertTrue(rushing.exists)
+        for _ in 0..<6 where !rushing.isHittable { app.swipeDown(velocity: .slow) }
+        XCTAssertTrue(rushing.waitForExistence(timeout: 10))
+        XCTAssertTrue(rushing.isHittable, "The Rushing group should be reachable above the stat headers.")
         rushing.tap()
         XCTAssertTrue(rushing.isSelected)
         XCTAssertTrue(app.buttons["stat-sort-rushYards"].waitForExistence(timeout: 5))
@@ -1084,6 +1110,19 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["League leaders"].waitForExistence(timeout: 10))
         XCTAssertTrue(leader.waitForExistence(timeout: 10))
         capture("League leaders", in: app)
+
+        let seasons = app.buttons["leaders-season"]
+        XCTAssertEqual(seasons.value as? String, "2026")
+        tap(seasons, app: app)
+        tap(app.buttons["2025"], app: app)
+        XCTAssertEqual(seasons.value as? String, "2025")
+        tap(seasons, app: app)
+        tap(app.buttons["Career totals"], app: app)
+        XCTAssertEqual(seasons.value as? String, "Career totals")
+        tap(app.buttons["leaders-full-stats"], app: app)
+        let statsSeasons = app.buttons["season-stats-season"]
+        XCTAssertTrue(statsSeasons.waitForExistence(timeout: 10))
+        XCTAssertEqual(statsSeasons.value as? String, "Career totals")
     }
 
     func testRosterTableListsEveryPlayerSortsAndOpensAPlayerFile() throws {
