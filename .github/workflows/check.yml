@@ -1,4 +1,4 @@
-name: Measure six-season sacks after the coach release
+name: Measure first fitted wrap travel across eight careers
 on:
   workflow_dispatch:
 permissions:
@@ -6,7 +6,20 @@ permissions:
   actions: read
 
 jobs:
+  gate:
+    name: Check run fits and unchanged pressure references
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a3cc2792812174829711b22ef82885b2548bc9ef
+      - name: Run contact and original pressure checks
+        run: swift test -c release --jobs 3 --filter 'CarryThroughContactTests|RunFrontContactTests|RunPursuitFinishTests|RunFitArrivalTests|RunArrivalAssistTests|ContactFumbleTests|LinebackerRunFitTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+
   career:
+    needs: gate
     name: Career trends (${{ matrix.arm }}, ${{ matrix.cohort }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
@@ -15,17 +28,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arm: released-coach
-            revision: d4bd4074eb21942100cc653b0c773cf7a5aa9cd2
+          - arm: first-wrap-travel
+            revision: a3cc2792812174829711b22ef82885b2548bc9ef
             cohort: first-four
             seeds: '381021 381047 381073 381091'
-          - arm: released-coach
-            revision: d4bd4074eb21942100cc653b0c773cf7a5aa9cd2
+          - arm: first-wrap-travel
+            revision: a3cc2792812174829711b22ef82885b2548bc9ef
             cohort: second-four
             seeds: '381107 381131 381163 381191'
     steps:
       - uses: actions/checkout@v4
-      - name: Replay eight careers on the exact coach release
+      - name: Replay eight careers with first-wrap travel adjusted
         shell: bash
         env:
           REVISION: ${{ matrix.revision }}
@@ -64,37 +77,5 @@ jobs:
         with:
           name: career-trends-${{ matrix.arm }}-${{ matrix.cohort }}
           path: ${{ runner.temp }}/${{ matrix.cohort }}.jsonl
-          retention-days: 3
-          if-no-files-found: error
-
-
-  compare:
-    needs: career
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: career-trends-released-coach-*
-          path: ${{ runner.temp }}/career-cohorts
-      - name: Validate the original cohorts and report the sack-rate change
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          reports="$RUNNER_TEMP/career-cohorts"
-          curl --silent --show-error --fail --location --retry 4 --retry-delay 2 --retry-max-time 60 \
-            -H "Authorization: Bearer $GH_TOKEN" --output "$reports/first-four-before.zip" \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/16131749666/zip"
-          curl --silent --show-error --fail --location --retry 4 --retry-delay 2 --retry-max-time 60 \
-            -H "Authorization: Bearer $GH_TOKEN" --output "$reports/second-four-before.zip" \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/16132391809/zip"
-          python3 -B Tools/Experiments/SacksAcrossSeasons/released-coach-sacks.py "$reports" |
-            tee "$RUNNER_TEMP/released-coach-sacks.md" "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: coach-release-sack-comparison
-          path: ${{ runner.temp }}/released-coach-sacks.md
           retention-days: 3
           if-no-files-found: error
