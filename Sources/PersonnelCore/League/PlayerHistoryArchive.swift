@@ -47,7 +47,11 @@ struct FiledPlayerSeasons: Codable, Equatable {
     func contains(_ season: Int) -> Bool { firstYear <= season && season <= lastYear }
 
     func read() -> [PlayerSeason]? {
-        try? PropertyListDecoder().decode([PlayerSeason].self, from: page.read())
+        read([PlayerSeason].self)
+    }
+
+    func read<Rows: Decodable>(_ type: Rows.Type) -> Rows? {
+        try? PropertyListDecoder().decode(type, from: page.read())
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
@@ -103,14 +107,16 @@ struct FiledPlayerSeasons: Codable, Equatable {
         return active?[id]?.last(where: { $0.name != nil })?.name
     }
 
-    func visit(in year: Int?, while needsMore: () throws -> Bool, _ visit: (Int, [PlayerSeason]) -> Void) rethrows {
+    func visit(in year: Int?, while needsMore: () throws -> Bool,
+               readingFiled read: (FiledPlayerSeasons) -> [PlayerSeason]? = { $0.read() },
+               _ visit: (Int, [PlayerSeason]) -> Void) rethrows {
         for (id, rows) in active ?? [:] {
             guard try needsMore() else { return }
             visit(id, rows)
         }
         for (id, entry) in filed where year.map(entry.contains) != false {
             guard try needsMore() else { return }
-            if let rows = entry.read() { visit(id, rows) }
+            if let rows = read(entry) { visit(id, rows) }
         }
     }
 
