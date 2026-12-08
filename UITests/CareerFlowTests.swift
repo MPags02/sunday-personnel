@@ -102,12 +102,14 @@ final class CareerFlowTests: XCTestCase {
                                  file: file, line: line)
     }
 
-    /// Scrolls in small held drags until `top` clears the navigation bar and `bottom` clears the tab bar.
+    /// Scrolls in small held drags until the rows clear the navigation bar and the bottom bar.
     /// Each drag ends with a hold so the list does not coast, and each step is measured on the device in use,
     /// so the check holds on any screen size and any runner speed.
-    private func revealBetweenBars(top: XCUIElement, bottom: XCUIElement, in app: XCUIApplication) {
+    private func revealBetweenBars(top: XCUIElement, bottom: XCUIElement, in app: XCUIApplication,
+                                   above lowerBar: XCUIElement? = nil) {
         for _ in 0..<8 {
-            let ceiling = app.navigationBars.firstMatch.frame.maxY, floor = app.tabBars.firstMatch.frame.minY
+            let ceiling = app.navigationBars.firstMatch.frame.maxY
+            let floor = (lowerBar ?? app.tabBars.firstMatch).frame.minY
             let below = bottom.exists ? bottom.frame.maxY - floor : app.frame.height * 0.3
             let above = top.exists ? ceiling - top.frame.minY : 0
             if below <= 0 && above <= 0 { return }
@@ -928,8 +930,18 @@ final class CareerFlowTests: XCTestCase {
             depth.tap()
             XCTAssertEqual(depth.value as? String, "Collapsed")
             XCTAssertFalse(supply.exists)
-            tap(evidence, app: app)
-            XCTAssertEqual(evidence.value as? String, "Expanded")
+
+            // The scouting sheet pins the Pin action below its scrollable report.
+            let pin = app.buttons["pin-prospect"]
+            XCTAssertTrue(pin.waitForExistence(timeout: 10))
+            revealBetweenBars(top: evidence, bottom: evidence, in: app, above: pin)
+            XCTAssertTrue(evidence.isHittable)
+            XCTAssertGreaterThanOrEqual(onPixelGrid(evidence.frame.minY), onPixelGrid(app.navigationBars.firstMatch.frame.maxY))
+            XCTAssertLessThanOrEqual(onPixelGrid(evidence.frame.maxY), onPixelGrid(pin.frame.minY))
+            evidence.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.5)).tap()
+            let expanded = NSPredicate(format: "value == %@", "Expanded")
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: expanded, object: evidence)],
+                                          timeout: 10), .completed)
             app.terminate()
         }
     }
