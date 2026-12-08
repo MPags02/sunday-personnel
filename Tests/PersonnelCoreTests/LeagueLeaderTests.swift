@@ -189,6 +189,38 @@ final class LeagueLeaderTests: XCTestCase {
         let written = try decoder.decode(LegacyPage.self, from: binary.encode(recorded))
         XCTAssertEqual(written.count, 272)
         XCTAssertEqual(try decoder.decode([LeagueGameStats].self, from: written.data), games)
+
+        // A harmless marker distinguishes the previous indexed bytes from a fresh conversion.
+        let filed = recorded.filingCounts()
+        XCTAssertTrue(filed.hasIndexedCounts)
+        let filedBytes = try decoder.decode(LegacyPage.self, from: binary.encode(filed))
+        var markedFields = try XCTUnwrap(
+            PropertyListSerialization.propertyList(from: filedBytes.data, format: nil) as? [String: Any]
+        )
+        markedFields["retainedWhenRefiling"] = true
+        let marked = try PropertyListSerialization.data(fromPropertyList: markedFields, format: .binary, options: 0)
+        let signature = (CareerArchivePage.checksum(of: marked) ^ UInt64(games.count)) &* 1_099_511_628_211
+        let markedPage: [String: Any] = ["count": games.count, "data": marked, "indexedChecksum": signature]
+        let markedEnvelope = try PropertyListSerialization.data(fromPropertyList: markedPage, format: .binary, options: 0)
+        let cached = try decoder.decode(ArchivedLeagueGames.self, from: markedEnvelope)
+        let reordered = Array(games.reversed())
+        let changed = try XCTUnwrap(ArchivedLeagueGames(reordered))
+        let current = [2025: recorded, 2026: changed]
+        let previous = [2025: restored, 2026: restored]
+        var cacheReads = 0
+        let reused = ArchivedLeagueGames.filingCounts(in: current, matching: previous) {
+            cacheReads += 1
+            return [2025: cached, 2026: cached]
+        }
+        XCTAssertEqual(cacheReads, 1)
+        XCTAssertEqual(reused[2025]?.read(), games)
+        XCTAssertEqual(reused[2026]?.read(), reordered)
+        let reusedBytes = try decoder.decode(LegacyPage.self, from: binary.encode(XCTUnwrap(reused[2025])))
+        XCTAssertEqual(reusedBytes.data, marked)
+        _ = ArchivedLeagueGames.filingCounts(in: [2026: changed], matching: previous) {
+            XCTFail("Changing a season's bytes must skip the previous archive")
+            return [:]
+        }
     }
 
     func testGameRecordsRankLiveAndArchivedSeasonPagesTogether() throws {

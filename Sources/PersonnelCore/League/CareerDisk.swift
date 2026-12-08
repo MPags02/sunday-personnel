@@ -26,6 +26,10 @@ public struct CareerDisk {
         case uncheckedLegacy, legacy, indexed
     }
 
+    private struct FiledLeagueGamePages: Decodable {
+        let leagueGames: [Int: ArchivedLeagueGames]
+    }
+
     private struct HistoryCache {
         let records: PlayerHistory
         let pages: [CareerArchivePage]
@@ -545,7 +549,17 @@ public struct CareerDisk {
                 }
                 if vaultPage == nil, !vault.isEmpty {
                     var stored = try vault.filingTransactions().filingMedical(in: packed)
-                    stored.leagueGames = stored.leagueGames.mapValues { $0.filingCounts() }
+                    let indexedCache = cached?.vaultLeagueGameFormat == .indexed ? cached : nil
+                    stored.leagueGames = ArchivedLeagueGames.filingCounts(
+                        in: stored.leagueGames, matching: indexedCache?.vault?.leagueGames ?? [:]
+                    ) {
+                        // The cache already holds the indexed vault bytes. Read only its game pages on a rebuild.
+                        guard let page = indexedCache?.vaultPage,
+                              let decoded = try? PropertyListDecoder().decode(FiledLeagueGamePages.self, from: page.read()) else {
+                            return [:]
+                        }
+                        return decoded.leagueGames
+                    }
                     vaultTransactionsAreFiled = stored.filedTransactions != nil
                     vaultMedicalIsFiled = stored.filedMedical != nil
                     vaultLeagueGameFormat = stored.hasIndexedGameLogs ? .indexed : .legacy

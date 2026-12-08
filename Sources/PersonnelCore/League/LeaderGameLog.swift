@@ -274,6 +274,24 @@ struct ArchivedLeagueGames: Codable, Equatable {
         return Self(data, count: count, indexedChecksum: Self.signature(data, count: count))
     }
 
+    static func filingCounts(in seasons: [Int: Self], matching previous: [Int: Self],
+                             readFiled: () -> [Int: Self]) -> [Int: Self] {
+        let reusable = Set(seasons.compactMap { year, season -> Int? in
+            guard !season.hasIndexedCounts, let old = previous[year],
+                  season.count == old.count, season.indexedChecksum == old.indexedChecksum,
+                  season.page == old.page else { return nil }
+            return year
+        })
+        guard !reusable.isEmpty else { return seasons.mapValues { $0.filingCounts() } }
+        let filed = readFiled()
+        var result = seasons
+        for (year, season) in seasons where !season.hasIndexedCounts {
+            let prior = reusable.contains(year) ? filed[year] : nil
+            result[year] = prior ?? season.filingCounts()
+        }
+        return result
+    }
+
     func read() -> [LeagueGameStats]? {
         let decoder = PropertyListDecoder()
         guard let data = try? page.read() else { return nil }
