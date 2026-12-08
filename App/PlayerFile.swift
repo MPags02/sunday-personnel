@@ -501,14 +501,14 @@ struct FileBarLabel: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         Text(verbatim: title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
-            .foregroundStyle(kind == .primary ? Color.white : kind == .danger ? Color.red : Color.primary)
+            .foregroundStyle(kind == .primary ? Color.white : kind == .danger ? Palette.alert : Color.primary)
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: 48)
             .background {
                 switch kind {
                 case .primary: shape.fill(Palette.clubGreen)
                 case .plain: shape.fill(Color(uiColor: .tertiarySystemFill))
-                case .danger: shape.strokeBorder(Color.red, lineWidth: 1.5)
+                case .danger: shape.strokeBorder(Palette.alert, lineWidth: 1.5)
                 }
             }
             .contentShape(Rectangle())

@@ -146,7 +146,7 @@ private struct CoachRatingChip: View {
             .foregroundStyle(tier.ink)
             .frame(width: 32, height: 26)
             .background(tier.fill, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            .opacity(matters ? 1 : 0.4)
+            .opacity(matters ? 1 : 0.6)
     }
 }
 
@@ -227,7 +227,7 @@ private struct StaffTableRow: View {
         let figures = VStack(alignment: .trailing, spacing: 2) {
             Text(verbatim: money(pay)).font(.footnote.weight(.semibold)).foregroundStyle(Color.primary)
             if let payNote {
-                Text(verbatim: payNote).font(.caption2).foregroundStyle(overBudget ? Color.orange : Color.secondary)
+                Text(verbatim: payNote).font(.caption2).foregroundStyle(overBudget ? Palette.alert : Color.secondary)
             }
         }
         .monospacedDigit()
@@ -367,7 +367,7 @@ private struct StaffBudgetCard: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(verbatim: money(budget - payroll)).font(.system(.title2, design: .serif).bold()).monospacedDigit()
-                        .foregroundStyle(budget < payroll ? Color.orange : Color.primary)
+                        .foregroundStyle(budget < payroll ? Palette.alert : Color.primary)
                     Text(verbatim: "Budget room").font(.footnote).foregroundStyle(Color.secondary)
                 }
             }
@@ -417,9 +417,9 @@ private struct FamiliarityRow: View {
                 Spacer()
                 Text(verbatim: familiarity >= 1 ? "100%" : "\(share(familiarity)), about \(weeks) \(weeks == 1 ? "week" : "weeks") left")
                     .font(.footnote.weight(.semibold)).monospacedDigit()
-                    .foregroundStyle(familiarity >= 1 ? Color.primary : Color.orange)
+                    .foregroundStyle(familiarity >= 1 ? Color.primary : Palette.alert)
             }
-            ShareBar(value: familiarity, tint: familiarity >= 1 ? Color("PitchAccent") : Color.orange)
+            ShareBar(value: familiarity, tint: familiarity >= 1 ? Color("PitchAccent") : Palette.alert)
         }
         .accessibilityElement(children: .combine)
     }
@@ -870,7 +870,7 @@ private struct RatingChangeRow: View {
                     if let old, old != new {
                         Text(verbatim: (new > old ? "+" : "-") + String(abs(new - old)))
                             .font(.subheadline.weight(.bold)).monospacedDigit()
-                            .foregroundStyle(new > old ? Color("PitchAccent") : Color.orange)
+                            .foregroundStyle(new > old ? Color("PitchAccent") : Palette.alert)
                     }
                 }
                 if let old { ShareBar(value: Double(old) / 100, tint: Color.secondary) }
@@ -938,7 +938,7 @@ private struct StaffHireReview: View {
                     LabeledContent("Payroll after", value: "\(money(preview.payroll)) of \(money(preview.budget))")
                     LabeledContent("Budget room after", value: money(preview.budget - preview.payroll))
                         .fontWeight(.semibold)
-                        .foregroundStyle(preview.budget < preview.payroll ? Color.orange : Color.primary)
+                        .foregroundStyle(preview.budget < preview.payroll ? Palette.alert : Color.primary)
                         .accessibilityIdentifier("staff-hire-room-after")
                     if let replacement = preview.replacement, let home = preview.replacementClub {
                         LabeledContent("\(home) \(replacement.role.abbreviation)", value: replacement.name)
@@ -965,7 +965,7 @@ private struct StaffHireReview: View {
             if let preview = store.career?.previewStaffHire(route) {
                 VStack(spacing: 6) {
                     if let blocked = preview.blockedClub {
-                        Text(verbatim: "Over the staff budget at \(blocked)").font(.footnote).foregroundStyle(Color.orange)
+                        Text(verbatim: "Over the staff budget at \(blocked)").font(.footnote).foregroundStyle(Palette.alert)
                             .accessibilityIdentifier("staff-hire-blocked")
                     }
                     Button {
