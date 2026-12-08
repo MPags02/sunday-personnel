@@ -301,6 +301,21 @@ private struct TeamRows: View {
         let main = Self.lead.compactMap { stat in sheet.totals.first { $0.stat == stat } }
         let charting = sheet.totals.filter { total in !main.contains { $0.id == total.id } }
         Section {
+            // Net yards and the money downs come from the plays, so they show when the whole game is on film (#503).
+            if sheet.completeFilm, !sheet.plays.isEmpty {
+                let away = TeamDownFigures(sheet.plays, club: sheet.awayID), home = TeamDownFigures(sheet.plays, club: sheet.homeID)
+                GameTeamFigureRow(title: "Total yards", away: away.totalYards, home: home.totalYards,
+                                  awayID: sheet.awayID, homeID: sheet.homeID)
+                    .accessibilityIdentifier("box-stat-Total yards")
+                GameTeamFigureRow(title: "Third downs", away: away.thirdMade, home: home.thirdMade,
+                                  awayID: sheet.awayID, homeID: sheet.homeID, awayText: away.thirdDowns, homeText: home.thirdDowns)
+                    .accessibilityIdentifier("box-stat-Third downs")
+                if away.fourthTries + home.fourthTries > 0 {
+                    GameTeamFigureRow(title: "Fourth downs", away: away.fourthMade, home: home.fourthMade,
+                                      awayID: sheet.awayID, homeID: sheet.homeID, awayText: away.fourthDowns, homeText: home.fourthDowns)
+                        .accessibilityIdentifier("box-stat-Fourth downs")
+                }
+            }
             ForEach(main) { row($0) }
         } header: {
             HStack {
@@ -320,7 +335,7 @@ private struct TeamRows: View {
 
     @ViewBuilder
     private func row(_ total: GameSheet.Total) -> some View {
-        let figures = GameTeamFigureRow(title: total.stat?.title ?? total.label, away: total.away, home: total.home,
+        let figures = GameTeamFigureRow(title: total.stat.map(teamTotalTitle) ?? total.label, away: total.away, home: total.home,
                                     awayID: sheet.awayID, homeID: sheet.homeID)
         if let stat = total.stat, !total.plays.isEmpty {
             NavigationLink {
@@ -338,16 +353,19 @@ private struct GameTeamFigureRow: View {
     let title: String
     let away, home: Int
     let awayID, homeID: Int
+    /// What to print in place of the bare number, such as "5 of 12".
+    var awayText: String? = nil
+    var homeText: String? = nil
 
     var body: some View {
         let top = CGFloat(max(away, home, 1))
         VStack(spacing: 4) {
             HStack {
-                Text(verbatim: String(away)).font(.subheadline.weight(.bold)).monospacedDigit().foregroundStyle(Color.primary)
+                Text(verbatim: awayText ?? String(away)).font(.subheadline.weight(.bold)).monospacedDigit().foregroundStyle(Color.primary)
                 Spacer()
                 Text(verbatim: title).font(.caption).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer()
-                Text(verbatim: String(home)).font(.subheadline.weight(.bold)).monospacedDigit().foregroundStyle(Color.primary)
+                Text(verbatim: homeText ?? String(home)).font(.subheadline.weight(.bold)).monospacedDigit().foregroundStyle(Color.primary)
             }
             GeometryReader { geo in
                 let half = max(0, (geo.size.width - 4) / 2)
@@ -365,7 +383,7 @@ private struct GameTeamFigureRow: View {
         .frame(minHeight: 44)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: title))
-        .accessibilityValue(Text(verbatim: "Away \(away), home \(home)"))
+        .accessibilityValue(Text(verbatim: "Away \(awayText ?? String(away)), home \(homeText ?? String(home))"))
     }
 }
 

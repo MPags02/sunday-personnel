@@ -340,3 +340,43 @@ struct SmallRatingChip: View {
     }
 }
 
+
+/// A club's net yards and its third and fourth downs, read from the plays (#503). The live game and the
+/// final report show the same figures under the same names.
+struct TeamDownFigures {
+    var totalYards = 0, thirdMade = 0, thirdTries = 0, fourthMade = 0, fourthTries = 0
+
+    init(_ plays: [PlayEvent], club: Int) {
+        for play in plays where play.offenseID == club {
+            switch play.kind {
+            // A sack's yards are negative, so the total is net of sacks.
+            case .completion, .sack: totalYards += play.yards
+            case .run, .scramble, .kneel, .fumble: if play.carrierID != nil { totalYards += play.yards }
+            default: break
+            }
+            guard [.run, .scramble, .completion, .incompletion, .sack, .interception, .fumble].contains(play.kind),
+                  play.spike != true else { continue }
+            let made = play.firstDown || (play.scoringTeam == club && play.points >= 6)
+            if play.down == 3 {
+                thirdTries += 1
+                if made { thirdMade += 1 }
+            } else if play.down == 4 {
+                fourthTries += 1
+                if made { fourthMade += 1 }
+            }
+        }
+    }
+
+    var thirdDowns: String { "\(thirdMade) of \(thirdTries)" }
+    var fourthDowns: String { "\(fourthMade) of \(fourthTries)" }
+}
+
+/// A team total's name on a box score, the same on the live and the final screen (#503).
+func teamTotalTitle(_ stat: BoxStat) -> String {
+    switch stat {
+    case .passing: "Passing yards"
+    case .turnovers: "Turnovers"
+    case .penalties: "Penalties"
+    default: stat.title
+    }
+}

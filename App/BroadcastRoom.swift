@@ -257,14 +257,15 @@ struct BroadcastRoom: View {
         func row(_ title: String, _ value: (Int) -> Int) -> TeamComparison.Row {
             TeamComparison.Row(title: title, away: value(game.awayID), home: value(game.homeID))
         }
+        // The same figures under the same names as the final report (#503). Total yards are net of sacks.
+        let away = TeamDownFigures(Array(visible), club: game.awayID), home = TeamDownFigures(Array(visible), club: game.homeID)
+        func stat(_ stat: BoxStat) -> TeamComparison.Row { row(teamTotalTitle(stat)) { total(stat, $0) } }
         return [
-            row("Total yards") { total(.passing, $0) + total(.rushing, $0) },
-            row("Passing yards") { total(.passing, $0) },
-            row("Rushing yards") { total(.rushing, $0) },
-            row("First downs") { total(.firstDowns, $0) },
-            row("Sacks taken") { total(.sacks, $0) },
-            row("Turnovers") { total(.turnovers, $0) },
-            row("Penalties") { total(.penalties, $0) }
+            TeamComparison.Row(title: "Total yards", away: away.totalYards, home: home.totalYards),
+            stat(.passing), stat(.rushing), stat(.firstDowns),
+            TeamComparison.Row(title: "Third downs", away: away.thirdMade, home: home.thirdMade,
+                               awayText: away.thirdDowns, homeText: home.thirdDowns),
+            stat(.sacks), stat(.turnovers), stat(.penalties)
         ]
     }
 
@@ -687,6 +688,8 @@ private struct TeamComparison: View {
     struct Row: Identifiable {
         let title: String
         let away, home: Int
+        var awayText: String? = nil
+        var homeText: String? = nil
         var id: String { title }
     }
 
@@ -699,11 +702,11 @@ private struct TeamComparison: View {
                 let top = CGFloat(max(row.away, row.home, 1))
                 VStack(spacing: 4) {
                     HStack {
-                        Text(verbatim: String(row.away)).font(.subheadline.weight(.bold)).monospacedDigit()
+                        Text(verbatim: row.awayText ?? String(row.away)).font(.subheadline.weight(.bold)).monospacedDigit()
                         Spacer()
                         Text(verbatim: row.title).font(.caption).foregroundStyle(Color.secondary)
                         Spacer()
-                        Text(verbatim: String(row.home)).font(.subheadline.weight(.bold)).monospacedDigit()
+                        Text(verbatim: row.homeText ?? String(row.home)).font(.subheadline.weight(.bold)).monospacedDigit()
                     }
                     GeometryReader { geo in
                         let half = (geo.size.width - 4) / 2
@@ -720,7 +723,7 @@ private struct TeamComparison: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: row.title))
-                .accessibilityValue(Text(verbatim: "Away \(row.away), home \(row.home)"))
+                .accessibilityValue(Text(verbatim: "Away \(row.awayText ?? String(row.away)), home \(row.homeText ?? String(row.home))"))
             }
         } header: {
             HStack {
