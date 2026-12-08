@@ -26,7 +26,7 @@ let arguments = CommandLine.arguments
 if arguments.count == 3 && arguments[1] == "prepare" {
     let directory = URL(fileURLWithPath: arguments[2], isDirectory: true)
     let id = UUID(uuidString: "00000000-0000-4000-8000-000000000445")!
-    var career = Career(seed: 64511, id: id)
+    var career = Career(seed: 445_031, id: id)
     let club = career.openings[1]
     try career.acceptJob(club)
     career.staffOffice?.secureJob = true
@@ -40,6 +40,7 @@ if arguments.count == 3 && arguments[1] == "prepare" {
             precondition(career.market?.phase == .draft && career.draft?.onClock?.owner == club)
             try encoder.encode(career).write(to: directory.appendingPathComponent("season-\(season).json"))
             print("Prepared season \(season), \(career.pickRights?.count ?? 0) pick rights")
+            fflush(stdout)
         }
         if season == 30 { break }
         _ = try pickThroughDraft(&career)

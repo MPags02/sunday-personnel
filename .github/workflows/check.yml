@@ -1,18 +1,18 @@
-name: Verify and time archived veteran injury summaries
+name: Check archived veteran injury summaries on a second career
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   core:
-    name: Verify draft veteran injury summaries and unchanged pressure references
+    name: Verify the current redesign and original pressure references
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ebe96f58ff22c5698db6c763f107431ba9d48a63
+          ref: 102b5269a1c1f2ab29ac76f8e3109532fde344d9
       - name: Check exact veteran quotes, archived injury behavior and draft decisions
         run: swift test -c release --jobs 3 --filter 'DraftRoomReadTests|DraftClockMarketTests|RivalDraftReadTests|MedicalHistoryTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
 
@@ -46,6 +46,7 @@ jobs:
               "$scratch/$arm/Sources/PersonnelCore/"{Football,League}/*.swift \
               "$source_dir/main.swift" -o "$scratch/$arm/run"
           done
+          printf "%s\n" 445031 > "$RUNNER_TEMP/draft-pick-timings/seed.txt"
           "$scratch/baseline/run" prepare "$scratch/checkpoints"
           for age in 1 30; do
             pairs=4
@@ -74,7 +75,7 @@ jobs:
           python3 "$source_dir/summarize.py" "$RUNNER_TEMP/draft-pick-timings" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: draft-veteran-injury-summary-timings
+          name: draft-veteran-injury-independent-career
           path: ${{ runner.temp }}/draft-pick-timings
           if-no-files-found: error
           retention-days: 3
