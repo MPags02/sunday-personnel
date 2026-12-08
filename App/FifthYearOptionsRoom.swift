@@ -41,7 +41,7 @@ private struct FifthYearOptionSection: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: option.name).font(.system(.title3, design: .serif).weight(.bold))
-                        .lineLimit(1).minimumScaleFactor(0.7).opensPlayerFile(player.map { PlayerFileTarget.athlete($0) })
+                        .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.7)
                     Text(verbatim: "\(option.position.rawValue) · Pick \(option.draftSlot) · \(option.tier.rawValue)")
                         .font(.caption).foregroundStyle(Color.secondary)
                 }
@@ -50,7 +50,9 @@ private struct FifthYearOptionSection: View {
                     RatingChip(range: career.marketLine(for: player, observer: club).range)
                 }
             }
+            .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
+            .opensPlayerFile(player.map { PlayerFileTarget.athlete($0) })
             HStack(alignment: .top, spacing: 8) {
                 CapFigure(title: "\(option.optionYear) option", value: money(option.salary))
                 CapFigure(title: "\(option.optionYear - 1) locks in", value: money(option.fourthYearSalary))

@@ -620,14 +620,16 @@ struct PositionRoomRows: View {
                 HStack(spacing: 8) {
                     PlayerHeadshot(athlete: player, career: career, affiliation: career.clubs[club].name)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: player.name).font(.subheadline.weight(.semibold)).opensPlayerFile(.athlete(player))
+                        Text(verbatim: player.name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
                         Text(verbatim: "\(position.rawValue)\(index + 1) · Age \(player.age)").font(.caption).monospacedDigit()
                             .foregroundStyle(Color.secondary)
                     }
                     Spacer(minLength: 2)
                     RatingChip(range: career.marketLine(for: player, observer: club).range)
                 }
-                .accessibilityElement(children: .combine)
+                // The row does nothing else, so all of it opens his file (#500).
+                .contentShape(Rectangle())
+                .opensPlayerFile(.athlete(player))
             }
         }
     }

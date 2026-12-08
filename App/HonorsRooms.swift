@@ -530,7 +530,7 @@ struct RecordBookRoom: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                                     Text(verbatim: chaser.name).font(.subheadline.weight(.semibold))
-                                        .opensPlayerFile(.player(chaser.player))
+                                        .foregroundStyle(Color.primary)
                                     Spacer(minLength: 4)
                                     Text(verbatim: category.format(chaser.value)).font(.subheadline.weight(.bold)).monospacedDigit()
                                     Text(verbatim: "of \(category.format(record.value))").font(.caption).monospacedDigit()
@@ -540,7 +540,8 @@ struct RecordBookRoom: View {
                                 Text(verbatim: "\(category.format(record.value - chaser.value)) behind \(record.name)")
                                     .font(.caption).monospacedDigit().foregroundStyle(Color.secondary)
                             }
-                            .accessibilityElement(children: .combine)
+                            .contentShape(Rectangle())
+                            .opensPlayerFile(.player(chaser.player))
                             .accessibilityIdentifier("record-watch-\(chaser.player)")
                         }
                     } header: {
