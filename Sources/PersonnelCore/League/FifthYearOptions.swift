@@ -100,7 +100,9 @@ private extension Position {
 
 extension Career {
     func rookieOptionPlayersToTrack() -> Set<Int> {
-        guard let archive = draftArchive, let contracts = market?.contracts else { return [] }
+        let archive = prospectArchive
+        guard archive.isPresent, let contracts = market?.contracts else { return [] }
+        let live = archive.live ?? [:]
 
         func qualifies(_ file: Prospect) -> Bool {
             guard let slot = file.draftSlot, (1...32).contains(slot),
@@ -108,10 +110,16 @@ extension Career {
             return (first...first + 2).contains(year) && contracts[file.id] != nil
         }
 
-        if archive.count <= contracts.count {
-            return Set(archive.values.lazy.filter(qualifies).map(\.id))
+        if live.count > contracts.count {
+            return Set(contracts.keys.lazy.compactMap { archive.prospect(for: $0) }.filter(qualifies).map(\.id))
         }
-        return Set(contracts.keys.lazy.compactMap { archive[$0] }.filter(qualifies).map(\.id))
+        var ids = Set(live.values.lazy.filter(qualifies).map(\.id))
+        if !archive.filed.isEmpty {
+            for id in contracts.keys where archive.filed[id] != nil {
+                if let file = archive.prospect(for: id), qualifies(file) { ids.insert(file.id) }
+            }
+        }
+        return ids
     }
 
     mutating func recordRookieOptionSnaps(_ game: GameRecord, tracking: Set<Int>) {
@@ -162,7 +170,7 @@ extension Career {
 
     private func fifthYearEligibility(for player: Int, ledger: LeagueMarket) -> (slot: Int, drafted: Int, contract: Deal)? {
         guard ledger.phase.preparesNextSeason, ledger.fifthYearDecisions?[player] == nil,
-              let prospect = draftArchive?[player], let slot = prospect.draftSlot, (1...32).contains(slot),
+              let prospect = prospectArchive.prospect(for: player), let slot = prospect.draftSlot, (1...32).contains(slot),
               let drafted = prospect.collegeClassYear ?? prospect.selectionProjection?.year, drafted + 3 == personnelYear,
               let current = ledger.contracts[player], current.years == 1, current.developmentalPay == nil,
               ledger.extensions[player] == nil else { return nil }
@@ -246,9 +254,10 @@ extension Career {
                 }
             }
         }
-        if let files = draftArchive {
+        let archive = prospectArchive
+        if archive.isPresent {
             rookieOptionSnaps = rookieOptionSnaps?.filter { player, _ in
-                guard let file = files[player], let first = file.collegeClassYear ?? file.selectionProjection?.year
+                guard let file = archive.prospect(for: player), let first = file.collegeClassYear ?? file.selectionProjection?.year
                 else { return false }
                 return first + 3 > personnelYear
             }
