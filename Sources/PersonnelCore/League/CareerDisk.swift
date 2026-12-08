@@ -234,11 +234,24 @@ public struct CareerDisk {
         }
     }
 
+    #if canImport(CryptoKit)
+    private struct ExportCheckpoint {
+        let id: UUID
+        let signature: PrimarySignature
+        let title: String
+    }
+    #endif
+
     private final class Session {
         let lock = NSLock()
         var id: UUID?
         var validSignature: PrimarySignature?
         var history: HistoryCache?
+
+        #if canImport(CryptoKit)
+        // Keep only one checkpoint's digest and title when the iPhone returns to the shelf.
+        var exportCheckpoint: ExportCheckpoint?
+        #endif
 
         func clear() {
             id = nil
@@ -366,9 +379,14 @@ public struct CareerDisk {
         let savedAt: Date?
     }
 
-    private func snapshot(_ id: UUID, matchingPrimary: Snapshot? = nil) throws -> Snapshot {
+    private func snapshot(_ id: UUID, matchingPrimary: Snapshot? = nil, primaryData: Data? = nil) throws -> Snapshot {
         func read(_ suffix: String) throws -> Snapshot {
-            let data = try Data(contentsOf: url(id, suffix))
+            let data: Data
+            if suffix == "career", let primaryData {
+                data = primaryData
+            } else {
+                data = try Data(contentsOf: url(id, suffix))
+            }
             if suffix == "career", let matchingPrimary, matchingPrimary.career.id == id, matchingPrimary.data == data {
                 return matchingPrimary
             }
@@ -404,6 +422,11 @@ public struct CareerDisk {
             session.id = id
             session.validSignature = saved.fromBackup ? nil : Self.primarySignature(of: saved.data)
             session.history = saved.history
+            #if canImport(CryptoKit)
+            if let signature = session.validSignature {
+                session.exportCheckpoint = ExportCheckpoint(id: id, signature: signature, title: title(saved.career))
+            }
+            #endif
             let notice = saved.fromBackup ? "Resumed the previous save. \(title(saved.career))." : nil
             return (saved.career, notice)
         }
@@ -411,8 +434,26 @@ public struct CareerDisk {
 
     public func export(_ id: UUID) throws -> (data: Data, title: String, fromBackup: Bool) {
         try session.lock.withLock {
-            let saved = try snapshot(id)
-            return (saved.data, title(saved.career), saved.fromBackup)
+            var primaryData: Data?
+            #if canImport(CryptoKit)
+            if let checkpoint = session.exportCheckpoint, checkpoint.id == id,
+               let primary = try? Data(contentsOf: url(id, "career")) {
+                // The validated content must match the same bytes that will be shared.
+                if Self.primarySignature(of: primary) == checkpoint.signature {
+                    return (primary, checkpoint.title, false)
+                }
+                primaryData = primary
+            }
+            #endif
+            let saved = try snapshot(id, primaryData: primaryData)
+            let label = title(saved.career)
+            #if canImport(CryptoKit)
+            if !saved.fromBackup {
+                session.exportCheckpoint = ExportCheckpoint(id: id, signature: Self.primarySignature(of: saved.data),
+                                                            title: label)
+            }
+            #endif
+            return (saved.data, label, saved.fromBackup)
         }
     }
 
@@ -603,8 +644,12 @@ public struct CareerDisk {
         }
         try data.write(to: current, options: .atomic)
         session.id = career.id
-        session.validSignature = Self.primarySignature(of: data)
+        let signature = Self.primarySignature(of: data)
+        session.validSignature = signature
         session.history = history
+        #if canImport(CryptoKit)
+        session.exportCheckpoint = ExportCheckpoint(id: career.id, signature: signature, title: title(career))
+        #endif
         if let values = try? current.resourceValues(forKeys: [.contentModificationDateKey]), let date = values.contentModificationDate {
             writeSummary(ShelfOverview(career), for: career, size: data.count, modified: date)
         }
