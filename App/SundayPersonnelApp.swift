@@ -100,6 +100,8 @@ struct RivalOfferRead: Equatable {
     }
 
     func open(_ id: UUID) {
+        guard !busy else { return }
+        busyLabel = "Opening your career"
         run { [disk] in try disk.resume(id) }
     }
 
@@ -159,8 +161,11 @@ struct RivalOfferRead: Equatable {
     }
 
     // The persisted result also covers calendar actions started through confirmation sheets.
-    func edit(feedback: CareerFeedback? = .careerUpdate, _ action: @escaping (inout Career) throws -> Void) {
-        guard let current = career else { return }
+    /// `label` names a step long enough to notice (a week, a bidding round), so the wait says what is running (#533).
+    func edit(feedback: CareerFeedback? = .careerUpdate, label: String? = nil,
+              _ action: @escaping (inout Career) throws -> Void) {
+        guard !busy, !stepping, let current = career else { return }
+        busyLabel = label
         run(feedback: feedback) { [disk] in
             var next = current
             try action(&next)
@@ -191,7 +196,8 @@ struct RivalOfferRead: Equatable {
     }
 
     func advanceCalendar(to week: Int) {
-        guard let current = career else { return }
+        guard !busy, !stepping, let current = career else { return }
+        busyLabel = "Playing the weeks ahead. Each week is saved as it finishes."
         run(recovering: current.id, feedback: .advance) { [disk] in
             var next = current
             try next.advance(to: week, checkpoint: { try disk.save($0) })
