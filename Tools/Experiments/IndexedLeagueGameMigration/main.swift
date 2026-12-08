@@ -96,14 +96,15 @@ private func peakRSSBytes() -> Int64 {
 private func digestGamePages(_ pages: [Int: ArchivedLeagueGames]) throws -> [Int: String] {
     struct WirePage: Decodable {
         let data: Data
+        let indexedChecksum: UInt64?
     }
 
     let encoder = PropertyListEncoder()
     encoder.outputFormat = .binary
     let decoder = PropertyListDecoder()
     return try pages.mapValues { page in
-        precondition(page.hasIndexedCounts)
         let wire = try decoder.decode(WirePage.self, from: encoder.encode(page))
+        precondition(wire.indexedChecksum != nil)
         return SHA256.hash(data: wire.data).map { String(format: "%02x", $0) }.joined()
     }
 }
