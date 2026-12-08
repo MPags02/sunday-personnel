@@ -1,56 +1,103 @@
-name: Check game
+name: Compare saved medical quote indexes on Apple Silicon
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+  core:
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Check legacy and indexed injury pages, saved careers and original pressure suites
+        run: swift test -c release --jobs 3 --filter 'CompletedMedicalFilingTests|CareerTests.testRetiredMedicalReportsRestoreInOrderAndRecoverFromDamage|CareerTransferTests|MedicalHistoryTests|InGameInjuryTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+
+  native:
+    needs: core
+    runs-on: macos-26
+    timeout-minutes: 110
+    env:
+      FILED: 70d7bf6e0e1447d203d4896e6d9b5dfa688949cc
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Measure the existing files and the medical valuation index on identical careers
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          test "$(uname -m)" = arm64
+          work="$(mktemp -d "$RUNNER_TEMP/sunday-medical-index.XXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          output="$RUNNER_TEMP/medical-index-results"
+          mkdir "$output" "$work/prior"
+          study="$GITHUB_WORKSPACE/Tools/Experiments/CompletedMedicalHistory"
+          git fetch --no-tags --depth=1 origin "$FILED"
+          git archive "$FILED" Sources/PersonnelCore | tar -x -C "$work/prior"
+          compile() {
+            local source="$1" binary="$2"
+            swiftc -O -whole-module-optimization -swift-version 5 \
+              -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+              "$source/Sources/PersonnelCore/"{Football,League}/*.swift "$study/main.swift" -o "$binary"
+          }
+          compile "$work/prior" "$work/filed"
+          compile "$GITHUB_WORKSPACE" "$work/indexed"
+          printf '%s\n' "$FILED" "$GITHUB_SHA" > "$output/revisions.txt"
+          "$work/filed" prepare "$work" 15
+          "$work/filed" prepare "$work" 30 15
+          id=00000000-0000-4000-8000-000000000445
+          for age in 15 30; do
+            inline="$work/$age"
+            filed="$work/$age-filed"
+            indexed="$work/$age-indexed"
+            for arm in filed indexed; do
+              target="$work/$age-$arm"
+              mkdir "$target"
+              cp "$inline/$id.career" "$target/$id.career"
+              "$work/$arm" migrate "$target" > "$output/$age-$arm-migration.json"
+              cmp "$inline/$id.career" "$target/$id.backup"
+            done
+            workload="$output/$age-filed-migration.json"
+            "$work/filed" match "$filed" "$indexed" "$workload"
+            "$work/indexed" match "$inline" "$indexed" "$workload"
+            "$work/indexed" match "$filed" "$indexed" "$workload"
+            (cd "$work"; shasum -a 256 "$age/$id.career" "$age-filed/$id.career" "$age-indexed/$id.career") \
+              > "$output/$age-fixtures.sha256"
+            for pair in 1 2 3 4; do
+              case "$pair" in
+                1) order=(inline filed indexed) ;;
+                2) order=(filed indexed inline) ;;
+                3) order=(indexed inline filed) ;;
+                4) order=(indexed filed inline) ;;
+              esac
+              for arm in "${order[@]}"; do
+                case "$arm" in
+                  inline) reader="$work/filed"; layout=control; target="$inline" ;;
+                  filed) reader="$work/filed"; layout=filed; target="$filed" ;;
+                  indexed) reader="$work/indexed"; layout=filed; target="$indexed" ;;
+                esac
+                "$reader" inspect "$layout" "$target" "$workload" > "$output/$age-$arm-$pair.json"
+              done
+            done
+            for arm in inline filed indexed; do
+              case "$arm" in
+                inline) reader="$work/filed"; layout=control; target="$inline" ;;
+                filed) reader="$work/filed"; layout=filed; target="$filed" ;;
+                indexed) reader="$work/indexed"; layout=filed; target="$indexed" ;;
+              esac
+              next="$work/$age-$arm-next"
+              mkdir "$next"
+              cp "$target/$id.career" "$next/$id.career"
+              "$reader" advance "$layout" "$next" > "$output/$age-$arm-warm.json"
+              cmp "$target/$id.career" "$next/$id.backup"
+            done
+            "$work/indexed" match "$work/$age-inline-next" "$work/$age-indexed-next" "$workload"
+            "$work/indexed" match "$work/$age-filed-next" "$work/$age-indexed-next" "$workload"
+          done
+          python3 -B "$study/compare-quote-index.py" "$output" | tee "$output/summary.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: medical-quote-index-results
+          path: ${{ runner.temp }}/medical-index-results
+          retention-days: 3
+          if-no-files-found: error

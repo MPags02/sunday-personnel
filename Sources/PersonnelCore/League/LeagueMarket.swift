@@ -767,15 +767,14 @@ public extension Career {
                              expectedRole: value.expectedRole, fit: value.fit, evidence: "Undrafted rookie pay scale.",
                              receiving: value.receiving, undraftedOffer: offer)
         }
-        let history = (medicalArchive.records(for: p.id) ?? []).filter { $0.year >= year - 2 && $0.expectedWeeks > 0 }
+        let history = medicalArchive.valuationTotals(for: p.id, since: year - 2)
         // A single short absence carries little information. Repeated, substantial absences
         // temper the projected salary even after the player returns to full availability.
-        let missed = history.reduce(0) { $0 + $1.weeksForValuation }
-        let durability = history.count >= 2 ? 1.0 - min(0.12, Double(max(0, missed - 6)) * 0.007) : 1
+        let durability = history.count >= 2 ? 1.0 - min(0.12, Double(max(0, history.weeks - 6)) * 0.007) : 1
         let asking = max(750, Int(Double(value.estimate) * durability / 50) * 50)
         var notes = ""
         if includesReport {
-            let health = history.isEmpty ? "" : " The medical file lists \(history.count) injury \(history.count == 1 ? "absence" : "absences") in three seasons."
+            let health = history.count == 0 ? "" : " The medical file lists \(history.count) injury \(history.count == 1 ? "absence" : "absences") in three seasons."
             let period = contractFilmPeriod(p.id).map { $0 + " · " } ?? ""
             notes = period + value.evidence + health
             let previousWork = market?.lastTrainingSeason?.note(for: p.id)

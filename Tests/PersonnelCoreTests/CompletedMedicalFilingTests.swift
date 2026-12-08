@@ -59,6 +59,53 @@ final class CompletedMedicalFilingTests: XCTestCase {
         XCTAssertEqual(try trial.load(game.id).injuriesByPlayer, expected.injuriesByPlayer)
     }
 
+    func testFiledValuationTotalsMatchFullReportsAndRecoverFromUnusableIndexes() throws {
+        let old = InjuryRecord(year: 2027, week: 2, club: 0, expectedWeeks: 8, preseason: false)
+        let resolved = InjuryRecord(year: 2028, week: 3, club: 0, expectedWeeks: 6, preseason: false,
+                                    followUp: .init(position: .qb, otherStarters: nil, adjustment: 0,
+                                                    elapsed: 4, clearance: "Week 7"))
+        let gameOnly = InjuryRecord(year: 2029, week: 10, club: 0, expectedWeeks: 0, preseason: false)
+        let live = InjuryRecord(year: 2030, week: 1, club: 0, expectedWeeks: 3, preseason: false)
+        let closed = [old, resolved, gameOnly]
+        let page = try FiledMedicalReports(closed)
+
+        // Reopen the newly saved shape and the original three-key page.
+        let stored = try PropertyListEncoder().encode(page)
+        var fields = try XCTUnwrap(PropertyListSerialization.propertyList(from: stored, format: nil) as? [String: Any])
+        func decode(_ fields: [String: Any]) throws -> FiledMedicalReports {
+            let encoded = try PropertyListSerialization.data(fromPropertyList: fields, format: .binary, options: 0)
+            return try PropertyListDecoder().decode(FiledMedicalReports.self, from: encoded)
+        }
+        let restored = try decode(fields)
+        let index = try XCTUnwrap(fields.removeValue(forKey: "valuationIndex") as? [String: Any])
+        let legacy = try decode(fields)
+        var damaged = index
+        let checksum = try XCTUnwrap((damaged["checksum"] as? NSNumber)?.uint64Value)
+        damaged["checksum"] = NSNumber(value: checksum ^ 1)
+        fields["valuationIndex"] = damaged
+        let recovered = try decode(fields)
+        fields["valuationIndex"] = "malformed index"
+        let malformed = try decode(fields)
+
+        XCTAssertEqual(restored, page)
+        XCTAssertNotEqual(restored, legacy)
+        XCTAssertEqual(recovered, legacy)
+        XCTAssertEqual(malformed, legacy)
+        for candidate in [restored, legacy, recovered, malformed] {
+            try candidate.validate()
+            XCTAssertEqual(try candidate.read(), closed)
+            var archive = MedicalReportArchive(wrappedValue: [7: [live]])
+            archive.filed[7] = candidate
+            let recent = archive.valuationTotals(for: 7, since: 2028)
+            XCTAssertEqual(recent.count, 2)
+            XCTAssertEqual(recent.weeks, 7)
+            XCTAssertEqual(archive.valuationTotals(for: 7, since: 2027).weeks, 15)
+            XCTAssertEqual(archive.valuationTotals(for: 7, since: 2029).count, 1)
+            XCTAssertEqual(archive.valuationTotals(for: 7, since: 2031).count, 0)
+            XCTAssertEqual(archive.valuationTotals(for: 8, since: 2027).count, 0)
+        }
+    }
+
     private struct Envelope: Decodable {
         struct Dynasty: Decodable, Equatable {
             let vault: Data?
