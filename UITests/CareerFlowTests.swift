@@ -796,6 +796,26 @@ final class CareerFlowTests: XCTestCase {
             XCTAssertTrue(pick.isHittable)
             XCTAssertTrue(app.frame.contains(pick.frame))
             if selections == 0 {
+                let draftLabel = pick.label
+                let pin = app.buttons["pin-prospect"]
+                XCTAssertEqual(pin.label, "Pin to board")
+                tap(pin, app: app)
+                awaitIdle(app)
+                XCTAssertEqual(pin.label, "Remove pin")
+                tap(app.buttons["Back to board"], app: app)
+
+                let recommendation = app.buttons["top-of-board"]
+                let name = String(draftLabel.dropFirst("Draft ".count))
+                let refreshed = NSPredicate(format: "label CONTAINS %@", "Top of our board: " + name)
+                XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: refreshed, object: recommendation)],
+                                              timeout: 10), .completed)
+                tap(recommendation, app: app)
+                XCTAssertTrue(report.waitForExistence(timeout: 10))
+                XCTAssertEqual(pick.label, draftLabel)
+                tap(pin, app: app)
+                awaitIdle(app)
+                XCTAssertEqual(pin.label, "Pin to board")
+
                 capture("Draft decision", in: app)
                 let depth = app.buttons["prospect-position-depth"]
                 XCTAssertTrue(depth.isHittable)
