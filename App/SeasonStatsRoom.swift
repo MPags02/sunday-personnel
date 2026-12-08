@@ -60,6 +60,7 @@ private struct StatSeasonMenu: View {
                     Text("Career totals").tag(Optional<Int>.none)
                 }
                 .accessibilityIdentifier(identifier)
+                .accessibilityValue(Text(verbatim: selection.season.map(String.init) ?? "Career totals"))
             } else {
                 ProgressView("Loading seasons…")
             }
