@@ -45,7 +45,7 @@ enum DraftCapital {
     }
 }
 
-/// Free agents who can play by camp and the public tape all clubs can consult during a draft turn.
+/// Free agents who can play by opening day and the public tape all clubs can consult during a draft turn.
 struct DraftVeteranPool {
     let byPosition: [Position: [Athlete]]
     let scoutingFilm: [Int: ProScoutingFilmEvidence]
