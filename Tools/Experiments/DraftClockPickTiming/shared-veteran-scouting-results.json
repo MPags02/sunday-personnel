@@ -1,0 +1,97 @@
+{
+  "artifactSha256": "0fd9a26bf028c68743c98bd33480326d8727d8c1c959c9c234dbde8880afabe9",
+  "timings": {
+    "1": {
+      "gmPicks": {
+        "baselineSeconds": [
+          0.385255585,
+          0.396551793,
+          0.48316541599999996,
+          0.382757126
+        ],
+        "candidateSeconds": [
+          0.467617042,
+          0.455808585,
+          0.372408959,
+          0.378995334
+        ],
+        "pairedMedianChangeSeconds": 0.02774750000000001,
+        "pairsFaster": 2,
+        "steps": 8
+      },
+      "veteranScans": {
+        "baselineSeconds": [
+          0.016241457,
+          0.016238458,
+          0.015824457,
+          0.015234669
+        ],
+        "candidateSeconds": [
+          0.01603271,
+          0.017065124,
+          0.014856917,
+          0.016147832
+        ],
+        "pairedMedianChangeSeconds": 0.000308959499999999,
+        "pairsFaster": 2,
+        "steps": 8
+      }
+    },
+    "30": {
+      "gmPicks": {
+        "baselineSeconds": [
+          3.185577833,
+          3.4373817090000003,
+          3.046354624,
+          3.302694334,
+          3.083127459,
+          2.835427832
+        ],
+        "candidateSeconds": [
+          2.583927208,
+          2.431726583,
+          2.480797626,
+          2.62619279,
+          2.886321251,
+          2.787385708
+        ],
+        "pairedMedianChangeSeconds": -0.5836038115,
+        "pairsFaster": 6,
+        "steps": 11
+      },
+      "veteranScans": {
+        "baselineSeconds": [
+          1.262140333,
+          1.0931611239999999,
+          1.2233370399999999,
+          1.250961917,
+          1.184805041,
+          1.266400208
+        ],
+        "candidateSeconds": [
+          0.981467499,
+          0.948964166,
+          0.974135125,
+          1.037009417,
+          0.903652749,
+          0.998087667
+        ],
+        "pairedMedianChangeSeconds": -0.258757228,
+        "pairsFaster": 6,
+        "steps": 8
+      }
+    }
+  },
+  "verifiedPayloads": {
+    "1": {
+      "checkpointSha256": "9455b377ea81774006aa1e3bb066e0a0f2d4122f5db8f8bbe5cc17e5fa26ceae",
+      "settledCareerSha256": "a0ade9cd74acdbfa0ec514c026cbc3efc4d0b35f5fb1e53d2545655cdba86b1b",
+      "veteranAlternativesSha256": "77b3a8bfd4e4e42050fff94b9f52579266652a817e60ff4ebcf72836677cd6d3"
+    },
+    "30": {
+      "checkpointSha256": "87ab84fef81381f85f1d3832be43f95689ffd86ad8d88789d5cd342de8b50b1f",
+      "settledCareerSha256": "692c914fbcb12ff2d5c9fded1416cb60195e34a427c3550f7a7f084179dec7a8",
+      "veteranAlternativesSha256": "ac71b232ddf1baee8259f10ce39406fbbe43191e5c3681adae981d029c013af9"
+    }
+  }
+}
