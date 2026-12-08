@@ -1,4 +1,4 @@
-name: Verify the combined follow-up after spring roster and career shelf
+name: Verify deferred V9 after the measured V8 import
 on:
   workflow_dispatch:
 permissions:
@@ -14,14 +14,14 @@ jobs:
       matrix:
         include:
           - scope: released main
-            revision: c8c0db45dcec3c8ee9b1d256e9a4c44617c31da3
-          - scope: redesign preview
-            revision: 8cf667ba86426893973d9916a09a8dfd052ec271
+            revision: 961ef71a8421df2228e9b50860229290d3c94501
+          - scope: redesign with weekly simulation
+            revision: 4a5353460236e1fc36a6807fb64f712213a6de11
     env:
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ matrix.revision }}
-      - name: Exercise career transfers, market scouting and the unchanged pressure references
-        run: swift test -c release --jobs 3 --filter 'CareerTransferTests|DraftRoomReadTests|SpringCoachWorkloadTests|OpeningPracticeTests|RivalExtensionTests|HonorRollTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+      - name: Exercise mixed archives, backups and the unchanged pressure references
+        run: swift test -c release --jobs 3 --filter 'CareerTransferTests|CareerTests.testCompletedSeasonsSaveOnceAndReloadExactly|CareerArchivePageTests|LeagueLeaderTests|SackLossTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
