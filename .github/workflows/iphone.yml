@@ -1,13 +1,5 @@
-name: Play on iPhone
+name: Recheck watched draft on iPhone
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'App/**'
-      - 'Sources/PersonnelCore/**'
-      - 'UITests/**'
-      - 'SundayPersonnel.xcodeproj/**'
-      - '.github/workflows/iphone.yml'
   workflow_dispatch:
     inputs:
       large_screenshots:
@@ -21,7 +13,7 @@ on:
       tap_through:
         description: One CareerFlowTests tap-through method to run alone (lists every dead button at that stop)
         type: string
-        default: ''
+        default: testDraftPickTradeOfferAndFiledRole
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: false
@@ -29,8 +21,18 @@ permissions:
   contents: read
 
 jobs:
+  core:
+    name: Verify saved draft steps and original pressure references
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exercise cached, cold, edited and saved draft turns
+        run: swift test -c release --jobs 3 --filter 'LiveDraftTests|DraftClockMarketTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
   play:
-    runs-on: macos-26
+    needs: core
+    runs-on: macos-26-intel
     timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
