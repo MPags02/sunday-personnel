@@ -5,6 +5,9 @@ import SwiftUI
 // every club. A deal is built on one screen: the partner's verdict stays on top as a card, the actions stay at
 // the bottom, and the deal and both rosters switch in place. One row shows a player everywhere: face, name,
 // position, overall, age, cap hit and years, with the price or the partner's value in draft picks under it.
+/// "Copperwings’" for a name that ends in s, "Rooks’"; "Big Bend’s" otherwise (#531).
+func possessive(_ name: String) -> String { name.hasSuffix("s") ? name + "’" : name + "’s" }
+
 // Rival players show by the GM staff's read; trade values are the partner's opinion.
 
 private func points(_ value: Int?) -> String { value.map { $0.formatted() } ?? "–" }
@@ -806,7 +809,7 @@ private struct IncomingOffer: View {
         } header: {
             TradeClubHeading(game: game, club: trade.buyer)
         } footer: {
-            Text("Values are \(game.clubs[trade.buyer].name)’s opinion of both sides, in draft picks.")
+            Text("Values are \(possessive(game.clubs[trade.buyer].name)) opinion of both sides, in draft picks.")
         }
     }
 }
@@ -1112,7 +1115,7 @@ struct TradeProposalRoom: View {
                 Text(answer.note).font(.subheadline)
                     .accessibilityIdentifier("trade-answer")
             } header: {
-                Text("\(name)’s answer")
+                Text("\(possessive(name)) answer")
             }
         }
         TradeArrivals(game: game, club: club)
@@ -1137,7 +1140,7 @@ struct TradeProposalRoom: View {
         } header: {
             TradeSideHeader(title: "You send", total: values.map { game.pickEquivalent($0.offered) } ?? "")
         } footer: {
-            Text("Values are \(name)’s opinion of both sides, in draft picks.")
+            Text("Values are \(possessive(name)) opinion of both sides, in draft picks.")
         }
         if !sending.empty, !receiving.empty, let quote = game.tradeQuote(offer) {
             Section {
