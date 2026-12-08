@@ -69,6 +69,10 @@ struct TradeArrivalRecord: Codable, Equatable {
     let players: [Int]
 }
 
+private struct TradePlayerQuote: Hashable {
+    let player, owner, observer: Int
+}
+
 public enum TradeError: String, LocalizedError {
     case deadline = "The regular-season trade deadline has passed."
     case ownership = "One of these assets is no longer available."
@@ -268,10 +272,15 @@ public extension Career {
     }
 
     internal func tradeValue(_ assets: TradeAssets, from owner: Int, for observer: Int, livePicks: Bool = false) throws -> Double {
+        try tradeValue(assets, from: owner, for: observer, livePicks: livePicks, pricingPlayer: playerTradeValue)
+    }
+
+    private func tradeValue(_ assets: TradeAssets, from owner: Int, for observer: Int, livePicks: Bool,
+                            pricingPlayer: (Int, Int, Int) throws -> Double) throws -> Double {
         guard Set(assets.players).count == assets.players.count, Set(assets.picks).count == assets.picks.count else { throw TradeError.ownership }
         let rights = availablePicks(owner)
         var value = 0.0
-        for id in assets.players { value += try playerTradeValue(id, from: owner, for: observer) }
+        for id in assets.players { value += try pricingPlayer(id, owner, observer) }
         for id in assets.picks {
             guard let right = rights.first(where: { $0.id == id }) else { throw TradeError.ownership }
             value += pickTradeValue(right, live: livePicks)
@@ -523,12 +532,33 @@ public extension Career {
     /// The seller's decision on a proposal. `ignoringLimits` prices it without the roster and cap checks, so the
     /// trade desk can show a price beside whatever still blocks the deal (#464).
     func assess(_ trade: TradeProposal, ignoringLimits: Bool = false, pricingCore: Bool = true) throws -> TradeAssessment {
+        try assess(trade, ignoringLimits: ignoringLimits, pricingCore: pricingCore, pricingPlayer: playerTradeValue)
+    }
+
+    /// Reuse exact player prices across a synchronous series of proposals against this career snapshot.
+    internal func tradeAssessments() -> (TradeProposal) throws -> TradeAssessment {
+        var quotes: [TradePlayerQuote: Double] = [:]
+        return { trade in
+            try assess(trade, ignoringLimits: false, pricingCore: true) { id, owner, observer in
+                let key = TradePlayerQuote(player: id, owner: owner, observer: observer)
+                if let price = quotes[key] { return price }
+                let price = try playerTradeValue(id, from: owner, for: observer)
+                quotes[key] = price
+                return price
+            }
+        }
+    }
+
+    private func assess(_ trade: TradeProposal, ignoringLimits: Bool, pricingCore: Bool,
+                        pricingPlayer: (Int, Int, Int) throws -> Double) throws -> TradeAssessment {
         guard tradeWindowOpen else { throw TradeError.deadline }
         guard let m = market, clubs.indices.contains(trade.buyer), clubs.indices.contains(trade.seller),
               trade.buyer != trade.seller, trade.year == year, !trade.offered.empty, !trade.wanted.empty else { throw TradeError.package }
         let onClock = tradingLivePicks(trade)
-        let incoming = try tradeValue(trade.offered, from: trade.buyer, for: trade.seller, livePicks: onClock)
-        let fullPrice = try tradeValue(trade.wanted, from: trade.seller, for: trade.seller, livePicks: onClock)
+        let incoming = try tradeValue(trade.offered, from: trade.buyer, for: trade.seller,
+                                      livePicks: onClock, pricingPlayer: pricingPlayer)
+        let fullPrice = try tradeValue(trade.wanted, from: trade.seller, for: trade.seller,
+                                       livePicks: onClock, pricingPlayer: pricingPlayer)
         // A rival listening on a veteran it has decided to sell asks only part of its value (#367).
         // A club asks a premium for a core starter, on top of its value (#467).
         let outgoing = (fullPrice > 0 ? fullPrice * saleAskingShare(trade) : fullPrice)
