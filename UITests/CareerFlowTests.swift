@@ -29,7 +29,9 @@ final class CareerFlowTests: XCTestCase {
             else if frame.minY < app.frame.minY { app.swipeDown(velocity: .slow) }
             else { break }
         }
-        XCTAssertTrue(element.isHittable)
+        // A list still coasting from the last swipe, or a slow runner's next snapshot, can report it unhittable for a moment.
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in element.isHittable }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 10), .completed, "\(element) never became hittable")
         element.tap()
     }
 
@@ -96,15 +98,13 @@ final class CareerFlowTests: XCTestCase {
             return
         }
         button.tap()
-        func selectionConfirmed() -> Bool {
-            let selected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-                matches.allElementsBoundByIndex.contains { $0.isSelected && $0.isHittable }
-            }, object: nil)
-            return XCTWaiter.wait(for: [selected], timeout: 5) == .completed
-        }
-        if !selectionConfirmed() {
+        // Ask for the selected tab in one query. Binding every match by index went stale while the tab bar
+        // re-rendered, and on a slow runner each snapshot takes seconds, so a short poll saw no selection at all.
+        let selectedTab = app.tabBars.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", label)).firstMatch
+        if !selectedTab.waitForExistence(timeout: 20) {
+            // The tap can land while the bar is still settling. Tap the visible tab once more.
             matches.allElementsBoundByIndex.first(where: { $0.isHittable })?.tap()
-            XCTAssertTrue(selectionConfirmed(), "Could not select the \(label) tab", file: file, line: line)
+            XCTAssertTrue(selectedTab.waitForExistence(timeout: 20), "Could not select the \(label) tab", file: file, line: line)
         }
     }
 
@@ -1420,23 +1420,28 @@ final class CareerFlowTests: XCTestCase {
                 XCTFail("Could not reveal \(button) on the \(appearance) shelf.\n\(app.debugDescription)")
             }
 
+            /// Waits for a shelf control to show `shows`. The row stays on screen while the shelf reader decodes its saved
+            /// record, so scrolling cannot cancel that load. A shelf that reloads can drop the row from the screen on a
+            /// slow runner (seen in CI: the list back at its top, the row gone); it is revealed again and the wait goes on.
+            func awaitShelf(_ button: XCUIElement, timeout: TimeInterval, shows: @escaping () -> Bool) -> Bool {
+                let deadline = Date().addingTimeInterval(timeout)
+                let shown = NSPredicate { _, _ in button.exists && shows() }
+                repeat {
+                    if !button.exists || !button.isHittable { reveal(button) }
+                    if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: shown, object: nil)],
+                                      timeout: min(5, max(0.5, deadline.timeIntervalSinceNow))) == .completed { return true }
+                } while Date() < deadline
+                return false
+            }
             reveal(career)
-            // The row is visible while the shelf reader decodes its saved record.
-            // Keep it on screen so scrolling cannot cancel that load.
-            let summary = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-                career.exists
-                    && career.label.hasPrefix("Big Bend Rooks")
+            XCTAssertTrue(awaitShelf(career, timeout: 40) {
+                career.label.hasPrefix("Big Bend Rooks")
                     && career.label.contains("2026 · Week 2")
                     && career.label.contains("2026 record. Wins 0, losses 1, ties 0")
-            }, object: nil)
-            XCTAssertEqual(XCTWaiter.wait(for: [summary], timeout: 40), .completed,
-                           "The \(appearance) shelf should load the imported Week 2 record.\n\(app.debugDescription)")
+            }, "The \(appearance) shelf should load the imported Week 2 record.\n\(app.debugDescription)")
             reveal(export)
-            let exportTitle = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-                export.exists && export.label == "Export Big Bend Rooks · 2026 · Week 2"
-            }, object: nil)
-            XCTAssertEqual(XCTWaiter.wait(for: [exportTitle], timeout: 40), .completed,
-                           "The \(appearance) shelf should identify the Week 2 export.\n\(app.debugDescription)")
+            XCTAssertTrue(awaitShelf(export, timeout: 40) { export.label == "Export Big Bend Rooks · 2026 · Week 2" },
+                          "The \(appearance) shelf should identify the Week 2 export.\n\(app.debugDescription)")
             reveal(career, scrollingUp: false)
             capture("Saved career shelf \(appearance)", in: app)
             career.tap()
