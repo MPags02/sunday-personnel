@@ -135,7 +135,8 @@ def report(directory):
     print(f"The released ledgers supply {len(data)} moves and {released_handoffs:,} incoming handoffs. "
           f"The called-handoff resolver replays {copies:,} snaps across {len(cases)} moves. "
           "Only the released outcomes advance the original careers. Each replay uses the same called "
-          "formation, defending roster, incoming player's slot and pre-play draw. The outgoing profile "
+          "formation, defending roster, incoming player's slot and pre-play draw. The released career must retain "
+          "the snap as an official running-back handoff before the replay is counted. The outgoing profile "
           "uses his skills at his final charted handoff for that destination in the preceding season. "
           "Replacement skills take effect after the handoff is chosen. The study measures "
           "raw handoff yards before live-ball enforcement and later game decisions.\n")

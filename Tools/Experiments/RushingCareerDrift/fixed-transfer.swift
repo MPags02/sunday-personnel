@@ -56,6 +56,12 @@ enum TransferRunAudit {
 
     private struct Carrier: Hashable { let team, player: Int }
 
+    private struct ReplayedHandoff {
+        let rule: TransferWrapRule
+        let incoming, outgoing: PlayEvent
+        let spot: Int
+    }
+
     private static let chosen: [Move] = {
         guard let path = ProcessInfo.processInfo.environment["TRANSFER_MOVE_PLAN"] else {
             fatalError("Expected the pinned transfer move plan")
@@ -64,7 +70,8 @@ enum TransferRunAudit {
         return try! JSONDecoder().decode([Move].self, from: data)
     }()
 
-    static var enabled = false
+    private(set) static var enabled = false
+    private static var pending: [Int: [ReplayedHandoff]] = [:]
     private static var seed: UInt64?
     private static var recent: [Carrier: Skills] = [:]
     private static var cases: [Int: Snapshot] = [:]
@@ -86,6 +93,13 @@ enum TransferRunAudit {
         }
     }
 
+    static func beginGame(regularSeason: Bool) {
+        enabled = regularSeason
+        pending.removeAll(keepingCapacity: true)
+    }
+
+    static func endGame() { enabled = false }
+
     static func observeCarrier(_ runner: Athlete, club: Int) {
         recent[Carrier(team: club, player: runner.id)] = runner.skills
     }
@@ -95,12 +109,21 @@ enum TransferRunAudit {
         return outgoingSkills[club]
     }
 
-    static func record(club: Int, rule: TransferWrapRule, incoming: PlayEvent, outgoing: PlayEvent, at spot: Int) {
-        precondition(cases[club] != nil)
-        let key = rule.rawValue
-        if rule == .released { cases[club]!.carries += 1 }
-        cases[club]!.incoming[key, default: Outcome()].add(incoming, at: spot)
-        cases[club]!.outgoing[key, default: Outcome()].add(outgoing, at: spot)
+    static func stage(rule: TransferWrapRule, incoming: PlayEvent, outgoing: PlayEvent, at spot: Int) {
+        pending[incoming.id, default: []].append(ReplayedHandoff(rule: rule, incoming: incoming, outgoing: outgoing, spot: spot))
+    }
+
+    static func confirm(_ official: PlayEvent) {
+        guard let replays = pending.removeValue(forKey: official.id) else { return }
+        let club = official.offenseID
+        precondition(cases[club]?.move.incoming == official.carrierID)
+        precondition(replays.count == TransferWrapRule.allCases.count)
+        cases[club]!.carries += 1
+        for play in replays {
+            let key = play.rule.rawValue
+            cases[club]!.incoming[key, default: Outcome()].add(play.incoming, at: play.spot)
+            cases[club]!.outgoing[key, default: Outcome()].add(play.outgoing, at: play.spot)
+        }
     }
 
     static func emit(encoder: JSONEncoder) throws {

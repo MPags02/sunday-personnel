@@ -38,7 +38,7 @@ WRAPPER = """    private mutating func resolveRun(_ group: Formation, safetyDown
         for rule in TransferWrapRule.allCases {
             let incoming = rule == .released ? event : replay(rule, skills: nil).0
             let outgoing = replay(rule, skills: replacement).0
-            TransferRunAudit.record(club: offense, rule: rule, incoming: incoming, outgoing: outgoing, at: start)
+            TransferRunAudit.stage(rule: rule, incoming: incoming, outgoing: outgoing, at: start)
         }
     }
 
@@ -91,9 +91,9 @@ def instrument(source_root, command_line):
     career = source_root / "League/Career.swift"
     career.write_text(replace(career.read_text(), (
         ("            var game = match.finish()\n",
-         """            TransferRunAudit.enabled = week <= 18
+         """            TransferRunAudit.beginGame(regularSeason: week <= 18)
             var game = match.finish()
-            TransferRunAudit.enabled = false
+            TransferRunAudit.endGame()
 """),
         ("            game.playedFixture = .scheduled(year: year, week: fixture.week, fixture: fixture.id)\n",
          """            game.playedFixture = .scheduled(year: year, week: fixture.week, fixture: fixture.id)
@@ -105,6 +105,7 @@ def instrument(source_root, command_line):
         ("                    leadBacks.record(play, player: id)\n",
          """                    leadBacks.record(play, player: id)
                     TransferRunAudit.observeCarrier(runner, club: play.offenseID)
+                    TransferRunAudit.confirm(play)
 """),
         ("    for season in 1...6 {\n",
          """    for season in 1...6 {
