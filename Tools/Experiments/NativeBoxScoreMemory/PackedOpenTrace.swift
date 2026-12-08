@@ -12,6 +12,7 @@ struct PackedOpenTrace {
         let lock = NSLock()
         var active = false
         var samples: [Sample] = []
+        var filmReads: [String: PackedFilmReads.Measurement]?
     }
 
     private static let log = Log()
@@ -23,6 +24,7 @@ struct PackedOpenTrace {
         log.lock.withLock {
             precondition(!log.active)
             log.samples.removeAll(keepingCapacity: true)
+            log.filmReads = nil
             log.active = true
         }
     }
@@ -48,11 +50,61 @@ struct PackedOpenTrace {
         }
     }
 
-    static func stop() -> [Sample] {
+    static var isActive: Bool { log.lock.withLock { log.active } }
+
+    static func recordFilm(_ reads: [String: PackedFilmReads.Measurement]) {
+        log.lock.withLock { log.filmReads = reads }
+    }
+
+    static func stop() -> (phases: [Sample], filmReads: [String: PackedFilmReads.Measurement]?) {
         log.lock.withLock {
             log.active = false
-            return log.samples.sorted { $0.started < $1.started }
+            return (log.samples.sorted { $0.started < $1.started }, log.filmReads)
         }
+    }
+}
+
+/// Collect child timings only while the vault's inline film field is being decoded.
+final class PackedFilmReads {
+    enum Field: String {
+        case keyPlays = "key-plays"
+        case boxBytes = "box-bytes"
+        case boxPacking = "box-packing"
+    }
+
+    struct Measurement: Encodable {
+        var calls = 0
+        var units = 0
+        var nanoseconds: UInt64 = 0
+    }
+
+    private static let key = "SundayPersonnel.PackedVaultFilmReads"
+    private var totals: [String: Measurement] = [:]
+
+    static func withinVaultFilm<Value>(_ read: () throws -> Value) rethrows -> Value {
+        guard PackedOpenTrace.isActive else { return try read() }
+        let storage = Thread.current.threadDictionary
+        precondition(storage[key] == nil)
+        let collector = PackedFilmReads()
+        storage[key] = collector
+        defer {
+            storage.removeObject(forKey: key)
+            PackedOpenTrace.recordFilm(collector.totals)
+        }
+        return try read()
+    }
+
+    static func measure<Value>(_ field: Field, units: (Value) -> Int, _ read: () throws -> Value) rethrows -> Value {
+        guard let collector = Thread.current.threadDictionary[key] as? PackedFilmReads else { return try read() }
+        let started = DispatchTime.now().uptimeNanoseconds
+        let value = try read()
+        let elapsed = DispatchTime.now().uptimeNanoseconds - started
+        var sample = collector.totals[field.rawValue, default: Measurement()]
+        sample.calls += 1
+        sample.units += units(value)
+        sample.nanoseconds += elapsed
+        collector.totals[field.rawValue] = sample
+        return value
     }
 }
 
@@ -66,6 +118,7 @@ struct PackedOpenProfile: Encodable {
     let peak: Int64
     let layout: Layout
     let phases: [PackedOpenTrace.Sample]
+    let filmReads: [String: PackedFilmReads.Measurement]?
 }
 
 func profilePackedOpen(_ root: String) throws -> PackedOpenProfile {
@@ -73,7 +126,7 @@ func profilePackedOpen(_ root: String) throws -> PackedOpenProfile {
     let disk = CareerDisk(directory: folder(root))
     PackedOpenTrace.start()
     let (loaded, seconds) = try timed { try autoreleasepool { try disk.resume(id) } }
-    let phases = PackedOpenTrace.stop()
+    let measurement = PackedOpenTrace.stop()
     precondition(loaded.notice == nil)
     let opened = withExtendedLifetime((loaded.career, disk)) { footprint() }
     let active = loaded.career.historyArchive.active ?? [:]
@@ -82,5 +135,5 @@ func profilePackedOpen(_ root: String) throws -> PackedOpenProfile {
         activeRowBytes: rows * MemoryLayout<PlayerSeason>.stride,
         filedPlayers: loaded.career.historyArchive.filed.count, books: books(loaded.career).count)
     return PackedOpenProfile(elapsed: seconds, retained: opened.bytes, baseline: before.bytes, peak: opened.peak,
-                             layout: layout, phases: phases)
+                             layout: layout, phases: measurement.phases, filmReads: measurement.filmReads)
 }

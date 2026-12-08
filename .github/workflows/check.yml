@@ -1,11 +1,11 @@
-name: Attribute V8 vault fields on Apple Silicon
+name: Attribute the inline V8 film reads on Apple Silicon
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   compare:
-    name: Attribute exact packed-career vault fields
+    name: Measure film play decoding, box bytes and packing
     runs-on: macos-26
     timeout-minutes: 110
     env:
@@ -29,6 +29,7 @@ jobs:
             git archive "$BASELINE" Sources/PersonnelCore | tar -x -C "$scratch/$arm-source"
             if [[ "$arm" == profiled ]]; then
               python3 -B "$study/instrument-packed-open.py" "$scratch/$arm-source/Sources/PersonnelCore/League/CareerDisk.swift"
+              python3 -B "$study/instrument-film-reads.py" "$scratch/$arm-source/Sources/PersonnelCore/League"
             fi
             swiftc -O -whole-module-optimization -swift-version 5 \
               -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
@@ -62,7 +63,7 @@ jobs:
           python3 -B "$study/compare-packed-open.py" "$report" | tee "$report/summary.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: packed-open-vault-fields
+          name: packed-open-inline-film-work
           path: ${{ runner.temp }}/packed-open-report
           if-no-files-found: error
           retention-days: 3
