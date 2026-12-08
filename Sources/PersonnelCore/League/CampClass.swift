@@ -11,6 +11,9 @@ enum CampClass {
     static let campLimit = 90
     /// Spare rookies beyond what the clubs have room for, so a club has a choice at each position.
     static let spare = 32
+    /// How close to the worst man kept at his position a rival's cut camp rookie must be to stay in the league.
+    /// These are the players practice squads and in-season signings draw on.
+    static let waiverMargin = 5
     private static let firstID = 100_000_000
 
     static func isMember(_ player: Int) -> Bool { player >= firstID }
@@ -143,12 +146,12 @@ extension Career {
         market = m
     }
 
-    /// A rival's cut camp-class rookie goes on waivers only when he came close to making the team. The others go
-    /// home, and the league keeps no file on them.
+    /// A rival's cut camp-class rookie goes on waivers when he came close to making the team, and stays available
+    /// after he clears. The others go home, and the league keeps no file on them.
     func campRookieNearlyMadeIt(_ player: Athlete, kept: [Athlete], club: Int) -> Bool {
         let rivals = kept.filter { $0.position == player.position }.map { staffGrade(of: $0, for: club) }
         guard let last = rivals.min() else { return true }
-        return staffGrade(of: player, for: club) >= last - 1
+        return staffGrade(of: player, for: club) >= last - CampClass.waiverMargin
     }
 
     /// When the season starts, camp-class rookies no club signed leave football, and so do their files.
