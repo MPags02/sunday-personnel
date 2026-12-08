@@ -629,6 +629,12 @@ public extension Career {
         }
     }
 
+    /// The rival shortlist uses the club's bid figures without preparing an offer report.
+    internal func rivalExtensionValuation(of player: Athlete, for club: Int, ledger: LeagueMarket) -> Valuation {
+        let roster = contractRoster(for: club, releasing: nil, extensionMarket: ledger, playerID: player.id)
+        return contractAssessment(of: player, on: roster, extensionMarket: ledger, scout: club, includesReport: false)
+    }
+
     func evaluation(of p: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil,
                     workload: Double? = nil) -> Valuation {
         contractAssessment(of: p, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: club, workload: workload)
