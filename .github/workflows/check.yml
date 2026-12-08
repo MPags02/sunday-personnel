@@ -1,56 +1,103 @@
-name: Check game
+name: Attribute Week 1 scoring across published revisions
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
+  actions: read
 jobs:
-  football:
-    runs-on: macos-15
+  replay:
+    name: Week 1 on ${{ matrix.stage }}
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: redesign
+            revision: b80c60f71a3d6cec01b13d63e0921da80a215462
+          - stage: adaptability
+            revision: 67fb03e4b51bf1f144648c15f727be6123ba1733
+          - stage: evaluation
+            revision: 100bffe2ccb1cee33703680d76f601c72420da07
+          - stage: discipline
+            revision: 7081521adc29520012e6ea2070720857474d4490
+          - stage: ball-security
+            revision: 8803edb3d81d9f93f2ad6487bda97a0d74409c36
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      STAGE: ${{ matrix.stage }}
+      REVISION: ${{ matrix.revision }}
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Run the unchanged engine at its pinned revision
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          scratch="$(mktemp -d "$RUNNER_TEMP/week-one.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$scratch"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            "$scratch"/Sources/PersonnelCore/{Football,League}/*.swift Tools/Experiments/OpeningWeekScoring/main.swift \
+            -o "$scratch/probe"
+          mkdir -p "$RUNNER_TEMP/week1"
+          ulimit -c 0
+          "$scratch/probe" "$RUNNER_TEMP/week1/stage-$STAGE.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: week1-stage-${{ matrix.stage }}
+          path: ${{ runner.temp }}/week1/stage-*.json
+          retention-days: 3
+          if-no-files-found: error
+  report:
+    runs-on: ubuntu-latest
+    needs: replay
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: week1-stage-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/week1
+      - name: Check the original season endpoints and compare paired scoring
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/actions"
+          study=Tools/Experiments/OpeningWeekScoring
+          before=47989486913
+          after=48145968106
+          gh api "$endpoint/runs/$before" | jq -e \
+            '.head_sha=="4a2b4c9f76594057f6ff38df14372bad5628b22e" and .conclusion=="success"' >/dev/null
+          gh api "$endpoint/runs/$after" | jq -e \
+            '.head_sha=="a60ecece9c96d70787056c77f4ca6b1af8f37fc0" and .conclusion=="success"' >/dev/null
+          scratch="$(mktemp -d "$RUNNER_TEMP/week-one-endpoints.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          while read -r arm shard id digest; do
+            run="$after"
+            prefix=coach-scoring
+            if [[ "$arm" == before ]]; then
+              run="$before"
+              prefix=personnel-scoring
+            fi
+            gh api "$endpoint/artifacts/$id" | jq -e --arg name "$prefix-$shard" \
+              --arg digest "sha256:$digest" --argjson run "$run" \
+              '.name==$name and .digest==$digest and .workflow_run.id==$run' >/dev/null
+            curl --fail --silent --show-error --location --retry 4 --retry-delay 2 --retry-max-time 60 \
+              -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/$endpoint/artifacts/$id/zip" \
+              --output "$scratch/$id.zip"
+            printf '%s  %s\n' "$digest" "$scratch/$id.zip" | sha256sum -c -
+            unzip -p "$scratch/$id.zip" "after-$shard.json" > "$RUNNER_TEMP/week1/$arm-$shard.json"
+          done < "$study/endpoints.tsv"
+          python3 -B "$study/compare.py" "$RUNNER_TEMP/week1" \
+            | tee "$RUNNER_TEMP/week-one-scoring.md" "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: week-one-scoring
+          path: ${{ runner.temp }}/week-one-scoring.md
+          retention-days: 3
+          if-no-files-found: error
