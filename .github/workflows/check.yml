@@ -1,4 +1,4 @@
-name: Verify weekly work, Season Stats and Hall of Fame archive reads
+name: Verify the measured lower-memory Hall of Fame vote
 on:
   workflow_dispatch:
 permissions:
@@ -14,14 +14,14 @@ jobs:
       matrix:
         include:
           - scope: released main
-            revision: d8c90c3b71ba7832c68a2f7766a61e5a62f33865
+            revision: 9ed5d683edd43b2abdf4d2751769e0df07f88faa
           - scope: redesign preview
-            revision: 06604c0c84a2e64815654d34ea3cc1a5c7489d65
+            revision: 9ef4a3d3861c9cfeae32ea8ebe530befa7c1ec34
     env:
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ matrix.revision }}
-      - name: Exercise saved stats, historical ballots, retirement and unchanged pressure references
-        run: swift test -c release --jobs 3 --filter 'SeasonStatTableTests|OpeningPracticeTests|RivalExtensionTests|SackLossTests|HonorRollTests|OffseasonTests|CareerTests.testRetiredHistoriesStayFiledAcrossOpenAndRecoverAfterDamage|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+      - name: Check historic ballots, saved retirement and unchanged pressure references
+        run: swift test -c release --jobs 3 --filter 'HonorRollTests|SeasonStatTableTests|CareerTests.testRetiredHistoriesStayFiledAcrossOpenAndRecoverAfterDamage|TacklePressureReferenceTests|UnblockedRushReferenceTests'
