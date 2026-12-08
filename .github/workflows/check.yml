@@ -1,16 +1,18 @@
-name: Measure pressure exposure and response across the young passer cohorts
+name: Compare current quarterback development and stability
 on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   careers:
-    name: Released passer pressure and sacks (${{ matrix.shard }})
+    name: Current passer pressure and sacks (${{ matrix.shard }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 35
+    timeout-minutes: 65
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         include:
           - shard: first
@@ -20,7 +22,7 @@ jobs:
           - shard: third
             seeds: '39023 39029'
     env:
-      REVISION: 387877a22977761a228606a83bede5e99f605fd1
+      REVISION: 26b041c2f26ea7e7faf2d0eb7f3713ee159b0535
       SHARD: ${{ matrix.shard }}
       SEEDS: ${{ matrix.seeds }}
       SWIFT_DETERMINISTIC_HASHING: '1'
@@ -52,9 +54,42 @@ jobs:
           read -r first second <<< "$SEEDS"
           "$RUNNER_TEMP/replay" "$first" "$second" > "passer-results/$SHARD.jsonl"
           test "$(wc -l < "passer-results/$SHARD.jsonl")" -eq 18
+          if [[ "$SHARD" == first ]]; then
+            "$RUNNER_TEMP/replay" "$first" > "$RUNNER_TEMP/repeat.jsonl"
+            head -n 9 "passer-results/$SHARD.jsonl" | cmp - "$RUNNER_TEMP/repeat.jsonl"
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: released-passer-pressure-${{ matrix.shard }}
+          name: current-passer-pressure-${{ matrix.shard }}
           path: passer-results/
           retention-days: 3
           if-no-files-found: error
+
+  report:
+    runs-on: ubuntu-latest
+    needs: careers
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47663100979
+          pattern: released-passer-pressure-*
+          path: ${{ runner.temp }}/earlier
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: current-passer-pressure-*
+          path: ${{ runner.temp }}/current
+      - name: Verify film and compare both released sets of careers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B Tools/Experiments/YoungPasserDevelopment/current-release-passer.py \
+            "$RUNNER_TEMP/earlier" "$RUNNER_TEMP/current" \
+            | tee "$RUNNER_TEMP/current-passer-results.md" "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: current-quarterback-stability-results
+          path: ${{ runner.temp }}/current-passer-results.md
+          if-no-files-found: error
+          retention-days: 3
