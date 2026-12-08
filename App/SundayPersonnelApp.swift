@@ -117,6 +117,13 @@ struct RivalOfferRead: Equatable {
         disk.closeSession()
     }
 
+    /// Deletes a saved career from this iPhone (#537). The shelf asks first.
+    func deleteCareer(_ id: UUID) {
+        guard !busy, career?.id != id else { return }
+        do { try disk.delete(id) } catch { self.error = error.localizedDescription }
+        list()
+    }
+
     func importCareer(_ incoming: CareerDisk.Import) {
         run { [disk] in (try disk.install(incoming, replacing: incoming.replacesLocal), nil) }
     }
