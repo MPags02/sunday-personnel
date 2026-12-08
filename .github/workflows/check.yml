@@ -16,10 +16,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: 7cb439d0313fc6bdbcca56a6315dab7684db687d
-      - name: Check save audit and focused Swift cases
+      - name: Check the portable save audit
+        shell: bash
         run: |
-          python3 -m unittest discover -s Tools -p 'test_audit*.py'
-          swift test -c release --jobs 3 --filter 'CareerTests|CareerArchivePageTests|CareerTransferTests|LeagueLeaderTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+          set -euo pipefail
+          if ! command -v python3 >/dev/null; then
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends python3
+          fi
+          python3 -B -m unittest discover -s Tools -p 'test_audit_*.py'
+      - name: Check focused Swift save and pressure cases
+        run: swift test -c release --jobs 3 --filter 'CareerTests|CareerArchivePageTests|CareerTransferTests|LeagueLeaderTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
   compare:
     name: Compare exact warm saves and bounded rebuild at ages one and 30
     needs: verified-product
