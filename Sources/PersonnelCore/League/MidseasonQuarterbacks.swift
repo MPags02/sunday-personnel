@@ -6,7 +6,7 @@ struct RivalPracticeRead: Codable, Equatable {
     let reads: [Int: PassingProjection]
 }
 
-struct QuarterbackOpponentWork {
+struct QuarterbackOpponentWork: Equatable {
     let club, opponent: Int
     let plays, yards: Double
 }
@@ -28,8 +28,12 @@ extension Career {
     mutating func reviewRivalQuarterbackRooms() {
         // The season simulated before the GM's first appointment skips these reviews: nobody watches it, and
         // weekly practice simulations for every club made starting a career slow.
-        guard userClub != nil, (5...17).contains(week), let local = teamStatistics, let recorded = leagueGameStats else { return }
-        let work = recorded.filter { $0.year == year && $0.week < week }.flatMap { $0.quarterbackWork() }
+        guard userClub != nil, (5...17).contains(week), let local = teamStatistics, var recorded = leagueGameStats else { return }
+        var work: [QuarterbackOpponentWork] = []
+        for index in recorded.indices where recorded[index].year == year && recorded[index].week < week {
+            work += recorded[index].memoizedQuarterbackWork()
+        }
+        leagueGameStats = recorded
         let byClub = Dictionary(grouping: work, by: \.club)
         let byOpponent = Dictionary(grouping: work, by: \.opponent)
         for club in clubs where club.id != userClub {
