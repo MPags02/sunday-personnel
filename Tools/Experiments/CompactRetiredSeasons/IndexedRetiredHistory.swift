@@ -23,27 +23,19 @@ struct IndexedRetiredHistory {
 
     static func encode(_ legacy: Entries) throws -> Data {
         guard !legacy.isEmpty else { throw FormatError.invalidPage }
-        var occurrences: [String: Int] = [:]
-        for entry in legacy.values {
-            try autoreleasepool { try countFields(in: rows(in: entry), at: 0, into: &occurrences) }
-        }
-        let names = occurrences.keys.sorted { left, right in
-            let a = occurrences[left, default: 0], b = occurrences[right, default: 0]
-            return a == b ? left < right : a > b
-        }
-        let indices = Dictionary(uniqueKeysWithValues: names.enumerated().map { ($0.element, $0.offset) })
         var indexed: Entries = [:]
         indexed.reserveCapacity(legacy.count)
-        for (id, original) in legacy {
+        var slice = SliceWriter()
+        // Sorted player IDs and sorted dictionary keys assign the same shared indices each time.
+        for id in legacy.keys.sorted() {
+            guard let original = legacy[id] else { throw FormatError.invalidPage }
             indexed[id] = try autoreleasepool {
                 var entry = original
-                var slice = SliceWriter(indices: indices)
-                try slice.write(rows(in: original), at: 0)
-                entry["data"] = Data(slice.bytes)
+                entry["data"] = try slice.encode(rows(in: original))
                 return entry
             }
         }
-        return try plist(["fields": names, "players": indexed])
+        return try plist(["fields": slice.fields, "players": indexed])
     }
 
     func restoredEntry(for id: String) throws -> [String: Any] {
@@ -66,27 +58,30 @@ struct IndexedRetiredHistory {
         try PropertyListSerialization.data(fromPropertyList: value, format: .binary, options: 0)
     }
 
-    private static func countFields(in value: Any, at depth: Int, into counts: inout [String: Int]) throws {
-        guard depth < 128 else { throw FormatError.invalidValue }
-        if let dictionary = value as? [String: Any] {
-            for (key, item) in dictionary {
-                counts[key, default: 0] += 1
-                try countFields(in: item, at: depth + 1, into: &counts)
-            }
-        } else if let array = value as? [Any] {
-            for item in array { try countFields(in: item, at: depth + 1, into: &counts) }
-        }
-    }
-
     private enum Tag: UInt8 {
         case off, on, integer, floating, string, data, list, dictionary, date, unsigned
     }
 
     private struct SliceWriter {
-        let indices: [String: Int]
-        var bytes: [UInt8] = []
+        private var indices: [String: Int] = [:]
+        private(set) var fields: [String] = []
+        private var bytes: [UInt8] = []
 
-        mutating func write(_ value: Any, at depth: Int) throws {
+        mutating func encode(_ rows: [[String: Any]]) throws -> Data {
+            bytes.removeAll(keepingCapacity: true)
+            try write(rows, at: 0)
+            return Data(bytes)
+        }
+
+        private mutating func index(for key: String) -> Int {
+            if let existing = indices[key] { return existing }
+            let next = fields.count
+            indices[key] = next
+            fields.append(key)
+            return next
+        }
+
+        private mutating func write(_ value: Any, at depth: Int) throws {
             guard depth < 128 else { throw FormatError.invalidValue }
             switch value {
             case let number as NSNumber:
@@ -110,8 +105,9 @@ struct IndexedRetiredHistory {
                 bytes.append(Tag.dictionary.rawValue)
                 integer(UInt64(object.count))
                 for key in object.keys.sorted() {
-                    guard let index = indices[key], let child = object[key] else { throw FormatError.invalidValue }
-                    integer(UInt64(index))
+                    guard let child = object[key] else { throw FormatError.invalidValue }
+                    let field = index(for: key)
+                    integer(UInt64(field))
                     try write(child, at: depth + 1)
                 }
             default:

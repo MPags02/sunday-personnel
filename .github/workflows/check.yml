@@ -1,11 +1,11 @@
-name: Verify the native compact retired-history codec
+name: Measure the single-pass retired-history writer
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   archive:
-    name: Verify real early and long-career retiree pages on Apple Silicon
+    name: Compare native retired-history writers on Apple Silicon
     runs-on: macos-26
     timeout-minutes: 120
     env:
@@ -29,7 +29,8 @@ jobs:
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$scratch/engine/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" \
-            "$study/IndexedRetiredHistory.swift" "$study/native.swift" -o "$scratch/check"
+            "$study/IndexedRetiredHistory.swift" "$study/FrequencyIndexedRetiredHistory.swift" \
+            "$study/native.swift" -o "$scratch/check"
           "$scratch/check" check-compact-codec
           for age in 1 30; do
             if [[ "$age" == 1 ]]; then
@@ -38,13 +39,20 @@ jobs:
               "$scratch/check" prepare "$scratch" 30 1
               rm -rf -- "$scratch/1"
             fi
-            "$scratch/check" measure-native "$scratch/$age" "$age" |
-              tee "$reports/season-$age.json"
+            for pair in 1 2; do
+              order=(frequency single-pass)
+              if (( pair % 2 == 0 )); then order=(single-pass frequency); fi
+              for writer in "${order[@]}"; do
+                "$scratch/check" measure-native "$scratch/$age" "$age" "$writer" |
+                  tee "$reports/$age-$writer-$pair.json"
+              done
+            done
           done
+          python3 -B "$study/compare-writers.py" "$reports" | tee "$reports/summary.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: native-indexed-retired-history
-          path: ${{ runner.temp }}/native-retired-results/*.json
+          name: matched-retired-index-writers
+          path: ${{ runner.temp }}/native-retired-results
           if-no-files-found: ignore
           retention-days: 3

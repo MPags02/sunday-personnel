@@ -8,7 +8,18 @@ private func timed<T>(_ action: () throws -> T) rethrows -> (T, Double) {
     return (result, Double(DispatchTime.now().uptimeNanoseconds - start) / 1e9)
 }
 
-func measureNativeRetiredHistory(_ checkpoint: URL, age: Int) throws {
+enum RetiredHistoryWriter: String {
+    case frequency, singlePass = "single-pass"
+
+    func encode(_ entries: IndexedRetiredHistory.Entries) throws -> Data {
+        switch self {
+        case .frequency: return try FrequencyIndexedRetiredHistory.encode(entries)
+        case .singlePass: return try IndexedRetiredHistory.encode(entries)
+        }
+    }
+}
+
+func measureNativeRetiredHistory(_ checkpoint: URL, age: Int, writer: RetiredHistoryWriter) throws {
     let file = try Data(contentsOf: checkpoint)
     let object = try PropertyListSerialization.propertyList(from: file, format: nil)
     guard let envelope = object as? [String: Any], envelope["version"] as? Int == 8,
@@ -24,7 +35,7 @@ func measureNativeRetiredHistory(_ checkpoint: URL, age: Int) throws {
     let (legacy, oldOpen) = try timed { try decoder.decode([Int: FiledPlayerSeasons].self, from: legacyPage.read()) }
     guard let original = try PropertyListSerialization.propertyList(from: legacyPage.read(), format: nil)
             as? IndexedRetiredHistory.Entries else { fatalError("Expected archived player files") }
-    let (indexedBytes, conversion) = try timed { try IndexedRetiredHistory.encode(original) }
+    let (indexedBytes, conversion) = try timed { try writer.encode(original) }
     let (indexedPage, compression) = timed { CareerArchivePage.storing(indexedBytes) }
     let (indexed, newOpen) = try timed { try IndexedRetiredHistory(indexedPage.read()) }
     precondition(indexed.count == legacy.count && !legacy.isEmpty && original.count == legacy.count)
@@ -72,7 +83,7 @@ func measureNativeRetiredHistory(_ checkpoint: URL, age: Int) throws {
     }
 
     let report: [String: Any] = [
-        "age": age, "players": legacy.count, "seasons": seasonCount,
+        "age": age, "writer": writer.rawValue, "players": legacy.count, "seasons": seasonCount,
         "sourceBytes": file.count, "sourceSHA256": SHA256.hash(data: file).map { String(format: "%02x", $0) }.joined(),
         "legacyRetiredBytes": payload.count, "indexedRetiredBytes": indexedPage.bytes.count,
         "legacyRawBytes": legacyPage.expandedSize ?? legacyPage.bytes.count, "indexedRawBytes": indexedBytes.count,
@@ -84,7 +95,7 @@ func measureNativeRetiredHistory(_ checkpoint: URL, age: Int) throws {
     print(String(decoding: json, as: UTF8.self))
 }
 
-func verifyCompactValues() throws {
+func verifyCompactValues(writer: RetiredHistoryWriter) throws {
     let date = Date(timeIntervalSinceReferenceDate: 300_756.125)
     let values: [String: Any] = [
         "signed": NSNumber(value: Int64.min), "unsigned": NSNumber(value: UInt64.max),
@@ -93,7 +104,7 @@ func verifyCompactValues() throws {
         "nested": ["empty": [Int](), "ordered": [12, -2, 11]],
     ]
     let entry = ["metadata": "original", "data": try IndexedRetiredHistory.plist([values])] as [String: Any]
-    let packed = try IndexedRetiredHistory.encode(["19": entry])
+    let packed = try writer.encode(["19": entry])
     let indexed = try IndexedRetiredHistory(packed)
     let restored = try indexed.restoredEntry(for: "19")
     let rows = try IndexedRetiredHistory.rows(in: restored)
