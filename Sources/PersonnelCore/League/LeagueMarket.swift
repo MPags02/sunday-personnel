@@ -586,6 +586,12 @@ public extension Career {
         return (director?.evaluation ?? 65) + (director?.specialty == position ? 8 : 0)
     }
 
+    /// Waiver decisions use the club's price and role without a written offer report.
+    internal func waiverClaimValuation(of player: Athlete, for club: Int, releasing: Int?) -> Valuation {
+        contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: nil, scout: club,
+                           includesReport: false)
+    }
+
     func freeAgentsByStaffGrade(for club: Int, at position: Position? = nil) -> [Athlete] {
         rankedFreeAgentReports(for: club, at: position, checkingCancellation: {}).map(\.player)
     }

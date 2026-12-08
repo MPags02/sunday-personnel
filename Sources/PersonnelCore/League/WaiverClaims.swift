@@ -75,21 +75,23 @@ extension Career {
     /// The club's staff read of the player in its last starting seat, ranking healthy starters and starters due back
     /// from injured reserve by that read. Nil when the club lacks a full set. A rival's waiver and upgrade screens
     /// compare newcomers with it.
-    func weakestStarterRead(_ club: GameClub, at position: Position, ledger: LeagueMarket) -> Int? {
+    func weakestStarterRead(_ club: GameClub, at position: Position, ledger: LeagueMarket,
+                            healthyDepth: [Athlete]? = nil) -> Int? {
         let seats = position.startingJobs(in: club.plan)
-        let healthy = club.depth(at: position).filter { $0.weeksOut == 0 }
+        let healthy = healthyDepth ?? club.depth(at: position).filter { $0.weeksOut == 0 }
         let returning = ledger.reserves?.injured[club.id]?.filter { $0.position == position } ?? []
         let grades = (Array(healthy.prefix(seats)) + returning).map { staffGrade(of: $0, for: club.id) }.sorted(by: >)
         return grades.count < seats ? nil : grades[seats - 1]
     }
 
-    private func rivalWaiverOpening(_ waiver: WaiverPlayer, club: GameClub, ledger: LeagueMarket) -> SigningOpening? {
+    private func rivalWaiverOpening(_ waiver: WaiverPlayer, maximumSalary: Int, club: GameClub,
+                                    ledger: LeagueMarket) -> SigningOpening? {
         let player = waiver.athlete, pos = player.position
         guard player.weeksOut == 0 else { return nil }
         let seats = pos.startingJobs(in: club.plan)
         let healthy = club.depth(at: pos).filter { $0.weeksOut == 0 }
         // The club judges its own starter and the waiver player by the same staff read its GM's screens would show.
-        let starter = weakestStarterRead(club, at: pos, ledger: ledger)
+        let starter = weakestStarterRead(club, at: pos, ledger: ledger, healthyDepth: healthy)
         let vacant = starter == nil
         let incumbent = starter ?? 0
         guard vacant || (ledger.phase == .season && staffGrade(of: player, for: club.id) + 8 >= incumbent + 6) else { return nil }
@@ -103,9 +105,9 @@ extension Career {
             }
             guard exit != nil else { return nil }
         }
-        let value = evaluation(of: player, for: club.id, releasing: exit?.id)
+        let value = waiverClaimValuation(of: player, for: club.id, releasing: exit?.id)
         guard vacant || (value.projectedGrade >= Double(incumbent + 6) && value.expectedRole >= 0.6),
-              (waiver.salaries.max() ?? 0) <= value.estimate,
+              maximumSalary <= value.estimate,
               let opening = try? signingOpening(in: ledger, club: club, for: player, releasing: exit?.id),
               claimRoom(waiver, opening: opening, ledger: ledger).allSatisfy({ $0 >= 0 }) else { return nil }
         return opening
@@ -116,6 +118,7 @@ extension Career {
         let priority = waiverPriority
         ledger.reserves?.waivers = []
         for waiver in queue {
+            let maximumSalary = waiver.salaries.max() ?? 0
             var winner: SigningOpening?
             let filed = userClub.map { waiver.claims.contains($0) } == true
             for id in priority where id != waiver.formerClub {
@@ -131,7 +134,9 @@ extension Career {
                         continue
                     }
                     winner = opening
-                } else { winner = rivalWaiverOpening(waiver, club: team, ledger: ledger) }
+                } else {
+                    winner = rivalWaiverOpening(waiver, maximumSalary: maximumSalary, club: team, ledger: ledger)
+                }
                 if winner != nil { break }
             }
             var audience = [waiver.formerClub]
