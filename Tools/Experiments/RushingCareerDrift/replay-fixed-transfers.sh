@@ -7,6 +7,7 @@ if ! command -v python3 >/dev/null || ! command -v curl >/dev/null; then
 fi
 work="$(mktemp -d "$RUNNER_TEMP/transfer-replay.XXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
+ulimit -c 0
 study="Tools/Experiments/RushingCareerDrift"
 reader="$study/compare-held-out-wrap.py"
 revision=26b041c2f26ea7e7faf2d0eb7f3713ee159b0535

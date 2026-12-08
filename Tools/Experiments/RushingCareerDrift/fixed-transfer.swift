@@ -62,6 +62,7 @@ enum TransferRunAudit {
     private static var recent: [Carrier: Skills] = [:]
     private static var cases: [Int: Snapshot] = [:]
     private static var outgoingSkills: [Int: Skills] = [:]
+    private static let profileCount = 10
 
     static func begin(seed: UInt64, age: Int) {
         let previous = self.seed == seed ? recent : [:]
@@ -96,7 +97,7 @@ enum TransferRunAudit {
     }
 
     static func stage(id: Int, profiles: [String: PlayEvent], at spot: Int) {
-        precondition(profiles.count == 10 && pending[id] == nil)
+        precondition(profiles.count == profileCount && pending[id] == nil, "Incomplete or duplicate handoff profiles")
         pending[id] = ReplayedHandoff(profiles: profiles, spot: spot)
     }
 
@@ -122,7 +123,7 @@ enum TransferRunAudit {
             let entry = cases[club]!
             precondition(entry.carries <= entry.move.actualCarries)
             if entry.carries > 0 {
-                precondition(entry.profiles.count == 4)
+                precondition(entry.profiles.count == profileCount, "Incomplete transfer profiles at export")
             }
             try output.write(contentsOf: encoder.encode(entry))
             try output.write(contentsOf: Data([10]))
