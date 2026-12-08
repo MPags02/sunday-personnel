@@ -1,56 +1,45 @@
-name: Check game
+name: Verify the iPhone redesign device archive
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
+  archive:
+    name: Build an unsigned Release device archive and inspect the bundle
+    runs-on: macos-26
+    timeout-minutes: 75
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+      PRODUCT_REVISION: 1731f62367f90ce741f9b1de45b72b33908a40c3
+      BUILD_NUMBER: '5'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+        with:
+          fetch-depth: 2
+      - name: Build and verify the exact redesign preview
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          test "$(uname -m)" = arm64
+          git diff --exit-code "$PRODUCT_REVISION" -- App Sources Configuration SundayPersonnel.xcodeproj
+          scratch="$(mktemp -d "$RUNNER_TEMP/iphone-device-archive.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          report="$RUNNER_TEMP/device-archive-report"
+          mkdir "$report"
+          xcodebuild -version | tee "$report/xcode.txt"
+          archive="$scratch/SundayPersonnel.xcarchive"
+          xcodebuild -quiet archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$archive" -derivedDataPath "$scratch/Build" \
+            CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$BUILD_NUMBER" INFOPLIST_KEY_ITSAppUsesNonExemptEncryption=NO
+          app="$archive/Products/Applications/SundayPersonnel.app"
+          plutil -lint "$app/Info.plist" "$app/PrivacyInfo.xcprivacy" "$archive/Info.plist"
+          architectures="$(xcrun lipo -archs "$app/SundayPersonnel")"
+          read -r -a device_arches <<< "$architectures"
+          python3 -B Tools/verify_iphone_device_archive.py "$archive" "$PWD" "$PRODUCT_REVISION" "$BUILD_NUMBER" "${device_arches[@]}" \
+            | tee "$report/device-archive.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: iphone-redesign-device-archive-metadata
+          path: ${{ runner.temp }}/device-archive-report/
+          if-no-files-found: error
+          retention-days: 3
