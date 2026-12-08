@@ -32,6 +32,7 @@ def any_a(player):
 
 def compare(ledger):
     spread, complete_pairs, young, same_club, pressure_parts = [], [], [], [], []
+    missing_opening_slot = 0
     young_by_seed = {seed: [] for seed in SEEDS}
     for (seed, offset), current in sorted(ledger.items()):
         players = {player["id"]: player for player in current["passers"] if player["attempts"] >= 200}
@@ -51,7 +52,10 @@ def compare(ledger):
                 continue
             young.append(after - before)
             young_by_seed[seed].append(after - before)
-            if old["clubs"] == new["clubs"] and len(old["clubs"]) == 1 and old["openingDepth"] == new["openingDepth"] == 1:
+            old_depth, new_depth = old.get("openingDepth"), new.get("openingDepth")
+            if old_depth is None or new_depth is None:
+                missing_opening_slot += 1
+            if old["clubs"] == new["clubs"] and len(old["clubs"]) == 1 and old_depth == new_depth == 1:
                 same_club.append(after - before)
             states = [PRESSURE["state"](season["dropbackFilm"][str(player["id"])], "all", True)
                       for season, player in ((previous, old), (current, new))]
@@ -64,6 +68,7 @@ def compare(ledger):
         "carryover": (len(complete_pairs), correlation(*zip(*complete_pairs))),
         "pressure": (len(pressure_parts), tuple(map(mean, zip(*pressure_parts)))),
         "by_seed": young_by_seed,
+        "missing_opening_slot": missing_opening_slot,
     }
 
 
@@ -96,6 +101,8 @@ def main():
         print(f"| {label} | {previous:+.3f} | {latest:+.3f} |")
     print()
     print(f"Complete pressure partitions cover {prior['pressure'][0]} earlier pairs and {current['pressure'][0]} current pairs.")
+    print(f"Opening depth is unavailable in {prior['missing_opening_slot']} earlier pairs and "
+          f"{current['missing_opening_slot']} current pairs. These pairs remain in the full sample.")
     print()
     print("| Career seed | Earlier young pairs | Earlier ANY/A gain | Current young pairs | Current ANY/A gain |")
     print("| --- | ---: | ---: | ---: | ---: |")
