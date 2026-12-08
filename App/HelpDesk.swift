@@ -29,7 +29,7 @@ enum HelpRoute: String, CaseIterable, Identifiable, Hashable {
         case .cutdown: "Cut down the roster in camp"
         case .staff: "Replace a coach or scout"
         case .standings: "Check standings and leaders"
-        case .security: "Change career options"
+        case .security: "Change settings or appearance"
         }
     }
 
@@ -54,7 +54,7 @@ enum HelpRoute: String, CaseIterable, Identifiable, Hashable {
         case .payroll: "Payroll"
         case .cutdown: "Proposed roster"
         case .staff: "Staff"
-        case .security: "Career options"
+        case .security: "Settings"
         case .starters, .advance, .film, .standings: nil
         }
     }
