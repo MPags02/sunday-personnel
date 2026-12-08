@@ -999,7 +999,13 @@ struct DraftRoom: View {
         Section {
             let assignments = board.remainingVisits == 1 ? "1 scouting assignment left" : "\(board.remainingVisits) scouting assignments left"
             if let pick = board.onClock {
-                DraftClockCard(board: board, career: career, club: club, assignments: assignments)
+                // On his own clock the GM trades the pick from the card itself, so the board's first prospect
+                // still shows above the bar (#490). A rival's offer for the pick shows in the card too.
+                let ours = pick.owner == club
+                let bid = ours ? career.currentClockBid : nil
+                let trade: (() -> Void)? = ours && bid == nil ? { tradingPick = pick } : nil
+                let offer = bid.map { (buyer: $0.buyer, summary: career.draftBidSummary($0), review: { reviewingClockBid = true }) }
+                DraftClockCard(board: board, career: career, club: club, assignments: assignments, trade: trade, offer: offer)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(pick.owner == club ? Palette.lime : Palette.clubGreen)
             } else if !board.order.isEmpty {
@@ -1024,34 +1030,10 @@ struct DraftRoom: View {
                     NavigationLink("Draft tracker") { DraftTrackerRoom(club: club) }
                 }
             }
-            if let pick = board.onClock {
+            if board.onClock != nil {
                 if let trade = career.latestDraftTradeNote(for: club) {
                     Text(trade).font(.subheadline).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("draft-trade-header")
-                }
-                if pick.owner == club {
-                    if let bid = career.currentClockBid {
-                        Button { reviewingClockBid = true } label: {
-                            HStack(spacing: 10) {
-                                ClubCrest(club: bid.buyer).frame(width: 28, height: 28)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Offer from " + career.clubs[bid.buyer].name.replacingOccurrences(of: " ", with: "\u{00A0}"))
-                                        .font(.headline).foregroundStyle(Color.primary)
-                                    Text(career.draftBidSummary(bid)).font(.subheadline).foregroundStyle(Color.secondary)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                                Spacer(minLength: 4)
-                                Text("TRADE").font(.caption2.weight(.bold)).foregroundStyle(Palette.clubGreen)
-                                    .padding(.horizontal, 6).padding(.vertical, 2)
-                                    .background(Palette.lime, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                                    .accessibilityHidden(true)
-                            }
-                        }
-                        .accessibilityIdentifier("trade-live-pick")
-                    } else {
-                        Button("Trade this pick") { tradingPick = pick }
-                            .accessibilityIdentifier("trade-live-pick")
-                    }
                 }
             }
             if !board.order.isEmpty, let notice = board.tradedPinNotice(for: club) {
@@ -1077,6 +1059,7 @@ struct DraftRoom: View {
                     BoardColumnHeader(active: sortColumn) { column in
                         order = column == 0 ? .publicBoard : (column == 1 ? .staff : .potential)
                     }
+                    .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
                 }
             }
         }
@@ -1328,7 +1311,10 @@ struct DraftRoom: View {
                     prospectRows(board, career: career, term: term, showingResults: showingResults)
                 }
             }
-        }.navigationTitle(store.career?.market?.phase == .camp ? "Undrafted rookies" : "Draft board").navigationBarTitleDisplayMode(.inline)
+        }
+        // The board's controls and its first prospects share one screen, on draft day too.
+        .listSectionSpacing(.compact)
+        .navigationTitle(store.career?.market?.phase == .camp ? "Undrafted rookies" : "Draft board").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
