@@ -62,7 +62,7 @@ final class FootballGameTests: XCTestCase {
                 }
                 let recent = history[event.offenseID, default: []]
                 let pressures = recent.filter { $0.pass?.pressured == true && $0.pass?.screen == nil }
-                XCTAssertEqual(event.pressureResponse != nil, pressures.count >= 2)
+                XCTAssertEqual(event.pressureResponse != nil, pressures.count >= ReceivingPlay.pressuresBeforeAnswer)
                 if let call = event.pressureResponse {
                     responses.insert(call.rawValue)
                     XCTAssertEqual(event.extraBlocker, call != .quickRelease)

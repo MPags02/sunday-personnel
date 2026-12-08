@@ -73,9 +73,12 @@ final class EndZoneInterceptionTests: XCTestCase {
         // The next snap starts at the recorded spot unless a score or a new half intervenes.
         if play.points == 0, index + 1 < game.events.count {
             let next = game.events[index + 1]
-            if next.quarter == play.quarter || (next.kind != .kickoff && [2, 4].contains(next.quarter)) {
+            // A returner who fumbles and keeps the ball restarts where it was recovered; one who loses it does not
+            // keep the ball at all.
+            if play.contactFumble?.lost != true,
+               next.quarter == play.quarter || (next.kind != .kickoff && [2, 4].contains(next.quarter)) {
                 XCTAssertNotEqual(next.offenseID, play.offenseID)
-                XCTAssertEqual([next.spot, next.down], [spot, 1])
+                XCTAssertEqual([next.spot, next.down], [spot + (play.contactFumble?.travel ?? 0), 1])
             }
         }
         XCTAssertEqual(try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(play)), play)
