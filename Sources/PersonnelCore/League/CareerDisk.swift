@@ -409,11 +409,7 @@ public struct CareerDisk {
             for suffix in ["career", "backup", "summary"] where manager.fileExists(atPath: url(id, suffix).path) {
                 try manager.moveItem(at: url(id, suffix), to: target.appendingPathComponent(id.uuidString).appendingPathExtension(suffix))
             }
-            if session.id == id {
-                session.id = nil
-                session.validBytes = nil
-                session.history = nil
-            }
+            if session.id == id { session.clear() }
             return target
         }
     }
