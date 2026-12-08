@@ -47,7 +47,11 @@ struct FiledPlayerSeasons: Codable, Equatable {
     func contains(_ season: Int) -> Bool { firstYear <= season && season <= lastYear }
 
     func read() -> [PlayerSeason]? {
-        try? PropertyListDecoder().decode([PlayerSeason].self, from: page.read())
+        read([PlayerSeason].self)
+    }
+
+    func read<Rows: Decodable>(_ type: Rows.Type) -> Rows? {
+        try? PropertyListDecoder().decode(type, from: page.read())
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {

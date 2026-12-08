@@ -87,6 +87,53 @@ public struct RetiredCareerLine: Identifiable, Equatable {
     public var id: Int { player }
 }
 
+/// The fields the Retired table needs from a saved PlayerSeason and its club splits.
+private struct RetiredTableSeason: Decodable {
+    private enum CodingKeys: String, CodingKey { case year, club, line, splits }
+    private enum LineKeys: String, CodingKey {
+        case snaps, passYards, rushYards, receivingYards, defensiveSacks, interceptionsMade, recordedTackles, fieldGoals
+    }
+
+    private struct Split: Decodable {
+        let snaps: Int
+
+        var line: PlayerLine {
+            var line = PlayerLine()
+            line.snaps = snaps
+            return line
+        }
+    }
+
+    let season: PlayerSeason
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let figures = try values.nestedContainer(keyedBy: LineKeys.self, forKey: .line)
+        var line = PlayerLine()
+        line.snaps = try figures.decode(Int.self, forKey: .snaps)
+        line.passYards = try figures.decode(Int.self, forKey: .passYards)
+        line.rushYards = try figures.decode(Int.self, forKey: .rushYards)
+        line.receivingYards = try figures.decode(Int.self, forKey: .receivingYards)
+        line.defensiveSacks = try figures.decode(Double.self, forKey: .defensiveSacks)
+        line.interceptionsMade = try figures.decodeIfPresent(Int.self, forKey: .interceptionsMade)
+        line.recordedTackles = try figures.decodeIfPresent(TackleLine.self, forKey: .recordedTackles)
+        line.fieldGoals = try figures.decode(Int.self, forKey: .fieldGoals)
+        let splits = try values.decodeIfPresent([Int: Split].self, forKey: .splits)
+        season = try PlayerSeason(year: values.decode(Int.self, forKey: .year),
+                                  club: values.decode(Int.self, forKey: .club), line: line,
+                                  splits: splits?.mapValues(\.line))
+    }
+
+    static func read(_ file: FiledPlayerSeasons, category: RecordCategory) -> [PlayerSeason]? {
+        switch category {
+        case .passYards, .rushYards, .receivingYards, .sacks, .interceptions, .tackles, .fieldGoals:
+            return file.read([Self].self)?.map(\.season) ?? file.read()
+        default:
+            return file.read()
+        }
+    }
+}
+
 /// One mentor and the coaches hired from his staff.
 public struct CoachingTreeLine: Identifiable, Equatable {
     public let mentor: String
@@ -360,7 +407,6 @@ public extension Career {
         try checkingCancellation()
         let directory = retirementDirectory
         guard !directory.isEmpty else { return [] }
-        let wanted = Set(directory.map(\.id))
         // Saved selections and championship clubs supply the table's honor totals.
         var archive = HonorArchive()
         for finish in history {
@@ -377,14 +423,23 @@ public extension Career {
         var totals: [Int: Double] = [:]
         let categories = Dictionary(directory.map { ($0.id, Career.careerCategory(for: $0.athlete.position)) },
                                     uniquingKeysWith: { _, last in last })
-        try historyArchive.visit(in: nil, while: {
-            try checkingCancellation()
-            return true
-        }) { id, seasons in
-            guard wanted.contains(id) else { return }
+        func record(_ id: Int, category: RecordCategory, seasons: [PlayerSeason]) {
             resumes[id] = archive.resume(for: id, seasons: seasons).resume
-            guard let category = categories[id], seasons.contains(where: { $0.line.snaps > 0 }) else { return }
+            guard seasons.contains(where: { $0.line.snaps > 0 }) else { return }
             totals[id] = seasons.reduce(0) { $0 + category.value($1.line) }
+        }
+        let filedHistory = historyArchive
+        for (id, seasons) in filedHistory.active ?? [:] {
+            guard let category = categories[id] else { continue }
+            try checkingCancellation()
+            record(id, category: category, seasons: seasons)
+        }
+        for (id, file) in filedHistory.filed {
+            guard let category = categories[id] else { continue }
+            try checkingCancellation()
+            if let seasons = RetiredTableSeason.read(file, category: category) {
+                record(id, category: category, seasons: seasons)
+            }
         }
         return directory.map { retiree in
             let resume = resumes[retiree.id] ?? HallOfFameResume()
