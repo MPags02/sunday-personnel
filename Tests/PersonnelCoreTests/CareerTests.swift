@@ -141,7 +141,7 @@ final class CareerTests: XCTestCase {
         let backupBytes = try Data(contentsOf: backup)
         XCTAssertNil(try disk.resume(game.id).notice)
 
-        let future: [String: Any] = ["version": 9, "career": "a different representation"]
+        let future: [String: Any] = ["version": 99, "career": "a different representation"]
         let formats = [try PropertyListSerialization.data(fromPropertyList: future, format: .binary, options: 0),
                        try JSONSerialization.data(withJSONObject: future)]
         for bytes in formats {
@@ -548,6 +548,7 @@ final class CareerTests: XCTestCase {
                 var retiredHistory: RetiredHistory?
                 var expandedPages: [Int: Int]?
                 var expandedVault: Int?
+                var vaultBlocks: SeasonVaultBlocks?
             }
             var version: Int
             var dynasty: Dynasty
@@ -564,12 +565,12 @@ final class CareerTests: XCTestCase {
         game.market?.transactionSeasons = transactionSeasons
         // The season before the first appointment is complete, so its film and league logs leave the live save.
         XCTAssertTrue(game.filmArchive?.contains { $0.year < game.year } == true)
-        let disk = CareerDisk(directory: dir)
+        let disk = CareerDisk(directory: dir, fileCompletedFilm: false)
         try disk.save(game)
         let file = dir.appendingPathComponent(game.id.uuidString).appendingPathExtension("career")
         let decoder = PropertyListDecoder()
         let first = try decoder.decode(Packed.self, from: Data(contentsOf: file))
-        XCTAssertEqual(first.version, 8)
+        XCTAssertEqual(first.version, 9)
         let vault = try XCTUnwrap(first.dynasty.vault)
         let reopenedCareer = try CareerDisk(directory: dir).load(game.id)
         XCTAssertEqual(reopenedCareer, game)
@@ -588,7 +589,186 @@ final class CareerTests: XCTestCase {
 
         // Also accept saves from the earlier on-demand-film review, then keep the inline film layout.
         let archiveData = try CareerArchivePage(vault, expandedSize: first.dynasty.expandedVault).read()
-        var earlierVault = try decoder.decode(CareerDisk.SeasonVault.self, from: archiveData)
+        let indexedVault = try decoder.decode(CareerDisk.SeasonVault.self, from: archiveData)
+        XCTAssertTrue(indexedVault.hasIndexedGameLogs)
+        var earlierVault = indexedVault
+        earlierVault.leagueGames = try indexedVault.leagueGames.mapValues { page in
+            try XCTUnwrap(ArchivedLeagueGames(try XCTUnwrap(page.read())))
+        }
+        XCTAssertFalse(earlierVault.hasIndexedGameLogs)
+
+        // A routine save retains the V8 history bytes until a vault rebuild is needed.
+        let legacyEightPage = CareerArchivePage.storing(try PropertyListEncoder().encode(earlierVault))
+        var legacyEight = first
+        legacyEight.version = 8
+        legacyEight.dynasty.vault = legacyEightPage.bytes
+        legacyEight.dynasty.expandedVault = legacyEightPage.expandedSize
+        let v8Directory = dir.appendingPathComponent("version-eight")
+        try FileManager.default.createDirectory(at: v8Directory, withIntermediateDirectories: true)
+        let v8File = v8Directory.appendingPathComponent(file.lastPathComponent)
+        let v8Backup = v8File.deletingPathExtension().appendingPathExtension("backup")
+        let v8Bytes = try PropertyListEncoder().encode(legacyEight)
+        try v8Bytes.write(to: v8File)
+        let v8Disk = CareerDisk(directory: v8Directory, fileCompletedFilm: false)
+        let v8Career = try v8Disk.load(game.id)
+        XCTAssertEqual(v8Career, game)
+        try v8Disk.save(v8Career)
+        XCTAssertEqual(try Data(contentsOf: v8Backup), v8Bytes)
+        let unchangedV8 = try Data(contentsOf: v8File)
+        let roundTripV8 = try decoder.decode(Packed.self, from: unchangedV8)
+        XCTAssertEqual(roundTripV8.version, 8)
+        XCTAssertEqual(roundTripV8.dynasty.vault, legacyEight.dynasty.vault)
+
+        var edited = v8Career
+        let filmIndex = try XCTUnwrap(edited.filmArchive?.firstIndex { $0.year < edited.year })
+        edited.filmArchive?[filmIndex].reviewNote = "Updated an old game."
+        try v8Disk.save(edited)
+        XCTAssertEqual(try Data(contentsOf: v8Backup), unchangedV8)
+        var v9 = try decoder.decode(Packed.self, from: Data(contentsOf: v8File))
+        XCTAssertEqual(v9.version, 9)
+        let v9Disk = CareerDisk(directory: v8Directory)
+        XCTAssertEqual(try v9Disk.load(game.id), edited)
+
+        let storedVault = try XCTUnwrap(v9.dynasty.vault)
+        let storedBytes = try CareerArchivePage(storedVault, expandedSize: v9.dynasty.expandedVault).read()
+        var mixedVault = try decoder.decode(CareerDisk.SeasonVault.self, from: storedBytes)
+        let olderYear = mixedVault.cutoff - 2
+        let olderFixture = Fixture(id: 1, week: 1, home: 0, away: 1)
+        var olderGame = GameRecord(homeID: 0, awayID: 1)
+        var oldLine = PlayerLine()
+        oldLine.snaps = 1
+        oldLine.passYards = 19
+        olderGame.players[10] = oldLine
+        let olderLine = try XCTUnwrap(LeagueGameStats(olderGame, year: olderYear, fixture: olderFixture, homeRoster: [10]))
+        mixedVault.leagueGames[olderYear] = try XCTUnwrap(ArchivedLeagueGames([olderLine]))
+        XCTAssertEqual(mixedVault.leagueGames.values.filter(\.hasIndexedCounts).count, 1)
+        XCTAssertEqual(mixedVault.leagueGames.values.filter { !$0.hasIndexedCounts }.count, 1)
+        let mixedPage = CareerArchivePage.storing(try PropertyListEncoder().encode(mixedVault))
+        var mixed = v9
+        mixed.dynasty.vault = mixedPage.bytes
+        mixed.dynasty.expandedVault = mixedPage.expandedSize
+
+        // Import a save containing both kinds of game log. Its first autosave must keep the exact vault.
+        let incoming = try PropertyListEncoder().encode(mixed)
+        let importDirectory = dir.appendingPathComponent("mixed-version-nine")
+        let importDisk = CareerDisk(directory: importDirectory, fileCompletedFilm: false)
+        var imported = try importDisk.install(importDisk.previewImport(incoming))
+        let userClub = try XCTUnwrap(imported.userClub)
+        imported.clubs[userClub].plan.aggression = 0.25
+        try importDisk.save(imported)
+        let primary = importDirectory.appendingPathComponent(file.lastPathComponent)
+        let importBackup = primary.deletingPathExtension().appendingPathExtension("backup")
+        let savedBytes = try Data(contentsOf: primary)
+        let savedMixed = try decoder.decode(Packed.self, from: savedBytes)
+        XCTAssertEqual(savedMixed.version, 9)
+        XCTAssertEqual(savedMixed.dynasty.vault, mixedPage.bytes)
+        XCTAssertEqual(try Data(contentsOf: importBackup), incoming)
+        XCTAssertEqual(try CareerDisk(directory: importDirectory).load(game.id), imported)
+        importDisk.closeSession()
+        let exported = try importDisk.export(game.id)
+        XCTAssertEqual(exported.data, savedBytes)
+        XCTAssertFalse(exported.fromBackup)
+
+        let v10Directory = dir.appendingPathComponent("blocked-vault")
+        try FileManager.default.createDirectory(at: v10Directory, withIntermediateDirectories: true)
+        let v10File = v10Directory.appendingPathComponent(file.lastPathComponent)
+        let v10Backup = v10File.deletingPathExtension().appendingPathExtension("backup")
+        var v10 = v9
+        v10.version = 10
+        v10.dynasty.vault = nil
+        v10.dynasty.expandedVault = nil
+        let blocks = SeasonVaultBlocks.split(archiveData, blockBytes: min(archiveData.count / 2, SeasonVaultBlocks.blockSize))
+        v10.dynasty.vaultBlocks = blocks
+        let v10Bytes = try PropertyListEncoder().encode(v10)
+        try v10Bytes.write(to: v10File)
+
+        let v10Disk = CareerDisk(directory: v10Directory, fileCompletedFilm: false)
+        let reopenedV10 = try v10Disk.load(game.id)
+        XCTAssertEqual(reopenedV10, game)
+        try v10Disk.save(reopenedV10)
+        let warm = try decoder.decode(Packed.self, from: Data(contentsOf: v10File))
+        XCTAssertEqual(warm.version, 10)
+        XCTAssertEqual(warm.dynasty.vaultBlocks, blocks)
+        XCTAssertEqual(try Data(contentsOf: v10Backup), v10Bytes)
+
+        // Block storage is independent of which season log representation the vault holds.
+        let blockedLegacyData = try PropertyListEncoder().encode(earlierVault)
+        let blockedLegacy = SeasonVaultBlocks.split(blockedLegacyData,
+                                                     blockBytes: min(blockedLegacyData.count / 2, SeasonVaultBlocks.blockSize))
+        let legacyBlockDirectory = dir.appendingPathComponent("blocked-legacy-vault")
+        try FileManager.default.createDirectory(at: legacyBlockDirectory, withIntermediateDirectories: true)
+        let legacyBlockFile = legacyBlockDirectory.appendingPathComponent(file.lastPathComponent)
+        var legacyBlockEnvelope = v10
+        legacyBlockEnvelope.dynasty.vaultBlocks = blockedLegacy
+        let legacyBlockBytes = try PropertyListEncoder().encode(legacyBlockEnvelope)
+        try legacyBlockBytes.write(to: legacyBlockFile)
+        let legacyBlockDisk = CareerDisk(directory: legacyBlockDirectory, fileCompletedFilm: false)
+        let legacyInBlocks = try legacyBlockDisk.load(game.id)
+        XCTAssertEqual(legacyInBlocks, game)
+        try legacyBlockDisk.save(legacyInBlocks)
+        let warmLegacyBlocks = try decoder.decode(Packed.self, from: Data(contentsOf: legacyBlockFile))
+        XCTAssertEqual(warmLegacyBlocks.version, 10)
+        XCTAssertEqual(warmLegacyBlocks.dynasty.vaultBlocks, blockedLegacy)
+        XCTAssertEqual(try Data(contentsOf: legacyBlockFile.deletingPathExtension().appendingPathExtension("backup")),
+                       legacyBlockBytes)
+
+        // Even a complete set of individually valid blocks must open in its original order.
+        v10.dynasty.vaultBlocks = SeasonVaultBlocks(blocks: Array(blocks.blocks.reversed()))
+        try PropertyListEncoder().encode(v10).write(to: v10File)
+        let recoveredBlocks = try CareerDisk(directory: v10Directory).resume(game.id)
+        XCTAssertNotNil(recoveredBlocks.notice)
+        XCTAssertEqual(recoveredBlocks.career, game)
+
+        // A blocked vault can also mix indexed and legacy game pages through the import workflow.
+        let mixedBlockDirectory = dir.appendingPathComponent("blocked-mixed-vault")
+        let mixedBlockDisk = CareerDisk(directory: mixedBlockDirectory, fileCompletedFilm: false)
+        let mixedRaw = try PropertyListEncoder().encode(mixedVault)
+        let mixedBlocks = SeasonVaultBlocks.split(mixedRaw, blockBytes: min(mixedRaw.count / 2, SeasonVaultBlocks.blockSize))
+        var blockedMixed = mixed
+        blockedMixed.version = 10
+        blockedMixed.dynasty.vault = nil
+        blockedMixed.dynasty.expandedVault = nil
+        blockedMixed.dynasty.vaultBlocks = mixedBlocks
+        let mixedBlockBytes = try PropertyListEncoder().encode(blockedMixed)
+        let initialMixedBlocks = try mixedBlockDisk.install(mixedBlockDisk.previewImport(mixedBlockBytes))
+        XCTAssertTrue(try mixedBlockDisk.previewImport(mixedBlockBytes).matchesLocal)
+        var editedMixedBlocks = initialMixedBlocks
+        editedMixedBlocks.clubs[userClub].plan.aggression = 0.25
+        XCTAssertEqual(editedMixedBlocks, imported)
+        try mixedBlockDisk.save(editedMixedBlocks)
+        let mixedBlockFile = mixedBlockDirectory.appendingPathComponent(file.lastPathComponent)
+        let mixedBlockBackup = mixedBlockFile.deletingPathExtension().appendingPathExtension("backup")
+        let warmMixedBlocks = try decoder.decode(Packed.self, from: Data(contentsOf: mixedBlockFile))
+        XCTAssertEqual(warmMixedBlocks.version, 10)
+        XCTAssertEqual(warmMixedBlocks.dynasty.vaultBlocks, mixedBlocks)
+        XCTAssertEqual(try Data(contentsOf: mixedBlockBackup), mixedBlockBytes)
+        XCTAssertEqual(try CareerDisk(directory: mixedBlockDirectory).load(game.id), editedMixedBlocks)
+
+        // An identical backup can be restored after the current local copy becomes unreadable.
+        try Data("Unreadable career".utf8).write(to: mixedBlockFile)
+        mixedBlockDisk.closeSession()
+        let restoreFromBackup = try mixedBlockDisk.previewImport(mixedBlockBytes)
+        XCTAssertTrue(restoreFromBackup.replacesLocal)
+        XCTAssertThrowsError(try mixedBlockDisk.install(restoreFromBackup))
+        XCTAssertEqual(try mixedBlockDisk.install(restoreFromBackup, replacing: true), initialMixedBlocks)
+        XCTAssertEqual(try mixedBlockDisk.export(game.id).data, mixedBlockBytes)
+        XCTAssertEqual(try Data(contentsOf: mixedBlockBackup), mixedBlockBytes)
+
+        // The indexed page is sealed and a damaged payload falls back before opening its game log.
+        var damagedIndexedVault = try XCTUnwrap(PropertyListSerialization.propertyList(from: storedBytes, format: nil) as? [String: Any])
+        var logs = try XCTUnwrap(damagedIndexedVault["leagueGames"] as? [String: [String: Any]])
+        let damagedYear = try XCTUnwrap(logs.keys.first { logs[$0]?["indexedChecksum"] != nil })
+        var indexedBytes = try XCTUnwrap(logs[damagedYear]?["data"] as? Data)
+        indexedBytes[indexedBytes.startIndex] ^= 1
+        logs[damagedYear]?["data"] = indexedBytes
+        damagedIndexedVault["leagueGames"] = logs
+        v9.dynasty.vault = try PropertyListSerialization.data(fromPropertyList: damagedIndexedVault, format: .binary, options: 0)
+        v9.dynasty.expandedVault = nil
+        try PropertyListEncoder().encode(v9).write(to: v8File)
+        let recoveredV8 = try CareerDisk(directory: v8Directory).resume(game.id)
+        XCTAssertNotNil(recoveredV8.notice)
+        XCTAssertEqual(recoveredV8.career, game)
+
         earlierVault.transactions = transactionSeasons.filter { $0.key < liveYear }
         earlierVault.filedTransactions = nil
         for (player, page) in try XCTUnwrap(earlierVault.filedMedical) {
@@ -608,13 +788,13 @@ final class CareerTests: XCTestCase {
         let oldFile = migrationDirectory.appendingPathComponent(file.lastPathComponent)
         let previousBytes = try PropertyListEncoder().encode(previous)
         try previousBytes.write(to: oldFile)
-        let migrationDisk = CareerDisk(directory: migrationDirectory)
+        let migrationDisk = CareerDisk(directory: migrationDirectory, fileCompletedFilm: false)
         let legacy = try migrationDisk.load(game.id)
         XCTAssertEqual(legacy, game)
         XCTAssertTrue(try XCTUnwrap(legacy.clubFilmArchive.first { $0.id == priorFilm.id }).hasFiledPlays)
         try migrationDisk.save(legacy)
         let upgraded = try decoder.decode(Packed.self, from: Data(contentsOf: oldFile))
-        XCTAssertEqual(upgraded.version, 8)
+        XCTAssertEqual(upgraded.version, 9)
         let backup = oldFile.deletingPathExtension().appendingPathExtension("backup")
         XCTAssertEqual(try Data(contentsOf: backup), previousBytes)
         let restored = try migrationDisk.load(game.id)
@@ -653,7 +833,7 @@ final class CareerTests: XCTestCase {
         game.filmArchive?.removeFirst()
         try disk.save(game)
         XCTAssertNotEqual(try decoder.decode(Packed.self, from: Data(contentsOf: file)).dynasty.vault, vault)
-        let reopened = CareerDisk(directory: dir)
+        let reopened = CareerDisk(directory: dir, fileCompletedFilm: false)
         var resumed = try reopened.load(game.id)
         XCTAssertEqual(resumed, game)
         try resumed.advanceWeek()
