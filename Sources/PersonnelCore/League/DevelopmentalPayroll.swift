@@ -44,9 +44,9 @@ public extension Career {
 
     func practicePromotionLabel(_ id: Int) -> String {
         let charge = practicePromotionCharge(id)
-        let price = charge == 0 ? "No added cap to promote" : "+$\(charge)K cap to promote"
+        let price = charge == 0 ? "No added cap to promote" : "+\(OfferAnswer.money(charge)) cap to promote"
         if let term = market?.contracts[id]?.firstActiveRookieTerm {
-            return price + " · \(term) yr at $\(DevelopmentalPay.active.rawValue)K/yr"
+            return price + " · \(term) yr at \(OfferAnswer.money(DevelopmentalPay.active.rawValue))/yr"
         }
         return price
     }

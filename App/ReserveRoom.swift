@@ -72,7 +72,7 @@ struct ReserveRoom: View {
         if phase == .season {
             items.append((label: "Returns left", value: String(career.injuredReserveReturnsRemaining(for: club))))
         }
-        items.append((label: "Practice", value: String(practice)))
+        items.append((label: "Practice", value: "\(practice)/\(Career.practiceSquadLimit)"))
         return items
     }
 
@@ -183,7 +183,10 @@ struct ReserveRoom: View {
                     .buttonStyle(.borderless).accessibilityLabel("Practice squad moves for \(p.name)")
                 }
             }
-            if [.season, .camp].contains(phase) {
+            if [.season, .camp].contains(phase), practice.count >= Career.practiceSquadLimit {
+                Text("Practice squad full · \(practice.count)/\(Career.practiceSquadLimit)").foregroundStyle(Color.secondary)
+                    .accessibilityIdentifier("practice-squad-full")
+            } else if [.season, .camp].contains(phase) {
                 NavigationLink("Sign a practice player · \(money(career.practiceSigningCharge))") {
                     PracticeSigningsRoom(club: club)
                 }
@@ -224,15 +227,37 @@ private struct PracticeSigningsRoom: View {
     @EnvironmentObject var store: FrontOffice
     let club: Int
 
+    @State private var position: Position?
+
     private static let columns = [MoveColumn("Pot", 46), MoveColumn("Age", 30)]
+
+    /// The staff's read of a free agent as one number, for the list order.
+    private func read(_ career: Career, _ player: Athlete) -> Int {
+        let report = career.proScoutingReport(for: player, observer: club)
+        return report.low + report.high
+    }
 
     var body: some View {
         List {
             if let career = store.career, let m = career.market {
                 let recruitment = career.practiceRecruitment(for: club)
+                let squad = m.reserves?.practice[club]?.count ?? 0
+                let full = squad >= Career.practiceSquadLimit
+                // Best first by the staff's read, one position at a time if the GM asks (#507).
+                let listed = recruitment.available.filter { position == nil || $0.position == position }
+                    .map { (player: $0, read: read(career, $0)) }
+                    .sorted { ($0.read, -$0.player.id) > ($1.read, -$1.player.id) }
+                    .map(\.player)
                 Section {
-                    if recruitment.available.isEmpty { Text("No free agents available.").foregroundStyle(Color.secondary) }
-                    ForEach(recruitment.available.sorted { $0.name < $1.name }) { p in
+                    PositionStrip(selection: $position, all: "All positions")
+                }
+                Section {
+                    if full {
+                        Text("Practice squad full · \(squad)/\(Career.practiceSquadLimit)").foregroundStyle(Color.secondary)
+                            .accessibilityIdentifier("practice-squad-full")
+                    }
+                    if listed.isEmpty { Text("No free agents available.").foregroundStyle(Color.secondary) }
+                    ForEach(listed) { p in
                         let line = career.marketLine(for: p, observer: club)
                         HStack(spacing: 8) {
                             row(career, p, line: line)
@@ -242,7 +267,7 @@ private struct PracticeSigningsRoom: View {
                                 Text("Sign").frame(width: 40)
                             }
                             .buttonStyle(.bordered)
-                            .disabled(store.busy)
+                            .disabled(store.busy || full)
                             .accessibilityLabel("Sign \(line.text)")
                             .accessibilityIdentifier("sign-practice-\(p.id)")
                         }

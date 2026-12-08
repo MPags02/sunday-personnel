@@ -183,6 +183,9 @@ public extension Career {
         return .eligible
     }
 
+    /// The most players a club may hold on its practice squad.
+    static var practiceSquadLimit: Int { 12 }
+
     func injuredReserveReturnsRemaining(for club: Int) -> Int {
         let postseason = week > 18 && market?.phase == .season
         if postseason && !hasPostseasonGame(for: club) { return 0 }
@@ -355,7 +358,7 @@ public extension Career {
               let index = m.freeAgents.firstIndex(where: { $0.id == id && $0.age <= 25 }) else { throw DealError.notEligible }
         guard acceptsPracticePay(m.freeAgents[index], club: club), !(waiting ?? practiceActiveInterest()).contains(id) else { throw DealError.activeOffer }
         var lists = m.reserves ?? ReserveLists()
-        guard (lists.practice[club]?.count ?? 0) < 12 else { throw DealError.fullRoster }
+        guard (lists.practice[club]?.count ?? 0) < Self.practiceSquadLimit else { throw DealError.fullRoster }
         var terms = Deal(developmental: .practice, week: practicePayWeek)
         if isFirstRookieContract(m.freeAgents[index], market: m) { terms.firstActiveRookieTerm = RookieScale.undraftedYears }
         guard m.capRoom(for: clubs[club]) >= terms.current + max(0, 53 - clubs[club].players.count) * 750 else { throw DealError.overCap }
