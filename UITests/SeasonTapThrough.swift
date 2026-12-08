@@ -34,6 +34,8 @@ final class SeasonTapThrough {
         "tag", "trade for", "trade-live-pick", "use counteroffer", "waive", "watch", "withdraw", "closer-look",
         "draft-my-pick", "draft-next-pick", "draft-player", "advance-go", "confirm-", "release-", "job-offer",
         "delete", "erase", "reset", "import", "export", "share", "create", "career-difficulty",
+        // Files a role for the prospect on the club's board, which the career keeps.
+        "role on our board", "prospect-board-role",
     ]
 
     /// Choices this iPhone keeps across launches and tests. The tap-throughs share one simulator with the other
@@ -132,15 +134,29 @@ final class SeasonTapThrough {
             }
             if !visited.contains("draft-board") {
                 visited.insert("draft-board")
-                crawl(depth: 2, path: "Draft board")
+                // One level: the scouting report it opens is crawled on its own below, and its role menu, opened
+                // from the board's crawl, could file a role and send the crawl back past the board.
+                crawl(depth: 1, path: "Draft board")
             }
+            // A crawl that could not come back leaves the Office desk, where another tab can still hold a hidden
+            // draft board. Reopen it from the desk; a fresh board also clears the filters the crawl changed.
             let candidate = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch
+            if !candidate.waitForExistence(timeout: 5) {
+                press(barButton("Make your draft pick"))
+                XCTAssertTrue(candidate.waitForExistence(timeout: 30), "No prospect on the reopened draft board")
+            }
             press(candidate)
             let pick = app.buttons["draft-player"]
             XCTAssertTrue(pick.waitForExistence(timeout: 20))
             if !visited.contains("draft-report") {
                 visited.insert("draft-report")
                 crawl(depth: 1, path: "Scouting report on the clock")
+                // The report's crawl can end back on the board or the desk; open a prospect again.
+                if !pick.waitForExistence(timeout: 3) {
+                    if !candidate.waitForExistence(timeout: 3) { press(barButton("Make your draft pick")) }
+                    press(candidate)
+                    XCTAssertTrue(pick.waitForExistence(timeout: 20))
+                }
             }
             pick.tap()
             awaitIdle()
@@ -194,6 +210,12 @@ final class SeasonTapThrough {
         Thread.sleep(forTimeInterval: 1.2)
         if dismissAlerts() { return }
         guard var after = snapshot() else { return }
+        if screenKey(after) != home, isMenuOver(after, from: before, target: target) {
+            // A picker's menu over the same screen: the crawl reads it as a new screen and would pick from it,
+            // which changes the screen it has to come back to. Close it instead.
+            dismissMenu(over: before)
+            return
+        }
         if screenKey(after) != home {
             after = waitForContent(after, path: here)
             checkScreen(after, path: here)
@@ -207,6 +229,26 @@ final class SeasonTapThrough {
             }
         }
         closeMenus()
+    }
+
+    /// Whether a tap opened a menu (a picker's choices, a role menu) over the same navigation screen rather than
+    /// a new screen: the navigation titles are unchanged, or hidden behind the menu, and no new screen came in.
+    private func isMenuOver(_ after: XCUIElementSnapshot, from before: XCUIElementSnapshot, target: XCUIElementSnapshot) -> Bool {
+        let titles = { (root: XCUIElementSnapshot) in
+            self.all(in: root).filter { $0.elementType == .navigationBar }.map(\.identifier)
+        }
+        // A menu over a sheet can hide the screen's navigation bar from the tree altogether.
+        return !titles(before).isEmpty && (titles(after) == titles(before) || titles(after).isEmpty)
+    }
+
+    /// Closes an open menu with a tap above it, then once more if the screen has not come back.
+    private func dismissMenu(over before: XCUIElementSnapshot) {
+        let home = screenKey(before)
+        for _ in 0..<2 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            if snapshot().map(screenKey) == home { return }
+        }
     }
 
     /// Whether the tapped element is on screen and takes taps, so a button hidden under a sheet or a bar is
@@ -255,13 +297,16 @@ final class SeasonTapThrough {
         }.map { $0.element }
     }
 
-    /// Whether a button drawn later, such as the pinned Advance bar over the Office desk, covers the element's
-    /// middle. The crawl taps by coordinate, so a tap there would press that button instead (an advance, a new
-    /// career, the retention period).
+    /// Whether another button, such as the pinned Advance bar over the Office desk, covers the element's middle
+    /// or comes within a few points of it. The crawl taps by coordinate, so a tap there would press that button
+    /// instead (an advance, a new career, the retention period). A pinned bar can come before the list in the
+    /// tree, so every other button counts, not only later ones.
     private func isCovered(_ element: XCUIElementSnapshot, at index: Int, in nodes: [XCUIElementSnapshot]) -> Bool {
         let middle = CGPoint(x: element.frame.midX, y: element.frame.midY)
-        return nodes[(index + 1)...].contains { other in
-            other.elementType == .button && other.frame.contains(middle) && !element.frame.contains(other.frame)
+        return nodes.indices.contains { other in
+            other != index && nodes[other].elementType == .button
+                && nodes[other].frame.insetBy(dx: 0, dy: -6).contains(middle)
+                && !element.frame.contains(nodes[other].frame) && !nodes[other].frame.contains(element.frame)
         }
     }
 
