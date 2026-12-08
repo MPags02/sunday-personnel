@@ -2,6 +2,29 @@ import XCTest
 @testable import PersonnelCore
 
 final class CarryThroughContactTests: XCTestCase {
+    func testRunningBackFirstWrapTravelRetainsHalfThePowerEffectAroundSeventy() {
+        let defense = Skills(power: 70, speed: 70, technique: 70, awareness: 70, hands: 60, stamina: 75)
+        let style = Tendencies(vertical: 0.5, risk: 0.5, patience: 0.5)
+        var strongerDefender = defense
+        strongerDefender.technique += 12
+        for power in [45.0, 70.0, 95.0] {
+            var runner = Athlete(id: 1, name: "Runner", position: .rb, age: 25, skills: defense, style: style)
+            runner.skills.power = power
+            var otherCarrier = runner
+            otherCarrier.position = .wr
+            let fit = LinebackerRunFit(runnerAwareness: runner.skills.awareness, runnerPower: power, defender: defense)
+            let strongerFit = LinebackerRunFit(runnerAwareness: runner.skills.awareness, runnerPower: power,
+                                              defender: strongerDefender)
+
+            let unadjusted = fit.carryAfterContact(for: otherCarrier, space: 0.5, stride: 0.5, angle: 0.7, tired: 0.1)
+            let adjusted = fit.carryAfterContact(for: runner, space: 0.5, stride: 0.5, angle: 0.7, tired: 0.1)
+            let strongerTackle = strongerFit.carryAfterContact(for: runner, space: 0.5, stride: 0.5, angle: 0.7, tired: 0.1)
+
+            XCTAssertEqual(adjusted, unadjusted + (70 - power) * 0.012, accuracy: 1e-12)
+            XCTAssertEqual(strongerTackle, adjusted - 6 * 0.024, accuracy: 1e-12)
+        }
+    }
+
     func testSameLineAndContactSeparatePowerFromBlockingAndPreserveSquareFits() throws {
         let defense = Skills(power: 70, speed: 70, technique: 70, awareness: 70, hands: 60, stamina: 75)
         let strong = LinebackerRunFit(runnerAwareness: 75, runnerPower: 95, defender: defense)

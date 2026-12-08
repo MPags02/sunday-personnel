@@ -27,10 +27,12 @@ struct LinebackerRunFit {
     /// How far a pro back carries the tackler once he is met (#380). Most tackles finish him within a yard or two;
     /// a few let him drive the pile for several more. Same mean travel as the glancing wrap, but the distance is its own
     /// draw rather than a split of a fixed gain between the contact and the finish.
-    func carryAfterContact(space: Double, stride: Double, angle: Double, tired: Double) -> Double {
+    func carryAfterContact(for runner: Athlete, space: Double, stride: Double, angle: Double, tired: Double) -> Double {
         let momentum = (stride - 0.5) * 0.65 + (space - 0.5) * 0.55
         let typical = max(0.3, 1.8 + momentum)
-        return max(0, typical * -log(max(1e-6, 1 - angle)) + powerAdvantage * 0.024 - tired)
+        // Reduce the runner's effect on first-wrap travel around 70 power.
+        let adjustment = runner.position == .rb ? (70 - runner.skills.power) / 2 : 0
+        return max(0, typical * -log(max(1e-6, 1 - angle)) + (powerAdvantage + adjustment) * 0.024 - tired)
     }
 
     func escapeChance(space: Double, zone: Bool, tired: Double) -> Double {

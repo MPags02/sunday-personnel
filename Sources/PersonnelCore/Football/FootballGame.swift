@@ -1282,7 +1282,8 @@ public struct FootballGame {
             }
             var defender = arrival.defender, fit = matchup(defender)
             let stride = random.unit(), escapeDraw = timing.unit(), angle = timing.unit()
-            var wrap = (neutral: 1.8, gained: fit.carryAfterContact(space: space, stride: stride, angle: angle, tired: tired))
+            var wrap = (neutral: 1.8, gained: fit.carryAfterContact(for: back, space: space,
+                                                                  stride: stride, angle: angle, tired: tired))
             var contactDepth = fit.contactDepth(space: space, stride: stride, timingGain: timingGain, neutralCarry: wrap.neutral)
                 - (event.shortYardage?.contactDepthCost ?? 0)
             let fittedDepth = contactDepth
@@ -1294,7 +1295,7 @@ public struct FootballGame {
                 defender = intercept.player
                 contactDepth = intercept.depth
                 fit = matchup(defender)
-                wrap.gained = fit.carryAfterContact(space: space, stride: stride, angle: angle, tired: tired)
+                wrap.gained = fit.carryAfterContact(for: back, space: space, stride: stride, angle: angle, tired: tired)
             }
             let escaped = escapeDraw < fit.escapeChance(space: space, zone: zone, tired: tired)
             if !escaped {
