@@ -4,7 +4,11 @@ import Foundation
 struct LeagueGameStats: Codable, Equatable {
     let year, week, fixture, away, home, awayPoints, homePoints: Int
     private let awayPlayers, homePlayers: [Int]
-    private let counts: Data
+    private var counts: Data
+    private var statNames: [String]? = nil
+    private enum CodingKeys: String, CodingKey {
+        case year, week, fixture, away, home, awayPoints, homePoints, awayPlayers, homePlayers, counts
+    }
     var id: Int { year * 1000 + fixture }
 
     init?(_ game: GameRecord, year: Int, fixture: Fixture, homeRoster: Set<Int>) {
@@ -63,11 +67,47 @@ struct LeagueGameStats: Codable, Equatable {
         counts = data
     }
 
-    private func read() -> [String: [Int: Int]]? {
-        try? PropertyListDecoder().decode([String: [Int: Int]].self, from: counts)
+    private func read() -> LeagueGameStatStream.Counts? {
+        if let statNames {
+            return LeagueGameStatStream.decode(counts, statNames: statNames, players: awayPlayers + homePlayers)
+        }
+        return try? PropertyListDecoder().decode(LeagueGameStatStream.Counts.self, from: counts)
+    }
+
+    fileprivate func withStatNames(_ names: [String]) -> Self {
+        var game = self
+        game.statNames = names
+        return game
+    }
+
+    fileprivate func filingCounts(_ values: LeagueGameStatStream.Counts, statIndices: [String: Int]) -> Self? {
+        let roster = awayPlayers + homePlayers
+        var playerIndices: [Int: Int] = [:]
+        for (index, player) in roster.enumerated() {
+            guard playerIndices.updateValue(index, forKey: player) == nil else { return nil }
+        }
+        guard let bytes = LeagueGameStatStream.encode(values, statIndices: statIndices, playerIndices: playerIndices) else { return nil }
+        var game = self
+        game.counts = bytes
+        game.statNames = nil
+        return game
+    }
+
+    fileprivate func legacyCounts(with encoder: PropertyListEncoder) throws -> Self {
+        guard statNames != nil else { return self }
+        guard let values = read() else { throw CocoaError(.fileReadCorruptFile) }
+        var game = self
+        game.counts = try encoder.encode(values)
+        game.statNames = nil
+        return game
     }
 
     func readCounts() -> [String: [Int: Int]]? { read() }
+
+    fileprivate func readCountsForFiling() -> LeagueGameStatStream.Counts? {
+        LeagueGameStatStream.decodeLegacyCounts(counts) ?? read()
+    }
+
     var homePlayerIDs: [Int] { homePlayers }
     var awayPlayerIDs: [Int] { awayPlayers }
 
@@ -99,7 +139,7 @@ struct LeagueGameStats: Codable, Equatable {
         lhs.id == rhs.id && lhs.week == rhs.week && lhs.home == rhs.home && lhs.away == rhs.away
             && lhs.homePoints == rhs.homePoints && lhs.awayPoints == rhs.awayPoints
             && lhs.homePlayers == rhs.homePlayers && lhs.awayPlayers == rhs.awayPlayers
-            && (lhs.counts == rhs.counts || lhs.read() == rhs.read())
+            && ((lhs.counts == rhs.counts && lhs.statNames == rhs.statNames) || lhs.read() == rhs.read())
     }
 
     func contribution(for player: Int, stat: LeaderStat?, position: Position?) -> LeaderGameLine? {
@@ -192,36 +232,104 @@ struct LeagueGameStats: Codable, Equatable {
 struct ArchivedLeagueGames: Codable, Equatable {
     let count: Int
     private let page: CareerArchivePage
+    private let indexedChecksum: UInt64?
 
-    private enum CodingKeys: String, CodingKey { case count, data }
+    private struct IndexedPage: Codable {
+        let statNames: [String]
+        let games: [LeagueGameStats]
+    }
+
+    private enum CodingKeys: String, CodingKey { case count, data, indexedChecksum }
+
+    var hasIndexedCounts: Bool { indexedChecksum != nil }
 
     init?(_ games: [LeagueGameStats]) {
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
-        guard let data = try? encoder.encode(games) else { return nil }
+        guard let data = try? encoder.encode(games.map({ try $0.legacyCounts(with: encoder) })) else { return nil }
+        self.init(data, count: games.count, indexedChecksum: nil)
+    }
+
+    private init(_ data: Data, count: Int, indexedChecksum: UInt64?) {
         page = CareerArchivePage.storing(data)
-        count = games.count
+        self.count = count
+        self.indexedChecksum = indexedChecksum
     }
 
     init(from decoder: Decoder) throws {
         let fields = try decoder.container(keyedBy: CodingKeys.self)
-        count = try fields.decode(Int.self, forKey: .count)
-        page = CareerArchivePage.storing(try fields.decode(Data.self, forKey: .data))
+        let count = try fields.decode(Int.self, forKey: .count)
+        let data = try fields.decode(Data.self, forKey: .data)
+        let checksum = try fields.decodeIfPresent(UInt64.self, forKey: .indexedChecksum)
+        if let checksum {
+            guard count > 0, data.starts(with: Data("bplist00".utf8)),
+                  Self.signature(data, count: count) == checksum else { throw CocoaError(.fileReadCorruptFile) }
+        }
+        self.init(data, count: count, indexedChecksum: checksum)
     }
 
     func encode(to encoder: Encoder) throws {
         var fields = encoder.container(keyedBy: CodingKeys.self)
         try fields.encode(count, forKey: .count)
-        // Older readers and the audit tools expect the original binary plist inside this field.
         try fields.encode(page.read(), forKey: .data)
+        try fields.encodeIfPresent(indexedChecksum, forKey: .indexedChecksum)
+    }
+
+    /// Keep a legacy page if any game cannot be represented or the indexed page would be larger.
+    func filingCounts() -> Self {
+        guard !hasIndexedCounts, count > 0, let games = read(), games.count == count else { return self }
+        let values = games.compactMap { $0.readCountsForFiling() }
+        guard values.count == count else { return self }
+        let names = Set(values.flatMap { $0.keys }).sorted()
+        let statIndices = Dictionary(uniqueKeysWithValues: names.enumerated().map { ($1, $0) })
+        var indexed: [LeagueGameStats] = []
+        indexed.reserveCapacity(count)
+        for (game, counts) in zip(games, values) {
+            guard let filed = game.filingCounts(counts, statIndices: statIndices) else { return self }
+            indexed.append(filed)
+        }
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        guard let data = try? encoder.encode(IndexedPage(statNames: names, games: indexed)),
+              data.count < (page.expandedSize ?? page.bytes.count) else { return self }
+        return Self(data, count: count, indexedChecksum: Self.signature(data, count: count))
+    }
+
+    static func filingCounts(in seasons: [Int: Self], matching previous: [Int: Self],
+                             limit: Int, readFiled: () -> [Int: Self]) -> [Int: Self] {
+        let reusable = Set(seasons.compactMap { year, season -> Int? in
+            guard !season.hasIndexedCounts, let old = previous[year],
+                  season.count == old.count, season.indexedChecksum == old.indexedChecksum,
+                  season.page == old.page else { return nil }
+            return year
+        })
+        let filed = reusable.isEmpty ? [:] : readFiled()
+        var result = seasons
+        for year in reusable {
+            if let page = filed[year], page.hasIndexedCounts { result[year] = page }
+        }
+        let pending = result.keys.filter { result[$0]?.hasIndexedCounts == false }.sorted(by: >)
+        for year in pending.prefix(limit) {
+            result[year] = result[year]?.filingCounts()
+        }
+        return result
     }
 
     func read() -> [LeagueGameStats]? {
-        try? PropertyListDecoder().decode([LeagueGameStats].self, from: page.read())
+        let decoder = PropertyListDecoder()
+        guard let data = try? page.read() else { return nil }
+        guard hasIndexedCounts else { return try? decoder.decode([LeagueGameStats].self, from: data) }
+        guard let indexed = try? decoder.decode(IndexedPage.self, from: data), indexed.games.count == count,
+              indexed.statNames == Set(indexed.statNames).sorted() else { return nil }
+        return indexed.games.map { $0.withStatNames(indexed.statNames) }
+    }
+
+    private static func signature(_ data: Data, count: Int) -> UInt64 {
+        (CareerArchivePage.checksum(of: data) ^ UInt64(count)) &* 1_099_511_628_211
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.count == rhs.count && (lhs.page == rhs.page || lhs.read() == rhs.read())
+        lhs.count == rhs.count && ((lhs.indexedChecksum == rhs.indexedChecksum && lhs.page == rhs.page) || lhs.read() == rhs.read())
     }
 }
 
