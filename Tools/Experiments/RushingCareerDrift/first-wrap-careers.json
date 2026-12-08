@@ -1,0 +1,3087 @@
+{
+  "careerSeeds": [
+    381021,
+    381047,
+    381073,
+    381091,
+    381107,
+    381131,
+    381163,
+    381191
+  ],
+  "gameCountPerEngine": 13056,
+  "pairedChangeInSixSeasonTrend": {
+    "20+ gains per 100 carries": {
+      "control": -0.3491781153220859,
+      "interval": [
+        -0.3683806524648771,
+        -0.01713923188026709
+      ],
+      "mean": -0.17497166541152334,
+      "negative": 6,
+      "positive": 2,
+      "trial": -0.5241497807336093
+    },
+    "Bottom-quartile YPC": {
+      "control": -0.060318461412186886,
+      "interval": [
+        -0.2012457200176503,
+        -0.03413493463072559
+      ],
+      "mean": -0.11528782090241801,
+      "negative": 6,
+      "positive": 2,
+      "trial": -0.1756062823146049
+    },
+    "Carries per club-game": {
+      "control": -0.09168198529411731,
+      "interval": [
+        -0.35133846507352917,
+        0.34834558823529527
+      ],
+      "mean": 0.016544117647059764,
+      "negative": 3,
+      "positive": 5,
+      "trial": -0.07513786764705754
+    },
+    "Club rushing spread": {
+      "control": -0.16767998525966193,
+      "interval": [
+        -0.010547299509276284,
+        0.0661308237698242
+      ],
+      "mean": 0.028498870461894185,
+      "negative": 3,
+      "positive": 5,
+      "trial": -0.13918111479776776
+    },
+    "Designed-run YPC": {
+      "control": -0.3016512274784269,
+      "interval": [
+        -0.15564273749819696,
+        0.0743475968959445
+      ],
+      "mean": -0.04012827878119635,
+      "negative": 4,
+      "positive": 4,
+      "trial": -0.3417795062596232
+    },
+    "Escaped YAC": {
+      "control": -0.20027859258979086,
+      "interval": [
+        -0.24448845364020025,
+        0.16585709124420356
+      ],
+      "mean": -0.02880689403601322,
+      "negative": 4,
+      "positive": 4,
+      "trial": -0.22908548662580408
+    },
+    "Escapes per 100 charted carries": {
+      "control": -0.9284726576206561,
+      "interval": [
+        -0.022529301195296492,
+        1.3363313836904107
+      ],
+      "mean": 0.6492247783825238,
+      "negative": 2,
+      "positive": 6,
+      "trial": -0.2792478792381323
+    },
+    "Fumbles per 100 carries": {
+      "control": -0.022834491761330622,
+      "interval": [
+        -0.15463020944724784,
+        0.03707714464568893
+      ],
+      "mean": -0.0545832033125509,
+      "negative": 5,
+      "positive": 3,
+      "trial": -0.07741769507388152
+    },
+    "Held YAC": {
+      "control": -0.09093795113769018,
+      "interval": [
+        -0.05946373262174396,
+        0.03465085185923383
+      ],
+      "mean": -0.011163302295175759,
+      "negative": 5,
+      "positive": 3,
+      "trial": -0.10210125343286594
+    },
+    "Points per club-game": {
+      "control": 0.10753676470588225,
+      "interval": [
+        -0.30147058823529527,
+        0.7676930147058818
+      ],
+      "mean": 0.22863051470588225,
+      "negative": 3,
+      "positive": 5,
+      "trial": 0.3361672794117645
+    },
+    "Rated power of RB carriers on designed runs": {
+      "control": -1.0045401353115846,
+      "interval": [
+        -2.953568084823009,
+        0.9016923782159459
+      ],
+      "mean": -1.0063680591733313,
+      "negative": 5,
+      "positive": 3,
+      "trial": -2.010908194484916
+    },
+    "Rated speed of RB carriers on designed runs": {
+      "control": -6.025882085248767,
+      "interval": [
+        -2.803343228231939,
+        0.27441750958886857
+      ],
+      "mean": -1.1851352967187632,
+      "negative": 5,
+      "positive": 3,
+      "trial": -7.2110173819675305
+    },
+    "Running-back YPC": {
+      "control": -0.27714153143312015,
+      "interval": [
+        -0.1698440157287461,
+        0.04564893415290461
+      ],
+      "mean": -0.05832424373659195,
+      "negative": 5,
+      "positive": 3,
+      "trial": -0.3354657751697121
+    },
+    "YPC before or without charted contact": {
+      "control": -0.13625791502892082,
+      "interval": [
+        -0.13669108338768546,
+        -0.03716161776484386
+      ],
+      "mean": -0.08652631922937837,
+      "negative": 8,
+      "positive": 0,
+      "trial": -0.22278423425829919
+    },
+    "YPC from escaped charted contact": {
+      "control": -0.08818685490285538,
+      "interval": [
+        -0.005992421490439307,
+        0.09055125554415186
+      ],
+      "mean": 0.04244982789005522,
+      "negative": 2,
+      "positive": 6,
+      "trial": -0.04573702701280016
+    },
+    "YPC from held charted contact": {
+      "control": -0.05269676150134403,
+      "interval": [
+        -0.047862367152934356,
+        0.019478553272873844
+      ],
+      "mean": -0.014247752397268734,
+      "negative": 5,
+      "positive": 3,
+      "trial": -0.06694451389861276
+    }
+  },
+  "pairedSeasonMeasurements": [
+    {
+      "age": 1,
+      "control": {
+        "bottomQuartileYPC": 2.859002889585254,
+        "carries": 12541,
+        "charted": 11275,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15326,
+        "escapes": 1948,
+        "fumbles": 223,
+        "heldYardsAfterContact": 10555,
+        "longRuns": 307,
+        "pointsPerClubGame": 17.303308823529413,
+        "rawSpread": 0.7091358057754232,
+        "samplingVariance": 0.08293178920000407,
+        "uncorrectedSpread": 0.7653792394837757,
+        "yards": 46973
+      },
+      "controlDesignedRunYPC": 3.9384248899155416,
+      "seed": 381021,
+      "trial": {
+        "bottomQuartileYPC": 3.0111752251877535,
+        "carries": 12824,
+        "charted": 11389,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15666,
+        "escapes": 2005,
+        "fumbles": 236,
+        "heldYardsAfterContact": 10572,
+        "longRuns": 351,
+        "pointsPerClubGame": 18.075367647058822,
+        "rawSpread": 0.5577224025162532,
+        "samplingVariance": 0.09331449381775637,
+        "uncorrectedSpread": 0.635899970188911,
+        "yards": 49927
+      },
+      "trialDesignedRunYPC": 4.058552491670802
+    },
+    {
+      "age": 2,
+      "control": {
+        "bottomQuartileYPC": 2.8916053070276644,
+        "carries": 12813,
+        "charted": 11464,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16333,
+        "escapes": 2077,
+        "fumbles": 205,
+        "heldYardsAfterContact": 10635,
+        "longRuns": 326,
+        "pointsPerClubGame": 19.527573529411764,
+        "rawSpread": 0.5503465153288845,
+        "samplingVariance": 0.09432584105164946,
+        "uncorrectedSpread": 0.6302437052333768,
+        "yards": 48762
+      },
+      "controlDesignedRunYPC": 3.9980321877855083,
+      "seed": 381021,
+      "trial": {
+        "bottomQuartileYPC": 3.0079064712732584,
+        "carries": 12536,
+        "charted": 11186,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15465,
+        "escapes": 1963,
+        "fumbles": 221,
+        "heldYardsAfterContact": 10403,
+        "longRuns": 309,
+        "pointsPerClubGame": 17.860294117647058,
+        "rawSpread": 0.5159315183339133,
+        "samplingVariance": 0.08749642315478656,
+        "uncorrectedSpread": 0.594711488677597,
+        "yards": 48011
+      },
+      "trialDesignedRunYPC": 3.9578924481808957
+    },
+    {
+      "age": 3,
+      "control": {
+        "bottomQuartileYPC": 3.049728383874609,
+        "carries": 12715,
+        "charted": 11408,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16400,
+        "escapes": 2032,
+        "fumbles": 204,
+        "heldYardsAfterContact": 10153,
+        "longRuns": 335,
+        "pointsPerClubGame": 18.44301470588235,
+        "rawSpread": 0.5577222467741957,
+        "samplingVariance": 0.09216972229558311,
+        "uncorrectedSpread": 0.6349990762532178,
+        "yards": 49250
+      },
+      "controlDesignedRunYPC": 4.002219835302542,
+      "seed": 381021,
+      "trial": {
+        "bottomQuartileYPC": 3.206680321916523,
+        "carries": 12596,
+        "charted": 11294,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15566,
+        "escapes": 1995,
+        "fumbles": 203,
+        "heldYardsAfterContact": 10442,
+        "longRuns": 332,
+        "pointsPerClubGame": 19.915441176470587,
+        "rawSpread": 0.3696862627334586,
+        "samplingVariance": 0.09696926999079866,
+        "uncorrectedSpread": 0.4833603240281834,
+        "yards": 48031
+      },
+      "trialDesignedRunYPC": 3.955066714749369
+    },
+    {
+      "age": 4,
+      "control": {
+        "bottomQuartileYPC": 2.8412199570013743,
+        "carries": 12865,
+        "charted": 11547,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14982,
+        "escapes": 1940,
+        "fumbles": 196,
+        "heldYardsAfterContact": 10361,
+        "longRuns": 296,
+        "pointsPerClubGame": 18.25,
+        "rawSpread": 0.5630342294029465,
+        "samplingVariance": 0.0736322821350653,
+        "uncorrectedSpread": 0.6250118603790131,
+        "yards": 46191
+      },
+      "controlDesignedRunYPC": 3.71837573524201,
+      "seed": 381021,
+      "trial": {
+        "bottomQuartileYPC": 3.2987426927983363,
+        "carries": 12806,
+        "charted": 11486,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16703,
+        "escapes": 2102,
+        "fumbles": 173,
+        "heldYardsAfterContact": 10251,
+        "longRuns": 324,
+        "pointsPerClubGame": 19.240808823529413,
+        "rawSpread": 0.3830457762441874,
+        "samplingVariance": 0.094404605054428,
+        "uncorrectedSpread": 0.4910485431736256,
+        "yards": 49262
+      },
+      "trialDesignedRunYPC": 3.9659310049282195
+    },
+    {
+      "age": 5,
+      "control": {
+        "bottomQuartileYPC": 2.907831756124216,
+        "carries": 12684,
+        "charted": 11434,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14793,
+        "escapes": 1859,
+        "fumbles": 218,
+        "heldYardsAfterContact": 9536,
+        "longRuns": 303,
+        "pointsPerClubGame": 18.09375,
+        "rawSpread": 0.4537664503945869,
+        "samplingVariance": 0.09651500220202748,
+        "uncorrectedSpread": 0.5499263529834978,
+        "yards": 45286
+      },
+      "controlDesignedRunYPC": 3.6901847156827237,
+      "seed": 381021,
+      "trial": {
+        "bottomQuartileYPC": 3.038616293862987,
+        "carries": 12783,
+        "charted": 11499,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15271,
+        "escapes": 1923,
+        "fumbles": 191,
+        "heldYardsAfterContact": 9811,
+        "longRuns": 308,
+        "pointsPerClubGame": 18.950367647058822,
+        "rawSpread": 0.2722522851882219,
+        "samplingVariance": 0.09229809343027255,
+        "uncorrectedSpread": 0.40794533974600256,
+        "yards": 45598
+      },
+      "trialDesignedRunYPC": 3.710699470748105
+    },
+    {
+      "age": 6,
+      "control": {
+        "bottomQuartileYPC": 2.9253557932991385,
+        "carries": 12838,
+        "charted": 11536,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14833,
+        "escapes": 1882,
+        "fumbles": 203,
+        "heldYardsAfterContact": 9526,
+        "longRuns": 306,
+        "pointsPerClubGame": 18.165441176470587,
+        "rawSpread": 0.4447115877812486,
+        "samplingVariance": 0.09271070732946908,
+        "uncorrectedSpread": 0.5389611336974014,
+        "yards": 45510
+      },
+      "controlDesignedRunYPC": 3.648471300836458,
+      "seed": 381021,
+      "trial": {
+        "bottomQuartileYPC": 3.0503259750796494,
+        "carries": 13113,
+        "charted": 11777,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15948,
+        "escapes": 2047,
+        "fumbles": 188,
+        "heldYardsAfterContact": 10002,
+        "longRuns": 327,
+        "pointsPerClubGame": 19.384191176470587,
+        "rawSpread": 0.3910595371760311,
+        "samplingVariance": 0.09420734836237844,
+        "uncorrectedSpread": 0.4971266538606737,
+        "yards": 48361
+      },
+      "trialDesignedRunYPC": 3.794533257208107
+    },
+    {
+      "age": 1,
+      "control": {
+        "bottomQuartileYPC": 3.0737274478935808,
+        "carries": 12744,
+        "charted": 11283,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16158,
+        "escapes": 1977,
+        "fumbles": 227,
+        "heldYardsAfterContact": 10515,
+        "longRuns": 376,
+        "pointsPerClubGame": 20.641544117647058,
+        "rawSpread": 0.6315153176188285,
+        "samplingVariance": 0.09594547112766788,
+        "uncorrectedSpread": 0.7033896981864873,
+        "yards": 50859
+      },
+      "controlDesignedRunYPC": 4.1254766529966185,
+      "seed": 381047,
+      "trial": {
+        "bottomQuartileYPC": 2.896757639681437,
+        "carries": 12507,
+        "charted": 11184,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15198,
+        "escapes": 1912,
+        "fumbles": 222,
+        "heldYardsAfterContact": 10425,
+        "longRuns": 330,
+        "pointsPerClubGame": 20.446691176470587,
+        "rawSpread": 0.6054116617563476,
+        "samplingVariance": 0.10588560132164276,
+        "uncorrectedSpread": 0.6873200721004916,
+        "yards": 47808
+      },
+      "trialDesignedRunYPC": 3.98293341112975
+    },
+    {
+      "age": 2,
+      "control": {
+        "bottomQuartileYPC": 3.0927194742310204,
+        "carries": 12512,
+        "charted": 11173,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16528,
+        "escapes": 1998,
+        "fumbles": 171,
+        "heldYardsAfterContact": 10178,
+        "longRuns": 346,
+        "pointsPerClubGame": 21.417279411764707,
+        "rawSpread": 0.5971188485043012,
+        "samplingVariance": 0.1119346967467699,
+        "uncorrectedSpread": 0.6844600908642318,
+        "yards": 49417
+      },
+      "controlDesignedRunYPC": 4.130206459966909,
+      "seed": 381047,
+      "trial": {
+        "bottomQuartileYPC": 3.0283453770051296,
+        "carries": 12369,
+        "charted": 11024,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15852,
+        "escapes": 1977,
+        "fumbles": 194,
+        "heldYardsAfterContact": 10196,
+        "longRuns": 347,
+        "pointsPerClubGame": 21.65073529411765,
+        "rawSpread": 0.5790111383482967,
+        "samplingVariance": 0.10643290605164013,
+        "uncorrectedSpread": 0.6645952184473121,
+        "yards": 48783
+      },
+      "trialDesignedRunYPC": 4.1156994591434
+    },
+    {
+      "age": 3,
+      "control": {
+        "bottomQuartileYPC": 3.068697369414999,
+        "carries": 12655,
+        "charted": 11296,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16187,
+        "escapes": 1998,
+        "fumbles": 195,
+        "heldYardsAfterContact": 10603,
+        "longRuns": 346,
+        "pointsPerClubGame": 21.950367647058822,
+        "rawSpread": 0.5423321094830037,
+        "samplingVariance": 0.1032017403053289,
+        "uncorrectedSpread": 0.6303378913579712,
+        "yards": 49076
+      },
+      "controlDesignedRunYPC": 4.060151460512081,
+      "seed": 381047,
+      "trial": {
+        "bottomQuartileYPC": 3.3815142858316736,
+        "carries": 12667,
+        "charted": 11240,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15566,
+        "escapes": 1982,
+        "fumbles": 203,
+        "heldYardsAfterContact": 10303,
+        "longRuns": 366,
+        "pointsPerClubGame": 21.71875,
+        "rawSpread": 0.3437393383986912,
+        "samplingVariance": 0.10468939317505506,
+        "uncorrectedSpread": 0.4720658067873853,
+        "yards": 49259
+      },
+      "trialDesignedRunYPC": 4.026409087620288
+    },
+    {
+      "age": 4,
+      "control": {
+        "bottomQuartileYPC": 2.8585060432005265,
+        "carries": 12659,
+        "charted": 11287,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15943,
+        "escapes": 2010,
+        "fumbles": 178,
+        "heldYardsAfterContact": 10489,
+        "longRuns": 361,
+        "pointsPerClubGame": 20.170955882352942,
+        "rawSpread": 0.6428115353374572,
+        "samplingVariance": 0.09829268562547375,
+        "uncorrectedSpread": 0.7151918313210609,
+        "yards": 49117
+      },
+      "controlDesignedRunYPC": 3.9986149584487536,
+      "seed": 381047,
+      "trial": {
+        "bottomQuartileYPC": 3.02564137435298,
+        "carries": 12712,
+        "charted": 11355,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15155,
+        "escapes": 1952,
+        "fumbles": 189,
+        "heldYardsAfterContact": 10330,
+        "longRuns": 323,
+        "pointsPerClubGame": 21.579044117647058,
+        "rawSpread": 0.5516015219110906,
+        "samplingVariance": 0.08958003562421431,
+        "uncorrectedSpread": 0.6275701352031067,
+        "yards": 48343
+      },
+      "trialDesignedRunYPC": 3.96302113078241
+    },
+    {
+      "age": 5,
+      "control": {
+        "bottomQuartileYPC": 3.0047875036891916,
+        "carries": 12200,
+        "charted": 10913,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15314,
+        "escapes": 1923,
+        "fumbles": 170,
+        "heldYardsAfterContact": 9734,
+        "longRuns": 327,
+        "pointsPerClubGame": 21.136029411764707,
+        "rawSpread": 0.5454202959585538,
+        "samplingVariance": 0.10285960097172811,
+        "uncorrectedSpread": 0.6327265603839027,
+        "yards": 46787
+      },
+      "controlDesignedRunYPC": 3.96858993672793,
+      "seed": 381047,
+      "trial": {
+        "bottomQuartileYPC": 2.939155900562824,
+        "carries": 12866,
+        "charted": 11546,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15758,
+        "escapes": 2009,
+        "fumbles": 228,
+        "heldYardsAfterContact": 9850,
+        "longRuns": 329,
+        "pointsPerClubGame": 21.606617647058822,
+        "rawSpread": 0.5374223262899481,
+        "samplingVariance": 0.09651615589009876,
+        "uncorrectedSpread": 0.6207567258475725,
+        "yards": 48183
+      },
+      "trialDesignedRunYPC": 3.851056134259259
+    },
+    {
+      "age": 6,
+      "control": {
+        "bottomQuartileYPC": 2.96015385159277,
+        "carries": 12378,
+        "charted": 11092,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15625,
+        "escapes": 1952,
+        "fumbles": 200,
+        "heldYardsAfterContact": 9662,
+        "longRuns": 329,
+        "pointsPerClubGame": 20.277573529411764,
+        "rawSpread": 0.553450090413974,
+        "samplingVariance": 0.10071074609225542,
+        "uncorrectedSpread": 0.6379794265268209,
+        "yards": 46904
+      },
+      "controlDesignedRunYPC": 3.9446929039952296,
+      "seed": 381047,
+      "trial": {
+        "bottomQuartileYPC": 2.7472176275588773,
+        "carries": 12630,
+        "charted": 11291,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15417,
+        "escapes": 1962,
+        "fumbles": 202,
+        "heldYardsAfterContact": 9163,
+        "longRuns": 304,
+        "pointsPerClubGame": 21.268382352941178,
+        "rawSpread": 0.4813835112690661,
+        "samplingVariance": 0.10949312917656193,
+        "uncorrectedSpread": 0.5841431452121106,
+        "yards": 45018
+      },
+      "trialDesignedRunYPC": 3.7011034584907057
+    },
+    {
+      "age": 1,
+      "control": {
+        "bottomQuartileYPC": 2.8758604775915657,
+        "carries": 12787,
+        "charted": 11433,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14664,
+        "escapes": 1916,
+        "fumbles": 202,
+        "heldYardsAfterContact": 9884,
+        "longRuns": 336,
+        "pointsPerClubGame": 17.61948529411765,
+        "rawSpread": 0.5779734744906586,
+        "samplingVariance": 0.08394381398335975,
+        "uncorrectedSpread": 0.6465269918558418,
+        "yards": 47735
+      },
+      "controlDesignedRunYPC": 3.8332107121836376,
+      "seed": 381073,
+      "trial": {
+        "bottomQuartileYPC": 3.024084728965523,
+        "carries": 12772,
+        "charted": 11378,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14583,
+        "escapes": 1862,
+        "fumbles": 210,
+        "heldYardsAfterContact": 9935,
+        "longRuns": 378,
+        "pointsPerClubGame": 17.658088235294116,
+        "rawSpread": 0.4779893896353757,
+        "samplingVariance": 0.11605343883698116,
+        "uncorrectedSpread": 0.5869644754505848,
+        "yards": 48532
+      },
+      "trialDesignedRunYPC": 3.8968580237850534
+    },
+    {
+      "age": 2,
+      "control": {
+        "bottomQuartileYPC": 2.84354165779966,
+        "carries": 12663,
+        "charted": 11345,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14635,
+        "escapes": 1890,
+        "fumbles": 227,
+        "heldYardsAfterContact": 9726,
+        "longRuns": 310,
+        "pointsPerClubGame": 17.121323529411764,
+        "rawSpread": 0.5038677463471085,
+        "samplingVariance": 0.0890034308796721,
+        "uncorrectedSpread": 0.5855648014426638,
+        "yards": 45261
+      },
+      "controlDesignedRunYPC": 3.6940872135994085,
+      "seed": 381073,
+      "trial": {
+        "bottomQuartileYPC": 2.8161674935819847,
+        "carries": 12721,
+        "charted": 11382,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15125,
+        "escapes": 1924,
+        "fumbles": 218,
+        "heldYardsAfterContact": 9964,
+        "longRuns": 312,
+        "pointsPerClubGame": 18.233455882352942,
+        "rawSpread": 0.516800757500823,
+        "samplingVariance": 0.08233785845845076,
+        "uncorrectedSpread": 0.5911183311418072,
+        "yards": 46429
+      },
+      "trialDesignedRunYPC": 3.7676179382644146
+    },
+    {
+      "age": 3,
+      "control": {
+        "bottomQuartileYPC": 2.9752884479848385,
+        "carries": 12677,
+        "charted": 11398,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14539,
+        "escapes": 1854,
+        "fumbles": 208,
+        "heldYardsAfterContact": 9970,
+        "longRuns": 319,
+        "pointsPerClubGame": 18.143382352941178,
+        "rawSpread": 0.44209127415364496,
+        "samplingVariance": 0.08505020163058982,
+        "uncorrectedSpread": 0.5296176888222136,
+        "yards": 46178
+      },
+      "controlDesignedRunYPC": 3.7514442304843727,
+      "seed": 381073,
+      "trial": {
+        "bottomQuartileYPC": 3.074984074458012,
+        "carries": 12651,
+        "charted": 11416,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15400,
+        "escapes": 1997,
+        "fumbles": 195,
+        "heldYardsAfterContact": 9772,
+        "longRuns": 281,
+        "pointsPerClubGame": 17.584558823529413,
+        "rawSpread": 0.30176016922977145,
+        "samplingVariance": 0.09339544853776123,
+        "uncorrectedSpread": 0.42948183695162423,
+        "yards": 45758
+      },
+      "trialDesignedRunYPC": 3.7157356645428954
+    },
+    {
+      "age": 4,
+      "control": {
+        "bottomQuartileYPC": 2.916842467060119,
+        "carries": 12772,
+        "charted": 11541,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14815,
+        "escapes": 1908,
+        "fumbles": 225,
+        "heldYardsAfterContact": 9717,
+        "longRuns": 296,
+        "pointsPerClubGame": 16.922794117647058,
+        "rawSpread": 0.4315467654946843,
+        "samplingVariance": 0.08336769455100748,
+        "uncorrectedSpread": 0.5192304934804306,
+        "yards": 45171
+      },
+      "controlDesignedRunYPC": 3.6422477199176226,
+      "seed": 381073,
+      "trial": {
+        "bottomQuartileYPC": 2.9906145638818145,
+        "carries": 12801,
+        "charted": 11506,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14952,
+        "escapes": 1947,
+        "fumbles": 212,
+        "heldYardsAfterContact": 9920,
+        "longRuns": 295,
+        "pointsPerClubGame": 17.814338235294116,
+        "rawSpread": 0.3035033103510093,
+        "samplingVariance": 0.09827434865532424,
+        "uncorrectedSpread": 0.4363354306601119,
+        "yards": 45619
+      },
+      "trialDesignedRunYPC": 3.6444378872823844
+    },
+    {
+      "age": 5,
+      "control": {
+        "bottomQuartileYPC": 2.9240163076997727,
+        "carries": 12718,
+        "charted": 11529,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14486,
+        "escapes": 1856,
+        "fumbles": 213,
+        "heldYardsAfterContact": 9366,
+        "longRuns": 289,
+        "pointsPerClubGame": 15.856617647058824,
+        "rawSpread": 0.28288671412295036,
+        "samplingVariance": 0.08227462356083495,
+        "uncorrectedSpread": 0.40286414160125344,
+        "yards": 43805
+      },
+      "controlDesignedRunYPC": 3.515119994056022,
+      "seed": 381073,
+      "trial": {
+        "bottomQuartileYPC": 2.90058363895866,
+        "carries": 12537,
+        "charted": 11356,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14576,
+        "escapes": 1916,
+        "fumbles": 185,
+        "heldYardsAfterContact": 9691,
+        "longRuns": 287,
+        "pointsPerClubGame": 17.397058823529413,
+        "rawSpread": 0.4461996149090426,
+        "samplingVariance": 0.07763374668456155,
+        "uncorrectedSpread": 0.5260492781380272,
+        "yards": 44475
+      },
+      "trialDesignedRunYPC": 3.642846419456538
+    },
+    {
+      "age": 6,
+      "control": {
+        "bottomQuartileYPC": 2.6515305861308818,
+        "carries": 12749,
+        "charted": 11513,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 13893,
+        "escapes": 1785,
+        "fumbles": 211,
+        "heldYardsAfterContact": 9306,
+        "longRuns": 262,
+        "pointsPerClubGame": 16.397058823529413,
+        "rawSpread": 0.45135093445805374,
+        "samplingVariance": 0.06918696848993586,
+        "uncorrectedSpread": 0.5224027512619878,
+        "yards": 42341
+      },
+      "controlDesignedRunYPC": 3.4203176948651643,
+      "seed": 381073,
+      "trial": {
+        "bottomQuartileYPC": 2.520455517788702,
+        "carries": 12613,
+        "charted": 11461,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 13805,
+        "escapes": 1886,
+        "fumbles": 223,
+        "heldYardsAfterContact": 9087,
+        "longRuns": 211,
+        "pointsPerClubGame": 16.702205882352942,
+        "rawSpread": 0.4440883800610961,
+        "samplingVariance": 0.07477509364121596,
+        "uncorrectedSpread": 0.521526205426443,
+        "yards": 40247
+      },
+      "trialDesignedRunYPC": 3.2811468027619335
+    },
+    {
+      "age": 1,
+      "control": {
+        "bottomQuartileYPC": 2.9797788644100924,
+        "carries": 12719,
+        "charted": 11314,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 17819,
+        "escapes": 2144,
+        "fumbles": 211,
+        "heldYardsAfterContact": 10963,
+        "longRuns": 347,
+        "pointsPerClubGame": 18.483455882352942,
+        "rawSpread": 0.7532232498839369,
+        "samplingVariance": 0.09184596134098297,
+        "uncorrectedSpread": 0.8119059215861789,
+        "yards": 51288
+      },
+      "controlDesignedRunYPC": 4.18572044866264,
+      "seed": 381091,
+      "trial": {
+        "bottomQuartileYPC": 3.0796822047123857,
+        "carries": 12720,
+        "charted": 11319,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16276,
+        "escapes": 2065,
+        "fumbles": 209,
+        "heldYardsAfterContact": 10699,
+        "longRuns": 352,
+        "pointsPerClubGame": 18.96323529411765,
+        "rawSpread": 0.5981338122304629,
+        "samplingVariance": 0.107491138181727,
+        "uncorrectedSpread": 0.6820961776135926,
+        "yards": 50201
+      },
+      "trialDesignedRunYPC": 4.0431675659909585
+    },
+    {
+      "age": 2,
+      "control": {
+        "bottomQuartileYPC": 3.1254632872532273,
+        "carries": 12513,
+        "charted": 11195,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16239,
+        "escapes": 1998,
+        "fumbles": 203,
+        "heldYardsAfterContact": 10668,
+        "longRuns": 315,
+        "pointsPerClubGame": 20.139705882352942,
+        "rawSpread": 0.4445539622264306,
+        "samplingVariance": 0.0930767472778404,
+        "uncorrectedSpread": 0.5391706340381114,
+        "yards": 48343
+      },
+      "controlDesignedRunYPC": 4.055873614030002,
+      "seed": 381091,
+      "trial": {
+        "bottomQuartileYPC": 3.2575095765758944,
+        "carries": 12867,
+        "charted": 11440,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 17124,
+        "escapes": 2107,
+        "fumbles": 212,
+        "heldYardsAfterContact": 10540,
+        "longRuns": 351,
+        "pointsPerClubGame": 20.047794117647058,
+        "rawSpread": 0.4951478164560209,
+        "samplingVariance": 0.09939458433448875,
+        "uncorrectedSpread": 0.5869973973329474,
+        "yards": 51527
+      },
+      "trialDesignedRunYPC": 4.086173495013274
+    },
+    {
+      "age": 3,
+      "control": {
+        "bottomQuartileYPC": 3.2025102911412926,
+        "carries": 12664,
+        "charted": 11376,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16078,
+        "escapes": 2010,
+        "fumbles": 210,
+        "heldYardsAfterContact": 10396,
+        "longRuns": 303,
+        "pointsPerClubGame": 19.31985294117647,
+        "rawSpread": 0.4419361727053061,
+        "samplingVariance": 0.0942209019650384,
+        "uncorrectedSpread": 0.538078509801732,
+        "yards": 48746
+      },
+      "controlDesignedRunYPC": 3.994899791681632,
+      "seed": 381091,
+      "trial": {
+        "bottomQuartileYPC": 3.293525849275116,
+        "carries": 12587,
+        "charted": 11199,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16189,
+        "escapes": 2028,
+        "fumbles": 207,
+        "heldYardsAfterContact": 10248,
+        "longRuns": 328,
+        "pointsPerClubGame": 20.02573529411765,
+        "rawSpread": 0.38303143779692533,
+        "samplingVariance": 0.0922552812765314,
+        "uncorrectedSpread": 0.48884390516535164,
+        "yards": 49147
+      },
+      "trialDesignedRunYPC": 4.043126094570928
+    },
+    {
+      "age": 4,
+      "control": {
+        "bottomQuartileYPC": 3.023237476289151,
+        "carries": 12828,
+        "charted": 11439,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15597,
+        "escapes": 2018,
+        "fumbles": 214,
+        "heldYardsAfterContact": 10303,
+        "longRuns": 307,
+        "pointsPerClubGame": 19.784926470588236,
+        "rawSpread": 0.453140034592801,
+        "samplingVariance": 0.08879568375358626,
+        "uncorrectedSpread": 0.5423389850493426,
+        "yards": 47475
+      },
+      "controlDesignedRunYPC": 3.8262675451160124,
+      "seed": 381091,
+      "trial": {
+        "bottomQuartileYPC": 3.1869835759230125,
+        "carries": 12670,
+        "charted": 11312,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16644,
+        "escapes": 2035,
+        "fumbles": 213,
+        "heldYardsAfterContact": 10324,
+        "longRuns": 334,
+        "pointsPerClubGame": 19.669117647058822,
+        "rawSpread": 0.33700200983147177,
+        "samplingVariance": 0.09975692966895809,
+        "uncorrectedSpread": 0.46187366703397315,
+        "yards": 48732
+      },
+      "trialDesignedRunYPC": 3.9791847983753987
+    },
+    {
+      "age": 5,
+      "control": {
+        "bottomQuartileYPC": 2.9650952443614274,
+        "carries": 12609,
+        "charted": 11305,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16397,
+        "escapes": 2056,
+        "fumbles": 211,
+        "heldYardsAfterContact": 10139,
+        "longRuns": 301,
+        "pointsPerClubGame": 19.58639705882353,
+        "rawSpread": 0.534382292895727,
+        "samplingVariance": 0.08002998726771143,
+        "uncorrectedSpread": 0.6046440458883277,
+        "yards": 46312
+      },
+      "controlDesignedRunYPC": 3.8472132093157403,
+      "seed": 381091,
+      "trial": {
+        "bottomQuartileYPC": 3.1634893410000293,
+        "carries": 12733,
+        "charted": 11349,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16004,
+        "escapes": 2025,
+        "fumbles": 184,
+        "heldYardsAfterContact": 10480,
+        "longRuns": 325,
+        "pointsPerClubGame": 20.143382352941178,
+        "rawSpread": 0.4344512716871132,
+        "samplingVariance": 0.09935212225276545,
+        "uncorrectedSpread": 0.5367495037010424,
+        "yards": 49517
+      },
+      "trialDesignedRunYPC": 4.013512531783509
+    },
+    {
+      "age": 6,
+      "control": {
+        "bottomQuartileYPC": 2.9069417345226034,
+        "carries": 12691,
+        "charted": 11367,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15833,
+        "escapes": 2029,
+        "fumbles": 221,
+        "heldYardsAfterContact": 9765,
+        "longRuns": 307,
+        "pointsPerClubGame": 18.63235294117647,
+        "rawSpread": 0.4636873353538291,
+        "samplingVariance": 0.07714981705859111,
+        "uncorrectedSpread": 0.5405143495099141,
+        "yards": 46409
+      },
+      "controlDesignedRunYPC": 3.7329018973378436,
+      "seed": 381091,
+      "trial": {
+        "bottomQuartileYPC": 3.0172382985961184,
+        "carries": 12783,
+        "charted": 11519,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15534,
+        "escapes": 1993,
+        "fumbles": 219,
+        "heldYardsAfterContact": 10428,
+        "longRuns": 296,
+        "pointsPerClubGame": 18.678308823529413,
+        "rawSpread": 0.35719388702792715,
+        "samplingVariance": 0.08134675705246901,
+        "uncorrectedSpread": 0.45709323992221607,
+        "yards": 46794
+      },
+      "trialDesignedRunYPC": 3.7909189974573194
+    },
+    {
+      "age": 1,
+      "control": {
+        "bottomQuartileYPC": 3.0657246805237905,
+        "carries": 12792,
+        "charted": 11412,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 17239,
+        "escapes": 2053,
+        "fumbles": 182,
+        "heldYardsAfterContact": 10689,
+        "longRuns": 379,
+        "pointsPerClubGame": 19.22426470588235,
+        "rawSpread": 0.6524283219761683,
+        "samplingVariance": 0.10726415403306831,
+        "uncorrectedSpread": 0.7300184034322059,
+        "yards": 52203
+      },
+      "controlDesignedRunYPC": 4.220157819225251,
+      "seed": 381107,
+      "trial": {
+        "bottomQuartileYPC": 3.1608340548905307,
+        "carries": 12839,
+        "charted": 11469,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15874,
+        "escapes": 1965,
+        "fumbles": 229,
+        "heldYardsAfterContact": 10800,
+        "longRuns": 365,
+        "pointsPerClubGame": 18.608455882352942,
+        "rawSpread": 0.6147813825775007,
+        "samplingVariance": 0.11625059238862043,
+        "uncorrectedSpread": 0.7029983931365161,
+        "yards": 51925
+      },
+      "trialDesignedRunYPC": 4.169071428571429
+    },
+    {
+      "age": 2,
+      "control": {
+        "bottomQuartileYPC": 3.128249843685497,
+        "carries": 12759,
+        "charted": 11424,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16726,
+        "escapes": 2108,
+        "fumbles": 225,
+        "heldYardsAfterContact": 10837,
+        "longRuns": 325,
+        "pointsPerClubGame": 19.0625,
+        "rawSpread": 0.5066511649606737,
+        "samplingVariance": 0.09882060831579646,
+        "uncorrectedSpread": 0.5962516341879528,
+        "yards": 49382
+      },
+      "controlDesignedRunYPC": 4.006141979717183,
+      "seed": 381107,
+      "trial": {
+        "bottomQuartileYPC": 3.2880901065539803,
+        "carries": 12980,
+        "charted": 11540,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16941,
+        "escapes": 2065,
+        "fumbles": 199,
+        "heldYardsAfterContact": 11110,
+        "longRuns": 334,
+        "pointsPerClubGame": 20.417279411764707,
+        "rawSpread": 0.4381239292459005,
+        "samplingVariance": 0.11311943020823878,
+        "uncorrectedSpread": 0.5523332396172673,
+        "yards": 52441
+      },
+      "trialDesignedRunYPC": 4.189937896866931
+    },
+    {
+      "age": 3,
+      "control": {
+        "bottomQuartileYPC": 3.030945580627156,
+        "carries": 12604,
+        "charted": 11328,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15412,
+        "escapes": 2014,
+        "fumbles": 193,
+        "heldYardsAfterContact": 10037,
+        "longRuns": 292,
+        "pointsPerClubGame": 19.25,
+        "rawSpread": 0.6320861924179045,
+        "samplingVariance": 0.08296232389490114,
+        "uncorrectedSpread": 0.6946188008830926,
+        "yards": 47288
+      },
+      "controlDesignedRunYPC": 3.869742099527788,
+      "seed": 381107,
+      "trial": {
+        "bottomQuartileYPC": 3.189400508626475,
+        "carries": 13126,
+        "charted": 11741,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 17285,
+        "escapes": 2134,
+        "fumbles": 202,
+        "heldYardsAfterContact": 10829,
+        "longRuns": 358,
+        "pointsPerClubGame": 20.095588235294116,
+        "rawSpread": 0.5169556169693517,
+        "samplingVariance": 0.09700491286144833,
+        "uncorrectedSpread": 0.6035296370333535,
+        "yards": 52253
+      },
+      "trialDesignedRunYPC": 4.104153577661431
+    },
+    {
+      "age": 4,
+      "control": {
+        "bottomQuartileYPC": 3.217154890685589,
+        "carries": 12925,
+        "charted": 11557,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15548,
+        "escapes": 1997,
+        "fumbles": 211,
+        "heldYardsAfterContact": 10425,
+        "longRuns": 329,
+        "pointsPerClubGame": 20.009191176470587,
+        "rawSpread": 0.37940772493751884,
+        "samplingVariance": 0.11307508490971839,
+        "uncorrectedSpread": 0.5069766332406084,
+        "yards": 49908
+      },
+      "controlDesignedRunYPC": 4.014671319706574,
+      "seed": 381107,
+      "trial": {
+        "bottomQuartileYPC": 3.3266153097413604,
+        "carries": 12965,
+        "charted": 11616,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15489,
+        "escapes": 1965,
+        "fumbles": 189,
+        "heldYardsAfterContact": 10217,
+        "longRuns": 326,
+        "pointsPerClubGame": 20.05514705882353,
+        "rawSpread": 0.20579998474450573,
+        "samplingVariance": 0.09990640384580347,
+        "uncorrectedSpread": 0.37717374983771373,
+        "yards": 49981
+      },
+      "trialDesignedRunYPC": 3.9842581380440203
+    },
+    {
+      "age": 5,
+      "control": {
+        "bottomQuartileYPC": 3.151009932411119,
+        "carries": 13415,
+        "charted": 12073,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 17452,
+        "escapes": 2201,
+        "fumbles": 184,
+        "heldYardsAfterContact": 10710,
+        "longRuns": 316,
+        "pointsPerClubGame": 20.261029411764707,
+        "rawSpread": 0.4350889679642267,
+        "samplingVariance": 0.0813409542452973,
+        "uncorrectedSpread": 0.5202339514963178,
+        "yards": 50502
+      },
+      "controlDesignedRunYPC": 3.8912119311450275,
+      "seed": 381107,
+      "trial": {
+        "bottomQuartileYPC": 2.863176042184098,
+        "carries": 12826,
+        "charted": 11515,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14543,
+        "escapes": 1881,
+        "fumbles": 186,
+        "heldYardsAfterContact": 9973,
+        "longRuns": 308,
+        "pointsPerClubGame": 18.89889705882353,
+        "rawSpread": 0.5351289213480843,
+        "samplingVariance": 0.07915100128828151,
+        "uncorrectedSpread": 0.6045775084730209,
+        "yards": 46819
+      },
+      "trialDesignedRunYPC": 3.7831073283323717
+    },
+    {
+      "age": 6,
+      "control": {
+        "bottomQuartileYPC": 3.077799157877484,
+        "carries": 13132,
+        "charted": 11810,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 17421,
+        "escapes": 2102,
+        "fumbles": 155,
+        "heldYardsAfterContact": 10912,
+        "longRuns": 323,
+        "pointsPerClubGame": 20.709558823529413,
+        "rawSpread": 0.5123524834800682,
+        "samplingVariance": 0.08521551968394658,
+        "uncorrectedSpread": 0.5896783759068499,
+        "yards": 50981
+      },
+      "controlDesignedRunYPC": 4.0011878974215636,
+      "seed": 381107,
+      "trial": {
+        "bottomQuartileYPC": 2.8817707490276785,
+        "carries": 12629,
+        "charted": 11361,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14363,
+        "escapes": 1855,
+        "fumbles": 212,
+        "heldYardsAfterContact": 9553,
+        "longRuns": 289,
+        "pointsPerClubGame": 19.31985294117647,
+        "rawSpread": 0.44919161360461496,
+        "samplingVariance": 0.07726015936422281,
+        "uncorrectedSpread": 0.5282359937536826,
+        "yards": 44661
+      },
+      "trialDesignedRunYPC": 3.674678672572798
+    },
+    {
+      "age": 1,
+      "control": {
+        "bottomQuartileYPC": 2.988742882053424,
+        "carries": 12773,
+        "charted": 11362,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16590,
+        "escapes": 2067,
+        "fumbles": 226,
+        "heldYardsAfterContact": 10485,
+        "longRuns": 336,
+        "pointsPerClubGame": 20.636029411764707,
+        "rawSpread": 0.6850992379312968,
+        "samplingVariance": 0.09958305117892151,
+        "uncorrectedSpread": 0.7542837774955559,
+        "yards": 50609
+      },
+      "controlDesignedRunYPC": 4.112306803408927,
+      "seed": 381131,
+      "trial": {
+        "bottomQuartileYPC": 3.1344343411025894,
+        "carries": 12820,
+        "charted": 11413,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16738,
+        "escapes": 2016,
+        "fumbles": 200,
+        "heldYardsAfterContact": 10392,
+        "longRuns": 372,
+        "pointsPerClubGame": 20.27573529411765,
+        "rawSpread": 0.5873250755917646,
+        "samplingVariance": 0.10591810582693005,
+        "uncorrectedSpread": 0.6714676836943102,
+        "yards": 50687
+      },
+      "trialDesignedRunYPC": 4.096204188481676
+    },
+    {
+      "age": 2,
+      "control": {
+        "bottomQuartileYPC": 3.049180530613228,
+        "carries": 12905,
+        "charted": 11555,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16596,
+        "escapes": 2088,
+        "fumbles": 203,
+        "heldYardsAfterContact": 10362,
+        "longRuns": 339,
+        "pointsPerClubGame": 20.740808823529413,
+        "rawSpread": 0.5169133421586232,
+        "samplingVariance": 0.1045099153465353,
+        "uncorrectedSpread": 0.6096796852841114,
+        "yards": 49575
+      },
+      "controlDesignedRunYPC": 3.9490432165125777,
+      "seed": 381131,
+      "trial": {
+        "bottomQuartileYPC": 3.093878755179459,
+        "carries": 12818,
+        "charted": 11490,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15568,
+        "escapes": 1943,
+        "fumbles": 234,
+        "heldYardsAfterContact": 10103,
+        "longRuns": 317,
+        "pointsPerClubGame": 20.90073529411765,
+        "rawSpread": 0.47184005905125576,
+        "samplingVariance": 0.09893950479082435,
+        "uncorrectedSpread": 0.5670736690380861,
+        "yards": 48430
+      },
+      "trialDesignedRunYPC": 3.9313768115942027
+    },
+    {
+      "age": 3,
+      "control": {
+        "bottomQuartileYPC": 2.932718595887902,
+        "carries": 12818,
+        "charted": 11509,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15430,
+        "escapes": 1971,
+        "fumbles": 226,
+        "heldYardsAfterContact": 10358,
+        "longRuns": 314,
+        "pointsPerClubGame": 20.58823529411765,
+        "rawSpread": 0.5542070132704516,
+        "samplingVariance": 0.0983816728958109,
+        "uncorrectedSpread": 0.6368100866459053,
+        "yards": 48265
+      },
+      "controlDesignedRunYPC": 3.8805755395683454,
+      "seed": 381131,
+      "trial": {
+        "bottomQuartileYPC": 3.16753540302975,
+        "carries": 12670,
+        "charted": 11365,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16149,
+        "escapes": 2032,
+        "fumbles": 173,
+        "heldYardsAfterContact": 10305,
+        "longRuns": 346,
+        "pointsPerClubGame": 21.801470588235293,
+        "rawSpread": 0.594159002676332,
+        "samplingVariance": 0.10332670816026678,
+        "uncorrectedSpread": 0.6755380289973322,
+        "yards": 49673
+      },
+      "trialDesignedRunYPC": 4.023644457418084
+    },
+    {
+      "age": 4,
+      "control": {
+        "bottomQuartileYPC": 2.8839713862966216,
+        "carries": 12509,
+        "charted": 11228,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14831,
+        "escapes": 1874,
+        "fumbles": 223,
+        "heldYardsAfterContact": 10253,
+        "longRuns": 300,
+        "pointsPerClubGame": 20.045955882352942,
+        "rawSpread": 0.5770516774250108,
+        "samplingVariance": 0.09171540238834332,
+        "uncorrectedSpread": 0.6516932106500435,
+        "yards": 47192
+      },
+      "controlDesignedRunYPC": 3.8970349609086887,
+      "seed": 381131,
+      "trial": {
+        "bottomQuartileYPC": 2.999192783961329,
+        "carries": 12945,
+        "charted": 11670,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15935,
+        "escapes": 2026,
+        "fumbles": 199,
+        "heldYardsAfterContact": 10776,
+        "longRuns": 338,
+        "pointsPerClubGame": 20.834558823529413,
+        "rawSpread": 0.6691089221709405,
+        "samplingVariance": 0.08476171979831248,
+        "uncorrectedSpread": 0.7297043713224352,
+        "yards": 49576
+      },
+      "trialDesignedRunYPC": 3.9198586572438163
+    },
+    {
+      "age": 5,
+      "control": {
+        "bottomQuartileYPC": 3.0575365888054735,
+        "carries": 12690,
+        "charted": 11430,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14849,
+        "escapes": 1945,
+        "fumbles": 189,
+        "heldYardsAfterContact": 9985,
+        "longRuns": 308,
+        "pointsPerClubGame": 19.079044117647058,
+        "rawSpread": 0.3388992907122258,
+        "samplingVariance": 0.09313720872704337,
+        "uncorrectedSpread": 0.45605913867862913,
+        "yards": 46322
+      },
+      "controlDesignedRunYPC": 3.706376085996171,
+      "seed": 381131,
+      "trial": {
+        "bottomQuartileYPC": 3.0798888303868446,
+        "carries": 12716,
+        "charted": 11382,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15004,
+        "escapes": 1964,
+        "fumbles": 194,
+        "heldYardsAfterContact": 9912,
+        "longRuns": 304,
+        "pointsPerClubGame": 20.80698529411765,
+        "rawSpread": 0.4721154000461394,
+        "samplingVariance": 0.08217850407417884,
+        "uncorrectedSpread": 0.5523327394197316,
+        "yards": 46980
+      },
+      "trialDesignedRunYPC": 3.821095571095571
+    },
+    {
+      "age": 6,
+      "control": {
+        "bottomQuartileYPC": 2.7695393551011867,
+        "carries": 12567,
+        "charted": 11332,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 13716,
+        "escapes": 1849,
+        "fumbles": 226,
+        "heldYardsAfterContact": 9490,
+        "longRuns": 261,
+        "pointsPerClubGame": 19.113970588235293,
+        "rawSpread": 0.5262348812233572,
+        "samplingVariance": 0.08011597132933068,
+        "uncorrectedSpread": 0.5975275069362844,
+        "yards": 44398
+      },
+      "controlDesignedRunYPC": 3.6485082380881697,
+      "seed": 381131,
+      "trial": {
+        "bottomQuartileYPC": 2.9495164489519614,
+        "carries": 12677,
+        "charted": 11327,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14984,
+        "escapes": 1981,
+        "fumbles": 184,
+        "heldYardsAfterContact": 9678,
+        "longRuns": 285,
+        "pointsPerClubGame": 20.227941176470587,
+        "rawSpread": 0.45956200817623377,
+        "samplingVariance": 0.07825192043616505,
+        "uncorrectedSpread": 0.5380047953272701,
+        "yards": 45905
+      },
+      "trialDesignedRunYPC": 3.750729713952131
+    },
+    {
+      "age": 1,
+      "control": {
+        "bottomQuartileYPC": 3.010966144633775,
+        "carries": 12877,
+        "charted": 11500,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16771,
+        "escapes": 2009,
+        "fumbles": 170,
+        "heldYardsAfterContact": 10560,
+        "longRuns": 365,
+        "pointsPerClubGame": 19.009191176470587,
+        "rawSpread": 0.6264824390363124,
+        "samplingVariance": 0.0989096875202536,
+        "uncorrectedSpread": 0.7009921069035945,
+        "yards": 50763
+      },
+      "controlDesignedRunYPC": 4.034213027268075,
+      "seed": 381163,
+      "trial": {
+        "bottomQuartileYPC": 3.0102667215992844,
+        "carries": 12789,
+        "charted": 11440,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16408,
+        "escapes": 2026,
+        "fumbles": 176,
+        "heldYardsAfterContact": 10653,
+        "longRuns": 373,
+        "pointsPerClubGame": 18.768382352941178,
+        "rawSpread": 0.6435318769259123,
+        "samplingVariance": 0.09422668794281289,
+        "uncorrectedSpread": 0.7129936637604856,
+        "yards": 50350
+      },
+      "trialDesignedRunYPC": 4.0044221698113205
+    },
+    {
+      "age": 2,
+      "control": {
+        "bottomQuartileYPC": 3.2512455362963326,
+        "carries": 12821,
+        "charted": 11400,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 17448,
+        "escapes": 2096,
+        "fumbles": 189,
+        "heldYardsAfterContact": 10547,
+        "longRuns": 370,
+        "pointsPerClubGame": 20.011029411764707,
+        "rawSpread": 0.46656121123262473,
+        "samplingVariance": 0.11242280242178719,
+        "uncorrectedSpread": 0.5745451820776509,
+        "yards": 50840
+      },
+      "controlDesignedRunYPC": 4.074511519393409,
+      "seed": 381163,
+      "trial": {
+        "bottomQuartileYPC": 3.1781866095625415,
+        "carries": 12686,
+        "charted": 11342,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16126,
+        "escapes": 1983,
+        "fumbles": 183,
+        "heldYardsAfterContact": 10564,
+        "longRuns": 342,
+        "pointsPerClubGame": 19.53125,
+        "rawSpread": 0.37480612581293443,
+        "samplingVariance": 0.10498843347544387,
+        "uncorrectedSpread": 0.495447338697409,
+        "yards": 49354
+      },
+      "trialDesignedRunYPC": 3.955511288180611
+    },
+    {
+      "age": 3,
+      "control": {
+        "bottomQuartileYPC": 2.958646369689964,
+        "carries": 12708,
+        "charted": 11423,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15532,
+        "escapes": 1976,
+        "fumbles": 172,
+        "heldYardsAfterContact": 10004,
+        "longRuns": 322,
+        "pointsPerClubGame": 18.608455882352942,
+        "rawSpread": 0.42310531558008735,
+        "samplingVariance": 0.09706858597295698,
+        "uncorrectedSpread": 0.5254395246316005,
+        "yards": 46634
+      },
+      "controlDesignedRunYPC": 3.766733229790696,
+      "seed": 381163,
+      "trial": {
+        "bottomQuartileYPC": 3.1513481747927896,
+        "carries": 12840,
+        "charted": 11500,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16132,
+        "escapes": 1995,
+        "fumbles": 192,
+        "heldYardsAfterContact": 10410,
+        "longRuns": 307,
+        "pointsPerClubGame": 18.15073529411765,
+        "rawSpread": 0.3296130525556409,
+        "samplingVariance": 0.09380338609440295,
+        "uncorrectedSpread": 0.4499423857667231,
+        "yards": 48339
+      },
+      "trialDesignedRunYPC": 3.8112259970457902
+    },
+    {
+      "age": 4,
+      "control": {
+        "bottomQuartileYPC": 2.946042014673854,
+        "carries": 12858,
+        "charted": 11472,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16593,
+        "escapes": 1986,
+        "fumbles": 210,
+        "heldYardsAfterContact": 10350,
+        "longRuns": 341,
+        "pointsPerClubGame": 19.174632352941178,
+        "rawSpread": 0.5163376224874823,
+        "samplingVariance": 0.09286409041570787,
+        "uncorrectedSpread": 0.5995570288235588,
+        "yards": 48986
+      },
+      "controlDesignedRunYPC": 3.8481418038281077,
+      "seed": 381163,
+      "trial": {
+        "bottomQuartileYPC": 2.95305076255273,
+        "carries": 12755,
+        "charted": 11540,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15502,
+        "escapes": 1935,
+        "fumbles": 162,
+        "heldYardsAfterContact": 10138,
+        "longRuns": 311,
+        "pointsPerClubGame": 17.93014705882353,
+        "rawSpread": 0.5049558371469128,
+        "samplingVariance": 0.08504638856859545,
+        "uncorrectedSpread": 0.5831181578696851,
+        "yards": 46724
+      },
+      "trialDesignedRunYPC": 3.7345484548454846
+    },
+    {
+      "age": 5,
+      "control": {
+        "bottomQuartileYPC": 2.9690600322814045,
+        "carries": 12677,
+        "charted": 11349,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15312,
+        "escapes": 1945,
+        "fumbles": 168,
+        "heldYardsAfterContact": 9665,
+        "longRuns": 342,
+        "pointsPerClubGame": 19.009191176470587,
+        "rawSpread": 0.4930836775519864,
+        "samplingVariance": 0.09965737363091932,
+        "uncorrectedSpread": 0.5854817560770879,
+        "yards": 46980
+      },
+      "controlDesignedRunYPC": 3.76374531835206,
+      "seed": 381163,
+      "trial": {
+        "bottomQuartileYPC": 2.9498866947451523,
+        "carries": 12723,
+        "charted": 11485,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15801,
+        "escapes": 1990,
+        "fumbles": 213,
+        "heldYardsAfterContact": 9522,
+        "longRuns": 290,
+        "pointsPerClubGame": 17.96139705882353,
+        "rawSpread": 0.3481937029173508,
+        "samplingVariance": 0.11318369050835651,
+        "uncorrectedSpread": 0.48417202031886647,
+        "yards": 46020
+      },
+      "trialDesignedRunYPC": 3.6880415944540728
+    },
+    {
+      "age": 6,
+      "control": {
+        "bottomQuartileYPC": 2.83131370126075,
+        "carries": 12407,
+        "charted": 11140,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14891,
+        "escapes": 1867,
+        "fumbles": 200,
+        "heldYardsAfterContact": 9313,
+        "longRuns": 315,
+        "pointsPerClubGame": 18.457720588235293,
+        "rawSpread": 0.5303533571496907,
+        "samplingVariance": 0.0993746906322927,
+        "uncorrectedSpread": 0.6169678873914266,
+        "yards": 45175
+      },
+      "controlDesignedRunYPC": 3.7226864985049453,
+      "seed": 381163,
+      "trial": {
+        "bottomQuartileYPC": 2.6663952357170877,
+        "carries": 12426,
+        "charted": 11226,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14646,
+        "escapes": 1841,
+        "fumbles": 170,
+        "heldYardsAfterContact": 8817,
+        "longRuns": 275,
+        "pointsPerClubGame": 17.518382352941178,
+        "rawSpread": 0.5039848003755004,
+        "samplingVariance": 0.08836222316555274,
+        "uncorrectedSpread": 0.5851178532356416,
+        "yards": 42445
+      },
+      "trialDesignedRunYPC": 3.4963127976647717
+    },
+    {
+      "age": 1,
+      "control": {
+        "bottomQuartileYPC": 2.596130343240527,
+        "carries": 12633,
+        "charted": 11364,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15794,
+        "escapes": 2021,
+        "fumbles": 205,
+        "heldYardsAfterContact": 9925,
+        "longRuns": 299,
+        "pointsPerClubGame": 17.784926470588236,
+        "rawSpread": 0.7274523171806669,
+        "samplingVariance": 0.09419948149208003,
+        "uncorrectedSpread": 0.7895481969225195,
+        "yards": 46619
+      },
+      "controlDesignedRunYPC": 3.779134295227525,
+      "seed": 381191,
+      "trial": {
+        "bottomQuartileYPC": 2.7691769289313086,
+        "carries": 12570,
+        "charted": 11307,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14447,
+        "escapes": 1899,
+        "fumbles": 204,
+        "heldYardsAfterContact": 9973,
+        "longRuns": 282,
+        "pointsPerClubGame": 17.65073529411765,
+        "rawSpread": 0.5544631952259911,
+        "samplingVariance": 0.079751615465865,
+        "uncorrectedSpread": 0.6222387406181653,
+        "yards": 44489
+      },
+      "trialDesignedRunYPC": 3.633927905067542
+    },
+    {
+      "age": 2,
+      "control": {
+        "bottomQuartileYPC": 3.1583510622431423,
+        "carries": 12650,
+        "charted": 11322,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16270,
+        "escapes": 2034,
+        "fumbles": 192,
+        "heldYardsAfterContact": 10285,
+        "longRuns": 334,
+        "pointsPerClubGame": 18.358455882352942,
+        "rawSpread": 0.43223168415138397,
+        "samplingVariance": 0.10376597388348709,
+        "uncorrectedSpread": 0.5390641916022885,
+        "yards": 48557
+      },
+      "controlDesignedRunYPC": 3.9331412529550827,
+      "seed": 381191,
+      "trial": {
+        "bottomQuartileYPC": 2.8826089622602655,
+        "carries": 12494,
+        "charted": 11222,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14927,
+        "escapes": 1943,
+        "fumbles": 206,
+        "heldYardsAfterContact": 10087,
+        "longRuns": 287,
+        "pointsPerClubGame": 18.22426470588235,
+        "rawSpread": 0.4473493069868106,
+        "samplingVariance": 0.09770576984107923,
+        "uncorrectedSpread": 0.5457354416772462,
+        "yards": 45146
+      },
+      "trialDesignedRunYPC": 3.6821473904278355
+    },
+    {
+      "age": 3,
+      "control": {
+        "bottomQuartileYPC": 3.196572348950195,
+        "carries": 12726,
+        "charted": 11479,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16202,
+        "escapes": 2017,
+        "fumbles": 207,
+        "heldYardsAfterContact": 10532,
+        "longRuns": 309,
+        "pointsPerClubGame": 19.345588235294116,
+        "rawSpread": 0.3319871217452021,
+        "samplingVariance": 0.10101049259598027,
+        "uncorrectedSpread": 0.4595932349378567,
+        "yards": 48182
+      },
+      "controlDesignedRunYPC": 3.8461309302152378,
+      "seed": 381191,
+      "trial": {
+        "bottomQuartileYPC": 3.0423106169719456,
+        "carries": 12611,
+        "charted": 11389,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14961,
+        "escapes": 1963,
+        "fumbles": 231,
+        "heldYardsAfterContact": 10168,
+        "longRuns": 277,
+        "pointsPerClubGame": 19.18014705882353,
+        "rawSpread": 0.3708544283349137,
+        "samplingVariance": 0.0782416874204783,
+        "uncorrectedSpread": 0.4645155481101725,
+        "yards": 45596
+      },
+      "trialDesignedRunYPC": 3.68800178412132
+    },
+    {
+      "age": 4,
+      "control": {
+        "bottomQuartileYPC": 2.857308420601126,
+        "carries": 12532,
+        "charted": 11261,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14815,
+        "escapes": 1935,
+        "fumbles": 191,
+        "heldYardsAfterContact": 9781,
+        "longRuns": 296,
+        "pointsPerClubGame": 20.123161764705884,
+        "rawSpread": 0.49910906791167925,
+        "samplingVariance": 0.08885096940234945,
+        "uncorrectedSpread": 0.5813439868735332,
+        "yards": 46159
+      },
+      "controlDesignedRunYPC": 3.763350785340314,
+      "seed": 381191,
+      "trial": {
+        "bottomQuartileYPC": 3.1924934459884557,
+        "carries": 12724,
+        "charted": 11446,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15463,
+        "escapes": 2002,
+        "fumbles": 235,
+        "heldYardsAfterContact": 9725,
+        "longRuns": 285,
+        "pointsPerClubGame": 19.102941176470587,
+        "rawSpread": 0.2216368000426586,
+        "samplingVariance": 0.09294587300715913,
+        "uncorrectedSpread": 0.37692007659490434,
+        "yards": 46655
+      },
+      "trialDesignedRunYPC": 3.725375564271442
+    },
+    {
+      "age": 5,
+      "control": {
+        "bottomQuartileYPC": 3.1748144722538094,
+        "carries": 12885,
+        "charted": 11649,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 16405,
+        "escapes": 2047,
+        "fumbles": 190,
+        "heldYardsAfterContact": 10459,
+        "longRuns": 323,
+        "pointsPerClubGame": 20.299632352941178,
+        "rawSpread": 0.4545304126969865,
+        "samplingVariance": 0.08610248645979482,
+        "uncorrectedSpread": 0.5410179133136792,
+        "yards": 49467
+      },
+      "controlDesignedRunYPC": 3.9278637998092023,
+      "seed": 381191,
+      "trial": {
+        "bottomQuartileYPC": 2.9759817032264375,
+        "carries": 12563,
+        "charted": 11346,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14024,
+        "escapes": 1819,
+        "fumbles": 215,
+        "heldYardsAfterContact": 9646,
+        "longRuns": 269,
+        "pointsPerClubGame": 20.580882352941178,
+        "rawSpread": 0.2609447675064587,
+        "samplingVariance": 0.07892829352624026,
+        "uncorrectedSpread": 0.3834324780391458,
+        "yards": 43210
+      },
+      "trialDesignedRunYPC": 3.543805276286945
+    },
+    {
+      "age": 6,
+      "control": {
+        "bottomQuartileYPC": 2.8447518588497,
+        "carries": 12705,
+        "charted": 11469,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 14713,
+        "escapes": 1878,
+        "fumbles": 199,
+        "heldYardsAfterContact": 9955,
+        "longRuns": 275,
+        "pointsPerClubGame": 19.808823529411764,
+        "rawSpread": 0.5397296119557746,
+        "samplingVariance": 0.08939948977849954,
+        "uncorrectedSpread": 0.6170150272079528,
+        "yards": 45634
+      },
+      "controlDesignedRunYPC": 3.6966683980114268,
+      "seed": 381191,
+      "trial": {
+        "bottomQuartileYPC": 2.8486417338338987,
+        "carries": 12643,
+        "charted": 11363,
+        "clubGames": 544,
+        "escapedYardsAfterContact": 15450,
+        "escapes": 2005,
+        "fumbles": 204,
+        "heldYardsAfterContact": 9680,
+        "longRuns": 275,
+        "pointsPerClubGame": 20.03676470588235,
+        "rawSpread": 0.4394461403869965,
+        "samplingVariance": 0.08631130017439106,
+        "uncorrectedSpread": 0.5286059122592358,
+        "yards": 45206
+      },
+      "trialDesignedRunYPC": 3.6614774343237784
+    }
+  ],
+  "seasonEffects": {
+    "1": {
+      "20+ gains per 100 carries": {
+        "control": 2.6936144484514024,
+        "interval": [
+          -0.09507197759112679,
+          0.20759056117850755
+        ],
+        "mean": 0.05727242099490992,
+        "negative": 3,
+        "positive": 5,
+        "trial": 2.7508868694463127
+      },
+      "Bottom-quartile YPC": {
+        "control": 2.931241716241501,
+        "interval": [
+          -0.00403143272461115,
+          0.14234989323006525
+        ],
+        "mean": 0.07955976439235035,
+        "negative": 2,
+        "positive": 6,
+        "trial": 3.0108014806338517
+      },
+      "Carries per club-game": {
+        "control": 23.40670955882353,
+        "interval": [
+          -0.17302389705882382,
+          0.17853860294117574
+        ],
+        "mean": -0.0057444852941177516,
+        "negative": 4,
+        "positive": 4,
+        "trial": 23.400965073529413
+      },
+      "Club rushing spread": {
+        "control": 0.6704137704866615,
+        "interval": [
+          -0.1332296814411075,
+          -0.04500111205003658
+        ],
+        "mean": -0.09049392092921044,
+        "negative": 7,
+        "positive": 1,
+        "trial": 0.579919849557451
+      },
+      "Designed-run YPC": {
+        "control": 4.028580581111027,
+        "interval": [
+          -0.10421869149046985,
+          0.0233086611522646
+        ],
+        "mean": -0.0429384330474607,
+        "negative": 6,
+        "positive": 2,
+        "trial": 3.985642148063566
+      },
+      "Escaped YAC": {
+        "control": 8.073884188705588,
+        "interval": [
+          -0.2776735802508884,
+          0.039155259963317035
+        ],
+        "mean": -0.12847065299092053,
+        "negative": 6,
+        "positive": 2,
+        "trial": 7.945413535714668
+      },
+      "Escapes per 100 charted carries": {
+        "control": 17.742928517972086,
+        "interval": [
+          -0.7057549989789851,
+          -0.09521029867047766
+        ],
+        "mean": -0.4165487449632592,
+        "negative": 6,
+        "positive": 2,
+        "trial": 17.326379773008828
+      },
+      "Fumbles per 100 carries": {
+        "control": 1.6166377129869347,
+        "interval": [
+          -0.05747508873522041,
+          0.1509234694039257
+        ],
+        "mean": 0.03903649871754514,
+        "negative": 3,
+        "positive": 5,
+        "trial": 1.65567421170448
+      },
+      "Held YAC": {
+        "control": 1.1175911362528883,
+        "interval": [
+          -0.01889802611612601,
+          0.0037825467688399894
+        ],
+        "mean": -0.006960209848564436,
+        "negative": 6,
+        "positive": 2,
+        "trial": 1.110630926404324
+      },
+      "Points per club-game": {
+        "control": 18.837775735294116,
+        "interval": [
+          -0.30493451286764595,
+          0.27182904411764675
+        ],
+        "mean": -0.031939338235293935,
+        "negative": 5,
+        "positive": 3,
+        "trial": 18.805836397058822
+      },
+      "Rated power of RB carriers on designed runs": {
+        "control": 70.7153951025802,
+        "interval": [
+          -0.7699626368753332,
+          0.06862868367396238
+        ],
+        "mean": -0.37894783533333865,
+        "negative": 6,
+        "positive": 2,
+        "trial": 70.33644726724687
+      },
+      "Rated speed of RB carriers on designed runs": {
+        "control": 72.17562827107142,
+        "interval": [
+          -0.6384819348994114,
+          0.21925097749084693
+        ],
+        "mean": -0.2326087952897602,
+        "negative": 6,
+        "positive": 2,
+        "trial": 71.94301947578165
+      },
+      "Running-back YPC": {
+        "control": 3.8971688700137617,
+        "interval": [
+          -0.09748781581948551,
+          0.040345830154777496
+        ],
+        "mean": -0.030096380867813854,
+        "negative": 6,
+        "positive": 2,
+        "trial": 3.867072489145948
+      },
+      "YPC before or without charted contact": {
+        "control": 1.7970886194873295,
+        "interval": [
+          -0.037103060845673747,
+          0.07874193768183715
+        ],
+        "mean": 0.021543254949110358,
+        "negative": 3,
+        "positive": 5,
+        "trial": 1.8186318744364398
+      },
+      "YPC from escaped charted contact": {
+        "control": 1.2796021177990702,
+        "interval": [
+          -0.08590980243834642,
+          -0.016516070060101758
+        ],
+        "mean": -0.050547589378231034,
+        "negative": 7,
+        "positive": 1,
+        "trial": 1.2290545284208392
+      },
+      "YPC from held charted contact": {
+        "control": 0.8204781327273623,
+        "interval": [
+          -0.009612609798921645,
+          0.0069589691731050144
+        ],
+        "mean": -0.0010920464386931644,
+        "negative": 3,
+        "positive": 5,
+        "trial": 0.819386086288669
+      }
+    },
+    "2": {
+      "20+ gains per 100 carries": {
+        "control": 2.621926516795437,
+        "interval": [
+          -0.17119585976087864,
+          0.04771781145252235
+        ],
+        "mean": -0.060662799065931916,
+        "negative": 4,
+        "positive": 4,
+        "trial": 2.561263717729505
+      },
+      "Bottom-quartile YPC": {
+        "control": 3.0675445873937215,
+        "interval": [
+          -0.09670719098022416,
+          0.08785154123033995
+        ],
+        "mean": 0.0015420816053426933,
+        "negative": 4,
+        "positive": 4,
+        "trial": 3.069086668999064
+      },
+      "Carries per club-game": {
+        "control": 23.353860294117645,
+        "interval": [
+          -0.27527573529411686,
+          0.23299632352941213
+        ],
+        "mean": -0.03791360294117618,
+        "negative": 5,
+        "positive": 3,
+        "trial": 23.31594669117647
+      },
+      "Club rushing spread": {
+        "control": 0.5022805593637538,
+        "interval": [
+          -0.05296612266019314,
+          0.008597467137334634
+        ],
+        "mean": -0.022404227896759416,
+        "negative": 5,
+        "positive": 3,
+        "trial": 0.4798763314669944
+      },
+      "Designed-run YPC": {
+        "control": 3.9801296804950104,
+        "interval": [
+          -0.10429155904506908,
+          0.06268415035580154
+        ],
+        "mean": -0.019335089536064498,
+        "negative": 5,
+        "positive": 3,
+        "trial": 3.9607945909589457
+      },
+      "Escaped YAC": {
+        "control": 8.026660886707425,
+        "interval": [
+          -0.16509147110593766,
+          0.09359162162155432
+        ],
+        "mean": -0.03720117990342442,
+        "negative": 4,
+        "positive": 4,
+        "trial": 7.989459706804001
+      },
+      "Escapes per 100 charted carries": {
+        "control": 17.922503038191532,
+        "interval": [
+          -0.7425389938373744,
+          0.023755820502857183
+        ],
+        "mean": -0.37168212467351047,
+        "negative": 5,
+        "positive": 3,
+        "trial": 17.55082091351802
+      },
+      "Fumbles per 100 carries": {
+        "control": 1.5887484820349858,
+        "interval": [
+          -0.05761254940192556,
+          0.15429601200351217
+        ],
+        "mean": 0.0540889758363402,
+        "negative": 3,
+        "positive": 5,
+        "trial": 1.642837457871326
+      },
+      "Held YAC": {
+        "control": 1.1162027312950897,
+        "interval": [
+          -0.019578343908737382,
+          0.008765699320080644
+        ],
+        "mean": -0.005652837373677805,
+        "negative": 5,
+        "positive": 3,
+        "trial": 1.110549893921412
+      },
+      "Points per club-game": {
+        "control": 19.54733455882353,
+        "interval": [
+          -0.5526252297794128,
+          0.6494312959558824
+        ],
+        "mean": 0.060891544117646745,
+        "negative": 4,
+        "positive": 4,
+        "trial": 19.608226102941178
+      },
+      "Rated power of RB carriers on designed runs": {
+        "control": 71.84872695545175,
+        "interval": [
+          -0.6765932974018201,
+          0.006758171975198124
+        ],
+        "mean": -0.3253724290326261,
+        "negative": 5,
+        "positive": 3,
+        "trial": 71.52335452641913
+      },
+      "Rated speed of RB carriers on designed runs": {
+        "control": 70.41304939200165,
+        "interval": [
+          -0.33933529605799945,
+          0.8246611574194767
+        ],
+        "mean": 0.2517359731683779,
+        "negative": 3,
+        "positive": 5,
+        "trial": 70.66478536517003
+      },
+      "Running-back YPC": {
+        "control": 3.8385869650316025,
+        "interval": [
+          -0.08124894543232519,
+          0.08502211276836119
+        ],
+        "mean": 0.00522103199530527,
+        "negative": 4,
+        "positive": 4,
+        "trial": 3.8438079970269077
+      },
+      "YPC before or without charted contact": {
+        "control": 1.7329295881908944,
+        "interval": [
+          -0.01891702900114577,
+          0.0979378510935178
+        ],
+        "mean": 0.04069673771352467,
+        "negative": 1,
+        "positive": 7,
+        "trial": 1.7736263259044192
+      },
+      "YPC from escaped charted contact": {
+        "control": 1.2866477141430117,
+        "interval": [
+          -0.06521953662562761,
+          -0.0012077390702815993
+        ],
+        "mean": -0.034064495475406714,
+        "negative": 6,
+        "positive": 2,
+        "trial": 1.252583218667605
+      },
+      "YPC from held charted contact": {
+        "control": 0.8190096626976963,
+        "interval": [
+          -0.012536457464044526,
+          0.008111881815358848
+        ],
+        "mean": -0.0014112102428126133,
+        "negative": 4,
+        "positive": 4,
+        "trial": 0.8175984524548836
+      }
+    },
+    "3": {
+      "20+ gains per 100 carries": {
+        "control": 2.500762466034927,
+        "interval": [
+          -0.11855012790129216,
+          0.21025537153103496
+        ],
+        "mean": 0.04897739773655296,
+        "negative": 3,
+        "positive": 5,
+        "trial": 2.5497398637714803
+      },
+      "Bottom-quartile YPC": {
+        "control": 3.0518884234463695,
+        "interval": [
+          0.04011868153275135,
+          0.2156398929440207
+        ],
+        "mean": 0.1365239809164161,
+        "negative": 1,
+        "positive": 7,
+        "trial": 3.1884124043627855
+      },
+      "Carries per club-game": {
+        "control": 23.338005514705884,
+        "interval": [
+          -0.17003676470588402,
+          0.3423828124999999
+        ],
+        "mean": 0.04159007352941124,
+        "negative": 5,
+        "positive": 3,
+        "trial": 23.379595588235293
+      },
+      "Club rushing spread": {
+        "control": 0.4906834307662245,
+        "interval": [
+          -0.1460654469864388,
+          -0.02988168191835963
+        ],
+        "mean": -0.08945851717933889,
+        "negative": 6,
+        "positive": 2,
+        "trial": 0.4012249135868856
+      },
+      "Designed-run YPC": {
+        "control": 3.8964871396353367,
+        "interval": [
+          -0.05146142790593754,
+          0.10680012206299982
+        ],
+        "mean": 0.024433282580926308,
+        "negative": 4,
+        "positive": 4,
+        "trial": 3.920920422216263
+      },
+      "Escaped YAC": {
+        "control": 7.92342852574572,
+        "interval": [
+          -0.2139582365625737,
+          0.15636091132259736
+        ],
+        "mean": -0.03525768736062773,
+        "negative": 5,
+        "positive": 3,
+        "trial": 7.888170838385093
+      },
+      "Escapes per 100 charted carries": {
+        "control": 17.401107400233702,
+        "interval": [
+          -0.022212431468755955,
+          0.6488933195274527
+        ],
+        "mean": 0.2911781375390685,
+        "negative": 3,
+        "positive": 5,
+        "trial": 17.69228553777277
+      },
+      "Fumbles per 100 carries": {
+        "control": 1.589847825870666,
+        "interval": [
+          -0.13844391329782607,
+          0.09386040523042871
+        ],
+        "mean": -0.010901826361894157,
+        "negative": 3,
+        "positive": 5,
+        "trial": 1.5789459995087718
+      },
+      "Held YAC": {
+        "control": 1.0891841188791493,
+        "interval": [
+          -0.010621849171300896,
+          0.030157295024399726
+        ],
+        "mean": 0.010313581785690501,
+        "negative": 3,
+        "positive": 5,
+        "trial": 1.0994977006648399
+      },
+      "Points per club-game": {
+        "control": 19.456112132352942,
+        "interval": [
+          -0.15418198529411775,
+          0.8720301011029404
+        ],
+        "mean": 0.3529411764705883,
+        "negative": 4,
+        "positive": 4,
+        "trial": 19.80905330882353
+      },
+      "Rated power of RB carriers on designed runs": {
+        "control": 71.34928185768251,
+        "interval": [
+          -0.5382389480114558,
+          0.4628700457369369
+        ],
+        "mean": -0.011403885131821667,
+        "negative": 4,
+        "positive": 4,
+        "trial": 71.33787797255069
+      },
+      "Rated speed of RB carriers on designed runs": {
+        "control": 69.31375053662981,
+        "interval": [
+          -0.7267815599545286,
+          0.4339035633563064
+        ],
+        "mean": -0.13358413400717417,
+        "negative": 5,
+        "positive": 3,
+        "trial": 69.18016640262265
+      },
+      "Running-back YPC": {
+        "control": 3.7770258033462314,
+        "interval": [
+          -0.04662975877662966,
+          0.11620613264350288
+        ],
+        "mean": 0.03612219869143446,
+        "negative": 3,
+        "positive": 5,
+        "trial": 3.813148002037666
+      },
+      "YPC before or without charted contact": {
+        "control": 1.7307422978976696,
+        "interval": [
+          -0.027166541769813694,
+          0.06622139667387517
+        ],
+        "mean": 0.021577768240877704,
+        "negative": 3,
+        "positive": 5,
+        "trial": 1.7523200661385472
+      },
+      "YPC from escaped charted contact": {
+        "control": 1.2384129719025203,
+        "interval": [
+          -0.03229688450768822,
+          0.05477152791987463
+        ],
+        "mean": 0.011872542323613705,
+        "negative": 3,
+        "positive": 5,
+        "trial": 1.250285514226134
+      },
+      "YPC from held charted contact": {
+        "control": 0.8078705335460414,
+        "interval": [
+          -0.011946061590601686,
+          0.017477934626044973
+        ],
+        "mean": 0.0026718881269429534,
+        "negative": 4,
+        "positive": 4,
+        "trial": 0.8105424216729844
+      }
+    },
+    "4": {
+      "20+ gains per 100 carries": {
+        "control": 2.4776301091649024,
+        "interval": [
+          -0.13962106492468898,
+          0.13401235794802557
+        ],
+        "mean": -0.0007231042555340128,
+        "negative": 5,
+        "positive": 3,
+        "trial": 2.4769070049093687
+      },
+      "Bottom-quartile YPC": {
+        "control": 2.9430353319760454,
+        "interval": [
+          0.09281962464672124,
+          0.28136494191341377
+        ],
+        "mean": 0.1786314816739571,
+        "negative": 0,
+        "positive": 8,
+        "trial": 3.1216668136500023
+      },
+      "Carries per club-game": {
+        "control": 23.425551470588236,
+        "interval": [
+          -0.09995404411764808,
+          0.3354894301470588
+        ],
+        "mean": 0.09880514705882337,
+        "negative": 3,
+        "positive": 5,
+        "trial": 23.524356617647058
+      },
+      "Club rushing spread": {
+        "control": 0.5078048321986975,
+        "interval": [
+          -0.1805730301687152,
+          -0.03501887682496506
+        ],
+        "mean": -0.11072306189335043,
+        "negative": 7,
+        "positive": 1,
+        "trial": 0.3970817703053471
+      },
+      "Designed-run YPC": {
+        "control": 3.8385881035635103,
+        "interval": [
+          -0.043016285716499736,
+          0.10623500859410114
+        ],
+        "mean": 0.02598885090813663,
+        "negative": 4,
+        "positive": 4,
+        "trial": 3.864576954471647
+      },
+      "Escaped YAC": {
+        "control": 7.857402184954493,
+        "interval": [
+          -0.1273573986190899,
+          0.18371839473894636
+        ],
+        "mean": 0.024009135405062665,
+        "negative": 4,
+        "positive": 4,
+        "trial": 7.881411320359556
+      },
+      "Escapes per 100 charted carries": {
+        "control": 17.155958168560627,
+        "interval": [
+          -0.22856072934070504,
+          0.6945175666890848
+        ],
+        "mean": 0.21131975476015885,
+        "negative": 3,
+        "positive": 5,
+        "trial": 17.367277923320785
+      },
+      "Fumbles per 100 carries": {
+        "control": 1.6165067381198528,
+        "interval": [
+          -0.21257130844245312,
+          0.06730289909776932
+        ],
+        "mean": -0.0806307128967037,
+        "negative": 5,
+        "positive": 3,
+        "trial": 1.5358760252231491
+      },
+      "Held YAC": {
+        "control": 1.0797413120962247,
+        "interval": [
+          -0.022652585202767334,
+          0.013764415778553307
+        ],
+        "mean": -0.004382086402259927,
+        "negative": 4,
+        "positive": 4,
+        "trial": 1.0753592256939648
+      },
+      "Points per club-game": {
+        "control": 19.310202205882355,
+        "interval": [
+          -0.4212028952205893,
+          0.8125229779411756
+        ],
+        "mean": 0.21806066176470518,
+        "negative": 3,
+        "positive": 5,
+        "trial": 19.528262867647058
+      },
+      "Rated power of RB carriers on designed runs": {
+        "control": 71.06769296023332,
+        "interval": [
+          -1.055065771831769,
+          0.5495184922191761
+        ],
+        "mean": -0.22490742564198918,
+        "negative": 4,
+        "positive": 4,
+        "trial": 70.84278553459133
+      },
+      "Rated speed of RB carriers on designed runs": {
+        "control": 67.81416818953338,
+        "interval": [
+          -0.40868131008177855,
+          1.4078607403788013
+        ],
+        "mean": 0.5429980332913704,
+        "negative": 2,
+        "positive": 6,
+        "trial": 68.35716622282476
+      },
+      "Running-back YPC": {
+        "control": 3.729388975472033,
+        "interval": [
+          -0.04826013824152198,
+          0.11439402073979858
+        ],
+        "mean": 0.02990926753901052,
+        "negative": 4,
+        "positive": 4,
+        "trial": 3.7592982430110435
+      },
+      "YPC before or without charted contact": {
+        "control": 1.7205665637304959,
+        "interval": [
+          -0.01991567821266671,
+          0.04904885072474796
+        ],
+        "mean": 0.011611417829144044,
+        "negative": 3,
+        "positive": 5,
+        "trial": 1.7321779815596399
+      },
+      "YPC from escaped charted contact": {
+        "control": 1.2076263816799249,
+        "interval": [
+          -0.025806901987528996,
+          0.06997880367818513
+        ],
+        "mean": 0.02168153763529021,
+        "negative": 3,
+        "positive": 5,
+        "trial": 1.2293079193152152
+      },
+      "YPC from held charted contact": {
+        "control": 0.8011960300616123,
+        "interval": [
+          -0.012294265444024845,
+          0.005940804256680837
+        ],
+        "mean": -0.0033836879254237756,
+        "negative": 5,
+        "positive": 3,
+        "trial": 0.7978123421361886
+      }
+    },
+    "5": {
+      "20+ gains per 100 carries": {
+        "control": 2.464498488860443,
+        "interval": [
+          -0.2230416134815761,
+          0.037490809361188426
+        ],
+        "mean": -0.08689471988121822,
+        "negative": 4,
+        "positive": 4,
+        "trial": 2.377603768979225
+      },
+      "Bottom-quartile YPC": {
+        "control": 3.019268979703302,
+        "interval": [
+          -0.13817332052665462,
+          0.06896601251603633
+        ],
+        "mean": -0.03042167408742269,
+        "negative": 5,
+        "positive": 3,
+        "trial": 2.988847305615879
+      },
+      "Carries per club-game": {
+        "control": 23.409466911764707,
+        "interval": [
+          -0.4597886029411766,
+          0.4210133272058828
+        ],
+        "mean": -0.030101102941176627,
+        "negative": 3,
+        "positive": 5,
+        "trial": 23.37936580882353
+      },
+      "Club rushing spread": {
+        "control": 0.44225726278715544,
+        "interval": [
+          -0.12021694106396692,
+          0.06691142801873745
+        ],
+        "mean": -0.028918726550610556,
+        "negative": 5,
+        "positive": 3,
+        "trial": 0.4133385362365449
+      },
+      "Designed-run YPC": {
+        "control": 3.7887881238856096,
+        "interval": [
+          -0.1581442033479698,
+          0.07605700210940221
+        ],
+        "mean": -0.03201758308356312,
+        "negative": 4,
+        "positive": 4,
+        "trial": 3.7567705408020466
+      },
+      "Escaped YAC": {
+        "control": 7.893935637638017,
+        "interval": [
+          -0.18916049016215253,
+          -0.025540819060780207
+        ],
+        "mean": -0.10435624630126317,
+        "negative": 6,
+        "positive": 2,
+        "trial": 7.789579391336754
+      },
+      "Escapes per 100 charted carries": {
+        "control": 17.265334197011462,
+        "interval": [
+          -0.9427003360755372,
+          0.2921061859400753
+        ],
+        "mean": -0.2918543412625034,
+        "negative": 4,
+        "positive": 4,
+        "trial": 16.97347985574896
+      },
+      "Fumbles per 100 carries": {
+        "control": 1.5151401311504682,
+        "interval": [
+          -0.11076243956995328,
+          0.2191251879378632
+        ],
+        "mean": 0.05339800314674467,
+        "negative": 3,
+        "positive": 5,
+        "trial": 1.568538134297213
+      },
+      "Held YAC": {
+        "control": 1.0497227565944636,
+        "interval": [
+          -0.04081012512423414,
+          0.019454972886025226
+        ],
+        "mean": -0.010859604879343787,
+        "negative": 5,
+        "positive": 3,
+        "trial": 1.0388631517151197
+      },
+      "Points per club-game": {
+        "control": 19.165211397058822,
+        "interval": [
+          -0.37113970588235345,
+          1.0611270680147071
+        ],
+        "mean": 0.37798713235294135,
+        "negative": 2,
+        "positive": 6,
+        "trial": 19.543198529411764
+      },
+      "Rated power of RB carriers on designed runs": {
+        "control": 70.3680987763562,
+        "interval": [
+          -1.6036564618162714,
+          0.9182036665069718
+        ],
+        "mean": -0.3298468396304788,
+        "negative": 4,
+        "positive": 4,
+        "trial": 70.03825193672573
+      },
+      "Rated speed of RB carriers on designed runs": {
+        "control": 67.21608696372948,
+        "interval": [
+          -2.211147142705228,
+          0.10382128162039628
+        ],
+        "mean": -1.0391568943438578,
+        "negative": 4,
+        "positive": 4,
+        "trial": 66.17693006938563
+      },
+      "Running-back YPC": {
+        "control": 3.685311846037087,
+        "interval": [
+          -0.1700196192430593,
+          0.06991119052435099
+        ],
+        "mean": -0.04158020272035484,
+        "negative": 5,
+        "positive": 3,
+        "trial": 3.643731643316732
+      },
+      "YPC before or without charted contact": {
+        "control": 1.67748521832312,
+        "interval": [
+          -0.08189824144598185,
+          0.09046992171752324
+        ],
+        "mean": 0.0020755034192114774,
+        "negative": 4,
+        "positive": 4,
+        "trial": 1.6795607217423314
+      },
+      "YPC from escaped charted contact": {
+        "control": 1.2266328317587467,
+        "interval": [
+          -0.09396460753549267,
+          0.01125072144053251
+        ],
+        "mean": -0.037762885710337646,
+        "negative": 4,
+        "positive": 4,
+        "trial": 1.188869946048409
+      },
+      "YPC from held charted contact": {
+        "control": 0.7811937959552205,
+        "interval": [
+          -0.023495397901886213,
+          0.012116435006863765
+        ],
+        "mean": -0.005892820429228743,
+        "negative": 5,
+        "positive": 3,
+        "trial": 0.7753009755259918
+      }
+    },
+    "6": {
+      "20+ gains per 100 carries": {
+        "control": 2.3444363331293165,
+        "interval": [
+          -0.245954931194525,
+          0.011719568947321679
+        ],
+        "mean": -0.11769924441661342,
+        "negative": 5,
+        "positive": 3,
+        "trial": 2.2267370887127034
+      },
+      "Bottom-quartile YPC": {
+        "control": 2.8709232548293144,
+        "interval": [
+          -0.1394778155106755,
+          0.066594472599936
+        ],
+        "mean": -0.03572805651006766,
+        "negative": 4,
+        "positive": 4,
+        "trial": 2.8351951983192465
+      },
+      "Carries per club-game": {
+        "control": 23.315027573529413,
+        "interval": [
+          -0.3157169117647056,
+          0.27872242647058965
+        ],
+        "mean": 0.010799632352942012,
+        "negative": 3,
+        "positive": 5,
+        "trial": 23.325827205882355
+      },
+      "Club rushing spread": {
+        "control": 0.5027337852269995,
+        "interval": [
+          -0.08334296209251636,
+          -0.03952870971700552
+        ],
+        "mean": -0.06199505046731626,
+        "negative": 8,
+        "positive": 0,
+        "trial": 0.4407387347596833
+      },
+      "Designed-run YPC": {
+        "control": 3.7269293536326003,
+        "interval": [
+          -0.2001381863623092,
+          0.02873272228628725
+        ],
+        "mean": -0.08306671182865705,
+        "negative": 5,
+        "positive": 3,
+        "trial": 3.6438626418039433
+      },
+      "Escaped YAC": {
+        "control": 7.873605596115797,
+        "interval": [
+          -0.31628533836091743,
+          -0.017822826296174044
+        ],
+        "mean": -0.15727754702693375,
+        "negative": 7,
+        "positive": 1,
+        "trial": 7.7163280490888635
+      },
+      "Escapes per 100 charted carries": {
+        "control": 16.81445586035143,
+        "interval": [
+          -0.4548408670814851,
+          0.8736800081764347
+        ],
+        "mean": 0.23267603341926457,
+        "negative": 4,
+        "positive": 4,
+        "trial": 17.047131893770697
+      },
+      "Fumbles per 100 carries": {
+        "control": 1.5938032212256041,
+        "interval": [
+          -0.1693310561085922,
+          0.16766379277902196
+        ],
+        "mean": -0.015546704595005761,
+        "negative": 5,
+        "positive": 3,
+        "trial": 1.5782565166305984
+      },
+      "Held YAC": {
+        "control": 1.026653185115198,
+        "interval": [
+          -0.06004799470907478,
+          0.019299120216756994
+        ],
+        "mean": -0.018123512143740195,
+        "negative": 5,
+        "positive": 3,
+        "trial": 1.008529672971458
+      },
+      "Points per club-game": {
+        "control": 18.9453125,
+        "interval": [
+          -0.4568474264705875,
+          0.7794117647058822
+        ],
+        "mean": 0.1966911764705883,
+        "negative": 2,
+        "positive": 6,
+        "trial": 19.142003676470587
+      },
+      "Rated power of RB carriers on designed runs": {
+        "control": 69.71085496726862,
+        "interval": [
+          -3.2709818522235645,
+          0.42602771566294706
+        ],
+        "mean": -1.38531589450667,
+        "negative": 5,
+        "positive": 3,
+        "trial": 68.32553907276196
+      },
+      "Rated speed of RB carriers on designed runs": {
+        "control": 66.14974618582264,
+        "interval": [
+          -2.774189462045352,
+          0.0022827023940612534
+        ],
+        "mean": -1.4177440920085234,
+        "negative": 6,
+        "positive": 2,
+        "trial": 64.73200209381412
+      },
+      "Running-back YPC": {
+        "control": 3.6200273385806416,
+        "interval": [
+          -0.20306289484033146,
+          0.01873304386201613
+        ],
+        "mean": -0.0884206246044058,
+        "negative": 5,
+        "positive": 3,
+        "trial": 3.531606713976236
+      },
+      "YPC before or without charted contact": {
+        "control": 1.6608307044584085,
+        "interval": [
+          -0.11201198286329594,
+          -0.01604269174579917
+        ],
+        "mean": -0.06498306428026801,
+        "negative": 7,
+        "positive": 1,
+        "trial": 1.5958476401781405
+      },
+      "YPC from escaped charted contact": {
+        "control": 1.191415262896215,
+        "interval": [
+          -0.07105216463002284,
+          0.04302036689449006
+        ],
+        "mean": -0.008097761488175814,
+        "negative": 4,
+        "positive": 4,
+        "trial": 1.183317501408039
+      },
+      "YPC from held charted contact": {
+        "control": 0.7677813712260182,
+        "interval": [
+          -0.042242092758703026,
+          0.010689428002414236
+        ],
+        "mean": -0.015339798835961899,
+        "negative": 5,
+        "positive": 3,
+        "trial": 0.7524415723900563
+      }
+    }
+  }
+}
