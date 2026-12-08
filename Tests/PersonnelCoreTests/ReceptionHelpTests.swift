@@ -37,6 +37,9 @@ final class ReceptionHelpTests: XCTestCase {
                     var withoutCredit = played
                     withoutCredit.breakupByID = nil
                     withoutCredit.breakupContact = nil
+                    // He is recorded as the defender at the ball, so the breakup never sits with a different defender.
+                    XCTAssertEqual(played.catchPointDefenderID, defender)
+                    withoutCredit.catchPointDefenderID = control.catchPointDefenderID
                     XCTAssertEqual(withoutCredit, control)
                     XCTAssertNil(together)
                     XCTAssertNil(solo)
