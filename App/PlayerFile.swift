@@ -103,7 +103,8 @@ struct PlayerFileHero: View {
                     .background(Color.white.opacity(0.1))
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: name).font(.system(.title2, design: .serif).bold()).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(verbatim: name).font(.system(.title2, design: .serif).bold()).lineLimit(2).minimumScaleFactor(0.75)
+                        .multilineTextAlignment(.leading)
                     Text(verbatim: detail).font(.caption).foregroundStyle(Color.white.opacity(0.78))
                         .lineLimit(2).multilineTextAlignment(.leading)
                 }
@@ -197,7 +198,7 @@ struct FileTiles: View {
                         Text(verbatim: tile.label.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
                             .lineLimit(1).minimumScaleFactor(0.6)
                         Text(verbatim: tile.value).font(.system(.title3, design: .serif).bold()).monospacedDigit()
-                            .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.5)
+                            .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.75)
                         if !tile.note.isEmpty {
                             Text(verbatim: tile.note).font(.caption2).foregroundStyle(Color.secondary)
                                 .lineLimit(1).minimumScaleFactor(0.6)
@@ -276,7 +277,7 @@ struct PlayerGameBars: View {
                     else { shape.fill(selected ? Color.accentColor : Color(uiColor: .tertiaryLabel)) }
                 }
                 .frame(height: height)
-                Text(verbatim: String(week)).font(.system(size: 9, weight: selected ? .bold : .regular)).monospacedDigit()
+                Text(verbatim: String(week)).scaledSystemFont(9, weight: selected ? .bold : .regular).monospacedDigit()
                     .foregroundStyle(selected ? Color.primary : Color.secondary)
             }
             .frame(maxWidth: .infinity).frame(height: 74)
@@ -438,7 +439,7 @@ struct MoraleBars: View {
 
     private func row(_ label: String, _ value: Double) -> some View {
         HStack(spacing: 8) {
-            Text(verbatim: label).font(.subheadline).frame(width: 100, alignment: .leading)
+            Text(verbatim: label).font(.subheadline).scaledColumn(100, .leading)
                 .lineLimit(1).minimumScaleFactor(0.7)
             GeometryReader { space in
                 let width = space.size.width, share = CGFloat(min(1, max(-1, value)))

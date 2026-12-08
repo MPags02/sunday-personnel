@@ -54,7 +54,7 @@ struct SeasonStrip: View {
                     shape.fill(fill(mark))
                     if mark == .now { shape.strokeBorder(Color.white, lineWidth: 1.5) }
                     Text(verbatim: text(mark, week: index + 1))
-                        .font(.system(size: 10, weight: .bold)).monospacedDigit()
+                        .scaledSystemFont(10, weight: .bold).monospacedDigit()
                         .foregroundStyle(ink(mark))
                 }
                 .frame(maxWidth: .infinity).frame(height: 20)
@@ -115,7 +115,7 @@ struct PhaseTrack: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Capsule().fill(index < current ? Palette.lime : (index == current ? Color.white : Color.white.opacity(0.15)))
                         .frame(height: 6)
-                    Text(verbatim: step).font(.system(size: 10, weight: .bold))
+                    Text(verbatim: step).scaledSystemFont(10, weight: .bold)
                         .foregroundStyle(index == current ? Color.white : Color.white.opacity(0.75))
                         .lineLimit(2).minimumScaleFactor(0.8)
                 }

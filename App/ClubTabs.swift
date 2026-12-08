@@ -432,8 +432,8 @@ struct ClubTabs: View {
                         HStack {
                             Text(verbatim: "EXPIRING · TOP \(min(4, review.players.count)) OF \(review.players.count)")
                             Spacer()
-                            Text("OVR").frame(width: 48, alignment: .trailing)
-                            Text("AGE").frame(width: 32, alignment: .trailing)
+                            Text("OVR").scaledColumn(48, .trailing)
+                            Text("AGE").scaledColumn(32, .trailing)
                         }
                         .font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
                         ForEach(review.players.prefix(4)) { player in
@@ -445,9 +445,9 @@ struct ClubTabs: View {
                                     .lineLimit(1).minimumScaleFactor(0.8).opensPlayerFile(.athlete(player))
                                 Spacer(minLength: 4)
                                 RatingChip(range: career.marketLine(for: player, observer: club).range)
-                                    .frame(width: 48, alignment: .trailing)
+                                    .scaledColumn(48, .trailing)
                                 Text(verbatim: String(player.age)).font(.subheadline).monospacedDigit()
-                                    .foregroundStyle(Color.secondary).frame(width: 32, alignment: .trailing)
+                                    .foregroundStyle(Color.secondary).scaledColumn(32, .trailing)
                             }
                             .accessibilityElement(children: .combine)
                         }
