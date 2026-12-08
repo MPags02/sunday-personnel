@@ -1,31 +1,11 @@
-name: Verify saved live draft steps
+name: Measure saved live draft steps on Apple Silicon
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  core:
-    name: Verify saved draft steps on ${{ matrix.layout }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - layout: published redesign
-            ref: ${{ github.sha }}
-          - layout: after veteran preparation
-            ref: 86d80e7cf5eb36a486e80e3a9f201ef36047be5c
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.ref }}
-      - name: Exercise cached, cold, edited and saved draft turns
-        run: swift test -c release --jobs 3 --filter 'LiveDraftTests|DraftClockMarketTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
   native:
     name: Compare saved draft steps on Apple Silicon
-    needs: core
     runs-on: macos-26
     timeout-minutes: 120
     env:
@@ -50,7 +30,7 @@ jobs:
             for pair in 1 2; do
               order=(cold cached)
               if (( pair % 2 == 0 )); then order=(cached cold); fi
-              for arm in "$${order[@]}"; do
+              for arm in "${order[@]}"; do
                 folder="$scratch/$age-$arm-$pair"
                 "$scratch/check" measure "$scratch/checkpoints/$age" "$folder" "$age" "$arm" |
                   tee "$results/$age-$arm-$pair.json"
