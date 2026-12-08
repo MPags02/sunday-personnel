@@ -226,6 +226,10 @@ final class SeasonTapThrough {
             if let again = snapshot(), digest(again) == digest(before), !menuIsOpen, isReallyThere(target) {
                 note(here, kind: "Dead button", detail: "Tapping it changed nothing on the screen.")
                 capture("Dead button \(here)")
+            } else if let again = snapshot(), screenKey(again) != home, isMenuOver(again, from: before, target: target) {
+                // A menu that took longer than the first look to open.
+                dismissMenu(over: before)
+                return
             }
         }
         closeMenus()
@@ -238,7 +242,8 @@ final class SeasonTapThrough {
             self.all(in: root).filter { $0.elementType == .navigationBar }.map(\.identifier)
         }
         // A menu over a sheet can hide the screen's navigation bar from the tree altogether.
-        return !titles(before).isEmpty && (titles(after) == titles(before) || titles(after).isEmpty)
+        // Screens such as the depth chart draw their own header and show no navigation bar at all.
+        return titles(after) == titles(before) || titles(after).isEmpty
     }
 
     /// Closes an open menu with a tap above it, then once more if the screen has not come back.
