@@ -18,7 +18,7 @@ struct HonoreeLink<Label: View>: View {
 
 private enum HonoreeFile {
     case athlete(Athlete)
-    case history(awards: [String], seasons: [PlayerSeason], resume: HallOfFameResume)
+    case history(RecordedPlayerHonors)
 }
 
 private struct HonoreeFileRoom: View {
@@ -32,8 +32,8 @@ private struct HonoreeFileRoom: View {
             switch file {
             case .athlete(let athlete):
                 AthleteCard(athlete: athlete, line: nil)
-            case .history(let awards, let seasons, let resume):
-                CareerSheet(game: game, player: player, awards: awards, seasons: seasons, resume: resume)
+            case .history(let record):
+                CareerSheet(game: game, player: player, record: record)
             case nil:
                 ProgressView("Loading career file…")
             }
@@ -51,11 +51,10 @@ private struct HonoreeFileRoom: View {
 private struct CareerSheet: View {
     let game: Career
     let player: Int
-    let awards: [String]
-    let seasons: [PlayerSeason]
-    let resume: HallOfFameResume
+    let record: RecordedPlayerHonors
 
     var body: some View {
+        let seasons = record.seasons
         let name = seasons.last(where: { $0.name != nil })?.name ?? "Player \(player)"
         let position = seasons.last(where: { $0.position != nil })?.position
         let first = seasons.first?.year, last = seasons.last?.year
@@ -72,13 +71,13 @@ private struct CareerSheet: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
-                HonorCounts(resume: resume)
+                HonorCounts(record: record)
                     .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
             }
             PlayerSeasonStatsSection(game: game, playerID: player, name: name, position: position, athlete: nil)
-            if !awards.isEmpty {
+            if !record.awards.isEmpty {
                 Section("Honors") {
-                    ForEach(awards, id: \.self) { Text($0).font(.subheadline) }
+                    ForEach(record.awards, id: \.self) { Text($0).font(.subheadline) }
                 }
             }
         }
@@ -89,15 +88,16 @@ private struct CareerSheet: View {
 
 /// A career's honors as five counts: awards, All-Pro teams, Pro Bowls and championships.
 private struct HonorCounts: View {
-    let resume: HallOfFameResume
+    let record: RecordedPlayerHonors
 
     var body: some View {
-        let counts = [("Awards", resume.mvps + resume.defenders), ("AP1", resume.firstTeam), ("AP2", resume.secondTeam),
-                      ("PB", resume.proBowls), ("Titles", resume.championships)]
+        let counts = [("Awards", record.majorAwards), ("AP1", record.firstTeam), ("AP2", record.secondTeam),
+                      ("PB", record.proBowls), ("Titles", record.championships)]
         HStack(spacing: 6) {
             ForEach(counts, id: \.0) { label, count in
                 AlmanacTile(label: label, value: count == 0 ? "–" : String(count),
                             tint: count == 0 ? Color.secondary : Palette.goldInk)
+                    .accessibilityIdentifier("career-honor-\(label)")
             }
         }
     }
@@ -391,11 +391,9 @@ extension LeagueHistoryReader {
         if let athlete = game.currentPersonnel(for: player)?.player ?? game.retirees?.last(where: { $0.id == player })?.athlete {
             return .athlete(athlete)
         }
-        guard let awards = playerAwards(in: game, player: player),
+        guard let record = try? game.recordedPlayerHonors(for: player, checkingCancellation: Task.checkCancellation),
               !Task.isCancelled else { return nil }
-        let seasons = game.priorSeasons(player)
-        guard !Task.isCancelled else { return nil }
-        return .history(awards: awards, seasons: seasons, resume: game.hallOfFameResume(for: player))
+        return .history(record)
     }
 
     fileprivate func seasonHonors(in game: Career, year: Int) -> SeasonHonorsData? {
