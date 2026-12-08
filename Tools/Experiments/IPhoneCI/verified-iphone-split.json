@@ -1,0 +1,186 @@
+{
+  "run": 47976252892,
+  "testedRevision": "a1e01c73cd844b885cab06e862794edd2d3e9a69",
+  "currentMain": "26b041c2f26ea7e7faf2d0eb7f3713ee159b0535",
+  "redesignPreview": "16d8d1b79b6a996e8623b5ea048db6963f938e78",
+  "dispatchToCompletionSeconds": 11481,
+  "releasedJobs": [
+    {
+      "shard": "first",
+      "job": 147174233462,
+      "secondsFromDispatchToStart": 4707,
+      "secondsOnRunner": 2691,
+      "secondsInSimulatorStep": 2639,
+      "secondsExecutingTests": 1457.02,
+      "headroomSeconds": 1809,
+      "tests": [
+        {
+          "name": "testBroadcastBoxScoreWaitsForEachPlay",
+          "seconds": 45.975
+        },
+        {
+          "name": "testCutdownAndOpeningDayFromCamp",
+          "seconds": 100.154
+        },
+        {
+          "name": "testFullRosterOfferRetainsItsNamedRelease",
+          "seconds": 86.716
+        },
+        {
+          "name": "testInSeasonOfferIsAnsweredWithAVerdictAndTheAgentsFigures",
+          "seconds": 59.227
+        },
+        {
+          "name": "testLeagueHistoryAfterTheSeason",
+          "seconds": 111.716
+        },
+        {
+          "name": "testPlayerFileAreasAndReleaseWithCapConsequences",
+          "seconds": 71.562
+        },
+        {
+          "name": "testRestructureShowsTheFutureChargeAndPostsTheBonus",
+          "seconds": 79.572
+        },
+        {
+          "name": "testRetentionAfterTheSeasonFromTheOffice",
+          "seconds": 127.063
+        },
+        {
+          "name": "testRetiredPlayersKeepTheClubFilterAndCareerLinks",
+          "seconds": 53.402
+        },
+        {
+          "name": "testRosterTableListsEveryPlayerSortsAndOpensAPlayerFile",
+          "seconds": 32.221
+        },
+        {
+          "name": "testRunningBackStudyShowsItsReadsBesideAnUnstudiedBack",
+          "seconds": 60.587
+        },
+        {
+          "name": "testSavedCareerShelfShowsRecordAndReopens",
+          "seconds": 51.76
+        },
+        {
+          "name": "testScoutDraftBoardAndCompareProspects",
+          "seconds": 256.322
+        },
+        {
+          "name": "testSeasonStatsTableSortsSwitchesGroupsAndOpensAPlayersSeasons",
+          "seconds": 48.101
+        },
+        {
+          "name": "testSplitReturnDepthAndRestoreCoachAtCompactSize",
+          "seconds": 68.416
+        },
+        {
+          "name": "testStartACareerAndHireFromTheJobBoard",
+          "seconds": 115.449
+        },
+        {
+          "name": "testTradeFindersPriceARivalPlayerAndShopOneOfOurs",
+          "seconds": 73.57
+        },
+        {
+          "name": "testWeeklyStarterInjuryOpensTheAffectedDepthChart",
+          "seconds": 15.204
+        }
+      ]
+    },
+    {
+      "shard": "second",
+      "job": 147174233860,
+      "secondsFromDispatchToStart": 7558,
+      "secondsOnRunner": 3923,
+      "secondsInSimulatorStep": 3870,
+      "secondsExecutingTests": 1936.552,
+      "headroomSeconds": 577,
+      "tests": [
+        {
+          "name": "testBoardFilterRowsOpenMenusAndScoutReportsInBothAppearances",
+          "seconds": 231.772
+        },
+        {
+          "name": "testCompareQuarterbacksAtAccessibilityTextSize",
+          "seconds": 253.592
+        },
+        {
+          "name": "testDarkScreensAndEmptyStates",
+          "seconds": 137.112
+        },
+        {
+          "name": "testDraftPickTradeOfferAndFiledRole",
+          "seconds": 256.744
+        },
+        {
+          "name": "testFileEditAndWithdrawWaiverClaimFromFullRoster",
+          "seconds": 120.095
+        },
+        {
+          "name": "testFindLateRoundProspectWithoutScrolling",
+          "seconds": 92.574
+        },
+        {
+          "name": "testFreeAgencyBiddingRoundFromTheOffice",
+          "seconds": 50.59
+        },
+        {
+          "name": "testInjuredReserveWaitingPeriodSurvivesReopeningCareer",
+          "seconds": 54.969
+        },
+        {
+          "name": "testLegacyHonorsFromLeagueHistoryAndSeason",
+          "seconds": 73.158
+        },
+        {
+          "name": "testLinemanCareerProtectionAndReceiverFile",
+          "seconds": 135.793
+        },
+        {
+          "name": "testOpenLeagueFeedAndFollowSeasonHonors",
+          "seconds": 44.576
+        },
+        {
+          "name": "testPromoteBackupQuarterbackAndKeepItAfterRelaunch",
+          "seconds": 72.212
+        },
+        {
+          "name": "testRecordBookFiltersAndClubCareerLeaders",
+          "seconds": 106.178
+        },
+        {
+          "name": "testRetentionBoardRefreshesQuotesAfterUsingTheTag",
+          "seconds": 64.272
+        },
+        {
+          "name": "testSwitchToDarkAppearanceAndKeepItAfterRelaunch",
+          "seconds": 58.743
+        },
+        {
+          "name": "testTeamLeadersOpenFromTheTeamTabAndSwitchToTheLeague",
+          "seconds": 43.715
+        },
+        {
+          "name": "testTransactionHistoryShowsTheSelectedSeason",
+          "seconds": 47.056
+        },
+        {
+          "name": "testWeekOneGameFilmAndBoxScore",
+          "seconds": 93.4
+        }
+      ]
+    }
+  ],
+  "redesignOrdinaryCounts": [
+    19,
+    20
+  ],
+  "redesignTapThroughTests": [
+    "testTapThroughANewCareerAndWeekOne",
+    "testTapThroughFreeAgency",
+    "testTapThroughTheDraftAndCamp",
+    "testTapThroughTheSeasonReviewAndRetention",
+    "testTapThroughTheSeasonToTheReview"
+  ]
+}
