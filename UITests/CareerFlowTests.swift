@@ -29,8 +29,24 @@ final class CareerFlowTests: XCTestCase {
             else if frame.minY < app.frame.minY { app.swipeDown(velocity: .slow) }
             else { break }
         }
+        clearOfBottomBars(element, in: app)
         XCTAssertTrue(element.isHittable)
         element.tap()
+    }
+
+    /// A row low on the screen can sit under a pinned bar (the Office desk's Advance bar, a sheet's action bar)
+    /// and still report hittable, so a tap would press the bar. Scroll it up toward the middle first. A button
+    /// pinned in that bar does not move and is tapped where it is.
+    private func clearOfBottomBars(_ element: XCUIElement, in app: XCUIApplication) {
+        let comfortable = app.frame.maxY - 150
+        for _ in 0..<4 where element.exists && element.frame.midY > comfortable {
+            let before = element.frame.midY
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let shift = min(before - app.frame.midY, app.frame.height * 0.3)
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -shift)),
+                        withVelocity: .slow, thenHoldForDuration: 0.3)
+            if abs(element.frame.midY - before) < 1 { break }
+        }
     }
 
     private func tapTrailingPartOfRow(_ row: XCUIElement, in app: XCUIApplication) {
@@ -39,6 +55,19 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(row.isHittable)
         // Verify the content shape accepts a tap past the text, inside the row.
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.5)).tap()
+    }
+
+    /// Scrolls a lazy list down until `element` is on screen and takes taps.
+    private func scrollUntilShown(_ element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<6 where !element.exists || !element.isHittable { app.swipeUp(velocity: .slow) }
+    }
+
+    /// Scrolls back up until `element` sits clear below the navigation bar.
+    private func scrollBackTo(_ element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<6 where !element.exists || !element.isHittable
+            || element.frame.minY < app.navigationBars.firstMatch.frame.maxY {
+            app.swipeDown(velocity: .slow)
+        }
     }
 
     /// Opens one tab of the League almanac (#487) from the League tab's "League history" row.
@@ -126,7 +155,10 @@ final class CareerFlowTests: XCTestCase {
             "The UI test bundle is missing the \(name) fixture.")
         let app = XCUIApplication()
         app.launchEnvironment["SUNDAY_CAREER_FIXTURE"] = file.path
-        app.launchArguments = arguments + Self.tourSeen
+        // The tests share one simulator. An appearance an earlier test chose stays on it, so a test that names
+        // none draws in the system appearance rather than inheriting it.
+        let appearance = arguments.contains("-appearance") ? [] : ["-appearance", "system"]
+        app.launchArguments = arguments + appearance + Self.tourSeen
         app.launch()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 60), "The \(name) fixture did not open.")
         return app
@@ -761,9 +793,13 @@ final class CareerFlowTests: XCTestCase {
                 XCTAssertLessThan(depth.frame.maxY, pick.frame.minY)
                 depth.tap()
                 let supply = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Draft supply ·'")).firstMatch
+                // A deep position room lists every player first, so the supply line can start below the fold.
+                scrollUntilShown(supply, in: app)
                 XCTAssertTrue(supply.waitForExistence(timeout: 5))
+                scrollBackTo(depth, in: app)
                 depth.tap()
                 let menu = app.buttons["prospect-board-role"]
+                scrollBackTo(menu, in: app)
                 XCTAssertTrue(menu.isHittable)
                 XCTAssertLessThan(menu.frame.maxY, pick.frame.minY)
                 menu.tap()
@@ -856,10 +892,13 @@ final class CareerFlowTests: XCTestCase {
             let supply = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Draft supply ·'")).firstMatch
             XCTAssertTrue(supply.waitForExistence(timeout: 5))
             let evidence = app.buttons["Scout’s evidence"]
+            // The open depth list pushes the evidence below the fold of the lazy report.
+            scrollUntilShown(evidence, in: app)
             XCTAssertTrue(evidence.waitForExistence(timeout: 5))
             XCTAssertEqual(evidence.value as? String, "Collapsed")
             capture("Expanded prospect depth in \(appearance)", in: app)
-            tap(depth, app: app)
+            scrollBackTo(depth, in: app)
+            depth.tap()
             XCTAssertEqual(depth.value as? String, "Collapsed")
             XCTAssertFalse(supply.exists)
             tap(evidence, app: app)
@@ -1540,7 +1579,9 @@ final class CareerFlowTests: XCTestCase {
                 for direction in scrollingUp ? [-distance, distance] : [distance, -distance] {
                     for _ in 0..<18 {
                         let ceiling = shelf.frame.maxY
-                        let floor = app.frame.maxY - 24
+                        // The pinned Start a career bar covers the bottom of a long shelf.
+                        let bar = app.buttons["Start a career"]
+                        let floor = min(app.frame.maxY - 24, bar.exists ? bar.frame.minY - 8 : .greatestFiniteMagnitude)
                         var shift = direction
                         if button.exists {
                             let frame = button.frame
@@ -2111,7 +2152,7 @@ final class CareerFlowTests: XCTestCase {
 
     func testTapThroughANewCareerAndWeekOne() throws {
         let t = SeasonTapThrough(test: self)
-        t.app.launchArguments = ["-welcomeTourSeen", "YES"]
+        t.app.launchArguments = SeasonTapThrough.launchArguments
         t.app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
         t.app.launch()
         t.stop = "New career"
