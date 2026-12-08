@@ -6,6 +6,9 @@ struct LeagueGameStats: Codable, Equatable {
     private let awayPlayers, homePlayers: [Int]
     private var counts: Data
     private var statNames: [String]? = nil
+    // The weekly review revisits the same games through the rest of this season.
+    private var cachedQuarterbackWork: [QuarterbackOpponentWork]? = nil
+
     private enum CodingKeys: String, CodingKey {
         case year, week, fixture, away, home, awayPoints, homePoints, awayPlayers, homePlayers, counts
     }
@@ -107,6 +110,13 @@ struct LeagueGameStats: Codable, Equatable {
     }
 
     var homePlayerIDs: [Int] { homePlayers }
+
+    mutating func memoizedQuarterbackWork() -> [QuarterbackOpponentWork] {
+        if let cachedQuarterbackWork { return cachedQuarterbackWork }
+        let work = quarterbackWork()
+        cachedQuarterbackWork = work
+        return work
+    }
 
     func quarterbackWork() -> [QuarterbackOpponentWork] {
         guard let counts = read() else { return [] }
