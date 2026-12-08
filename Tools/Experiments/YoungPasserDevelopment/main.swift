@@ -48,11 +48,35 @@ struct DropbackFilm: Encodable {
     }
 }
 
+struct TargetCompletions: Encodable {
+    var attempts = 0
+    var completions = 0
+}
+
+func chartedDepth(spike: Bool, discarded: Bool, targeted: Bool, airYards: Int?) -> String {
+    if spike { return "Spike" }
+    if discarded { return "Throwaway" }
+    guard targeted else { return "No named target" }
+    guard let airYards else { return "Unknown depth" }
+    switch airYards {
+    case ..<0: return "Behind the line"
+    case 0...9: return "0–9 yards"
+    case 10...19: return "10–19 yards"
+    case 20...29: return "20–29 yards"
+    default: return "30+ yards"
+    }
+}
+
 enum PasserFilmAudit {
     static var games = 0
     static var splits: [Int: [String: DropbackFilm]] = [:]
+    static var targetSplits: [Int: [String: TargetCompletions]] = [:]
 
     static func record(_ game: GameRecord) {
+        guard case .scheduled(_, let week, _) = game.playedFixture, (1...18).contains(week) else {
+            fatalError("The target chart needs a regular-season fixture week")
+        }
+        let parity = week.isMultiple(of: 2) ? "even" : "odd"
         games += 1
         for play in game.events {
             guard let passer = play.passerID else { continue }
@@ -79,7 +103,30 @@ enum PasserFilmAudit {
             else { down = "other late down" }
             let key = "\(pressure) · \(down) · \(depth)"
             splits[passer, default: [:]][key, default: .init()].add(play)
+            switch play.kind {
+            case .completion, .incompletion, .interception:
+                let depth = chartedDepth(spike: play.spike == true, discarded: play.pass?.result == .thrownAway,
+                                         targeted: play.targetID != nil, airYards: play.pass?.targetAirYards)
+                let targetKey = "\(pressure) · \(down) · \(depth) · \(parity)"
+                targetSplits[passer, default: [:]][targetKey, default: .init()].attempts += 1
+                if play.kind == .completion {
+                    targetSplits[passer, default: [:]][targetKey, default: .init()].completions += 1
+                }
+            default:
+                break
+            }
         }
+    }
+
+    static func checkedTargets(for passers: [Passer]) -> [Int: [String: TargetCompletions]] {
+        var observed: [Int: [String: TargetCompletions]] = [:]
+        for passer in passers {
+            let chart = targetSplits[passer.id] ?? [:]
+            precondition(chart.values.reduce(0, { $0 + $1.attempts }) == passer.attempts)
+            precondition(chart.values.reduce(0, { $0 + $1.completions }) == passer.completions)
+            if !chart.isEmpty { observed[passer.id] = chart }
+        }
+        return observed
     }
 
     static func checkedFilm(for passers: [Passer], games scheduled: Int) -> [Int: [String: DropbackFilm]] {
@@ -111,6 +158,7 @@ struct Season: Encodable {
     let games: Int
     let passers: [Passer]
     let dropbackFilm: [Int: [String: DropbackFilm]]
+    let targetFilm: [Int: [String: TargetCompletions]]
 }
 
 func quarterbacks(_ career: Career) -> [Int: Athlete] {
@@ -153,6 +201,7 @@ func run(seed: UInt64, seasons: Int) throws {
     for offset in 0..<seasons {
         PasserFilmAudit.games = 0
         PasserFilmAudit.splits.removeAll(keepingCapacity: true)
+        PasserFilmAudit.targetSplits.removeAll(keepingCapacity: true)
         let opening = quarterbacks(career)
         var openingDepth: [Int: (club: Int, slot: Int)] = [:]
         for club in career.clubs {
@@ -182,7 +231,9 @@ func run(seed: UInt64, seasons: Int) throws {
             let passers = passerLines(finished, opening: opening, lastSeen: lastSeen, openingDepth: openingDepth,
                                       afterAnnual: next ? quarterbacks(career) : [:])
             let film = PasserFilmAudit.checkedFilm(for: passers, games: games)
-            let season = Season(seed: seed, offset: offset, year: year, games: games, passers: passers, dropbackFilm: film)
+            let targets = PasserFilmAudit.checkedTargets(for: passers)
+            let season = Season(seed: seed, offset: offset, year: year, games: games, passers: passers,
+                                dropbackFilm: film, targetFilm: targets)
             print(String(decoding: try encoder.encode(season), as: UTF8.self))
             guard next else { continue }
 
