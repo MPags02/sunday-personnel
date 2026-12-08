@@ -142,6 +142,8 @@ public struct StaffPlan: Equatable, Codable {
     /// Set on the weekly roster: this staff's film read of how often the opponent throws from two tight ends against the
     /// league's calls in the same situation (OffensiveCallFilm.heavyPersonnelRead). Nil without film.
     var opponentHeavyRead: [Int: Double]?
+    /// Set on the weekly roster: each back's designed carries and yards for this club this season (#474).
+    var backfieldForm: [Int: RunForm]?
     public var directionalPunts: Bool?
     /// Set on the weekly roster: the human GM set this lineup, so coaches never rest his starters for a series (#358).
     var gmLineup: Bool?
@@ -152,6 +154,8 @@ public struct StaffPlan: Equatable, Codable {
     public var extraProtection: Double?
     public var sneakPreference: Double?
     var receiverMotionPreference: Double?
+    /// The play caller's own lean toward a second back in 21 and 22 personnel (1 is ordinary). Absent from older saves.
+    var backfieldLean: Double?
     var fourthDownWillingness: Double?
     public var blitzRate: Double?
     public var nickelRate: Double?

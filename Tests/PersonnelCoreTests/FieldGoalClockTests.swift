@@ -80,9 +80,10 @@ final class FieldGoalClockTests: XCTestCase {
 
     func testSpikeKeepsTheKickAndCountsAsAnUntargetedPassAttempt() throws {
         let league = Career(seed: 64512)
-        var witnessed = 0
-        for trial in 0..<160 {
+        var witnessed = 0, repeatedAfterFlag = 0
+        for trial in 0..<2_048 where witnessed < 8 || repeatedAfterFlag == 0 {
             let home = league.clubs[trial % 32], away = league.clubs[(trial + 1) % 32]
+            let range = Placekicking(try AvailableRoster(home).placekicker).range
             let deficit = trial % 3 + 1
             var game = try FootballGame(home: home, away: away, seed: UInt64(41600 + trial),
                                         fourthQuarterSeconds: 29, homeDriveAt: 75, homeTimeouts: 0,
@@ -91,7 +92,8 @@ final class FieldGoalClockTests: XCTestCase {
                 let previous = game.record.events.last
                 let oldLines = game.record.players
                 guard let play = game.advance() else { break }
-                guard play.spike == true else { continue }
+                // The out-of-range spike follows the touchdown path, covered by LateSpikeTests.
+                guard play.spike == true, play.offenseID == home.id, 117 - play.spot <= range else { continue }
                 witnessed += 1
                 let prior = try XCTUnwrap(previous), qb = try XCTUnwrap(play.passerID)
                 XCTAssertNil(prior.timeoutTeam)
@@ -110,15 +112,31 @@ final class FieldGoalClockTests: XCTestCase {
                 XCTAssertEqual(total.spikes, line.spikes)
                 let restored = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(play))
                 XCTAssertEqual(restored.film(name: String.init).result, "Spike · clock stopped")
-                let kick = try XCTUnwrap(game.advance())
-                XCTAssertTrue([.fieldGoal, .missedKick].contains(kick.kind))
-                XCTAssertEqual(kick.down, play.down + 1)
-                XCTAssertEqual(kick.spot, play.spot)
-                XCTAssertEqual(kick.seconds, play.seconds - 1)
+                var attempt = try XCTUnwrap(game.advance())
+                XCTAssertEqual(attempt.down, play.down + 1)
+                XCTAssertEqual(attempt.spot, play.spot)
+                XCTAssertEqual(attempt.seconds, play.seconds - 1)
+                while let flag = attempt.kickSnapFoul {
+                    XCTAssertEqual(flag.previousSpot, attempt.spot)
+                    XCTAssertEqual(attempt.points, 0)
+                    XCTAssertEqual(attempt.yards, flag.enforcedSpot - flag.previousSpot)
+                    let retry = try XCTUnwrap(game.advance())
+                    XCTAssertEqual(retry.offenseID, attempt.offenseID)
+                    XCTAssertEqual(retry.spot, flag.enforcedSpot)
+                    XCTAssertEqual(retry.down, attempt.firstDown ? 1 : attempt.down)
+                    XCTAssertEqual(retry.seconds, attempt.seconds)
+                    repeatedAfterFlag += 1
+                    attempt = retry
+                }
+                if 117 - attempt.spot <= range {
+                    XCTAssertTrue([.fieldGoal, .missedKick].contains(attempt.kind),
+                        "Trial \(trial), spot \(attempt.spot), \(attempt.seconds) seconds, range \(range), play \(attempt.kind)")
+                }
                 break
             }
         }
         XCTAssertGreaterThan(witnessed, 1)
+        XCTAssertGreaterThan(repeatedAfterFlag, 0)
     }
 
     func testOffenseCanUseOnlyTimeLeftAtTheWhistleInItsKickersRange() {
@@ -159,7 +177,7 @@ final class FieldGoalClockTests: XCTestCase {
             (20, 3, 64511020), (7, 22, 64511007)
         ]
         // Keep playing actual overtime series until both clock decisions occur as play outcomes evolve.
-        let furtherGames: [(Int, Int, UInt64)] = (0..<96).map { index in
+        let furtherGames: [(Int, Int, UInt64)] = (0..<384).map { index in
             let home = index % clubs.count
             return (home, (home + 15) % clubs.count, UInt64(64_511_000 + index))
         }
@@ -169,7 +187,7 @@ final class FieldGoalClockTests: XCTestCase {
                                         homeDriveAt: 25, homeTimeouts: 0)
             let plays = game.finish().events.filter { $0.quarter == 5 }
             var points = [home: 0, away: 0], timeouts = [home: 2, away: 2]
-            for (play, next) in zip(plays, plays.dropFirst()) {
+            for (index, (play, next)) in zip(plays, plays.dropFirst()).enumerated() {
                 let other = play.offenseID == home ? away : home
                 let margin = points[play.offenseID, default: 0] - points[other, default: 0]
                 if let clock = play.timeoutClock {
@@ -180,10 +198,14 @@ final class FieldGoalClockTests: XCTestCase {
                     XCTAssertEqual(next.seconds, clock)
                     XCTAssertEqual(next.offenseID, play.offenseID)
                     XCTAssertEqual(next.spot, play.spot + play.yards)
-                    XCTAssertTrue(next.kind == .fieldGoal || next.kind == .missedKick)
-                    let kicker = try XCTUnwrap(clubs[next.offenseID].players.first { $0.id == next.carrierID })
+                    // A foul before the snap of the kick (#340) moves the ball; the same club still kicks.
+                    let kick = try XCTUnwrap(plays.dropFirst(index + 1).first { $0.preSnapFoul == nil && $0.kickSnapFoul == nil })
+                    XCTAssertEqual(kick.offenseID, play.offenseID)
+                    XCTAssertEqual(kick.seconds, clock)
+                    XCTAssertTrue(kick.kind == .fieldGoal || kick.kind == .missedKick)
+                    let kicker = try XCTUnwrap(clubs[kick.offenseID].players.first { $0.id == kick.carrierID })
                     // Beyond his ordinary range, only a specialist's last-snap attempt the kick rule allows.
-                    let distance = 117 - next.spot
+                    let distance = 117 - kick.spot
                     if distance > 49 + Int(kicker.skills.power / 6.5) {
                         XCTAssertTrue(Placekicking(kicker).finalSnapKick(distance: distance, quarter: 5, seconds: clock,
                                                                          margin: margin, playoff: false))

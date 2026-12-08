@@ -2,6 +2,70 @@ import XCTest
 @testable import PersonnelCore
 
 final class CareerTransferTests: XCTestCase {
+    func testFirstSaveAfterImportReusesTheValidatedHistoricalVault() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = CareerDisk(directory: root.appendingPathComponent("source"))
+        var game = Career(seed: 431)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        game.playerHistory = [:]
+        game.market?.transactionSeasons = [game.year - 1: [
+            LeagueTransaction(phase: .season, week: 10, summary: "A completed-season signing.")
+        ]]
+        try source.save(game)
+
+        func fields(_ bytes: Data) throws -> [String: Any] {
+            try XCTUnwrap(PropertyListSerialization.propertyList(from: bytes, format: nil) as? [String: Any])
+        }
+        func encoded(_ fields: [String: Any]) throws -> Data {
+            try PropertyListSerialization.data(fromPropertyList: fields, format: .binary, options: 0)
+        }
+
+        var checkpoint = try fields(source.export(game.id).data)
+        var dynasty = try XCTUnwrap(checkpoint["dynasty"] as? [String: Any])
+        let payload = try XCTUnwrap(dynasty["vault"] as? Data)
+        var historical = try fields(CareerArchivePage(payload, expandedSize: dynasty["expandedVault"] as? Int).read())
+        // An ignored field survives only when the original validated bytes are reused.
+        historical["checkpointMarker"] = "Original archive"
+        let originalVault = try encoded(historical)
+        dynasty["vault"] = originalVault
+        dynasty.removeValue(forKey: "expandedVault")
+        checkpoint["dynasty"] = dynasty
+        let incomingData = try encoded(checkpoint)
+
+        for scenario in ["new", "identical", "replacement"] {
+            let destination = CareerDisk(directory: root.appendingPathComponent(scenario))
+            let primary = destination.directory.appendingPathComponent(game.id.uuidString).appendingPathExtension("career")
+            let backup = primary.deletingPathExtension().appendingPathExtension("backup")
+            if scenario == "identical" {
+                try FileManager.default.createDirectory(at: destination.directory, withIntermediateDirectories: true)
+                try incomingData.write(to: primary, options: .atomic)
+            } else if scenario == "replacement" {
+                var earlier = game
+                earlier.clubs[club].plan.aggression = 0.25
+                try CareerDisk(directory: destination.directory).save(earlier)
+            }
+            let previous = try? Data(contentsOf: primary)
+            let preview = try destination.previewImport(incomingData)
+            XCTAssertEqual(preview.matchesLocal, scenario == "identical")
+            var installed = try destination.install(preview, replacing: scenario == "replacement")
+            if scenario == "replacement" {
+                XCTAssertEqual(try Data(contentsOf: backup), previous)
+            } else {
+                XCTAssertFalse(FileManager.default.fileExists(atPath: backup.path))
+            }
+
+            installed.clubs[club].plan.aggression = 0.75
+            try destination.save(installed)
+            let saved = try fields(Data(contentsOf: primary))
+            let savedDynasty = try XCTUnwrap(saved["dynasty"] as? [String: Any])
+            XCTAssertEqual(savedDynasty["vault"] as? Data, originalVault, scenario)
+            XCTAssertEqual(try Data(contentsOf: backup), incomingData, scenario)
+            XCTAssertEqual(try CareerDisk(directory: destination.directory).load(game.id), installed, scenario)
+        }
+    }
+
     func testExchangeMaintainsIdentityProgressRecoveryAndConcurrentDecisions() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -71,5 +135,47 @@ final class CareerTransferTests: XCTestCase {
         XCTAssertThrowsError(try home.previewImport(weekOne.data))
         XCTAssertThrowsError(try home.export(game.id))
         XCTAssertEqual(try Data(contentsOf: base.appendingPathExtension("career")), future)
+    }
+
+    func testShelfExportChecksTheExactPrimaryAfterClosingTheCareer() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let writer = CareerDisk(directory: directory)
+        let shelf = CareerDisk(directory: directory)
+        var career = Career(seed: 431)
+        try career.acceptJob(career.openings[0])
+        try writer.save(career)
+
+        let path = directory.appendingPathComponent(career.id.uuidString).appendingPathExtension("career")
+        let oldBytes = try Data(contentsOf: path)
+        XCTAssertEqual(try shelf.resume(career.id).career, career)
+        shelf.closeSession()
+        let old = try shelf.export(career.id)
+        XCTAssertEqual(old.data, oldBytes)
+        XCTAssertTrue(old.title.hasSuffix("Week 1"))
+        XCTAssertFalse(old.fromBackup)
+
+        try career.advanceWeek()
+        try writer.save(career)
+        let latestBytes = try Data(contentsOf: path)
+        let latest = try shelf.export(career.id)
+        XCTAssertEqual(latest.data, latestBytes)
+        XCTAssertTrue(latest.title.hasSuffix("Week 2"))
+        XCTAssertFalse(latest.fromBackup)
+
+        let other = Career(seed: 432)
+        try writer.save(other)
+        XCTAssertEqual(try shelf.export(other.id).data, try writer.export(other.id).data)
+        XCTAssertEqual(try shelf.export(career.id).data, latestBytes)
+        // Keep both the size and modification date while changing the validated file content.
+        let date = try XCTUnwrap(path.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
+        var damaged = latestBytes
+        damaged[damaged.startIndex] ^= 255
+        try damaged.write(to: path)
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: path.path)
+        let recovered = try shelf.export(career.id)
+        XCTAssertEqual(recovered.data, oldBytes)
+        XCTAssertEqual(recovered.title, old.title)
+        XCTAssertTrue(recovered.fromBackup)
     }
 }

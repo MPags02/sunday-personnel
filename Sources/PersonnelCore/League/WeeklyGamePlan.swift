@@ -41,6 +41,7 @@ public extension Career {
         var team = clubs[id]
         team.plan.opponentRead = opponentRead(by: id, of: clubs[rival])
         team.plan.scrimmageLoad = returnWorkload(for: id)
+        team.plan.backfieldForm = backfieldForm(for: id)
         if id == userClub { team.plan.gmLineup = true }
         team.plan.opponentPuntReturns = returnFilm(for: rival, kickoffs: false, reader: id)
         team.plan.opponentKickReturns = returnFilm(for: rival, kickoffs: true, reader: id)
@@ -51,6 +52,7 @@ public extension Career {
         if team.plan.receiverMotionPreference == nil {
             team.plan.receiverMotionPreference = staffOffice?.offensiveCaller(at: id)?.receiverMotionPreference
         }
+        if team.plan.backfieldLean == nil { team.plan.backfieldLean = staffOffice?.offensiveCaller(at: id)?.backfieldLean }
         if team.plan.fourthDownWillingness == nil { team.plan.fourthDownWillingness = staffMember(.head, club: id)?.fourthDownWillingness }
         let adjustment = team.plan.adaptation ?? 0.5
         let coordinator = staffMember(.defense, club: id)
@@ -150,6 +152,17 @@ public extension Career {
 }
 
 private extension Career {
+    /// Each back's carries and yards for this club this season, as his staff has seen them (#474).
+    func backfieldForm(for club: Int) -> [Int: RunForm]? {
+        guard let lines = teamStatistics?[club] else { return nil }
+        var form: [Int: RunForm] = [:]
+        for player in clubs[club].players where player.position == .rb {
+            guard let line = lines[player.id], line.rushes > 0 else { continue }
+            form[player.id] = RunForm(carries: line.rushes, yards: line.rushYards)
+        }
+        return form.isEmpty ? nil : form
+    }
+
     func returnWorkload(for club: Int) -> [Int: Double]? {
         let completed = schedule.lazy.filter { $0.week <= 18 && $0.week < self.week && $0.played && $0.includes(club) }.count
         let current = teamStatistics?[club] ?? [:]

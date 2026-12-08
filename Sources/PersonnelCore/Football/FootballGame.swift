@@ -39,6 +39,8 @@ public struct FootballGame {
     /// A lead back his staff has sat down for the rest of a decided game, by side.
     private var restingBack: [Int?] = [nil, nil]
     private var recentRushes: [[Int?]] = [[], []]
+    /// Each side's designed carries so far in this game, which its coordinator weighs when he calls the next play (#474).
+    private var runGame = [RunForm(), RunForm()]
     private var recentDropbacks: [[PlayEvent]] = [[], []]
     public private(set) var record: GameRecord
     /// Capture the staff's calls for a scouting exercise without consuming another random draw.
@@ -125,7 +127,9 @@ public struct FootballGame {
                                 timeouts: timeouts[side], settingUpKick: settingUpLateKick,
                                 reliableKick: settingUpLateKick && placekicking.accuracy(from: kickDistance) >= 0.75)
         let afterSpike = last?.spike == true && last?.offenseID == attackers.club.id
-        let readyToKick = settingUpLateKick && afterSpike
+        let kickSetup = last?.kickSnapFoul == nil ? last : record.events.reversed().first { $0.kickSnapFoul == nil }
+        let readyToKick = settingUpLateKick && kickSetup?.spike == true
+            && kickSetup?.quarter == quarter && kickSetup?.offenseID == attackers.club.id
         clockRunning = false
         // A two-score team that spent a down to save its last seconds needs to try for the longer score first.
         let lastChanceTouchdown = afterSpike && margin < -3 && quarter == 4 && seconds <= 18
@@ -176,7 +180,17 @@ public struct FootballGame {
             event.defensiveUnit = rush.map(\.id)
             let accuracy = placekicking.accuracy(from: kickDistance)
             event.carrierID = kicker.id
-            if random.unit() < accuracy {
+            if let flag = KickSnapFoul.beforeKick(protection: protection, rush: rush, at: spot, seed: random.state) {
+                event.kickSnapFoul = flag
+                event.kind = flag.kind.calledOnKickingTeam ? .offensivePenalty : .defensivePenalty
+                event.yards = flag.enforcedSpot - spot
+                event.carrierID = nil
+                let offender = (protection + rush).first { $0.id == flag.offenderID }
+                let name = offender.map { " on \($0.name)" } ?? ""
+                event.detail = "\(flag.kind.call)\(name) before the field goal attempt."
+                spot = flag.enforcedSpot
+                if spot >= lineToGain { firstDown(&event) }
+            } else if random.unit() < accuracy {
                 event.kind = .fieldGoal
                 event.detail = "\(kicker.name) made a \(kickDistance)-yard field goal."
                 score(3, for: side, event: &event)
@@ -221,7 +235,7 @@ public struct FootballGame {
             if seriesBackID == nil || !(attackers.byPosition[.rb] ?? []).contains(where: { $0.id == seriesBackID }) {
                 var assignment = RandomSource(seed: random.state ^ 0xb5be8993b6147e6b)
                 seriesBackID = attackers.backToStartSeries(wear: wear, work: backfieldWork, draw: assignment.unit(),
-                                                           resting: restingBack[side])
+                                                           resting: restingBack[side], form: strength.backfieldForm)
             }
             let seriesLoad = seriesBackID.flatMap { backfieldWork[$0]?.floor } ?? 0
             let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear, quarterback: relief,
@@ -229,8 +243,9 @@ public struct FootballGame {
                                                     restingBack: restingBack[side])
             var look = RandomSource(seed: random.state ^ 0xe9846cf12a7b530d)
             let hurry = (quarter == 2 || quarter >= 4) && seconds <= 120 && margin <= 0
+            let backfieldLean = strength.backfieldLean ?? 1
             let call = kneel ? nil : OffensivePackage.call(down: down, distance: distance, spot: spot,
-                                                           hurry: hurry, draw: look.unit())
+                                                           hurry: hurry, draw: look.unit(), backfieldLean: backfieldLean)
             let alternate = call.flatMap {
                 attackers.offensiveUnit(for: $0, using: personnel, wear: wear, heavyJumbo: heavy, restingBack: restingBack[side])
             }
@@ -279,12 +294,27 @@ public struct FootballGame {
             event.personnel?.underCenter = shortCall?.underCenter
             let situationRate = strength.passCallRate(quarter: quarter, seconds: seconds, margin: margin,
                                                  down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side],
-                                                 shortCall: shortCall, withinKickRange: withinRange, spot: spot)
+                                                 shortCall: shortCall, withinKickRange: withinRange, spot: spot,
+                                                 runForm: runGame[originalSide])
             // The coordinator calls the play and its personnel together. A short-yardage call already weighs the group.
-            let regularRate = shortCall == nil
-                ? strength.personnelPassRate(situationRate, heavy: heavy, heavyShare: heavyShare, ends: attackers.byPosition[.te] ?? [])
-                : situationRate
-            let personnelRate = offensivePackage?.passRate(from: situationRate) ?? regularRate
+            // Each group's pass odds carry the run tell of the men who replace 11's receivers (#420), and the caller's
+            // mix of 11, 12, 21, 13 and 22 in this situation keeps the situation's pass rate. 10 and jumbo keep their
+            // own leans, and a short-yardage call already weighs the group.
+            let groupCall = PersonnelGroupCall(package: offensivePackage, twoEnds: heavy)
+            let personnelRate: Double
+            if shortCall == nil, offensivePackage != .ten, offensivePackage != .jumbo {
+                let packageShares = Dictionary(uniqueKeysWithValues: OffensivePackage.shares(down: down, distance: distance,
+                    spot: spot, hurry: hurry, backfieldLean: backfieldLean))
+                let regular = max(0, 1 - packageShares.values.reduce(0, +))
+                let shares: [PersonnelGroupCall: Double] = [
+                    .eleven: regular * (1 - heavyShare), .twelve: regular * heavyShare,
+                    .twentyOne: packageShares[.twentyOne] ?? 0, .thirteen: packageShares[.thirteen] ?? 0,
+                    .twentyTwo: packageShares[.twentyTwo] ?? 0]
+                personnelRate = strength.personnelPassRate(situationRate, group: groupCall, shares: shares,
+                    tells: attackers.personnelTells(plan: strength, carrier: seriesBackID, resting: restingBack[side]))
+            } else {
+                personnelRate = offensivePackage?.passRate(from: situationRate) ?? situationRate
+            }
             // Empty calls take their share from the coordinator's intended pass volume.
             let passRate = (personnelRate - emptyShare) / (1 - emptyShare)
             var frontRunBlock: RushAssignment?
@@ -367,6 +397,7 @@ public struct FootballGame {
                 handleBall(&event, group: group)
                 if !kneel {
                     let run = event.kind == .run || (event.kind == .fumble && event.passerID == nil)
+                    if run { runGame[originalSide].record(event.yards) }
                     if safetyDown && event.kind == .completion && event.pass?.target == .downfield && event.yards >= 15 {
                         recentRushes[originalSide].removeAll(keepingCapacity: true)
                     } else {
@@ -541,6 +572,10 @@ public struct FootballGame {
                     }
                 }
             }
+        }
+        if event.kickSnapFoul != nil {
+            liveSeconds = 0
+            elapsed = 0
         }
         if let warning = Self.twoMinuteWarning(quarter: quarter, playoff: playoff, before: seconds,
                                               atWhistle: seconds - liveSeconds, nextSnap: seconds - elapsed) {
@@ -1736,6 +1771,8 @@ public struct FootballGame {
         // Who the return placed near the tackle, for a ball knocked loose there.
         let otherGunner = coverage[leftArrived ? 3 : 2]
         var nearby = PuntReturnStrip.Nearby(trailingGunner: (otherGunner, abs(release.left.margin - release.right.margin)))
+        var foulBlocker = Optional(teammate)
+        var foulPursuer = gunner
         var width = landingX, slope = 0.0
         if let outwardSlope, gain < landing {
             let firstGain = gain
@@ -1748,6 +1785,10 @@ public struct FootballGame {
             gain = finish.yards
             event.puntChart?.pursuit = finish.chart
             tackler = coverage.first { $0.id == finish.chart.tacklerID }
+            if finish.coverContact <= gain {
+                foulBlocker = next.blocker
+                foulPursuer = next.pursuer
+            }
             let missedGunner: [(Athlete, Double)] = tackler?.id == gunner.id ? [] : [(gunner, Double(gain - firstGain))]
             nearby = PuntReturnStrip.Nearby(missed: missedGunner)
             if tackler?.id == next.pursuer.id {
@@ -1762,29 +1803,43 @@ public struct FootballGame {
         event.returnYards = gain
         chargeReturnWork(to: runner, yards: gain)
         event.detail = "\(punter.name) punted \(distance) yards. \(runner.name) returned it \(gain) yards."
-        if gain == landing {
-            touchdown(for: receiver, event: &event)
-        } else {
-            if let tackler {
-                // A short stop keeps its own coverage stat. Longer returns still credit the actual tackler.
-                if gain < 10 { event.puntStopID = tackler.id } else { event.puntChart?.returnTacklerID = tackler.id }
-                event.detail += " \(tackler.name) made the stop."
-                if let loose = PuntReturnStrip.resolve(runner: runner, tackler: tackler, spot: start + gain, width: width, slope: slope,
-                                                       nearby: nearby, seed: random.state) {
-                    event.contactFumble = loose
-                    let names = (coverage + returning).reduce(into: [Int: String]()) { $0[$1.id] = $1.name }
-                    event.detail += " \(tackler.name) forced \(runner.name) to fumble."
-                    if let recoverer = loose.recoveredBy.flatMap({ names[$0] }) { event.detail += " \(recoverer) recovered." }
-                    else if loose.outOfBounds == true { event.detail += " The ball went out of bounds." }
-                    settleReturnFumble(loose, at: start + gain, event: &event)
-                    return
-                }
-            } else {
-                event.ranOutOfBounds = true
-                event.detail += " \(runner.name) went out of bounds."
+        let end = start + gain
+        let loose = end < 100 ? tackler.flatMap {
+            PuntReturnStrip.resolve(runner: runner, tackler: $0, spot: end, width: width, slope: slope,
+                                    nearby: nearby, seed: random.state)
+        } : nil
+        let flag = loose == nil ? KickReturnFoul.onReturn(from: start, yards: gain, blocker: foulBlocker,
+                                                          pursuer: foulPursuer, tackler: tackler, seed: random.state) : nil
+        if let flag {
+            applyKickReturnFoul(flag, caughtAt: start, returned: gain, players: returning + coverage, event: &event)
+            if flag.kind.receivingTeamFouled {
+                event.puntChart?.pursuit = nil
+                changePossession(at: flag.enforcedSpot)
+                return
             }
-            changePossession(at: start + gain)
         }
+        if end == 100 {
+            touchdown(for: receiver, event: &event)
+            return
+        }
+        if let tackler {
+            // A short stop keeps its own coverage stat. Longer returns still credit the actual tackler.
+            if gain < 10 { event.puntStopID = tackler.id } else { event.puntChart?.returnTacklerID = tackler.id }
+            event.detail += " \(tackler.name) made the stop."
+            if let loose {
+                event.contactFumble = loose
+                let names = (coverage + returning).reduce(into: [Int: String]()) { $0[$1.id] = $1.name }
+                event.detail += " \(tackler.name) forced \(runner.name) to fumble."
+                if let recoverer = loose.recoveredBy.flatMap({ names[$0] }) { event.detail += " \(recoverer) recovered." }
+                else if loose.outOfBounds == true { event.detail += " The ball went out of bounds." }
+                settleReturnFumble(loose, at: end, event: &event)
+                return
+            }
+        } else {
+            event.ranOutOfBounds = true
+            event.detail += " \(runner.name) went out of bounds."
+        }
+        changePossession(at: flag?.enforcedSpot ?? end)
     }
 
     private mutating func settleBlockedFieldGoal(_ block: FieldGoalBlock, kicker: Athlete, distance: Int,
@@ -1912,7 +1967,8 @@ public struct FootballGame {
             let result = kick.play(random: &random)
             event.kickoffPlacement = result.chart
             if let fielding = result.chart.fieldedAt, let yards = result.yards {
-                finishKickReturn(specialist, from: fielding, yards: yards, safety: false, event: &event)
+                finishKickReturn(specialist, from: fielding, yards: yards, safety: false,
+                                 returning: returning, coverage: coverage, event: &event)
             } else if let award = result.chart.awardedSpot {
                 event.spot = award
                 switch result.chart.finish {
@@ -1937,7 +1993,8 @@ public struct FootballGame {
                 let blocks = returning.reduce(0.0) { $0 + $1.skills.technique } / 11
                 let pursuit = coverage.reduce(0.0) { $0 + $1.skills.speed } / 11
                 let gain = min(100 - start, max(0, random.integer(10...25) + Int((specialist.skills.speed - 55) / 6 + (blocks - pursuit) / 4) + (big ? random.integer(35...85) : 0)))
-                finishKickReturn(specialist, from: start, yards: gain, safety: true, event: &event)
+                finishKickReturn(specialist, from: start, yards: gain, safety: true,
+                                 returning: returning, coverage: coverage, event: &event)
             }
         }
         event.twoMinuteWarningClock = Self.twoMinuteWarning(quarter: quarter, playoff: playoff, before: event.seconds,
@@ -1951,7 +2008,8 @@ public struct FootballGame {
         return event
     }
 
-    private mutating func finishKickReturn(_ returner: Athlete, from start: Int, yards: Int, safety: Bool, event: inout PlayEvent) {
+    private mutating func finishKickReturn(_ returner: Athlete, from start: Int, yards: Int, safety: Bool,
+                                            returning: [Athlete], coverage: [Athlete], event: inout PlayEvent) {
         event.spot = start
         event.returnerID = returner.id
         event.returnYards = yards
@@ -1959,9 +2017,27 @@ public struct FootballGame {
         event.yards = yards
         let name = safety ? "safety kick" : "kickoff"
         event.detail = "\(returner.name) returned the \(name) \(yards) yards."
-        if start + yards == 100 { touchdown(for: side, event: &event) }
-        else { resetSeries(at: start + yards) }
+        if let flag = KickReturnFoul.onFreeKickReturn(from: start, yards: yards, returning: returning,
+                                                        coverage: coverage, seed: random.state) {
+            applyKickReturnFoul(flag, caughtAt: start, returned: yards, players: returning + coverage, event: &event)
+            event.yards = event.returnYards ?? yards
+            resetSeries(at: flag.enforcedSpot)
+        } else if start + yards == 100 {
+            touchdown(for: side, event: &event)
+        } else {
+            resetSeries(at: start + yards)
+        }
         seconds = max(0, seconds - random.integer(5...12))
+    }
+
+    private func applyKickReturnFoul(_ flag: KickReturnFoul, caughtAt start: Int, returned yards: Int,
+                                    players: [Athlete], event: inout PlayEvent) {
+        event.kickReturnFoul = flag
+        event.returnYards = flag.creditedYards(from: start, yards: yards)
+        let offender = players.first { $0.id == flag.offenderID }.map { " on \($0.name)" } ?? ""
+        let mark = flag.enforcedSpot
+        let field = mark == 50 ? "midfield" : mark < 50 ? "the receiving team’s \(mark)" : "the kicking team’s \(100 - mark)"
+        event.detail += " \(flag.kind.call)\(offender). The receiving team starts at \(field)."
     }
 
     private mutating func chargeReturnWork(to runner: Athlete, yards: Int) {
