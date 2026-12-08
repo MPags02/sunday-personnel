@@ -1,130 +1,196 @@
 import SwiftUI
 
+/// Injured reserve, the practice squad and pending waivers as tables (#494). Each move sits in its row.
 struct ReserveRoom: View {
+    private enum Tab: String, CaseIterable, Identifiable {
+        case injured = "Injured reserve", practice = "Practice squad", waivers = "Waivers"
+        var id: String { rawValue }
+    }
+
     @EnvironmentObject var store: FrontOffice
     let club: Int
+    @State private var tab = Tab.injured
     @State private var practiceRelease: Athlete?
     @State private var seasonReserve: Athlete?
+
+    private static let statusColumns = [MoveColumn("Status", 76)]
+    private static let hurtColumns = [MoveColumn("Out", 44)]
+    private static let practiceColumns = [MoveColumn("Pot", 46), MoveColumn("Promote", 58)]
+
     var body: some View {
         List {
             if let career = store.career, let m = career.market {
                 let lists = m.reserves ?? ReserveLists()
-                Section("Injured reserve") {
-                    let players = (lists.injured[club] ?? []).sorted { $0.weeksOut < $1.weeksOut }
-                    if m.phase == .season {
-                        LabeledContent("IR returns remaining", value: String(career.injuredReserveReturnsRemaining(for: club)))
+                let team = career.clubs[club]
+                let limit = m.phase == .season ? 53 : 90
+                let injured = (lists.injured[club] ?? []).sorted { $0.weeksOut < $1.weeksOut }
+                let practice = lists.practice[club] ?? []
+                Section {
+                    MoveFigures(items: figures(career, phase: m.phase, active: team.players.count, limit: limit,
+                                               injured: injured.count, practice: practice.count))
+                    Picker("Reserve list", selection: $tab) {
+                        ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
                     }
-                    if players.isEmpty { Text("No players on injured reserve.").foregroundStyle(.secondary) }
-                    ForEach(players) { p in
-                        let eligibility = career.injuredReserveEligibility(for: p.id, club: club)
-                        let title = career.marketLine(for: p, observer: club).text
-                        let status = reserveStatus(p, eligibility: eligibility)
-                        NavigationLink {
-                            AthleteCard(athlete: p, line: career.statistics[p.id])
-                        } label: {
-                            LabeledContent(title, value: status)
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("reserve-list")
+                }
+                switch tab {
+                case .injured:
+                    injuredRows(career, team: team, phase: m.phase, limit: limit, injured: injured)
+                case .practice:
+                    practiceRows(career, team: team, phase: m.phase, full: team.players.count >= limit, practice: practice)
+                case .waivers:
+                    Section {
+                        if lists.waivers.isEmpty { Text("No pending waivers.").foregroundStyle(Color.secondary) }
+                        ForEach(lists.waivers) { w in
+                            WaiverWireLink(career: career, club: club, w: w)
                         }
-                        .accessibilityLabel(title)
-                        .accessibilityValue(status)
-                        .accessibilityIdentifier("injured-reserve-player-\(p.id)")
-                        if p.weeksOut == 0 && eligibility == .eligible {
-                            if career.clubs[club].players.count >= (m.phase == .season ? 53 : 90) {
-                                NavigationLink("Choose a roster spot for \(p.name)") { InjuryReturnRoom(playerID: p.id, club: club) }
-                                    .accessibilityIdentifier("activate-injured-reserve-\(p.id)")
-                            } else {
-                                let slot = career.injuryReturn(for: p.id, club: club)?.openSlot
-                                Button(slot.map { "Activate \(p.name) at \($0)" } ?? "Activate \(p.name)") {
-                                    store.edit { try $0.activateReserve(p.id) }
-                                }
-                                .accessibilityIdentifier("activate-injured-reserve-\(p.id)")
-                            }
-                        }
-                    }
-                    if [.season, .camp].contains(m.phase) {
-                        let designations = career.cutdownInjuryDesignationsRemaining(for: club)
-                        ForEach(career.clubs[club].players.filter { $0.weeksOut >= 2 }) { p in
-                            if m.phase == .camp {
-                                Menu("Place \(p.name) on IR · \(p.weeksOut) wk") {
-                                    if p.weeksOut >= 4 && designations > 0 {
-                                        Button("Designate for return · \(designations) left at cutdown") {
-                                            store.edit { try $0.placeOnIR(p.id, designatingReturn: true) }
-                                        }
-                                    }
-                                    Button("Place on IR for the season", role: .destructive) { seasonReserve = p }
-                                }
-                            } else {
-                                Button("Place \(career.nameWithOverall(p, observer: club)) on IR · \(p.weeksOut) wk") {
-                                    store.edit { try $0.placeOnIR(p.id) }
-                                }
-                                .accessibilityIdentifier("place-on-injured-reserve-\(p.id)")
-                            }
-                        }
+                    } header: {
+                        MoveHeader(title: "Waiver wire", chipWidth: 64, columns: WaiverWireLink.columns, trailing: 18)
                     }
                 }
-                let practiceTitle = career.openingPracticeRecruitment ? "Practice squad · Rival offers before kickoff" :
-                    (m.phase == .camp && career.campRecruitingNotice != nil ? "Practice squad · Active offers first" : "Practice squad")
-                Section(practiceTitle) {
-                    ForEach(lists.practice[club] ?? []) { p in
-                        let full = career.clubs[club].players.count >= (m.phase == .season ? 53 : 90)
-                        let status = p.weeksOut > 0 ? " · Out \(p.weeksOut) wk" : (full ? " · Active roster full" : "")
-                        HStack {
-                            NavigationLink {
-                                AthleteCard(athlete: p, line: career.statistics[p.id])
-                            } label: {
-                                VStack(alignment: .leading) {
-                                    MarketLineText(line: career.marketLine(for: p, observer: club))
-                                    Text("\(career.practicePromotionLabel(p.id))\(status)").font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
+            }
+        }
+        .listStyle(.plain)
+        .navigationTitle("Reserve lists")
+        .alert("Release from practice squad?", isPresented: Binding(get: { practiceRelease != nil }, set: { if !$0 { practiceRelease = nil } }), presenting: practiceRelease) { player in
+            Button("Release \(player.name)", role: .destructive) { store.edit { try $0.releasePracticePlayer(player.id) } }
+            Button("Cancel", role: .cancel) {}
+        }
+        .confirmationDialog("Place on IR for the season?", isPresented: Binding(
+            get: { seasonReserve != nil }, set: { if !$0 { seasonReserve = nil } }
+        ), presenting: seasonReserve) { player in
+            Button("Place \(player.name) on IR", role: .destructive) { store.edit { try $0.placeOnIR(player.id) } }
+        } message: { player in
+            Text("\(player.name) will miss the rest of the season.")
+        }
+    }
+
+    private func figures(_ career: Career, phase: LeaguePhase, active: Int, limit: Int, injured: Int, practice: Int) -> [MoveFigure] {
+        var items: [MoveFigure] = [(label: "Active", value: "\(active)/\(limit)"), (label: "On IR", value: String(injured))]
+        if phase == .season {
+            items.append((label: "Returns left", value: String(career.injuredReserveReturnsRemaining(for: club))))
+        }
+        items.append((label: "Practice", value: String(practice)))
+        return items
+    }
+
+    @ViewBuilder private func injuredRows(_ career: Career, team: GameClub, phase: LeaguePhase, limit: Int, injured: [Athlete]) -> some View {
+        Section {
+            if injured.isEmpty { Text("No players on injured reserve.").foregroundStyle(Color.secondary) }
+            ForEach(injured) { p in
+                let eligibility = career.injuredReserveEligibility(for: p.id, club: club)
+                let line = career.marketLine(for: p, observer: club)
+                let status = reserveStatus(p, eligibility: eligibility)
+                let cleared = p.weeksOut == 0 && eligibility == .eligible
+                let tint: Color? = cleared ? Palette.gain : (eligibility == .seasonEnding ? Palette.alert : nil)
+                NavigationLink {
+                    AthleteCard(athlete: p, line: career.statistics[p.id])
+                } label: {
+                    MoveRow(athlete: p, career: career, affiliation: team.name, name: p.name,
+                            detail: "\(p.position.rawValue) · Age \(p.age)", overall: line.range,
+                            columns: Self.statusColumns, values: [shortStatus(p, eligibility: eligibility)],
+                            tints: [tint])
+                }
+                .accessibilityLabel(line.text)
+                .accessibilityValue(status)
+                .accessibilityIdentifier("injured-reserve-player-\(p.id)")
+                if cleared {
+                    if team.players.count >= limit {
+                        NavigationLink("Choose a roster spot for \(p.name)") { InjuryReturnRoom(playerID: p.id, club: club) }
+                            .accessibilityIdentifier("activate-injured-reserve-\(p.id)")
+                    } else {
+                        let slot = career.injuryReturn(for: p.id, club: club)?.openSlot
+                        Button(slot.map { "Activate \(p.name) at \($0)" } ?? "Activate \(p.name)") {
+                            store.edit { try $0.activateReserve(p.id) }
+                        }
+                        .disabled(store.busy)
+                        .accessibilityIdentifier("activate-injured-reserve-\(p.id)")
+                    }
+                }
+            }
+        } header: {
+            MoveHeader(title: "Injured reserve", columns: Self.statusColumns, trailing: 18)
+        }
+        let hurt = team.players.filter { $0.weeksOut >= 2 }
+        if [.season, .camp].contains(phase), !hurt.isEmpty {
+            let designations = career.cutdownInjuryDesignationsRemaining(for: club)
+            Section {
+                ForEach(hurt) { p in
+                    HStack(spacing: 8) {
+                        MoveRow(athlete: p, career: career, affiliation: team.name, name: p.name,
+                                detail: "\(p.position.rawValue) · Age \(p.age)",
+                                overall: career.marketLine(for: p, observer: club).range,
+                                columns: Self.hurtColumns, values: ["\(p.weeksOut) wk"])
+                        if phase == .camp {
                             Menu {
-                                Button("Promote to active roster") { store.edit { try $0.activateReserve(p.id) } }
-                                    .disabled(full || p.weeksOut > 0)
-                                Button("Release from practice squad", role: .destructive) { practiceRelease = p }
-                            } label: { Image(systemName: "ellipsis.circle") }
-                            .buttonStyle(.borderless).accessibilityLabel("Practice squad moves for \(p.name)")
-                        }
-                    }
-                    if [.season,.camp].contains(m.phase) {
-                        NavigationLink("Sign a practice player · \(money(career.practiceSigningCharge))") {
-                            let recruitment = career.practiceRecruitment(for: club)
-                            List {
-                                if !recruitment.waiting.isEmpty {
-                                    DisclosureGroup("Waiting for active offers · \(recruitment.waiting.count)") {
-                                        ForEach(m.freeAgents.filter { recruitment.waiting.contains($0.id) }.sorted { $0.name < $1.name }) { p in
-                                            MarketLineText(line: career.marketLine(for: p, observer: club))
-                                        }
+                                if p.weeksOut >= 4 && designations > 0 {
+                                    Button("Designate for return · \(designations) left at cutdown") {
+                                        store.edit { try $0.placeOnIR(p.id, designatingReturn: true) }
                                     }
                                 }
-                                ForEach(recruitment.available.sorted { $0.name < $1.name }) { p in
-                                    Button {
-                                        store.edit(feedback: .signing) { try $0.signPracticePlayer(p.id) }
-                                    } label: {
-                                        LabeledContent(career.marketLine(for: p, observer: club).text, value: "Age \(p.age)")
-                                    }
-                                }
-                            }.navigationTitle("Practice signings")
+                                Button("Place on IR for the season", role: .destructive) { seasonReserve = p }
+                            } label: {
+                                Text("To IR").frame(width: 44)
+                            }
+                            .buttonStyle(.bordered)
+                            .accessibilityLabel("Place \(p.name) on IR · \(p.weeksOut) wk")
+                        } else {
+                            Button {
+                                store.edit { try $0.placeOnIR(p.id) }
+                            } label: {
+                                Text("To IR").frame(width: 44)
+                            }
+                            .buttonStyle(.bordered)
+                            .disabled(store.busy)
+                            .accessibilityLabel("Place \(career.nameWithOverall(p, observer: club)) on IR · \(p.weeksOut) wk")
+                            .accessibilityIdentifier("place-on-injured-reserve-\(p.id)")
                         }
                     }
                 }
-                Section("Waiver wire") {
-                    if lists.waivers.isEmpty { Text("No pending waivers.").foregroundStyle(.secondary) }
-                    ForEach(lists.waivers) { w in
-                        WaiverWireLink(career: career, club: club, w: w)
+            } header: {
+                MoveHeader(title: "Hurt, on the roster", columns: Self.hurtColumns, trailing: 76)
+            }
+        }
+    }
+
+    @ViewBuilder private func practiceRows(_ career: Career, team: GameClub, phase: LeaguePhase, full: Bool, practice: [Athlete]) -> some View {
+        let title = career.openingPracticeRecruitment ? "Practice squad · Rival offers before kickoff" :
+            (phase == .camp && career.campRecruitingNotice != nil ? "Practice squad · Active offers first" : "Practice squad")
+        Section {
+            if practice.isEmpty { Text("No players on the practice squad.").foregroundStyle(Color.secondary) }
+            ForEach(practice) { p in
+                let potential = career.potentialRead(of: p, observer: club)
+                HStack {
+                    NavigationLink {
+                        AthleteCard(athlete: p, line: career.statistics[p.id])
+                    } label: {
+                        MoveRow(athlete: p, career: career, affiliation: team.name, name: p.name,
+                                detail: "\(p.position.rawValue) · Age \(p.age)",
+                                mark: p.weeksOut > 0 ? "Out \(p.weeksOut) wk" : (full ? "Roster full" : nil),
+                                overall: career.marketLine(for: p, observer: club).range,
+                                columns: Self.practiceColumns,
+                                values: [potential.peaked ? "Peak" : potential.text, "+" + money(career.practicePromotionCharge(p.id))])
                     }
+                    Menu {
+                        Section(career.practicePromotionLabel(p.id)) {
+                            Button("Promote to active roster") { store.edit { try $0.activateReserve(p.id) } }
+                                .disabled(full || p.weeksOut > 0)
+                            Button("Release from practice squad", role: .destructive) { practiceRelease = p }
+                        }
+                    } label: { Image(systemName: "ellipsis.circle") }
+                    .buttonStyle(.borderless).accessibilityLabel("Practice squad moves for \(p.name)")
                 }
             }
-        }.navigationTitle("Reserve lists")
-            .alert("Release from practice squad?", isPresented: Binding(get: { practiceRelease != nil }, set: { if !$0 { practiceRelease = nil } }), presenting: practiceRelease) { player in
-                Button("Release \(player.name)", role: .destructive) { store.edit { try $0.releasePracticePlayer(player.id) } }
-                Button("Cancel", role: .cancel) {}
+            if [.season, .camp].contains(phase) {
+                NavigationLink("Sign a practice player · \(money(career.practiceSigningCharge))") {
+                    PracticeSigningsRoom(club: club)
+                }
+                .accessibilityIdentifier("practice-signings")
             }
-            .confirmationDialog("Place on IR for the season?", isPresented: Binding(
-                get: { seasonReserve != nil }, set: { if !$0 { seasonReserve = nil } }
-            ), presenting: seasonReserve) { player in
-                Button("Place \(player.name) on IR", role: .destructive) { store.edit { try $0.placeOnIR(player.id) } }
-            } message: { player in
-                Text("\(player.name) will miss the rest of the season.")
-            }
+        } header: {
+            MoveHeader(title: title, columns: Self.practiceColumns, trailing: 52)
+        }
     }
 
     private func reserveStatus(_ player: Athlete, eligibility: InjuredReserveEligibility) -> String {
@@ -138,6 +204,73 @@ struct ReserveRoom: View {
         case .playerLimit: return "Player return limit reached"
         }
     }
+
+    /// The same status in the width of a table column. The full wording stays the row's spoken value.
+    private func shortStatus(_ player: Athlete, eligibility: InjuredReserveEligibility) -> String {
+        switch eligibility {
+        case .eligible: return player.weeksOut > 0 ? "\(player.weeksOut) wk" : "Cleared"
+        case let .gamesRemaining(games):
+            return player.weeksOut > games ? "\(player.weeksOut) wk" : "\(games) game\(games == 1 ? "" : "s")"
+        case .seasonEnding: return "Season"
+        case .clubLimit: return "Club limit"
+        case .playerLimit: return "Player limit"
+        }
+    }
+}
+
+/// Free agents the club can add to the practice squad, as the staff reads them. One tap signs a player.
+private struct PracticeSigningsRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    let club: Int
+
+    private static let columns = [MoveColumn("Pot", 46), MoveColumn("Age", 30)]
+
+    var body: some View {
+        List {
+            if let career = store.career, let m = career.market {
+                let recruitment = career.practiceRecruitment(for: club)
+                Section {
+                    if recruitment.available.isEmpty { Text("No free agents available.").foregroundStyle(Color.secondary) }
+                    ForEach(recruitment.available.sorted { $0.name < $1.name }) { p in
+                        let line = career.marketLine(for: p, observer: club)
+                        HStack(spacing: 8) {
+                            row(career, p, line: line)
+                            Button {
+                                store.edit(feedback: .signing) { try $0.signPracticePlayer(p.id) }
+                            } label: {
+                                Text("Sign").frame(width: 40)
+                            }
+                            .buttonStyle(.bordered)
+                            .disabled(store.busy)
+                            .accessibilityLabel("Sign \(line.text)")
+                            .accessibilityIdentifier("sign-practice-\(p.id)")
+                        }
+                    }
+                } header: {
+                    MoveHeader(title: "Free agent · \(money(career.practiceSigningCharge)) each", chipWidth: 64,
+                               columns: Self.columns, trailing: 72)
+                }
+                if !recruitment.waiting.isEmpty {
+                    Section {
+                        ForEach(m.freeAgents.filter { recruitment.waiting.contains($0.id) }.sorted { $0.name < $1.name }) { p in
+                            row(career, p, line: career.marketLine(for: p, observer: club))
+                        }
+                    } header: {
+                        MoveHeader(title: "Waiting for active offers · \(recruitment.waiting.count)", chipWidth: 64, columns: Self.columns)
+                    }
+                }
+            }
+        }
+        .listStyle(.plain)
+        .navigationTitle("Practice signings")
+    }
+
+    private func row(_ career: Career, _ p: Athlete, line: MarketLine) -> MoveRow {
+        let potential = career.potentialRead(of: p, observer: club)
+        return MoveRow(athlete: p, career: career, affiliation: "Free agent", name: p.name, detail: p.position.rawValue,
+                       overall: line.range, chipWidth: 64, columns: Self.columns,
+                       values: [potential.peaked ? "Peak" : potential.text, String(p.age)])
+    }
 }
 
 struct InjuryReturnRoom: View {
@@ -147,35 +280,46 @@ struct InjuryReturnRoom: View {
     @State private var position: Position?
     @State private var pending: InjuryReturnReview.Exit?
 
+    private static let columns = [MoveColumn("Dead", 54), MoveColumn("Room after", 64)]
+
     var body: some View {
         Group {
             if let career = store.career, let review = career.injuryReturn(for: playerID, club: club) {
+                let team = career.clubs[club]
                 List {
                     Section {
-                        MarketLineText(line: career.marketLine(for: review.player, observer: club))
-                        if let rank = review.priorRank {
-                            LabeledContent("Before injury", value: "\(review.player.position.rawValue)\(rank)")
-                        }
-                        LabeledContent("Active roster", value: "\(review.active) / \(review.limit)")
-                        if !review.currentDepth.isEmpty { Text(review.currentDepth).font(.subheadline) }
-                    } header: { Text("Medically cleared") }
+                        MoveRow(athlete: review.player, career: career, affiliation: team.name, name: review.player.name,
+                                detail: "\(review.player.position.rawValue) · Age \(review.player.age)", mark: "Cleared",
+                                overall: career.marketLine(for: review.player, observer: club).range)
+                        MoveFigures(items: [(label: "Before injury", value: review.priorRank.map { "\(review.player.position.rawValue)\($0)" } ?? "–"),
+                                            (label: "Active roster", value: "\(review.active)/\(review.limit)")])
+                        if !review.currentDepth.isEmpty { Text(review.currentDepth).font(.footnote).foregroundStyle(Color.secondary) }
+                    }
                     if review.full {
                         let positions = Position.allCases.filter { pos in review.options.contains { $0.release.player.position == pos } }
                         let group = position ?? (positions.contains(review.player.position) ? review.player.position : positions.first)
-                        Section("Release for this roster spot") {
+                        Section {
                             Picker("Position", selection: Binding(get: { group }, set: { position = $0 })) {
                                 ForEach(positions) { pos in Text(pos.rawValue).tag(Optional(pos)) }
                             }
                             ForEach(review.options.filter { $0.release.player.position == group }) { exit in
                                 Button { pending = exit } label: {
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(exit.release.label).font(.headline)
-                                        Text("\(money(exit.guarantee)) retained · \(money(exit.roomAfter)) room after")
-                                            .font(.subheadline).foregroundStyle(.secondary)
-                                    }
-                                }.disabled(store.busy || exit.roomAfter < 0)
+                                    MoveRow(athlete: exit.release.player, career: career, affiliation: team.name,
+                                            name: exit.release.player.name,
+                                            detail: "\(exit.release.player.position.rawValue)\(exit.release.rank) · Age \(exit.release.player.age)",
+                                            overall: exit.release.overall.replacingOccurrences(of: " OVR", with: ""),
+                                            columns: Self.columns, values: [money(exit.guarantee), money(exit.roomAfter)],
+                                            tints: [nil, exit.roomAfter < 0 ? Palette.alert : nil])
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(store.busy || exit.roomAfter < 0)
+                                .accessibilityLabel(exit.release.label)
+                                .accessibilityValue("\(money(exit.guarantee)) retained, \(money(exit.roomAfter)) room after")
                             }
-                            if review.options.isEmpty { Text("No eligible roster spot.").foregroundStyle(.secondary) }
+                            if review.options.isEmpty { Text("No eligible roster spot.").foregroundStyle(Color.secondary) }
+                        } header: {
+                            MoveHeader(title: "Release for this roster spot", columns: Self.columns)
                         }
                     } else {
                         Button(review.openSlot.map { "Activate \(review.player.name) at \($0)" } ?? "Activate \(review.player.name)") {
@@ -184,6 +328,7 @@ struct InjuryReturnRoom: View {
                             .disabled(store.busy)
                     }
                 }
+                .listStyle(.plain)
                 .alert("Release and activate?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }), presenting: pending) { exit in
                     Button("Release \(exit.release.player.name)", role: .destructive) {
                         store.edit { try $0.activateReserve(playerID, releasing: exit.id) }
@@ -201,24 +346,28 @@ struct InjuryReturnRoom: View {
     }
 }
 
+/// One player on the waiver wire: the staff's read, his old club and this season's salary. The club's own
+/// waived player opens his file; anyone else opens the claim.
 private struct WaiverWireLink: View {
+    static let columns = [MoveColumn("Salary", 56)]
     let career: Career
     let club: Int
     let w: WaiverPlayer
+
     var body: some View {
+        let former = career.clubs[w.formerClub].name
         NavigationLink {
             if w.formerClub == club {
                 AthleteCard(athlete: w.athlete, line: career.statistics[w.id])
             } else { WaiverClaimRoom(waiver: w, club: club) }
         } label: {
-            VStack(alignment: .leading) {
-                MarketLineText(line: career.marketLine(for: w.athlete, observer: club))
-                Text("\(career.clubs[w.formerClub].name) · \(money(w.contract.current))")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                if w.claims.contains(club) { Text("Claim filed").font(.caption) }
-            }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
+            MoveRow(athlete: w.athlete, career: career, affiliation: former, name: w.athlete.name,
+                    detail: "\(w.athlete.position.rawValue) · Age \(w.athlete.age) · \(former)",
+                    mark: w.claims.contains(club) ? "Claim filed" : nil,
+                    overall: career.marketLine(for: w.athlete, observer: club).range, chipWidth: 64,
+                    columns: Self.columns, values: [money(w.contract.current)])
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
         }.accessibilityIdentifier(w.formerClub == club ? "own-waiver-\(w.id)" : "waiver-\(w.id)")
     }
 }
@@ -228,39 +377,63 @@ struct WeeklyWaiverRoom: View {
     let club: Int
     private enum Category: String, CaseIterable { case available = "Available", claimed = "Claimed", cleared = "Cleared" }
     @State private var category = Category.available
+
     var body: some View {
         List {
             if let career = store.career {
                 let report = career.weeklyWaiverReport
-                Picker("Wire activity", selection: $category) {
-                    ForEach(Category.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }.pickerStyle(.segmented)
+                let team = career.clubs[club]
+                Section {
+                    MoveFigures(items: figures(career, team: team, filed: report.available.filter { $0.claims.contains(club) }.count))
+                    Picker("Wire activity", selection: $category) {
+                        ForEach(Category.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }.pickerStyle(.segmented)
+                }
                 switch category {
                 case .available:
-                    Section("Available this week · \(report.available.count)") {
+                    Section {
                         ForEach(report.available) { w in WaiverWireLink(career: career, club: club, w: w) }
-                        if report.available.isEmpty { Text("No players on waivers.").foregroundStyle(.secondary) }
+                        if report.available.isEmpty { Text("No players on waivers.").foregroundStyle(Color.secondary) }
+                    } header: {
+                        MoveHeader(title: "Available this week · \(report.available.count)", chipWidth: 64,
+                                   columns: WaiverWireLink.columns, trailing: 18)
                     }
                 case .claimed: results("Claimed", report.claimed, career)
                 case .cleared: results("Cleared waivers", report.cleared, career)
                 }
             }
-        }.navigationTitle("Waiver wire report")
+        }
+        .listStyle(.plain)
+        .navigationTitle("Waiver wire report")
+    }
+
+    private func figures(_ career: Career, team: GameClub, filed: Int) -> [MoveFigure] {
+        var items: [MoveFigure] = []
+        if let priority = career.waiverPriority.firstIndex(of: club) {
+            items.append((label: "Priority", value: "\(priority + 1) of \(career.clubs.count)"))
+        }
+        if let market = career.market {
+            items.append((label: "Active", value: "\(team.players.count)/\(market.phase == .season ? 53 : 90)"))
+            items.append((label: "Cap room", value: money(market.capRoom(for: team))))
+        }
+        items.append((label: "Claims in", value: String(filed)))
+        return items
     }
 
     private func results(_ title: String, _ rows: [WeeklyWaiverReport.Result], _ career: Career) -> some View {
         let people = career.currentPersonnel()
-        return Section("\(title) · \(rows.count)") {
+        return Section {
             ForEach(rows) { row in
-                VStack(alignment: .leading) {
-                    if let player = row.playerID.flatMap({ people[$0]?.player }) {
-                        MarketLineText(line: career.marketLine(for: player, observer: club))
-                    } else { Text(row.name).font(.headline) }
-                    Text([row.clubs, row.period].filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                }
+                let found = people[row.playerID ?? -1]
+                let route = [row.clubs, row.period].filter { !$0.isEmpty }.joined(separator: " · ")
+                MoveRow(athlete: found?.player, career: career, affiliation: found.map { career.moveAffiliation($0.club) } ?? "",
+                        name: found?.player.name ?? row.name,
+                        detail: found.map { "\($0.player.position.rawValue) · \(route)" } ?? route,
+                        overall: found.map { career.marketLine(for: $0.player, observer: club).range }, chipWidth: 64)
             }
-            if rows.isEmpty { Text("None reported.").foregroundStyle(.secondary) }
+            if rows.isEmpty { Text("None reported.").foregroundStyle(Color.secondary) }
+        } header: {
+            MoveHeader(title: "\(title) · \(rows.count)", chipWidth: 64)
         }
     }
 }
@@ -269,6 +442,8 @@ private struct WaiverClaimRoom: View {
     @EnvironmentObject var store: FrontOffice
     let playerID, club: Int
     @State private var releasing: Int?
+
+    private static let columns = [MoveColumn("Dead", 54), MoveColumn("Healthy", 52)]
 
     init(waiver: WaiverPlayer, club: Int) {
         playerID = waiver.id
@@ -291,16 +466,27 @@ private struct WaiverClaimRoom: View {
         let chosen = options.first { $0.id == releasing }
         let room = try? career.waiverRoom(w, for: club, releasing: releasing)
         let filed = w.claims.contains(club)
+        let line = career.marketLine(for: w.athlete, observer: club)
+        let former = career.clubs[w.formerClub].name
+        let team = career.clubs[club]
+        let affordable = room?.allSatisfy { $0 >= 0 } == true
+        let reason = room == nil ? "Pick a player to release to make room." :
+            (affordable ? (chosen.map { "\($0.player.name) is released only if you win." } ?? "Claims settle in wire order.")
+                        : "Not enough cap room for this claim.")
         return List {
             Section {
-                NavigationLink(career.marketLine(for: w.athlete, observer: club).text) { AthleteCard(athlete: w.athlete, line: career.statistics[w.id]) }
-                if let priority = career.waiverPriority.firstIndex(of: club) {
-                    LabeledContent("Waiver priority", value: "\(priority + 1) of \(career.clubs.count)")
+                NavigationLink {
+                    AthleteCard(athlete: w.athlete, line: career.statistics[w.id])
+                } label: {
+                    MoveRow(athlete: w.athlete, career: career, affiliation: former, name: w.athlete.name,
+                            detail: "\(w.athlete.position.rawValue) · Age \(w.athlete.age) · \(former)",
+                            overall: line.range, chipWidth: 64)
                 }
-                LabeledContent("Inherited guarantee", value: money(w.remainingGuarantee))
+                .accessibilityLabel(line.text)
+                MoveFigures(items: claimFigures(career, w))
                 if filed {
                     let agreed = w.releasing(for: club)
-                    let name = career.clubs[club].players.first { $0.id == agreed }.map { career.nameWithOverall($0, observer: club) }
+                    let name = team.players.first { $0.id == agreed }.map { career.nameWithOverall($0, observer: club) }
                     Text(name.map { "Filed · Release \($0) on award" } ?? (agreed == nil ? "Filed · Open spot" : "Filed · Release unavailable"))
                         .accessibilityIdentifier("filed-waiver-release")
                     Button("Withdraw claim") {
@@ -309,38 +495,94 @@ private struct WaiverClaimRoom: View {
                     }.disabled(store.busy)
                 }
             }
-            Section("Roster spot") {
-                Picker("Release if awarded", selection: $releasing) {
-                    Text("Use an open spot").tag(Optional<Int>.none)
-                    if let releasing, chosen == nil { Text("Agreed release unavailable").tag(Optional(releasing)) }
-                    ForEach(options) { option in Text(option.label).tag(Optional(option.id)) }
-                }.pickerStyle(.navigationLink).accessibilityIdentifier("waiver-release")
-                if let chosen {
-                    LabeledContent("Outgoing guarantee", value: money(chosen.charges.reduce(0, +)))
-                    LabeledContent("Healthy \(chosen.player.position.rawValue) after claim", value: "\(chosen.healthyAfter)")
-                } else if room == nil { Text("Choose a corresponding release to make room.").foregroundStyle(.secondary) }
-            }
             Section {
                 ForEach(0..<max(w.salaries.count, room?.count ?? 0), id: \.self) { i in
-                    VStack(alignment: .leading) {
-                        let salary = w.salaries.indices.contains(i) ? w.salaries[i] : 0
-                        LabeledContent("\(String(career.personnelYear + i))\(i >= w.contract.years && i < w.salaries.count ? " · Extension" : "")", value: money(salary))
-                        if let room { Text("\(money(room[i])) cap room").foregroundStyle(room[i] < 0 ? Color.red : .secondary) }
+                    let salary = w.salaries.indices.contains(i) ? w.salaries[i] : 0
+                    let after = room.flatMap { $0.indices.contains(i) ? $0[i] : nil }
+                    HStack(spacing: 6) {
+                        Text(verbatim: "\(String(career.personnelYear + i))\(i >= w.contract.years && i < w.salaries.count ? " · Extension" : "")")
+                            .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(verbatim: money(salary)).frame(width: 70, alignment: .trailing)
+                        Text(verbatim: after.map { money($0) } ?? "–").fontWeight(.semibold)
+                            .foregroundStyle((after ?? 0) < 0 ? Palette.alert : Color.primary)
+                            .frame(width: 96, alignment: .trailing)
                     }
+                    .font(.subheadline).monospacedDigit()
+                    .accessibilityElement(children: .combine)
                 }
             } header: {
-                Text(career.market?.phase.preparesNextSeason == true ? "Salary and room after roster reserves" : "Salary and cap room after award")
-            } footer: {
-                Text("The release takes effect only if you win. Claims settle in wire order.")
+                MoveHeader(title: career.market?.phase.preparesNextSeason == true ? "After roster reserves" : "If awarded",
+                           chip: nil, columns: [MoveColumn("Salary", 70), MoveColumn("Cap room after", 96)])
+            }
+            Section {
+                Button { releasing = nil } label: {
+                    spot(selected: releasing == nil) {
+                        Text("Use an open spot").font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Use an open spot")
+                .accessibilityAddTraits(releasing == nil ? .isSelected : [])
+                .accessibilityIdentifier("waiver-release")
+                if releasing != nil, chosen == nil { Text("Agreed release unavailable").foregroundStyle(Color.secondary) }
+                ForEach(options) { option in
+                    Button { releasing = option.id } label: {
+                        spot(selected: releasing == option.id) {
+                            MoveRow(athlete: option.player, career: career, affiliation: team.name, name: option.player.name,
+                                    detail: "\(option.player.position.rawValue)\(option.rank) · Age \(option.player.age)",
+                                    overall: option.overall.replacingOccurrences(of: " OVR", with: ""),
+                                    columns: Self.columns,
+                                    values: [money(option.charges.reduce(0, +)), "\(option.healthyAfter) \(option.player.position.rawValue)"])
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(option.label)
+                    .accessibilityValue("\(money(option.charges.reduce(0, +))) outgoing guarantee, \(option.healthyAfter) healthy after")
+                    .accessibilityAddTraits(releasing == option.id ? .isSelected : [])
+                }
+            } header: {
+                MoveHeader(title: "Release if awarded", columns: Self.columns)
             }
         }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(filed ? "Update claim" : "File claim") {
+        .listStyle(.plain)
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 6) {
+                Text(verbatim: reason).font(.footnote).foregroundStyle(Color.secondary)
+                Button {
                     let selected = releasing
                     store.edit { try $0.claim(w.id, releasing: selected) }
-                }.disabled(store.busy || room?.allSatisfy { $0 >= 0 } != true)
+                } label: {
+                    Text(filed ? "Update claim" : "File claim").fontWeight(.semibold).prominentLabel()
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(store.busy || !affordable)
             }
+            .padding(.horizontal).padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+            .background(.regularMaterial)
         }
+    }
+
+    private func claimFigures(_ career: Career, _ w: WaiverPlayer) -> [MoveFigure] {
+        var items: [MoveFigure] = []
+        if let priority = career.waiverPriority.firstIndex(of: club) {
+            items.append((label: "Our priority", value: "\(priority + 1) of \(career.clubs.count)"))
+        }
+        items.append((label: "Guarantee taken on", value: money(w.remainingGuarantee)))
+        items.append((label: "Years", value: String(w.salaries.count)))
+        return items
+    }
+
+    /// A release choice with its selection mark, tappable across the whole row.
+    private func spot<Content: View>(selected: Bool, @ViewBuilder content: () -> Content) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+                .accessibilityHidden(true)
+            content()
+        }
+        .contentShape(Rectangle())
     }
 }

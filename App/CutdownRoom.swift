@@ -6,6 +6,9 @@ struct CutdownRoom: View {
     let club: Int
     @State private var confirm = false
     @State private var approved = false
+    @State private var group: CampPlayer.Decision?
+
+    private static let columns = [MoveColumn("Cap hit"), MoveColumn("If cut")]
 
     var body: some View {
         let career = store.career
@@ -16,69 +19,7 @@ struct CutdownRoom: View {
             if let career, let projection {
                 switch projection {
                 case .success(let plan):
-                    Section {
-                        LabeledContent("Projected cap room", value: money(plan.capRoom))
-                        if let summary = plan.protectionSummary {
-                            if plan.protectionChanges.count > 2 {
-                                DisclosureGroup(summary) {
-                                    ForEach(plan.protectionChanges) { change in
-                                        Text("\(change.summary) · \(change.athlete.position.rawValue)")
-                                    }
-                                }
-                            } else {
-                                Text(summary)
-                            }
-                        }
-                        NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
-                        if career.clubs[club].players.contains(where: { $0.weeksOut >= 2 }) {
-                            NavigationLink("Injured reserve") { ReserveRoom(club: club) }
-                        }
-                    }
-                    let groups: [CampPlayer.Decision] = [.release, .sign, .keep]
-                    ForEach(groups, id: \.rawValue) { decision in
-                        let players = plan.players.filter { $0.decision == decision }
-                        if !players.isEmpty {
-                            Section("\(decision.rawValue) · \(players.count) · \(money(players.reduce(0) { $0 + $1.capHit })) cap hit") {
-                                ForEach(players) { item in
-                                    let line = career.preseasonStatistics?[item.id]
-                                    let kickSummary = item.athlete.position == .k && ((line?.fieldGoalAttempts ?? 0) > 0 || (line?.kickScoring?.extraPointAttempts ?? 0) > 0)
-                                        ? line?.headline(at: .k) : nil
-                                    RowDisclosure(headerIdentifier: "cutdown-\(item.previousWork == nil ? "player" : "worked")-\(item.id)") {
-                                        // Current exhibition kicking leads, then last season's work, then the decision.
-                                        if item.athlete.position == .k { Text(item.evidence) }
-                                        if let previousWork = item.previousWork {
-                                            Text(previousWork)
-                                        }
-                                        if item.athlete.position == .k {
-                                            Text("\(item.role) · \(item.rosterNote)")
-                                        } else {
-                                            Text(item.rosterNote)
-                                            Text(item.evidence)
-                                        }
-                                        if item.decision != .sign {
-                                            Button(item.protected ? "Let staff decide" : "Protect roster spot") {
-                                                store.edit { try $0.setCampProtection(item.id, keep: !item.protected) }
-                                            }
-                                            NavigationLink("Player file") {
-                                                AthleteCard(athlete: item.athlete, line: career.statistics[item.id])
-                                            }
-                                        }
-                                    } label: {
-                                        HStack {
-                                            PlayerHeadshot(athlete: item.athlete, career: career, affiliation: career.clubs[club].name)
-                                            VStack(alignment: .leading) {
-                                                MarketLineText(line: career.marketLine(for: item.athlete, observer: club))
-                                                Text("\(item.positionLabel) · \(item.protected ? "Protected" : (kickSummary ?? item.role))").font(.caption)
-                                                // The money behind the decision, without opening the row.
-                                                FigureStrip(items: [(label: "Cap hit", value: money(item.capHit)),
-                                                                    (label: "Charge if cut", value: money(item.releaseCharge))])
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    planRows(career, plan)
                 case .failure(let error):
                     Text(error.localizedDescription)
                     ForEach(career.clubs[club].players.filter { career.campProtected?.contains($0.id) == true }) { p in
@@ -87,111 +28,292 @@ struct CutdownRoom: View {
                     NavigationLink("Review cap and contracts") { PayrollRoom(club: club) }
                 }
             }
-        }.navigationTitle("Opening roster")
+        }
+        .listStyle(.plain)
+        .navigationTitle("Opening roster")
+        .onChange(of: store.busy) { prior, busy in
+            if prior && !busy && approved {
+                approved = false
+                if store.error == nil { dismiss() }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if case .success(let plan)? = projection { approveBar(plan) }
+        }
+    }
+
+    /// The figures, the Cut / Sign / Keep switch and the chosen group as one table.
+    @ViewBuilder private func planRows(_ career: Career, _ plan: CampProjection) -> some View {
+        let team = career.clubs[club]
+        let releases = plan.players.filter { $0.decision == .release }
+        let signings = plan.players.filter { $0.decision == .sign }
+        let shown = group ?? (releases.isEmpty ? CampPlayer.Decision.keep : CampPlayer.Decision.release)
+        let players = plan.players.filter { $0.decision == shown }
+        let changed = Set(plan.protectionChanges.map { $0.athlete.id })
+        Section {
+            MoveFigures(items: [(label: "Cuts", value: String(releases.count)),
+                                (label: "Signings", value: String(signings.count)),
+                                (label: "Cap room", value: money(plan.capRoom)),
+                                (label: "Dead money", value: money(releases.reduce(0) { $0 + $1.releaseCharge }))])
+            Picker("Staff decision", selection: Binding(get: { shown }, set: { group = $0 })) {
+                Text("Cut").tag(CampPlayer.Decision.release)
+                Text("Sign").tag(CampPlayer.Decision.sign)
+                Text("Keep").tag(CampPlayer.Decision.keep)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("cutdown-group")
+            ForEach(plan.protectionChanges) { change in
+                Text(verbatim: "Staff change · \(change.summary) · \(change.athlete.position.rawValue)").font(.footnote)
+            }
+            NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
+            if team.players.contains(where: { $0.weeksOut >= 2 }) {
+                NavigationLink("Injured reserve") { ReserveRoom(club: club) }
+            }
+        }
+        Section {
+            ForEach(players) { item in
+                playerRow(career, team, item, changed: changed.contains(item.id))
+            }
+            if players.isEmpty { Text("No players in this group.").foregroundStyle(Color.secondary) }
+        } header: {
+            MoveHeader(title: "\(players.count) · \(money(players.reduce(0) { $0 + $1.capHit })) cap hit",
+                       chipWidth: shown == .sign ? 64 : 44, columns: Self.columns, trailing: 18)
+        }
+    }
+
+    @ViewBuilder private func playerRow(_ career: Career, _ team: GameClub, _ item: CampPlayer, changed: Bool) -> some View {
+        let film = career.preseasonStatistics?[item.id]
+        let depth = team.depth(at: item.athlete.position)
+        let rank = depth.firstIndex(where: { $0.id == item.id })
+            .map { "\(item.athlete.position.rawValue) \($0 + 1) of \(depth.count)" } ?? item.positionLabel
+        let line = career.marketLine(for: item.athlete, observer: club)
+        RowDisclosure(headerIdentifier: "cutdown-\(item.previousWork == nil ? "player" : "worked")-\(item.id)") {
+            FigureStrip(items: [(label: "Preseason snaps", value: String(film?.snaps ?? 0)),
+                                (label: "Camp depth", value: rank),
+                                (label: "Role", value: item.role)])
+            // Last season's dated work, then this camp's evidence.
+            if let previousWork = item.previousWork { Text(previousWork).font(.footnote) }
+            Text(item.evidence).font(.footnote).foregroundStyle(Color.secondary)
+            if item.decision == .release { Text(item.rosterNote).font(.footnote).foregroundStyle(Color.secondary) }
+            if item.decision != .sign {
+                Button(item.protected ? "Let staff decide" : "Protect roster spot") {
+                    store.edit { try $0.setCampProtection(item.id, keep: !item.protected) }
+                }
+                .disabled(store.busy)
+                NavigationLink("Player file") {
+                    AthleteCard(athlete: item.athlete, line: career.statistics[item.id])
+                }
+            }
+        } label: {
+            MoveRow(athlete: item.athlete, career: career, affiliation: team.name, name: item.athlete.name,
+                    detail: "\(item.positionLabel) · Age \(item.athlete.age)",
+                    mark: item.protected ? "Protected" : (changed ? "Staff change" : nil),
+                    overall: line.range, chipWidth: item.decision == .sign ? 64 : 44, columns: Self.columns,
+                    values: [money(item.capHit), item.decision == .sign ? "" : money(item.releaseCharge)])
+        }
+    }
+
+    /// The pinned approval: the roster count and cap room the plan leaves, and the one button that files it.
+    private func approveBar(_ plan: CampProjection) -> some View {
+        let count = plan.players.filter { $0.decision != .release }.count
+        return VStack(spacing: 6) {
+            Text(verbatim: "\(count) on the roster · \(money(plan.capRoom)) cap room")
+                .font(.footnote).foregroundStyle(Color.secondary)
+            Button { confirm = true } label: {
+                Text("Approve opening roster").fontWeight(.semibold).prominentLabel().frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(store.busy)
+            .accessibilityLabel("Approve proposed 53")
+            .accessibilityIdentifier("approve-cutdown")
             .confirmationDialog("Approve staff releases and signings?", isPresented: $confirm) {
                 Button("Confirm opening roster") {
                     approved = true
                     store.edit { try $0.completeCampRoster(for: club) }
                 }
             }
-            .onChange(of: store.busy) { prior, busy in
-                if prior && !busy && approved {
-                    approved = false
-                    if store.error == nil { dismiss() }
-                }
-            }
-            .toolbar {
-                if case .success? = projection {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Approve") { confirm = true }
-                            .accessibilityLabel("Approve proposed 53")
-                            .accessibilityIdentifier("approve-cutdown")
-                    }
-                }
-            }
+        }
+        .padding(.horizontal).padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
+        .background(.regularMaterial)
     }
-
 }
 
-/// Training camp results (#267): the club's own players by true overall, and other clubs' camp stories as the staff reads them.
-struct CampReportRoom: View {
+/// Training camp in one screen (#494): the position battles, the club's own camp movers by true overall
+/// (#267), and other clubs' camp stories as the staff reads them.
+struct TrainingCampRoom: View {
+    enum Tab: String, CaseIterable, Identifiable {
+        case battles = "Battles", ours = "Our camp", league = "League"
+        var id: String { rawValue }
+    }
+
     @EnvironmentObject var store: FrontOffice
     let club: Int
+    @State private var tab: Tab
+    @State private var position: Position = .qb
+
+    private static let battleColumns = [MoveColumn("Pot", 46), MoveColumn("Snaps", 40), MoveColumn("Staff", 40)]
+
+    init(club: Int, tab: Tab) {
+        self.club = club
+        _tab = State(initialValue: tab)
+    }
 
     var body: some View {
         List {
-            if let career = store.career, let report = career.campReport, report.club == club {
-                let movers = report.players.filter { $0.change != 0 }
+            if let career = store.career {
+                let report = career.campReport.flatMap { $0.club == club ? $0 : nil }
+                let tabs = Tab.allCases.filter { $0 != .battles || career.market?.phase == .camp }
+                let shown = tabs.contains(tab) ? tab : Tab.ours
                 Section {
-                    Text("\(report.movers(atLeast: 3).count) of \(report.players.count) players moved 3 or more points in camp.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                    if movers.isEmpty { Text("No player's overall changed in camp.") }
-                    ForEach(movers) { change in
-                        let athlete = career.clubs[club].players.first { $0.id == change.playerID }
-                        if let athlete {
-                            NavigationLink { AthleteCard(athlete: athlete, line: career.statistics[athlete.id]) } label: {
-                                CampChangeRow(change: change)
-                            }.accessibilityIdentifier("camp-report-\(change.playerID)")
-                        } else {
-                            CampChangeRow(change: change).accessibilityIdentifier("camp-report-\(change.playerID)")
-                        }
+                    if let report {
+                        MoveFigures(items: [(label: "In camp", value: String(report.players.count)),
+                                            (label: "Rated up", value: String(report.players.filter { $0.change > 0 }.count)),
+                                            (label: "Rated down", value: String(report.players.filter { $0.change < 0 }.count)),
+                                            (label: "Moved 3+", value: String(report.movers(atLeast: 3).count))])
                     }
-                } header: { Text("Our camp · \(report.year)") }
-                if !report.aroundTheLeague.isEmpty {
-                    Section("Around the league · staff read") {
-                        ForEach(report.aroundTheLeague) { CampChangeRow(change: $0) }
+                    Picker("Camp view", selection: Binding(get: { shown }, set: { tab = $0 })) {
+                        ForEach(tabs) { Text($0.rawValue).tag($0) }
                     }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("camp-view")
+                    if shown == .battles { PositionStrip(selection: $position) }
                 }
-            } else {
-                Text("The camp report appears when training camp opens after the draft.")
+                switch shown {
+                case .battles:
+                    battles(career)
+                case .ours:
+                    changes(career, report?.players.filter { $0.change != 0 }, own: true,
+                            empty: "No player's overall changed in camp.")
+                case .league:
+                    changes(career, report?.aroundTheLeague, own: false, empty: "No camp stories from other clubs.")
+                }
             }
-        }.navigationTitle("Camp report")
+        }
+        .listStyle(.plain)
+        .navigationTitle("Training camp")
+    }
+
+    @ViewBuilder private func battles(_ career: Career) -> some View {
+        let team = career.clubs[club]
+        let depth = team.depth(at: position)
+        let plan = try? career.campProjection(for: club)
+        let calls = Dictionary((plan?.players ?? []).map { ($0.id, $0.decision) }, uniquingKeysWith: { first, _ in first })
+        Section {
+            ForEach(Array(depth.enumerated()), id: \.element.id) { index, p in
+                let potential = career.potentialRead(of: p, observer: club)
+                let call = calls[p.id]
+                NavigationLink {
+                    AthleteCard(athlete: p, line: career.statistics[p.id])
+                } label: {
+                    MoveRow(athlete: p, career: career, affiliation: team.name, name: p.name,
+                            detail: "\(position.rawValue)\(index + 1) · Age \(p.age)",
+                            overall: career.marketLine(for: p, observer: club).range, columns: Self.battleColumns,
+                            values: [potential.peaked ? "Peak" : potential.text,
+                                     String(career.preseasonStatistics?[p.id]?.snaps ?? 0),
+                                     call == .release ? "Cut" : (call == nil ? "" : "Keep")],
+                            tints: [nil, nil, call == .release ? Palette.alert : Palette.gain] as [Color?])
+                }
+                .accessibilityIdentifier("camp-battle-\(p.id)")
+            }
+            NavigationLink("Set the depth chart") { DepthChart(career: career, club: club, editable: true) }
+            NavigationLink("Review contracts and cuts") { PayrollRoom(club: club) }
+        } header: {
+            MoveHeader(title: "\(depth.count) for \(position.rosterSize) spots", columns: Self.battleColumns, trailing: 18)
+        }
+    }
+
+    @ViewBuilder private func changes(_ career: Career, _ rows: [CampChange]?, own: Bool, empty: String) -> some View {
+        if let rows {
+            Section {
+                RatingChangeRows(career: career, club: club, changes: rows, own: own, identifier: "camp-report")
+                if rows.isEmpty { Text(verbatim: empty).foregroundStyle(Color.secondary) }
+            } header: {
+                MoveHeader(title: own ? "Player" : "Player · staff read", chip: "Now", chipIndex: 1,
+                           columns: RatingChangeRows.columns, trailing: own ? 18 : 0)
+            }
+        } else {
+            Text("The camp report appears when training camp opens after the draft.")
+        }
     }
 }
 
-private struct CampChangeRow: View {
-    let change: CampChange
+/// The camp report link on Office opens training camp on the club's own movers.
+struct CampReportRoom: View {
+    let club: Int
+
+    var body: some View { TrainingCampRoom(club: club, tab: .ours) }
+}
+
+/// Rating changes as table rows: before, the new overall and the change, with the staff's short reason
+/// under the name. The club's own players open their file; other clubs' players are the staff's read.
+struct RatingChangeRows: View {
+    static let columns = [MoveColumn("Was", 32), MoveColumn("Chg", 34)]
+    let career: Career
+    let club: Int
+    let changes: [CampChange]
+    let own: Bool
+    let identifier: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack {
-                Text("\(change.name) · \(change.position.rawValue) · \(change.after)").font(.headline)
-                Spacer()
-                Text(change.change > 0 ? "+\(change.change)" : "\(change.change)")
-                    .font(.headline.monospacedDigit())
-                    .foregroundStyle(change.change > 0 ? Color.green : Color.red)
-                    .accessibilityLabel(change.change > 0 ? "Up \(change.change)" : "Down \(-change.change)")
+        let roster = career.clubs[club].players
+        let people = own ? [:] : career.currentPersonnel()
+        ForEach(changes) { change in
+            let found = people[change.playerID]
+            let athlete = own ? roster.first(where: { $0.id == change.playerID }) : found?.player
+            let home = found.map { career.moveAffiliation($0.club) } ?? career.clubs[club].name
+            let row = MoveRow(athlete: athlete, career: career, affiliation: home, name: change.name,
+                              detail: (own ? "" : "\(home) · ") + "\(change.position.rawValue) · Age \(change.age)",
+                              note: change.reason, overall: String(change.after), read: !own, chipIndex: 1,
+                              columns: Self.columns,
+                              values: [String(change.before), change.change > 0 ? "+\(change.change)" : String(change.change)],
+                              tints: [Color.secondary, change.change > 0 ? Palette.gain : Palette.alert])
+            if own, let athlete {
+                NavigationLink { AthleteCard(athlete: athlete, line: career.statistics[athlete.id]) } label: { row }
+                    .accessibilityIdentifier("\(identifier)-\(change.playerID)")
+            } else {
+                row.accessibilityIdentifier("\(identifier)-\(change.playerID)")
             }
-            Text("\(change.before) to \(change.after) · \(change.reason)").font(.caption).foregroundStyle(.secondary)
         }
     }
 }
 
 /// In-season development (#268): the club's own players whose true overall moved at the latest checkpoint.
 struct DevelopmentUpdateRoom: View {
+    private enum Filter: String, CaseIterable, Identifiable {
+        case all = "All", up = "Up", down = "Down"
+        var id: String { rawValue }
+    }
+
     @EnvironmentObject var store: FrontOffice
     let club: Int
+    @State private var filter = Filter.all
 
     var body: some View {
         List {
             if let career = store.career, let update = career.developmentUpdate, update.club == club {
+                let rows = update.players.filter { filter == .all || (filter == .up) == ($0.change > 0) }
                 Section {
-                    Text("Small changes from snaps, coaching and mentors. Big games alone do not change ratings.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                    if update.players.isEmpty { Text("No player's overall changed at this checkpoint.") }
-                    ForEach(update.players) { change in
-                        if let athlete = career.clubs[club].players.first(where: { $0.id == change.playerID }) {
-                            NavigationLink { AthleteCard(athlete: athlete, line: career.statistics[athlete.id]) } label: {
-                                CampChangeRow(change: change)
-                            }.accessibilityIdentifier("development-update-\(change.playerID)")
-                        } else {
-                            CampChangeRow(change: change)
-                        }
+                    MoveFigures(items: [(label: "Checkpoint", value: Career.weekName(update.week)),
+                                        (label: "Rated up", value: String(update.players.filter { $0.change > 0 }.count)),
+                                        (label: "Rated down", value: String(update.players.filter { $0.change < 0 }.count))])
+                    Picker("Show", selection: $filter) {
+                        ForEach(Filter.allCases) { Text($0.rawValue).tag($0) }
                     }
-                } header: { Text("After \(Career.weekName(update.week))") }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("development-filter")
+                }
+                Section {
+                    RatingChangeRows(career: career, club: club, changes: rows, own: true, identifier: "development-update")
+                    if rows.isEmpty { Text("No player's overall changed at this checkpoint.").foregroundStyle(Color.secondary) }
+                } header: {
+                    MoveHeader(title: "Player", chip: "Now", chipIndex: 1, columns: RatingChangeRows.columns, trailing: 18)
+                }
             } else {
                 Text("Development updates arrive after Weeks 4, 8, 12 and 16.")
             }
-        }.navigationTitle("Development update")
+        }
+        .listStyle(.plain)
+        .navigationTitle("Development update")
     }
 }

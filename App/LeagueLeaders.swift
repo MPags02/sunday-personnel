@@ -101,7 +101,11 @@ struct LeagueLeaders: View {
                         NavigationLink {
                             LeagueLeaderDetail(game: game, row: row, season: season, stat: stat)
                         } label: {
-                            LabeledContent("\(row.rank). \(row.name)", value: row.total.formatted())
+                            HStack(spacing: 12) {
+                                let club = row.contributions.last?.club.flatMap { game.clubs.indices.contains($0) ? game.clubs[$0].name : nil }
+                                PlayerFace(career: game.id, playerID: row.id, affiliation: club ?? "Free agent")
+                                LabeledContent("\(row.rank). \(row.name)", value: row.total.formatted())
+                            }
                         }.accessibilityIdentifier("league-leader-\(row.id)")
                     }
                 } else {
@@ -162,122 +166,6 @@ private struct LeagueLeaderDetail: View {
                   let periods = await LeagueHistoryReader.shared.receivingAlignment(in: game, player: request.player),
                   !Task.isCancelled else { return }
             loadedAlignment = (request, periods)
-        }
-    }
-}
-
-struct PlayerGameLogRoom: View {
-    enum Source {
-        case leader(LeagueLeader, season: Int?, stat: LeaderStat)
-        case athlete(Athlete, season: Int)
-
-        var person: (id: Int, name: String) {
-            switch self {
-            case let .leader(leader, _, _): (leader.id, leader.name)
-            case let .athlete(athlete, _): (athlete.id, athlete.name)
-            }
-        }
-
-        var selection: (season: Int?, stat: LeaderStat?) {
-            switch self {
-            case let .leader(_, season, stat): (season, stat)
-            case let .athlete(_, season): (season, nil)
-            }
-        }
-    }
-
-    struct Contents {
-        let rows: [LeaderGameLine]
-        let heading: String
-        let coverage: String?
-        let film: [Int: FilmEntry]
-
-        init(game: Career, rows: [LeaderGameLine], heading: String, coverage: String?) {
-            self.rows = rows
-            self.heading = heading
-            self.coverage = coverage
-            let ids = Set(rows.map(\.id))
-            var film: [Int: FilmEntry] = [:]
-            for entry in game.filmArchive ?? [] where ids.contains(entry.id) && entry.gameBook != nil {
-                if film[entry.id] == nil { film[entry.id] = entry }
-            }
-            self.film = film
-        }
-    }
-
-    private struct Request: Equatable {
-        let career: UUID
-        let year, week: Int
-        let phase: LeaguePhase?
-        let player: Int
-        let season: Int?
-        let stat: LeaderStat?
-    }
-
-    let game: Career
-    let source: Source
-    @State private var loaded: (Request, Contents)?
-
-    var body: some View {
-        let person = source.person
-        let selection = source.selection
-        let request = Request(career: game.id, year: game.year, week: game.week, phase: game.market?.phase,
-                              player: person.id, season: selection.season, stat: selection.stat)
-        Group {
-            if let loaded, loaded.0 == request {
-                log(loaded.1, playerID: person.id, name: person.name, stat: selection.stat)
-            } else {
-                ProgressView("Loading game log…")
-            }
-        }
-        .navigationTitle(person.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .task(id: request) {
-            guard loaded?.0 != request,
-                  let contents = await LeagueHistoryReader.shared.games(for: source, in: game),
-                  !Task.isCancelled else { return }
-            loaded = (request, contents)
-        }
-    }
-
-    private func log(_ contents: Contents, playerID: Int, name: String, stat: LeaderStat?) -> some View {
-        List {
-            Section {
-                if contents.rows.isEmpty { Text("No individual games on file.").foregroundStyle(.secondary) }
-                ForEach(contents.rows) { row in
-                    let label = VStack(alignment: .leading, spacing: 3) {
-                        Text("\(String(row.year)) · \(Career.weekName(row.week))").font(.caption).foregroundStyle(.secondary)
-                        Text(row.resultLabel(in: game))
-                        Text(row.valueLabel(for: stat)).bold()
-                    }
-                    if let entry = contents.film[row.id], let saved = entry.gameBook {
-                        NavigationLink {
-                            ArchivedBoxDestination(game: game, entry: entry, saved: saved,
-                                                   selection: .player(id: playerID, away: row.club == row.away))
-                        } label: { label }
-                        .accessibilityIdentifier("player-game-log-entry-\(row.id)")
-                    } else {
-                        NavigationLink {
-                            List {
-                                Section {
-                                    Text(game.clubs[row.club].name)
-                                    Text(row.resultLabel(in: game))
-                                } header: { Text("\(String(row.year)) · \(Career.weekName(row.week))") }
-                                Section {
-                                    ForEach(Array(row.gameFacts(for: stat).enumerated()), id: \.offset) { _, fact in
-                                        LabeledContent(fact.label, value: fact.value)
-                                    }
-                                }
-                            }.navigationTitle(name).navigationBarTitleDisplayMode(.inline)
-                        } label: { label }
-                        .accessibilityIdentifier("player-game-log-entry-\(row.id)")
-                    }
-                }
-            } header: {
-                Text(contents.heading)
-            } footer: {
-                if !contents.rows.isEmpty, let coverage = contents.coverage { Text(coverage) }
-            }
         }
     }
 }

@@ -13,6 +13,10 @@ public struct LeagueHeadline: Identifiable, Equatable {
     public let phase: LeaguePhase
     public let week: Int
     public let playerID, clubID: Int?
+    /// The number the headline is about and what it counts, for a table row: "$24.50M" and "4 yr · $58.00M gtd",
+    /// or "5,212" and "Season passing yards". Nil when the headline has no single figure.
+    public var figure: String? = nil
+    public var caption: String? = nil
 
     public var period: String {
         phase == .season && week > 0 ? "\(year) · \(Career.weekName(week))" : "\(year) · \(phase.rawValue)"
@@ -44,14 +48,28 @@ public extension Career {
         try checkingCancellation()
         let fromYear = year - 1
         var headlines: [LeagueHeadline] = []
+        let names = clubs.map(\.name)
         for season in market?.transactionYears ?? [] where season >= fromYear {
             try checkingCancellation()
             for (index, entry) in (market?.transactions(in: season) ?? []).enumerated() {
                 try checkingCancellation()
                 guard let kind = entry.headline else { continue }
-                headlines.append(LeagueHeadline(id: "wire-\(season)-\(index)", kind: kind, summary: wireLine(entry),
-                                                year: season, phase: entry.phase, week: entry.week,
-                                                playerID: entry.playerIDs?.first, clubID: entry.clubIDs?.first))
+                var headline = LeagueHeadline(id: "wire-\(season)-\(index)", kind: kind, summary: wireLine(entry),
+                                              year: season, phase: entry.phase, week: entry.week,
+                                              playerID: entry.playerIDs?.first, clubID: entry.clubIDs?.first)
+                let read = WireSentence.read(entry.summary, names: names, clubs: entry.clubIDs ?? [])
+                let terms = Career.wireTerms(years: entry.figures?.years ?? read.years,
+                                             guaranteed: entry.figures?.guaranteed ?? read.guaranteed)
+                if let annual = entry.figures?.annual ?? read.annual {
+                    headline.figure = Career.wireMoney(annual)
+                    headline.caption = terms
+                } else if kind == .holdout {
+                    headline.figure = entry.summary.contains(" is holding out ") ? "Out" : "Back"
+                    headline.caption = entry.summary.contains(" is holding out ") ? "Holdout began" : (terms ?? "Holdout ended")
+                } else if let terms {
+                    headline.figure = terms
+                }
+                headlines.append(headline)
             }
         }
 
@@ -64,7 +82,8 @@ public extension Career {
                 decorated.formUnion(roll.firstTeam.map(\.player))
                 headlines.append(LeagueHeadline(id: "honors-\(season)", kind: .honors,
                     summary: "The \(season) All-Pro and Pro Bowl teams were named.",
-                    year: season, phase: .review, week: 0, playerID: nil, clubID: nil))
+                    year: season, phase: .review, week: 0, playerID: nil, clubID: nil,
+                    figure: String(season), caption: "\(roll.firstTeam.count) first team"))
             }
         }
         for player in retirees ?? [] where player.year + 1 >= fromYear {
@@ -75,7 +94,8 @@ public extension Career {
             let summary = seasons > 0 ? "\(name) retired after \(seasons) recorded \(seasons == 1 ? "season" : "seasons")." : "\(name) retired."
             headlines.append(LeagueHeadline(id: "retired-\(player.id)", kind: .retirement,
                 summary: summary,
-                year: player.year + 1, phase: .retention, week: 0, playerID: player.id, clubID: player.clubID))
+                year: player.year + 1, phase: .retention, week: 0, playerID: player.id, clubID: player.clubID,
+                figure: seasons > 0 ? String(seasons) : nil, caption: seasons == 1 ? "Season" : "Seasons"))
         }
 
         let production = try productionHeadlines(closed: closed, fromYear: fromYear, checkingCancellation: checkingCancellation)
@@ -118,7 +138,9 @@ public extension Career {
                     if crossed, season.year >= fromYear, let name = season.name {
                         headlines.append(LeagueHeadline(id: "milestone-\(category.rawValue)-\(player)", kind: .milestone,
                             summary: "\(name) reached \(Int(milestone).formatted()) career \(category.rawValue.lowercased()).",
-                            year: season.year, phase: .review, week: 0, playerID: player, clubID: season.club))
+                            year: season.year, phase: .review, week: 0, playerID: player, clubID: season.club,
+                            figure: Int(milestone).formatted(.number.locale(Locale(identifier: "en_US"))),
+                            caption: "Career \(category.rawValue.lowercased())"))
                     }
                 }
             }
@@ -133,11 +155,27 @@ public extension Career {
                 if previousRecord != nil, season >= fromYear, let name = pick.name {
                     headlines.append(LeagueHeadline(id: "record-\(category.rawValue)-\(season)", kind: .record,
                         summary: "\(name) set the season record for \(category.rawValue.lowercased()) with \(category.format(pick.value)).",
-                        year: season, phase: .review, week: 0, playerID: pick.player, clubID: pick.club))
+                        year: season, phase: .review, week: 0, playerID: pick.player, clubID: pick.club,
+                        figure: category.format(pick.value), caption: "Season \(category.rawValue.lowercased()) record"))
                 }
                 previousRecord = pick.value
             }
         }
         return headlines
+    }
+}
+
+public extension Career {
+    /// Whole thousands of dollars as the wire prints money: "$12.50M".
+    static func wireMoney(_ thousands: Int) -> String {
+        String(format: "$%.2fM", Double(thousands) / 1_000)
+    }
+
+    /// "4 yr · $58.00M gtd", or the part that is on file.
+    static func wireTerms(years: Int?, guaranteed: Int?) -> String? {
+        var parts: [String] = []
+        if let years { parts.append("\(years) yr") }
+        if let guaranteed { parts.append("\(wireMoney(guaranteed)) gtd") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
