@@ -6,7 +6,7 @@ enum PlayerFileArea: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-/// The player file's area chips. They sit in one row at their natural widths. When the text is too large for
+/// The player file's area chips. They share one row in equal widths (#486). When the text is too large for
 /// one row, they form two rows of two.
 struct PlayerFileAreaStrip: View {
     let areas: [PlayerFileArea]
@@ -14,12 +14,13 @@ struct PlayerFileAreaStrip: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) { ForEach(areas) { chip($0, fills: false) } }
+            HStack(spacing: 4) { ForEach(areas) { chip($0, fills: false) } }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 2), spacing: 6) {
                 ForEach(areas) { chip($0, fills: true) }
             }
         }
-        .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
+        .listRowInsets(EdgeInsets(top: 10, leading: 0, bottom: 2, trailing: 0))
+        .listRowBackground(Color.clear)
     }
 
     private func chip(_ area: PlayerFileArea, fills: Bool) -> some View {
@@ -28,8 +29,8 @@ struct PlayerFileAreaStrip: View {
             Text(area.rawValue).font(.subheadline.weight(.semibold)).lineLimit(1)
                 .fixedSize(horizontal: !fills, vertical: false)
                 .minimumScaleFactor(fills ? 0.7 : 1)
-                .padding(.horizontal, 12)
-                .frame(maxWidth: fills ? .infinity : nil, minHeight: 44)
+                .padding(.horizontal, fills ? 12 : 4)
+                .frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundStyle(selected ? Color(uiColor: .systemBackground) : Color.primary)
                 .background(selected ? Color.primary : Color(uiColor: .tertiarySystemFill),
                             in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -100,10 +101,13 @@ struct ContractTermsRows: View {
     var body: some View {
         let lines = career.contractYearLines(for: playerID)
         if !lines.isEmpty {
-            LabeledContent("Salary remaining", value: money(lines.reduce(0) { $0 + $1.salary }))
-                .accessibilityIdentifier("contract-salary-remaining")
-            LabeledContent("Guaranteed remaining", value: money(lines.reduce(0) { $0 + $1.guaranteed }))
-                .accessibilityIdentifier("contract-guaranteed-remaining")
+            FileTiles(tiles: [
+                FileTile(label: "Salary left", value: money(lines.reduce(0) { $0 + $1.salary }),
+                         identifier: "contract-salary-remaining"),
+                FileTile(label: "Guaranteed", value: money(lines.reduce(0) { $0 + $1.guaranteed }),
+                         identifier: "contract-guaranteed-remaining"),
+                FileTile(label: "Years left", value: String(lines.count), identifier: "contract-years-left"),
+            ])
             if let market = career.market, market.remainingBonus(for: playerID) > 0 {
                 LabeledContent("Restructure bonus cap charge", value: money(market.scheduledBonus(for: playerID)))
                     .accessibilityIdentifier("contract-bonus-current")
