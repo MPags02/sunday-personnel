@@ -2,6 +2,46 @@ import XCTest
 @testable import PersonnelCore
 
 final class CareerTransferTests: XCTestCase {
+    func testIdenticalImportBackupStillRequiresConfirmationAndRejectsAChangedBackup() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let disk = CareerDisk(directory: directory)
+        var first = Career(seed: 731)
+        try first.acceptJob(first.openings[0])
+        try disk.save(first)
+        let original = try disk.export(first.id).data
+        var second = first
+        try second.advanceWeek()
+        try disk.save(second)
+        let latest = try disk.export(first.id).data
+
+        let base = directory.appendingPathComponent(first.id.uuidString)
+        let primary = base.appendingPathExtension("career")
+        let backup = base.appendingPathExtension("backup")
+        let damaged = Data([0, 1, 2])
+        try damaged.write(to: primary)
+
+        let pending = try disk.previewImport(original)
+        XCTAssertFalse(pending.matchesLocal)
+        XCTAssertTrue(pending.replacesLocal)
+        XCTAssertEqual(pending.prompt, "Replace local career?")
+        XCTAssertThrowsError(try disk.install(pending))
+        XCTAssertEqual(try Data(contentsOf: primary), damaged)
+
+        try latest.write(to: backup)
+        XCTAssertThrowsError(try disk.install(pending, replacing: true)) {
+            XCTAssertTrue($0.localizedDescription.contains("local career changed"))
+        }
+        XCTAssertEqual(try Data(contentsOf: backup), latest)
+        XCTAssertEqual(try Data(contentsOf: primary), damaged)
+
+        try original.write(to: backup)
+        XCTAssertEqual(try disk.install(pending, replacing: true), first)
+        XCTAssertEqual(try Data(contentsOf: primary), original)
+        XCTAssertEqual(try Data(contentsOf: backup), original)
+        XCTAssertFalse(try disk.export(first.id).fromBackup)
+    }
+
     func testFirstSaveAfterImportReusesTheValidatedHistoricalVault() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
