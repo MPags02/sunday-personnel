@@ -1,28 +1,5 @@
 import Foundation
 
-enum TransferWrapRule: String, CaseIterable {
-    case released, fullRelief, halfRelief
-
-    fileprivate var reliefDivisor: Double? {
-        switch self {
-        case .released: nil
-        case .fullRelief: 2
-        case .halfRelief: 4
-        }
-    }
-}
-
-extension LinebackerRunFit {
-    func transferStudyFirstWrap(for runner: Athlete, space: Double, zone: Bool, tired: Double,
-                                rule: TransferWrapRule) -> Double {
-        guard let divisor = rule.reliefDivisor else {
-            return escapeChance(space: space, zone: zone, tired: tired)
-        }
-        let relief = runner.position == .rb ? max(0, (70 - runner.skills.power) / divisor) : 0
-        return chance(0.144 + space * 0.108 + (powerAdvantage + relief) * Self.contactSensitivity(zone: zone) - tired * 0.06)
-    }
-}
-
 enum TransferRunAudit {
     struct Move: Codable, Equatable {
         let seed: UInt64
@@ -35,6 +12,10 @@ enum TransferRunAudit {
         var longGains = 0
         var firstContacts = 0
         var firstEscapes = 0
+        var markedContacts = 0
+        var beforeContact = 0
+        var afterContact = 0
+        var unmarkedYards = 0
 
         mutating func add(_ event: PlayEvent, at spot: Int) {
             let gain = min(100 - spot, max(-spot, event.yards))
@@ -44,21 +25,26 @@ enum TransferRunAudit {
                 firstContacts += 1
                 if contact.escaped { firstEscapes += 1 }
             }
+            if let mark = event.firstRunContact?.yardsFromLine {
+                markedContacts += 1
+                beforeContact += mark
+                afterContact += gain - mark
+            } else {
+                unmarkedYards += gain
+            }
         }
     }
 
     struct Snapshot: Encodable {
         let move: Move
         var carries = 0
-        var incoming: [String: Outcome] = [:]
-        var outgoing: [String: Outcome] = [:]
+        var profiles: [String: Outcome] = [:]
     }
 
     private struct Carrier: Hashable { let team, player: Int }
 
     private struct ReplayedHandoff {
-        let rule: TransferWrapRule
-        let incoming, outgoing: PlayEvent
+        let profiles: [String: PlayEvent]
         let spot: Int
     }
 
@@ -71,7 +57,7 @@ enum TransferRunAudit {
     }()
 
     private(set) static var enabled = false
-    private static var pending: [Int: [ReplayedHandoff]] = [:]
+    private static var pending: [Int: ReplayedHandoff] = [:]
     private static var seed: UInt64?
     private static var recent: [Carrier: Skills] = [:]
     private static var cases: [Int: Snapshot] = [:]
@@ -109,20 +95,18 @@ enum TransferRunAudit {
         return outgoingSkills[club]
     }
 
-    static func stage(rule: TransferWrapRule, incoming: PlayEvent, outgoing: PlayEvent, at spot: Int) {
-        pending[incoming.id, default: []].append(ReplayedHandoff(rule: rule, incoming: incoming, outgoing: outgoing, spot: spot))
+    static func stage(id: Int, profiles: [String: PlayEvent], at spot: Int) {
+        precondition(profiles.count == 4 && pending[id] == nil)
+        pending[id] = ReplayedHandoff(profiles: profiles, spot: spot)
     }
 
     static func confirm(_ official: PlayEvent) {
-        guard let replays = pending.removeValue(forKey: official.id) else { return }
+        guard let replay = pending.removeValue(forKey: official.id) else { return }
         let club = official.offenseID
         precondition(cases[club]?.move.incoming == official.carrierID)
-        precondition(replays.count == TransferWrapRule.allCases.count)
         cases[club]!.carries += 1
-        for play in replays {
-            let key = play.rule.rawValue
-            cases[club]!.incoming[key, default: Outcome()].add(play.incoming, at: play.spot)
-            cases[club]!.outgoing[key, default: Outcome()].add(play.outgoing, at: play.spot)
+        for (name, play) in replay.profiles {
+            cases[club]!.profiles[name, default: Outcome()].add(play, at: replay.spot)
         }
     }
 
@@ -138,7 +122,7 @@ enum TransferRunAudit {
             let entry = cases[club]!
             precondition(entry.carries <= entry.move.actualCarries)
             if entry.carries > 0 {
-                precondition(entry.incoming.count == TransferWrapRule.allCases.count && entry.outgoing.count == entry.incoming.count)
+                precondition(entry.profiles.count == 4)
             }
             try output.write(contentsOf: encoder.encode(entry))
             try output.write(contentsOf: Data([10]))

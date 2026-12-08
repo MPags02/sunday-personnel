@@ -1,4 +1,4 @@
-"""Install the fixed-transfer observer in ephemeral sources from the exact released engine."""
+"""Install the fixed-transfer skill observer in ephemeral sources from the exact released engine."""
 
 from pathlib import Path
 import sys
@@ -23,28 +23,32 @@ WRAPPER = """    private mutating func resolveRun(_ group: Formation, safetyDown
         resolveStudyRun(group, safetyDown: safetyDown, frontBlock: &frontBlock, event: &event)
         guard event.carrierID == group.back.id, event.handoffConcept != nil, event.scrimmageTry == nil else { return }
 
-        func replay(_ rule: TransferWrapRule, skills: Skills?) -> (PlayEvent, UInt64) {
+        func replay(skills: Skills?) -> (PlayEvent, UInt64) {
             var copy = initial
             var play = called
             var copyBlock = block
             copy.resolveStudyRun(group, safetyDown: safetyDown, frontBlock: &copyBlock, event: &play,
-                                 replacement: skills, relief: rule)
+                                 replacement: skills)
             precondition(play.carrierID == event.carrierID && play.handoffConcept == event.handoffConcept)
             return (play, copy.random.state)
         }
 
-        let repeated = replay(.released, skills: nil)
+        let repeated = replay(skills: nil)
         precondition(repeated.0 == event && repeated.1 == random.state, "The duplicate handoff control changed")
-        for rule in TransferWrapRule.allCases {
-            let incoming = rule == .released ? event : replay(rule, skills: nil).0
-            let outgoing = replay(rule, skills: replacement).0
-            TransferRunAudit.stage(rule: rule, incoming: incoming, outgoing: outgoing, at: start)
-        }
+        var incomingWithOutgoingPower = group.back.skills
+        incomingWithOutgoingPower.power = replacement.power
+        var outgoingWithIncomingPower = replacement
+        outgoingWithIncomingPower.power = group.back.skills.power
+        TransferRunAudit.stage(id: event.id, profiles: [
+            "incoming": event,
+            "outgoing": replay(skills: replacement).0,
+            "incomingWithOutgoingPower": replay(skills: incomingWithOutgoingPower).0,
+            "outgoingWithIncomingPower": replay(skills: outgoingWithIncomingPower).0,
+        ], at: start)
     }
 
     private mutating func resolveStudyRun(_ group: Formation, safetyDown: Bool, frontBlock: inout RushAssignment?,
-                                          event: inout PlayEvent, replacement: Skills? = nil,
-                                          relief: TransferWrapRule = .released) {
+                                          event: inout PlayEvent, replacement: Skills? = nil) {
 """
 
 def replace(source, changes):
@@ -72,21 +76,8 @@ def instrument(source_root, command_line):
         (SIGNATURE, WRAPPER),
         ("        let back = group.back\n", "        var back = group.back\n"),
         ("        let boxSafety = group.defense[9]", "        if let replacement { back.skills = replacement }\n        let boxSafety = group.defense[9]"),
-        ("                                        tired: tired, wrap: wrap, random: &gapDraw)",
-         "                                        tired: tired, wrap: wrap, relief: relief, random: &gapDraw)"),
-        ("            let escaped = escapeDraw < fit.escapeChance(space: space, zone: zone, tired: tired)",
-         """            let escaped = escapeDraw < fit.transferStudyFirstWrap(for: back, space: space, zone: zone, tired: tired, rule: relief)"""),
     ))
     game.write_text(source[:start] + run + source[end:])
-
-    climbing = football / "ClimbingRunBlock.swift"
-    climbing.write_text(replace(climbing.read_text(), (
-        ("                tired: Double, wrap: Double, random: inout RandomSource) -> (yards: Double, escaped: Bool) {",
-         """                tired: Double, wrap: Double, relief: TransferWrapRule = .released,
-                random: inout RandomSource) -> (yards: Double, escaped: Bool) {"""),
-        ("        let escaped = random.unit() < fit.escapeChance(space: 0, zone: zone, tired: tired)",
-         "        let escaped = random.unit() < fit.transferStudyFirstWrap(for: runner, space: 0, zone: zone, tired: tired, rule: relief)"),
-    )))
 
     career = source_root / "League/Career.swift"
     career.write_text(replace(career.read_text(), (
