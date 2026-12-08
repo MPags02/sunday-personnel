@@ -176,22 +176,22 @@ public struct PressureReference: Codable, Equatable {
     // Rates are the league's first charted pressures on the same calls (a free rusher who forced the passer's
     // hand, #446), measured on the current engine across twelve league calendars (#292). An underneath first
     // read off a quick game's three-step drop leaves sooner, so it has its own underneath rates.
-    private static let edgeRates = [10, 7, 4, 4, 21, 16, 11, 9]
-    private static let interiorRates = [8, 8, 7, 8, 14, 17, 13, 13]
+    private static let edgeRates = [11, 7, 5, 5, 21, 16, 10, 11]
+    private static let interiorRates = [8, 8, 7, 9, 14, 17, 12, 13]
     private static let edgeThreeStepRates = [5, 3, 1, 2]
-    private static let interiorThreeStepRates = [4, 4, 3, 4]
+    private static let interiorThreeStepRates = [4, 4, 4, 4]
     private static let historicalRates = [10, 18, 5, 11, 41, 49, 28, 41]
 
     // When the back helps inside, the edge gets a solo rush on the same dropback.
-    private static let edgeWithInsideHelp = [5, 6, 12, 9]
-    private static let interiorWithInsideHelp = [6, 8, 12, 15]
+    private static let edgeWithInsideHelp = [5, 4, 11, 10]
+    private static let interiorWithInsideHelp = [6, 10, 13, 17]
     // Off a three-step drop, pooled over four- and five-man rushes: too few five-man sets to measure apart.
-    private static let edgeWithInsideHelpThreeStep = [2, 2]
+    private static let edgeWithInsideHelpThreeStep = [3, 3]
     private static let interiorWithInsideHelpThreeStep = [3, 3]
 
     // A rusher no one blocked: interior then edge, each underneath then deep; off a three-step drop,
     // interior then edge underneath. Measured first pressures.
-    private static let unblockedRates = [20, 52, 10, 36]
+    private static let unblockedRates = [21, 52, 11, 31]
     private static let unblockedThreeStepRates = [14, 4]
 
     /// `manPressure` means a fifth rusher came. Before #66 every five-man rush was a Pressure man call.
