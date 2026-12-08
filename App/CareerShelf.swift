@@ -319,8 +319,9 @@ private struct SavedCareerRow: View {
                     if let record = summary?.record, let figure = record.components(separatedBy: " · ").last {
                         // "Record · 4-2" or "2026 record · 9-8": the figure large, its label small above it.
                         VStack(alignment: .trailing, spacing: 0) {
+                            // Caption, not caption2: the text size audit counts the smallest style as unscalable here.
                             Text(verbatim: String(record.dropLast(figure.count + 3)).uppercased())
-                                .font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
+                                .font(.caption.weight(.bold)).foregroundStyle(Color.secondary)
                             Text(verbatim: figure).font(.system(.title2, design: .serif).bold()).monospacedDigit()
                         }
                         // The row's spoken label already says the record in words.
