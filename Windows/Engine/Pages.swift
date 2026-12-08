@@ -70,9 +70,11 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     case "New starter injuries":
         p = Page(screen: room, title: room, subtitle: "From \(Career.weekName(g.week - 1))", columns: ["Starter", "Position", "Recovery"])
         p.actions = [Choice("navigate", "Back to office", option: "Office")]
-        p.rows = (g.weeklyStarterInjuries(for: id)?.players ?? []).map { player in
-            Entry(key: String(player.id), cells: [g.nameWithOverall(player, observer: id), player.position.rawValue, WeeklyStarterInjuries.absence(player)],
-                  detail: WeeklyStarterInjuries.absence(player), actions: [Choice("focus", "Open player file", option: "Roster")])
+        let injuries = g.weeklyStarterInjuries(for: id)
+        p.rows = (injuries?.players ?? []).map { player in
+            let absence = injuries?.absence(player) ?? WeeklyStarterInjuries.absence(player)
+            return Entry(key: String(player.id), cells: [g.nameWithOverall(player, observer: id), player.position.rawValue, absence],
+                  detail: absence, actions: [Choice("focus", "Open player file", option: "Roster")])
         }
     case let room where room.hasPrefix("Return depth/"):
         let duty = ReturnDuty(rawValue: String(room.dropFirst("Return depth/".count))) ?? .kickoff
@@ -146,11 +148,11 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                     ? g.injuryReturn(for: a.id, club: t.id)?.openSlot : nil
                 let activate = fullReturn ? Choice("navigate", "Choose a roster spot", option: "IR return/\(a.id)")
                                           : Choice("activate", slot.map { "Activate at \($0)" } ?? "Activate player")
-                var detail = a.weeksOut > 0 ? "Projected to miss \(a.weeksOut) more week(s)." : (fullReturn ? "Medically cleared · Active roster full" : "Available for activation.")
+                var detail = a.weeksOut > 0 ? (g.injuryStatus(of: a).map { ($0.kind.map { $0.name + ". " } ?? "") + $0.sentence } ?? "Projected to miss \(a.weeksOut) more week(s).") : (fullReturn ? "Medically cleared · Active roster full" : "Available for activation.")
                 var actions = a.weeksOut > 0 ? [] : [activate]
                 if label == "Practice squad" {
                     let full = t.players.count >= (m.phase == .season ? 53 : 90)
-                    let status = a.weeksOut > 0 ? " · Out \(a.weeksOut) wk" : (full ? " · Active roster full" : "")
+                    let status = a.weeksOut > 0 ? " · " + (g.injuryStatus(of: a)?.label ?? "Out \(a.weeksOut) wk") : (full ? " · Active roster full" : "")
                     detail = g.practicePromotionLabel(a.id) + status
                     if let practice = g.proScoutingReport(for: a, observer: t.id).privatePractice {
                         detail += "\n" + practice
@@ -324,7 +326,7 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
             let deal = m.contracts[p.id]
             let face = PlayerCardFace(p, career: g.id, affiliation: club.name, edition: "\(g.personnelYear) club file",
                                       grade: grade.grade, gradeLabel: grade.label, context: deal.map { m.contractLabel(for: p.id, currentTerms: money($0.current)) } ?? "Unsigned", contextLabel: "Cap hit")
-            let rank = "\(pos.rawValue)\(i + 1)", availability = p.weeksOut > 0 ? "Out \(p.weeksOut) wk" : "Available"
+            let rank = "\(pos.rawValue)\(i + 1)", availability = p.weeksOut > 0 ? (g.injuryStatus(of: p)?.short ?? "Out \(p.weeksOut) wk") : "Available"
             let role = PlayerRole.preferred(at: pos, in: club.plan)
             let context: [String]
             if let fit = g.backfieldAssessment(for: p, observer: observer) {
@@ -782,7 +784,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             if let holdout = g.holdoutStatus(of: a.id) { detail.insert("Holdout · " + holdout.text, at: 0) }
         }
         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
-        if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) \(a.weeksOut == 1 ? "week" : "weeks")") }
+        if a.weeksOut > 0 { detail.append("Medical  ·  " + (g.injuryStatus(of: a)?.label ?? "Out \(a.weeksOut) \(a.weeksOut == 1 ? "week" : "weeks")")) }
         if !market, let outlook = g.developmentOutlook(of: a, observer: t.id) { detail.append("Development outlook  ·  " + outlook.text) }
         if defender?.showsSpecialSnaps != true, let teams = line.specialTeamsFile(at: a.position, market: market) {
             detail.append(teams)

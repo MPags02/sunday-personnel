@@ -64,7 +64,7 @@ public extension Career {
                 if healthy.count <= jobs {
                     let cover = healthy.first.map { "\($0.name) leads the available group." } ?? "There is no healthy player at the position."
                     candidates.append((91 + min(8, hurt.weeksOut), "injury", pos,
-                        "\(pos.rawValue) \(hurt.name) is projected to miss \(hurt.weeksOut) weeks. \(cover)"))
+                        "\(pos.rawValue) \(hurt.name) is \(injuryStatus(of: hurt)?.phrase ?? "out \(hurt.weeksOut) wk"). \(cover)"))
                 }
             }
             if let starter = starters.filter({ $0.age >= 29 }).max(by: { $0.age < $1.age }),
@@ -181,7 +181,7 @@ public extension Career {
         let injured = club.players.filter { $0.weeksOut > 0 } + (market?.reserves?.injured[id] ?? [])
         let cover = injured.sorted { $0.weeksOut > $1.weeksOut }.map { p -> String in
             let backup = club.depth(at: p.position).first { $0.weeksOut == 0 && $0.id != p.id }
-            return "\(p.position.rawValue) \(named(p)) · \(p.weeksOut == 0 ? "cleared on IR" : "out \(p.weeksOut) wk"). " +
+            return "\(p.position.rawValue) \(named(p)) · \(p.weeksOut == 0 ? "cleared on IR" : injuryStatus(of: p)?.phrase ?? "out \(p.weeksOut) wk"). " +
                 (backup.map { "\(named($0)) leads the healthy depth." } ?? "No healthy player at the position.")
         }
         add("Availability", cover.isEmpty ? ["All active players available."] : cover)

@@ -67,7 +67,7 @@ struct ReserveRoom: View {
                 Section(practiceTitle) {
                     ForEach(lists.practice[club] ?? []) { p in
                         let full = career.clubs[club].players.count >= (m.phase == .season ? 53 : 90)
-                        let status = p.weeksOut > 0 ? " · Out \(p.weeksOut) wk" : (full ? " · Active roster full" : "")
+                        let status = p.weeksOut > 0 ? " · " + (career.injuryStatus(of: p)?.short ?? "Out \(p.weeksOut) wk") : (full ? " · Active roster full" : "")
                         HStack {
                             NavigationLink {
                                 AthleteCard(athlete: p, line: career.statistics[p.id])

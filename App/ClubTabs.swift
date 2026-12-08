@@ -135,7 +135,7 @@ struct ClubTabs: View {
                 NavigationLink {
                     DepthChart(career: career, club: club, editable: true, startingAt: player.position)
                 } label: {
-                    LabeledContent(career.marketLine(for: player, observer: club).text, value: WeeklyStarterInjuries.absence(player))
+                    LabeledContent(career.marketLine(for: player, observer: club).text, value: injuries.absence(player))
                 }
             }.navigationTitle("New starter injuries")
         }
@@ -368,7 +368,7 @@ struct ClubTabs: View {
                     Text("No injuries on your active roster.").foregroundStyle(.secondary)
                 }
                 ForEach(injured) { athlete in
-                    LabeledContent(career.marketLine(for: athlete, observer: club).text, value: "\(athlete.weeksOut) wk")
+                    LabeledContent(career.marketLine(for: athlete, observer: club).text, value: career.injuryStatus(of: athlete)?.label ?? "\(athlete.weeksOut) wk")
                 }
             }
             NavigationLink("League feed") { LeagueFeedRoom(career: career) }
@@ -586,7 +586,7 @@ struct DepthChart: View {
                                     // An icon and weight mark the injury, so color is not the only signal.
                                     HStack(spacing: 4) {
                                         Image(systemName: "cross.case.fill").accessibilityHidden(true)
-                                        Text("Out \(player.weeksOut) wk")
+                                        Text(career.injuryStatus(of: player)?.label ?? "Out \(player.weeksOut) wk")
                                     }.font(.subheadline.weight(.semibold))
                                 } else {
                                     Text("Age \(player.age)").font(.subheadline).foregroundStyle(.secondary)
@@ -789,7 +789,7 @@ struct AthleteCard: View {
                                     "His rushing rating: scrambles and designed runs. Not counted in his overall."] : [:])
         }
         Section("Role and status") {
-            LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available")
+            LabeledContent("Availability", value: career.injuryStatus(of: athlete)?.label ?? "Available")
             if let club = depthClub, career.userClub == club,
                let rank = career.clubs[club].depth(at: athlete.position).firstIndex(where: { $0.id == athlete.id }) {
                 LabeledContent("Depth chart", value: "\(athlete.position.rawValue)\(rank + 1)")
