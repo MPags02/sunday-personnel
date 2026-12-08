@@ -201,7 +201,7 @@ public extension Career {
             let value = max(skill, passing)
             if value > (offense?.1 ?? -.infinity) { offense = (p,value) }
             if defensive > (defense?.1 ?? -.infinity) { defense = (p,defensive) }
-            let college = draftArchive?[id]
+            let college = prospectArchive.prospect(for: id)
             let classYear = college?.collegeClassYear ?? college?.selectionProjection?.year
             let firstSeason = classYear.map { $0 == year } ?? (college?.draftSlot != nil && archive[id]?.count == 1)
             if firstSeason || (year == history.first?.year && p.age <= 22) {
