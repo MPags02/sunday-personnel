@@ -39,6 +39,13 @@ struct ReserveRoom: View {
                 case .practice:
                     practiceRows(career, team: team, phase: m.phase, full: team.players.count >= limit, practice: practice)
                 case .waivers:
+                    // The week's waiver report has a permanent door here, not only on the Office's to-do list (#518).
+                    if m.phase == .season {
+                        Section {
+                            NavigationLink("Waiver wire report") { WeeklyWaiverRoom(club: club) }
+                                .accessibilityIdentifier("reserve-waiver-report")
+                        }
+                    }
                     Section {
                         if lists.waivers.isEmpty { Text("No pending waivers.").foregroundStyle(Color.secondary) }
                         ForEach(lists.waivers) { w in
