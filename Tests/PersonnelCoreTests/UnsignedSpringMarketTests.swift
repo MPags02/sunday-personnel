@@ -6,7 +6,11 @@ final class UnsignedSpringMarketTests: XCTestCase {
         var game = Career(seed: 6184)
         let club = game.openings[0]
         try game.acceptJob(club)
-        let veteran = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .qb })
+        // The priciest free agent, so his ask still has room to fall to backup pay in camp.
+        let veteran = try XCTUnwrap(game.market?.freeAgents.max { a, b in
+            let left = game.evaluation(of: a, for: club).estimate, right = game.evaluation(of: b, for: club).estimate
+            return left == right ? a.id > b.id : left < right
+        })
         let other = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .lb })
         game.market?.phase = .freeAgency
         game.market?.round = 7
