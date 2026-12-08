@@ -1,56 +1,64 @@
-name: Check game
+name: Measure the verified V9 first save on Apple Silicon
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
+  actions: read
 jobs:
-  football:
-    runs-on: macos-15
+  verified-product:
+    name: Require the exact archive and pressure check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      GH_TOKEN: ${{ github.token }}
+      CORE_RUN: '47970582115'
+      CORE_SHA: e20e1c7f799ee29f40caea555c79c1ac1ece2102
     steps:
-      - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Verify successful portable checks on the pinned review
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CORE_RUN" \
+            | jq -e --arg sha "$CORE_SHA" '.head_sha == $sha and .status == "completed" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CORE_RUN/jobs" \
+            | jq -e '[.jobs[] | select(.name == "Verify the V9 reader, game counts, recovery and pressure checks")] | length == 1 and .[0].conclusion == "success"'
+  compare:
+    name: Compare exact V8 and V9 saves at ages one and 30
+    needs: verified-product
+    runs-on: macos-26
+    timeout-minutes: 150
+    env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+      SWIFT_DETERMINISTIC_HASHING: '1'
+      RELEASED: d4230fb2155427db5c4adf8c0647b856b1ce387a
+      CANDIDATE: 93e324b47e3bdeb8992eaa575b5d652f7d93b0d2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Measure matched first saves, exact recovery and cached saves
+        shell: bash
         run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          scratch="$(mktemp -d "$RUNNER_TEMP/v9-whole-save.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          study="$GITHUB_WORKSPACE/Tools/Experiments/IndexedLeagueGameMigration"
+          git fetch --no-tags --depth=1 origin "$RELEASED" "$CANDIDATE"
+          for arm in control candidate; do
+            revision="$RELEASED"
+            if [[ "$arm" == candidate ]]; then revision="$CANDIDATE"; fi
+            mkdir "$scratch/$arm"
+            git archive "$revision" Sources/PersonnelCore | tar -x -C "$scratch/$arm"
+            swiftc -O -whole-module-optimization -swift-version 5 \
+              -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+              "$scratch/$arm/Sources/PersonnelCore/"{Football,League}/*.swift "$study/main.swift" -o "$scratch/$arm/probe"
+          done
+          {
+            printf 'Control `%s` and candidate `%s` on Apple `%s`.\n\n' "$RELEASED" "$CANDIDATE" "$(uname -m)"
+            python3 -Bu "$study/compare.py" "$scratch"
+          } | tee -a "$RUNNER_TEMP/v9-whole-save.txt" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: v9-whole-save-measurements
+          path: ${{ runner.temp }}/v9-whole-save.txt
+          if-no-files-found: error
+          retention-days: 3
