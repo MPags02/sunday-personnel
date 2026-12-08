@@ -232,11 +232,15 @@ for seed in CommandLine.arguments.dropFirst().compactMap(UInt64.init) {
         RushingCareerAudit.report.end = RushingCareerAudit.roster(career.clubs)
         RushingCareerAudit.report.seasonGrowth = RushingCareerAudit.changes(from: before, to: after).growth
         if season < 6 {
+            OffseasonRosterAudit.begin(after)
             try career.openRetention()
+            OffseasonRosterAudit.observe("Annual retention review", career)
             let retained = rosterByID(career)
             RushingCareerAudit.report.offseasonGrowth = RushingCareerAudit.changes(from: after, to: retained).growth
             try career.openFreeAgency()
+            OffseasonRosterAudit.observe("Open free agency", career)
             try career.resolveMarketRound()
+            OffseasonRosterAudit.observe("First market round", career)
             try career.beginDraft()
             while career.market?.phase == .draft {
                 guard let board = career.draft, let player = board.board.filter({ $0.teamID == nil }).max(by: {
@@ -244,6 +248,7 @@ for seed in CommandLine.arguments.dropFirst().compactMap(UInt64.init) {
                 }) else { fatalError("The user has a draft pick with no eligible player") }
                 try career.chooseProspect(player.id)
             }
+            OffseasonRosterAudit.observe("Draft and camp opening", career)
             let selected = career.draft?.selected ?? []
             precondition(!selected.isEmpty)
             for prospect in selected {
@@ -255,7 +260,10 @@ for seed in CommandLine.arguments.dropFirst().compactMap(UInt64.init) {
                 }
             }
             try career.completeCampRoster(for: user)
+            OffseasonRosterAudit.observe("GM cutdown", career)
             try career.startNextSeason()
+            OffseasonRosterAudit.observe("Other camp work and Opening Day", career)
+            try OffseasonRosterAudit.finish(seed: seed, season: season)
             let archive = career.draftArchive ?? [:]
             precondition(selected.allSatisfy { archive[$0.id]?.draftSlot != nil })
             for entry in archive.values {
