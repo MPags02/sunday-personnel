@@ -52,27 +52,34 @@ struct CareerShelf: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    // Side by side, these buttons can lose their titles in a list on iOS 26.
-                    Button { settingUp = true } label: {
-                        Label("Start a career", systemImage: "plus.circle.fill")
-                    }
-                    Button { importing = true } label: {
-                        Label("Import career", systemImage: "square.and.arrow.down")
-                    }
-                    NavigationLink("Game guide") { GameGuide() }
-                    NavigationLink("Appearance") { AppearanceSettings() }
+            SetupScreen {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("FRONT OFFICE FOOTBALL").font(.caption.weight(.bold)).foregroundStyle(Color.accentColor)
+                    Text("Sunday Personnel").font(.system(.largeTitle, design: .serif).bold())
+                        .foregroundStyle(Color.primary)
                 }
+                .padding(.horizontal, 4)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
                 if !store.saves.isEmpty {
-                    Section("Saved careers") {
-                        ForEach(store.saves, id: \.self) { id in
-                            SavedCareerRow(id: id, reader: reader) { export(id) }
-                        }
+                    SetupHeading(title: "Saved careers · \(store.saves.count)")
+                    ForEach(store.saves, id: \.self) { id in
+                        SavedCareerRow(id: id, reader: reader) { export(id) }
                     }
                 }
+                SetupTileRow {
+                    Button { importing = true } label: { SetupLinkLabel(title: "Import career") }
+                    NavigationLink { GameGuide() } label: { SetupLinkLabel(title: "Game guide") }
+                    NavigationLink { AppearanceSettings() } label: { SetupLinkLabel(title: "Appearance") }
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 4)
             }
             .navigationTitle("Careers")
+            .navigationBarTitleDisplayMode(.inline)
+            .setupBar {
+                Button { settingUp = true } label: { SetupBarLabel(title: "Start a career") }
+            }
         }
         .sheet(isPresented: $settingUp) {
             NewCareerSetup { settings in
@@ -170,39 +177,102 @@ private struct NewCareerSetup: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            SetupScreen {
                 CareerSettingsFields(settings: $settings)
-                Button("Create career") { create(settings) }
-                    .fontWeight(.semibold)
+                // League rules (#279: salary cap and active roster steppers) go here, above the league tiles.
+                SetupHeading(title: "The league")
+                SetupTileRow {
+                    SetupTile(value: "32", label: "Clubs")
+                    SetupTile(value: "$255M", label: "Salary cap")
+                    SetupTile(value: "3", label: "Job offers")
+                }
             }
             .navigationTitle("New career")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .setupBar {
+                Button { create(settings) } label: { SetupBarLabel(title: "Create career") }
+            }
         }
     }
 }
 
+/// The two choices a new career makes: difficulty, as three cards that show what changes, and Sandbox.
 struct CareerSettingsFields: View {
     @Binding var settings: CareerSettings
 
     var body: some View {
-        Section {
-            Text("General manager")
-                .font(.headline)
-                .foregroundStyle(Color.primary)
-                .accessibilityAddTraits(.isHeader)
-            Picker("Difficulty", selection: $settings.difficulty) {
-                ForEach(CareerDifficulty.allCases, id: \.self) { difficulty in
-                    Text(difficulty.name).tag(difficulty)
+        SetupHeading(title: "Difficulty")
+        SetupTileRow {
+            ForEach(CareerDifficulty.allCases, id: \.self) { difficulty in
+                DifficultyCard(difficulty: difficulty, selected: settings.difficulty == difficulty) {
+                    settings.difficulty = difficulty
                 }
             }
-            .accessibilityIdentifier("career-difficulty")
-            Text(settings.difficulty.summary).font(.footnote)
-            Toggle("Sandbox", isOn: $settings.sandbox)
-                .accessibilityIdentifier("career-sandbox")
-            Text("In Sandbox, owners can review your performance, but you cannot be fired.")
-                .font(.footnote)
         }
+        SetupHeading(title: "Job security")
+        SetupCard {
+            Toggle(isOn: $settings.sandbox) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Sandbox").font(.headline).foregroundStyle(Color.primary)
+                    Text(settings.sandbox ? "Owners review you. You cannot be fired." : "Off. Owners can dismiss you.")
+                        .font(.footnote).foregroundStyle(Color.primary)
+                }
+            }
+            .accessibilityIdentifier("career-sandbox")
+        }
+    }
+}
+
+/// One difficulty: a sample staff read at that scouting range, and the time owners give.
+private struct DifficultyCard: View {
+    let difficulty: CareerDifficulty
+    let selected: Bool
+    let choose: () -> Void
+
+    private var sampleRead: String {
+        switch difficulty {
+        case .relaxed: "72–76"
+        case .standard: "71–77"
+        case .challenging: "69–79"
+        }
+    }
+
+    private var ownerTime: String {
+        switch difficulty {
+        case .relaxed: "+1 season"
+        case .standard: "Standard"
+        case .challenging: "-1 season"
+        }
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        Button(action: choose) {
+            VStack(spacing: 6) {
+                HStack(spacing: 4) {
+                    if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor) }
+                    Text(verbatim: difficulty.name).font(.subheadline.weight(.bold)).foregroundStyle(Color.primary)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                }
+                RatingChip(range: sampleRead)
+                SetupKicker(title: "Scout range")
+                Text(verbatim: ownerTime).font(.subheadline.weight(.bold)).foregroundStyle(Color.primary)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                SetupKicker(title: "Owner time")
+            }
+            .padding(.horizontal, 6).padding(.vertical, 10)
+            .frame(maxWidth: .infinity)
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: shape)
+            .overlay { shape.strokeBorder(selected ? Color.accentColor : Color.clear, lineWidth: 2) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: difficulty.name))
+        .accessibilityValue(Text(verbatim: "Sample staff read \(sampleRead). Owner time: \(ownerTime)."))
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier("career-difficulty-\(difficulty.rawValue)")
     }
 }
 
@@ -230,26 +300,36 @@ private struct SavedCareerRow: View {
             Button { store.open(id) } label: {
                 HStack(spacing: 10) {
                     if let club = summary?.club {
-                        ClubCrest(club: club).frame(width: 36, height: 36)
+                        ClubCrest(club: club).frame(width: 44, height: 44)
                     } else {
                         Image(systemName: "person.crop.rectangle")
-                            .frame(width: 36, height: 36)
+                            .frame(width: 44, height: 44)
                             .foregroundStyle(Color.secondary)
                     }
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(summary?.name ?? "Open career").font(.headline)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(summary?.name ?? "Open career").font(.system(.headline, design: .serif))
                         if let summary {
-                            Text(summary.checkpoint)
-                                .font(.subheadline).foregroundStyle(Color.secondary)
-                            if let record = summary.record { Text(record).font(.caption).monospacedDigit() }
+                            Text(summary.checkpoint).font(.caption).monospacedDigit().foregroundStyle(Color.secondary)
                             Text(summary.settings).font(.caption).foregroundStyle(Color.secondary)
                         }
                     }
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    if let record = summary?.record, let figure = record.components(separatedBy: " · ").last {
+                        // "Record · 4-2" or "2026 record · 9-8": the figure large, its label small above it.
+                        VStack(alignment: .trailing, spacing: 0) {
+                            // Caption, not caption2: the text size audit counts the smallest style as unscalable here.
+                            Text(verbatim: String(record.dropLast(figure.count + 3)).uppercased())
+                                .font(.caption.weight(.bold)).foregroundStyle(Color.secondary)
+                            Text(verbatim: figure).font(.system(.title2, design: .serif).bold()).monospacedDigit()
+                        }
+                        // The row's spoken label already says the record in words.
+                        .accessibilityHidden(true)
+                    }
                 }
                 .foregroundStyle(Color.primary)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .accessibilityLabel(Text(verbatim: summary?.spoken ?? "Open career"))
@@ -264,6 +344,9 @@ private struct SavedCareerRow: View {
             .accessibilityLabel("Export \(summary?.title ?? "Open career")")
             .accessibilityIdentifier("export-career-\(id.uuidString)")
         }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(Color(uiColor: .secondarySystemGroupedBackground),
+                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .buttonStyle(.borderless)
         .task(id: id) {
             let loaded = await reader.summary(for: id, in: store.disk.directory)

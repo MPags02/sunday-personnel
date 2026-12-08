@@ -136,10 +136,71 @@ struct PlayerHeadshot: View {
     let athlete: Athlete
     let career: Career
     let affiliation: String
+    /// Enlarges the portrait, such as on a report's opening card.
+    var scale: CGFloat = 1
     var body: some View {
         let portrait = PlayerPortrait(career: career.id, player: athlete.id, affiliation: affiliation)
-        PlayerPortraitView(portrait: portrait).frame(width: 37,height: 41)
+        PlayerPortraitView(portrait: portrait).frame(width: 37 * scale, height: 41 * scale)
             .background(Color(uiColor: cardColor(portrait.ground))).clipShape(RoundedRectangle(cornerRadius: 4))
+    }
+}
+
+/// The one small player face for list and table rows that only know a player's id: stat leaders (#477),
+/// honors, records and history rows (#487) and every other redesigned table.
+struct PlayerFace: View {
+    let career: UUID
+    let playerID: Int
+    let affiliation: String
+    /// A fixed width, or nil to follow Dynamic Type from 30 points.
+    var fixedWidth: CGFloat?
+    @ScaledMetric(relativeTo: .body) private var scaledWidth: CGFloat = 30
+
+    init(career: UUID, playerID: Int, affiliation: String, width: CGFloat? = nil) {
+        self.career = career
+        self.playerID = playerID
+        self.affiliation = affiliation
+        self.fixedWidth = width
+    }
+
+    /// A face from the record alone: the club he is shown with, or nil for a player without one.
+    init(career: Career, player: Int, club: Int?, width: CGFloat? = nil) {
+        let affiliation = club.flatMap { career.clubs.indices.contains($0) ? career.clubs[$0].name : nil } ?? ""
+        self.init(career: career.id, playerID: player, affiliation: affiliation, width: width)
+    }
+
+    var body: some View {
+        let width = fixedWidth ?? scaledWidth
+        let portrait = PlayerPortrait(career: career, player: playerID, affiliation: affiliation)
+        PlayerPortraitView(portrait: portrait).frame(width: width, height: width * 10 / 9)
+            .background(Color(uiColor: cardColor(portrait.ground))).clipShape(RoundedRectangle(cornerRadius: 4))
+    }
+}
+
+/// A coach's face (#483). Coaches have no saved appearance, so the face is drawn from the coach's permanent id on
+/// its own portrait seed (a negative number no player id uses), and stays the same for the whole career.
+struct CoachHeadshot: View {
+    let coachID: Int
+    let career: Career
+    let affiliation: String
+    var height: CGFloat = 38
+
+    init(coach: StaffMember, career: Career, affiliation: String, height: CGFloat = 38) {
+        self.init(coachID: coach.id, career: career, affiliation: affiliation, height: height)
+    }
+
+    /// A coach known only by his id, such as a filed appointment on the League wire (#497).
+    init(coachID: Int, career: Career, affiliation: String, height: CGFloat = 38) {
+        self.coachID = coachID
+        self.career = career
+        self.affiliation = affiliation
+        self.height = height
+    }
+
+    var body: some View {
+        let portrait = PlayerPortrait(career: career.id, player: -1 - coachID, affiliation: affiliation)
+        PlayerPortraitView(portrait: portrait).frame(width: height * 0.9, height: height)
+            .background(Color(uiColor: cardColor(portrait.ground)))
+            .clipShape(RoundedRectangle(cornerRadius: height / 9, style: .continuous))
     }
 }
 

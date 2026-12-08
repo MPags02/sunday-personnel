@@ -650,11 +650,9 @@ struct PlayerReports: Encodable {
         }
         if let season = g.priorSeasons(player.id).last(where: { $0.development != nil }), let review = season.development {
             var notes = ["\(season.year) season review"]
-            notes += review.findings(for: season, at: player.position, observer: observer)
+            notes += review.summaryRows(for: season, at: player.position, observer: observer).map { "\($0.label) · \($0.value)" }
             if let filed = pick?.selectionProjection?.summary ?? pick?.filedBoardRole { notes.append(filed) }
             if let takeaway = pick?.selectionProjection?.takeaway { notes.append(takeaway) }
-            if let sample = pick?.professionalRoleSample(in: season) { notes.append(sample) }
-            notes += review.evidence(for: season, at: player.position, observer: observer)
             development = notes
         }
     }
