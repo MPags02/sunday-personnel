@@ -75,6 +75,28 @@ final class DraftRoomReadTests: XCTestCase {
         }
     }
 
+    func testSharedDraftQuotesReuseFiledInjurySummary() throws {
+        var (game, club) = try newCareer(seed: 918)
+        game.market?.phase = .draft
+        let player = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .wr && $0.weeksOut == 0 })
+        let cleared = InjuryRecord(year: game.year - 2, week: 3, club: club, expectedWeeks: 3, preseason: false,
+            followUp: .init(position: .wr, otherStarters: nil, adjustment: 0, elapsed: 8, clearance: "Week 11"))
+        let old = InjuryRecord(year: game.year - 3, week: 5, club: club, expectedWeeks: 12, preseason: false)
+        let recent = InjuryRecord(year: game.year - 1, week: 16, club: club, expectedWeeks: 4, preseason: false)
+        game.medicalArchive.filed[player.id] = try FiledMedicalReports([old, cleared])
+        game.medicalArchive.live = [player.id: [recent]]
+
+        let pool = DraftVeteranPool(game: game)
+        let summary = try XCTUnwrap(pool.medical[player.id])
+        XCTAssertEqual(summary.count, 2)
+        XCTAssertEqual(summary.durability, 0.958, accuracy: 1e-10)
+        for team in [club, (club + 1) % game.clubs.count] {
+            let quotes = game.draftVeteranQuotes(for: team, scoutingFilm: pool.scoutingFilm, medical: pool.medical)
+            XCTAssertEqual(quotes.price(player), game.evaluation(of: player, for: team).estimate)
+            XCTAssertEqual(quotes.agent(player), game.agentEvaluation(of: player, for: team))
+        }
+    }
+
     func testFreeAgentAlternativeIsTheBestAffordablePlayerByStaffRead() throws {
         let (game, user) = try newCareer(seed: 918)
         let market = try XCTUnwrap(game.market)
