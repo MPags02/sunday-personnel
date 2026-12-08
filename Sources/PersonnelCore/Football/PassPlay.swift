@@ -471,10 +471,12 @@ public enum Passing {
     }
 
     /// How strongly the gap between blocker and rusher stretches or shortens the block. NFL charting puts an
-    /// elite tackle's pressure rate allowed at about half a median starter's, and an elite rusher's pressure rate
-    /// at nearly twice a median starter's. At 0.013 a 17-point gap moved the block only about 20%, and an
-    /// All-Pro tackle was worth no wins over a 75-rated one (#321).
-    static let duelSensitivity = 0.039
+    /// elite tackle's pressure rate allowed at a little over half a median starter's, and an elite rusher's
+    /// pressure rate at about 1.7 times a median starter's. In this league a top-five edge sits about 20 points
+    /// above the median starting edge, not 17 above an average one, and the pressure rate moves faster than the
+    /// block does. At 0.039 (#321) a 90 edge led pressures at 2.5 times a 72's rate and sack leaders averaged 34
+    /// a season with seasons past 50 (#569). At 0.013 an All-Pro tackle was worth no wins over a 75 (#321).
+    static let duelSensitivity = 0.022
 
     static func rushEngagement(protection: Double, rush: Double, draw: Double) -> Double {
         3.52 * draw * exp((protection - rush) * duelSensitivity)

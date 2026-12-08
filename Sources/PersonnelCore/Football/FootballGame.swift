@@ -758,6 +758,9 @@ public struct FootballGame {
                                       learning: Double, defensiveLearning: Double, safetyDown: Bool,
                                       quickCall: Bool = false, overloadShare: Double = 0, event: inout PlayEvent) {
         var group = formation
+        // Its own stream, so the game's shared draws are unchanged.
+        var aim = RandomSource(seed: random.state ^ 0x7b1c94e3a05d62f9)
+        group.aimProtection(draw: aim.unit())
         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
         let scoreMargin = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
         group.callFirstRoute(for: attack, sideline: Self.needsSideline(quarter: quarter, seconds: seconds, margin: scoreMargin))
