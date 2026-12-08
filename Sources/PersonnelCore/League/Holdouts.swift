@@ -13,6 +13,9 @@ struct CampHoldout: Codable, Equatable {
     /// Preseason games he missed. #267's camp step can read this as missed preparation.
     var exhibitionsMissed: Int
     var ended: HoldoutEnd?
+    /// What the league has fined him for the camp days and preseason games he missed (#563), in thousands.
+    /// Holdouts saved before fines existed have none.
+    var fines: Int?
 }
 
 /// The holdouts of one summer's camp. Older saves have none.
@@ -36,6 +39,25 @@ extension CampHoldout {
     static let minimumMoney = 0.55
     /// Most underpaid stars still report: a holdout costs fines and goodwill.
     static let resolve = 0.35
+
+    /// The league's fine for each camp day missed (#563), as in the NFL's agreement: $50,000 a day, or $40,000
+    /// for a player still in his first four seasons.
+    static func dailyFine(seasons: Int) -> Int { seasons < 4 ? 40 : 50 }
+    /// Camp days before each preseason game: two weeks of practice before the first, one week before the others.
+    static func campDays(before exhibition: Int) -> Int { exhibition <= 1 ? 14 : 7 }
+    /// The fine for the stretch of camp that ends with one missed preseason game. A veteran also forfeits one
+    /// regular-season game check for the game itself.
+    static func fine(salary: Int, seasons: Int, exhibition: Int) -> Int {
+        dailyFine(seasons: seasons) * campDays(before: exhibition) + (seasons < 4 ? 0 : salary / 18)
+    }
+    /// How much each preseason game he sits out while his club leaves his holdout unanswered takes from his
+    /// morale (#563). Three missed games move a content player to unhappy.
+    static let grievancePerGame = 0.12
+
+    /// The morale cost of a holdout the club has not answered. An extension clears it.
+    var grievance: Double {
+        ended == .extended ? 0 : -Self.grievancePerGame * Double(min(3, exhibitionsMissed))
+    }
 
     /// How his morale beyond pay moves the chance he holds out (#417): from 0.4x when he is happy to 1.8x when not.
     static func moraleFactor(_ morale: PlayerMorale?) -> Double {
@@ -63,18 +85,32 @@ public extension Career {
               holdouts.year == (m.phase.preparesNextSeason ? year + 1 : year) else { return nil }
         let games = record.exhibitionsMissed
         let missed = games == 1 ? "1 preseason game" : "\(games) preseason games"
+        let fined = (record.fines ?? 0) > 0 ? " · fined \(contractDollars(record.fines ?? 0))" : ""
         if isHoldingOut(player) {
             let ask = "Holding out of camp for a new contract · his agent wants about \(contractDollars(record.ask))/yr"
-            return HoldoutStatus(active: true, text: games > 0 ? ask + " · missed " + missed : ask)
+            guard games > 0 else {
+                let daily = CampHoldout.dailyFine(seasons: priorSeasons(player).count)
+                return HoldoutStatus(active: true, text: ask + " · fined \(contractDollars(daily)) for each camp day he misses, and his morale falls with each preseason game he sits out")
+            }
+            return HoldoutStatus(active: true, text: ask + " · missed " + missed + fined + " · his morale is falling")
         }
         let onClub = clubs.indices.contains(record.club) && clubs[record.club].players.contains { $0.id == player }
         let text: String?
         switch record.ended {
         case .extended?: text = "Ended his camp holdout with an extension" + (games > 0 ? " after missing " + missed : "")
-        case .reported?: text = "Reported for the opener after a camp holdout · missed " + missed
+        case .reported?: text = "Reported for the opener after a camp holdout · missed " + missed + fined
+            + (games > 0 ? " · unhappy that it went unanswered" : "")
         case nil: text = onClub ? nil : "His camp holdout ended when he changed clubs"
         }
         return text.map { HoldoutStatus(active: false, text: $0) }
+    }
+
+    /// What an unanswered holdout takes from the player's morale with this club (#563). It builds with each
+    /// preseason game he misses, and it lasts through that season and the re-signing period after it.
+    internal func holdoutGrievance(of player: Int, club: Int) -> Double {
+        guard let m = market, let holdouts = m.holdouts, let record = holdouts.players[player], record.club == club,
+              holdouts.year == (m.phase == .camp ? year + 1 : year) else { return 0 }
+        return record.grievance
     }
 
     /// The summer's holdouts that are still going, as (player, club).
@@ -153,7 +189,9 @@ public extension Career {
         for (player, club) in activeHoldouts {
             guard let p = clubs[club].players.first(where: { $0.id == player }) else { continue }
             market?.holdouts?.players[player]?.ended = .reported
-            market?.appendNews("\(p.name) ended his holdout and reported to \(clubs[club].name) for the opener.",
+            let fines = market?.holdouts?.players[player]?.fines ?? 0
+            let cost = fines > 0 ? " after \(contractDollars(fines)) in fines" : ""
+            market?.appendNews("\(p.name) ended his holdout and reported to \(clubs[club].name) for the opener\(cost).",
                                clubs: [club], players: [player], headline: .holdout)
         }
     }
@@ -161,7 +199,15 @@ public extension Career {
     /// Camp teams leave holdouts out of the preseason game, and each one is charged with the missed game.
     internal mutating func chargeMissedExhibition() -> Set<Int> {
         let absent = activeHoldouts.map(\.player)
-        for id in absent { market?.holdouts?.players[id]?.exhibitionsMissed += 1 }
+        let exhibition = completedPreseasonGames + 1
+        for id in absent {
+            guard let record = market?.holdouts?.players[id] else { continue }
+            market?.holdouts?.players[id]?.exhibitionsMissed += 1
+            // The fines are the player's to pay. They never touch the club's cap.
+            let salary = market?.contracts[id]?.current ?? record.salary
+            let fine = CampHoldout.fine(salary: salary, seasons: priorSeasons(id).count, exhibition: exhibition)
+            market?.holdouts?.players[id]?.fines = (record.fines ?? 0) + fine
+        }
         return Set(absent)
     }
 }
