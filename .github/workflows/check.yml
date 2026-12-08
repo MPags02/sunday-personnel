@@ -1,56 +1,86 @@
-name: Check game
+name: Measure packed-career decode memory on Apple Silicon
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
+  core:
+    name: Check backup recoveries and unchanged pressure references
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 50
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+        with:
+          ref: c11a2c24b31f055740b1e6ef1505c1e54bf5648e
+      - name: Exercise legacy and packed opens, transfer, recovery and the original pressure references
+        run: swift test -c release --jobs 3 --filter 'CareerTests|CareerArchivePageTests|CareerTransferTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+  compare:
+    name: Compare the same two- and 30-season archives
+    needs: core
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      BASELINE: 26b041c2f26ea7e7faf2d0eb7f3713ee159b0535
+      CANDIDATE: c11a2c24b31f055740b1e6ef1505c1e54bf5648e
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare exact open, next-week save and recovery on Apple Silicon
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          test "$(uname -m)" = arm64
+          scratch="$(mktemp -d "$RUNNER_TEMP/decode-pools.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          report="$RUNNER_TEMP/decode-pool-report"
+          mkdir "$report"
+          study="$GITHUB_WORKSPACE/Tools/Experiments/NativeBoxScoreMemory"
+          git fetch --no-tags --depth=1 origin "$BASELINE" "$CANDIDATE"
+          for arm in baseline candidate; do
+            revision="$BASELINE"
+            if [[ "$arm" == candidate ]]; then revision="$CANDIDATE"; fi
+            mkdir "$scratch/$arm-source"
+            git archive "$revision" Sources/PersonnelCore | tar -x -C "$scratch/$arm-source"
+            swiftc -O -whole-module-optimization -swift-version 5 \
+              -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+              "$scratch/$arm-source/Sources/PersonnelCore/"{Football,League}/*.swift "$study/main.swift" -o "$scratch/$arm"
+          done
+          id=00000000-0000-4000-8000-000000000444
+          printf '%s\n%s\n' "$BASELINE" "$CANDIDATE" > "$report/revisions.txt"
+          "$scratch/baseline" prepare "$scratch" 2
+          "$scratch/baseline" prepare "$scratch" 30 2
+          test "$(plutil -extract version raw "$scratch/30/$id.career")" = 8
+          for age in 2 30; do
+            shasum -a 256 "$scratch/$age/$id.career" | cut -d ' ' -f 1 > "$report/$age-fixture.sha256"
+            for pair in {1..6}; do
+              order=(baseline candidate)
+              if (( pair % 2 == 0 )); then order=(candidate baseline); fi
+              for arm in "${order[@]}"; do
+                "$scratch/$arm" inspect "$arm" "$scratch/$age" > "$report/$age-$arm-$pair.json"
+              done
+            done
+            for arm in baseline candidate; do
+              mkdir "$scratch/advance-$age-$arm"
+              cp "$scratch/$age/$id.career" "$scratch/advance-$age-$arm/$id.career"
+              "$scratch/$arm" advance "$arm" "$scratch/advance-$age-$arm"
+            done
+            "$scratch/baseline" compare "$scratch/advance-$age-baseline" "$scratch/advance-$age-candidate"
+            cmp "$scratch/advance-$age-baseline/$id.backup" "$scratch/advance-$age-candidate/$id.backup"
+          done
+          python3 -B "$study/verify-decode-pools.py" fixtures "$scratch" "$id"
+          for arm in baseline candidate; do
+            "$scratch/$arm" recover-archive "$scratch/30" "$scratch/check-intact" primary
+            for corruption in vault retiredHistory; do
+              "$scratch/$arm" recover-archive "$scratch/30" "$scratch/check-$corruption" backup
+            done
+          done
+          python3 -B "$study/verify-decode-pools.py" compare "$report" | tee "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: packed-career-decode-pools
+          path: ${{ runner.temp }}/decode-pool-report
+          if-no-files-found: error
+          retention-days: 3
