@@ -1,0 +1,21 @@
+{
+  "cohorts": {
+    "first-four": [
+      75863882,
+      67425122,
+      26839954,
+      34150867
+    ],
+    "second-four": [
+      82574967,
+      60114341,
+      83556241,
+      30193660
+    ]
+  },
+  "revisions": {
+    "released-474": "26b041c2f26ea7e7faf2d0eb7f3713ee159b0535",
+    "escape-trial": "251d68a109c7419e1115ef979f2786308743d4e2",
+    "half-relief": "1646ea6a6ea03ca2f452ca155df137da6ea26c3d"
+  }
+}
