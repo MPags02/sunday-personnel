@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: be9a912fb128ff6d57cbb491ca4cb3b7246880a2
+          ref: bc0775965489835d3b290aee4bd4931234a67c71
       - name: Verify original saves, archived scouting, and pressure references
         run: |
           set -eu
@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 115
     env:
       CONTROL: 5d63c4510df3d6c7fe1437a970cc2a41b10557de
-      TRIAL: be9a912fb128ff6d57cbb491ca4cb3b7246880a2
+      TRIAL: bc0775965489835d3b290aee4bd4931234a67c71
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
