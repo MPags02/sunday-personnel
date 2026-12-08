@@ -68,7 +68,8 @@ final class EndZoneCoverageTests: XCTestCase {
                     if atBall != nil { seen.insert("contested touchdown") }
                     else if pass.targetOpen == true { seen.insert("open touchdown") }
                 case .intercepted:
-                    XCTAssertEqual(play.defenderID, atBall ?? marker)
+                    // A lineman who catches his own front's tip never reaches the end zone; the pick is his.
+                    XCTAssertEqual(play.defenderID, pass.lineDeflection?.catcherID ?? atBall ?? marker)
                     // An end-zone interception follows the touchback-or-return decision.
                     XCTAssertNotNil(play.interceptionRun)
                     XCTAssertEqual(change(try XCTUnwrap(play.defenderID)) { $0.interceptionsMade ?? 0 }, 1)
