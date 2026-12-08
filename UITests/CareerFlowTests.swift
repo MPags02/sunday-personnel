@@ -1,3 +1,4 @@
+import Darwin
 import XCTest
 import UIKit
 
@@ -1257,11 +1258,12 @@ final class CareerFlowTests: XCTestCase {
     }
 
     private func exerciseArchiveMemory(age: Int) throws {
-        var phases: [String: [Double]] = [:]
+        var phases: [String: [UInt64]] = [:]
         func measure<T>(_ phase: String, _ action: () throws -> T) rethrows -> T {
-            let start = Date().timeIntervalSince1970
+            // CoreSimulator shares the host's uptime clock. Use the same clock as the sampler.
+            let start = clock_gettime_nsec_np(CLOCK_UPTIME_RAW)
             let result = try action()
-            phases[phase] = [start, Date().timeIntervalSince1970]
+            phases[phase] = [start, clock_gettime_nsec_np(CLOCK_UPTIME_RAW)]
             return result
         }
 
@@ -1305,7 +1307,7 @@ final class CareerFlowTests: XCTestCase {
         measure("film_after_reopen") { openArchivedGame(in: reopened) }
         reopened.terminate()
 
-        let records: [String: Any] = ["age": age, "archiveMemoryPhaseTimes": phases]
+        let records: [String: Any] = ["age": age, "clock": "CLOCK_UPTIME_RAW", "archiveMemoryPhaseTimes": phases]
         let data = try JSONSerialization.data(withJSONObject: records)
         let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "public.json")
         attachment.name = "Archive memory phase times"
