@@ -1,53 +1,13 @@
-name: Check running-back first-wrap relief on held-out careers
+name: Compare both lead backs on the same released handoffs
 on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  sensitivity_core:
-    name: Verify first-wrap contact and original pressure checks on the half-strength arm
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 45
-    env:
-      SWIFT_DETERMINISTIC_HASHING: '1'
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 1646ea6a6ea03ca2f452ca155df137da6ea26c3d
-      - name: Test first contact, pursuit and both pressure references
-        run: swift test -c release --jobs 3 --filter 'CarryThroughContactTests|BackfieldWrapTests|ClosingRunFitTests|RunFitArrivalTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
-
   replay:
-    name: Match held-out careers (${{ matrix.arm }}, ${{ matrix.cohort }})
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        arm: [released-474, escape-trial]
-        cohort: [first-four, second-four]
-    env:
-      ARM: ${{ matrix.arm }}
-      COHORT: ${{ matrix.cohort }}
-      SWIFT_DETERMINISTIC_HASHING: '1'
-    steps:
-      - uses: actions/checkout@v4
-      - name: Reconcile regular-season games and carry ledgers on the same seed calendars
-        run: bash Tools/Experiments/RushingCareerDrift/held-out-replay.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: wrap-held-out-${{ matrix.arm }}-${{ matrix.cohort }}
-          path: ${{ runner.temp }}/lead-back-${{ matrix.arm }}-${{ matrix.cohort }}.tar.gz
-          retention-days: 3
-          if-no-files-found: error
-
-  sensitivity:
-    name: Measure half-strength relief (${{ matrix.cohort }})
-    needs: sensitivity_core
+    name: Hold the called plays, opponents and draws fixed (${{ matrix.cohort }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
     timeout-minutes: 60
@@ -56,46 +16,41 @@ jobs:
       matrix:
         cohort: [first-four, second-four]
     env:
-      ARM: half-relief
       COHORT: ${{ matrix.cohort }}
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Compare the same games at half-strength relief
-        run: bash Tools/Experiments/RushingCareerDrift/held-out-replay.sh
+      - name: Check the exact released ledgers and compare each called carry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash Tools/Experiments/RushingCareerDrift/replay-fixed-transfers.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: wrap-held-out-half-relief-${{ matrix.cohort }}
-          path: ${{ runner.temp }}/lead-back-half-relief-${{ matrix.cohort }}.tar.gz
+          name: fixed-transfer-replay-${{ matrix.cohort }}
+          path: ${{ runner.temp }}/${{ matrix.cohort }}-transfer-replay.jsonl
           retention-days: 3
           if-no-files-found: error
 
   report:
-    name: Verify held-out scoring, rushing and transfers
-    needs: [replay, sensitivity]
-    if: ${{ !cancelled() && needs.replay.result == 'success' }}
+    name: Reconcile both skill profiles and compare the existing wrap rules
+    needs: replay
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: wrap-held-out-*
-          path: ${{ runner.temp }}/ledgers
+          pattern: fixed-transfer-replay-*
           merge-multiple: true
-      - name: Verify the matched controls and compare outcomes
+          path: ${{ runner.temp }}/transfer-ledgers
+      - name: Check carry bounds and career coverage
         shell: bash
-        env:
-          HALF_STATUS: ${{ needs.sensitivity.result }}
         run: |
           set -euo pipefail
-          work="$(mktemp -d "$RUNNER_TEMP/wrap-summary.XXXXXX")"
-          trap 'rm -rf -- "$work"' EXIT
-          python3 -B Tools/Experiments/RushingCareerDrift/compare-held-out-wrap.py report \
-            "$RUNNER_TEMP/ledgers" "$work" "$HALF_STATUS" \
-            | tee "$RUNNER_TEMP/held-out-wrap.md" "$GITHUB_STEP_SUMMARY"
+          python3 -B Tools/Experiments/RushingCareerDrift/fixed-transfer-report.py report "$RUNNER_TEMP/transfer-ledgers" \
+            | tee "$RUNNER_TEMP/fixed-transfer-results.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: wrap-held-out-verified-report
-          path: ${{ runner.temp }}/held-out-wrap.md
+          name: fixed-transfer-profile-results
+          path: ${{ runner.temp }}/fixed-transfer-results.md
           retention-days: 3
           if-no-files-found: error
