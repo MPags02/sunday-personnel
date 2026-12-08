@@ -11,4 +11,14 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: swift test -c release --jobs 3 --filter 'testTheLeagueWireReadsEveryFiledMoveOfACareerThroughItsOffseason'
+      - name: Install the frozen career decoder
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends xz-utils
+          command -v xz
+      - name: Require the archived retirement fixture to pass
+        shell: bash
+        run: |
+          set -euo pipefail
+          swift test -c release --jobs 3 --filter 'testTheLeagueWireReadsEveryFiledMoveOfACareerThroughItsOffseason' | tee "$RUNNER_TEMP/retired-fixture.log"
+          grep -F "Test Case 'CareerFixtureTests.testTheLeagueWireReadsEveryFiledMoveOfACareerThroughItsOffseason' passed" "$RUNNER_TEMP/retired-fixture.log"
