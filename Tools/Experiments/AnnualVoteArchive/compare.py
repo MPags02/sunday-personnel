@@ -12,13 +12,17 @@ for pair in range(1, 4):
     for before, after in zip(control, candidate):
         if before["ballot"] != after["ballot"]:
             raise ValueError(f"Vote changed in pair {pair}")
-        if (before["fileReads"], after["fileReads"]) != (8_000, 3_000):
-            raise ValueError(f"Unexpected number of archived reads in pair {pair}")
+        eligible = (before["eligibilityReads"], after["eligibilityReads"])
+        honors = (before["honorArchiveReads"], after["honorArchiveReads"])
+        if eligible != (8_000, 3_000):
+            raise ValueError(f"Unexpected eligibility reads in pair {pair}: {eligible}")
+        if honors != (56_000, 56_000):
+            raise ValueError(f"Unexpected historical honor reads in pair {pair}: {honors}")
         times.append((before["elapsedMilliseconds"], after["elapsedMilliseconds"]))
 old, new = zip(*times)
 report = f"""# Annual Hall of Fame vote on a synthetic 8,000-player archive
 
-All {len(times)} pairs produced identical votes. Archive reads fell from 8,000 to 3,000.
+All {len(times)} pairs produced identical votes. Eligibility reads fell from 8,000 to 3,000. Historical honor scoring read 56,000 filed histories in both arms. The timed vote includes both passes.
 
 | Measurement | Released | Candidate | Paired median change |
 | --- | ---: | ---: | ---: |

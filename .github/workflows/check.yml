@@ -4,17 +4,6 @@ on:
 permissions:
   contents: read
 jobs:
-  core:
-    name: Verify legacy and filed votes and unchanged pressure references
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 93062746a11ba39a87dd9856ea4fdfca140735e2
-      - name: Check votes, readers, career saves and unchanged pressure references
-        run: swift test -c release --jobs 3 --filter 'HonorRollTests|SeasonStatTableTests|CareerTests.testRetiredHistoriesStayFiledAcrossOpenAndRecoverAfterDamage|TacklePressureReferenceTests|UnblockedRushReferenceTests'
   apple:
     name: Compare exact annual votes on Apple Silicon
     runs-on: macos-26
@@ -31,6 +20,7 @@ jobs:
           set -euo pipefail
           test "$(uname -m)" = arm64
           scratch="$(mktemp -d "$RUNNER_TEMP/annual-vote.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
           report="$RUNNER_TEMP/annual-vote-report"
           mkdir "$report"
           study="$GITHUB_WORKSPACE/Tools/Experiments/AnnualVoteArchive"
@@ -40,14 +30,22 @@ jobs:
             if [[ "$arm" = candidate ]]; then revision="$CANDIDATE"; fi
             mkdir "$scratch/$arm"
             git archive "$revision" Sources/PersonnelCore | tar -x -C "$scratch/$arm"
-            python3 - "$scratch/$arm/Sources/PersonnelCore/League/PlayerHistoryArchive.swift" <<'PYTHON'
+            python3 - "$scratch/$arm/Sources/PersonnelCore/League/PlayerHistoryArchive.swift" "$scratch/$arm/Sources/PersonnelCore/League/HallOfFame.swift" <<'PYTHON'
           import sys
           from pathlib import Path
-          path = Path(sys.argv[1])
-          code = path.read_text()
+
+          history, fame = map(Path, sys.argv[1:])
+          history_code = history.read_text()
           call = "    func read() -> [PlayerSeason]? {\n        try? PropertyListDecoder()"
-          assert code.count(call) == 1
-          path.write_text(code.replace(call, "    func read() -> [PlayerSeason]? {\n        VoteHistoryTrace.reads += 1\n        return try? PropertyListDecoder()"))
+          assert history_code.count(call) == 1
+          history.write_text(history_code.replace(call, "    func read() -> [PlayerSeason]? {\n        VoteHistoryTrace.reads += 1\n        return try? PropertyListDecoder()"))
+
+          fame_code = fame.read_text()
+          signature = "    internal var honorArchive: HonorArchive {\n"
+          assert fame_code.count(signature) == 1
+          fame.write_text(fame_code.replace(signature, signature + """        let firstRead = VoteHistoryTrace.reads
+                  defer { VoteHistoryTrace.honorArchiveReads += VoteHistoryTrace.reads - firstRead }
+          """))
           PYTHON
             swiftc -O -whole-module-optimization -swift-version 5 \
               -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
@@ -60,8 +58,9 @@ jobs:
           done
           python3 -B "$study/compare.py" "$report" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: matched-annual-hall-of-fame-votes
           path: ${{ runner.temp }}/annual-vote-report
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 3

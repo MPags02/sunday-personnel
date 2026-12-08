@@ -2,11 +2,12 @@ import Foundation
 
 enum VoteHistoryTrace {
     static var reads = 0
+    static var honorArchiveReads = 0
 }
 
 struct Sample: Encodable {
     let elapsedMilliseconds: Double
-    let fileReads: Int
+    let eligibilityReads, honorArchiveReads: Int
     let ballot: HallOfFameClass
 }
 
@@ -44,11 +45,14 @@ let checkpoint = fixture()
 let samples = (0..<5).map { _ -> Sample in
     var career = checkpoint
     VoteHistoryTrace.reads = 0
+    VoteHistoryTrace.honorArchiveReads = 0
     let started = DispatchTime.now().uptimeNanoseconds
     autoreleasepool { career.voteHallOfFame() }
     let elapsed = Double(DispatchTime.now().uptimeNanoseconds - started) / 1e6
     let ballot = career.hallOfFame!.last!
     precondition(Set(ballot.inductees.map(\.player)) == [900_000, 900_001, 900_002])
-    return Sample(elapsedMilliseconds: elapsed, fileReads: VoteHistoryTrace.reads, ballot: ballot)
+    let honorsReads = VoteHistoryTrace.honorArchiveReads
+    return Sample(elapsedMilliseconds: elapsed, eligibilityReads: VoteHistoryTrace.reads - honorsReads,
+                  honorArchiveReads: honorsReads, ballot: ballot)
 }
 try JSONEncoder().encode(samples).write(to: URL(fileURLWithPath: arguments[1]))
