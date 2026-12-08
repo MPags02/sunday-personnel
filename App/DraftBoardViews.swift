@@ -137,8 +137,13 @@ struct BoardColumnHeader: View {
     var body: some View {
         HStack(spacing: 8) {
             heading("RK", index: 0, label: "Sort by public rank").frame(width: 30)
-            // A column label only: each row speaks its prospect in full, so VoiceOver and the text size audit skip it.
-            Text("PROSPECT").foregroundStyle(Color.secondary).accessibilityHidden(true)
+            // The prospect column sorts by the public board too. As a button its label is not a loose text node,
+            // which the text size audit flags low on the board.
+            Button { sort(0) } label: {
+                Text("PROSPECT").foregroundStyle(Color.secondary).lineLimit(1)
+                    .frame(minHeight: 32).contentShape(Rectangle())
+            }
+            .accessibilityLabel(Text(verbatim: "Sort prospects by public rank"))
             Spacer(minLength: 0)
             HStack(spacing: 4) {
                 heading("NOW", index: 1, label: "Sort by today's read")
@@ -254,6 +259,11 @@ struct DraftClockCard: View {
     let career: Career
     let club: Int
     let assignments: String
+    /// Opens the trade desk for the pick on the clock. Only on the GM's own clock.
+    var trade: (() -> Void)? = nil
+    /// A rival's offer for the pick on the clock: the buyer, a one-line summary and the review it opens.
+    var offer: (buyer: Int, summary: String, review: () -> Void)? = nil
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if let pick = board.onClock {
@@ -261,7 +271,7 @@ struct DraftClockCard: View {
             let ink = ours ? Palette.clubGreen : Color.white
             let soft = ours ? Palette.clubGreen.opacity(0.85) : Palette.mist
             let remaining = board.remainingPicks(for: club)
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text(verbatim: "ROUND \(pick.round) · PICK \(board.cursor + 1)").foregroundStyle(ours ? Palette.clubGreen : Palette.lime)
                     Spacer(minLength: 8)
@@ -279,11 +289,17 @@ struct DraftClockCard: View {
                             Text(verbatim: current.terms).font(.caption).foregroundStyle(soft)
                                 .fixedSize(horizontal: false, vertical: true)
                         } else {
-                            Text("On the clock").font(.caption).foregroundStyle(soft)
+                            // Another club's clock: the scouting assignments ride on this line, so the board's
+                            // first prospect still shows above the draft bar.
+                            Text(verbatim: "On the clock · " + assignments).font(.caption).foregroundStyle(soft)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     Spacer(minLength: 0)
+                    if !typeSize.isAccessibilitySize { tradeButton }
                 }
+                if typeSize.isAccessibilitySize { tradeButton }
+                offerButton
                 Divider().overlay(ink.opacity(0.25))
                 HStack(spacing: 0) {
                     ForEach(Array(board.order.indices.dropFirst(board.cursor).prefix(8)), id: \.self) { index in
@@ -300,9 +316,51 @@ struct DraftClockCard: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: upcoming))
-                Text(verbatim: assignments).font(.caption).foregroundStyle(soft)
+                // An offer on the table takes the assignments line's room, so the first prospect still shows.
+                if ours && offer == nil { Text(verbatim: assignments).font(.caption).foregroundStyle(soft) }
             }
-            .padding(.horizontal, 14).padding(.vertical, 12)
+            .padding(.horizontal, 14).padding(.vertical, 9)
+        }
+    }
+
+    @ViewBuilder private var tradeButton: some View {
+        if let trade {
+            Button(action: trade) {
+                Text("Trade this pick").font(.subheadline.weight(.bold)).foregroundStyle(Palette.lime)
+                    .padding(.horizontal, 12).frame(minHeight: 36)
+                    .background(Palette.clubGreen, in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("trade-live-pick")
+        }
+    }
+
+    @ViewBuilder private var offerButton: some View {
+        if let offer, career.clubs.indices.contains(offer.buyer) {
+            Button(action: offer.review) {
+                HStack(spacing: 10) {
+                    ClubCrest(club: offer.buyer).frame(width: 28, height: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Offer from " + career.clubs[offer.buyer].name.replacingOccurrences(of: " ", with: "\u{00A0}"))
+                            .font(.headline)
+                        Text(verbatim: offer.summary).font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 4)
+                    Text("TRADE").font(.caption.weight(.bold)).foregroundStyle(Palette.lime)
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(Palette.clubGreen, in: Capsule())
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(Palette.clubGreen)
+                .padding(10)
+                .background(Color.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("trade-live-pick")
         }
     }
 
@@ -392,7 +450,7 @@ struct DraftReelCard: View {
         HStack(spacing: 10) {
             VStack(spacing: 1) {
                 Text("PICK").font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
-                Text(verbatim: prospect.draftSlot.map { String($0) } ?? "").font(.system(.title, design: .serif).bold())
+                Text(verbatim: prospect.draftSlot.map { String($0) } ?? "").font(.system(.title2, design: .serif).bold())
                     .monospacedDigit().foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
                 Text(verbatim: tag).font(.caption2.weight(.bold)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.6)
@@ -414,7 +472,7 @@ struct DraftReelCard: View {
             Spacer(minLength: 2)
             RatingChip(range: career.draftedRange(of: prospect, observer: club))
         }
-        .frame(minHeight: 64)
+        .frame(minHeight: 56)
     }
 }
 

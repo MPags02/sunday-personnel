@@ -93,7 +93,7 @@ final class CareerFlowTests: XCTestCase {
     private func assertVisibleWithoutScrolling(_ element: XCUIElement, in app: XCUIApplication,
                                                file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 10), file: file, line: line)
-        XCTAssertTrue(element.isHittable, file: file, line: line)
+        XCTAssertTrue(element.isHittable, "\(element.identifier) at \(element.frame) is covered", file: file, line: line)
         XCTAssertGreaterThanOrEqual(onPixelGrid(element.frame.minY), onPixelGrid(app.navigationBars.firstMatch.frame.maxY),
                                     "\(element.frame.minY) against the navigation bar's \(app.navigationBars.firstMatch.frame.maxY)",
                                     file: file, line: line)
@@ -738,7 +738,11 @@ final class CareerFlowTests: XCTestCase {
                 break
             }
             XCTAssertTrue(app.navigationBars["Draft board"].waitForExistence(timeout: 30))
-            let candidate = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch
+            // The list's rows need not come in screen order, so take the prospect nearest the top.
+            let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-' AND NOT (identifier BEGINSWITH 'prospect-board-')"))
+            XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
+            let topRow = rows.allElementsBoundByIndex.filter { $0.exists }.min { $0.frame.minY < $1.frame.minY } ?? rows.firstMatch
+            let candidate = app.buttons[topRow.identifier]
             assertVisibleWithoutScrolling(candidate, in: app)
             if selections == 0 {
                 capture("On the clock", in: app)
@@ -776,7 +780,10 @@ final class CareerFlowTests: XCTestCase {
                 app.buttons["Back to board"].tap()
                 XCTAssertEqual(filters.value as? String, "Expanded")
                 tap(filters, app: app)
-                XCTAssertTrue(candidate.isHittable)
+                // The filters fold away with an animation; the first prospect is hittable once it settles.
+                let settled = NSPredicate { _, _ in candidate.isHittable }
+                XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: settled, object: nil)], timeout: 5), .completed,
+                               "\(candidate.identifier) at \(candidate.frame), filters \(filters.value as? String ?? "-")")
             }
             let row = app.buttons[candidate.identifier]
             XCTAssertTrue(row.isEnabled)
@@ -2010,7 +2017,10 @@ final class CareerFlowTests: XCTestCase {
             let start = shelf.buttons["Start a career"]
             XCTAssertTrue(start.waitForExistence(timeout: 20))
             XCTAssertTrue(start.isHittable)
-            XCTAssertTrue(shelf.buttons["Import career"].isHittable)
+            // Earlier tests leave their careers on the shared simulator's shelf, so the link can sit below them.
+            let importCareer = shelf.buttons["Import career"]
+            scrollUntilShown(importCareer, in: shelf)
+            XCTAssertTrue(importCareer.isHittable)
             if arguments.isEmpty { try shelf.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType]) }
             shelf.terminate()
         }
@@ -2047,10 +2057,13 @@ final class CareerFlowTests: XCTestCase {
             tap(order, app: app)
             tap(app.buttons["Staff projection"], app: app)
             XCTAssertEqual(order.value as? String, "Staff projection")
+            let orderHeight = order.frame.height
+            // At accessibility sizes the order menu sits below the fold, and the list lets the card above go.
             let assignments = app.staticTexts["3 scouting assignments left"]
+            scrollBackTo(assignments, in: app)
             XCTAssertTrue(assignments.waitForExistence(timeout: 15))
             XCTAssertTrue(app.descendants(matching: .any)["board-list"].exists)
-            let sizes = (capHeight, assignments.frame.height, order.frame.height)
+            let sizes = (capHeight, assignments.frame.height, orderHeight)
             if largeText { capture("Draft board at accessibility text size", in: app) }
             try app.performAccessibilityAudit(for: .sufficientElementDescription)
             app.terminate()
