@@ -406,7 +406,9 @@ private struct PersonnelOffers: View {
                             }
                             Menu("Manage offer") {
                                 if rank > 0 { Button("Make first priority") { store.edit { $0.prioritizeOffer(to: offer.playerID) } } }
-                                Button("Withdraw offer") { store.edit { $0.withdrawOffer(to: offer.playerID) } }
+                                Button("Withdraw offer") {
+                                    store.edit(done: "Offer to \(name) withdrawn") { $0.withdrawOffer(to: offer.playerID) }
+                                }
                             }
                         }
                     }
@@ -738,7 +740,7 @@ struct ExpiringBoard: View {
     @State private var reader = ExpiringContractReader()
     @State private var loaded: (request: Request, quotes: [Int: ExpiringContractQuote])?
     @State private var picked: Int?
-    @State private var tagging: Athlete?
+    @State private var tagging: MoveConfirmation?
 
     var body: some View {
         if let career = store.career, let market = career.market {
@@ -758,15 +760,7 @@ struct ExpiringBoard: View {
                               !Task.isCancelled, revision == request.revision else { return }
                         loaded = (request, quotes)
                     }
-                    .alert("Use your franchise tag on \(tagging?.name ?? "this player")?",
-                           isPresented: Binding(get: { tagging != nil }, set: { if !$0 { tagging = nil } }),
-                           presenting: tagging) { player in
-                        Button("Apply franchise tag") { store.edit { try $0.useTag(on: player.id) } }
-                        Button("Cancel", role: .cancel) {}
-                    } message: { player in
-                        let tag = career.franchiseTagQuote(for: player)
-                        Text([tag?.terms, tag?.budget, FranchiseTagQuote.extensionDeadline].compactMap { $0 }.joined(separator: "\n"))
-                    }
+                    .confirmsMove($tagging)
                 ForEach(players) { player in
                     let quote = quotes?[player.id]
                     Button {
@@ -874,7 +868,11 @@ struct ExpiringBoard: View {
                         .buttonStyle(DeskButtonStyle(kind: .primary))
                 }
                 if let price = quote?.tagPrice {
-                    Button("Franchise tag · \(money(price))") { tagging = player }
+                    Button("Franchise tag · \(money(price))") {
+                        tagging = career.tagConfirmation(for: player) {
+                            store.edit(done: "Franchise tag applied to \(player.name)") { try $0.useTag(on: player.id) }
+                        }
+                    }
                         .buttonStyle(DeskButtonStyle())
                         .disabled(short || store.busy)
                 }

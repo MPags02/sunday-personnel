@@ -26,8 +26,7 @@ struct FifthYearOptionCards: View {
 
 private struct FifthYearOptionSection: View {
     @EnvironmentObject private var store: FrontOffice
-    @State private var confirmExercise = false
-    @State private var confirmDecline = false
+    @State private var pending: MoveConfirmation?
     let option: FifthYearOption
 
     var body: some View {
@@ -66,26 +65,28 @@ private struct FifthYearOptionSection: View {
             })
             .font(.subheadline)
             HStack(spacing: 8) {
-                Button("Exercise option") { confirmExercise = true }
+                Button("Exercise option") {
+                    pending = MoveConfirmation(
+                        title: "Exercise option",
+                        summary: "You pick up \(option.name)'s fifth-year option. Both remaining seasons become fully guaranteed.",
+                        figures: [(label: "\(String(option.optionYear)) salary, guaranteed", value: money(option.salary))],
+                        confirm: "Guarantee \(money(option.salary)) for \(String(option.optionYear))"
+                    ) { decide(true) }
+                }
                     .buttonStyle(DeskButtonStyle(kind: .primary))
                     .disabled(!option.canExercise || store.busy)
                     .accessibilityIdentifier("fifth-year-exercise-\(option.id)")
-                    .alert("Exercise \(option.name)'s option?", isPresented: $confirmExercise) {
-                        Button("Guarantee \(money(option.salary)) for \(String(option.optionYear))") { decide(true) }
-                        Button("Cancel", role: .cancel) {}
-                    } message: {
-                        Text("Both remaining seasons become fully guaranteed.")
-                    }
-                Button("Decline option") { confirmDecline = true }
+                    .confirmsMove($pending)
+                Button("Decline option") {
+                    pending = MoveConfirmation(
+                        title: "Decline option",
+                        summary: "You decline \(option.name)'s fifth-year option. Declining adds no guarantee. The deal ends after \(String(option.optionYear - 1)) unless you extend it.",
+                        confirm: "Decline option", keep: "Keep deciding", destructive: true
+                    ) { decide(false) }
+                }
                     .buttonStyle(DeskButtonStyle(kind: .warning))
                     .disabled(store.busy)
                     .accessibilityIdentifier("fifth-year-decline-\(option.id)")
-                    .alert("Decline \(option.name)'s option?", isPresented: $confirmDecline) {
-                        Button("Decline option", role: .destructive) { decide(false) }
-                        Button("Cancel", role: .cancel) {}
-                    } message: {
-                        Text("Declining adds no guarantee. The deal ends after \(String(option.optionYear - 1)) unless you extend it.")
-                    }
             }
         }
     }
@@ -96,6 +97,8 @@ private struct FifthYearOptionSection: View {
     }
 
     private func decide(_ exercise: Bool) {
-        store.edit { try $0.decideFifthYearOption(for: option.id, exercise: exercise) }
+        store.edit(done: exercise ? "Option exercised for \(option.name)" : "Option declined for \(option.name)") {
+            try $0.decideFifthYearOption(for: option.id, exercise: exercise)
+        }
     }
 }

@@ -581,7 +581,9 @@ struct DealEditor: View {
                                     ForEach(career.closerLookOptions(for: player, observer: club)) { option in
                                         if option.answerable && remaining > 0 {
                                             Button(option.summary) {
-                                                store.edit { try $0.requestCloserLook(playerID: player.id, skill: option.id) }
+                                                store.edit(done: "Closer look filed on \(player.name)") {
+                                                    try $0.requestCloserLook(playerID: player.id, skill: option.id)
+                                                }
                                             }.disabled(store.busy)
                                             .accessibilityIdentifier("closer-look-\(option.id)")
                                         } else {
@@ -781,7 +783,9 @@ struct DealEditor: View {
             .buttonStyle(OfferButtonStyle())
             .disabled(deal == nil || !initialized)
             if pending {
-                Button("Withdraw offer") { store.edit { $0.withdrawOffer(to: player.id) } }
+                Button("Withdraw offer") {
+                    store.edit(done: "Offer to \(player.name) withdrawn") { $0.withdrawOffer(to: player.id) }
+                }
                     .frame(minHeight: 44)
             }
           }
@@ -1438,6 +1442,7 @@ struct ProspectCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var rationale = ""
     @State private var question = ""
+    @State private var pendingPick: MoveConfirmation?
     var body: some View {
         VStack(spacing: 0) {
             report
@@ -1580,7 +1585,9 @@ struct ProspectCard: View {
                             } else if let visit = assignments.first(where: { $0.roleName == role.name }) {
                                 ScoutCoverage(visit: visit)
                                 Button {
-                                    store.edit { try $0.scout(p.id, method: .film, roleName: role.name) }
+                                    store.edit(done: "\(role.name) film filed on \(p.athlete.name)") {
+                                        try $0.scout(p.id, method: .film, roleName: role.name)
+                                    }
                                 } label: {
                                     Text("Study \(role.name.lowercased()) film")
                                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -1589,6 +1596,9 @@ struct ProspectCard: View {
                                 .buttonStyle(.borderless)
                                 .accessibilityIdentifier("study-film-\(role.name)")
                                 .disabled(store.busy || board.remainingVisits == 0)
+                                if board.remainingVisits == 0 {
+                                    DisabledReason(text: "No scouting assignments left.")
+                                }
                             }
                         }
                     }
@@ -1641,15 +1651,15 @@ struct ProspectCard: View {
             }
             HStack(alignment: .top, spacing: 6) {
                 ScoutingTile(title: "Game film", filed: film?.finding, available: canAssign && filmOpen, identifier: "scout-tile-film") {
-                    store.edit { try $0.scout(p.id, method: .film, roleName: boardRole.name) }
+                    store.edit(done: "Film study filed on \(p.athlete.name)") { try $0.scout(p.id, method: .film, roleName: boardRole.name) }
                 }
                 ScoutingTile(title: "Workout", filed: workout?.finding, available: canAssign && assignments.contains(where: { $0.method == .workout }),
                              identifier: "scout-tile-workout") {
-                    store.edit { try $0.scout(p.id, method: .workout) }
+                    store.edit(done: "Workout filed on \(p.athlete.name)") { try $0.scout(p.id, method: .workout) }
                 }
                 ScoutingTile(title: "Interview", filed: interview?.finding, available: canAssign && assignments.contains(where: { $0.method == .interview }),
                              identifier: "scout-tile-interview") {
-                    store.edit { try $0.scout(p.id, method: .interview) }
+                    store.edit(done: "Interview filed on \(p.athlete.name)") { try $0.scout(p.id, method: .interview) }
                 }
             }
             .buttonStyle(.borderless)
@@ -1680,9 +1690,23 @@ struct ProspectCard: View {
                     .disabled(store.busy)
                     .accessibilityLabel(p.pinned ? "Remove pin" : "Pin to board")
                     .accessibilityIdentifier("pin-prospect")
-                    if pick != nil {
+                    if let pick {
                         Button {
-                            store.edit(feedback: .draft) { try $0.chooseProspect(p.id, rationale: rationale, openQuestion: question) }
+                            let role = p.evaluationRole(in: career.clubs[club].plan)
+                            let grade = career.prospectEstimate(for: p, observer: club, role: role)
+                            let name = p.athlete.name, id = p.id, why = rationale, ask = question
+                            pendingPick = MoveConfirmation(
+                                title: "Draft pick",
+                                summary: "You use pick #\(pick.slot) on \(name). He joins your roster and the pick is spent.",
+                                figures: [(label: "Pick", value: "#\(pick.slot) · \(pick.terms)"),
+                                          (label: "Position", value: p.athlete.position.rawValue),
+                                          (label: "Scouted as \(role.name)", value: "\(grade.low)–\(grade.high)")],
+                                confirm: "Draft \(name)", keep: "Keep looking"
+                            ) {
+                                store.edit(feedback: .draft, done: "Drafted \(name) with pick #\(pick.slot)") {
+                                    try $0.chooseProspect(id, rationale: why, openQuestion: ask)
+                                }
+                            }
                         } label: {
                             Text("Draft \(p.athlete.name)").fontWeight(.bold).prominentLabel()
                                 .lineLimit(1).minimumScaleFactor(0.7)
@@ -1691,6 +1715,7 @@ struct ProspectCard: View {
                         .buttonStyle(.borderedProminent)
                         .disabled(store.busy)
                         .accessibilityIdentifier("draft-player")
+                        .confirmsMove($pendingPick)
                     }
                 }
             }

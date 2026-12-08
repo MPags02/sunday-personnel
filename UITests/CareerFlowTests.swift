@@ -230,7 +230,7 @@ final class CareerFlowTests: XCTestCase {
     }
 
     func testInjuredReserveWaitingPeriodSurvivesReopeningCareer() throws {
-        let app = try launch(fixture: "injury-26901")
+        let app = try launch(fixture: "injury-26901", arguments: ["-toastsReadable", "YES"])
         let reserve = app.buttons["Reserve lists and waivers"]
         let placement = app.buttons["place-on-injured-reserve-3009"]
         let player = app.buttons["injured-reserve-player-3009"]
@@ -241,6 +241,17 @@ final class CareerFlowTests: XCTestCase {
         selectTab("Personnel", in: app)
         tap(reserve, app: app)
         tap(placement, app: app)
+        // The move asks first and says what it costs (#535), then says it went through (#536).
+        let confirm = app.buttons["confirm-move"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10), "Placing a player on injured reserve asks first.")
+        XCTAssertTrue(app.staticTexts["confirm-move-summary"].label.contains("at least 4 games"))
+        XCTAssertFalse(player.exists, "Nothing moves before the GM confirms.")
+        capture("Injured reserve confirmation", in: app)
+        confirm.tap()
+        let toast = app.descendants(matching: .any)["action-toast"]
+        XCTAssertTrue(toast.waitForExistence(timeout: 30), "A finished move says so.")
+        XCTAssertTrue(toast.label.contains("placed on injured reserve"), toast.label)
+        capture("Injured reserve success banner", in: app)
         awaitIdle(app)
         XCTAssertTrue(player.waitForExistence(timeout: 10))
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: waiting, object: player)], timeout: 10), .completed)
@@ -676,7 +687,7 @@ final class CareerFlowTests: XCTestCase {
         tap(player, app: app, pastName: true)
         let tag = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Franchise tag ·")).firstMatch
         tap(tag, app: app)
-        tap(app.buttons["Apply franchise tag"], app: app)
+        tap(app.buttons["confirm-move"], app: app)
         awaitIdle(app)
         if !board.exists { app.navigationBars.buttons.element(boundBy: 0).tap() }
 
@@ -835,6 +846,7 @@ final class CareerFlowTests: XCTestCase {
                 XCTAssertFalse(filedTakeaway.isEmpty)
             }
             pick.tap()
+            tap(app.buttons["confirm-move"], app: app)
             awaitIdle(app)
             let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: report)
             XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 30), .completed)
@@ -962,7 +974,7 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Opening roster"].waitForExistence(timeout: 10))
         XCTAssertTrue(approve.isHittable)
         approve.tap()
-        tap(app.buttons["Confirm opening roster"], app: app)
+        tap(app.buttons["confirm-move"], app: app)
         awaitIdle(app)
         // Approving the roster immediately after the draft leaves three exhibitions to simulate.
         tap(app.buttons["Sim to opening day"], app: app)
@@ -2187,6 +2199,8 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(meter.label.contains("accepts"), meter.label)
         capture("Offer opened as a proposal", in: app)
         tap(app.buttons["trade-complete"], app: app)
+        capture("Trade confirmation", in: app)
+        tap(app.buttons["confirm-move"], app: app)
         awaitIdle(app)
         XCTAssertTrue(meter.waitForExistence(timeout: 20))
         XCTAssertTrue(meter.label.contains("No proposal yet"), meter.label)
