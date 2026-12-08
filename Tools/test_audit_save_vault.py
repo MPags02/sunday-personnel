@@ -31,6 +31,50 @@ def compressed_plist(value):
 
 
 class SaveVaultTests(unittest.TestCase):
+    def test_blocked_vault_reads_in_order_and_rejects_invalid_blocks(self):
+        vault = {"cutoff": 2027, "film": [{"year": 2025}], "padding": "x" * 520}
+        # Build one independently compressed block and retain an uncompressed tail.
+        whole = plistlib.dumps(vault, fmt=plistlib.FMT_BINARY)
+        run = whole.index(b"x" * 520)
+        end = run + 520
+        prefix = whole[:run + 1]
+
+        def extended_length(value):
+            count, final = divmod(value - 15, 255)
+            return b"\xff" * count + bytes([final])
+
+        packed = (b"\xff" + extended_length(len(prefix)) + prefix
+                  + b"\x01\x00" + extended_length(519 - 4) + b"\x00")
+        blocks = [
+            {"bytes": packed, "expandedSize": end, "checksum": (page_checksum(packed) * 1099511628211) % (1 << 64)},
+            {"bytes": whole[end:], "checksum": ((page_checksum(whole[end:]) ^ 1) * 1099511628211) % (1 << 64)},
+        ]
+        live = {"year": 2027, "filmArchive": [{"year": 2027}]}
+        dynasty = {"live": plistlib.dumps(live), "pages": [], "players": 0, "vaultBlocks": {"blocks": blocks}}
+        envelope = {"version": 10, "dynasty": dynasty}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "save.career"
+
+            def write():
+                path.write_bytes(plistlib.dumps(envelope, fmt=plistlib.FMT_BINARY))
+
+            write()
+            self.assertEqual(read_career(path)["filmArchive"], [{"year": 2025}, {"year": 2027}])
+            blocks.reverse()
+            write()
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                read_career(path)
+            blocks.reverse()
+            blocks[0]["expandedSize"] = 16 * 1024 * 1024 + 1
+            write()
+            with self.assertRaisesRegex(ValueError, "block size"):
+                read_career(path)
+            blocks[0]["expandedSize"] = end
+            dynasty["vault"] = whole
+            write()
+            with self.assertRaisesRegex(ValueError, "vault layout"):
+                read_career(path)
+
     def test_indexed_season_games_read_signed_and_unknown_counts(self):
         counts = bytes([3, 0, 1, 1, 132, 2, 2, 2, 0, 13, 2, 84, 3, 0])
         game = {"year": 2026, "fixture": 1, "awayPlayers": [10, 20], "homePlayers": [30], "counts": counts}
