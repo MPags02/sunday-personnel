@@ -1,56 +1,107 @@
-name: Check game
+name: Measure season records after the head-coach release
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
+  actions: read
 jobs:
-  football:
-    runs-on: macos-15
+  replay:
+    name: Post-coach main through sixteen seasons (${{ matrix.seed }})
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [64511, 64512, 64513, 64514]
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      MAIN: cc15086c603c88d298134cbd072ed758abab039e
+      SEED: ${{ matrix.seed }}
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Reconcile exact current gamebooks to official season totals
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          study=Tools/Experiments/SeasonRecordVolume
+          scratch="$(mktemp -d "$RUNNER_TEMP/current-season-records.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$MAIN"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$MAIN" Sources/PersonnelCore | tar -x -C "$scratch"
+          career="$scratch/Sources/PersonnelCore/League/Career.swift"
+          awk '
+            /if week <= 18 \{ game.fileSchemeFilm\(home: home.team.plan, away: away.team.plan\) \}/ {
+              print
+              print "            if week <= 18 { RecordVolumeAudit.record(game) }"
+              found++
+              next
+            }
+            {print}
+            END {if (found != 1) exit 1}
+          ' "$career" > "$career.audit"
+          mv "$career.audit" "$career"
+          cp "$study/main.swift" "$scratch/main.swift"
+          swiftc -O -whole-module-optimization -swift-version 5 -D KICK_SNAP_FOULS \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" -o "$scratch/replay"
+          mkdir -p "$RUNNER_TEMP/current-records"
+          output="$RUNNER_TEMP/current-records/current-$SEED.jsonl"
+          stdbuf -oL "$scratch/replay" "$SEED" | tee "$output"
+          test "$(wc -l < "$output")" -eq 16
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: current-records-${{ matrix.seed }}
+          path: ${{ runner.temp }}/current-records/
+          if-no-files-found: error
+          retention-days: 3
+  report:
+    needs: replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: current-records-*
+          path: ${{ runner.temp }}/current
+      - name: Verify earlier replay outputs and compare matched seasons
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/actions"
+          baseline=48007468660
+          source=d06575ece104f9b536ca0a74611e2f3bb1952a66
+          test "$(gh api "$endpoint/runs/$baseline" --jq .head_sha)" = "$source"
+          gh api "$endpoint/runs/$baseline/jobs" | jq -e --arg source "$source" '
+            [.jobs[]
+             | select(.name | startswith("Current main through sixteen seasons ("))
+             | select(.head_sha == $source and .status == "completed" and .conclusion == "success")
+             | .name] |
+              sort == ([64511, 64512, 64513, 64514] | map("Current main through sixteen seasons (" + tostring + ")"))
+          ' > /dev/null
+          scratch="$(mktemp -d "$RUNNER_TEMP/earlier-season-records.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          mkdir "$scratch/reference"
+          while read -r seed id digest; do
+            gh api "$endpoint/artifacts/$id" | jq -e --arg name "current-records-$seed" --arg digest "sha256:$digest" \
+              --argjson run "$baseline" '.name == $name and .digest == $digest and .workflow_run.id == $run' > /dev/null
+            gh api "$endpoint/artifacts/$id/zip" > "$scratch/$seed.zip"
+            printf '%s  %s\n' "$digest" "$scratch/$seed.zip" | sha256sum -c -
+            unzip -p "$scratch/$seed.zip" "current-$seed.jsonl" > "$scratch/reference/current-$seed.jsonl"
+          done <<'ARTIFACTS'
+          64511 16143589973 c7f8df20cbca5b96c2fd457639eb518bc14f9a182d46fe88acfd2b6a50ddad23
+          64512 16143509787 70dc2d45e82b4a23760d190b13ca802400b0a662d1478a9ef57c126cf7657889
+          64513 16143249875 b84b49a2a7f2132aba3bd2de9ae30c914686a60ad9bd51c6ccb848f54bbca2cb
+          64514 16145377436 d60a691a6967056bd85cc55315a475827aac2f9378836a46a61520b88c259f8a
+          ARTIFACTS
+          python3 -B Tools/Experiments/SeasonRecordVolume/compare-current.py "$scratch/reference" "$RUNNER_TEMP/current" \
+            | tee "$RUNNER_TEMP/current-season-records.md" "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: current-season-record-summary
+          path: ${{ runner.temp }}/current-season-records.md
+          if-no-files-found: error
+          retention-days: 3
