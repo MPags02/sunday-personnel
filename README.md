@@ -44,7 +44,7 @@ On the defensive side of the box score, **Deep safety assignments** shows which 
 
 Film lists show the outcome, target and players who affected the snap. **In coverage** names the defender responsible for the target. **Pressure**, **Breakup** and **Interception** name the players who earned those credits. Open a snap on iPhone or expand **Snap chart** on Windows for the quarterback’s decision time, protection and coverage call. **Passes defended** opens the club’s breakups and interceptions.
 
-In free agency, use **Manage pending offers** to edit terms or move a player to first priority. A fallback offer at the same position withdraws if an earlier player signs with you. After the round, open **Last bidding round** from the office or free agency to see your results, the winning terms and why players took their deals.
+In free agency, use **Manage pending offers** to edit terms or move a player to first priority. A fallback offer at the same position withdraws if an earlier player signs with you. A submitted spring offer says so, with the number of other clubs bidding for the player this round. Resolving a round with your offers in it opens the results; **Last bidding round** in the office or free agency shows them again, with the winning terms and why players took their deals. In season and at camp an offer is answered as soon as you submit it.
 
 Before placing a bid or offering an extension, check **Annual cap charges** on iPhone or **Review cap charges** on Windows. Each season shows the salary, spending room after the deal, and guarantee still owed if you cut the player afterward. The budget sets aside four years of salary for each owned draft pick.
 

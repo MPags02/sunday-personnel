@@ -106,6 +106,9 @@ struct ClubTabs: View {
     let club: Int
     @State private var openCutdownAfterSim = false
     @State private var showCutdown = false
+    /// After a bidding round with the GM's offers in it, the results open on their own (#499).
+    @State private var openRoundAfterResolve = false
+    @State private var showRound = false
     @State private var watchWeek: Int?
     @State private var showBroadcast = false
     @State private var pendingStep: SeasonStep?
@@ -636,7 +639,10 @@ struct ClubTabs: View {
                     case .retention:
                         barButton("Open free agency") { pendingStep = .freeAgency }
                     case .freeAgency:
-                        barButton("Resolve bidding round \(market.round)") { store.edit { try $0.resolveMarketRound() } }
+                        barButton("Resolve bidding round \(market.round)") {
+                            openRoundAfterResolve = market.offers.contains { $0.clubID == club }
+                            store.edit(feedback: .offer) { try $0.resolveMarketRound() }
+                        }
                         barButton("Start the draft", prominent: false) { pendingStep = .draft }
                     case .draft:
                         NavigationLink { DraftRoom(club: club) } label: { DeskBarLabel(title: "Make your draft pick") }
@@ -714,8 +720,17 @@ struct ClubTabs: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(fixture: fixture) }
         .navigationTitle("Front office")
         .navigationDestination(isPresented: $showCutdown) { CutdownRoom(club: club) }
+        .navigationDestination(isPresented: $showRound) {
+            if let round = career.market?.lastBiddingRound { BiddingRoundRoom(round: round, career: career, club: club) }
+        }
         .onChange(of: store.busy) { _, busy in
-            guard openCutdownAfterSim, !busy else { return }
+            guard !busy else { return }
+            if openRoundAfterResolve {
+                openRoundAfterResolve = false
+                // Who accepted and who declined, with the GM's own offers first.
+                showRound = store.error == nil && store.career?.market?.lastBiddingRound?.entries.contains { $0.bid != nil } == true
+            }
+            guard openCutdownAfterSim else { return }
             openCutdownAfterSim = false
             showCutdown = store.error == nil && store.career?.market?.phase == .camp && store.career?.remainingPreseasonGames == 0
         }
@@ -728,7 +743,10 @@ struct ClubTabs: View {
                 pendingStep = nil
                 switch step {
                 case .freeAgency: store.edit { try $0.openFreeAgency() }
-                case .draft: store.edit { try $0.beginDraft(live: true) }
+                case .draft:
+                    // Outstanding offers settle before the first pick. Show how they ended.
+                    openRoundAfterResolve = career.market?.offers.contains { $0.clubID == club } == true
+                    store.edit { try $0.beginDraft(live: true) }
                 case .season: store.edit { try $0.startNextSeason() }
                 case .retirement: store.edit { $0.retireGM() }
                 }

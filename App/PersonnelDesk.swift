@@ -389,6 +389,9 @@ private struct PersonnelOffers: View {
                         let name = m.freeAgents.first { $0.id == offer.playerID }.map { career.nameWithOverall($0, observer: club) } ?? "Free agent"
                         VStack(alignment: .leading) {
                             LabeledContent("\(rank + 1). \(name)", value: offer.deal.partialSeasonPay ?? "\(offer.deal.years) yr · \(money(offer.deal.originalAnnual))")
+                            if let rivals = store.rivalOfferCount(for: offer.playerID) {
+                                Text(verbatim: RivalOfferRead.line(rivals)).font(.caption).foregroundStyle(Color.secondary)
+                            }
                             if offer.fallbackAtPosition == true { Text("Fallback offer at this position").font(.caption) }
                             if let report = offer.filedReport, !report.isEmpty {
                                 DisclosureGroup("Report when filed") {
@@ -409,6 +412,7 @@ private struct PersonnelOffers: View {
                     }
                 }
             }
+            .task(id: RivalOfferRead.Key(career)) { store.readRivalOffers() }
             // Every offer is answered: yes or no, and why (#468).
             let answers = career.offerAnswers
             if !answers.isEmpty {

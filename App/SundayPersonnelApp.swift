@@ -16,6 +16,8 @@ struct SundayPersonnelApp: App {
 
 enum CareerFeedback {
     case careerUpdate, advance, signing, draft, depthChart
+    /// An offer went in, changed or was answered (#499).
+    case offer
 
     func didComplete(from previous: Career, to current: Career) -> Bool {
         switch self {
@@ -32,6 +34,9 @@ enum CareerFeedback {
             let old = previous.clubs[id], new = current.clubs[id]
             return old.players.map(\.id) != new.players.map(\.id) ||
                 old.kickReturnerID != new.kickReturnerID || old.puntReturnerID != new.puntReturnerID
+        case .offer:
+            return previous.market?.offers != current.market?.offers ||
+                Self.signing.didComplete(from: previous, to: current)
         case .signing:
             guard let id = current.userClub, previous.userClub == id,
                   let old = previous.market, let new = current.market else { return false }
@@ -44,6 +49,38 @@ enum CareerFeedback {
                 old.extensions[player.id] != new.extensions[player.id] ||
                     (new.renewedDuringRetention?.contains(player.id) == true && old.contracts[player.id] != new.contracts[player.id])
             }
+        }
+    }
+}
+
+/// One spring bidding round's count of other clubs' offers, by player.
+struct RivalOfferRead: Equatable {
+    /// The round the count belongs to. A signing, a release or a trade anywhere in the league starts a new read.
+    struct Key: Equatable {
+        let career: UUID
+        let year, round: Int
+        let agents: Int
+        let rosters: [Int]
+
+        init?(_ career: Career) {
+            guard let market = career.market, market.phase == .freeAgency, career.userClub != nil else { return nil }
+            self.career = career.id
+            year = career.personnelYear
+            round = market.round
+            agents = market.freeAgents.count
+            rosters = career.clubs.map(\.players.count)
+        }
+    }
+
+    let key: Key
+    let counts: [Int: Int]
+
+    /// "3 other clubs are bidding", for a line beside the GM's own offer.
+    static func line(_ count: Int) -> String {
+        switch count {
+        case 0: "No other club is bidding"
+        case 1: "1 other club is bidding"
+        default: "\(count) other clubs are bidding"
         }
     }
 }
@@ -98,6 +135,27 @@ enum CareerFeedback {
             try disk.save(career)
             return (career, nil)
         }
+    }
+
+    /// How many other clubs bid for each free agent this bidding round (#499). The read runs once a
+    /// round, off the main thread, on a copy of the career. Nil until it is back.
+    @Published private(set) var rivalOffers: RivalOfferRead?
+    private var rivalOffersWanted: RivalOfferRead.Key?
+
+    func readRivalOffers() {
+        guard let career, let key = RivalOfferRead.Key(career), rivalOffers?.key != key, rivalOffersWanted != key else { return }
+        rivalOffersWanted = key
+        Task {
+            let counts = await Task.detached(priority: .utility) { career.rivalOfferCounts() }.value
+            guard rivalOffersWanted == key else { return }
+            rivalOffers = RivalOfferRead(key: key, counts: counts)
+        }
+    }
+
+    /// Other clubs with an offer in for this free agent, once this round's read is back.
+    func rivalOfferCount(for player: Int) -> Int? {
+        guard let career, let read = rivalOffers, RivalOfferRead.Key(career) == read.key else { return nil }
+        return read.counts[player] ?? 0
     }
 
     // The persisted result also covers calendar actions started through confirmation sheets.
