@@ -145,6 +145,9 @@ public struct PassEvidence: Codable, Equatable {
     public var screen: ScreenKind?
     /// The first read converted to a sight adjustment against a free rusher (#28). Older tape does not record it.
     public var hotAnswer: Bool?
+    /// A quick-game system called this underneath first read off the full drop, not the three-step game (#572).
+    /// Older tape does not record it: every such read there left off a three-step drop.
+    public var fullDrop: Bool?
     public var screenBlock: ScreenBlock?
     /// A front defender retraced the released lineman and made the first stop. Older tape lacks it.
     public var screenRecovery: ScreenRecovery?
@@ -336,6 +339,9 @@ public struct PassMatchup {
     var finalPassingChance = false
     var verticalCall: VerticalPlayCall?
     var conversionDistance: Int?
+    /// How often a quick-game system's own call is a route off the full drop (#572). Nil keeps every quick call
+    /// a three-step throw: a quick answer to pressure, a backed-up quick call and older fixtures.
+    var fullDropShare: Double?
     var primaryAlignment, secondAlignment, outletAlignment: ReceiverAlignment?
     var coverageLearning = 0.0
     /// How far the stadium's air moves a thrown ball, relative to the league's usual (#438).
@@ -464,20 +470,30 @@ public enum Passing {
     /// plays as it did against the old anchor.
     static func disguise(of defender: Athlete) -> Double { defender.skills.awareness - openingCoverDisguiseEdge }
 
+    /// The rush clock (#572). An even block lasts up to `blockDuration` seconds after the rusher's `rushPath` to the
+    /// pocket. Four or five rushers each run this clock and the first one home sets the pressure, so with the far
+    /// edge (#20) and the second tackle (#430) charted the old values (1.39 s and 3.52 s) put a free rusher on the
+    /// passer by 2.5 s on half of full drops. NFL throws that leave at 2.0-2.25 s are pressured 16% of the time and
+    /// at 3.0-3.25 s 31% (participation data 2022-23); these values bring the first free rusher back to that curve.
+    static let rushPath = 1.60
+    static let blockDuration = 4.0
+
     static func rushArrival(protection: Double, rush: Double, draw: Double) -> Double {
         // Even a clean win has a path to the pocket. Technique changes how long contact lasts.
-        let approach = 1.39 - (rush - 65) * 0.004
+        let approach = rushPath - (rush - 65) * 0.004
         return approach + rushEngagement(protection: protection, rush: rush, draw: draw)
     }
 
     /// How strongly the gap between blocker and rusher stretches or shortens the block. NFL charting puts an
     /// elite tackle's pressure rate allowed at about half a median starter's, and an elite rusher's pressure rate
     /// at nearly twice a median starter's. At 0.013 a 17-point gap moved the block only about 20%, and an
-    /// All-Pro tackle was worth no wins over a 75-rated one (#321).
-    static let duelSensitivity = 0.039
+    /// All-Pro tackle was worth no wins over a 75-rated one (#321). At 0.039 the first rusher home, the best of
+    /// four or five duels, was too often the same elite edge: he took 38% of his club's sacks (NFL 24%) and league
+    /// leaders reached 35 to 55 (#569). At 0.022 a 17-point gap moves the block about 45%.
+    static let duelSensitivity = 0.022
 
     static func rushEngagement(protection: Double, rush: Double, draw: Double) -> Double {
-        3.52 * draw * exp((protection - rush) * duelSensitivity)
+        blockDuration * draw * exp((protection - rush) * duelSensitivity)
     }
 
     /// A rusher who threatens the throw still needs this long to touch the passer.
@@ -561,8 +577,12 @@ public enum Passing {
     }
 
     /// Quick game throws underneath off a three-step drop. Shots, screens and routes to the marker take the full drop.
-    static func threeStepDrop(_ matchup: PassMatchup, deep: Bool, toMarker: Bool) -> Bool {
-        matchup.attack == .quick && !deep && matchup.screen == nil && !toMarker
+    static func threeStepDrop(_ matchup: PassMatchup, deep: Bool, toMarker: Bool, seed: UInt64) -> Bool {
+        guard matchup.attack == .quick && !deep && matchup.screen == nil && !toMarker else { return false }
+        // A quick-game system still calls routes off the full drop. A quick answer to pressure never does.
+        guard let share = matchup.fullDropShare else { return true }
+        var call = RandomSource(seed: seed ^ 0x2f6b9d41c7e85a13)
+        return call.unit() >= share
     }
 
     /// Each opportunity reserves its draws up front so paired matchups face the same luck.
@@ -610,7 +630,7 @@ public enum Passing {
             ReceivingPlay.breakAtMarker(receiver: receiver, distance: distance, goal: matchup.yardsToGoal,
                                         attack: matchup.attack, seed: seed)
         } : nil
-        let threeStep = hot || threeStepDrop(matchup, deep: deep, toMarker: marker != nil)
+        let threeStep = hot || threeStepDrop(matchup, deep: deep, toMarker: marker != nil, seed: seed)
         let screenDepth = matchup.screen?.kind.targetDepth(draw: gain)
         let backRead = matchup.backReadAlignment == .backfield && !deep
         // A quick-game first read off a three-step drop is a hitch, slant or quick out, timed to the drop.
@@ -901,6 +921,9 @@ public enum Passing {
             if let lineContact, lineContact.arrival <= play.decisionTime { play.interiorSupport = lineContact }
             play.screen = matchup.screen?.kind
             if hot { play.hotAnswer = true }
+            if matchup.fullDropShare != nil, matchup.attack == .quick, !deep, !hot, matchup.screen == nil, marker == nil, !threeStep {
+                play.fullDrop = true
+            }
             play.firstVerticalPattern = primary?.pattern
             play.firstBreakAtMarker = marker?.depth
             play.targetAirYards = targetAirYards

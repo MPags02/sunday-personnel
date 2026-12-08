@@ -55,11 +55,20 @@ enum ReceivingPlay {
     /// A hitch, slant or quick out off a three-step drop: three to seven yards.
     static func quickRouteDepth(draw: Double) -> Int { 3 + Int(draw * 5) }
 
-    /// Route depths by yard, from NFL 2021-25 targets. Underneath routes run 1 to 19 air yards, peaking at four to
-    /// five and tapering through the intermediate digs and outs. Deep shots run from 20 yards, and about one in five
-    /// goes past 35, where the passer's arm decides how far the ball can go.
-    static let underneathDepthShares = [0.0587, 0.0742, 0.0941, 0.1108, 0.1179, 0.0875, 0.0600, 0.0459, 0.0420, 0.0413,
-                                        0.0389, 0.0357, 0.0344, 0.0321, 0.0321, 0.0269, 0.0244, 0.0229, 0.0201]
+    /// Route depths by yard. Routes off the full drop run 1 to 19 air yards. The quick game, sight adjustments,
+    /// checkdowns and screens already supply most of the NFL's throws inside eight yards, so these are what is left
+    /// of the NFL's first and second reads (FTN charting 2022-24) once those are taken out: fewer hitches, and nearly
+    /// two thirds at the intermediate curls, digs, outs and comebacks from 8 to 19. Deep shots run from 20 yards, and
+    /// about one in five goes past 35, where the passer's arm decides how far the ball can go.
+    static let underneathDepthShares = [0.0405, 0.0529, 0.0404, 0.0575, 0.0672, 0.0517, 0.0344, 0.0750, 0.0695, 0.0655,
+                                        0.0659, 0.0612, 0.0553, 0.0525, 0.0529, 0.0444, 0.0411, 0.0376, 0.0345]
+    /// How often a quick-game system's own pass call is a route off the full drop (#572). NFL clubs' short share
+    /// of read throws runs only from 43% to 56% (10th to 90th percentile, 2022-24), so the quickest offense is a
+    /// lean toward the three-step game, not a rule.
+    static let quickSystemFullDropShare = 0.5
+    /// Pressures in the last five dropbacks before a coordinator answers with the quick game or more protection.
+    /// Two in five is an ordinary day (NFL pressure rate about 30%); three in five is twice the usual rate.
+    static let pressuresBeforeAnswer = 3
     static let deepDepthShares = [0.1139, 0.0787, 0.0713, 0.0639, 0.0601, 0.0592, 0.0489, 0.0406, 0.0398, 0.0372,
                                   0.0359, 0.0287, 0.0260, 0.0258, 0.0223, 0.0226]
 

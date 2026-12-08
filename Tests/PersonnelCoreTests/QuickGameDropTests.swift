@@ -37,7 +37,7 @@ final class QuickGameDropTests: XCTestCase {
         }
         var compared = 0, sooner = 0, quickSacks = 0, usualSacks = 0
         var quickDepth: [Double] = [], usualDepth: [Double] = []
-        for seed in UInt64(0)..<4_096 {
+        for seed in UInt64(0)..<16_384 {
             let quick = Passing.resolve(matchup(.quick), seed: seed)
             let usual = Passing.resolve(matchup(.spread), seed: seed)
             if quick.result == .sacked { quickSacks += 1 }
@@ -65,5 +65,31 @@ final class QuickGameDropTests: XCTestCase {
         XCTAssertLessThan(quickDepth.reduce(0, +) / Double(quickDepth.count) + 1,
                           usualDepth.reduce(0, +) / Double(max(1, usualDepth.count)))
         XCTAssertLessThan(quickSacks, usualSacks)
+    }
+
+    func testAQuickSystemCallsHalfItsUnderneathPassesOffTheFullDrop() {
+        let qb = athlete(1, .qb), wr = athlete(2, .wr), back = athlete(3, .rb)
+        var system = PassMatchup(quarterback: qb, receiver: wr, outlet: back, protection: 70, rush: 70,
+                                 coverage: 72, attack: .quick, shell: .disguise)
+        // A quick answer to pressure, a backed-up quick call and older fixtures carry no share: every one is a three-step throw.
+        let answer = system
+        system.fullDropShare = ReceivingPlay.quickSystemFullDropShare
+        var threeStep = 0
+        for seed in UInt64(0)..<4_096 {
+            XCTAssertTrue(Passing.threeStepDrop(answer, deep: false, toMarker: false, seed: seed))
+            XCTAssertFalse(Passing.threeStepDrop(system, deep: true, toMarker: false, seed: seed))
+            if Passing.threeStepDrop(system, deep: false, toMarker: false, seed: seed) { threeStep += 1 }
+        }
+        XCTAssertEqual(Double(threeStep) / 4_096, 1 - ReceivingPlay.quickSystemFullDropShare, accuracy: 0.03)
+        // A full-drop call from a quick system throws the same depths as any other system's full drop.
+        var deeper = 0, fullDrops = 0
+        for seed in UInt64(0)..<4_096 where !Passing.threeStepDrop(system, deep: false, toMarker: false, seed: seed) {
+            let pass = Passing.resolve(system, seed: seed)
+            guard !pass.lookedDeep, pass.target == .underneath, pass.secondRead?.targeted != true, let air = pass.targetAirYards else { continue }
+            fullDrops += 1
+            if air > 7 { deeper += 1 }
+        }
+        XCTAssertGreaterThan(fullDrops, 500)
+        XCTAssertGreaterThan(Double(deeper) / Double(fullDrops), 0.5)
     }
 }

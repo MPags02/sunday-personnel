@@ -7,18 +7,19 @@ final class RouteDepthShapeTests: XCTestCase {
         return (0..<2000).map { ReceivingPlay.targetDepth(qb: qb, deep: deep, backRelease: false, draw: (Double($0) + 0.5) / 2000) }
     }
 
-    func testUnderneathRoutesPeakShortAndTaperThroughTheIntermediateLevel() {
+    func testFullDropRoutesRunToNineteenYardsAndMostlyBreakAtTheIntermediateLevel() {
         let depths = depths(deep: false)
-        let counts = Dictionary(grouping: depths, by: { $0 }).mapValues(\.count)
         XCTAssertEqual(depths.min(), 1)
         XCTAssertEqual(depths.max(), 19)
-        // NFL targets peak at four to five air yards, then thin out without a cliff.
-        let peak = counts.max { $0.value < $1.value }!.key
-        XCTAssertTrue((4...5).contains(peak))
-        XCTAssertGreaterThan(counts[5]!, 2 * counts[12]!)
-        XCTAssertGreaterThan(counts[13]!, counts[12]! / 2)
-        let intermediate = Double(depths.filter { $0 >= 13 }.count) / Double(depths.count)
-        XCTAssertEqual(intermediate, 0.19, accuracy: 0.02)
+        func share(_ range: ClosedRange<Int>) -> Double { Double(depths.filter { range.contains($0) }.count) / Double(depths.count) }
+        // The quick game supplies most throws from three to seven yards, so routes off the full drop are what is
+        // left of the NFL's reads: about a quarter there, and most from eight to nineteen.
+        XCTAssertEqual(share(3...7), 0.251, accuracy: 0.02)
+        XCTAssertEqual(share(8...12), 0.337, accuracy: 0.02)
+        XCTAssertEqual(share(13...19), 0.318, accuracy: 0.02)
+        // No cliff between neighboring yards past the quick game.
+        let counts = Dictionary(grouping: depths, by: { $0 }).mapValues(\.count)
+        for yard in 8..<19 { XCTAssertGreaterThan(counts[yard + 1]!, counts[yard]! * 2 / 3, "yard \(yard)") }
     }
 
     func testDeepShotsStartAtTwentyAndThinOut() {
