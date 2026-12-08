@@ -1,0 +1,88 @@
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -348 +348,16 @@
+-                resolveRun(group, safetyDown: safetyDown, frontBlock: &frontRunBlock, event: &event)
++                if FixedWrapAudit.enabled && shortFront == nil && group.back.position == .rb && (11...89).contains(spot) {
++                    var alternate = self
++                    var replay = event
++                    var alternateBlock = frontRunBlock
++                    let snapSpot = spot
++                    alternate.resolveRun(group, safetyDown: safetyDown, frontBlock: &alternateBlock,
++                                         event: &replay, fixedWrapTrial: true)
++                    resolveRun(group, safetyDown: safetyDown, frontBlock: &frontRunBlock, event: &event)
++                    if event.carrierID == group.back.id, event.handoffConcept != nil, event.runRead != nil {
++                        precondition(replay.carrierID == event.carrierID && replay.handoffConcept == event.handoffConcept)
++                        FixedWrapAudit.record(control: event, trial: replay, spot: snapSpot, power: group.back.skills.power,
++                                              sameRandomState: alternate.random.state == random.state)
++                    }
++                } else {
++                    resolveRun(group, safetyDown: safetyDown, frontBlock: &frontRunBlock, event: &event)
++                }
+@@ -1057 +1072 @@
+-                                     event: inout PlayEvent) {
++                                     event: inout PlayEvent, fixedWrapTrial: Bool = false) {
+@@ -1171 +1186 @@
+-                                        tired: tired, wrap: wrap, random: &gapDraw)
++                                        tired: tired, wrap: wrap, fixedWrapTrial: fixedWrapTrial, random: &gapDraw)
+@@ -1245,2 +1260,3 @@
+-                LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power,
+-                                 defender: defender.skills)
++                if fixedWrapTrial { return LinebackerRunFit(handoffRunner: back, defender: defender.skills) }
++                return LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power,
++                                        defender: defender.skills)
+@@ -1310 +1326,2 @@
+-                    let next = matchup(pursuer)
++                    let next = LinebackerRunFit(runnerAwareness: back.skills.awareness,
++                                                runnerPower: back.skills.power, defender: pursuer.skills)
+--- a/Sources/PersonnelCore/Football/ClimbingRunBlock.swift
++++ b/Sources/PersonnelCore/Football/ClimbingRunBlock.swift
+@@ -107,3 +107,5 @@
+-                tired: Double, wrap: Double, random: inout RandomSource) -> (yards: Double, escaped: Bool) {
+-        let fit = LinebackerRunFit(runnerAwareness: runner.skills.awareness, runnerPower: runner.skills.power,
+-                                   defender: arrival.defender.skills)
++                tired: Double, wrap: Double, fixedWrapTrial: Bool = false,
++                random: inout RandomSource) -> (yards: Double, escaped: Bool) {
++        let fit = fixedWrapTrial ? LinebackerRunFit(handoffRunner: runner, defender: arrival.defender.skills)
++            : LinebackerRunFit(runnerAwareness: runner.skills.awareness, runnerPower: runner.skills.power,
++                               defender: arrival.defender.skills)
+--- a/Sources/PersonnelCore/Football/RunRead.swift
++++ b/Sources/PersonnelCore/Football/RunRead.swift
+@@ -8,0 +9 @@
++    private let escapePowerAdvantage: Double
+@@ -10,0 +12,15 @@
++        self.init(runnerAwareness: runnerAwareness, runnerPower: runnerPower,
++                  escapePower: runnerPower, defender: defender)
++    }
++
++    init(handoffRunner runner: Athlete, defender: Skills) {
++        let power = runner.skills.power
++        // A 70-power back keeps the same escape chance. Halve the runner's
++        // departure from that chance at the same tackler, lane and fatigue.
++        let escapePower = runner.position == .rb ? (power + 70) / 2 : power
++        self.init(runnerAwareness: runner.skills.awareness, runnerPower: power,
++                  escapePower: escapePower, defender: defender)
++    }
++
++    private init(runnerAwareness: Double, runnerPower: Double, escapePower: Double, defender: Skills) {
++        let tacklePower = (defender.power + defender.technique) / 2
+@@ -12 +28,2 @@
+-        powerAdvantage = runnerPower - (defender.power + defender.technique) / 2
++        powerAdvantage = runnerPower - tacklePower
++        escapePowerAdvantage = escapePower - tacklePower
+@@ -37 +54 @@
+-        chance(0.144 + space * 0.108 + powerAdvantage * Self.contactSensitivity(zone: zone) - tired * 0.06)
++        chance(0.144 + space * 0.108 + escapePowerAdvantage * Self.contactSensitivity(zone: zone) - tired * 0.06)
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -354,0 +355 @@
++            FixedWrapAudit.enabled = week <= 18 && (FixedWrapAudit.age == 1 || FixedWrapAudit.age == 6)
+@@ -355,0 +357 @@
++            FixedWrapAudit.enabled = false
+@@ -357,0 +360 @@
++            if week <= 18 { RushingCareerAudit.record(game, home: home.team, away: away.team) }
+--- a/Tools/Experiments/RushingCareerDrift/main.swift
++++ b/Tools/Experiments/RushingCareerDrift/main.swift
+@@ -224,0 +225 @@
++        FixedWrapAudit.begin(age: season)
+@@ -283,0 +285 @@
++        try FixedWrapAudit.emit(seed: seed, encoder: encoder)

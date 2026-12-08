@@ -1,126 +1,61 @@
-name: Measure first-wrap calibration over six settled seasons
+name: Replay the first-wrap rule from the same handoff state
 on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
-
 jobs:
-  career:
-    name: Career trends (${{ matrix.arm }}, ${{ matrix.cohort }})
+  replay:
+    name: Same-state handoffs (${{ matrix.cohort }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble
-    timeout-minutes: 55
+    timeout-minutes: 70
     strategy:
       fail-fast: false
       matrix:
         include:
-          - arm: first-wrap
-            revision: e5b2622feaf3bcc148d53af0974b3ec9d2c253a2
-            cohort: first-four
+          - cohort: first-four
             seeds: '381021 381047 381073 381091'
-          - arm: first-wrap
-            revision: e5b2622feaf3bcc148d53af0974b3ec9d2c253a2
-            cohort: second-four
+            expected: fca1302b4622fdffc17dc55a9e04a634608c74f133b7e9cd08a75842a5deb5be
+          - cohort: second-four
             seeds: '381107 381131 381163 381191'
+            expected: 04e7c6ffacc8afe54cb01d8a7334486783bb52031a6ca41459f7210a436efcfe
+    env:
+      SWIFT_DETERMINISTIC_HASHING: '1'
+      RELEASED: d4230fb2155427db5c4adf8c0647b856b1ce387a
+      SEEDS: ${{ matrix.seeds }}
+      COHORT: ${{ matrix.cohort }}
+      EXPECTED: ${{ matrix.expected }}
     steps:
       - uses: actions/checkout@v4
-      - name: Measure six seasons of rushing, sacks and skill movement
+      - name: Compare each raw handoff on a copy of its released state
         shell: bash
-        env:
-          REVISION: ${{ matrix.revision }}
-          SEEDS: ${{ matrix.seeds }}
-          COHORT: ${{ matrix.cohort }}
-          SWIFT_DETERMINISTIC_HASHING: '1'
         run: |
           set -euo pipefail
-          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
-          mkdir "$RUNNER_TEMP/engine"
-          git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/engine"
-          career="$RUNNER_TEMP/engine/Sources/PersonnelCore/League/Career.swift"
-          awk '
-            /game.playedFixture = .scheduled\(year: year, week: fixture.week, fixture: fixture.id\)/ {
-              print
-              print "            if week <= 18 { RushingCareerAudit.record(game, home: home.team, away: away.team) }"
-              found++
-              next
-            }
-            { print }
-            END { if (found != 1) exit 1 }
-          ' "$career" > "$career.audit"
-          mv "$career.audit" "$career"
+          scratch="$(mktemp -d "$RUNNER_TEMP/fixed-wrap.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          suite=Tools/Experiments/RushingCareerDrift
+          study="$GITHUB_WORKSPACE/$suite"
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$RELEASED"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$RELEASED" Sources/PersonnelCore | tar -x -C "$scratch"
+          mkdir -p "$scratch/$suite"
+          cp "$study/"{main,backfield,fixed-wrap}.swift "$scratch/$suite"
+          git -C "$scratch" apply --unidiff-zero --check "$study/fixed-wrap-observer.patch"
+          git -C "$scratch" apply --unidiff-zero "$study/fixed-wrap-observer.patch"
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
-            "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
-            Tools/Experiments/RushingCareerDrift/{main,backfield}.swift -o "$RUNNER_TEMP/audit"
-          "$RUNNER_TEMP/audit" $SEEDS > "$RUNNER_TEMP/$COHORT.jsonl"
-          test "$(wc -l < "$RUNNER_TEMP/$COHORT.jsonl")" -eq 24
+            "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift \
+            "$scratch/$suite/"{main,backfield,fixed-wrap}.swift -o "$scratch/audit"
+          if ! "$scratch/audit" $SEEDS > "$scratch/released.jsonl" 2> "$scratch/replay.txt"; then
+            tail -n 24 "$scratch/replay.txt" >&2
+            exit 1
+          fi
+          test "$(wc -l < "$scratch/released.jsonl")" -eq 24
+          printf '%s  %s\n' "$EXPECTED" "$scratch/released.jsonl" | sha256sum --check --strict
+          sed -n 's/^fixed-wrap //p' "$scratch/replay.txt" > "$RUNNER_TEMP/fixed-wrap-$COHORT.jsonl"
+          test "$(wc -l < "$RUNNER_TEMP/fixed-wrap-$COHORT.jsonl")" -eq 8
       - uses: actions/upload-artifact@v4
         with:
-          name: career-trends-${{ matrix.arm }}-${{ matrix.cohort }}
-          path: ${{ runner.temp }}/${{ matrix.cohort }}.jsonl
-          retention-days: 3
-          if-no-files-found: error
-  report:
-    needs: career
-    runs-on: ubuntu-latest
-    timeout-minutes: 6
-    env:
-      GH_TOKEN: ${{ github.token }}
-      CONTROL_RUN: '47919113283'
-      CONTROL_WORKFLOW: f5e687d458c022fa55092ad5b728de2c142d0560
-    steps:
-      - uses: actions/checkout@v4
-      - name: Require the completed released #474 control careers
-        shell: bash
-        run: |
-          set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CONTROL_RUN" |
-            jq -e --arg head "$CONTROL_WORKFLOW" '.head_sha == $head and .status == "completed" and .conclusion == "success"'
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: career-trends-released-474-*
-          path: ${{ runner.temp }}/paired
-          github-token: ${{ github.token }}
-          run-id: ${{ env.CONTROL_RUN }}
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: career-trends-first-wrap-*
-          path: ${{ runner.temp }}/paired
-      - name: Compare weak clubs, run stages and long gains across all matched seasons
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 Tools/Experiments/RushingCareerDrift/compare-escape-careers.py \
-            "$RUNNER_TEMP/paired" "$RUNNER_TEMP/first-wrap-careers.json" --trial-arm first-wrap
-          python3 - "$RUNNER_TEMP/first-wrap-careers.json" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
-          import json
-          from pathlib import Path
-          import sys
-
-          result = json.loads(Path(sys.argv[1]).read_text())
-          assert result["gameCountPerEngine"] == 13056
-          assert len(result["pairedSeasonMeasurements"]) == 48
-          for label, data in (
-              ("Season one", result["seasonEffects"]["1"]),
-              ("Season six", result["seasonEffects"]["6"]),
-              ("Change in the six-season trend", result["pairedChangeInSixSeasonTrend"]),
-          ):
-              print(f"\n## {label}\n")
-              print("| Measure | Control | First wrap | Difference | 95% seed interval |")
-              print("| --- | ---: | ---: | ---: | ---: |")
-              for metric in (
-                  "Club rushing spread", "Bottom-quartile YPC", "Running-back YPC", "Designed-run YPC",
-                  "20+ gains per 100 carries", "Fumbles per 100 carries", "Points per club-game",
-              ):
-                  row = data[metric]
-                  lo, hi = row["interval"]
-                  print(f"| {metric} | {row['control']:.3f} | {row['trial']:.3f} | "
-                        f"{row['mean']:+.3f} | {lo:+.3f} to {hi:+.3f} |")
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: first-wrap-career-summary
-          path: ${{ runner.temp }}/first-wrap-careers.json
+          name: fixed-wrap-${{ matrix.cohort }}
+          path: ${{ runner.temp }}/fixed-wrap-${{ matrix.cohort }}.jsonl
           if-no-files-found: error
           retention-days: 3
