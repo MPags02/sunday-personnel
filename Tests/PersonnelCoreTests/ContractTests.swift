@@ -401,8 +401,8 @@ final class ContractTests: XCTestCase {
         var club = RosterFactory.club(id: 0, name: "Flint Hills", firstPlayerID: 1, random: &random)
         club.plan.offense = .spread
         for i in club.players.indices where [.qb, .ot, .og, .c].contains(club.players[i].position) {
-            // A strong line, not a perfect one: in front of a 95 line every passer has all day (#321).
-            let level: Double = club.players[i].position == .qb ? 95 : 78
+            // A sound line, not a dominant one: in front of a dominant line every passer has all day (#321, #572).
+            let level: Double = club.players[i].position == .qb ? 95 : 70
             club.players[i].skills = Skills(power: level, speed: 85, technique: level, awareness: level, hands: 80, stamina: 90)
         }
         for i in club.players.indices where club.players[i].position == .qb { club.players[i].style.vertical = 1 }
