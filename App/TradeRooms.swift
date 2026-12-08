@@ -566,7 +566,14 @@ private struct TradeHub: View {
         List {
             if let game = store.career {
                 if !game.tradeWindowOpen {
-                    Text("The trade window is closed.")
+                    Section {
+                        Text("The trade window is closed.").font(.headline)
+                        // Say when it reopens, so the screen is not a dead end (#522).
+                        Text(game.market?.phase == .season
+                             ? "The trade deadline has passed. Trading reopens after the season, when the retention period opens."
+                             : "Trading reopens when you open the retention period.")
+                            .font(.subheadline).foregroundStyle(Color.secondary)
+                    }
                 } else {
                     let inbox = game.availableTradeCalls
                     let tab = chosenTab ?? (inbox.isEmpty ? "trade-tab-market" : "trade-tab-offers")
