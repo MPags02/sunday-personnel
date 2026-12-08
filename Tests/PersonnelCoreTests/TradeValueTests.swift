@@ -89,6 +89,44 @@ final class TradeValueTests: XCTestCase {
         XCTAssertNil(game.tradeValues(call, for: (user + 2) % 32))
     }
 
+    func testRivalPickForecastKeepsLiveOwnershipAndExactPackagePrices() throws {
+        var game = Career(seed: 571)
+        let user = game.openings[0], buyer = (user + 1) % 32, seller = (user + 2) % 32
+        try game.acceptJob(user)
+        game.market?.phase = .camp
+        game.schedule = [
+            Fixture(id: 1, week: 1, home: buyer, away: seller, homeScore: 24, awayScore: 17),
+            Fixture(id: 2, week: 2, home: seller, away: buyer, homeScore: 20, awayScore: 20),
+            Fixture(id: 3, week: 3, home: buyer, away: seller, homeScore: 0, awayScore: nil),
+            Fixture(id: 4, week: 4, home: seller, away: buyer, homeScore: nil, awayScore: nil),
+            Fixture(id: 5, week: 19, home: buyer, away: seller, homeScore: 6, awayScore: 31)
+        ]
+        let pricedBeforeTrade = TradePickForecast(schedule: game.schedule)
+        let buyerPicks = game.availablePicks(buyer)
+        let sellerPicks = game.availablePicks(seller)
+        let offered = try XCTUnwrap(buyerPicks.first { $0.year > game.year + 1 && $0.original == buyer })
+        let wanted = try XCTUnwrap(sellerPicks.first { $0.year > game.year + 1 && $0.original == seller })
+        let trade = proposal(game, buyer, seller, TradeAssets(picks: [offered.id]), TradeAssets(picks: [wanted.id]))
+        for right in buyerPicks + sellerPicks {
+            XCTAssertEqual(game.expectedPickValue(right).bitPattern,
+                           game.expectedPickValue(right, forecast: pricedBeforeTrade).bitPattern)
+        }
+        XCTAssertEqual(pricedBeforeTrade.winRate(for: buyer), 6.0 / 11.0)
+        XCTAssertEqual(pricedBeforeTrade.winRate(for: seller), 5.0 / 11.0)
+        XCTAssertEqual(pricedBeforeTrade.winRate(for: user), 0.5)
+        XCTAssertEqual(try game.assess(trade), try game.assess(trade, pickForecast: pricedBeforeTrade))
+
+        game.transferAssets(trade)
+        XCTAssertThrowsError(try game.assess(trade, pickForecast: pricedBeforeTrade)) { error in
+            XCTAssertEqual(error as? TradeError, .ownership)
+        }
+        let swapped = proposal(game, buyer, seller, trade.wanted, trade.offered)
+        XCTAssertEqual(try game.assess(swapped), try game.assess(swapped, pickForecast: pricedBeforeTrade))
+        let after = try XCTUnwrap(game.availablePicks(seller).first { $0.id == offered.id })
+        XCTAssertEqual(game.expectedPickValue(after, forecast: pricedBeforeTrade).bitPattern,
+                       game.expectedPickValue(offered, forecast: pricedBeforeTrade).bitPattern)
+    }
+
     func testPickValuesFollowTheLiveDraftPackage() throws {
         var game = Career(seed: 571)
         let user = game.openings[0], other = (user + 1) % 32

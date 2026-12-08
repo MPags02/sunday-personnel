@@ -154,7 +154,8 @@ extension Career {
         return targets.sorted { $0.score == $1.score ? $0.player.id < $1.player.id : $0.score > $1.score }
     }
 
-    func rivalOffer(for need: RivalTradeNeed, excluding committed: Set<Int>) -> TradeProposal? {
+    func rivalOffer(for need: RivalTradeNeed, excluding committed: Set<Int>,
+                    pickForecast: TradePickForecast? = nil) -> TradeProposal? {
         guard let market else { return nil }
         let buyer = clubs[need.club]
         let pos = need.position
@@ -185,7 +186,7 @@ extension Career {
             default: return true
             }
         }
-        var picks: [RivalPickTrade.Quote] = rights.map { ($0, expectedPickValue($0)) }
+        var picks: [RivalPickTrade.Quote] = rights.map { ($0, expectedPickValue($0, forecast: pickForecast)) }
         picks.sort { $0.cost == $1.cost ? $0.right.id < $1.right.id : $0.cost < $1.cost }
         var balanced: TradeProposal?
         for target in shortlist {
@@ -200,11 +201,11 @@ extension Career {
             }
             let budget = max(750, value) + Double(pos.starterSalary) * premium
             let change: [RivalPickTrade.Quote] = availablePicks(target.club).filter { $0.year == year + 1 && $0.round >= 5 }
-                .map { ($0, expectedPickValue($0)) }.sorted { $0.right.id < $1.right.id }
+                .map { ($0, expectedPickValue($0, forecast: pickForecast)) }.sorted { $0.right.id < $1.right.id }
             func assessed(_ offered: TradeAssets, for requested: TradeAssets) -> TradeProposal? {
                 var proposal = TradeProposal(id: 0, buyer: buyer.id, seller: target.club, offered: offered,
                                              wanted: requested, year: year, week: week)
-                guard (try? assess(proposal))?.acceptable == true,
+                guard (try? assess(proposal, pickForecast: pickForecast))?.acceptable == true,
                       rivalTradePreservesDraftFunding(proposal) else { return nil }
                 // In the offseason both clubs must still fund their rookies and a legal 53 without camp cuts (#366).
                 guard offseasonFloorsHold(after: proposal) else { return nil }
@@ -247,6 +248,7 @@ extension Career {
     mutating func runOffseasonTradeDesk(window: UInt64) {
         guard tradeWindowOpen, let ledger = market, ledger.phase.preparesNextSeason, ledger.phase != .draft else { return }
         let user = userClub
+        let pickForecast = TradePickForecast(schedule: schedule)
         let first = (year * 7 + Int(window) * 11) % clubs.count
         let needs = clubs.indices.filter { $0 != user }.compactMap { rivalTradeNeed(for: $0) }
             .sorted { a, b in
@@ -257,7 +259,7 @@ extension Career {
         if let user { committed.insert(user) }
         var deals = 0
         for need in needs where !committed.contains(need.club) {
-            guard var proposal = rivalOffer(for: need, excluding: committed) else { continue }
+            guard var proposal = rivalOffer(for: need, excluding: committed, pickForecast: pickForecast) else { continue }
             let player = UInt64(max(0, proposal.wanted.players.first ?? 0))
             proposal.id = (UInt64(1) << 62) | (UInt64(year) << 40) | (window << 32) | player
             committed.insert(proposal.buyer)
