@@ -2250,4 +2250,21 @@ final class CareerFlowTests: XCTestCase {
         t.crawlTabs(["Office", "Team", "Personnel"], depth: 1)
         t.report()
     }
+
+    func testHistoryOnlyCareerFileShowsRecordedHonors() throws {
+        let app = try launch(fixture: "week1-918-first")
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        openAlmanac("Awards", in: app)
+        let player = app.buttons["season-honoree-QB-2303"]
+        tap(player, app: app)
+        XCTAssertTrue(app.navigationBars["Career file"].waitForExistence(timeout: 20))
+        let firstTeam = app.descendants(matching: .any)["career-honor-AP1"]
+        XCTAssertTrue(firstTeam.waitForExistence(timeout: 10))
+        XCTAssertNotNil(firstTeam.label.range(of: "\\b1\\s*$", options: .regularExpression), firstTeam.label)
+
+        let award = app.staticTexts["2025 · First-team All-Pro · QB"]
+        for _ in 0..<5 where !award.exists { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(award.waitForExistence(timeout: 10))
+    }
 }

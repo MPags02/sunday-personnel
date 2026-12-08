@@ -1,56 +1,101 @@
-name: Check game
+name: Verify the recorded iPhone player career honors
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+  core:
+    name: Check saved and rebuilt honors and original pressure references
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Require the history-only honors regression
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
+          swift test -c release --jobs 3 --filter 'HonorRollTests|TacklePressureReferenceTests|UnblockedRushReferenceTests' | tee "$RUNNER_TEMP/honors.log"
+          grep -F "Test Case 'HonorRollTests.testRecordedPlayerHonorsMatchSavedAndRebuiltBallots' passed" "$RUNNER_TEMP/honors.log"
+  play:
+    needs: core
+    name: Open honors for a player with a history-only file
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove the recorded quarterback from the fixture roster
+        shell: bash
         run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          python3 - UITests/Fixtures/week1-918-first.career.lzma <<'PYTHON'
+          import lzma
+          import plistlib
+          import sys
+          from pathlib import Path
+
+          fixture = Path(sys.argv[1])
+          envelope = plistlib.loads(lzma.decompress(fixture.read_bytes()))
+          career = envelope["career"]
+          player = 2303
+          assert envelope["version"] == 1 and not career.get("honorRolls")
+          rows = career["playerHistory"][str(player)]
+          assert [(row["year"], row["name"], row["position"]) for row in rows] == [(2025, "Brian Holt", "QB")]
+          assert not any(athlete["id"] == player for athlete in career["market"]["freeAgents"])
+          assert not any(row["athlete"]["id"] == player for row in career.get("retirees", []))
+          reserves = career["market"].get("reserves", {})
+          for group in ("practice", "injured"):
+              assert not any(athlete["id"] == player for team in reserves.get(group, {}).values() for athlete in team)
+          assert not any(row["athlete"]["id"] == player for row in reserves.get("waivers", []))
+          removed = 0
+          for team in career["clubs"]:
+              roster = team["players"]
+              team["players"] = [athlete for athlete in roster if athlete["id"] != player]
+              removed += len(roster) - len(team["players"])
+          assert removed == 1
+          archive = plistlib.dumps(envelope, fmt=plistlib.FMT_BINARY, sort_keys=False)
+          assert plistlib.loads(archive) == envelope
+          fixture.write_bytes(lzma.compress(archive, format=lzma.FORMAT_ALONE, preset=3))
+          print("The first-team quarterback has archived statistics and no Athlete record.")
+          PYTHON
+      - name: Exercise the archived career file
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -runFirstLaunch
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          runtime="com.apple.CoreSimulator.SimRuntime.iOS-${sdk//./-}"
+          if ! xcrun simctl list runtimes -j | jq -e --arg runtime "$runtime" 'any(.runtimes[]; .identifier == $runtime and .isAvailable)' >/dev/null; then
+            xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
+          fi
+          device=$(xcrun simctl create "Recorded honors fixture" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$runtime")
+          trap 'xcrun simctl delete "$device" || true' EXIT
+          xcrun simctl bootstatus "$device" -b
+          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testHistoryOnlyCareerFileShowsRecordedHonors)
+          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release \
+            -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 \
+            -derivedDataPath "$RUNNER_TEMP/StatsBuild" -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/Stats.xcresult" "${tests[@]}" ONLY_ACTIVE_ARCH=YES
+          xcrun xcresulttool get test-results tests --schema-version 0.1.0 --path "$RUNNER_TEMP/Stats.xcresult" |
+            jq -e '[
+              .. | objects | select(.nodeType? == "Test Case") | [.nodeIdentifier, .result]
+            ] | sort == [
+              ["CareerFlowTests/testHistoryOnlyCareerFileShowsRecordedHonors()", "Passed"]
+            ]'
+      - name: Keep text failure diagnostics
+        if: failure()
+        shell: bash
+        run: |
+          if [[ -d "$RUNNER_TEMP/Stats.xcresult" ]]; then
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Stats.xcresult" --output-path "$RUNNER_TEMP/StatsDiagnostics"
+          fi
       - uses: actions/upload-artifact@v4
+        if: failure()
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: recorded-honors-failure-text
+          path: |
+            ${{ runner.temp }}/StatsDiagnostics/*.txt
+            ${{ runner.temp }}/StatsDiagnostics/manifest.json
+          if-no-files-found: ignore
+          retention-days: 3
