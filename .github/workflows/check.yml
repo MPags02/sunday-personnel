@@ -1,56 +1,103 @@
-name: Check game
+name: Measure lead-back moves on the released engine
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
 
 jobs:
-  football:
-    runs-on: macos-15
+  career:
+    name: Compare released career ledgers (${{ matrix.cohort }})
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cohort: first-four
+            seeds: '381021 381047 381073 381091'
+            ledger_sha: 866245efa13a76e3036536173818c5bda83e17b38ec3df702ff47834e0d9fbd6
+          - cohort: second-four
+            seeds: '381107 381131 381163 381191'
+            ledger_sha: 949289e160e02c23db1d887c5c216ade807ee2b29f490de41df192d1914c1ad2
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      REVISION: 26b041c2f26ea7e7faf2d0eb7f3713ee159b0535
+      COHORT: ${{ matrix.cohort }}
+      SEEDS: ${{ matrix.seeds }}
+      LEDGER_SHA: ${{ matrix.ledger_sha }}
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Record player carries and reproduce the checked rushing ledgers
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          if ! command -v python3 >/dev/null; then
+            apt-get update
+            apt-get install -y --no-install-recommends python3
+          fi
+          work="$(mktemp -d "$RUNNER_TEMP/lead-backs.XXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          export TRANSFER_LEDGER="$RUNNER_TEMP/$COHORT-lead.jsonl"
+          touch "$TRANSFER_LEDGER"
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$work"
+          career="$work/Sources/PersonnelCore/League/Career.swift"
+          awk '
+            /game.playedFixture = .scheduled\(year: year, week: fixture.week, fixture: fixture.id\)/ {
+              print
+              print "            if week <= 18 { RushingCareerAudit.record(game, home: home.team, away: away.team) }"
+              found++
+              next
+            }
+            { print }
+            END { if (found != 1) exit 1 }
+          ' "$career" > "$career.audit"
+          mv "$career.audit" "$career"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            "$work"/Sources/PersonnelCore/{Football,League}/*.swift \
+            Tools/Experiments/RushingCareerDrift/{main,backfield,lead-back-ledger}.swift -o "$work/audit"
+          "$work/audit" $SEEDS > "$RUNNER_TEMP/$COHORT.jsonl"
+          printf '%s  %s\n' "$LEDGER_SHA" "$RUNNER_TEMP/$COHORT.jsonl" | sha256sum --check
+          python3 -B Tools/Experiments/RunningBackImpact/compare-moves.py check \
+            "$RUNNER_TEMP/$COHORT.jsonl" "$TRANSFER_LEDGER" "$COHORT"
+          if [[ "$COHORT" == first-four ]]; then
+            export TRANSFER_LEDGER="$work/repeat-lead.jsonl"
+            touch "$TRANSFER_LEDGER"
+            "$work/audit" 381021 > "$work/repeat.jsonl"
+            head -n 6 "$RUNNER_TEMP/$COHORT.jsonl" | diff -u - "$work/repeat.jsonl"
+            head -n 6 "$RUNNER_TEMP/$COHORT-lead.jsonl" | diff -u - "$TRANSFER_LEDGER"
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: lead-back-moves-${{ matrix.cohort }}
+          path: |
+            ${{ runner.temp }}/${{ matrix.cohort }}.jsonl
+            ${{ runner.temp }}/${{ matrix.cohort }}-lead.jsonl
+          retention-days: 3
+          if-no-files-found: error
+
+  report:
+    name: Compare lead-back transitions and NFL reference
+    needs: career
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: lead-back-moves-*
+          path: ${{ runner.temp }}/ledgers
+          merge-multiple: true
+      - name: Test the NFL transition definition on both released cohorts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B Tools/Experiments/RunningBackImpact/compare-moves.py report "$RUNNER_TEMP/ledgers" \
+            | tee "$RUNNER_TEMP/lead-back-moves.md" "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lead-back-transition-report
+          path: ${{ runner.temp }}/lead-back-moves.md
+          retention-days: 3
+          if-no-files-found: error

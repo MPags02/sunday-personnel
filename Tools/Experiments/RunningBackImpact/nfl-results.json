@@ -1,0 +1,731 @@
+{
+  "acrossSeasons": {
+    "adjustedClubYPCSD": {
+      "observed": 0.4775454649874915,
+      "remaining": 0.34000146189026736,
+      "sampling": 0.33533368014949017
+    },
+    "backCarries": 115614,
+    "rawClubYPCSD": {
+      "observed": 0.4409573141756535,
+      "remaining": 0.288653943192987,
+      "sampling": 0.3333500472538527
+    }
+  },
+  "seasons": {
+    "2016": {
+      "adjustedClubYPCSD": {
+        "observed": 0.4939487896856051,
+        "remaining": 0.3572366037303543,
+        "sampling": 0.3411266858325158
+      },
+      "backYPC": 4.157040656080963,
+      "counts": {
+        "allRushAttempts": 13320,
+        "backCarries": 11462,
+        "otherRushers": 750
+      },
+      "rawClubYPCSD": {
+        "observed": 0.46705840377638586,
+        "remaining": 0.3225900912042999,
+        "sampling": 0.3377561037123489
+      }
+    },
+    "2017": {
+      "adjustedClubYPCSD": {
+        "observed": 0.4342991652921661,
+        "remaining": 0.2804699720515877,
+        "sampling": 0.3315906508797463
+      },
+      "backYPC": 4.0174349379146115,
+      "counts": {
+        "allRushAttempts": 13753,
+        "backCarries": 11758,
+        "otherRushers": 770,
+        "rushAttemptsLabeledNoPlay": 2
+      },
+      "rawClubYPCSD": {
+        "observed": 0.39520438195021873,
+        "remaining": 0.21772624770832089,
+        "sampling": 0.32982083707902576
+      }
+    },
+    "2018": {
+      "adjustedClubYPCSD": {
+        "observed": 0.4717191139705075,
+        "remaining": 0.2958527121272105,
+        "sampling": 0.36740998246113915
+      },
+      "backYPC": 4.3513143483023,
+      "counts": {
+        "allRushAttempts": 13269,
+        "backCarries": 10956,
+        "otherRushers": 1048
+      },
+      "rawClubYPCSD": {
+        "observed": 0.42254207867661053,
+        "remaining": 0.21260666393947186,
+        "sampling": 0.36515779424911554
+      }
+    },
+    "2019": {
+      "adjustedClubYPCSD": {
+        "observed": 0.5260419518179266,
+        "remaining": 0.3845125704834434,
+        "sampling": 0.3589849832689784
+      },
+      "backYPC": 4.2590641185926055,
+      "counts": {
+        "allRushAttempts": 13387,
+        "backCarries": 11198,
+        "otherRushers": 909
+      },
+      "rawClubYPCSD": {
+        "observed": 0.4896575902330003,
+        "remaining": 0.33561330648206406,
+        "sampling": 0.35655050720054376
+      }
+    },
+    "2020": {
+      "adjustedClubYPCSD": {
+        "observed": 0.4225064359315861,
+        "remaining": 0.23734750947569222,
+        "sampling": 0.34953948010102903
+      },
+      "backYPC": 4.381336922386721,
+      "counts": {
+        "allRushAttempts": 13792,
+        "backCarries": 11145,
+        "otherRushers": 1279
+      },
+      "rawClubYPCSD": {
+        "observed": 0.41542765065156695,
+        "remaining": 0.22189306778472973,
+        "sampling": 0.351203074296
+      }
+    },
+    "2021": {
+      "adjustedClubYPCSD": {
+        "observed": 0.4972681897905372,
+        "remaining": 0.4008847096764221,
+        "sampling": 0.2942228783171162
+      },
+      "backYPC": 4.250929054054054,
+      "counts": {
+        "allRushAttempts": 14493,
+        "backCarries": 11840,
+        "otherRushers": 1245,
+        "rushAttemptsLabeledNoPlay": 1
+      },
+      "rawClubYPCSD": {
+        "observed": 0.4461449609137898,
+        "remaining": 0.33885911610799013,
+        "sampling": 0.2902065222893494
+      }
+    },
+    "2022": {
+      "adjustedClubYPCSD": {
+        "observed": 0.38470357128159405,
+        "remaining": 0.180220880520684,
+        "sampling": 0.3398783193749814
+      },
+      "backYPC": 4.396516739939128,
+      "counts": {
+        "allRushAttempts": 14770,
+        "backCarries": 11828,
+        "otherRushers": 1502,
+        "rushAttemptsLabeledNoPlay": 3
+      },
+      "rawClubYPCSD": {
+        "observed": 0.3617327886546748,
+        "remaining": 0.1189516646848168,
+        "sampling": 0.34161544440583846
+      }
+    },
+    "2023": {
+      "adjustedClubYPCSD": {
+        "observed": 0.519244726245737,
+        "remaining": 0.4123778285025015,
+        "sampling": 0.3155306836007742
+      },
+      "backYPC": 4.144769375053286,
+      "counts": {
+        "allRushAttempts": 14606,
+        "backCarries": 11729,
+        "otherRushers": 1320
+      },
+      "rawClubYPCSD": {
+        "observed": 0.4740745130528606,
+        "remaining": 0.3562875363759828,
+        "sampling": 0.3127392449780481
+      }
+    },
+    "2024": {
+      "adjustedClubYPCSD": {
+        "observed": 0.5182353965271617,
+        "remaining": 0.4198979939189777,
+        "sampling": 0.3037327787982105
+      },
+      "backYPC": 4.360378634212306,
+      "counts": {
+        "allRushAttempts": 14687,
+        "backCarries": 11832,
+        "otherRushers": 1276,
+        "rushAttemptsLabeledNoPlay": 1
+      },
+      "rawClubYPCSD": {
+        "observed": 0.47570961459045014,
+        "remaining": 0.37063216297670537,
+        "sampling": 0.2982137441182139
+      }
+    },
+    "2025": {
+      "adjustedClubYPCSD": {
+        "observed": 0.48650723658816986,
+        "remaining": 0.3441773456446943,
+        "sampling": 0.34384770756489
+      },
+      "backYPC": 4.346957694252486,
+      "counts": {
+        "allRushAttempts": 14601,
+        "backCarries": 11866,
+        "otherRushers": 1126
+      },
+      "rawClubYPCSD": {
+        "observed": 0.4452805390666468,
+        "remaining": 0.2852778940675357,
+        "sampling": 0.3418936700611397
+      }
+    }
+  },
+  "sourceSHA256": {
+    "2016": {
+      "play_by_play_2016.csv.gz": "07b7891c8423b5be02f51210c18b0ed30f41d5ee295552750fde811922428b85",
+      "roster_2016.csv": "c7a57a4816d05ef651f4c56b8209c38b98e3d60582ddd60cb8048ef657472ca1"
+    },
+    "2017": {
+      "play_by_play_2017.csv.gz": "7e8fd25fff875bfe2712da4d0f8e0d2d23e29ade8ee6fadde65d01faeaa95128",
+      "roster_2017.csv": "22584ad80445611edff6dcbc6dce9ab596bdc484430d8aac298725da15697fd4"
+    },
+    "2018": {
+      "play_by_play_2018.csv.gz": "11617aecb99b99acfc053ee8eeb96f02d46c33e00e682d9395f0aabe3382d64f",
+      "roster_2018.csv": "60c7f1dabb508acc800ef81b4f69892511b1f78246bdb2cca6115a506c523b0a"
+    },
+    "2019": {
+      "play_by_play_2019.csv.gz": "166a85ff5cb4fb6c76fa4d20c5614d1d73f83ed32b2f70516d89b0d6e4c7b5e0",
+      "roster_2019.csv": "b00259cfddf2146512569423275dc17e142d31ddb13bfba6b0b826c9d3d810da"
+    },
+    "2020": {
+      "play_by_play_2020.csv.gz": "71550eb9d23b0d9e835c329a81018cda3d884145c80ac5969e091be84b806023",
+      "roster_2020.csv": "dcf25143db7b54ac488d042b6c24142340effced1d6c8599b2084a9f412b3ed2"
+    },
+    "2021": {
+      "play_by_play_2021.csv.gz": "82e8e33c8572d7551a7cb01478c0b728ceb6ee86c5d0ae1a6658611702bf3f67",
+      "roster_2021.csv": "a95e57ebe1df25224a4d19ed43aaffc5c2097a8b369954178b8592537ff77d34"
+    },
+    "2022": {
+      "play_by_play_2022.csv.gz": "22a11c660d79125406a31ebf1af83d2df58fe32ca9b1ddc13a8582bf3daa1488",
+      "roster_2022.csv": "864719595d14909c73bd14110adcdcfc304c6621de9ba34feafb83666fac43c9"
+    },
+    "2023": {
+      "play_by_play_2023.csv.gz": "05c0db35e6e7276f11b4e8495dac0c4a08a1dbc1890b4ce3b840761e3ce7f553",
+      "roster_2023.csv": "f98283e6ef420babc597092b5483109a4570f9b5f63b7bfcce69643290960b6c"
+    },
+    "2024": {
+      "play_by_play_2024.csv.gz": "323fe04d88243977fafb83749d797cf5aa742cd4056e24b1de9d3215db286b13",
+      "roster_2024.csv": "97721aa9092edb15c1357f2dac359dba72f63c81cc0e69408c65c229c91f50c1"
+    },
+    "2025": {
+      "play_by_play_2025.csv.gz": "c5d8ea60b5b9163a6db133a0a7a868fb4a325cda03a22e9e1cf620a6868ac280",
+      "roster_2025.csv": "531ee5de386037bb17de3e3e3d50f7b4ed08789526bbaae9876fdd3dfb4d04ad"
+    }
+  },
+  "transitionsByMinimumCarries": {
+    "80": {
+      "adjusted": {
+        "count": 33,
+        "destinationClubs": 19,
+        "slope": 0.25886025260600337,
+        "teamBootstrap95": [
+          0.03629982257727368,
+          0.46055818730830284
+        ]
+      },
+      "raw": {
+        "count": 33,
+        "destinationClubs": 19,
+        "slope": 0.2375448897906376,
+        "teamBootstrap95": [
+          0.012388310256248826,
+          0.4570140572844662
+        ]
+      },
+      "sameLeadAdjustedChangeSD": 0.565471547142648,
+      "sameLeadCount": 129
+    },
+    "100": {
+      "adjusted": {
+        "count": 31,
+        "destinationClubs": 19,
+        "slope": 0.24890456417739903,
+        "teamBootstrap95": [
+          0.028819807438855434,
+          0.4485347962540891
+        ]
+      },
+      "heldOut2025": {
+        "count": 4,
+        "destinationClubs": 4,
+        "slope": -0.05860313890040374,
+        "teamBootstrap95": null
+      },
+      "movers": [
+        {
+          "adjustedClubYPCChange": 0.9889498087591739,
+          "adjustedPriorQualityGap": 1.0203595459240693,
+          "back": "L.Murray",
+          "clubYPCChange": 0.8278189881863498,
+          "incomingRushShare": 0.48322147651006714,
+          "newCarries": 216,
+          "previousTeam": "LV",
+          "priorCarries": 195,
+          "priorQualityGap": 0.651088534107402,
+          "team": "MIN",
+          "year": 2017
+        },
+        {
+          "adjustedClubYPCChange": 0.3450688903690853,
+          "adjustedPriorQualityGap": -0.368715140950436,
+          "back": "L.Blount",
+          "clubYPCChange": 0.19255892020421062,
+          "incomingRushShare": 0.4379746835443038,
+          "newCarries": 173,
+          "previousTeam": "NE",
+          "priorCarries": 299,
+          "priorQualityGap": -0.3815729852195493,
+          "team": "PHI",
+          "year": 2017
+        },
+        {
+          "adjustedClubYPCChange": 0.40258514615422003,
+          "adjustedPriorQualityGap": 1.2600129214257787,
+          "back": "L.Blount",
+          "clubYPCChange": 0.7526620804669584,
+          "incomingRushShare": 0.4173441734417344,
+          "newCarries": 154,
+          "previousTeam": "PHI",
+          "priorCarries": 173,
+          "priorQualityGap": 1.082291119285339,
+          "team": "DET",
+          "year": 2018
+        },
+        {
+          "adjustedClubYPCChange": -0.13882618751758813,
+          "adjustedPriorQualityGap": -1.3612087235104373,
+          "back": "D.Martin",
+          "clubYPCChange": 0.09361176563334883,
+          "incomingRushShare": 0.4956772334293948,
+          "newCarries": 172,
+          "previousTeam": "TB",
+          "priorCarries": 138,
+          "priorQualityGap": -1.3623188405797095,
+          "team": "LV",
+          "year": 2018
+        },
+        {
+          "adjustedClubYPCChange": 0.3901192747199111,
+          "adjustedPriorQualityGap": 0.30945257471704685,
+          "back": "F.Gore",
+          "clubYPCChange": 0.7629129491198459,
+          "incomingRushShare": 0.4890282131661442,
+          "newCarries": 156,
+          "previousTeam": "IND",
+          "priorCarries": 260,
+          "priorQualityGap": 0.32658862876254213,
+          "team": "MIA",
+          "year": 2018
+        },
+        {
+          "adjustedClubYPCChange": -0.23124604138571783,
+          "adjustedPriorQualityGap": -0.15511052947972626,
+          "back": "I.Crowell",
+          "clubYPCChange": 0.08808117522338321,
+          "incomingRushShare": 0.4028169014084507,
+          "newCarries": 143,
+          "previousTeam": "CLE",
+          "priorCarries": 206,
+          "priorQualityGap": -0.1963019526562677,
+          "team": "NYJ",
+          "year": 2018
+        },
+        {
+          "adjustedClubYPCChange": 0.69583751206747,
+          "adjustedPriorQualityGap": -0.2828473243206773,
+          "back": "M.Ingram II",
+          "clubYPCChange": 0.48241687979539627,
+          "incomingRushShare": 0.5115089514066496,
+          "newCarries": 200,
+          "previousTeam": "NO",
+          "priorCarries": 138,
+          "priorQualityGap": -0.5669628689304984,
+          "team": "BAL",
+          "year": 2019
+        },
+        {
+          "adjustedClubYPCChange": 0.8811022600808692,
+          "adjustedPriorQualityGap": 1.42264063154721,
+          "back": "F.Gore",
+          "clubYPCChange": 0.7215966386554622,
+          "incomingRushShare": 0.48823529411764705,
+          "newCarries": 166,
+          "previousTeam": "MIA",
+          "priorCarries": 156,
+          "priorQualityGap": 1.435658544354197,
+          "team": "BUF",
+          "year": 2019
+        },
+        {
+          "adjustedClubYPCChange": -0.0615309827211209,
+          "adjustedPriorQualityGap": 0.5197265399227109,
+          "back": "T.Gurley",
+          "clubYPCChange": 0.1759823054905021,
+          "incomingRushShare": 0.5327868852459017,
+          "newCarries": 195,
+          "previousTeam": "LA",
+          "priorCarries": 223,
+          "priorQualityGap": 0.27783193604991263,
+          "team": "ATL",
+          "year": 2020
+        },
+        {
+          "adjustedClubYPCChange": -0.0014634958852564606,
+          "adjustedPriorQualityGap": -0.5263944744243181,
+          "back": "M.Gordon",
+          "clubYPCChange": 0.2885885885885884,
+          "incomingRushShare": 0.5783783783783784,
+          "newCarries": 214,
+          "previousTeam": "LAC",
+          "priorCarries": 162,
+          "priorQualityGap": -0.7356150793650791,
+          "team": "DEN",
+          "year": 2020
+        },
+        {
+          "adjustedClubYPCChange": 0.1714389541329847,
+          "adjustedPriorQualityGap": 0.6341473910448834,
+          "back": "A.Peterson",
+          "clubYPCChange": 0.1353107815364103,
+          "incomingRushShare": 0.48297213622291024,
+          "newCarries": 156,
+          "previousTeam": "WAS",
+          "priorCarries": 211,
+          "priorQualityGap": 0.6895524892001843,
+          "team": "DET",
+          "year": 2020
+        },
+        {
+          "adjustedClubYPCChange": 0.5845208663157098,
+          "adjustedPriorQualityGap": 0.6342961337565021,
+          "back": "F.Gore",
+          "clubYPCChange": 0.5912268095113666,
+          "incomingRushShare": 0.5252808988764045,
+          "newCarries": 187,
+          "previousTeam": "BUF",
+          "priorCarries": 166,
+          "priorQualityGap": 0.38802557167445295,
+          "team": "NYJ",
+          "year": 2020
+        },
+        {
+          "adjustedClubYPCChange": 0.09195347679452895,
+          "adjustedPriorQualityGap": 0.08846802018295345,
+          "back": "J.Conner",
+          "clubYPCChange": -0.015530495500663655,
+          "incomingRushShare": 0.5595567867036011,
+          "newCarries": 202,
+          "previousTeam": "PIT",
+          "priorCarries": 169,
+          "priorQualityGap": 0.27045628976752223,
+          "team": "ARI",
+          "year": 2021
+        },
+        {
+          "adjustedClubYPCChange": 0.1314315093428708,
+          "adjustedPriorQualityGap": 0.4939389372633486,
+          "back": "J.Williams",
+          "clubYPCChange": 0.15130305286671675,
+          "incomingRushShare": 0.38734177215189874,
+          "newCarries": 153,
+          "previousTeam": "GB",
+          "priorCarries": 119,
+          "priorQualityGap": 0.37190260719672485,
+          "team": "DET",
+          "year": 2021
+        },
+        {
+          "adjustedClubYPCChange": 0.5874388319308108,
+          "adjustedPriorQualityGap": 0.7267143887111979,
+          "back": "D.Foreman",
+          "clubYPCChange": 0.7899324300168034,
+          "incomingRushShare": 0.4891566265060241,
+          "newCarries": 203,
+          "previousTeam": "TEN",
+          "priorCarries": 132,
+          "priorQualityGap": 0.7070119802677945,
+          "team": "CAR",
+          "year": 2022
+        },
+        {
+          "adjustedClubYPCChange": 0.6661705082918279,
+          "adjustedPriorQualityGap": -0.3694096768559524,
+          "back": "D.Montgomery",
+          "clubYPCChange": 0.3918309227374914,
+          "incomingRushShare": 0.48775055679287305,
+          "newCarries": 219,
+          "previousTeam": "CHI",
+          "priorCarries": 201,
+          "priorQualityGap": -0.08362766321066362,
+          "team": "DET",
+          "year": 2023
+        },
+        {
+          "adjustedClubYPCChange": 0.10811888944562331,
+          "adjustedPriorQualityGap": 0.45149116009175216,
+          "back": "D.Singletary",
+          "clubYPCChange": -0.1602600879709315,
+          "incomingRushShare": 0.5687830687830688,
+          "newCarries": 215,
+          "previousTeam": "BUF",
+          "priorCarries": 177,
+          "priorQualityGap": 0.3589368258859782,
+          "team": "HOU",
+          "year": 2023
+        },
+        {
+          "adjustedClubYPCChange": -0.7257021184188005,
+          "adjustedPriorQualityGap": -0.9513664384971938,
+          "back": "E.Elliott",
+          "clubYPCChange": -0.9211732501511922,
+          "incomingRushShare": 0.5168539325842697,
+          "newCarries": 184,
+          "previousTeam": "DAL",
+          "priorCarries": 231,
+          "priorQualityGap": -1.073820915926179,
+          "team": "NE",
+          "year": 2023
+        },
+        {
+          "adjustedClubYPCChange": 0.6317356581601465,
+          "adjustedPriorQualityGap": -0.12202831783916944,
+          "back": "D.Henry",
+          "clubYPCChange": 0.8948155119439747,
+          "incomingRushShare": 0.818639798488665,
+          "newCarries": 325,
+          "previousTeam": "TEN",
+          "priorCarries": 280,
+          "priorQualityGap": 0.07694805194805188,
+          "team": "BAL",
+          "year": 2024
+        },
+        {
+          "adjustedClubYPCChange": -0.8423107250951625,
+          "adjustedPriorQualityGap": 0.07270651703507863,
+          "back": "D.Swift",
+          "clubYPCChange": -0.6721099213752098,
+          "incomingRushShare": 0.7737003058103975,
+          "newCarries": 253,
+          "previousTeam": "PHI",
+          "priorCarries": 229,
+          "priorQualityGap": -0.04800185258700562,
+          "team": "CHI",
+          "year": 2024
+        },
+        {
+          "adjustedClubYPCChange": 0.246517667526638,
+          "adjustedPriorQualityGap": -0.11562241340992019,
+          "back": "J.Jacobs",
+          "clubYPCChange": 0.48139257165139426,
+          "incomingRushShare": 0.6748878923766816,
+          "newCarries": 301,
+          "previousTeam": "LV",
+          "priorCarries": 233,
+          "priorQualityGap": 0.011115397598495225,
+          "team": "GB",
+          "year": 2024
+        },
+        {
+          "adjustedClubYPCChange": 0.4641473564550087,
+          "adjustedPriorQualityGap": 0.04719101115168324,
+          "back": "J.Mixon",
+          "clubYPCChange": 0.6911067623396394,
+          "incomingRushShare": 0.6712328767123288,
+          "newCarries": 245,
+          "previousTeam": "CIN",
+          "priorCarries": 257,
+          "priorQualityGap": -0.1487467197538681,
+          "team": "HOU",
+          "year": 2024
+        },
+        {
+          "adjustedClubYPCChange": -0.5855669533312704,
+          "adjustedPriorQualityGap": -1.4117619596114839,
+          "back": "K.Hunt",
+          "clubYPCChange": -0.4277918859784018,
+          "incomingRushShare": 0.5571030640668524,
+          "newCarries": 200,
+          "previousTeam": "CLE",
+          "priorCarries": 135,
+          "priorQualityGap": -1.5388888888888888,
+          "team": "KC",
+          "year": 2024
+        },
+        {
+          "adjustedClubYPCChange": -0.5418886336398381,
+          "adjustedPriorQualityGap": 0.4091350045072399,
+          "back": "A.Mattison",
+          "clubYPCChange": -0.2522653135193913,
+          "incomingRushShare": 0.4258064516129032,
+          "newCarries": 132,
+          "previousTeam": "MIN",
+          "priorCarries": 180,
+          "priorQualityGap": 0.4339532665712924,
+          "team": "LV",
+          "year": 2024
+        },
+        {
+          "adjustedClubYPCChange": 0.049065769017692995,
+          "adjustedPriorQualityGap": 0.8891884981776907,
+          "back": "A.Jones",
+          "clubYPCChange": 0.23293509848240213,
+          "incomingRushShare": 0.6710526315789473,
+          "newCarries": 255,
+          "previousTeam": "GB",
+          "priorCarries": 142,
+          "priorQualityGap": 0.7308294209702662,
+          "team": "MIN",
+          "year": 2024
+        },
+        {
+          "adjustedClubYPCChange": 0.6080589906389973,
+          "adjustedPriorQualityGap": -0.6733091687128595,
+          "back": "S.Barkley",
+          "clubYPCChange": 0.8092047846398689,
+          "incomingRushShare": 0.7615894039735099,
+          "newCarries": 345,
+          "previousTeam": "NYG",
+          "priorCarries": 247,
+          "priorQualityGap": -0.68604918409561,
+          "team": "PHI",
+          "year": 2024
+        },
+        {
+          "adjustedClubYPCChange": -0.46118102565731767,
+          "adjustedPriorQualityGap": -0.031351466772656836,
+          "back": "T.Pollard",
+          "clubYPCChange": -0.1384724025279258,
+          "incomingRushShare": 0.7084468664850136,
+          "newCarries": 260,
+          "previousTeam": "DAL",
+          "priorCarries": 252,
+          "priorQualityGap": -0.17976190476190457,
+          "team": "TEN",
+          "year": 2024
+        },
+        {
+          "adjustedClubYPCChange": -0.2658010279244414,
+          "adjustedPriorQualityGap": -0.4374944360405577,
+          "back": "R.Dowdle",
+          "clubYPCChange": -0.21744038274650546,
+          "incomingRushShare": 0.6025641025641025,
+          "newCarries": 235,
+          "previousTeam": "DAL",
+          "priorCarries": 235,
+          "priorQualityGap": -0.1885106382978723,
+          "team": "CAR",
+          "year": 2025
+        },
+        {
+          "adjustedClubYPCChange": 0.7215467976705361,
+          "adjustedPriorQualityGap": -0.6618501930550127,
+          "back": "J.Williams",
+          "clubYPCChange": 0.5215668814802523,
+          "incomingRushShare": 0.6579634464751958,
+          "newCarries": 252,
+          "previousTeam": "DEN",
+          "priorCarries": 139,
+          "priorQualityGap": -0.9008418796877393,
+          "team": "DAL",
+          "year": 2025
+        },
+        {
+          "adjustedClubYPCChange": 0.4103952884303198,
+          "adjustedPriorQualityGap": 0.8649815653508488,
+          "back": "J.Dobbins",
+          "clubYPCChange": 0.35801452784503596,
+          "incomingRushShare": 0.4322033898305085,
+          "newCarries": 153,
+          "previousTeam": "LAC",
+          "priorCarries": 195,
+          "priorQualityGap": 0.9503781590112528,
+          "team": "DEN",
+          "year": 2025
+        },
+        {
+          "adjustedClubYPCChange": 0.014797715229085573,
+          "adjustedPriorQualityGap": 0.7579749978915891,
+          "back": "J.Mason",
+          "clubYPCChange": 0.0055353901996371135,
+          "incomingRushShare": 0.45689655172413796,
+          "newCarries": 159,
+          "previousTeam": "SF",
+          "priorCarries": 153,
+          "priorQualityGap": 0.6941176470588237,
+          "team": "MIN",
+          "year": 2025
+        }
+      ],
+      "raw": {
+        "count": 31,
+        "destinationClubs": 19,
+        "slope": 0.23653131177218426,
+        "teamBootstrap95": [
+          0.016928889291779943,
+          0.4563254247464524
+        ]
+      },
+      "sameLeadAdjustedChangeSD": 0.565471547142648,
+      "sameLeadCount": 129,
+      "through2024": {
+        "count": 27,
+        "destinationClubs": 18,
+        "slope": 0.2916918100894052,
+        "teamBootstrap95": [
+          0.05087652028063625,
+          0.5127674846792273
+        ]
+      }
+    },
+    "150": {
+      "adjusted": {
+        "count": 18,
+        "destinationClubs": 14,
+        "slope": 0.31508543241615966,
+        "teamBootstrap95": [
+          -0.009356976193332475,
+          0.6098779377877637
+        ]
+      },
+      "raw": {
+        "count": 18,
+        "destinationClubs": 14,
+        "slope": 0.32829781968362937,
+        "teamBootstrap95": [
+          -0.08822846075093836,
+          0.6721346524352405
+        ]
+      },
+      "sameLeadAdjustedChangeSD": 0.5848995921541775,
+      "sameLeadCount": 112
+    }
+  }
+}
