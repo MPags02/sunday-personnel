@@ -6,6 +6,7 @@ final class HeadCoachGameManagementTests: XCTestCase {
     func testAnOrdinaryOrUnknownManagerDecidesAsBefore() {
         var plan = StaffPlan(offense: .quick, defense: .press)
         XCTAssertEqual(plan.managementEdge, 0)
+        XCTAssertEqual(plan.judgmentEdge, 0)
         XCTAssertEqual(plan.fourthDownJudgment, 0)
         for chance in [0.02, 0.3, 0.5, 0.71, 0.97] { XCTAssertEqual(plan.decided(chance), chance, accuracy: 1e-9) }
         plan.gameManagement = StaffPlan.ordinaryGameManagement
@@ -16,6 +17,11 @@ final class HeadCoachGameManagementTests: XCTestCase {
         var sure = StaffPlan(offense: .quick, defense: .press), unsure = sure
         sure.gameManagement = 0.93
         unsure.gameManagement = 0.46
+        // The clock is his Adaptability; the judgment of a situation is his Evaluation.
+        XCTAssertEqual(sure.decided(0.75), 0.75, accuracy: 1e-9)
+        XCTAssertEqual(sure.fourthDownJudgment, 0)
+        sure.situationalJudgment = 0.93
+        unsure.situationalJudgment = 0.46
         for lean in [0.6, 0.75, 0.9] {
             XCTAssertGreaterThan(sure.decided(lean), lean)
             XCTAssertLessThan(unsure.decided(lean), lean)
@@ -106,6 +112,7 @@ final class HeadCoachGameManagementTests: XCTestCase {
             let head = try XCTUnwrap(career.staffOffice?.staffs[fixture.home].first { $0.role == .head })
             let plan = career.weeklyPlan(for: fixture.home, against: fixture.away).team.plan
             XCTAssertEqual(try XCTUnwrap(plan.gameManagement), Double(head.adaptation) / 100, accuracy: 1e-9)
+            XCTAssertEqual(try XCTUnwrap(plan.situationalJudgment), Double(head.evaluation) / 100, accuracy: 1e-9)
         }
     }
 }
