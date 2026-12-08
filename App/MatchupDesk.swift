@@ -47,13 +47,19 @@ func ordinalPlace(_ n: Int) -> String {
     }
 }
 
+/// A club's place in its conference: a seed only for the seven playoff places, such as "2nd seed" or
+/// "12th in conference". `seat` counts from 0.
+func conferencePlace(_ seat: Int) -> String {
+    seat < 7 ? "\(ordinalPlace(seat + 1)) seed" : "\(ordinalPlace(seat + 1)) in conference"
+}
+
 /// A club's record and its place in the conference, such as "4–1 · 2nd seed". Empty before a game.
 func recordAndSeed(_ career: Career, club: Int, table: [TeamStanding]) -> String {
     let row = table[club]
     guard row.wins + row.losses + row.ties > 0 else { return "" }
     guard career.week <= 18,
           let seat = PlayoffPicture(schedule: career.schedule, conference: club / 16).order.firstIndex(of: club) else { return row.label }
-    return "\(row.label) · \(ordinalPlace(seat + 1)) seed"
+    return "\(row.label) · \(conferencePlace(seat))"
 }
 
 /// Small result squares, for a club's recent form.
@@ -279,7 +285,8 @@ struct MatchupDesk: View {
             } label: {
                 DeskPlayerRow(career: game, player: player, club: opponent, observer: club,
                               detail: seasonHeadline(game, player: player, club: opponent),
-                              figures: [(String(player.age), 32)])
+                              figures: [(String(player.age), 32)],
+                              flag: player.weeksOut > 0 ? "OUT \(player.weeksOut)" : nil)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("matchup-best-\(player.id)")
@@ -386,7 +393,8 @@ struct MatchupDesk: View {
                 } label: {
                     DeskPlayerRow(career: game, player: entry.player, club: team, observer: club,
                                   detail: entry.next.map { "Next up \($0.position.rawValue) \($0.name) · \(game.marketLine(for: $0, observer: club).range)" }
-                                      ?? "No healthy player at the position",
+                                      ?? ((entry.chartSlot ?? 1) > 1 ? "\(entry.player.position.rawValue)\(entry.chartSlot ?? 1) on the chart · last at the position"
+                                          : "No healthy player at the position"),
                                   figures: [(entry.player.weeksOut == 0 ? "IR" : "\(entry.player.weeksOut) wk", 44)], alert: true)
                 }
                 .buttonStyle(.plain)

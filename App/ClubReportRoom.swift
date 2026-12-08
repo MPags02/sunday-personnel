@@ -72,10 +72,10 @@ struct ClubReportRoom: View {
     private func hero(table: [TeamStanding]) -> some View {
         let standing = table[club]
         let games = standing.wins + standing.losses + standing.ties
-        let division = Standings.ranked(table.filter { $0.id / 4 == club / 4 })
+        let division = Standings.ranked(table.filter { $0.id / 4 == club / 4 }, table: table)
         let place = division.firstIndex(where: { $0.id == club }).map { "\(ordinalPlace($0 + 1)) in the division" } ?? ""
         let seat = career.week <= 18 ? PlayoffPicture(schedule: career.schedule, conference: club / 16).order.firstIndex(of: club) : nil
-        let line = games == 0 ? "" : [place, seat.map { "\(ordinalPlace($0 + 1)) seed" } ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+        let line = games == 0 ? "" : [place, seat.map { conferencePlace($0) } ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
         let coach = career.staffMember(.head, club: club)?.name ?? career.offices[club].coach
         let figures = [DeskFigure(label: "Head coach", value: coach),
                        DeskFigure(label: "Attack", value: career.clubs[club].plan.offense.rawValue),
@@ -338,7 +338,7 @@ struct FixtureLine: View {
         let result = Self.result(fixture, for: club)
         HStack(spacing: 8) {
             Text(verbatim: Self.weekMark(fixture.week)).font(fixture.week <= 18 ? .footnote : .system(size: 9, weight: .bold))
-                .monospacedDigit().foregroundStyle(Color.secondary).lineLimit(1)
+                .monospacedDigit().foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.7)
                 .frame(width: 22, alignment: .leading)
             ClubCrest(club: rival).frame(width: 24, height: 24)
             HStack(spacing: 4) {
@@ -375,15 +375,7 @@ struct FixtureLine: View {
     }
 
     /// The week number, or the round after the regular season.
-    static func weekMark(_ week: Int) -> String {
-        switch week {
-        case 19: return "WC"
-        case 20: return "DIV"
-        case 21: return "CF"
-        case 22: return "FIN"
-        default: return String(week)
-        }
-    }
+    static func weekMark(_ week: Int) -> String { playoffRoundMark(week) ?? String(week) }
 
     /// The result from one club's side: "W 24–17", and whether it won. Nil for an unplayed game.
     static func result(_ fixture: Fixture, for club: Int) -> (text: String, won: Bool?, spoken: String)? {

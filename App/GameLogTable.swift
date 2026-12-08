@@ -13,7 +13,7 @@ enum GameLogLayout {
         switch week {
         case 1...18: return String(week)
         case 19: return "WC"
-        case 20: return "DIV"
+        case 20: return "DR"
         case 21: return "CONF"
         case 22: return "CH"
         default: return "-"

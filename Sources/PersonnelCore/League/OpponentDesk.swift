@@ -73,9 +73,12 @@ public struct MatchupDuel: Identifiable, Equatable {
 /// A player who cannot play this week, and who takes his place.
 public struct UnavailablePlayer: Identifiable, Equatable {
     public let player: Athlete
-    /// The first healthy player at his position. Nil when the club has none.
+    /// The first healthy player below him on his position's chart. For a player off the chart (injured
+    /// reserve), the first healthy player at the position. Nil when the club has none.
     public let next: Athlete?
     public let onInjuredReserve: Bool
+    /// His place on his position's chart, 1 for the first man. Nil when he is off the chart.
+    public var chartSlot: Int? = nil
     public var id: Int { player.id }
 }
 
@@ -279,13 +282,19 @@ public extension Career {
         return rated.sorted { ($0.1, -$0.0.id) > ($1.1, -$1.0.id) }.prefix(limit).map(\.0)
     }
 
-    /// A club's players who are out, longest absence first, each with the next healthy player at his position.
+    /// A club's players who are out, longest absence first, each with the healthy player who moves up for
+    /// him: the first healthy man below him on the chart, never the starter ahead of an injured backup.
     func unavailablePlayers(of club: Int) -> [UnavailablePlayer] {
         let active = clubs[club].players.filter { $0.weeksOut > 0 }.map { ($0, false) }
         let reserve = (market?.reserves?.injured[club] ?? []).map { ($0, true) }
         return (active + reserve).sorted { ($0.0.weeksOut, -$0.0.id) > ($1.0.weeksOut, -$1.0.id) }.map { player, reserved in
-            UnavailablePlayer(player: player, next: firstAvailable(club, at: player.position, skipping: [player.id]),
-                              onInjuredReserve: reserved)
+            let chart = clubs[club].depth(at: player.position)
+            guard !reserved, let slot = chart.firstIndex(where: { $0.id == player.id }) else {
+                return UnavailablePlayer(player: player, next: firstAvailable(club, at: player.position, skipping: [player.id]),
+                                         onInjuredReserve: reserved)
+            }
+            return UnavailablePlayer(player: player, next: chart.dropFirst(slot + 1).first { $0.weeksOut == 0 },
+                                     onInjuredReserve: reserved, chartSlot: slot + 1)
         }
     }
 

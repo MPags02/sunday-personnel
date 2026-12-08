@@ -156,6 +156,25 @@ final class OpponentDeskTests: XCTestCase {
         XCTAssertEqual(next.position, .edge)
         XCTAssertEqual(next.weeksOut, 0)
         XCTAssertEqual(out.first?.onInjuredReserve, false)
+        XCTAssertEqual(out.first?.chartSlot, 1)
+        // An injured backup is replaced by the man below him, never by the starter ahead of him.
+        var deep = game
+        deep.clubs[other].players[index].weeksOut = 0
+        let chart = deep.clubs[other].depth(at: .edge)
+        if chart.count >= 3 {
+            let backup = try XCTUnwrap(deep.clubs[other].players.firstIndex { $0.id == chart[1].id })
+            deep.clubs[other].players[backup].weeksOut = 2
+            let entry = try XCTUnwrap(deep.unavailablePlayers(of: other).first)
+            XCTAssertEqual(entry.player.id, chart[1].id)
+            XCTAssertEqual(entry.chartSlot, 2)
+            XCTAssertEqual(entry.next?.id, chart[2].id)
+        }
+        let last = try XCTUnwrap(deep.clubs[other].players.firstIndex { $0.id == chart[chart.count - 1].id })
+        for spot in deep.clubs[other].players.indices { deep.clubs[other].players[spot].weeksOut = 0 }
+        deep.clubs[other].players[last].weeksOut = 2
+        let bottom = try XCTUnwrap(deep.unavailablePlayers(of: other).first)
+        XCTAssertEqual(bottom.chartSlot, chart.count)
+        XCTAssertNil(bottom.next)
         let duel = try XCTUnwrap(game.keyDuels(for: club, against: other).first { $0.theirs.position == .edge })
         XCTAssertEqual(duel.theirs.id, next.id)
         // The lineup still names him as the starter: the chart is the club's, the screen marks him out.

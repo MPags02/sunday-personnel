@@ -188,7 +188,7 @@ struct SeasonRecapRoom: View {
             ForEach(0..<8, id: \.self) { division in
                 let conference = division < 4 ? "Continental" : "Federation"
                 let region = ["North", "East", "South", "West"][division % 4]
-                Section(conference + " · " + region) {
+                Section {
                     ForEach(Standings.ranked(season.standings.filter { $0.id / 4 == division }, table: season.standings)) { row in
                         HStack(spacing: 8) {
                             ClubCrest(club: row.id).frame(width: 22, height: 22)
@@ -196,11 +196,18 @@ struct SeasonRecapRoom: View {
                                 .fontWeight(row.id == game.userClub ? .bold : .regular)
                             Spacer(minLength: 4)
                             Text(verbatim: row.label).monospacedDigit().foregroundStyle(Color.secondary)
-                            Text(verbatim: String(row.pointsFor - row.pointsAgainst)).font(.caption).monospacedDigit()
+                            let difference = row.pointsFor - row.pointsAgainst
+                            Text(verbatim: (difference > 0 ? "+" : "") + String(difference)).font(.caption).monospacedDigit()
                                 .foregroundStyle(Color.secondary).frame(width: 40, alignment: .trailing)
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(verbatim: "\(game.clubs[row.id].name), \(row.label)"))
+                    }
+                } header: {
+                    HStack(spacing: 8) {
+                        Text(verbatim: conference + " · " + region)
+                        Spacer()
+                        AlmanacLabel(text: "Diff").frame(width: 40, alignment: .trailing)
                     }
                 }
             }

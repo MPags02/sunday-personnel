@@ -109,14 +109,18 @@ struct AdvanceSheet: View {
     private static func name(_ week: Int) -> String { Career.weekName(week) }
 
     private static func mark(_ week: Int) -> String {
-        switch week {
-        case 19: return "WC"
-        case 20: return "DIV"
-        case 21: return "CONF"
-        case 22: return "FINAL"
-        case 23: return "REVIEW"
-        default: return String(week)
-        }
+        week == 23 ? "REVIEW" : (playoffRoundMark(week) ?? String(week))
+    }
+
+    /// The club's games on the way. Later playoff rounds are not on the schedule until the round before is
+    /// played, so a club still alive may play more than the count shows.
+    private func gamesText(_ preview: AdvancePreview) -> String {
+        guard career.week >= 19, preview.stops.isEmpty else { return String(preview.games) }
+        let lastRound = career.schedule.map(\.week).max() ?? 18
+        let playing = career.schedule.contains { $0.includes(club) && !$0.played && $0.week >= career.week }
+        let onBye = career.week == 19 && PlayoffPicture(schedule: career.schedule, conference: club / 16).seed(for: club) == 1
+        guard (playing || onBye), preview.destination > lastRound + 1 else { return String(preview.games) }
+        return "\(preview.games) + playoffs"
     }
 
     var body: some View {
@@ -154,7 +158,7 @@ struct AdvanceSheet: View {
                 }
                 DeskCard {
                     VStack(spacing: 0) {
-                        DeskFigureLine(label: "Your games played", value: String(preview.games))
+                        DeskFigureLine(label: "Your games played", value: gamesText(preview))
                         Divider()
                         DeskFigureLine(label: "Always stops at", value: stopText(preview), marked: !preview.stops.isEmpty)
                     }

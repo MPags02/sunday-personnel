@@ -56,7 +56,7 @@ struct ScheduleDesk: View {
             }
             if let bye, firstAfterBye == nil { byeRow(bye) }
         }
-        DeskFootnote(text: "DIV is a division game. A final opens its film. A game ahead opens the matchup brief.")
+        DeskFootnote(text: "DIV is a division game. WC, DR, CONF and FINAL are the playoff rounds. A final opens its film. A game ahead opens the matchup brief.")
     }
 
     @ViewBuilder private func gameRow(_ fixture: Fixture, club: Int, table: [TeamStanding]) -> some View {
@@ -93,15 +93,7 @@ struct ScheduleDesk: View {
 
     // MARK: League
 
-    private static func chip(_ week: Int) -> String {
-        switch week {
-        case 19: return "WC"
-        case 20: return "DIV"
-        case 21: return "CONF"
-        case 22: return "FINAL"
-        default: return String(week)
-        }
-    }
+    private static func chip(_ week: Int) -> String { playoffRoundMark(week) ?? String(week) }
 
     @ViewBuilder private func league(table: [TeamStanding]) -> some View {
         let weeks = Set(career.schedule.map(\.week)).union([min(22, career.week)]).sorted()
@@ -203,5 +195,17 @@ private struct ScoreTile: View {
                 .font(.footnote.weight(won ? .bold : .regular)).monospacedDigit()
                 .foregroundStyle(points == nil || won ? (points == nil ? Color.secondary : Color.primary) : Color.secondary)
         }
+    }
+}
+
+/// The short mark for a playoff round, the same on every schedule (#516). "DIV" is kept for division
+/// games, so the division round is "DR". Nil in the regular season.
+func playoffRoundMark(_ week: Int) -> String? {
+    switch week {
+    case 19: return "WC"
+    case 20: return "DR"
+    case 21: return "CONF"
+    case 22: return "FINAL"
+    default: return nil
     }
 }
