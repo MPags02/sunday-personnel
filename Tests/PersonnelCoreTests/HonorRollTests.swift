@@ -257,7 +257,7 @@ final class HonorRollTests: XCTestCase {
         for year in 2037...2042 {
             let expected = HallOfFameVote.vote(year: year, eligible: game.hallOfFameEligible(in: year))
             let actual = HallOfFameVote.vote(year: year, eligible: filed.hallOfFameEligible(in: year))
-            XCTAssertEqual(actual, expected, "Filed and inline archives disagree for the \\(year) ballot")
+            XCTAssertEqual(actual, expected, "Filed and inline archives disagree for the \(year) ballot")
         }
         XCTAssertTrue(filed.hallOfFameEligible(in: 2038).contains { $0.player == decorated })
         XCTAssertFalse(filed.hallOfFameEligible(in: 2037).contains { $0.player == decorated })

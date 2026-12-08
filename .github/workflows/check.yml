@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 63221fea8cda6c23282118c1656a973745bab0d7
+          ref: 93062746a11ba39a87dd9856ea4fdfca140735e2
       - name: Check votes, readers, career saves and unchanged pressure references
         run: swift test -c release --jobs 3 --filter 'HonorRollTests|SeasonStatTableTests|CareerTests.testRetiredHistoriesStayFiledAcrossOpenAndRecoverAfterDamage|TacklePressureReferenceTests|UnblockedRushReferenceTests'
   apple:
@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 45
     env:
       RELEASED: 26b041c2f26ea7e7faf2d0eb7f3713ee159b0535
-      CANDIDATE: 63221fea8cda6c23282118c1656a973745bab0d7
+      CANDIDATE: 93062746a11ba39a87dd9856ea4fdfca140735e2
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
