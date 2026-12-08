@@ -1,0 +1,918 @@
+{
+  "warm-autosave-comparison": {
+    "run": 47996965667,
+    "job": 147242590041,
+    "artifact": 16140689462,
+    "sha256": "sha256:cbf6d4cfa06e933c2d8e7137201125e84491ca5aaba7281e8c0efafb101903b4",
+    "samples": {
+      "camp-731-1-baseline.json": {
+        "film": 285,
+        "original": "726b30073b51b4a25e71b1450f1a18632c6679e077cec7ad38c39e1ad3505067",
+        "samples": [
+          {
+            "splitMs": 0.274916,
+            "saveMs": 221.198958
+          },
+          {
+            "splitMs": 0.263042,
+            "saveMs": 235.013958
+          },
+          {
+            "splitMs": 0.271916,
+            "saveMs": 252.479292
+          },
+          {
+            "splitMs": 0.285542,
+            "saveMs": 268.614917
+          },
+          {
+            "splitMs": 0.330083,
+            "saveMs": 321.791208
+          },
+          {
+            "splitMs": 0.356,
+            "saveMs": 327.930917
+          },
+          {
+            "splitMs": 0.88825,
+            "saveMs": 310.878959
+          },
+          {
+            "splitMs": 0.300208,
+            "saveMs": 345.993292
+          }
+        ],
+        "edited": "42ca4375836f2b0255c23be8cfab1ec92698e55c3360d08a45c533bc1f13b32e",
+        "playoff": 0,
+        "retirees": 67
+      },
+      "camp-731-2-baseline.json": {
+        "film": 285,
+        "original": "726b30073b51b4a25e71b1450f1a18632c6679e077cec7ad38c39e1ad3505067",
+        "samples": [
+          {
+            "splitMs": 0.331791,
+            "saveMs": 237.217958
+          },
+          {
+            "splitMs": 0.287834,
+            "saveMs": 227.918125
+          },
+          {
+            "splitMs": 0.23775,
+            "saveMs": 221.443667
+          },
+          {
+            "splitMs": 0.232834,
+            "saveMs": 246.009959
+          },
+          {
+            "splitMs": 0.402583,
+            "saveMs": 237.410417
+          },
+          {
+            "splitMs": 0.3055,
+            "saveMs": 226.420792
+          },
+          {
+            "splitMs": 0.345625,
+            "saveMs": 237.172875
+          },
+          {
+            "splitMs": 0.563209,
+            "saveMs": 262.173459
+          }
+        ],
+        "edited": "42ca4375836f2b0255c23be8cfab1ec92698e55c3360d08a45c533bc1f13b32e",
+        "playoff": 0,
+        "retirees": 67
+      },
+      "camp-731-2-candidate.json": {
+        "film": 285,
+        "original": "726b30073b51b4a25e71b1450f1a18632c6679e077cec7ad38c39e1ad3505067",
+        "samples": [
+          {
+            "splitMs": 0.450875,
+            "saveMs": 256.698666
+          },
+          {
+            "splitMs": 0.461375,
+            "saveMs": 240.849
+          },
+          {
+            "splitMs": 0.335833,
+            "saveMs": 275.99
+          },
+          {
+            "splitMs": 0.35325,
+            "saveMs": 247.0885
+          },
+          {
+            "splitMs": 0.384125,
+            "saveMs": 242.827208
+          },
+          {
+            "splitMs": 0.461583,
+            "saveMs": 228.529167
+          },
+          {
+            "splitMs": 0.3235,
+            "saveMs": 254.22525
+          },
+          {
+            "splitMs": 0.345167,
+            "saveMs": 275.655208
+          }
+        ],
+        "edited": "42ca4375836f2b0255c23be8cfab1ec92698e55c3360d08a45c533bc1f13b32e",
+        "playoff": 0,
+        "retirees": 67
+      },
+      "camp-731-1-candidate.json": {
+        "film": 285,
+        "original": "726b30073b51b4a25e71b1450f1a18632c6679e077cec7ad38c39e1ad3505067",
+        "samples": [
+          {
+            "splitMs": 0.78675,
+            "saveMs": 332.433708
+          },
+          {
+            "splitMs": 0.431459,
+            "saveMs": 269.722167
+          },
+          {
+            "splitMs": 0.289584,
+            "saveMs": 244.56775
+          },
+          {
+            "splitMs": 0.635125,
+            "saveMs": 394.587375
+          },
+          {
+            "splitMs": 1.4145,
+            "saveMs": 428.32975
+          },
+          {
+            "splitMs": 1.254042,
+            "saveMs": 258.746125
+          },
+          {
+            "splitMs": 0.365,
+            "saveMs": 285.622958
+          },
+          {
+            "splitMs": 0.303584,
+            "saveMs": 262.090875
+          }
+        ],
+        "edited": "42ca4375836f2b0255c23be8cfab1ec92698e55c3360d08a45c533bc1f13b32e",
+        "playoff": 0,
+        "retirees": 67
+      },
+      "camp-731-3-baseline.json": {
+        "film": 285,
+        "original": "726b30073b51b4a25e71b1450f1a18632c6679e077cec7ad38c39e1ad3505067",
+        "samples": [
+          {
+            "splitMs": 0.325708,
+            "saveMs": 223.287292
+          },
+          {
+            "splitMs": 0.280291,
+            "saveMs": 222.4895
+          },
+          {
+            "splitMs": 0.253583,
+            "saveMs": 198.122458
+          },
+          {
+            "splitMs": 0.248666,
+            "saveMs": 200.617833
+          },
+          {
+            "splitMs": 0.290833,
+            "saveMs": 202.25375
+          },
+          {
+            "splitMs": 0.258917,
+            "saveMs": 210.153209
+          },
+          {
+            "splitMs": 0.271958,
+            "saveMs": 208.914917
+          },
+          {
+            "splitMs": 0.2735,
+            "saveMs": 210.325834
+          }
+        ],
+        "edited": "42ca4375836f2b0255c23be8cfab1ec92698e55c3360d08a45c533bc1f13b32e",
+        "playoff": 0,
+        "retirees": 67
+      },
+      "camp-731-3-candidate.json": {
+        "film": 285,
+        "original": "726b30073b51b4a25e71b1450f1a18632c6679e077cec7ad38c39e1ad3505067",
+        "samples": [
+          {
+            "splitMs": 0.401875,
+            "saveMs": 228.3585
+          },
+          {
+            "splitMs": 0.281958,
+            "saveMs": 211.15375
+          },
+          {
+            "splitMs": 0.337542,
+            "saveMs": 211.735833
+          },
+          {
+            "splitMs": 0.288167,
+            "saveMs": 210.302792
+          },
+          {
+            "splitMs": 0.319625,
+            "saveMs": 211.425375
+          },
+          {
+            "splitMs": 0.408209,
+            "saveMs": 248.279708
+          },
+          {
+            "splitMs": 0.35075,
+            "saveMs": 262.399667
+          },
+          {
+            "splitMs": 0.412417,
+            "saveMs": 265.976459
+          }
+        ],
+        "edited": "42ca4375836f2b0255c23be8cfab1ec92698e55c3360d08a45c533bc1f13b32e",
+        "playoff": 0,
+        "retirees": 67
+      },
+      "review-731-1-baseline.json": {
+        "film": 285,
+        "original": "51374999f7ab5aeef0249a481e4f65bc391b8ef9090490c283d1e12df6ccc607",
+        "samples": [
+          {
+            "splitMs": 0.476583,
+            "saveMs": 509.063542
+          },
+          {
+            "splitMs": 0.30025,
+            "saveMs": 516.269375
+          },
+          {
+            "splitMs": 0.392458,
+            "saveMs": 532.308625
+          },
+          {
+            "splitMs": 0.297209,
+            "saveMs": 545.127666
+          },
+          {
+            "splitMs": 0.314375,
+            "saveMs": 574.905459
+          },
+          {
+            "splitMs": 0.3235,
+            "saveMs": 561.919667
+          },
+          {
+            "splitMs": 0.360333,
+            "saveMs": 541.374916
+          },
+          {
+            "splitMs": 0.331,
+            "saveMs": 561.272959
+          }
+        ],
+        "edited": "2addcab76bc5ba6dedd6a455b9472b7f32a46880bdfa8116ce3aaa3466af50ec",
+        "playoff": 0,
+        "retirees": 67
+      },
+      "review-731-1-candidate.json": {
+        "film": 285,
+        "original": "51374999f7ab5aeef0249a481e4f65bc391b8ef9090490c283d1e12df6ccc607",
+        "samples": [
+          {
+            "splitMs": 0.405083,
+            "saveMs": 505.691541
+          },
+          {
+            "splitMs": 0.514625,
+            "saveMs": 529.594125
+          },
+          {
+            "splitMs": 0.420458,
+            "saveMs": 588.756125
+          },
+          {
+            "splitMs": 0.442,
+            "saveMs": 542.498583
+          },
+          {
+            "splitMs": 0.371708,
+            "saveMs": 654.538333
+          },
+          {
+            "splitMs": 0.3585,
+            "saveMs": 514.627
+          },
+          {
+            "splitMs": 1.441625,
+            "saveMs": 547.9865
+          },
+          {
+            "splitMs": 0.364584,
+            "saveMs": 454.874833
+          }
+        ],
+        "edited": "2addcab76bc5ba6dedd6a455b9472b7f32a46880bdfa8116ce3aaa3466af50ec",
+        "playoff": 0,
+        "retirees": 67
+      },
+      "review-731-2-baseline.json": {
+        "film": 285,
+        "original": "51374999f7ab5aeef0249a481e4f65bc391b8ef9090490c283d1e12df6ccc607",
+        "samples": [
+          {
+            "splitMs": 0.374125,
+            "saveMs": 599.794917
+          },
+          {
+            "splitMs": 0.415625,
+            "saveMs": 560.917958
+          },
+          {
+            "splitMs": 0.314875,
+            "saveMs": 579.248167
+          },
+          {
+            "splitMs": 0.274542,
+            "saveMs": 558.871458
+          },
+          {
+            "splitMs": 0.297583,
+            "saveMs": 539.822667
+          },
+          {
+            "splitMs": 0.359833,
+            "saveMs": 531.921708
+          },
+          {
+            "splitMs": 0.469292,
+            "saveMs": 505.097875
+          },
+          {
+            "splitMs": 0.326791,
+            "saveMs": 501.730375
+          }
+        ],
+        "edited": "2addcab76bc5ba6dedd6a455b9472b7f32a46880bdfa8116ce3aaa3466af50ec",
+        "playoff": 0,
+        "retirees": 67
+      },
+      "review-731-2-candidate.json": {
+        "film": 285,
+        "original": "51374999f7ab5aeef0249a481e4f65bc391b8ef9090490c283d1e12df6ccc607",
+        "samples": [
+          {
+            "splitMs": 0.572667,
+            "saveMs": 613.309708
+          },
+          {
+            "splitMs": 0.361083,
+            "saveMs": 556.685875
+          },
+          {
+            "splitMs": 0.72075,
+            "saveMs": 598.1535
+          },
+          {
+            "splitMs": 1.439,
+            "saveMs": 595.553209
+          },
+          {
+            "splitMs": 0.467292,
+            "saveMs": 624.453084
+          },
+          {
+            "splitMs": 0.333625,
+            "saveMs": 662.887875
+          },
+          {
+            "splitMs": 0.491542,
+            "saveMs": 515.852125
+          },
+          {
+            "splitMs": 0.385042,
+            "saveMs": 523.412292
+          }
+        ],
+        "edited": "2addcab76bc5ba6dedd6a455b9472b7f32a46880bdfa8116ce3aaa3466af50ec",
+        "playoff": 0,
+        "retirees": 67
+      },
+      "review-731-3-baseline.json": {
+        "film": 285,
+        "original": "51374999f7ab5aeef0249a481e4f65bc391b8ef9090490c283d1e12df6ccc607",
+        "samples": [
+          {
+            "splitMs": 0.367166,
+            "saveMs": 590.548333
+          },
+          {
+            "splitMs": 0.2765,
+            "saveMs": 552.012125
+          },
+          {
+            "splitMs": 0.33175,
+            "saveMs": 493.064875
+          },
+          {
+            "splitMs": 0.320625,
+            "saveMs": 502.369042
+          },
+          {
+            "splitMs": 0.351958,
+            "saveMs": 528.596292
+          },
+          {
+            "splitMs": 0.318083,
+            "saveMs": 520.076791
+          },
+          {
+            "splitMs": 0.474584,
+            "saveMs": 538.348042
+          },
+          {
+            "splitMs": 0.301042,
+            "saveMs": 611.746834
+          }
+        ],
+        "edited": "2addcab76bc5ba6dedd6a455b9472b7f32a46880bdfa8116ce3aaa3466af50ec",
+        "playoff": 0,
+        "retirees": 67
+      },
+      "review-731-3-candidate.json": {
+        "film": 285,
+        "original": "51374999f7ab5aeef0249a481e4f65bc391b8ef9090490c283d1e12df6ccc607",
+        "samples": [
+          {
+            "splitMs": 1.22125,
+            "saveMs": 809.863333
+          },
+          {
+            "splitMs": 1.029542,
+            "saveMs": 607.633792
+          },
+          {
+            "splitMs": 1.315208,
+            "saveMs": 499.832542
+          },
+          {
+            "splitMs": 0.400125,
+            "saveMs": 552.924208
+          },
+          {
+            "splitMs": 0.484667,
+            "saveMs": 610.182833
+          },
+          {
+            "splitMs": 0.350167,
+            "saveMs": 544.74775
+          },
+          {
+            "splitMs": 0.428834,
+            "saveMs": 648.592583
+          },
+          {
+            "splitMs": 0.454583,
+            "saveMs": 513.971708
+          }
+        ],
+        "edited": "2addcab76bc5ba6dedd6a455b9472b7f32a46880bdfa8116ce3aaa3466af50ec",
+        "playoff": 0,
+        "retirees": 67
+      }
+    }
+  },
+  "verified-retirement-archive-pairs": {
+    "run": 47999069794,
+    "job": 147249474870,
+    "artifact": 16141634935,
+    "sha256": "sha256:d4f5f4f60f342160a425052390fe97be4f9b1ef60f8c9a09407fd92fa660bdd4",
+    "samples": {
+      "0-1-released.json": [
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.31896,
+          "retentionMilliseconds": 40.921541,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.174626,
+          "retentionMilliseconds": 28.541208,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.241965,
+          "retentionMilliseconds": 37.592667,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.18554,
+          "retentionMilliseconds": 28.381542,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        }
+      ],
+      "0-1-candidate.json": [
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.057582,
+          "retentionMilliseconds": 44.944667,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.019333,
+          "retentionMilliseconds": 28.906958,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.03438,
+          "retentionMilliseconds": 29.712333,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.022711,
+          "retentionMilliseconds": 29.735167,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        }
+      ],
+      "0-2-released.json": [
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.24838,
+          "retentionMilliseconds": 36.965416,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.217794,
+          "retentionMilliseconds": 31.665833,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.194841,
+          "retentionMilliseconds": 30.500083,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.160877,
+          "retentionMilliseconds": 25.621083,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        }
+      ],
+      "0-2-candidate.json": [
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.066747,
+          "retentionMilliseconds": 40.850708,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.025628,
+          "retentionMilliseconds": 30.637375,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.015365,
+          "retentionMilliseconds": 26.148167,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.012828,
+          "retentionMilliseconds": 24.997458,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        }
+      ],
+      "0-3-candidate.json": [
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.031417,
+          "retentionMilliseconds": 34.092791,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.022502,
+          "retentionMilliseconds": 30.102625,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.023081,
+          "retentionMilliseconds": 32.546083,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.026128,
+          "retentionMilliseconds": 30.8635,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        }
+      ],
+      "0-3-released.json": [
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.335285,
+          "retentionMilliseconds": 32.338125,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.218917,
+          "retentionMilliseconds": 31.053875,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.20903,
+          "retentionMilliseconds": 33.979459,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        },
+        {
+          "previousCount": 0,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.252589,
+          "retentionMilliseconds": 33.940917,
+          "careerDigest": "59845eba6076a905b9bfb8b725a62fdeb1220982b9265605e43aaff9b970640a"
+        }
+      ],
+      "8000-1-candidate.json": [
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 3.658009,
+          "retentionMilliseconds": 48.109916,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.362179,
+          "retentionMilliseconds": 48.426083,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.187089,
+          "retentionMilliseconds": 32.171417,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.236457,
+          "retentionMilliseconds": 41.001125,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        }
+      ],
+      "8000-1-released.json": [
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 14.547747,
+          "retentionMilliseconds": 45.711708,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 15.03299,
+          "retentionMilliseconds": 53.013792,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 13.967463,
+          "retentionMilliseconds": 46.181042,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 18.653839,
+          "retentionMilliseconds": 66.615042,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        }
+      ],
+      "8000-2-candidate.json": [
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 2.956503,
+          "retentionMilliseconds": 51.118041,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.577165,
+          "retentionMilliseconds": 46.201791,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.211083,
+          "retentionMilliseconds": 38.942834,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.137292,
+          "retentionMilliseconds": 25.776875,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        }
+      ],
+      "8000-2-released.json": [
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 22.288081,
+          "retentionMilliseconds": 59.944875,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 16.423999,
+          "retentionMilliseconds": 50.840875,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 12.850295,
+          "retentionMilliseconds": 41.125417,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 13.578335,
+          "retentionMilliseconds": 45.630959,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        }
+      ],
+      "8000-3-candidate.json": [
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 3.677875,
+          "retentionMilliseconds": 42.32575,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.493862,
+          "retentionMilliseconds": 31.462292,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.110666,
+          "retentionMilliseconds": 29.470917,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 0.109926,
+          "retentionMilliseconds": 26.285791,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        }
+      ],
+      "8000-3-released.json": [
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 17.118295,
+          "retentionMilliseconds": 50.701,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 12.88487,
+          "retentionMilliseconds": 38.217333,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 13.72308,
+          "retentionMilliseconds": 44.943083,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        },
+        {
+          "previousCount": 8000,
+          "unsignedDepartures": 50,
+          "clubDepartures": 122,
+          "appendMilliseconds": 13.710082,
+          "retentionMilliseconds": 45.500417,
+          "careerDigest": "e04b3bd86c3321083196a25bbff42db944ddf41cf78d42862a5d1c7ce2cdaec7"
+        }
+      ]
+    }
+  }
+}
