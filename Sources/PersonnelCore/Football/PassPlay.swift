@@ -1380,6 +1380,9 @@ public enum Passing {
                                                                       miss: spot, yardsToGoal: matchup.yardsToGoal, seed: seed) {
                             miss.breakupByID = defender
                             miss.breakupContact = .ball
+                            // The ball came down away from the receiver, so the free defender who reached it is the
+                            // defender at the ball, not the marker still with the receiver.
+                            miss.catchPointDefenderID = defender
                         }
                     }
                 }
