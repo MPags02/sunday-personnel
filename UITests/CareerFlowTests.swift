@@ -1130,6 +1130,57 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.switches["Hall of Fame only"].waitForExistence(timeout: 20))
     }
 
+    func testV11CareerOpensArchivedFilmAndOriginalScouting() throws {
+        let app = try launch(fixture: "v11-archive-731")
+        selectTab("League", in: app)
+        tap(app.buttons["League history"], app: app)
+        openAlmanac("History", in: app)
+        tap(app.buttons["Archived game film"], app: app)
+        XCTAssertTrue(app.navigationBars["Film archive"].waitForExistence(timeout: 15))
+        tap(app.segmentedControls["film-archive-scope"].buttons["All games"], app: app)
+        tap(app.buttons["film-archive-season"], app: app)
+        tap(app.buttons["2025"], app: app)
+
+        let search = app.searchFields["Club, week or playoff round"]
+        if !search.isHittable { app.swipeDown() }
+        tap(search, app: app)
+        search.typeText("5 Mill")
+        let former = app.buttons["film-archive-game-2025074"]
+        XCTAssertTrue(former.waitForExistence(timeout: 20))
+        XCTAssertTrue(former.label.contains("Mill Creek Foundry"))
+        search.typeText("\n")
+        tap(former, app: app)
+        XCTAssertTrue(app.navigationBars["Game film"].waitForExistence(timeout: 15))
+        let reports = app.segmentedControls["game-day-report"]
+        tap(reports.buttons["Film"], app: app)
+        let snap = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'snap-'")).firstMatch
+        scrollUntilShown(snap, in: app)
+        XCTAssertTrue(snap.waitForExistence(timeout: 15))
+        XCTAssertFalse(snap.label.isEmpty)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Film archive"].waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["League almanac"].waitForExistence(timeout: 10))
+
+        openAlmanac("History", in: app)
+        tap(app.buttons["Retired players"], app: app)
+        let playerSearch = app.searchFields["Player, position, last club or year"]
+        if !playerSearch.isHittable { app.swipeDown() }
+        tap(playerSearch, app: app)
+        playerSearch.typeText("Pablo Andrade")
+        let retired = app.buttons["retired-player-1829"]
+        XCTAssertTrue(retired.waitForExistence(timeout: 15))
+        playerSearch.typeText("\n")
+        tap(retired, app: app)
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        tap(app.buttons["player-area-Development"], app: app)
+        tap(app.buttons["Original scouting file"], app: app)
+        XCTAssertTrue(app.navigationBars["Original scouting file"].waitForExistence(timeout: 10))
+        let question = app.staticTexts["Question from draft night · How does he recover his outside leverage?"]
+        scrollUntilShown(question, in: app)
+        XCTAssertTrue(question.waitForExistence(timeout: 15))
+    }
+
     func testLeagueHistoryAfterTheSeason() throws {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
