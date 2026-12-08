@@ -100,7 +100,7 @@ extension Career {
         guard room >= 750 else { return [:] }
         let pool = preparedPool ?? DraftVeteranPool(game: self)
         guard !pool.byPosition.isEmpty else { return [:] }
-        let veteranPrice = draftVeteranPrices(for: club.id, scoutingFilm: pool.scoutingFilm)
+        let quotes = draftVeteranQuotes(for: club.id, scoutingFilm: pool.scoutingFilm)
         var fallback: [Position: Int] = [:]
         for (position, players) in pool.byPosition {
             let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
@@ -113,8 +113,8 @@ extension Career {
             }
             let bridge = try! Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)
             let available = candidates.first { candidate in
-                guard veteranPrice(candidate.player) <= budget else { return false }
-                let personal = agentEvaluation(of: candidate.player, for: club.id, scoutingFilm: pool.scoutingFilm[candidate.player.id])
+                guard quotes.price(candidate.player) <= budget else { return false }
+                let personal = quotes.agent(candidate.player)
                 return Evaluation.appeal(of: bridge, to: candidate.player, club: club, value: personal) >= market.acceptanceTarget(for: personal)
             }
             fallback[position] = available?.grade

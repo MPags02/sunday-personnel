@@ -626,17 +626,39 @@ public extension Career {
 
     /// Reuse the club's opening-day roster while pricing the current pool of draft alternatives.
     internal func draftVeteranPrices(for club: Int, scoutingFilm: [Int: ProScoutingFilmEvidence] = [:]) -> (Athlete) -> Int {
+        draftVeteranQuotes(for: club, scoutingFilm: scoutingFilm).price
+    }
+
+    /// These reads share one club roster for the duration of its draft veteran search.
+    internal func draftVeteranQuotes(for club: Int, scoutingFilm: [Int: ProScoutingFilmEvidence])
+        -> (price: (Athlete) -> Int, agent: (Athlete) -> Valuation) {
         let roster = contractRoster(for: club, releasing: nil, extensionMarket: nil, playerID: nil)
         let depth = Dictionary(grouping: roster.team.players, by: \.position)
         let grades = roster.team.players.reduce(into: [Int: Int]()) { grades, player in
             grades[player.id] = staffGrade(of: player, for: club)
         }
-        return { player in
+        let price: (Athlete) -> Int = { player in
             contractAssessment(of: player, on: roster, extensionMarket: nil, scout: club,
                                projectedDepth: depth[player.position] ?? [], includesReport: false,
                                depthRead: { grades[$0.id] ?? staffGrade(of: $0, for: club) },
                                scoutingFilm: scoutingFilm[player.id]).estimate
         }
+
+        // The agent observes the same roster independently. Build its passing view only for a receiving quote.
+        var agentPassingView: GameClub?
+        let agent: (Athlete) -> Valuation = { player in
+            let outlook: GameClub?
+            if player.position == .wr || player.position == .te {
+                if agentPassingView == nil { agentPassingView = passingView(of: roster.team, for: nil) }
+                outlook = agentPassingView
+            } else {
+                outlook = nil
+            }
+            return contractAssessment(of: player, on: roster, extensionMarket: nil, scout: nil,
+                                      projectedDepth: depth[player.position] ?? [],
+                                      scoutingFilm: scoutingFilm[player.id], receivingOutlookClub: outlook)
+        }
+        return (price, agent)
     }
 
     private struct ContractRoster {
@@ -680,7 +702,8 @@ public extension Career {
 
     private func contractAssessment(of p: Athlete, on roster: ContractRoster, extensionMarket: LeagueMarket?, scout: Int?,
                                     workload: Double? = nil, projectedDepth: [Athlete]? = nil, includesReport: Bool = true,
-                                    depthRead: ((Athlete) -> Int)? = nil, scoutingFilm: ProScoutingFilmEvidence? = nil) -> Valuation {
+                                    depthRead: ((Athlete) -> Int)? = nil, scoutingFilm: ProScoutingFilmEvidence? = nil,
+                                    receivingOutlookClub: GameClub? = nil) -> Valuation {
         let team = roster.team
         let weeks = roster.weeks
         var atStart = p
@@ -700,7 +723,8 @@ public extension Career {
                                      quarterbackRuns: running, assessedGrade: read.grade,
                                      depthObserver: scout ?? Evaluation.independentObserver, workload: workload,
                                      skillRead: read.skills,
-                                     outlookClub: includesReport && [.wr, .te].contains(p.position) ? passingView(of: team, for: scout) : nil,
+                                     outlookClub: receivingOutlookClub ?? (includesReport && [.wr, .te].contains(p.position)
+                                         ? passingView(of: team, for: scout) : nil),
                                      includesReceivingOutlook: includesReport,
                                      depthRead: depthRead ?? { overallRead(of: $0, by: scout) })
         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
