@@ -311,12 +311,16 @@ struct PersonnelRoom: View {
     @State private var route: DeskRoute?
 
     var body: some View {
+        WithFifthYearOptions(visible: tab == .options, content: desk)
+    }
+
+    private func desk(_ quotes: [FifthYearOption]?) -> some View {
         List {
             if let market = career.market {
                 let counters = market.freeAgents.filter { career.agentCounter(for: $0.id, extending: false) != nil }
                 let offers = !market.offers.isEmpty || !career.offerAnswers.isEmpty || !counters.isEmpty
                 let expiring = expiringPlayers(in: career, club: club).count
-                let options = career.fifthYearOptions.count
+                let options = career.fifthYearOptionCount
                 let tabs: [DeskTab] = [.payroll, .expiring, .options, .results] + (offers ? [.offers] : [])
                 let shown = tabs.contains(tab) ? tab : .payroll
                 Section { CapCard(career: career, club: club) }
@@ -337,7 +341,7 @@ struct PersonnelRoom: View {
                 switch shown {
                 case .payroll: PayrollTable(club: club, route: $route)
                 case .expiring: ExpiringBoard(club: club, route: $route)
-                case .options: FifthYearOptionCards()
+                case .options: FifthYearOptionCards(options: quotes)
                 case .results:
                     if let round = market.lastBiddingRound {
                         BiddingRoundRows(round: round, career: career, club: club, search: "")

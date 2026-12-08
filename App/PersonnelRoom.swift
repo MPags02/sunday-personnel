@@ -879,6 +879,9 @@ struct DraftRoom: View {
     @State private var boardList = BoardList.all
     private enum Order: String, CaseIterable { case publicBoard = "Public board", staff = "Staff projection", potential = "Potential", confidence = "Staff confidence", boardFit = "Board role grade" }
     @State private var order = Order.publicBoard
+    @State private var revision = UUID()
+    @State private var ranker = Ranker()
+    @State private var ranked: (request: RankingRequest, rows: [RankedProspect])?
     /// Draft day's lists (#482): who is left, every selection so far, and the club's own class.
     private enum RoomTab: String, CaseIterable { case available = "Available", picks = "Picks", ourClass = "Our class" }
     @State private var roomTab = RoomTab.available
@@ -1217,62 +1220,100 @@ struct DraftRoom: View {
         }
     }
 
-    private func sortedBoard(_ prospects: [Prospect], estimate: (Prospect) -> ScoutingEstimate,
-                             potential: (Prospect) -> Int) -> [Prospect] {
-        guard order != .publicBoard else {
-            return prospects.sorted { ($0.publicRank ?? $0.id) < ($1.publicRank ?? $1.id) }
-        }
-        if order == .potential {
-            return prospects.map { (prospect: $0, high: potential($0)) }
-                .sorted { $0.high != $1.high ? $0.high > $1.high : $0.prospect.id < $1.prospect.id }.map(\.prospect)
+    private struct RankingRequest: Equatable {
+        let career: UUID
+        let revision: UUID
+        let club: Int
+        let order: Order
+        let position: Position?
+        let role: String?
+        let list: BoardList
+        let term: String
+
+        var focus: PlayerRole? {
+            position.flatMap { position in PlayerRole.options(at: position).first { $0.name == role } }
         }
 
-        let assessed = prospects.map { (prospect: $0, estimate: estimate($0)) }
-        return assessed.sorted { a, b in
-            if order == .confidence && a.estimate.uncertainty != b.estimate.uncertainty {
-                return a.estimate.uncertainty < b.estimate.uncertainty
-            }
-            if a.estimate.midpoint != b.estimate.midpoint { return a.estimate.midpoint > b.estimate.midpoint }
-            return a.prospect.id < b.prospect.id
-        }.map(\.prospect)
-    }
-
-    /// The role projection under a prospect's school, when the board is asking about a role.
-    private func roleLine(_ p: Prospect, career: Career, term: String, focus: PlayerRole?,
-                          projection: (Prospect) -> PlayerRole?) -> String? {
-        let boardRole = p.evaluationRole(in: career.clubs[club].plan)
-        let matchesRole = !term.isEmpty && boardRole.name.localizedStandardContains(term)
-        guard matchesRole || focus != nil || order != .publicBoard || p.boardRole != nil || !p.visits.isEmpty else { return nil }
-        let role = matchesRole ? boardRole : projection(p)
-        let estimate = career.prospectEstimate(for: p, observer: club, role: role)
-        return role.map { "\($0.name) \(estimate.low)–\(estimate.high) · \(estimate.confidence)" } ?? "Overall · \(estimate.confidence)"
-    }
-
-    @ViewBuilder private func prospectRows(_ board: DraftOffice, career: Career, term: String, showingResults: Bool) -> some View {
-        let focus = position.flatMap { pos in PlayerRole.options(at: pos).first { $0.name == boardRole } }
-        let projectionRole: (Prospect) -> PlayerRole? = { p in
-            if order == .boardFit || (order == .publicBoard && focus == nil && p.boardRole != nil) {
-                return p.evaluationRole(in: career.clubs[club].plan)
-            }
-            return focus
-        }
-        if let position, !showingResults {
-            LabeledContent("\(position.rawValue) draft supply", value: (board.remainingSupply[position] ?? DraftSupply()).summary)
-        }
-        let plan = career.clubs[club].plan
-        let matching = board.board.filter { prospect in
-            guard prospect.teamID == nil, boardList.includes(prospect),
+        func includes(_ prospect: Prospect, plan: StaffPlan) -> Bool {
+            guard prospect.teamID == nil, list.includes(prospect),
                   position == nil || prospect.athlete.position == position else { return false }
             if term.isEmpty { return true }
             return [prospect.athlete.name, prospect.school, prospect.athlete.position.rawValue,
                     prospect.evaluationRole(in: plan).name].contains { $0.localizedStandardContains(term) }
         }
-        let available = sortedBoard(matching, estimate: { prospect in
-            career.prospectEstimate(for: prospect, observer: club, role: projectionRole(prospect))
-        }, potential: { prospect in
-            career.potentialRead(of: prospect, observer: club).high
-        })
-        if available.isEmpty {
+
+        func projectionRole(for prospect: Prospect, plan: StaffPlan, focus: PlayerRole?) -> PlayerRole? {
+            if order == .boardFit || (order == .publicBoard && focus == nil && prospect.boardRole != nil) {
+                return prospect.evaluationRole(in: plan)
+            }
+            return focus
+        }
+    }
+
+    private struct RankedProspect: Identifiable {
+        let prospect: Prospect
+        let estimate: ScoutingEstimate?
+
+        var id: Int { prospect.id }
+    }
+
+    private actor Ranker {
+        func rows(for board: DraftOffice, in career: Career, request: RankingRequest) -> [RankedProspect]? {
+            let plan = career.clubs[request.club].plan
+            let focus = request.focus
+            var ranked: [(row: RankedProspect, grade: Int)] = []
+            for prospect in board.board {
+                guard !Task.isCancelled else { return nil }
+                guard request.includes(prospect, plan: plan) else { continue }
+                if request.order == .potential {
+                    let high = career.potentialRead(of: prospect, observer: request.club).high
+                    ranked.append((RankedProspect(prospect: prospect, estimate: nil), high))
+                } else {
+                    let role = request.projectionRole(for: prospect, plan: plan, focus: focus)
+                    let estimate = career.prospectEstimate(for: prospect, observer: request.club, role: role)
+                    ranked.append((RankedProspect(prospect: prospect, estimate: estimate), estimate.midpoint))
+                }
+            }
+            guard !Task.isCancelled else { return nil }
+            return ranked.sorted { a, b in
+                if request.order == .confidence, let left = a.row.estimate, let right = b.row.estimate,
+                   left.uncertainty != right.uncertainty {
+                    return left.uncertainty < right.uncertainty
+                }
+                if a.grade != b.grade { return a.grade > b.grade }
+                return a.row.id < b.row.id
+            }.map(\.row)
+        }
+    }
+
+    /// The role projection under a prospect's school, when the board is asking about a role.
+    private func roleLine(_ row: RankedProspect, career: Career, request: RankingRequest,
+                          plan: StaffPlan, focus: PlayerRole?) -> String? {
+        let prospect = row.prospect
+        let boardRole = prospect.evaluationRole(in: plan)
+        let matchesRole = !request.term.isEmpty && boardRole.name.localizedStandardContains(request.term)
+        guard matchesRole || focus != nil || request.order != .publicBoard || prospect.boardRole != nil
+                || !prospect.visits.isEmpty else { return nil }
+        let projection = request.projectionRole(for: prospect, plan: plan, focus: focus)
+        let role = matchesRole ? boardRole : projection
+        let estimate = (role?.name == projection?.name ? row.estimate : nil)
+            ?? career.prospectEstimate(for: prospect, observer: request.club, role: role)
+        return role.map { "\($0.name) \(estimate.low)–\(estimate.high) · \(estimate.confidence)" } ?? "Overall · \(estimate.confidence)"
+    }
+
+    @ViewBuilder private func prospectRows(_ board: DraftOffice, career: Career, request: RankingRequest,
+                                           showingResults: Bool) -> some View {
+        let focus = request.focus
+        if let position, !showingResults {
+            LabeledContent("\(position.rawValue) draft supply", value: (board.remainingSupply[position] ?? DraftSupply()).summary)
+        }
+        let plan = career.clubs[club].plan
+        let available: [RankedProspect]? = request.order == .publicBoard
+            ? board.board.filter { request.includes($0, plan: plan) }
+                .sorted { ($0.publicRank ?? $0.id) < ($1.publicRank ?? $1.id) }
+                .map { RankedProspect(prospect: $0, estimate: nil) }
+            : ranked.flatMap { $0.request == request ? $0.rows : nil }
+        if let available, available.isEmpty {
             if !showingResults && position == nil && boardList == .scouted {
                 Text("No available prospects with filed reports").foregroundStyle(.secondary)
             } else if !showingResults && position == nil && boardList == .pinned {
@@ -1280,9 +1321,12 @@ struct DraftRoom: View {
             } else {
                 Text("No matching prospects").foregroundStyle(.secondary)
             }
+        } else if available == nil {
+            ProgressView("Ranking prospects…")
         }
-        ForEach(available) { p in
-            let line = roleLine(p, career: career, term: term, focus: focus, projection: projectionRole)
+        ForEach(available ?? []) { row in
+            let p = row.prospect
+            let line = roleLine(row, career: career, request: request, plan: plan, focus: focus)
             Button { searchFocused = false; selectedProspect = p } label: {
                 ProspectBoardRow(prospect: p, career: career, club: club, roleLine: line)
             }
@@ -1292,13 +1336,20 @@ struct DraftRoom: View {
     }
 
     var body: some View {
+        let career = store.career
+        let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let showingResults = searching || !term.isEmpty
+        let drafting = career?.market?.phase == .draft
+        let request = career.map {
+            RankingRequest(career: $0.id, revision: revision, club: club, order: order,
+                           position: position, role: boardRole, list: boardList, term: term)
+        }
+        let showsProspects = career?.market?.phase != .camp && (!drafting || showingResults || roomTab == .available)
+        let staffRequest = showsProspects && order != .publicBoard && career?.draft != nil ? request : nil
         List {
-            if let career = store.career, career.market?.phase == .camp {
+            if let career, career.market?.phase == .camp {
                 campRookies(career)
-            } else if let career = store.career, let board = career.draft {
-                let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-                let showingResults = searching || !term.isEmpty
-                let drafting = career.market?.phase == .draft
+            } else if let career, let board = career.draft, let request {
                 if !showingResults {
                     boardControls(board, career: career, phase: career.market?.phase)
                 } else if position != nil || boardList != .all {
@@ -1310,7 +1361,7 @@ struct DraftRoom: View {
                 } else if drafting && !showingResults && roomTab == .ourClass {
                     classRows(board, career: career)
                 } else {
-                    prospectRows(board, career: career, term: term, showingResults: showingResults)
+                    prospectRows(board, career: career, request: request, showingResults: showingResults)
                 }
             }
         }
@@ -1333,6 +1384,18 @@ struct DraftRoom: View {
                 if searching { searchField }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { reelBar }
+            .onReceive(store.$career.dropFirst()) { _ in
+                revision = UUID()
+                ranked = nil
+            }
+            .task(id: staffRequest) {
+                guard let career, let board = career.draft, let request = staffRequest,
+                      ranked?.request != request,
+                      let rows = await ranker.rows(for: board, in: career, request: request),
+                      !Task.isCancelled, store.career?.id == request.career,
+                      revision == request.revision else { return }
+                ranked = (request, rows)
+            }
             .task(id: ReelPlayback(playing: reelPlaying, speed: reelSpeed)) {
                 guard reelPlaying else { return }
                 while !Task.isCancelled {
