@@ -83,7 +83,8 @@ enum CareerFeedback {
         run { [disk] in
             var data = try Data(contentsOf: URL(fileURLWithPath: path))
             if path.hasSuffix(".lzma") { data = try (data as NSData).decompressed(using: .lzma) as Data }
-            return (try disk.install(disk.previewImport(data), replacing: true), nil)
+            let career = try disk.install(try disk.previewImport(data), replacing: true)
+            return try disk.resume(career.id)
         }
         return true
     }
