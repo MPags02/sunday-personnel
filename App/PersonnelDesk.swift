@@ -360,6 +360,7 @@ struct PersonnelRoom: View {
         .listSectionSpacing(.compact)
         .navigationTitle("Personnel")
         .deskDestinations($route, club: club)
+        .playerFiles()
     }
 
     private func title(_ tab: DeskTab, expiring: Int, options: Int, offers: Int) -> String {
@@ -386,9 +387,14 @@ private struct PersonnelOffers: View {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(Array(m.offers.enumerated()), id: \.element.id) { rank, offer in
-                        let name = m.freeAgents.first { $0.id == offer.playerID }.map { career.nameWithOverall($0, observer: club) } ?? "Free agent"
+                        let player = m.freeAgents.first { $0.id == offer.playerID }
+                        let name = player.map { career.nameWithOverall($0, observer: club) } ?? "Free agent"
                         VStack(alignment: .leading) {
-                            LabeledContent("\(rank + 1). \(name)", value: offer.deal.partialSeasonPay ?? "\(offer.deal.years) yr · \(money(offer.deal.originalAnnual))")
+                            LabeledContent {
+                                Text(verbatim: offer.deal.partialSeasonPay ?? "\(offer.deal.years) yr · \(money(offer.deal.originalAnnual))")
+                            } label: {
+                                Text(verbatim: "\(rank + 1). \(name)").opensPlayerFile(player.map { PlayerFileTarget.athlete($0) })
+                            }
                             if let rivals = store.rivalOfferCount(for: offer.playerID) {
                                 Text(verbatim: RivalOfferRead.line(rivals)).font(.caption).foregroundStyle(Color.secondary)
                             }
@@ -427,8 +433,10 @@ private struct PersonnelOffers: View {
             if !replies.isEmpty {
                 Section("Agent counteroffers") {
                     ForEach(replies) { player in
-                        NavigationLink(career.marketLine(for: player, observer: club).text) {
+                        NavigationLink {
                             DealEditor(player: player, club: club, extending: false)
+                        } label: {
+                            Text(verbatim: career.marketLine(for: player, observer: club).text).opensPlayerFile(.athlete(player))
                         }
                     }
                 }
@@ -638,6 +646,7 @@ struct PayrollTable: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: player.name).font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.7)
+                            .opensPlayerFile(.athlete(player))
                         Text(verbatim: "\(player.position.rawValue) · \(player.age)").font(.caption2).foregroundStyle(Color.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -656,7 +665,7 @@ struct PayrollTable: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(verbatim: line.text).font(.headline).foregroundStyle(Color.primary)
+                    Text(verbatim: line.text).font(.headline).foregroundStyle(Color.primary).opensPlayerFile(.athlete(player))
                     ForEach(PayrollColumn.allCases.filter { $0 != .overall }) { column in
                         Text(verbatim: "\(column.title) \(text(column, player, career, market))").font(.subheadline).foregroundStyle(Color.primary)
                     }
@@ -688,6 +697,7 @@ struct PayrollRoom: View {
         .listSectionSpacing(.compact)
         .navigationTitle("Payroll")
         .deskDestinations($route, club: club)
+        .playerFiles()
     }
 }
 
@@ -837,6 +847,7 @@ struct ExpiringBoard: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: player.name).font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.7)
+                    .opensPlayerFile(.athlete(player))
                 Text(verbatim: "\(player.position.rawValue) · \(player.age) · \(snaps) snaps").font(.caption2)
                     .foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.7)
                 if let outlook = quote?.outlook {
@@ -893,5 +904,6 @@ struct ExpiringContractsRoom: View {
         List { ExpiringBoard(club: club, route: $route) }
             .navigationTitle("Expiring contracts")
             .deskDestinations($route, club: club)
+            .playerFiles()
     }
 }

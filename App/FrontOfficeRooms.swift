@@ -20,7 +20,7 @@ struct DraftTradePartnersRoom: View {
                     }
                 }
             }
-        }.navigationTitle("Trade this pick").navigationBarTitleDisplayMode(.inline)
+        }.navigationTitle("Trade this pick").playerFiles().navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -71,7 +71,7 @@ struct HistoricalPlayoffsRoom: View {
                     } label: { label }
                 }
             }
-        }.navigationTitle("\(String(year)) playoff results")
+        }.navigationTitle("\(String(year)) playoff results").playerFiles()
         .searchable(text: $query, prompt: "Club or playoff round")
     }
 }
@@ -127,8 +127,9 @@ struct AwardSeasonFile: View {
                     ProgressView("Loading season statistics…")
                 }
             }
-            if let player {
-                NavigationLink("Career player card") { AthleteCard(athlete: player, line: nil) }
+            // His card while he is on file, his career sheet when only his record is (#500).
+            if details != nil {
+                NavigationLink("Career player card") { PlayerFileRoom(target: player.map { PlayerFileTarget.athlete($0) } ?? .player(playerID)) }
             }
         }
         .task(id: request) {
@@ -137,6 +138,6 @@ struct AwardSeasonFile: View {
                   !Task.isCancelled else { return }
             loaded = (request, details)
         }
-        .navigationTitle(name)
+        .navigationTitle(name).playerFiles()
     }
 }

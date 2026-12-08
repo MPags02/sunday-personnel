@@ -28,7 +28,7 @@ struct BoxScoreRoom: View {
             ScoringSummaryLink(career: career, game: game)
             BoxScoreRows(game: game, career: career, selection: $selection)
         }
-        .navigationTitle("Box score")
+        .navigationTitle("Box score").playerFiles()
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -116,7 +116,7 @@ struct BoxScoreRows: View {
                     GameRoom(game: game, career: career, playerID: row.id)
                 } label: {
                     GameLineLabel(career: career.id, id: row.id, team: career.clubs[club].name, away: away,
-                                  name: row.name, position: row.position, summary: row.summary)
+                                  name: row.name, position: row.position, summary: row.summary, file: .player(row.id))
                 }.accessibilityIdentifier("box-player-\(row.id)")
             }
         } else {
@@ -219,7 +219,7 @@ private struct BoxStatFilmRoom: View {
                     .accessibilityAddTraits(.isHeader)
             }
         }
-        .navigationTitle(career.clubs[club].name)
+        .navigationTitle(career.clubs[club].name).playerFiles()
         .navigationBarTitleDisplayMode(.inline)
         .task(id: request) {
             guard loaded?.request != request,
@@ -238,6 +238,8 @@ struct GameLineLabel: View {
     let name: String
     let position: Position?
     let summary: String
+    /// Whose file the name opens, where the row around it opens something else (#500).
+    var file: PlayerFileTarget? = nil
 
     var body: some View {
         HStack {
@@ -245,6 +247,7 @@ struct GameLineLabel: View {
                 .frame(width: 32, height: 36)
             VStack(alignment: .leading) {
                 Text([position?.rawValue, name].compactMap { $0 }.joined(separator: " · ")).font(.headline)
+                    .opensPlayerFile(file)
                 Text(summary).font(.subheadline).foregroundStyle(.secondary)
             }
         }

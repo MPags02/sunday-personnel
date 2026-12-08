@@ -102,7 +102,7 @@ struct SeasonStatsRoom: View {
                     } label: {
                         StatTableRow(rank: qualified ? String(rank) : "", title: row.name,
                                      subtitle: subtitle(for: row), line: row.line, columns: columns,
-                                     sort: sort, showsTable: showsTable, face: game.face(for: row))
+                                     sort: sort, showsTable: showsTable, face: game.face(for: row), file: .player(row.id))
                     }
                     .accessibilityIdentifier("season-stats-row-\(row.id)")
                 }
@@ -115,7 +115,7 @@ struct SeasonStatsRoom: View {
             }
         }
         .listStyle(.plain)
-        .navigationTitle(club.map { game.clubs[$0].name + " stats" } ?? "Season stats")
+        .navigationTitle(club.map { game.clubs[$0].name + " stats" } ?? "Season stats").playerFiles()
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, prompt: "Find a player")
         .task(id: request) {
@@ -240,6 +240,8 @@ struct StatTableRow: View {
     let showsTable: Bool
     /// The player's face beside his name. Season rows on one player's own table leave it out.
     var face: PlayerFace? = nil
+    /// Whose file the name opens, where the row around it opens something else (#500).
+    var file: PlayerFileTarget? = nil
     @ScaledMetric(relativeTo: .caption) private var columnWidth: CGFloat = 44
     @ScaledMetric(relativeTo: .caption) private var rankWidth: CGFloat = 22
 
@@ -252,6 +254,7 @@ struct StatTableRow: View {
                     face
                     VStack(alignment: .leading, spacing: 1) {
                         Text(title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.85)
+                            .opensPlayerFile(file)
                         if !subtitle.isEmpty {
                             Text(subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                         }
@@ -268,7 +271,7 @@ struct StatTableRow: View {
                 HStack(alignment: .top, spacing: 10) {
                     face
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(rank.isEmpty ? title : "\(rank). \(title)").font(.headline)
+                        Text(rank.isEmpty ? title : "\(rank). \(title)").font(.headline).opensPlayerFile(file)
                         if !subtitle.isEmpty { Text(subtitle).font(.subheadline).foregroundStyle(.secondary) }
                         Text(columns.map { "\($0.short) \($0.text(line))" }.joined(separator: "\u{00A0}· "))
                             .font(.subheadline)
@@ -326,12 +329,12 @@ struct SeasonStatLineRoom: View {
                     }
                     .accessibilityIdentifier("season-stats-game-log")
                 }
-                if let athlete = row.athlete {
-                    NavigationLink("Player file") { AthleteCard(athlete: athlete, line: game.statistics[row.id]) }
-                }
+                // His card while he is on file, his career sheet when only his record is (#500).
+                NavigationLink("Player file") { PlayerFileRoom(target: row.athlete.map { PlayerFileTarget.athlete($0) } ?? .player(row.id)) }
+                    .accessibilityIdentifier("season-stats-player-file")
             }
         }
-        .navigationTitle(row.name)
+        .navigationTitle(row.name).playerFiles()
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -384,7 +387,7 @@ struct PlayerSeasonStatsRoom: View {
             PlayerSeasonStatsSection(game: game, playerID: playerID, name: name, position: position, athlete: athlete,
                                      showsEmptyState: true)
         }
-        .navigationTitle(name)
+        .navigationTitle(name).playerFiles()
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -547,7 +550,7 @@ struct StatLeadersRoom: View {
                                         .font(index == 0 ? .body.weight(.semibold) : .body)
                                 } label: {
                                     let detail = subtitle(for: row, team: scope != nil)
-                                    Text("\(index + 1). \(row.name)")
+                                    Text("\(index + 1). \(row.name)").opensPlayerFile(.player(row.id))
                                     if !detail.isEmpty { Text(detail) }
                                 }
                             }
@@ -575,7 +578,7 @@ struct StatLeadersRoom: View {
                   !Task.isCancelled else { return }
             loaded = (request, rows)
         }
-        .navigationTitle(scope.map { $0 == game.userClub ? "Team leaders" : game.clubs[$0].name + " leaders" } ?? "League leaders")
+        .navigationTitle(scope.map { $0 == game.userClub ? "Team leaders" : game.clubs[$0].name + " leaders" } ?? "League leaders").playerFiles()
         .navigationBarTitleDisplayMode(.inline)
     }
 

@@ -35,6 +35,7 @@ struct DepthComparison: View {
                             .font(.title2.bold())
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
+                            .opensPlayerFile(.athlete(p))
                         comparisonRow("Job", value: "\(position.rawValue) \((group.firstIndex(of: p) ?? 0) + 1)")
                         comparisonRow(role.name, value: String(career.staffRoleEstimate(role, for: p, baseline: Int(value.projectedGrade.rounded()), observer: club)))
                         comparisonRow("Age / cap charge", value: "\(p.age) / \(money(career.market?.contracts[id]?.current ?? 0))")
@@ -44,7 +45,7 @@ struct DepthComparison: View {
                     }
                 }
             }
-        }.navigationTitle("Compare \(position.rawValue)s")
+        }.navigationTitle("Compare \(position.rawValue)s").playerFiles()
             .onAppear {
                 firstID = group.first?.id ?? -1
                 secondID = group.dropFirst().first?.id ?? firstID

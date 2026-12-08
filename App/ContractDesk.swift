@@ -88,7 +88,7 @@ struct PlayerContract: View {
                 }
             } else { Text("Player has left the roster.") }
         }
-        .navigationTitle("Contract")
+        .navigationTitle("Contract").playerFiles()
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             if let career, let m = market, let p = player, let deal = m.contracts[p.id] {
@@ -139,7 +139,7 @@ struct PlayerContract: View {
                 PlayerHeadshot(athlete: p, career: career, affiliation: career.clubs[club].name)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: p.name).font(.system(.title2, design: .serif).weight(.bold))
-                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .lineLimit(1).minimumScaleFactor(0.6).opensPlayerFile(.athlete(p))
                     Text(verbatim: "\(p.position.rawValue) · \(p.age) · " + (expiring ? "Expiring" : "Signed through \(through)"))
                         .font(.footnote).foregroundStyle(soft)
                     if let option = m.fifthYearDecisions?[p.id], option.outcome == .exercised, deal.fifthYearDraftClass != nil {

@@ -186,7 +186,7 @@ struct ReleaseSheet: View {
                     Text(store.career?.releaseBlock(for: playerID) ?? "This player is no longer on your roster.")
                 }
             }
-            .navigationTitle("Release player")
+            .navigationTitle("Release player").playerFiles()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

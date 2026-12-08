@@ -181,6 +181,8 @@ struct OfficeHero<Track: View>: View {
 struct DeskPerson {
     let portrait: PlayerPortrait
     let name, position, range: String
+    /// Whose file the name opens (#500).
+    var file: PlayerFileTarget? = nil
 }
 
 /// One figure for both clubs, with a bar each side so the larger one is plain at a glance.
@@ -260,6 +262,7 @@ struct DeskMatchup: View {
                         Text("THEIR BEST").font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
                         Text(verbatim: "\(best.position) \(best.name)").font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.8)
+                            .opensPlayerFile(best.file)
                     }
                     Spacer(minLength: 4)
                     RatingChip(range: best.range)
@@ -296,6 +299,8 @@ struct DeskRow: View {
     var urgent = false
     /// What VoiceOver and the UI tests read for the row. The title when nil.
     var spoken: String? = nil
+    /// Whose file the title opens, where the row names a player and its action is something else (#500).
+    var file: PlayerFileTarget? = nil
 
     var body: some View {
         HStack(spacing: 10) {
@@ -313,7 +318,7 @@ struct DeskRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(verbatim: title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
-                        .lineLimit(3).multilineTextAlignment(.leading)
+                        .lineLimit(3).multilineTextAlignment(.leading).opensPlayerFile(file)
                     if let range { RatingChip(range: range) }
                 }
                 if let detail, !detail.isEmpty {

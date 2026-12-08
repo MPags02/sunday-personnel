@@ -57,7 +57,7 @@ struct ClubReportRoom: View {
         }
         .background(Color(uiColor: .systemGroupedBackground))
         .safeAreaInset(edge: .bottom, spacing: 0) { bar }
-        .navigationTitle(career.clubs[club].name)
+        .navigationTitle(career.clubs[club].name).playerFiles()
         .navigationBarTitleDisplayMode(.inline)
         .task(id: request) {
             guard loaded?.request != request,

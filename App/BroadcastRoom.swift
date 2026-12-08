@@ -106,7 +106,7 @@ struct BroadcastRoom: View {
             }
             .listSectionSpacing(.compact)
             .contentMargins(.top, 8, for: .scrollContent)
-            .navigationTitle("Broadcast")
+            .navigationTitle("Broadcast").playerFiles()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Close") { dismiss() } }
             .safeAreaInset(edge: .bottom, spacing: 0) { if !finished { transport } }
@@ -227,7 +227,7 @@ struct BroadcastRoom: View {
                 if people.isEmpty {
                     Text("No figures yet").foregroundStyle(.secondary)
                 } else {
-                    ForEach(people) { PersonRow(person: $0, portrait: 36) }
+                    ForEach(people) { PersonRow(person: $0, portrait: 36, file: .player($0.id)) }
                 }
             }
         }
@@ -422,6 +422,8 @@ struct BroadcastPerson: Identifiable {
 struct PersonRow: View {
     let person: BroadcastPerson
     let portrait: CGFloat
+    /// Whose file the name opens, where the row around it opens something else (#500).
+    var file: PlayerFileTarget? = nil
 
     var body: some View {
         HStack(spacing: 10) {
@@ -430,7 +432,7 @@ struct PersonRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: [person.position, person.name].compactMap { $0 }.joined(separator: " · "))
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
-                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .lineLimit(1).minimumScaleFactor(0.8).opensPlayerFile(file)
                 if !person.line.isEmpty {
                     Text(verbatim: person.line).font(.caption).monospacedDigit().foregroundStyle(Color.secondary)
                         .lineLimit(1).minimumScaleFactor(0.8)
@@ -590,7 +592,7 @@ private struct LastPlayCard: View {
                 if people.isEmpty {
                     Text(verbatim: play.filmSituation).font(.subheadline).monospacedDigit().foregroundStyle(Color.secondary)
                 } else {
-                    ForEach(people.prefix(2)) { PersonRow(person: $0, portrait: 36) }
+                    ForEach(people.prefix(2)) { PersonRow(person: $0, portrait: 36, file: .player($0.id)) }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

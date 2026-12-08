@@ -30,7 +30,7 @@ struct LeagueHistoryRoom: View {
                 }
             }
             .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle("League almanac")
+            .navigationTitle("League almanac").playerFiles()
             .navigationBarTitleDisplayMode(.inline)
         }
     }
@@ -321,7 +321,7 @@ struct SeasonAwardRows: View {
                     AwardSeasonFile(game: game, year: award.year, title: win.award, playerID: win.player, name: win.name)
                 } label: {
                     AlmanacPlayerRow(game: game, player: win.player, club: people.clubs[win.player], name: win.name,
-                                     detail: label, chip: people.chips[win.player]) { EmptyView() }
+                                     detail: label, chip: people.chips[win.player], file: .player(win.player)) { EmptyView() }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(verbatim: "\(label), \(win.name)"))
                 }

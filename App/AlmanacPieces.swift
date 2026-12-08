@@ -64,10 +64,12 @@ struct AlmanacPlayerRow<Trailing: View>: View {
     let name: String
     let detail: String
     let chip: String?
+    /// Whose file the name opens, where the row around it opens something else (#500).
+    let file: PlayerFileTarget?
     let trailing: Trailing
 
     init(game: Career, player: Int, club: Int?, lead: String? = nil, name: String, detail: String,
-         chip: String? = nil, @ViewBuilder trailing: () -> Trailing) {
+         chip: String? = nil, file: PlayerFileTarget? = nil, @ViewBuilder trailing: () -> Trailing) {
         self.game = game
         self.player = player
         self.club = club
@@ -75,6 +77,7 @@ struct AlmanacPlayerRow<Trailing: View>: View {
         self.name = name
         self.detail = detail
         self.chip = chip
+        self.file = file
         self.trailing = trailing()
     }
 
@@ -87,7 +90,7 @@ struct AlmanacPlayerRow<Trailing: View>: View {
             PlayerFace(career: game, player: player, club: club).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary).lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.8).opensPlayerFile(file)
                 if !detail.isEmpty {
                     Text(verbatim: detail).font(.caption).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.8)
                 }
@@ -104,7 +107,7 @@ struct AlmanacTitle: ViewModifier {
     let title: String?
 
     @ViewBuilder func body(content: Content) -> some View {
-        if let title { content.navigationTitle(title) } else { content }
+        if let title { content.navigationTitle(title).playerFiles() } else { content }
     }
 }
 

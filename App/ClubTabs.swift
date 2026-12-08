@@ -219,7 +219,7 @@ struct ClubTabs: View {
                 } label: {
                     LabeledContent(career.marketLine(for: player, observer: club).text, value: WeeklyStarterInjuries.absence(player))
                 }
-            }.navigationTitle("New starter injuries")
+            }.navigationTitle("New starter injuries").playerFiles()
         }
     }
 
@@ -335,7 +335,7 @@ struct ClubTabs: View {
         let reads = rival.players.map { ($0, career.proScoutingReport(for: $0, observer: club)) }
         let top = reads.max { ($0.1.low + $0.1.high, -$0.0.id) < ($1.1.low + $1.1.high, -$1.0.id) }
         let best = top.map { DeskPerson(portrait: portrait($0.0, clubID: other), name: $0.0.name,
-                                        position: $0.0.position.rawValue, range: $0.1.range) }
+                                        position: $0.0.position.rawValue, range: $0.1.range, file: .athlete($0.0)) }
         let record = theirGames == 0 ? "" : theirs.label
         return NavigationLink {
             MatchupBrief(game: career, club: club, opponent: other)
@@ -358,7 +358,7 @@ struct ClubTabs: View {
         let range = career.marketLine(for: player, observer: club).range
         return DeskRow(portrait: portrait(player, clubID: club), title: "\(player.position.rawValue) \(player.name)",
                        range: range, detail: "Starter · \(WeeklyStarterInjuries.absence(player))",
-                       action: "Set depth", urgent: true, spoken: injuries.title)
+                       action: "Set depth", urgent: true, spoken: injuries.title, file: .athlete(player))
     }
 
     @ViewBuilder private var weekToDo: some View {
@@ -387,7 +387,8 @@ struct ClubTabs: View {
                 deskLink(DeskRow(portrait: portrait(first, clubID: club), title: "\(first.position.rawValue) \(first.name)",
                                  range: career.marketLine(for: first, observer: club).range,
                                  detail: "Cleared from injured reserve", action: "Review", urgent: true,
-                                 spoken: "\(career.nameWithOverall(first, observer: club)) cleared · Review return")) {
+                                 spoken: "\(career.nameWithOverall(first, observer: club)) cleared · Review return",
+                                 file: .athlete(first))) {
                     InjuryReturnRoom(playerID: first.id, club: club)
                 }
             } else {
@@ -404,15 +405,16 @@ struct ClubTabs: View {
             deskLink(DeskRow(symbol: "envelope.open", title: "Offer answers", detail: OfferAnswerTally.summary(answers), action: "Open"),
                      id: "week-offer-answers") { OfferAnswersRoom(club: club) }
         }
+        // The last game sits under whatever needs the GM, with its box score one tap away (#500).
+        if let last = career.previousClubGame(club) {
+            DeskHeading(title: "Last game")
+            LastGameCard(career: career, club: club, entry: last)
+        }
         DeskHeading(title: "Optional this week")
         if career.week >= 15 {
             let field = PlayoffPicture(schedule: career.schedule, conference: club / 16)
             deskLink(DeskRow(symbol: "trophy", title: field.status(for: club, entering: career.week, name: { career.clubs[$0].name }),
                              action: "Open")) { PlayoffPictureRoom(career: career, conference: club / 16) }
-        }
-        if let last = career.previousClubGame(club) {
-            deskLink(DeskRow(symbol: "film", title: "Last game · \(Career.weekName(last.week))",
-                             detail: last.result(for: club, in: career), action: "Open")) { ArchivedGameRoom(game: career, entry: last) }
         }
         deskLink(DeskRow(symbol: "list.bullet.rectangle", title: "Waiver wire report", action: "Open")) { WeeklyWaiverRoom(club: club) }
         if let update = career.developmentUpdate, update.club == club, update.year == career.year {
@@ -443,7 +445,7 @@ struct ClubTabs: View {
                                     .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                                     .accessibilityHidden(true)
                                 Text(verbatim: "\(player.position.rawValue) \(player.name)").font(.subheadline.weight(.semibold))
-                                    .lineLimit(1).minimumScaleFactor(0.8)
+                                    .lineLimit(1).minimumScaleFactor(0.8).opensPlayerFile(.athlete(player))
                                 Spacer(minLength: 4)
                                 RatingChip(range: career.marketLine(for: player, observer: club).range)
                                     .frame(width: 48, alignment: .trailing)
@@ -488,7 +490,8 @@ struct ClubTabs: View {
             }
             ForEach(team.players.filter { career.isHoldingOut($0.id) }) { player in
                 deskLink(DeskRow(portrait: portrait(player, clubID: club), title: "\(player.name) is holding out",
-                                 range: career.marketLine(for: player, observer: club).range, action: "Contract", urgent: true),
+                                 range: career.marketLine(for: player, observer: club).range, action: "Contract", urgent: true,
+                                 file: .athlete(player)),
                          id: "holdout-\(player.id)") { PlayerContract(club: club, playerID: player.id) }
             }
             deskLink(DeskRow(symbol: "checklist", title: "Review proposed 53", detail: "\(team.players.count) / 53 on the active roster",
@@ -556,7 +559,7 @@ struct ClubTabs: View {
         ForEach(injured) { athlete in
             HStack(spacing: 10) {
                 DeskRow(portrait: portrait(athlete, clubID: club), title: "\(athlete.position.rawValue) \(athlete.name)",
-                        range: career.marketLine(for: athlete, observer: club).range)
+                        range: career.marketLine(for: athlete, observer: club).range, file: .athlete(athlete))
                 Text(verbatim: "\(athlete.weeksOut) wk").font(.subheadline.weight(.bold)).monospacedDigit()
                     .foregroundStyle(Color.primary)
             }
@@ -718,6 +721,7 @@ struct ClubTabs: View {
         }
         .background(Color(uiColor: .systemGroupedBackground))
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(fixture: fixture) }
+        .playerFiles()
         .navigationTitle("Front office")
         .navigationDestination(isPresented: $showCutdown) { CutdownRoom(club: club) }
         .navigationDestination(isPresented: $showRound) {
@@ -752,7 +756,13 @@ struct ClubTabs: View {
                 }
             }, cancel: { pendingStep = nil })
         }
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Careers") { store.closeCareer() } } }
+        .toolbar {
+            // The coaching staff is one tap from the first screen (#500).
+            ToolbarItem(placement: .topBarLeading) {
+                NavigationLink("Staff") { StaffRoom(club: club) }.accessibilityIdentifier("office-staff")
+            }
+            ToolbarItem(placement: .topBarTrailing) { Button("Careers") { store.closeCareer() } }
+        }
     }
 }
 
@@ -834,7 +844,7 @@ struct DepthChart: View {
               if !next.positions.contains(position), let first = next.positions.first { position = first }
           }
           }
-        }.navigationTitle("Depth chart")
+        }.navigationTitle("Depth chart").playerFiles()
             .navigationDestination(item: $openPlayer) { id in
                 if let player = team.players.first(where: { $0.id == id }) ?? (opened?.id == id ? opened : nil) {
                     AthleteCard(athlete: player, line: career.statistics[player.id], depthClub: editable ? club : nil)
@@ -853,6 +863,10 @@ struct DepthChart: View {
                         NavigationLink { SeasonStatsRoom(game: career, club: club) } label: {
                             Label("Club stats", systemImage: "chart.bar.xaxis")
                         }.accessibilityIdentifier("club-season-stats")
+                    }
+                    // The coaches belong with the team: the staff table is one tap from the depth chart (#500).
+                    ToolbarItem(placement: .topBarTrailing) {
+                        NavigationLink("Staff") { StaffRoom(club: club) }.accessibilityIdentifier("team-staff")
                     }
                 }
             }
@@ -1033,7 +1047,8 @@ struct AthleteCard: View {
             } else { Text(athlete.name).font(.headline) }
         }
         .navigationTitle("Player file")
-        .sheet(isPresented: $releasing) { ReleaseSheet(playerID: athlete.id) }
+        .playerFiles()
+        .sheet(isPresented: $releasing) { ReleaseSheet(playerID: athlete.id).environment(\.openPlayerFile, nil) }
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -1131,7 +1146,8 @@ struct AthleteCard: View {
         if !shown.contains(where: { $0.player.id == athlete.id }), let subject = ranked.first(where: { $0.player.id == athlete.id }) {
             shown[shown.count - 1] = subject
         }
-        let members = shown.map { RoomMember(id: $0.player.id, name: $0.player.name, range: $0.range, isSubject: $0.player.id == athlete.id) }
+        let members = shown.map { RoomMember(id: $0.player.id, name: $0.player.name, range: $0.range, isSubject: $0.player.id == athlete.id,
+                                              file: $0.player.id == athlete.id ? nil : .athlete($0.player)) }
         return (own ? "Our \(athlete.position.rawValue) room" : "Where he would rank with us", members)
     }
 
@@ -1328,7 +1344,7 @@ struct AthleteCard: View {
                         } else if let filed = prospect?.filedBoardRole {
                             Section("College scouting") { Text(filed) }
                         }
-                    }.navigationTitle("Development")
+                    }.navigationTitle("Development").playerFiles()
                 }
             }
             if let prospect {
@@ -1438,7 +1454,7 @@ struct AthleteCard: View {
             }
             ForEach(Array(line.supportingFacts(at: athlete.position).enumerated()), id: \.offset) { _, fact in Text(fact) }
         }
-        .navigationTitle("Season statistics")
+        .navigationTitle("Season statistics").playerFiles()
         .task(id: request) {
             guard loadedAlignment?.request != request,
                   let periods = await LeagueHistoryReader.shared.receivingAlignment(in: career, player: request.player),
@@ -1561,7 +1577,7 @@ struct AthleteCard: View {
             guard let career, let request else { return }
             _ = await loadMoves(in: career, request: request)
         }
-        .navigationTitle("Career history")
+        .navigationTitle("Career history").playerFiles()
     }
 }
 
@@ -1593,7 +1609,7 @@ private struct ReceivingAlignmentRoom: View {
                 .accessibilityIdentifier("receiving-alignment-period")
             } else { Text(periods[0].title).font(.headline) }
             ForEach(periods[selected].rows, id: \.self) { Text($0) }
-        }.navigationTitle("Receiving alignment")
+        }.navigationTitle("Receiving alignment").playerFiles()
     }
 }
 
@@ -1625,7 +1641,7 @@ struct CollegeScoutingFile: View {
                 ForEach(Array(notes.filter { !headline.contains($0) }.enumerated()), id: \.offset) { _, note in Text(note) }
                 if let workload = career.rookieWorkload(for: prospect) { Text(workload) }
             }
-        }.navigationTitle("Original scouting file")
+        }.navigationTitle("Original scouting file").playerFiles()
     }
 }
 

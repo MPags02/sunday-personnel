@@ -43,7 +43,7 @@ struct LeagueWireRoom: View {
             }
         }
         .background(Color(uiColor: .systemGroupedBackground))
-        .navigationTitle("League wire")
+        .navigationTitle("League wire").playerFiles()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -771,7 +771,9 @@ private struct WireRetiredTab: View {
             NavigationLink { AthleteCard(athlete: athlete, line: nil) } label: { label }
                 .accessibilityIdentifier("retired-player-\(line.player)")
         } else {
-            label
+            // No card on file: his career sheet from the record (#500).
+            HonoreeLink(game: career, player: line.player) { label }
+                .accessibilityIdentifier("retired-player-\(line.player)")
         }
     }
 }

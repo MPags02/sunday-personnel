@@ -187,7 +187,7 @@ struct MatchupDesk: View {
         }
         .background(Color(uiColor: .systemGroupedBackground))
         .safeAreaInset(edge: .bottom, spacing: 0) { bar }
-        .navigationTitle("Matchup brief")
+        .navigationTitle("Matchup brief").playerFiles()
         .navigationBarTitleDisplayMode(.inline)
     }
 

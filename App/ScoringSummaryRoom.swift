@@ -41,12 +41,12 @@ struct ScoringSummaryLink: View {
                                         FilmRow(play: clip, club: career.clubs[clip.filmClubID].name,
                                                 film: clip.film(name: name, clubName: { career.clubs[$0].name }))
                                     }
-                                }.navigationTitle("Scoring play")
+                                }.navigationTitle("Scoring play").playerFiles()
                             } label: { scoringRow(row, summary: summary, name: name, expanded: false) }
                             .id(row.id)
                         }
                     }
-                }.navigationTitle("Scoring plays").navigationBarTitleDisplayMode(.inline)
+                }.navigationTitle("Scoring plays").playerFiles().navigationBarTitleDisplayMode(.inline)
             }
         }
     }

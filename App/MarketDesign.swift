@@ -48,7 +48,7 @@ struct DealHeaderCard: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: player.name).font(.system(.title3, design: .serif).bold()).foregroundStyle(Color.white)
-                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .lineLimit(1).minimumScaleFactor(0.6).opensPlayerFile(.athlete(player))
                     Text(verbatim: "\(player.position.rawValue) · Age \(player.age) · \(affiliation)").font(.footnote)
                         .foregroundStyle(Color.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
                 }

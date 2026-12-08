@@ -67,7 +67,7 @@ struct DraftTrackerRoom: View {
                     }
                 }
             }
-        }.navigationTitle(tradePinsOnly ? "Pinned players taken" : "Draft tracker")
+        }.navigationTitle(tradePinsOnly ? "Pinned players taken" : "Draft tracker").playerFiles()
     }
 }
 
@@ -115,7 +115,7 @@ struct DraftComparisonRoom: View {
                         HStack {
                             PlayerHeadshot(athlete: p.athlete, career: career, affiliation: p.school)
                             VStack(alignment: .leading) {
-                                MarketLineText(line: career.marketLine(for: p, observer: club))
+                                MarketLineText(line: career.marketLine(for: p, observer: club), file: .prospect(club: club, id: p.id))
                                 Text(p.scoutingBrief(for: role, observer: club).takeaway)
                                     .font(.subheadline).fixedSize(horizontal: false, vertical: true)
                                 Text("\(role.name) · \(grade.confidence)").font(.caption).foregroundStyle(.secondary)
@@ -169,7 +169,7 @@ struct DraftComparisonRoom: View {
                     }
                 }
             }
-        }.navigationTitle("Compare prospects")
+        }.navigationTitle("Compare prospects").playerFiles()
     }
 
     private func range(_ rating: ScoutedRating) -> String {

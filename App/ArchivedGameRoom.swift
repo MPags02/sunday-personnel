@@ -140,7 +140,7 @@ struct FilmIndex: View {
                   !Task.isCancelled else { return }
             filtered = (filterRequest, matches)
         }
-        .navigationTitle("Film archive").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Film archive").playerFiles().navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, prompt: "Club, week or playoff round")
     }
 }

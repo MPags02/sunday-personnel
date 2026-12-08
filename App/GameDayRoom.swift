@@ -18,7 +18,7 @@ struct GameRoom: View {
             GameSheetLoader(source: .live(game), career: career) { sheet in
                 PlayerGameRoom(sheet: sheet, career: career, playerID: playerID, showsResult: false)
             }
-            .navigationTitle("Player film")
+            .navigationTitle("Player film").playerFiles()
             .navigationBarTitleDisplayMode(.inline)
         } else {
             GameDayRoom(source: .live(game), career: career, showsArchive: true)
@@ -35,10 +35,18 @@ struct GameDayRoom: View {
     let source: GameSource
     let career: Career
     var showsArchive = false
-    @State private var report = Report.scoring
+    @State private var report: Report
     @State private var boxSide: Bool?
     @State private var highlights = true
     @State private var openedPlayer: Int?
+
+    /// `opening` is the report the screen shows first, such as the box score from the Office desk (#500).
+    init(source: GameSource, career: Career, showsArchive: Bool = false, opening: Report = .scoring) {
+        self.source = source
+        self.career = career
+        self.showsArchive = showsArchive
+        _report = State(initialValue: opening)
+    }
 
     var body: some View {
         GameSheetLoader(source: source, career: career) { sheet in
@@ -72,7 +80,7 @@ struct GameDayRoom: View {
                 PlayerGameRoom(sheet: sheet, career: career, playerID: id, showsResult: true)
             }
         }
-        .navigationTitle("Game film")
+        .navigationTitle("Game film").playerFiles()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if showsArchive {
@@ -175,7 +183,7 @@ private struct ScoringRows: View {
                     NavigationLink {
                         PlayerGameRoom(sheet: sheet, career: career, playerID: player.id, showsResult: true)
                     } label: {
-                        PersonRow(person: sheet.person(player.id, in: career), portrait: 36)
+                        PersonRow(person: sheet.person(player.id, in: career), portrait: 36, file: .player(player.id))
                     }
                     .accessibilityIdentifier("game-star-\(player.id)")
                 }
@@ -277,7 +285,7 @@ private struct ScoringPlayRoom: View {
                 }
             }
         }
-        .navigationTitle("Scoring play")
+        .navigationTitle("Scoring play").playerFiles()
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -405,7 +413,7 @@ struct GameStatFilmRoom: View {
                 }
             }
         }
-        .navigationTitle("Game film")
+        .navigationTitle("Game film").playerFiles()
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -549,7 +557,7 @@ private struct BoxPlayerRow: View {
                     PlayerPortraitView(portrait: person.portrait).frame(width: 28, height: 31)
                         .clipShape(RoundedRectangle(cornerRadius: 4))
                     Text(verbatim: shortName).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
-                        .lineLimit(1).minimumScaleFactor(0.75)
+                        .lineLimit(1).minimumScaleFactor(0.75).opensPlayerFile(.player(player.id))
                     if let range = person.range { SmallRatingChip(range: range) }
                     Spacer(minLength: 0)
                     ForEach(columns) { column in
@@ -562,6 +570,7 @@ private struct BoxPlayerRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
                         Text(verbatim: player.name).font(.headline).foregroundStyle(Color.primary)
+                            .opensPlayerFile(.player(player.id))
                         if let range = person.range { RatingChip(range: range) }
                     }
                     Text(verbatim: columns.map { "\($0.id) \($0.text(player.line))" }.joined(separator: "\u{00A0}· "))
@@ -628,7 +637,7 @@ struct PlayerGameRoom: View {
                         .clipShape(RoundedRectangle(cornerRadius: 6))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: person.name).font(.system(.title3, design: .serif).bold())
-                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .lineLimit(1).minimumScaleFactor(0.7).opensPlayerFile(.player(playerID))
                         Text(verbatim: [person.position, person.affiliation].compactMap { $0 }.joined(separator: " · "))
                             .font(.caption).foregroundStyle(.secondary)
                         Text(verbatim: showsResult && player != nil ? sheet.result(for: player?.club ?? sheet.homeID, in: career) : sheet.heading)
@@ -676,7 +685,7 @@ struct PlayerGameRoom: View {
                 }
             }
         }
-        .navigationTitle(person.name)
+        .navigationTitle(person.name).playerFiles()
         .navigationBarTitleDisplayMode(.inline)
     }
 

@@ -27,7 +27,7 @@ struct ReturnDepthRoom: View {
                     ForEach(candidates) { entry in
                         Button { assign(entry.id, for: duty) } label: {
                             VStack(alignment: .leading, spacing: 3) {
-                                MarketLineText(line: career.marketLine(for: entry.player, observer: club))
+                                MarketLineText(line: career.marketLine(for: entry.player, observer: club), file: .athlete(entry.player))
                                 Text(entry.depth + " · " + entry.evidence).font(.subheadline).foregroundStyle(Color.secondary)
                                 if let other = entry.otherReturnEvidence { Text(other).font(.caption).foregroundStyle(Color.secondary) }
                                 if let workload = entry.workload { Text(workload).font(.caption).foregroundStyle(Color.secondary) }
@@ -37,7 +37,7 @@ struct ReturnDepthRoom: View {
                         .accessibilityIdentifier("return-candidate-\(entry.id)")
                     }
                 }
-            }.navigationTitle("Return depth")
+            }.navigationTitle("Return depth").playerFiles()
                 .searchable(text: $query, prompt: "Player or position")
         }
     }
