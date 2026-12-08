@@ -54,6 +54,7 @@ public extension Career {
         }
         if team.plan.backfieldLean == nil { team.plan.backfieldLean = staffOffice?.offensiveCaller(at: id)?.backfieldLean }
         if team.plan.fourthDownWillingness == nil { team.plan.fourthDownWillingness = staffMember(.head, club: id)?.fourthDownWillingness }
+        if team.plan.gameManagement == nil { team.plan.gameManagement = staffMember(.head, club: id).map { Double($0.adaptation) / 100 } }
         let adjustment = team.plan.adaptation ?? 0.5
         let coordinator = staffMember(.defense, club: id)
         let defensiveAdjustment = coordinator.map { Double($0.adaptation) / 100 } ?? team.plan.defensiveAdaptation ?? 0.5
