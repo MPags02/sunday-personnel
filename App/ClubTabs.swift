@@ -613,15 +613,17 @@ struct ClubTabs: View {
         }
     }
 
+    private var playingLabel: String { "Playing \(career.weekName.lowercased())" }
+
     @ViewBuilder private func actionBar(fixture: Fixture?) -> some View {
         if barIsNeeded {
             HStack(spacing: 6) {
                 if !career.seasonEnded {
-                    barButton("Advance \(career.weekName.lowercased())") { store.edit { try $0.advanceWeek() } }
+                    barButton("Advance \(career.weekName.lowercased())") { store.edit(label: playingLabel) { try $0.advanceWeek() } }
                     if fixture != nil {
                         Button {
                             watchWeek = career.week
-                            store.edit { try $0.advanceWeek() }
+                            store.edit(label: playingLabel) { try $0.advanceWeek() }
                         } label: { DeskBarLabel(title: "Watch", prominent: false, width: 72) }
                             .buttonStyle(.plain).accessibilityLabel("Watch this game")
                     }
@@ -632,11 +634,13 @@ struct ClubTabs: View {
                 } else if let market = career.market {
                     switch market.phase {
                     case .review:
-                        barButton("Open retention period") { store.edit { try $0.openRetention() } }
+                        barButton("Open retention period") { store.edit(label: "Opening the retention period") { try $0.openRetention() } }
                     case .retention:
                         barButton("Open free agency") { pendingStep = .freeAgency }
                     case .freeAgency:
-                        barButton("Resolve bidding round \(market.round)") { store.edit { try $0.resolveMarketRound() } }
+                        barButton("Resolve bidding round \(market.round)") {
+                            store.edit(label: "Resolving bidding round \(market.round)") { try $0.resolveMarketRound() }
+                        }
                         barButton("Start the draft", prominent: false) { pendingStep = .draft }
                     case .draft:
                         NavigationLink { DraftRoom(club: club) } label: { DeskBarLabel(title: "Make your draft pick") }
@@ -646,13 +650,13 @@ struct ClubTabs: View {
                             barButton(advance.title) {
                                 if advance.reviewRoster {
                                     openCutdownAfterSim = true
-                                    store.edit { try $0.finishPreseason() }
+                                    store.edit(label: "Playing the rest of the preseason") { try $0.finishPreseason() }
                                 } else { pendingStep = .season(simulatesPreseason: career.remainingPreseasonGames > 0) }
                             }
                         }
                         if career.remainingPreseasonGames > 0 {
                             barButton("Play a preseason game", prominent: career.campFastForward == nil) {
-                                store.edit { try $0.playPreseason() }
+                                store.edit(label: "Playing a preseason game") { try $0.playPreseason() }
                             }
                         }
                     case .season:
@@ -727,9 +731,9 @@ struct ClubTabs: View {
             SeasonStepSheet(career: career, club: club, step: step, confirm: {
                 pendingStep = nil
                 switch step {
-                case .freeAgency: store.edit { try $0.openFreeAgency() }
-                case .draft: store.edit { try $0.beginDraft(live: true) }
-                case .season: store.edit { try $0.startNextSeason() }
+                case .freeAgency: store.edit(label: "Opening free agency") { try $0.openFreeAgency() }
+                case .draft: store.edit(label: "Setting up the draft") { try $0.beginDraft(live: true) }
+                case .season: store.edit(label: "Starting the new season") { try $0.startNextSeason() }
                 case .retirement: store.edit { $0.retireGM() }
                 }
             }, cancel: { pendingStep = nil })
