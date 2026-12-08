@@ -477,7 +477,10 @@ struct LeaguePlayoffBoard: View {
                     .font(.subheadline).foregroundStyle(Color.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                bracket(field)
+                let games = career.schedule.filter { $0.week > 18 && ($0.home / 16 == conference || $0.away / 16 == conference) }
+                    .sorted { ($0.week, $0.id) < ($1.week, $1.id) }
+                // Once a playoff game is played the card follows the rounds (#513). Before that it is the field.
+                if field.isFinal, games.contains(where: \.played) { rounds(field, games: games) } else { bracket(field) }
                 raceCard(field)
                 if let club = career.userClub, club / 16 == conference,
                    let tie = field.tieNote(for: club, name: { career.clubs[$0].name }) {
@@ -542,6 +545,75 @@ struct LeaguePlayoffBoard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Palette.clubGreen, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
+    }
+
+    /// The playoffs round by round: each game with its seeds, the score once played, and the winner in lime.
+    /// The championship shows under both conferences.
+    private func rounds(_ field: PlayoffPicture, games: [Fixture]) -> some View {
+        let other = PlayoffPicture(schedule: career.schedule, conference: 1 - conference)
+        let seeds = Dictionary((field.seeds.enumerated().map { ($0.element, $0.offset + 1) }
+                                + other.seeds.enumerated().map { ($0.element, $0.offset + 1) }), uniquingKeysWith: { first, _ in first })
+        let weeks = Array(Set(games.map(\.week))).sorted()
+        return VStack(alignment: .leading, spacing: 6) {
+            ForEach(weeks, id: \.self) { week in
+                if week != weeks.first { Rectangle().fill(Color.white.opacity(0.2)).frame(height: 1) }
+                Text(verbatim: Career.weekName(week).uppercased())
+                    .font(.caption2.weight(.bold)).foregroundStyle(Color.white.opacity(0.78))
+                    .accessibilityAddTraits(.isHeader)
+                if week == 19, let top = field.seeds.first {
+                    HStack(spacing: 5) {
+                        seedNumber(1)
+                        ClubCrest(club: top).frame(width: 20, height: 20)
+                        Text(verbatim: career.clubNickname(top)).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.7)
+                        Spacer(minLength: 2)
+                        Text("BYE").font(.caption2.weight(.bold)).foregroundStyle(Palette.lime)
+                    }
+                    .font(.footnote)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: "Seed 1, \(career.clubs[top].name), bye"))
+                }
+                ForEach(games.filter { $0.week == week }) { game in
+                    roundGame(game, seeds: seeds)
+                }
+            }
+        }
+        .foregroundStyle(Color.white)
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.clubGreen, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private func roundSide(_ club: Int, points: Int?, game: Fixture, seeds: [Int: Int]) -> some View {
+        let won = game.winner == club
+        return HStack(spacing: 5) {
+            if let seed = seeds[club] { seedNumber(seed) }
+            ClubCrest(club: club).frame(width: 20, height: 20)
+            Text(verbatim: career.clubNickname(club)).fontWeight(won ? .bold : .semibold)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 2)
+            if let points {
+                Text(verbatim: String(points)).fontWeight(won ? .bold : .regular)
+                    .foregroundStyle(won ? Palette.lime : Color.white)
+            }
+        }
+        .opacity(game.played && !won ? 0.72 : 1)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func roundGame(_ game: Fixture, seeds: [Int: Int]) -> some View {
+        let away = career.clubs[game.away].name, home = career.clubs[game.home].name
+        let spoken = game.winner.map { winner -> String in
+            let high = max(game.homeScore ?? 0, game.awayScore ?? 0), low = min(game.homeScore ?? 0, game.awayScore ?? 0)
+            return "\(career.clubs[winner].name) beat \(winner == game.home ? away : home) \(high) to \(low)"
+        } ?? "\(away) at \(home)"
+        return HStack(spacing: 6) {
+            roundSide(game.away, points: game.awayScore, game: game, seeds: seeds)
+            Text("at").font(.caption2).foregroundStyle(Color.white.opacity(0.78))
+            roundSide(game.home, points: game.homeScore, game: game, seeds: seeds)
+        }
+        .font(.footnote).monospacedDigit()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: spoken))
     }
 
     private func seedNumber(_ seed: Int) -> some View {
