@@ -394,7 +394,7 @@ public struct CareerDisk {
         let savedAt: Date?
     }
 
-    private func snapshot(_ id: UUID, matchingPrimary: Snapshot? = nil, primaryData: Data? = nil) throws -> Snapshot {
+    private func snapshot(_ id: UUID, matchingFile: Snapshot? = nil, primaryData: Data? = nil) throws -> Snapshot {
         func read(_ suffix: String) throws -> Snapshot {
             let data: Data
             if suffix == "career", let primaryData {
@@ -402,8 +402,9 @@ public struct CareerDisk {
             } else {
                 data = try Data(contentsOf: url(id, suffix))
             }
-            if suffix == "career", let matchingPrimary, matchingPrimary.career.id == id, matchingPrimary.data == data {
-                return matchingPrimary
+            if let matchingFile, matchingFile.career.id == id, matchingFile.data == data {
+                return Snapshot(career: matchingFile.career, history: matchingFile.history, data: data,
+                                fromBackup: suffix == "backup", savedAt: matchingFile.savedAt)
             }
             let result = try decode(data, expectedID: id)
             return Snapshot(career: result.career, history: result.history, data: data, fromBackup: suffix == "backup", savedAt: result.savedAt)
@@ -537,10 +538,10 @@ public struct CareerDisk {
         fileprivate let previousWasPrimary: Bool
     }
 
-    private func localCopy(_ id: UUID, matchingPrimary: Snapshot? = nil) throws -> Snapshot? {
+    private func localCopy(_ id: UUID, matchingFile: Snapshot? = nil) throws -> Snapshot? {
         guard ["career", "backup"].contains(where: { FileManager.default.fileExists(atPath: url(id, $0).path) }) else { return nil }
         // An exported or shared copy may be the only way back into a career whose files are both damaged.
-        do { return try snapshot(id, matchingPrimary: matchingPrimary) } catch SaveError.damaged { return nil }
+        do { return try snapshot(id, matchingFile: matchingFile) } catch SaveError.damaged { return nil }
     }
 
     public func previewImport(_ data: Data) throws -> Import {
@@ -553,9 +554,9 @@ public struct CareerDisk {
         catch let error as FormatError { throw error }
         catch { throw TransferError.invalidFile }
         return try session.lock.withLock {
-            // The incoming file has already been decoded. An identical primary needs only a byte comparison.
+            // The incoming file has already been decoded. Either identical local copy needs only a byte comparison.
             let incoming = validated.career
-            let existing = try localCopy(incoming.id, matchingPrimary: validated)
+            let existing = try localCopy(incoming.id, matchingFile: validated)
             let matches = existing.map { !$0.fromBackup && $0.data == data } ?? false
             var incomingTitle = title(incoming)
             var localTitle = existing.map { title($0.career) }
@@ -582,7 +583,9 @@ public struct CareerDisk {
                 prior = previous
                 priorIsPrimary = true
             } else {
-                let local = try localCopy(incoming.career.id)
+                let validated = Snapshot(career: incoming.career, history: incoming.history, data: incoming.data,
+                                         fromBackup: false, savedAt: nil)
+                let local = try localCopy(incoming.career.id, matchingFile: validated)
                 prior = local?.data
                 priorIsPrimary = local?.fromBackup == false
             }
