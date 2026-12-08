@@ -16,7 +16,11 @@ final class TransferFlowTests: XCTestCase {
         XCTAssertTrue(week.waitForExistence(timeout: 30), app.debugDescription)
         week.tap()
         XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 35), app.debugDescription)
-        app.buttons["Careers"].tap()
+        app.buttons["career-settings"].tap()
+        let exit = app.buttons["exit-to-careers"]
+        XCTAssertTrue(exit.waitForExistence(timeout: 10), app.debugDescription)
+        for _ in 0..<6 where !exit.isHittable { app.swipeUp() }
+        exit.tap()
         let export = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Export ' AND label CONTAINS 'Week 2'")).firstMatch
         XCTAssertTrue(export.waitForExistence(timeout: 20), app.debugDescription)
         export.tap()

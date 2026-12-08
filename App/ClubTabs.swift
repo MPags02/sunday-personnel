@@ -667,7 +667,7 @@ struct ClubTabs: View {
             }
         }
         DeskHeading(title: "Career")
-        deskLink(DeskRow(symbol: "gearshape", title: "Career options", action: "Open")) { CareerOptions() }
+        deskLink(DeskRow(symbol: "gearshape", title: "Settings", action: "Open")) { CareerOptions() }
         deskButton(DeskRow(symbol: "door.left.hand.open", title: "Retire as GM", action: "Retire")) { pendingStep = .retirement }
     }
 
@@ -834,12 +834,17 @@ struct ClubTabs: View {
                 }
             }, cancel: { pendingStep = nil })
         }
+        // A gear, not "Careers": leaving the career is one of the settings, and its label says the career is saved (#519).
         .toolbar {
             // The coaching staff is one tap from the first screen (#500).
             ToolbarItem(placement: .topBarLeading) {
                 NavigationLink("Staff") { StaffRoom(club: club) }.accessibilityIdentifier("office-staff")
             }
-            ToolbarItem(placement: .topBarTrailing) { Button("Careers") { store.closeCareer() } }
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink { CareerOptions() } label: { Image(systemName: "gearshape") }
+                    .accessibilityLabel("Settings")
+                    .accessibilityIdentifier("career-settings")
+            }
         }
     }
 }
