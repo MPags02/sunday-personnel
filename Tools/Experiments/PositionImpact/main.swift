@@ -136,7 +136,7 @@ guard (1...17).contains(maximum) else {
 let career = Career(seed: seed, id: UUID(uuidString: "00000000-0000-4000-8000-000000000327")!)
 let clubID = Int(seed % UInt64(career.clubs.count))
 let fixtures = career.schedule.filter { $0.includes(clubID) }.prefix(maximum)
-let positions: [Position] = [.rb, .lb, .te]
+let positions: [Position] = [.lb]
 let output = FileHandle.standardOutput
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.sortedKeys]
@@ -153,7 +153,7 @@ for fixture in fixtures {
             fatalError("\(own.name) has no healthy \(position.rawValue) starter")
         }
         let player = own.players[index].id
-        for ratings in Ratings.allCases {
+        for ratings in [Ratings.baseline, .awareness, .powerAndTechnique, .elite] {
             var club = own
             club.players[index].skills = ratings.skills
             var game = try FootballGame(home: home ? club : opponent, away: home ? opponent : club, seed: gameSeed)

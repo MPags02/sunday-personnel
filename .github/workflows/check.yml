@@ -1,69 +1,33 @@
-name: Replay receiving and position value on the next release trees
+name: Measure linebacker position value on released main
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  receptions:
-    name: Matched completion replay (${{ matrix.arm.label }})
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        arm:
-          - label: public before 385
-            revision: 46f193c13b5055efe989e3a108abcaf66cf7ebec
-          - label: exact 385 candidate
-            revision: 9564030a1b9f1aa9a96318b86917e2552bfaebe3
-    env:
-      REVISION: ${{ matrix.arm.revision }}
-      SWIFT_DETERMINISTIC_HASHING: '1'
-    steps:
-      - uses: actions/checkout@v4
-      - name: Replay the same 2,176 games and report both completion denominators
-        shell: bash
-        run: |
-          set -euo pipefail
-          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
-          scratch="$(mktemp -d "$RUNNER_TEMP/reception-replay.XXXXXX")"
-          trap 'rm -rf -- "$scratch"' EXIT
-          git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$scratch"
-          cp Tools/Experiments/DeepYardsAfterCatch/tackled.swift "$scratch/main.swift"
-          swiftc -O -whole-module-optimization -swift-version 5 \
-            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
-            "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" -o "$scratch/replay"
-          "$scratch/replay" 38511 38531 43513 43523 38561 38571 43541 43551
-
-  swaps:
-    name: Matched position swaps (${{ matrix.arm.label }})
+  replay:
+    name: Replay sixteen matched linebacker calendars
     runs-on: ubuntu-latest
     container: swift:6.2-noble
     timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        arm:
-          - label: after 385 before 327
-            revision: 9564030a1b9f1aa9a96318b86917e2552bfaebe3
-          - label: after 385 and 327
-            revision: 28905ff884db16b90c57e1a49ea15fd360469b3b
     env:
-      REVISION: ${{ matrix.arm.revision }}
+      REVISION: 26b041c2f26ea7e7faf2d0eb7f3713ee159b0535
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Replay all sixteen paired calendars and retain only the summary
+      - name: Replay the exact released engine and account for handoff yards
         shell: bash
         run: |
           set -euo pipefail
-          apt-get update -qq
-          apt-get install -y -qq python3
+          if ! command -v python3 >/dev/null; then
+            apt-get update -qq
+            apt-get install -y -qq python3
+          fi
           study=Tools/Experiments/PositionImpact
           git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
-          scratch="$(mktemp -d "$RUNNER_TEMP/position-replay.XXXXXX")"
+          scratch="$(mktemp -d "$RUNNER_TEMP/linebacker-value.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
+          report="$RUNNER_TEMP/linebacker-value-report"
+          mkdir "$report"
           git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$scratch"
           cp "$study/main.swift" "$scratch/main.swift"
           swiftc -O -whole-module-optimization -swift-version 5 \
@@ -71,17 +35,18 @@ jobs:
             "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" -o "$scratch/swaps"
           "$scratch/swaps" 32701 1 > "$scratch/smoke-a"
           "$scratch/swaps" 32701 1 > "$scratch/smoke-b"
-          test "$(wc -l < "$scratch/smoke-a")" -eq 18
+          test "$(wc -l < "$scratch/smoke-a")" -eq 4
           cmp "$scratch/smoke-a" "$scratch/smoke-b"
-          for seed in 32701 32703 32705 32707 32709 32711 32713 32715 32717 32719 32721 32723 32725 32727 32729 32731; do
+          for ((seed = 32701; seed <= 32731; seed += 2)); do
             "$scratch/swaps" "$seed" 17
           done > "$scratch/rows.jsonl"
-          test "$(wc -l < "$scratch/rows.jsonl")" -eq 4896
-          python3 - "$scratch/rows.jsonl" <<'PY'
-          import hashlib, json, sys
-          fields = ("seed", "fixture", "club", "home", "opponent", "player", "position", "ratings")
-          with open(sys.argv[1]) as raw:
-              keys = sorted(tuple(row[field] for field in fields) for row in map(json.loads, raw))
-          print("Matched fixture and starter IDs:", hashlib.sha256(json.dumps(keys).encode()).hexdigest(), flush=True)
-          PY
-          python3 "$study/summarize.py" < "$scratch/rows.jsonl"
+          test "$(wc -l < "$scratch/rows.jsonl")" -eq 1088
+          python3 -B "$study/summarize.py" < "$scratch/rows.jsonl" > "$report/legacy-summary.json"
+          python3 -B "$study/linebacker-yard-components.py" "$scratch/rows.jsonl" | tee "$report/summary.md" "$GITHUB_STEP_SUMMARY"
+          sha256sum "$scratch/rows.jsonl" | cut -d ' ' -f 1 > "$report/ledger.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: released-linebacker-position-value
+          path: ${{ runner.temp }}/linebacker-value-report
+          retention-days: 5
+          if-no-files-found: error
