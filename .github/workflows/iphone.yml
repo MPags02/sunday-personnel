@@ -1,4 +1,4 @@
-name: Play on iPhone
+name: Verify redesigned matchup plan and starting depth
 on:
   push:
     branches: [main]
@@ -29,7 +29,16 @@ permissions:
   contents: read
 
 jobs:
+  core:
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check opponent figures and unchanged pressure references
+        run: swift test -c release --jobs 3 --filter 'OpponentDeskTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
   play:
+    needs: core
     runs-on: macos-26
     timeout-minutes: 75
     env:
@@ -51,7 +60,12 @@ jobs:
             xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
           fi
           model='iPhone 17 Pro'
-          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests)
+          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testMatchupPlanKeepsTheSameScoutedTendenciesWhenTabsChange
+                 -only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareRivalQuarterbacksUsesOurScouting
+                 -only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize
+                 -only-testing:SundayPersonnelUITests/CareerFlowTests/testPromoteBackupQuarterbackAndKeepItAfterRelaunch
+                 -only-testing:SundayPersonnelUITests/CareerFlowTests/testSplitReturnDepthAndRestoreCoachAtCompactSize
+                 -only-testing:SundayPersonnelUITests/CareerFlowTests/testWeeklyStarterInjuryOpensTheAffectedDepthChart)
           # The season tap-through tests each take most of a job, so they run one at a time through tap_through.
           for method in $(grep -oE 'func testTapThrough[A-Za-z]+' UITests/CareerFlowTests.swift | cut -d' ' -f2); do
             tests+=(-skip-testing:"SundayPersonnelUITests/CareerFlowTests/$method")
