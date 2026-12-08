@@ -1,10 +1,14 @@
-name: Recover released trade calendars and compare paired scoring
+name: Compare opening-season scoring after the published personnel calls
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
   actions: read
+
+env:
+  BEFORE: d4230fb2155427db5c4adf8c0647b856b1ce387a
+  AFTER: 838e47a2286410b5e63a8bb54772e6a03ce23cd3
 
 jobs:
   calendars:
@@ -28,56 +32,58 @@ jobs:
             first: 914355
             repeat: 'no'
     env:
-      AFTER: 9b3b36388787689161e8ab136d9008ebd77f940b
       SWIFT_DETERMINISTIC_HASHING: '1'
       SHARD: ${{ matrix.shard }}
       FIRST_SEED: ${{ matrix.first }}
       REPEAT_FIRST: ${{ matrix.repeat }}
     steps:
       - uses: actions/checkout@v4
-      - name: Recover the 12 released-engine calendars for this shard
+      - name: Run both engines on the same 12 complete calendars
         shell: bash
         run: |
           set -euo pipefail
-          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$AFTER"
-          scratch="$(mktemp -d "$RUNNER_TEMP/trade-scoring.XXXXXX")"
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$BEFORE" "$AFTER"
+          scratch="$(mktemp -d "$RUNNER_TEMP/personnel-scoring.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
           experiments=Tools/Experiments/ScoringAcrossTheLeague
           sed '/^@testable import PersonnelCore$/d' "$experiments/main.swift" > "$scratch/main.swift"
           ulimit -c 0
-          mkdir trade-scoring-output
-          mkdir "$scratch/after"
-          git -c safe.directory="$GITHUB_WORKSPACE" archive "$AFTER" Sources/PersonnelCore | tar -x -C "$scratch/after"
-          trades="$scratch/after/Sources/PersonnelCore/League/Trades.swift"
-          awk '
-            /let acquired = clubs\[trade.seller\].players.filter/ {
-              print
-              print "        if !generatingHistory, market?.phase == .season {"
-              print "            ScoringTradeAudit.record(trade, year: year, week: week, sent: sent, acquired: acquired)"
-              print "        }"
-              hits++
-              next
-            }
-            { print }
-            END { if (hits != 1) exit 2 }
-          ' "$trades" > "$trades.audit"
-          mv "$trades.audit" "$trades"
-          swiftc -O -whole-module-optimization -swift-version 5 \
-            -Xfrontend -solver-expression-time-threshold=120 \
-            -Xfrontend -solver-scope-threshold=20000000 \
-            "$scratch/after"/Sources/PersonnelCore/{Football,League}/*.swift "$scratch/main.swift" \
-            -o "$scratch/after/audit"
-          "$scratch/after/audit" 12 "$FIRST_SEED" "trade-scoring-output/after-$SHARD.json"
-          if [[ "$REPEAT_FIRST" == yes ]]; then
-            "$scratch/after/audit" 1 "$FIRST_SEED" "$scratch/repeat.json"
-            "$scratch/after/audit" --check-repeat "trade-scoring-output/after-$SHARD.json" "$scratch/repeat.json"
-          fi
-          test -s "trade-scoring-output/after-$SHARD.json"
+          mkdir scoring-output
+          for arm in before after; do
+            revision="$BEFORE"
+            if [[ "$arm" == after ]]; then revision="$AFTER"; fi
+            mkdir "$scratch/$arm"
+            git -c safe.directory="$GITHUB_WORKSPACE" archive "$revision" Sources/PersonnelCore | tar -x -C "$scratch/$arm"
+            trades="$scratch/$arm/Sources/PersonnelCore/League/Trades.swift"
+            awk '
+              /let acquired = clubs\[trade.seller\].players.filter/ {
+                print
+                print "        if !generatingHistory, market?.phase == .season {"
+                print "            ScoringTradeAudit.record(trade, year: year, week: week, sent: sent, acquired: acquired)"
+                print "        }"
+                hits++
+                next
+              }
+              { print }
+              END { if (hits != 1) exit 2 }
+            ' "$trades" > "$trades.audit"
+            mv "$trades.audit" "$trades"
+            swiftc -O -whole-module-optimization -swift-version 5 \
+              -Xfrontend -solver-expression-time-threshold=120 \
+              -Xfrontend -solver-scope-threshold=20000000 \
+              "$scratch/$arm"/Sources/PersonnelCore/{Football,League}/*.swift "$scratch/main.swift" \
+              -o "$scratch/$arm/audit"
+            "$scratch/$arm/audit" 12 "$FIRST_SEED" "scoring-output/$arm-$SHARD.json"
+            if [[ "$REPEAT_FIRST" == yes ]]; then
+              "$scratch/$arm/audit" 1 "$FIRST_SEED" "$scratch/repeat.json"
+              "$scratch/$arm/audit" --check-repeat "scoring-output/$arm-$SHARD.json" "$scratch/repeat.json"
+            fi
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: trade-scoring-recovered-${{ matrix.shard }}
-          path: trade-scoring-output/
-          retention-days: 1
+          name: personnel-scoring-${{ matrix.shard }}
+          path: scoring-output/
+          retention-days: 3
           if-no-files-found: error
 
   report:
@@ -85,35 +91,20 @@ jobs:
     needs: calendars
     steps:
       - uses: actions/checkout@v4
-      - name: Download verified before calendars from the original run
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
-          github-token: ${{ github.token }}
-          run-id: 47675226088
-          pattern: trade-scoring-*
-          path: ${{ runner.temp }}/trade-before
+          pattern: personnel-scoring-*
+          path: ${{ runner.temp }}/personnel-scoring
           merge-multiple: true
-      - name: Download the recovered after calendars
-        uses: actions/download-artifact@v4
-        with:
-          pattern: trade-scoring-recovered-*
-          path: ${{ runner.temp }}/trade-scoring
-          merge-multiple: true
-      - name: Verify fixtures, club totals, and trade counts in the paired report
+      - name: Verify fixture scores, opening-offense quartiles and possession results
         shell: bash
         run: |
           set -euo pipefail
-          for shard in matched-first matched-second heldout-first heldout-second; do
-            mapfile -t before_files < <(find "$RUNNER_TEMP/trade-before" -type f -name "before-$shard.json")
-            test "${#before_files[@]}" -eq 1
-            test -s "${before_files[0]}"
-            test -s "$RUNNER_TEMP/trade-scoring/after-$shard.json"
-            cp "${before_files[0]}" "$RUNNER_TEMP/trade-scoring/before-$shard.json"
-          done
-          python3 Tools/Experiments/ScoringAcrossTheLeague/trade-batch-scoring.py "$RUNNER_TEMP/trade-scoring" > "$RUNNER_TEMP/trade-batch-scoring.json"
+          python3 -B Tools/Experiments/ScoringAcrossTheLeague/trade-batch-scoring.py \
+            "$RUNNER_TEMP/personnel-scoring" --personnel "$BEFORE" "$AFTER" > "$RUNNER_TEMP/personnel-scoring.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: trade-batch-scoring-report
-          path: ${{ runner.temp }}/trade-batch-scoring.json
-          retention-days: 2
+          name: personnel-scoring-report
+          path: ${{ runner.temp }}/personnel-scoring.json
+          retention-days: 3
           if-no-files-found: error

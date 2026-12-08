@@ -1,10 +1,11 @@
 """Compare the two paired deadline-trade scoring cohorts."""
+import argparse
 from collections import Counter, defaultdict
+import hashlib
 import json
 from pathlib import Path
 from random import Random
 from statistics import mean
-import sys
 
 from current import FIRST_SEEDS, summarize_cohort
 
@@ -62,19 +63,25 @@ def paired_interval(values):
     return {"mean": mean(values), "interval95": [draws[150], draws[5849]]}
 
 
-def compare(directory, cohort, first_seed):
+def compare(directory, cohort, first_seed, *, personnel=False):
     seasons = {arm: read_cohort(directory, arm, cohort) for arm in ARMS}
     complete = {arm: summarize_cohort(rows, first_seed) for arm, rows in seasons.items()}
     quartiles = defaultdict(lambda: Counter())
     changed_weeks = Counter()
     weekly_changes = defaultdict(list)
-    scoring_deltas = []
+    scoring_deltas, opening_week_deltas = [], []
     for before, after in zip(seasons["before"], seasons["after"]):
         assert (before["seed"], before["user"]) == (after["seed"], after["user"])
         controls = fixture_scores(before)
         observed = fixture_scores(after)
         assert controls.keys() == observed.keys()
-        assert all(controls[fixture] == observed[fixture] for fixture in controls if fixture[1] == 1), before["seed"]
+        first_week = [fixture for fixture in controls if fixture[1] == 1]
+        assert first_week
+        if not personnel:
+            assert all(controls[fixture] == observed[fixture] for fixture in first_week), before["seed"]
+        opening_week_deltas.append(
+            mean(sum(observed[fixture]) - sum(controls[fixture]) for fixture in first_week) / 2
+        )
         for fixture, scores in controls.items():
             updated = observed[fixture]
             if scores != updated:
@@ -100,7 +107,7 @@ def compare(directory, cohort, first_seed):
         scoring_deltas.append(sum(after["clubs"][index]["points"] for index in range(32)) / 544
                               - sum(club["points"] for club in original) / 544)
 
-    return {
+    report = {
         "completedCalendarsPerArm": len(seasons["before"]),
         "league": complete,
         "fixedOpeningOffenseQuartiles": quartiles,
@@ -110,9 +117,23 @@ def compare(directory, cohort, first_seed):
         "seasonTrades": {arm: trade_counts(rows) for arm, rows in seasons.items()},
     }
 
+    if personnel:
+        report["pairedOpeningWeekPointsPerClubGameChange"] = paired_interval(opening_week_deltas)
+    return report
+
 
 if __name__ == "__main__":
-    source = Path(sys.argv[1])
-    result = {cohort: compare(source, file_label, FIRST_SEEDS[cohort])
+    parser = argparse.ArgumentParser(description="Compare verified scoring calendars")
+    parser.add_argument("source", type=Path)
+    parser.add_argument("--personnel", nargs=2, metavar=("BASELINE", "PUBLISHED"))
+    args = parser.parse_args()
+    result = {cohort: compare(args.source, file_label, FIRST_SEEDS[cohort], personnel=args.personnel is not None)
               for cohort, file_label in (("matched", "matched"), ("heldOut", "heldout"))}
+    if args.personnel:
+        result["engines"] = dict(zip(ARMS, args.personnel))
+        result["artifactSHA256"] = {
+            path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(args.source.glob("*.json"))
+        }
+        assert len(result["artifactSHA256"]) == 8
     print(json.dumps(result, indent=2, sort_keys=True))
