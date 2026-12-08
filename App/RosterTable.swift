@@ -217,7 +217,11 @@ struct RosterTable: View {
     private var controls: some View {
         VStack(spacing: 4) {
             TeamViewPicker(selection: $view)
-            LabeledContent("Position") {
+            // A label and its menu side by side, not LabeledContent: that merges the row into one element whose
+            // middle is empty space, so a tap there opened nothing.
+            HStack {
+                Text("Position")
+                Spacer(minLength: 8)
                 Picker("Position", selection: $filter) {
                     Text("All positions").tag(Optional<Position>.none)
                     ForEach(Position.allCases) { Text($0.rawValue).tag(Optional<Position>.some($0)) }
@@ -228,7 +232,9 @@ struct RosterTable: View {
             if showsTable {
                 RosterHeader(sort: sortOrder.column, ascending: sortOrder.ascending, onSort: selectSort)
             } else {
-                LabeledContent("Sort by") {
+                HStack {
+                    Text("Sort by")
+                    Spacer(minLength: 8)
                     Picker("Sort by", selection: Binding(get: { sortOrder.column }, set: {
                         sortOrder = SortOrder(column: $0, ascending: $0?.lowerIsBetter ?? false)
                     })) {
