@@ -35,16 +35,27 @@ WRAPPER = """    private mutating func resolveRun(_ group: Formation, safetyDown
 
         let repeated = replay(skills: nil)
         precondition(repeated.0 == event && repeated.1 == random.state, "The duplicate handoff control changed")
-        var incomingWithOutgoingPower = group.back.skills
-        incomingWithOutgoingPower.power = replacement.power
-        var outgoingWithIncomingPower = replacement
-        outgoingWithIncomingPower.power = group.back.skills.power
-        TransferRunAudit.stage(id: event.id, profiles: [
-            "incoming": event,
-            "outgoing": replay(skills: replacement).0,
-            "incomingWithOutgoingPower": replay(skills: incomingWithOutgoingPower).0,
-            "outgoingWithIncomingPower": replay(skills: outgoingWithIncomingPower).0,
-        ], at: start)
+        let incoming = group.back.skills
+        let outgoing = replacement
+        let names = [
+            "outgoing", "outgoingWithIncomingPower", "speed-2", "speed-3",
+            "speed-4", "speed-5", "incomingWithOutgoingPower", "incoming"
+        ]
+        var profiles = ["incoming": event]
+        for mask in 0..<7 {
+            // Bits select incoming power, incoming speed and incoming remaining ratings.
+            var skills = mask & 4 != 0 ? incoming : outgoing
+            skills.power = mask & 1 != 0 ? incoming.power : outgoing.power
+            skills.speed = mask & 2 != 0 ? incoming.speed : outgoing.speed
+            profiles[names[mask]] = replay(skills: skills).0
+        }
+        for (name, full) in [("incomingMinusFiveSpeed", incoming), ("outgoingMinusFiveSpeed", outgoing)] {
+            var slower = full
+            slower.speed -= 5
+            precondition(slower.speed > 0, "Five points would put a tested back outside the speed scale")
+            profiles[name] = replay(skills: slower).0
+        }
+        TransferRunAudit.stage(id: event.id, profiles: profiles, at: start)
     }
 
     private mutating func resolveStudyRun(_ group: Formation, safetyDown: Bool, frontBlock: inout RushAssignment?,

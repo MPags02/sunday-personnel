@@ -96,7 +96,7 @@ enum TransferRunAudit {
     }
 
     static func stage(id: Int, profiles: [String: PlayEvent], at spot: Int) {
-        precondition(profiles.count == 4 && pending[id] == nil)
+        precondition(profiles.count == 10 && pending[id] == nil)
         pending[id] = ReplayedHandoff(profiles: profiles, spot: spot)
     }
 

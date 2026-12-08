@@ -1,4 +1,4 @@
-name: Attribute running-back power on the exact released handoffs
+name: Separate running-back speed and power on the exact released handoffs
 on:
   workflow_dispatch:
 permissions:
@@ -32,7 +32,7 @@ jobs:
           if-no-files-found: error
 
   report:
-    name: Reconcile the released profiles and attribute the power gap
+    name: Reconcile all four prior profiles and measure the direct speed response
     needs: replay
     runs-on: ubuntu-latest
     steps:
@@ -42,18 +42,18 @@ jobs:
           pattern: fixed-transfer-replay-*
           merge-multiple: true
           path: ${{ runner.temp }}/transfer-ledgers
-      - name: Compare the pinned released profiles and mixed power profiles
+      - name: Compare the pinned transfers and the five-point speed change
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           ledgers="$RUNNER_TEMP/transfer-ledgers"
-          curl --silent --show-error --fail --location -H "Authorization: Bearer $GH_TOKEN" \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/16169175777/zip" > "$ledgers/first-four-prior.zip"
-          curl --silent --show-error --fail --location -H "Authorization: Bearer $GH_TOKEN" \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/16168847901/zip" > "$ledgers/second-four-prior.zip"
-          python3 -B Tools/Experiments/RushingCareerDrift/attribute-transfer-power.py "$ledgers" \
+          curl --silent --show-error --fail --location --retry 4 -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/16187157155/zip" -o "$ledgers/first-four-prior.zip"
+          curl --silent --show-error --fail --location --retry 4 -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/16186736034/zip" -o "$ledgers/second-four-prior.zip"
+          python3 -B Tools/Experiments/RushingCareerDrift/attribute-transfer-speed.py "$ledgers" \
             | tee "$RUNNER_TEMP/fixed-transfer-results.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
