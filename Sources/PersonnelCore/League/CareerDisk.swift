@@ -68,6 +68,7 @@ public struct CareerDisk {
         var vaultFilmIsFiled = false
         var vaultTransactionsAreFiled = false
         var vaultMedicalIsFiled = false
+        var vaultHasInlineMedical = false
         var vaultLeagueGameFormat = LeagueGameVaultFormat.legacy
         var retired: [Int: FiledPlayerSeasons] = [:]
         var retiredPage: RetiredHistoryPage? = nil
@@ -202,8 +203,8 @@ public struct CareerDisk {
             return retirees.subtracting(career.currentPersonnel().keys)
         }
 
-        func filingMedical(in career: Career) throws -> SeasonVault {
-            let players = medicalPlayers(in: career)
+        func filingMedical(in career: Career, allCompleted: Bool = false) throws -> SeasonVault {
+            let players = allCompleted ? Set(injuries.keys) : medicalPlayers(in: career)
             var stored = self
             var pages = stored.filedMedical ?? [:]
             // A save can return a formerly retired player to the active pool. Keep any
@@ -303,7 +304,17 @@ public struct CareerDisk {
 
     public let directory: URL
     private let session = Session()
-    public init(directory: URL) { self.directory = directory }
+    private let fileAllCompletedMedical: Bool
+
+    public init(directory: URL) {
+        self.init(directory: directory, fileAllCompletedMedical: false)
+    }
+
+    // Compare the same archive codec with more completed histories filed.
+    internal init(directory: URL, fileAllCompletedMedical: Bool) {
+        self.directory = directory
+        self.fileAllCompletedMedical = fileAllCompletedMedical
+    }
 
     public func ids() throws -> [UUID] {
         let manager = FileManager.default
@@ -607,14 +618,17 @@ public struct CareerDisk {
             var vaultPayload: VaultPayload?
             var vaultTransactionsAreFiled = false
             var vaultMedicalIsFiled = false
+            var vaultHasInlineMedical = false
             var vaultLeagueGameFormat = LeagueGameVaultFormat.legacy
             if let cached, let payload = cached.vaultPayload, cached.vault == vault,
                !cached.vaultFilmIsFiled,
                cached.vaultTransactionsAreFiled || vault.transactions.isEmpty,
-               cached.vaultMedicalIsFiled || vault.medicalPlayers(in: packed).isEmpty {
+               cached.vaultMedicalIsFiled || vault.medicalPlayers(in: packed).isEmpty,
+               !fileAllCompletedMedical || !cached.vaultHasInlineMedical {
                 vaultPayload = payload
                 vaultTransactionsAreFiled = cached.vaultTransactionsAreFiled
                 vaultMedicalIsFiled = cached.vaultMedicalIsFiled
+                vaultHasInlineMedical = cached.vaultHasInlineMedical
                 vaultLeagueGameFormat = cached.vaultLeagueGameFormat
             } else {
                 live = unsplit
@@ -631,7 +645,9 @@ public struct CareerDisk {
                     archived = HistoryCache(records: records, pages: pages)
                 }
                 if vaultPayload == nil, !vault.isEmpty {
-                    var stored = try vault.filingTransactions().filingMedical(in: packed)
+                    var stored = try vault.filingTransactions().filingMedical(
+                        in: packed, allCompleted: fileAllCompletedMedical
+                    )
                     let indexedCache = cached?.vaultLeagueGameFormat == .indexed ? cached : nil
                     // A valid old archive can stay in place. File a limited number of seasons only when rebuilding.
                     stored.leagueGames = ArchivedLeagueGames.filingCounts(
@@ -646,6 +662,7 @@ public struct CareerDisk {
                     }
                     vaultTransactionsAreFiled = stored.filedTransactions != nil
                     vaultMedicalIsFiled = stored.filedMedical != nil
+                    vaultHasInlineMedical = !stored.injuries.isEmpty
                     vaultLeagueGameFormat = stored.hasIndexedGameLogs ? .indexed : .legacy
                     vaultPayload = VaultPayload(try encoder.encode(stored))
                 }
@@ -671,7 +688,8 @@ public struct CareerDisk {
                 envelope = Envelope(version: version, dynasty: dynasty)
                 history = HistoryCache(records: records, pages: archived.pages, vault: vaultPayload == nil ? nil : vault,
                                        vaultPayload: vaultPayload, vaultTransactionsAreFiled: vaultTransactionsAreFiled,
-                                       vaultMedicalIsFiled: vaultMedicalIsFiled, vaultLeagueGameFormat: vaultLeagueGameFormat,
+                                       vaultMedicalIsFiled: vaultMedicalIsFiled, vaultHasInlineMedical: vaultHasInlineMedical,
+                                       vaultLeagueGameFormat: vaultLeagueGameFormat,
                                        retired: retired, retiredPage: retiredPage, legacyRetiredRows: legacyRows)
             } else {
                 envelope = Envelope(version: 1, career: career)
@@ -876,6 +894,7 @@ public struct CareerDisk {
                                    vaultFilmIsFiled: restored.vaultFilmIsFiled,
                                    vaultTransactionsAreFiled: restored.vault?.filedTransactions != nil,
                                    vaultMedicalIsFiled: restored.vault?.filedMedical != nil,
+                                   vaultHasInlineMedical: restored.vault?.injuries.isEmpty == false,
                                    vaultLeagueGameFormat: restored.vault?.hasIndexedGameLogs == true ? .indexed : .legacy,
                                    retired: restored.retired, retiredPage: dynasty.retiredHistory)
         default: throw CocoaError(.fileReadCorruptFile)
