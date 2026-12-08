@@ -2017,9 +2017,10 @@ final class CareerFlowTests: XCTestCase {
             let start = shelf.buttons["Start a career"]
             XCTAssertTrue(start.waitForExistence(timeout: 20))
             XCTAssertTrue(start.isHittable)
-            // Earlier tests leave their careers on the shared simulator's shelf, so the link can sit below them.
+            // Earlier tests leave their careers on the shared simulator's shelf, so the link can sit below them,
+            // many screens down at accessibility sizes.
             let importCareer = shelf.buttons["Import career"]
-            scrollUntilShown(importCareer, in: shelf)
+            for _ in 0..<25 where !importCareer.exists || !importCareer.isHittable { shelf.swipeUp() }
             XCTAssertTrue(importCareer.isHittable)
             if arguments.isEmpty { try shelf.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType]) }
             shelf.terminate()
