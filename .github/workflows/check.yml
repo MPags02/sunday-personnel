@@ -29,7 +29,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          command -v xz
+          if ! command -v xz >/dev/null; then
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends xz-utils
+          fi
           scratch="$(mktemp -d "$RUNNER_TEMP/combined-weekly.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
           study="$GITHUB_WORKSPACE/Tools/Experiments/WeeklyPlanning/CombinedWeeklyProbe.swift"
