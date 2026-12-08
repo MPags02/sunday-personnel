@@ -884,6 +884,7 @@ public struct FootballGame {
         let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown,
                                             draw: &assignment, rushing: blitzer?.rusher.id, planned: pattern)
         matchup.passExpectation = PassExpectation.rate(down: event.down, distance: event.toGo)
+        matchup.sticksDistance = event.toGo
         if event.down >= 3 && event.toGo >= 3 && group.target.position != .rb
             && matchup.screen == nil && event.pressureResponse != .quickRelease && !quickCall {
             matchup.conversionDistance = event.toGo
