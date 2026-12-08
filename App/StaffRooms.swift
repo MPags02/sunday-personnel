@@ -630,6 +630,7 @@ private struct CoachFile: View {
                             if let scheme = coach.scheme(as: role) {
                                 Text(verbatim: scheme).font(.subheadline).foregroundStyle(Color.secondary)
                             }
+                            Text(verbatim: "Age \(career.age(of: coach))").font(.subheadline).foregroundStyle(Color.secondary)
                         }
                     }
                     .accessibilityElement(children: .combine)
