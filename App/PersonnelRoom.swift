@@ -877,8 +877,15 @@ struct DraftRoom: View {
     }
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var boardList = BoardList.all
-    private enum Order: String, CaseIterable { case publicBoard = "Public board", staff = "Staff projection", potential = "Potential", confidence = "Staff confidence", boardFit = "Board role grade" }
+    private enum Order: String, CaseIterable { case publicBoard = "Public board", staff = "Staff projection", potential = "Potential", confidence = "Staff confidence", boardFit = "Board role grade", advice = "Staff recommendation" }
     @State private var order = Order.publicBoard
+    /// The staff's recommendation (#498) between renders. It changes only when the board, the reports or the roster do.
+    private final class AdviceMemo {
+        struct Key: Equatable { let cursor, picks, visits, roster: Int; let roles: [Int: String] }
+        var key: Key?
+        var advice: [DraftAdvice] = []
+    }
+    @State private var adviceMemo = AdviceMemo()
     /// Draft day's lists (#482): who is left, every selection so far, and the club's own class.
     private enum RoomTab: String, CaseIterable { case available = "Available", picks = "Picks", ourClass = "Our class" }
     @State private var roomTab = RoomTab.available
@@ -978,14 +985,25 @@ struct DraftRoom: View {
         }
     }
 
-    /// The best prospect still available by the staff's read: among the GM's pins when any are left.
-    private func topOfBoard(_ board: DraftOffice, career: Career) -> Prospect? {
-        let open = board.board.filter { $0.teamID == nil }
-        let pins = open.filter(\.pinned)
-        let read = (pins.isEmpty ? open : pins).map { (prospect: $0, grade: career.prospectEstimate(for: $0, observer: club).midpoint) }
-        return read.max { a, b in
-            a.grade != b.grade ? a.grade < b.grade : (a.prospect.publicRank ?? a.prospect.id) > (b.prospect.publicRank ?? b.prospect.id)
-        }?.prospect
+    /// The staff's draft recommendation, best first: position value, the job open on this roster and the seats
+    /// left in the room, never the highest overall alone (#498).
+    private func staffAdvice(_ board: DraftOffice, career: Career) -> [DraftAdvice] {
+        let roles = Dictionary(board.board.compactMap { p in p.boardRole.map { (p.id, $0) } }, uniquingKeysWith: { first, _ in first })
+        let key = AdviceMemo.Key(cursor: board.cursor, picks: board.selected.count, visits: board.remainingVisits,
+                                 roster: career.clubs[club].players.count, roles: roles)
+        if adviceMemo.key != key {
+            adviceMemo.advice = career.staffDraftAdvice(for: club)
+            adviceMemo.key = key
+        }
+        return adviceMemo.advice
+    }
+
+    /// The prospect the staff would take now: among the GM's pins when any are left.
+    private func topOfBoard(_ board: DraftOffice, career: Career) -> (prospect: Prospect, reason: String, pinned: Bool)? {
+        let pins = Set(board.board.filter { $0.teamID == nil && $0.pinned }.map(\.id))
+        guard let top = staffAdvice(board, career: career).first(where: { pins.isEmpty || pins.contains($0.id) }),
+              let prospect = board.board.first(where: { $0.id == top.id }) else { return nil }
+        return (prospect, top.reason, !pins.isEmpty)
     }
 
     private var sortColumn: Int {
@@ -1138,11 +1156,15 @@ struct DraftRoom: View {
                         .accessibilityLabel("Draft speed").accessibilityValue("\(reelSpeed) times")
                     }
                 } else if let top = topOfBoard(board, career: career) {
-                    Button { searchFocused = false; selectedProspect = top } label: {
+                    Button { searchFocused = false; selectedProspect = top.prospect } label: {
                         HStack(spacing: 8) {
-                            Text(verbatim: "Top of our board: \(top.athlete.name)").lineLimit(1).minimumScaleFactor(0.7)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(verbatim: "\(top.pinned ? "Top pin" : "Staff pick"): \(top.prospect.athlete.position.rawValue) \(top.prospect.athlete.name)")
+                                    .lineLimit(1).minimumScaleFactor(0.7)
+                                Text(verbatim: top.reason).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                            }
                             Spacer(minLength: 4)
-                            Text(verbatim: career.marketLine(for: top, observer: club).range).monospacedDigit()
+                            Text(verbatim: career.marketLine(for: top.prospect, observer: club).range).monospacedDigit()
                         }
                         .font(.subheadline.weight(.bold))
                         .padding(.horizontal, 14)
@@ -1217,8 +1239,15 @@ struct DraftRoom: View {
         }
     }
 
-    private func sortedBoard(_ prospects: [Prospect], estimate: (Prospect) -> ScoutingEstimate,
+    private func sortedBoard(_ prospects: [Prospect], advice: [DraftAdvice], estimate: (Prospect) -> ScoutingEstimate,
                              potential: (Prospect) -> Int) -> [Prospect] {
+        if order == .advice {
+            let rank: [Int: Int] = Dictionary(advice.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
+            return prospects.sorted { a, b in
+                let x = rank[a.id] ?? Int.max, y = rank[b.id] ?? Int.max
+                return x != y ? x < y : a.id < b.id
+            }
+        }
         guard order != .publicBoard else {
             return prospects.sorted { ($0.publicRank ?? $0.id) < ($1.publicRank ?? $1.id) }
         }
@@ -1267,7 +1296,9 @@ struct DraftRoom: View {
             return [prospect.athlete.name, prospect.school, prospect.athlete.position.rawValue,
                     prospect.evaluationRole(in: plan).name].contains { $0.localizedStandardContains(term) }
         }
-        let available = sortedBoard(matching, estimate: { prospect in
+        let advice = order == .advice ? staffAdvice(board, career: career) : []
+        let adviceReason: [Int: String] = Dictionary(advice.map { ($0.id, $0.reason) }, uniquingKeysWith: { first, _ in first })
+        let available = sortedBoard(matching, advice: advice, estimate: { prospect in
             career.prospectEstimate(for: prospect, observer: club, role: projectionRole(prospect))
         }, potential: { prospect in
             career.potentialRead(of: prospect, observer: club).high
@@ -1282,7 +1313,8 @@ struct DraftRoom: View {
             }
         }
         ForEach(available) { p in
-            let line = roleLine(p, career: career, term: term, focus: focus, projection: projectionRole)
+            let line: String? = order == .advice ? adviceReason[p.id]
+                : roleLine(p, career: career, term: term, focus: focus, projection: projectionRole)
             Button { searchFocused = false; selectedProspect = p } label: {
                 ProspectBoardRow(prospect: p, career: career, club: club, roleLine: line)
             }
