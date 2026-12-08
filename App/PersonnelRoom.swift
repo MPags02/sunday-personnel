@@ -821,6 +821,9 @@ struct DealEditor: View {
               Label("Offer submitted" + rivals, systemImage: "checkmark.circle.fill")
                   .font(.footnote.weight(.semibold)).foregroundStyle(Color.primary)
                   .lineLimit(2).minimumScaleFactor(0.8)
+                  // One element that reads the sentence, not the checkmark and the text apart.
+                  .accessibilityElement(children: .ignore)
+                  .accessibilityLabel(Text(verbatim: "Offer submitted" + rivals))
                   .accessibilityIdentifier("offer-submitted")
               Text("He answers when bidding round \(market.round) is resolved.")
                   .font(.caption).foregroundStyle(Color.secondary)
