@@ -822,7 +822,23 @@ final class CareerFlowTests: XCTestCase {
             waitForBrightness(app, dark: appearance == "dark", "The draft board did not use \(appearance) appearance.")
             capture("Expanded draft board filters in \(appearance)", in: app)
 
-            tap(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch, app: app)
+            let firstProspect = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch
+            if appearance == "light" {
+                XCTAssertTrue(firstProspect.waitForExistence(timeout: 10))
+                let publicFirst = firstProspect.identifier
+                let order = app.buttons["board-order"]
+                tap(order, app: app)
+                tap(app.buttons["Staff projection"], app: app)
+                XCTAssertEqual(order.value as? String, "Staff projection")
+                let staffReading = XCTNSPredicateExpectation(
+                    predicate: NSPredicate(format: "label CONTAINS %@", "Overall ·"), object: firstProspect)
+                XCTAssertEqual(XCTWaiter.wait(for: [staffReading], timeout: 15), .completed)
+                tap(order, app: app)
+                tap(app.buttons["Public board"], app: app)
+                XCTAssertTrue(firstProspect.waitForExistence(timeout: 10))
+                XCTAssertEqual(firstProspect.identifier, publicFirst)
+            }
+            tap(firstProspect, app: app)
             XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 10))
             let depth = app.buttons["prospect-position-depth"]
             tap(depth, app: app)
