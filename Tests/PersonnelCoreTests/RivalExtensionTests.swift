@@ -54,7 +54,8 @@ final class RivalExtensionTests: XCTestCase {
         career.reviewRivalVeteranExtensions()
         XCTAssertNil(career.market?.extensions[player.id])
 
-        career.draftArchive?[player.id]?.collegeClassYear = career.year - 3
+        let earlierClassYear = career.year - 3
+        career.draftArchive?[player.id]?.collegeClassYear = earlierClassYear
         career.reviewRivalVeteranExtensions()
         XCTAssertEqual(career.market?.extensions[player.id]?.years, 5)
     }
