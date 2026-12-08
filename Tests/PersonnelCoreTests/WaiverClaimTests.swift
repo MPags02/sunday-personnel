@@ -50,6 +50,11 @@ final class WaiverClaimTests: XCTestCase {
         XCTAssertTrue(after.reserves?.waivers.contains { $0.id == outgoing.id } == true)
         XCTAssertTrue(after.freeAgents.contains { $0.id == pool[1].id })
         XCTAssertEqual(room, (0..<3).map { after.cap - after.committed(game.clubs[club], year: $0) })
+        // The Office hears how each claim came out (#511).
+        let results = game.waiverClaimResults(for: club)
+        XCTAssertTrue(results.contains("Waiver claim won: \(pool[0].name)"), "\(results)")
+        XCTAssertTrue(results.contains { $0.hasPrefix("Claim expired for \(pool[1].name)") }, "\(results)")
+        XCTAssertEqual(results.count, 2, "\(results)")
     }
 
     func testWithdrawAndChangedTermsProtectTheDepartingPlayer() throws {

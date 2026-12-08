@@ -49,6 +49,8 @@ public struct ReserveLists: Equatable, Codable {
     var peersAheadOnReturn: [Int: [Int]]?
     var openingPriority: [Int]?
     public var waivers: [WaiverPlayer] = []
+    /// The practice players the GM has protected from other clubs (#508). Careers saved before this have none.
+    var practiceProtected: [Int: [Int]]?
 
     func returnRank(for id: Int, among active: [Athlete]) -> Int? {
         guard let peers = peersAheadOnReturn?[id] else { return depthBeforeInjury?[id] }
@@ -116,7 +118,7 @@ public struct InjuryReturnReview {
     }
 }
 
-private extension GameClub {
+extension GameClub {
     mutating func activate(_ player: Athlete, restoring rank: Int?) {
         players.append(player)
         if let rank { move(player.id, to: rank) }
@@ -184,7 +186,11 @@ public extension Career {
     }
 
     /// The most players a club may hold on its practice squad.
-    static var practiceSquadLimit: Int { 12 }
+    /// The NFL's sixteen (#508). Every club has the same limit.
+    static var practiceSquadLimit: Int { 16 }
+
+    /// Practice players a club may shield from other clubs at one time, as the NFL allows each week.
+    static var practiceProtectionLimit: Int { 4 }
 
     func injuredReserveReturnsRemaining(for club: Int) -> Int {
         let postseason = week > 18 && market?.phase == .season
@@ -427,7 +433,7 @@ public extension Career {
         let room = ledger.capRoom(for: club)
         let openRosterCost = max(0, 53 - club.players.count) * 750
         let promotionBuffer = DevelopmentalPay.active.remaining(from: practicePayWeek) - practiceSigningCharge
-        let available = max(0, 3 - (ledger.reserves?.practice[club.id]?.count ?? 0))
+        let available = max(0, Self.practiceSquadLimit - (ledger.reserves?.practice[club.id]?.count ?? 0))
         return min(available, max(0, (room - openRosterCost - promotionBuffer) / practiceSigningCharge))
     }
 
@@ -453,20 +459,36 @@ public extension Career {
     internal mutating func fillRivalPracticeSquads() throws -> [PracticeInvitation] {
         guard let ledger = market else { return [] }
         var invitations: [PracticeInvitation] = [], invited: Set<Int> = []
+        // Each rival's open places and its rooms, thinnest first, judged by its staff's read.
+        var seats: [(club: GameClub, places: Int, positions: [Position], taken: [Position: Int])] = []
         for club in clubs where club.id != userClub {
-            var places = practicePlaces(for: club, ledger: ledger)
+            let places = practicePlaces(for: club, ledger: ledger)
             guard places > 0 else { continue }
             let positions = Position.allCases.sorted { a, b in
-                // The club fills its thinnest rooms first, judged by its staff's read.
                 let qualityA = club.depth(at: a).last.map { staffGrade(of: $0, for: club.id) } ?? 0
                 let qualityB = club.depth(at: b).last.map { staffGrade(of: $0, for: club.id) } ?? 0
                 return qualityA == qualityB ? a.rawValue < b.rawValue : qualityA < qualityB
             }
-            for position in positions where places > 0 {
-                guard let player = practiceCandidate(at: position, for: club, excluding: invited) else { continue }
-                invited.insert(player.id)
-                invitations.append(PracticeInvitation(club: club.id, player: player))
-                places -= 1
+            seats.append((club, places, positions, [:]))
+        }
+        // The clubs take turns, one player a round, so a pool smaller than the open places is shared and
+        // not emptied by the first club in line. A room takes at most half its roster size in practice
+        // players, so a squad of sixteen spreads across the positions (#508).
+        var added = true
+        while added {
+            added = false
+            for index in seats.indices where seats[index].places > 0 {
+                let club = seats[index].club
+                for position in seats[index].positions
+                where seats[index].taken[position, default: 0] < max(1, position.rosterSize / 2) {
+                    guard let player = practiceCandidate(at: position, for: club, excluding: invited) else { continue }
+                    invited.insert(player.id)
+                    invitations.append(PracticeInvitation(club: club.id, player: player))
+                    seats[index].taken[position, default: 0] += 1
+                    seats[index].places -= 1
+                    added = true
+                    break
+                }
             }
         }
         guard !invitations.isEmpty else { return [] }
@@ -569,6 +591,12 @@ public extension Career {
                         && practicePromotionCharge($0.id) <= ledger.capRoom(for: clubs[id])
                 }).max(by: { staffGrade(of: $0, for: id) < staffGrade(of: $1, for: id) }) {
                     try activateReserve(reserve.id, for: id)
+                }
+                // Still short: a player on another club's practice squad can be signed to the 53 when the staff
+                // reads him above every free agent at the position (#508).
+                if clubs[id].depth(at: position).filter({ $0.weeksOut == 0 }).count < jobs,
+                   let target = practiceTarget(at: position, for: id) {
+                    try? signFromPracticeSquad(target.id, for: id)
                 }
                 if clubs[id].depth(at: position).filter({ $0.weeksOut == 0 }).count < jobs { needsMarket = true }
             }

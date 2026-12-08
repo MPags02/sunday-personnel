@@ -412,8 +412,12 @@ struct ClubTabs: View {
         let openSpots = max(0, 53 - career.clubs[club].players.count)
         // A clinch or an elimination settled by last week's games. A multi-week sim already lists it as an event (#514).
         let raceNews = events.contains(where: { $0.subject == .playoffs }) ? nil : career.playoffNews(for: club)
+        // Practice players another club signed away last week (#508).
+        let poached = career.practiceDepartures(from: club)
+        // How last week's waiver claims came out (#511).
+        let claims = career.waiverClaimResults(for: club)
         let clear = cleared.isEmpty && events.isEmpty && deadline == nil && injuries == nil && answers.isEmpty && stoppedNotice == nil
-            && openSpots == 0 && raceNews == nil
+            && openSpots == 0 && raceNews == nil && poached.isEmpty && claims.isEmpty
         // In the playoffs the club's place in them leads the desk (#512).
         if career.week >= 19 {
             DeskHeading(title: "Playoffs", urgent: true)
@@ -422,6 +426,16 @@ struct ClubTabs: View {
         DeskHeading(title: clear ? "All clear" : "Needs you", urgent: !clear)
         if let injuries {
             deskLink(injuryRow(injuries), id: "week-starter-injuries") { injuredStarterDepth(injuries) }
+        }
+        ForEach(poached, id: \.self) { line in
+            deskLink(DeskRow(symbol: "person.badge.minus", title: line, action: "Reserve", urgent: true), id: "week-practice-departure") {
+                ReserveRoom(club: club)
+            }
+        }
+        ForEach(claims, id: \.self) { line in
+            deskLink(DeskRow(symbol: "list.bullet.rectangle", title: line, action: "Waivers", urgent: true), id: "week-waiver-claim") {
+                WeeklyWaiverRoom(club: club)
+            }
         }
         if let raceNews {
             deskLink(DeskRow(symbol: "trophy", title: raceNews, action: "Open", urgent: true), id: "week-playoff-news") {

@@ -55,6 +55,20 @@ public struct WeeklyWaiverReport {
 
 public extension Career {
     var weeklyWaiverReport: WeeklyWaiverReport { WeeklyWaiverReport(career: self) }
+
+    /// How the claims a club filed came out when waivers settled as last week was played (#511): won, lost
+    /// to another club, or expired. Read from the transaction log, so nothing new is saved.
+    func waiverClaimResults(for club: Int) -> [String] {
+        guard let ledger = market, ledger.phase == .season, week > 1, clubs.indices.contains(club) else { return [] }
+        let own = clubs[club].name
+        return (ledger.transactions(in: ledger.newsYear ?? year) ?? []).compactMap { entry -> String? in
+            guard entry.phase == .season, entry.week == week - 1, entry.clubIDs?.contains(club) == true else { return nil }
+            if entry.summary.hasPrefix("Claim expired for ") { return entry.summary }
+            // The club that waived the player hears of it too, but filed no claim.
+            guard let notice = entry.waiver, entry.clubIDs?.first != club, let winner = notice.winner else { return nil }
+            return winner == own ? "Waiver claim won: \(notice.name)" : "Waiver claim lost: \(notice.name) went to \(winner)"
+        }
+    }
 }
 
 public extension LeagueMarket {

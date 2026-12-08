@@ -160,15 +160,18 @@ struct ReserveRoom: View {
             (phase == .camp && career.campRecruitingNotice != nil ? "Practice squad · Active offers first" : "Practice squad")
         Section {
             if practice.isEmpty { Text("No players on the practice squad.").foregroundStyle(Color.secondary) }
+            // Other clubs may sign an unprotected practice player to their 53 (#508).
+            let shielded = career.practiceProtection(for: club)
             ForEach(practice) { p in
                 let potential = career.potentialRead(of: p, observer: club)
+                let protected = shielded.contains(p.id)
                 HStack {
                     NavigationLink {
                         AthleteCard(athlete: p, line: career.statistics[p.id])
                     } label: {
                         MoveRow(athlete: p, career: career, affiliation: team.name, name: p.name,
                                 detail: "\(p.position.rawValue) · Age \(p.age)",
-                                mark: p.weeksOut > 0 ? "Out \(p.weeksOut) wk" : (full ? "Roster full" : nil),
+                                mark: p.weeksOut > 0 ? "Out \(p.weeksOut) wk" : (protected ? "Protected" : (full ? "Roster full" : nil)),
                                 overall: career.marketLine(for: p, observer: club).range,
                                 columns: Self.practiceColumns,
                                 values: [potential.peaked ? "Peak" : potential.text, "+" + money(career.practicePromotionCharge(p.id))])
@@ -178,6 +181,14 @@ struct ReserveRoom: View {
                             Button("Promote to active roster") { store.edit { try $0.activateReserve(p.id) } }
                                 .disabled(full || p.weeksOut > 0)
                             Button("Release from practice squad", role: .destructive) { practiceRelease = p }
+                        }
+                        if phase == .season {
+                            Section("Protected · \(shielded.count) of \(Career.practiceProtectionLimit)") {
+                                Button(protected ? "Remove protection" : "Protect from other clubs") {
+                                    store.edit { try $0.setPracticeProtection(p.id, protected: !protected) }
+                                }
+                                .disabled(!protected && shielded.count >= Career.practiceProtectionLimit)
+                            }
                         }
                     } label: { Image(systemName: "ellipsis.circle") }
                     .buttonStyle(.borderless).accessibilityLabel("Practice squad moves for \(p.name)")
@@ -191,6 +202,10 @@ struct ReserveRoom: View {
                     PracticeSigningsRoom(club: club)
                 }
                 .accessibilityIdentifier("practice-signings")
+            }
+            if phase == .season {
+                NavigationLink("Sign from another club's practice squad") { PracticeTargetsRoom(club: club) }
+                    .accessibilityIdentifier("practice-targets")
             }
         } header: {
             MoveHeader(title: title, columns: Self.practiceColumns, trailing: 52)
@@ -618,5 +633,66 @@ private struct WaiverClaimRoom: View {
             content()
         }
         .contentShape(Rectangle())
+    }
+}
+
+/// Unprotected players on other clubs' practice squads, whom the GM may sign to his active roster (#508).
+private struct PracticeTargetsRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    let club: Int
+
+    @State private var position: Position?
+
+    private static let columns = [MoveColumn("Pot", 46), MoveColumn("Age", 30)]
+
+    var body: some View {
+        List {
+            if let career = store.career, let m = career.market {
+                let full = career.clubs[club].players.count >= 53
+                let room = m.capRoom(for: career.clubs[club])
+                // Best first by the staff's read: these are other clubs' players (#237).
+                let listed = career.practiceTargets(for: club).filter { position == nil || $0.player.position == position }
+                    .map { (target: $0, report: career.proScoutingReport(for: $0.player, observer: club)) }
+                    .sorted { ($0.report.low + $0.report.high, -$0.target.id) > ($1.report.low + $1.report.high, -$1.target.id) }
+                    .map(\.target)
+                Section {
+                    PositionStrip(selection: $position, all: "All positions")
+                }
+                Section {
+                    if full {
+                        Text("Active roster full · open a spot to sign a player").foregroundStyle(Color.secondary)
+                            .accessibilityIdentifier("practice-targets-roster-full")
+                    }
+                    if listed.isEmpty { Text("No unprotected practice players.").foregroundStyle(Color.secondary) }
+                    ForEach(listed) { target in
+                        let p = target.player
+                        let line = career.marketLine(for: p, observer: club)
+                        let potential = career.potentialRead(of: p, observer: club)
+                        let charge = career.practiceSigningToActiveCharge(p.id)
+                        HStack(spacing: 8) {
+                            MoveRow(athlete: p, career: career, affiliation: career.clubs[target.owner].name, name: p.name,
+                                    detail: "\(p.position.rawValue) · \(career.clubNickname(target.owner)) · +\(money(charge))",
+                                    overall: line.range, chipWidth: 64, columns: Self.columns,
+                                    values: [potential.peaked ? "Peak" : potential.text, String(p.age)], file: .athlete(p))
+                            Button {
+                                store.edit(feedback: .signing) { try $0.signFromPracticeSquad(p.id) }
+                            } label: {
+                                Text("Sign").frame(width: 40)
+                            }
+                            .buttonStyle(.bordered)
+                            .disabled(store.busy || full || charge > room)
+                            .accessibilityLabel("Sign \(line.text) to the active roster")
+                            .accessibilityIdentifier("sign-practice-target-\(p.id)")
+                        }
+                    }
+                } header: {
+                    MoveHeader(title: "Signs to your 53 · protected players are not listed", chipWidth: 64,
+                               columns: Self.columns, trailing: 72)
+                }
+            }
+        }
+        .listStyle(.plain)
+        .navigationTitle("Other practice squads")
+        .playerFiles()
     }
 }
