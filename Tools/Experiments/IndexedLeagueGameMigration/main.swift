@@ -1,4 +1,37 @@
 import Foundation
+import CryptoKit
+
+enum MigrationProbe {
+    static var enabled = false
+    static var usesDirectReader = false
+    static var seconds: [String: Double] = [:]
+    static var fallbacks = 0
+    static var pages = 0
+    static var games = 0
+
+    static func measure<T>(_ phase: String, _ work: () throws -> T) rethrows -> T {
+        guard enabled else { return try work() }
+        let start = DispatchTime.now().uptimeNanoseconds
+        defer { seconds[phase, default: 0] += Double(DispatchTime.now().uptimeNanoseconds - start) / 1e9 }
+        return try work()
+    }
+
+    static func readLegacyCounts(_ data: Data) -> [String: [Int: Int]]? {
+        guard let propertyList = try? PropertyListSerialization.propertyList(from: data, format: nil),
+              let counts = propertyList as? [String: [String: Int]] else { return nil }
+        var result: [String: [Int: Int]] = [:]
+        result.reserveCapacity(counts.count)
+        for (stat, values) in counts {
+            var players: [Int: Int] = [:]
+            players.reserveCapacity(values.count)
+            for (key, value) in values {
+                guard let player = Int(key), players.updateValue(value, forKey: player) == nil else { return nil }
+            }
+            result[stat] = players
+        }
+        return result
+    }
+}
 
 let arguments = CommandLine.arguments
 let id = UUID(uuidString: "00000000-0000-4000-8000-000000000444")!
@@ -69,7 +102,7 @@ case "prepare":
 
 case "compare":
     guard arguments.count == 6, let age = Int(arguments[4]), [1, 30].contains(age) else {
-        fatalError("Use compare SOURCE_CAREER DIRECTORY AGE control|candidate")
+        fatalError("Use compare SOURCE_CAREER DIRECTORY AGE control|typed|direct")
     }
     try compareSave(source: URL(fileURLWithPath: arguments[2]), directory: folder(arguments[3]), age: age, arm: arguments[5])
 default:
@@ -80,6 +113,9 @@ private struct MigrationSample: Encodable {
     let arm: String
     let age, sourceVersion, savedVersion, sourceBytes, savedBytes, sourceVaultBytes, savedVaultBytes, gamesInSampledSeason: Int
     let legacyOpenSeconds, firstSaveSeconds, reopenedSeconds, selectedSeasonSeconds, cachedSaveSeconds: Double
+    let indexedGameDigest: String
+    let migrationPhases: [String: Double]
+    let migrationPages, migrationGames, countReaderFallbacks: Int
 }
 
 private func readEnvelope(_ bytes: Data) throws -> (version: Int, vault: Data) {
@@ -92,7 +128,7 @@ private func readEnvelope(_ bytes: Data) throws -> (version: Int, vault: Data) {
 }
 
 private func compareSave(source: URL, directory: URL, age: Int, arm: String) throws {
-    precondition(arm == "control" || arm == "candidate")
+    precondition(["control", "typed", "direct"].contains(arm))
     let clock = ProcessInfo.processInfo
     let manager = FileManager.default
     try manager.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -107,9 +143,12 @@ private func compareSave(source: URL, directory: URL, age: Int, arm: String) thr
     precondition(opened.notice == nil && opened.career.week == 1)
     precondition(opened.career.history.filter { $0.beforeFirstAppointment != true }.count == age)
 
+    MigrationProbe.usesDirectReader = arm == "direct"
+    MigrationProbe.enabled = arm != "control"
     started = clock.systemUptime
     try autoreleasepool { try before.save(opened.career) }
     let firstSave = clock.systemUptime - started
+    MigrationProbe.enabled = false
     before.closeSession()
 
     let after = CareerDisk(directory: directory)
@@ -138,7 +177,21 @@ private func compareSave(source: URL, directory: URL, age: Int, arm: String) thr
     precondition(reopened.career == opened.career)
     precondition(original.read() == games)
     precondition(originalEnvelope.version < 9)
-    precondition(arm == "candidate" ? savedEnvelope.version == 9 : savedEnvelope.version < 9)
+    precondition(arm == "control" ? savedEnvelope.version < 9 : savedEnvelope.version == 9)
+
+    var archivedGames = SHA256()
+    if arm != "control" {
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        for (_, log) in (reopened.career.leagueGameSeasons ?? [:]).sorted(by: { $0.key < $1.key }) {
+            let encoded = try autoreleasepool { try encoder.encode(log) }
+            let plist = try PropertyListSerialization.propertyList(from: encoded, format: nil)
+            guard let fields = plist as? [String: Any], let page = fields["data"] as? Data else {
+                fatalError("Expected the saved game-log page")
+            }
+            archivedGames.update(data: page)
+        }
+    }
 
     started = clock.systemUptime
     try autoreleasepool { try after.save(reopened.career) }
@@ -151,7 +204,10 @@ private func compareSave(source: URL, directory: URL, age: Int, arm: String) thr
                                  sourceBytes: originalData.count, savedBytes: savedData.count,
                                  sourceVaultBytes: originalEnvelope.vault.count, savedVaultBytes: savedEnvelope.vault.count,
                                  gamesInSampledSeason: games.count, legacyOpenSeconds: legacyOpen, firstSaveSeconds: firstSave,
-                                 reopenedSeconds: reopen, selectedSeasonSeconds: selectedSeason, cachedSaveSeconds: cachedSave)
+                                 reopenedSeconds: reopen, selectedSeasonSeconds: selectedSeason, cachedSaveSeconds: cachedSave,
+                                 indexedGameDigest: archivedGames.finalize().map { String(format: "%02x", $0) }.joined(),
+                                 migrationPhases: MigrationProbe.seconds, migrationPages: MigrationProbe.pages,
+                                 migrationGames: MigrationProbe.games, countReaderFallbacks: MigrationProbe.fallbacks)
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys
     print(String(decoding: try encoder.encode(sample), as: UTF8.self))

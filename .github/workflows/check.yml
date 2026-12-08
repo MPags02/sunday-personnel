@@ -1,108 +1,51 @@
-name: Verify and measure released career archive migrations
+name: Profile the first indexed league-game save
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  v9:
-    name: Verify V9 saves, recovery and unchanged pressures
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ca20489a27da4a5df6f491eb6e01457728d65c25
-      - name: Check the portable save audit
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! command -v python3 >/dev/null; then
-            apt-get update -qq
-            apt-get install -y -qq --no-install-recommends python3
-          fi
-          python3 -B -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Check archive migration, backups and pressure references
-        run: swift test -c release --jobs 3 --filter 'CareerTests|CareerArchivePageTests|CareerTransferTests|CareerPlayerFileTests|LeagueLeaderTests|UnblockedRushReferenceTests|TacklePressureReferenceTests'
-  v10:
-    name: Verify V10 saves, recovery and unchanged pressures
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: e0413c6cf10151bfaebcbce22b98138aa3d24611
-      - name: Check the portable save audit
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! command -v python3 >/dev/null; then
-            apt-get update -qq
-            apt-get install -y -qq --no-install-recommends python3
-          fi
-          python3 -B -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Check archive migration, backups and pressure references
-        run: swift test -c release --jobs 3 --filter 'CareerTests|CareerArchivePageTests|CareerTransferTests|CareerPlayerFileTests|LeagueLeaderTests|UnblockedRushReferenceTests|TacklePressureReferenceTests'
-  compare:
-    name: Migrate the same 1- and 30-season Apple Silicon careers
-    needs: v9
+  archive:
+    name: Profile the first save at career age ${{ matrix.age }} on Apple Silicon
+    strategy:
+      fail-fast: false
+      matrix:
+        age: [1, 30]
     runs-on: macos-26
-    timeout-minutes: 150
+    timeout-minutes: 120
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
       SWIFT_DETERMINISTIC_HASHING: '1'
+      RELEASED: d4230fb2155427db5c4adf8c0647b856b1ce387a
+      INDEXED: ca20489a27da4a5df6f491eb6e01457728d65c25
+      AGE: ${{ matrix.age }}
     steps:
       - uses: actions/checkout@v4
-      - name: Measure complete saves, legacy migration, and selected-season reads
+      - name: Compare first-save phases and verify identical indexed game pages
         shell: bash
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
-          scratch="$(mktemp -d "$RUNNER_TEMP/indexed-game-logs.XXXXXX")"
+          scratch="$(mktemp -d "$RUNNER_TEMP/league-game-migration.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
-          mkdir "$RUNNER_TEMP/indexed-game-results"
-          study="$PWD/Tools/Experiments/IndexedLeagueGameMigration"
-          for arm in control candidate; do
-            if [[ "$arm" == control ]]; then
-              revision=d4230fb2155427db5c4adf8c0647b856b1ce387a
-            else
-              revision=ca20489a27da4a5df6f491eb6e01457728d65c25
+          study="$GITHUB_WORKSPACE/Tools/Experiments/IndexedLeagueGameMigration"
+          git fetch --no-tags --depth=1 origin "$RELEASED" "$INDEXED"
+          for arm in control indexed; do
+            revision="$RELEASED"
+            if [[ "$arm" == indexed ]]; then revision="$INDEXED"; fi
+            mkdir "$scratch/$arm"
+            git archive "$revision" Sources/PersonnelCore | tar -x -C "$scratch/$arm"
+            if [[ "$arm" == indexed ]]; then
+              python3 -B "$study/instrument.py" "$scratch/$arm"
             fi
-            git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$revision"
-            mkdir -p "$scratch/$arm"
-            git -c safe.directory="$GITHUB_WORKSPACE" archive "$revision" Sources/PersonnelCore | tar -x -C "$scratch/$arm"
             swiftc -O -whole-module-optimization -swift-version 5 \
               -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
               "$scratch/$arm/Sources/PersonnelCore/"{Football,League}/*.swift "$study/main.swift" -o "$scratch/$arm/probe"
           done
-          python3 -u "$study/compare.py" "$scratch" |
-            tee -a "$RUNNER_TEMP/indexed-game-results/measurements.txt" "$GITHUB_STEP_SUMMARY"
+          python3 -Bu "$study/compare.py" "$scratch" "$AGE" |
+            tee -a "$RUNNER_TEMP/migration-phases.txt" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: indexed-game-log-migration
-          path: ${{ runner.temp }}/indexed-game-results/measurements.txt
+          name: first-migration-phases-${{ matrix.age }}
+          path: ${{ runner.temp }}/migration-phases.txt
           if-no-files-found: error
           retention-days: 3
-  apple-v10:
-    name: Verify the real V10 block boundary on Apple Silicon
-    needs: v10
-    runs-on: macos-26
-    timeout-minutes: 50
-    steps:
-      - uses: actions/checkout@v4
-      - name: Check migration and round-trip the real 128 MiB threshold
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(uname -m)" = arm64
-          scratch="$(mktemp -d "$RUNNER_TEMP/chunked-vault.XXXXXX")"
-          trap 'rm -rf -- "$scratch"' EXIT
-          revision=e0413c6cf10151bfaebcbce22b98138aa3d24611
-          git fetch --no-tags --depth=1 origin "$revision"
-          git archive "$revision" | tar -x -C "$scratch"
-          swift test --package-path "$scratch" --scratch-path "$scratch/build" -c release --jobs 3 \
-            --filter 'CareerTests.*(testCompletedSeasonsSaveOnceAndReloadExactly|testSameSizeCorruptionCannotReplaceTheLastGoodBackup)|CareerArchivePageTests|CareerTransferTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
-          swiftc -O "$scratch/Sources/PersonnelCore/League/CareerArchivePage.swift" \
-            Tools/Experiments/SeasonVaultBlocks/main.swift -o "$scratch/season-vault-boundary"
-          "$scratch/season-vault-boundary"
