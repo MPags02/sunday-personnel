@@ -111,7 +111,11 @@ public struct Career: Codable, Equatable, Identifiable {
     public var market: LeagueMarket?
     public var draft: DraftOffice?
     public var pickRights: [PickRight]?
-    public var draftArchive: [Int: Prospect]?
+    @DraftProspectArchive public var draftArchive: [Int: Prospect]? = nil
+    var prospectArchive: DraftProspectArchive {
+        get { _draftArchive }
+        set { _draftArchive = newValue }
+    }
     var rookieOptionTrackingYear: Int?
     var rookieOptionSnaps: [Int: [Int: RookieOptionSnaps]]?
     public var retirees: [RetiredPlayer]?
