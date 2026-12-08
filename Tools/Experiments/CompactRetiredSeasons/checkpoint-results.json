@@ -1,0 +1,68 @@
+{
+  "1": {
+    "age": 1,
+    "careerBytes": 5059673,
+    "careerSHA256": "08ab293e8f30a8f9c4a29ac3d09e9b0c7b883e4d9eb1fcde3aec75ca1f1e94a9",
+    "currentLZ4Bytes": 30018,
+    "currentRawBytes": 89262,
+    "fieldCount": 148,
+    "indexedLZ4Bytes": 13502,
+    "indexedRawBytes": 24998,
+    "players": 64,
+    "releasedRetiredPageBytes": 30018,
+    "seasons": 64,
+    "values": {
+      "bool": 62,
+      "dict": 811,
+      "float": 68,
+      "int": 4409,
+      "list": 84,
+      "str": 157
+    },
+    "version": 8
+  },
+  "15": {
+    "age": 15,
+    "careerBytes": 33246391,
+    "careerSHA256": "df2538291377d08c031b8aef379a2fe15d618d09cd9e50e5879c65562edea167",
+    "currentLZ4Bytes": 5401359,
+    "currentRawBytes": 10828775,
+    "fieldCount": 223,
+    "indexedLZ4Bytes": 2251442,
+    "indexedRawBytes": 5783761,
+    "players": 2861,
+    "releasedRetiredPageBytes": 5401359,
+    "seasons": 16421,
+    "values": {
+      "bool": 45931,
+      "dict": 218278,
+      "float": 17216,
+      "int": 1130587,
+      "list": 8860,
+      "str": 77928
+    },
+    "version": 8
+  },
+  "30": {
+    "age": 30,
+    "careerBytes": 64218514,
+    "careerSHA256": "2f111214e856426a74c72a27f55b0a1b63bd3e494e9fb9693cdb224a7db4bea4",
+    "currentLZ4Bytes": 14184610,
+    "currentRawBytes": 28078464,
+    "fieldCount": 223,
+    "indexedLZ4Bytes": 6050679,
+    "indexedRawBytes": 15807159,
+    "players": 5870,
+    "releasedRetiredPageBytes": 14184610,
+    "seasons": 44732,
+    "values": {
+      "bool": 126251,
+      "dict": 600521,
+      "float": 46886,
+      "int": 3101266,
+      "list": 22548,
+      "str": 215953
+    },
+    "version": 8
+  }
+}
