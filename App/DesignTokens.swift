@@ -39,6 +39,9 @@ enum Palette {
     static let goldInk = pair(light: 0x6B5200, dark: 0xF3D56B)
     static let greenFill = pair(light: 0xD5F0DF, dark: 0x143526)
     static let greenInk = pair(light: 0x0E5A44, dark: 0x9FE0B9)
+    /// A small label under a figure on a card. The system's secondary gray reads at about 3.4:1 on a white card,
+    /// short of the 4.5:1 small text needs; these read above 6:1 in both appearances.
+    static let quietInk = pair(light: 0x5E5E63, dark: 0xB4B4B9)
 
     private static func rgb(_ hex: UInt32) -> UIColor {
         UIColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255,
