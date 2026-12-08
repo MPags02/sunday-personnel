@@ -1,4 +1,4 @@
-name: Attribute running-back power on the exact released handoffs
+name: Attribute first-wrap and pursuit power on exact released handoffs
 on:
   workflow_dispatch:
 permissions:
@@ -32,7 +32,7 @@ jobs:
           if-no-files-found: error
 
   report:
-    name: Reconcile the released profiles and attribute the power gap
+    name: Reconcile exact controls and split power by contact stage
     needs: replay
     runs-on: ubuntu-latest
     steps:
@@ -42,7 +42,7 @@ jobs:
           pattern: fixed-transfer-replay-*
           merge-multiple: true
           path: ${{ runner.temp }}/transfer-ledgers
-      - name: Compare the pinned released profiles and mixed power profiles
+      - name: Validate all four pinned profiles and compare the stage combinations
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,10 +50,10 @@ jobs:
           set -euo pipefail
           ledgers="$RUNNER_TEMP/transfer-ledgers"
           curl --silent --show-error --fail --location -H "Authorization: Bearer $GH_TOKEN" \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/16169175777/zip" > "$ledgers/first-four-prior.zip"
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/16187157155/zip" > "$ledgers/first-four-prior.zip"
           curl --silent --show-error --fail --location -H "Authorization: Bearer $GH_TOKEN" \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/16168847901/zip" > "$ledgers/second-four-prior.zip"
-          python3 -B Tools/Experiments/RushingCareerDrift/attribute-transfer-power.py "$ledgers" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/16186736034/zip" > "$ledgers/second-four-prior.zip"
+          python3 -B Tools/Experiments/RushingCareerDrift/attribute-transfer-power-stages.py "$ledgers" \
             | tee "$RUNNER_TEMP/fixed-transfer-results.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:

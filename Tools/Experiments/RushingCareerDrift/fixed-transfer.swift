@@ -35,6 +35,26 @@ enum TransferRunAudit {
         }
     }
 
+    // A set bit selects incoming power for that use. The remaining uses follow
+    // the carrier profile passed to the resolver.
+    struct FittedPower {
+        static let combinations = 16
+        let travel, firstEscape, pursuit: Double
+        let carrier: Double
+
+        init(mask: Int, incoming: Double, outgoing: Double) {
+            func power(_ bit: Int) -> Double { mask & (1 << bit) == 0 ? outgoing : incoming }
+            travel = power(0)
+            firstEscape = power(1)
+            pursuit = power(2)
+            carrier = power(3)
+        }
+
+        static func profileName(context: String, mask: Int) -> String { "\(context)-stage-\(mask)" }
+    }
+
+    private static let profileCount = 4 + 2 * (FittedPower.combinations - 2)
+
     struct Snapshot: Encodable {
         let move: Move
         var carries = 0
@@ -96,7 +116,7 @@ enum TransferRunAudit {
     }
 
     static func stage(id: Int, profiles: [String: PlayEvent], at spot: Int) {
-        precondition(profiles.count == 4 && pending[id] == nil)
+        precondition(profiles.count == profileCount && pending[id] == nil)
         pending[id] = ReplayedHandoff(profiles: profiles, spot: spot)
     }
 
@@ -122,7 +142,7 @@ enum TransferRunAudit {
             let entry = cases[club]!
             precondition(entry.carries <= entry.move.actualCarries)
             if entry.carries > 0 {
-                precondition(entry.profiles.count == 4)
+                precondition(entry.profiles.count == profileCount)
             }
             try output.write(contentsOf: encoder.encode(entry))
             try output.write(contentsOf: Data([10]))
