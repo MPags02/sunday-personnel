@@ -56,13 +56,36 @@ final class CareerTransferTests: XCTestCase {
                 XCTAssertFalse(FileManager.default.fileExists(atPath: backup.path))
             }
 
+            let importedExport = try destination.export(game.id)
+            XCTAssertEqual(importedExport.data, incomingData, scenario)
+            XCTAssertFalse(importedExport.fromBackup, scenario)
+            XCTAssertTrue(importedExport.title.hasSuffix("Week 1"), scenario)
+
             installed.clubs[club].plan.aggression = 0.75
+            try installed.advanceWeek()
             try destination.save(installed)
-            let saved = try fields(Data(contentsOf: primary))
+            let savedBytes = try Data(contentsOf: primary)
+            let saved = try fields(savedBytes)
             let savedDynasty = try XCTUnwrap(saved["dynasty"] as? [String: Any])
             XCTAssertEqual(savedDynasty["vault"] as? Data, originalVault, scenario)
             XCTAssertEqual(try Data(contentsOf: backup), incomingData, scenario)
+            destination.closeSession()
+            let currentExport = try destination.export(game.id)
+            XCTAssertEqual(currentExport.data, savedBytes, scenario)
+            XCTAssertFalse(currentExport.fromBackup, scenario)
+            XCTAssertTrue(currentExport.title.hasSuffix("Week 2"), scenario)
             XCTAssertEqual(try CareerDisk(directory: destination.directory).load(game.id), installed, scenario)
+
+            // File metadata may still match when the primary bytes are damaged.
+            let date = try XCTUnwrap(primary.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
+            var damaged = savedBytes
+            damaged[damaged.startIndex] ^= 255
+            try damaged.write(to: primary)
+            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: primary.path)
+            let recovered = try destination.export(game.id)
+            XCTAssertEqual(recovered.data, incomingData, scenario)
+            XCTAssertEqual(recovered.title, importedExport.title, scenario)
+            XCTAssertTrue(recovered.fromBackup, scenario)
         }
     }
 
