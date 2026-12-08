@@ -170,6 +170,9 @@ struct AdvanceSheet: View {
             }
             .padding(.horizontal, 16).padding(.top, 20).padding(.bottom, 8)
         }
+        // On the scroll view only: set on the whole sheet it replaced the bar buttons' own identifiers, so
+        // "advance-go" could not be found.
+        .accessibilityIdentifier("advance-sheet")
         .background(Color(uiColor: .systemGroupedBackground))
         .safeAreaInset(edge: .bottom, spacing: 0) {
             HStack(spacing: 6) {
@@ -186,7 +189,6 @@ struct AdvanceSheet: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .accessibilityIdentifier("advance-sheet")
     }
 
     private struct QuickPick: Identifiable {
