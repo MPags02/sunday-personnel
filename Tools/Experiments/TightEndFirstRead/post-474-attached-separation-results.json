@@ -1,0 +1,800 @@
+{
+  "heldOut": {
+    "gm": {
+      "appearancePctOfPassCalls": {
+        "baselineRatingAfter": 93.3897,
+        "baselineRatingBefore": 93.7345,
+        "eliteLiftAfter": -0.9458,
+        "eliteLiftBefore": -1.2022,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.9884,
+            1.4692
+          ],
+          "mean": 0.2564
+        }
+      },
+      "catchesPerGame": {
+        "baselineRatingAfter": 4.1176,
+        "baselineRatingBefore": 4.125,
+        "eliteLiftAfter": 1.2096,
+        "eliteLiftBefore": 1.3603,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.3566,
+            0.0331
+          ],
+          "mean": -0.1507
+        }
+      },
+      "firstTargetSharePct": {
+        "baselineRatingAfter": 13.9414,
+        "baselineRatingBefore": 13.8248,
+        "eliteLiftAfter": 3.434,
+        "eliteLiftBefore": 4.3945,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -1.6032,
+            -0.2664
+          ],
+          "mean": -0.9605
+        }
+      },
+      "offensePointsPerGame": {
+        "baselineRatingAfter": 17.511,
+        "baselineRatingBefore": 17.7279,
+        "eliteLiftAfter": 2.0404,
+        "eliteLiftBefore": 2.4375,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.8529,
+            0.0699
+          ],
+          "mean": -0.3971
+        }
+      },
+      "pointMarginPerGame": {
+        "baselineRatingAfter": -2.2941,
+        "baselineRatingBefore": -1.8676,
+        "eliteLiftAfter": 2.8309,
+        "eliteLiftBefore": 3.0294,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -1.1471,
+            0.7463
+          ],
+          "mean": -0.1985
+        }
+      },
+      "receivingYardsPerGame": {
+        "baselineRatingAfter": 41.136,
+        "baselineRatingBefore": 41.4449,
+        "eliteLiftAfter": 22.5699,
+        "eliteLiftBefore": 24.6434,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -4.5184,
+            0.3235
+          ],
+          "mean": -2.0735
+        }
+      },
+      "sacksPer100PassCalls": {
+        "baselineRatingAfter": 8.2067,
+        "baselineRatingBefore": 8.1577,
+        "eliteLiftAfter": -0.6163,
+        "eliteLiftBefore": -0.7307,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.3786,
+            0.5719
+          ],
+          "mean": 0.1143
+        }
+      },
+      "targetsPerGame": {
+        "baselineRatingAfter": 6.0809,
+        "baselineRatingBefore": 6.0699,
+        "eliteLiftAfter": 1.5037,
+        "eliteLiftBefore": 1.7904,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.6176,
+            0.0184
+          ],
+          "mean": -0.2868
+        }
+      },
+      "touchdownsPerGame": {
+        "baselineRatingAfter": 0.2169,
+        "baselineRatingBefore": 0.2132,
+        "eliteLiftAfter": 0.2684,
+        "eliteLiftBefore": 0.2868,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.0625,
+            0.0294
+          ],
+          "mean": -0.0184
+        }
+      },
+      "winsWithHalfCreditForTies": {
+        "baselineRatingAfter": 7.6562,
+        "baselineRatingBefore": 7.6875,
+        "eliteLiftAfter": 1.375,
+        "eliteLiftBefore": 1.4688,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.75,
+            0.5938
+          ],
+          "mean": -0.0938
+        }
+      }
+    },
+    "rival": {
+      "appearancePctOfPassCalls": {
+        "baselineRatingAfter": 76.4528,
+        "baselineRatingBefore": 76.6857,
+        "eliteLiftAfter": 3.5635,
+        "eliteLiftBefore": 2.877,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.0622,
+            1.6532
+          ],
+          "mean": 0.6865
+        }
+      },
+      "catchesPerGame": {
+        "baselineRatingAfter": 3.3676,
+        "baselineRatingBefore": 3.4338,
+        "eliteLiftAfter": 1.1765,
+        "eliteLiftBefore": 1.2684,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.2794,
+            0.114
+          ],
+          "mean": -0.0919
+        }
+      },
+      "firstTargetSharePct": {
+        "baselineRatingAfter": 11.5132,
+        "baselineRatingBefore": 11.7502,
+        "eliteLiftAfter": 3.4429,
+        "eliteLiftBefore": 4.1022,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -1.2274,
+            -0.1073
+          ],
+          "mean": -0.6593
+        }
+      },
+      "offensePointsPerGame": {
+        "baselineRatingAfter": 17.5588,
+        "baselineRatingBefore": 17.6875,
+        "eliteLiftAfter": 1.9669,
+        "eliteLiftBefore": 2.3235,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -1.1029,
+            0.3824
+          ],
+          "mean": -0.3566
+        }
+      },
+      "pointMarginPerGame": {
+        "baselineRatingAfter": -1.614,
+        "baselineRatingBefore": -1.4669,
+        "eliteLiftAfter": 3.3603,
+        "eliteLiftBefore": 3.5147,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -1.0735,
+            0.7426
+          ],
+          "mean": -0.1544
+        }
+      },
+      "receivingYardsPerGame": {
+        "baselineRatingAfter": 35.6029,
+        "baselineRatingBefore": 36.4743,
+        "eliteLiftAfter": 23.0441,
+        "eliteLiftBefore": 24.25,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -3.6397,
+            1.4301
+          ],
+          "mean": -1.2059
+        }
+      },
+      "sacksPer100PassCalls": {
+        "baselineRatingAfter": 8.1985,
+        "baselineRatingBefore": 8.1397,
+        "eliteLiftAfter": 0.0243,
+        "eliteLiftBefore": -0.1021,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.1432,
+            0.3786
+          ],
+          "mean": 0.1264
+        }
+      },
+      "targetsPerGame": {
+        "baselineRatingAfter": 4.9743,
+        "baselineRatingBefore": 5.0699,
+        "eliteLiftAfter": 1.4081,
+        "eliteLiftBefore": 1.5294,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.3088,
+            0.0625
+          ],
+          "mean": -0.1213
+        }
+      },
+      "touchdownsPerGame": {
+        "baselineRatingAfter": 0.1434,
+        "baselineRatingBefore": 0.1471,
+        "eliteLiftAfter": 0.1654,
+        "eliteLiftBefore": 0.1765,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.0478,
+            0.0221
+          ],
+          "mean": -0.011
+        }
+      },
+      "winsWithHalfCreditForTies": {
+        "baselineRatingAfter": 7.4688,
+        "baselineRatingBefore": 7.7812,
+        "eliteLiftAfter": 1.5625,
+        "eliteLiftBefore": 1.2188,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.25,
+            0.9375
+          ],
+          "mean": 0.3438
+        }
+      }
+    }
+  },
+  "original": {
+    "gm": {
+      "appearancePctOfPassCalls": {
+        "baselineRatingAfter": 93.2538,
+        "baselineRatingBefore": 93.219,
+        "eliteLiftAfter": -0.7698,
+        "eliteLiftBefore": -1.1442,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -1.0312,
+            1.782
+          ],
+          "mean": 0.3744
+        }
+      },
+      "catchesPerGame": {
+        "baselineRatingAfter": 3.9044,
+        "baselineRatingBefore": 3.8897,
+        "eliteLiftAfter": 0.5478,
+        "eliteLiftBefore": 0.864,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.4779,
+            -0.1581
+          ],
+          "mean": -0.3162
+        }
+      },
+      "firstTargetSharePct": {
+        "baselineRatingAfter": 15.23,
+        "baselineRatingBefore": 15.3051,
+        "eliteLiftAfter": 2.3189,
+        "eliteLiftBefore": 3.3368,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -1.546,
+            -0.5404
+          ],
+          "mean": -1.0179
+        }
+      },
+      "offensePointsPerGame": {
+        "baselineRatingAfter": 19.0993,
+        "baselineRatingBefore": 18.9963,
+        "eliteLiftAfter": 1.6213,
+        "eliteLiftBefore": 1.9375,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -1.1287,
+            0.4228
+          ],
+          "mean": -0.3162
+        }
+      },
+      "pointMarginPerGame": {
+        "baselineRatingAfter": 0.511,
+        "baselineRatingBefore": 0.4963,
+        "eliteLiftAfter": 1.9191,
+        "eliteLiftBefore": 2.3603,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -1.2169,
+            0.3787
+          ],
+          "mean": -0.4412
+        }
+      },
+      "receivingYardsPerGame": {
+        "baselineRatingAfter": 40.6654,
+        "baselineRatingBefore": 40.8382,
+        "eliteLiftAfter": 12.7279,
+        "eliteLiftBefore": 17.3603,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -7.0257,
+            -2.1507
+          ],
+          "mean": -4.6324
+        }
+      },
+      "sacksPer100PassCalls": {
+        "baselineRatingAfter": 7.9285,
+        "baselineRatingBefore": 7.8757,
+        "eliteLiftAfter": -0.674,
+        "eliteLiftBefore": -0.6994,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.2351,
+            0.2537
+          ],
+          "mean": 0.0253
+        }
+      },
+      "targetsPerGame": {
+        "baselineRatingAfter": 5.5772,
+        "baselineRatingBefore": 5.6176,
+        "eliteLiftAfter": 0.8787,
+        "eliteLiftBefore": 1.1544,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.4044,
+            -0.1544
+          ],
+          "mean": -0.2757
+        }
+      },
+      "touchdownsPerGame": {
+        "baselineRatingAfter": 0.2279,
+        "baselineRatingBefore": 0.2206,
+        "eliteLiftAfter": 0.125,
+        "eliteLiftBefore": 0.1801,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.125,
+            0.0037
+          ],
+          "mean": -0.0551
+        }
+      },
+      "winsWithHalfCreditForTies": {
+        "baselineRatingAfter": 8.4688,
+        "baselineRatingBefore": 8.5625,
+        "eliteLiftAfter": 0.3438,
+        "eliteLiftBefore": 0.5,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.6562,
+            0.375
+          ],
+          "mean": -0.1562
+        }
+      }
+    },
+    "rival": {
+      "appearancePctOfPassCalls": {
+        "baselineRatingAfter": 76.8455,
+        "baselineRatingBefore": 76.7537,
+        "eliteLiftAfter": 2.7835,
+        "eliteLiftBefore": 3.4386,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -1.7988,
+            0.4323
+          ],
+          "mean": -0.6552
+        }
+      },
+      "catchesPerGame": {
+        "baselineRatingAfter": 3.2132,
+        "baselineRatingBefore": 3.2132,
+        "eliteLiftAfter": 0.8199,
+        "eliteLiftBefore": 1.0074,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.3566,
+            -0.0184
+          ],
+          "mean": -0.1875
+        }
+      },
+      "firstTargetSharePct": {
+        "baselineRatingAfter": 11.8081,
+        "baselineRatingBefore": 11.8702,
+        "eliteLiftAfter": 3.6971,
+        "eliteLiftBefore": 4.3265,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -1.251,
+            -0.0125
+          ],
+          "mean": -0.6294
+        }
+      },
+      "offensePointsPerGame": {
+        "baselineRatingAfter": 19.2574,
+        "baselineRatingBefore": 19.3088,
+        "eliteLiftAfter": 1.9963,
+        "eliteLiftBefore": 1.7721,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.3309,
+            0.6838
+          ],
+          "mean": 0.2243
+        }
+      },
+      "pointMarginPerGame": {
+        "baselineRatingAfter": 0.8897,
+        "baselineRatingBefore": 1.0441,
+        "eliteLiftAfter": 2.261,
+        "eliteLiftBefore": 1.6765,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.3713,
+            1.4375
+          ],
+          "mean": 0.5846
+        }
+      },
+      "receivingYardsPerGame": {
+        "baselineRatingAfter": 33.5478,
+        "baselineRatingBefore": 34.0331,
+        "eliteLiftAfter": 16.5478,
+        "eliteLiftBefore": 19.2132,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -6.0441,
+            0.8676
+          ],
+          "mean": -2.6654
+        }
+      },
+      "sacksPer100PassCalls": {
+        "baselineRatingAfter": 7.1514,
+        "baselineRatingBefore": 7.0939,
+        "eliteLiftAfter": -0.515,
+        "eliteLiftBefore": -0.2445,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.5652,
+            -0.0158
+          ],
+          "mean": -0.2705
+        }
+      },
+      "targetsPerGame": {
+        "baselineRatingAfter": 4.5625,
+        "baselineRatingBefore": 4.5515,
+        "eliteLiftAfter": 1.2059,
+        "eliteLiftBefore": 1.375,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.3713,
+            0.0368
+          ],
+          "mean": -0.1691
+        }
+      },
+      "touchdownsPerGame": {
+        "baselineRatingAfter": 0.1434,
+        "baselineRatingBefore": 0.1581,
+        "eliteLiftAfter": 0.1397,
+        "eliteLiftBefore": 0.1691,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.0809,
+            0.0184
+          ],
+          "mean": -0.0294
+        }
+      },
+      "winsWithHalfCreditForTies": {
+        "baselineRatingAfter": 8.9062,
+        "baselineRatingBefore": 9.0312,
+        "eliteLiftAfter": 0.625,
+        "eliteLiftBefore": 0.2188,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.1875,
+            0.9688
+          ],
+          "mean": 0.4062
+        }
+      }
+    }
+  },
+  "pooled": {
+    "gm": {
+      "appearancePctOfPassCalls": {
+        "baselineRatingAfter": 93.3217,
+        "baselineRatingBefore": 93.4768,
+        "eliteLiftAfter": -0.8578,
+        "eliteLiftBefore": -1.1732,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.6315,
+            1.2536
+          ],
+          "mean": 0.3154
+        }
+      },
+      "catchesPerGame": {
+        "baselineRatingAfter": 4.011,
+        "baselineRatingBefore": 4.0074,
+        "eliteLiftAfter": 0.8787,
+        "eliteLiftBefore": 1.1121,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.3621,
+            -0.1066
+          ],
+          "mean": -0.2335
+        }
+      },
+      "firstTargetSharePct": {
+        "baselineRatingAfter": 14.5857,
+        "baselineRatingBefore": 14.5649,
+        "eliteLiftAfter": 2.8765,
+        "eliteLiftBefore": 3.8656,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -1.4041,
+            -0.5557
+          ],
+          "mean": -0.9892
+        }
+      },
+      "offensePointsPerGame": {
+        "baselineRatingAfter": 18.3051,
+        "baselineRatingBefore": 18.3621,
+        "eliteLiftAfter": 1.8309,
+        "eliteLiftBefore": 2.1875,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.8199,
+            0.1011
+          ],
+          "mean": -0.3566
+        }
+      },
+      "pointMarginPerGame": {
+        "baselineRatingAfter": -0.8915,
+        "baselineRatingBefore": -0.6857,
+        "eliteLiftAfter": 2.375,
+        "eliteLiftBefore": 2.6949,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.932,
+            0.3051
+          ],
+          "mean": -0.3199
+        }
+      },
+      "receivingYardsPerGame": {
+        "baselineRatingAfter": 40.9007,
+        "baselineRatingBefore": 41.1415,
+        "eliteLiftAfter": 17.6489,
+        "eliteLiftBefore": 21.0018,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -5.136,
+            -1.546
+          ],
+          "mean": -3.3529
+        }
+      },
+      "sacksPer100PassCalls": {
+        "baselineRatingAfter": 8.0676,
+        "baselineRatingBefore": 8.0167,
+        "eliteLiftAfter": -0.6452,
+        "eliteLiftBefore": -0.715,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.2023,
+            0.3329
+          ],
+          "mean": 0.0698
+        }
+      },
+      "targetsPerGame": {
+        "baselineRatingAfter": 5.829,
+        "baselineRatingBefore": 5.8438,
+        "eliteLiftAfter": 1.1912,
+        "eliteLiftBefore": 1.4724,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.4504,
+            -0.1176
+          ],
+          "mean": -0.2813
+        }
+      },
+      "touchdownsPerGame": {
+        "baselineRatingAfter": 0.2224,
+        "baselineRatingBefore": 0.2169,
+        "eliteLiftAfter": 0.1967,
+        "eliteLiftBefore": 0.2335,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.0772,
+            0.0
+          ],
+          "mean": -0.0368
+        }
+      },
+      "winsWithHalfCreditForTies": {
+        "baselineRatingAfter": 8.0625,
+        "baselineRatingBefore": 8.125,
+        "eliteLiftAfter": 0.8594,
+        "eliteLiftBefore": 0.9844,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.5469,
+            0.2969
+          ],
+          "mean": -0.125
+        }
+      }
+    },
+    "rival": {
+      "appearancePctOfPassCalls": {
+        "baselineRatingAfter": 76.6491,
+        "baselineRatingBefore": 76.7197,
+        "eliteLiftAfter": 3.1735,
+        "eliteLiftBefore": 3.1578,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.7304,
+            0.7828
+          ],
+          "mean": 0.0157
+        }
+      },
+      "catchesPerGame": {
+        "baselineRatingAfter": 3.2904,
+        "baselineRatingBefore": 3.3235,
+        "eliteLiftAfter": 0.9982,
+        "eliteLiftBefore": 1.1379,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.2721,
+            -0.0074
+          ],
+          "mean": -0.1397
+        }
+      },
+      "firstTargetSharePct": {
+        "baselineRatingAfter": 11.6607,
+        "baselineRatingBefore": 11.8102,
+        "eliteLiftAfter": 3.57,
+        "eliteLiftBefore": 4.2144,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -1.0617,
+            -0.2346
+          ],
+          "mean": -0.6444
+        }
+      },
+      "offensePointsPerGame": {
+        "baselineRatingAfter": 18.4081,
+        "baselineRatingBefore": 18.4982,
+        "eliteLiftAfter": 1.9816,
+        "eliteLiftBefore": 2.0478,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.5441,
+            0.3768
+          ],
+          "mean": -0.0662
+        }
+      },
+      "pointMarginPerGame": {
+        "baselineRatingAfter": -0.3621,
+        "baselineRatingBefore": -0.2114,
+        "eliteLiftAfter": 2.8107,
+        "eliteLiftBefore": 2.5956,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.4375,
+            0.8621
+          ],
+          "mean": 0.2151
+        }
+      },
+      "receivingYardsPerGame": {
+        "baselineRatingAfter": 34.5754,
+        "baselineRatingBefore": 35.2537,
+        "eliteLiftAfter": 19.796,
+        "eliteLiftBefore": 21.7316,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -4.1397,
+            0.1875
+          ],
+          "mean": -1.9357
+        }
+      },
+      "sacksPer100PassCalls": {
+        "baselineRatingAfter": 7.675,
+        "baselineRatingBefore": 7.6168,
+        "eliteLiftAfter": -0.2454,
+        "eliteLiftBefore": -0.1733,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.2771,
+            0.1295
+          ],
+          "mean": -0.0721
+        }
+      },
+      "targetsPerGame": {
+        "baselineRatingAfter": 4.7684,
+        "baselineRatingBefore": 4.8107,
+        "eliteLiftAfter": 1.307,
+        "eliteLiftBefore": 1.4522,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.2812,
+            -0.0055
+          ],
+          "mean": -0.1452
+        }
+      },
+      "touchdownsPerGame": {
+        "baselineRatingAfter": 0.1434,
+        "baselineRatingBefore": 0.1526,
+        "eliteLiftAfter": 0.1526,
+        "eliteLiftBefore": 0.1728,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.0533,
+            0.0092
+          ],
+          "mean": -0.0202
+        }
+      },
+      "winsWithHalfCreditForTies": {
+        "baselineRatingAfter": 8.1875,
+        "baselineRatingBefore": 8.4062,
+        "eliteLiftAfter": 1.0938,
+        "eliteLiftBefore": 0.7188,
+        "pairedChangeInEliteLift": {
+          "calendarBootstrap95Pct": [
+            -0.0469,
+            0.7969
+          ],
+          "mean": 0.375
+        }
+      }
+    }
+  }
+}
