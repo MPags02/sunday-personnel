@@ -1,0 +1,32 @@
+[
+  {
+    "run": 47990798495,
+    "artifact": 16138077584,
+    "name": "roster-stages-first-four",
+    "digest": "sha256:f5bd147630c91da5b06016b3170556066cf87c67f341654a25cec1fa1468e701"
+  },
+  {
+    "run": 47990798495,
+    "artifact": 16137876265,
+    "name": "roster-stages-second-four",
+    "digest": "sha256:b290d11122b316347dbf5288bda5ec30384f509877c069587aa57d1077731cc9"
+  },
+  {
+    "run": 47993737454,
+    "artifact": 16139967315,
+    "name": "treated-stages-first-four",
+    "digest": "sha256:477290b6d0c5fbd8e07022942f9f853926e53893dd348e49adfb39b037c0946e"
+  },
+  {
+    "run": 47993737454,
+    "artifact": 16139043010,
+    "name": "treated-stages-second-four",
+    "digest": "sha256:aa953c0ac1f7642f4f48865ad500a299202fda5cf1efb6cd882deef7e67dda5c"
+  },
+  {
+    "run": 47993737454,
+    "artifact": 16140730554,
+    "name": "age-only-camp-report",
+    "digest": "sha256:2c60c5efa89faf329060736c2121053f9504a1c681db423e96982c7703cd4f1b"
+  }
+]
