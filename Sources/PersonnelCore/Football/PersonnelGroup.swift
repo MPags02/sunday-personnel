@@ -581,7 +581,8 @@ extension PlayEvent {
 struct Formation {
     let personnel: ScrimmagePersonnel
     let offense, defense: [Athlete]
-    let passer, back, edge, tackle: Athlete
+    let passer, back: Athlete
+    private(set) var edge, tackle: Athlete
     private(set) var target, corner: Athlete
     private let receiverDraw: Double
     /// The offensive staff's read of the opponent's players, from the weekly plan.
@@ -589,8 +590,9 @@ struct Formation {
     /// This snap's wear on the defensive front (#297), so the offense's read sees a tired lineman as tired.
     private let frontWear: [Int: Double]
     private(set) var backReadAlignment: BackReadAlignment?
-    let protection, rush, pursuit: Double
-    let wideZoneBlock, downhillBlock: Double
+    private(set) var protection, rush: Double
+    let pursuit: Double
+    private(set) var wideZoneBlock, downhillBlock: Double
     var runConcept: HandoffConcept
     var runBlock: Double { runConcept == .wideZone ? wideZoneBlock : downhillBlock }
 
@@ -817,18 +819,55 @@ struct Formation {
         default: receiverIndex = personnel.initialRouteEligible(at: 10) ? 10 : 7
         }
         target = offense[receiverIndex]
-        edge = defense[leftEdge ? 3 : 0]
         corner = defense[personnel.coverSlot(forReceiver: receiverIndex)]
-        self.tackle = offense[leftEdge ? 2 : 6]
-        let tackle = self.tackle.skills
-        let interior = (offense[3].skills.power + offense[4].skills.awareness + offense[5].skills.power) / 3
-        protection = Self.passProtection(tackleTechnique: tackle.technique, tacklePower: tackle.power, interior: interior)
-        let insideRush = (defense[1].skills.power + defense[2].skills.technique) / 2
-        rush = edge.skills.technique * 0.38 + edge.skills.speed * 0.34 + insideRush * 0.28
-        let playsideGuard = offense[leftEdge ? 3 : 5]
-        wideZoneBlock = (playsideGuard.skills.speed + tackle.technique + interior) / 3
-        downhillBlock = (tackle.power + interior * 2) / 3
+        let side = Self.side(offense: offense, defense: defense, left: leftEdge)
+        (edge, tackle, protection, rush) = (side.edge, side.tackle, side.protection, side.rush)
+        (wideZoneBlock, downhillBlock) = (side.wideZoneBlock, side.downhillBlock)
         runConcept = attackers.club.plan.offense == .zone ? .wideZone : .downhill
+        let insideRush = (defense[1].skills.power + defense[2].skills.technique) / 2
         pursuit = (insideRush + defense[4].skills.awareness + defense[5].skills.speed) / 3
     }
+
+    private struct Side {
+        let edge, tackle: Athlete
+        let protection, rush, wideZoneBlock, downhillBlock: Double
+    }
+
+    /// The featured tackle and edge on one side of the formation, and the unit numbers that follow from them.
+    private static func side(offense: [Athlete], defense: [Athlete], left: Bool) -> Side {
+        let edge = defense[left ? 3 : 0], blocker = offense[left ? 2 : 6]
+        let tackle = blocker.skills
+        let interior = (offense[3].skills.power + offense[4].skills.awareness + offense[5].skills.power) / 3
+        let insideRush = (defense[1].skills.power + defense[2].skills.technique) / 2
+        let playsideGuard = offense[left ? 3 : 5]
+        return Side(edge: edge, tackle: blocker,
+                    protection: passProtection(tackleTechnique: tackle.technique, tacklePower: tackle.power, interior: interior),
+                    rush: edge.skills.technique * 0.38 + edge.skills.speed * 0.34 + insideRush * 0.28,
+                    wideZoneBlock: (playsideGuard.skills.speed + tackle.technique + interior) / 3,
+                    downhillBlock: (tackle.power + interior * 2) / 3)
+    }
+
+    /// The other tackle against the other edge as the offensive staff sees it on film before the game.
+    var plannedFarEdgeMatchup: ProtectionDuel {
+        let far = farEdgeMatchup, read = offenseRead(far.rusher)
+        return ProtectionDuel(lane: .edge, blocker: far.blocker, rusher: far.rusher,
+                              protection: far.blocker.skills.edgeProtection(width: far.rusher.style.vertical,
+                                                                            speedAdvantage: read.speed - read.power),
+                              rush: read.edgeRush)
+    }
+
+    /// Before a called pass the offense sets its protection toward the edge rusher it fears more, as its staff
+    /// reads the two tackle-and-edge matchups (#569). The back's chip, the guard's slide and the charted near
+    /// side all follow. The wider the gap between the two threats, the more often the call goes that way.
+    mutating func aimProtection(draw: Double) {
+        let gap = plannedFarEdgeMatchup.advantage - plannedEdgeMatchup.advantage
+        guard gap > 0, draw < Self.protectionAim(gap: gap) else { return }
+        let side = Self.side(offense: offense, defense: defense, left: tackle.id != offense[2].id)
+        (edge, tackle, protection, rush) = (side.edge, side.tackle, side.protection, side.rush)
+        (wideZoneBlock, downhillBlock) = (side.wideZoneBlock, side.downhillBlock)
+    }
+
+    /// How often the protection turns to the other side when that edge matchup reads `gap` points more dangerous:
+    /// a clear mismatch nearly always draws the call, a small one sometimes.
+    static func protectionAim(gap: Double) -> Double { min(0.9, gap / 12) }
 }
