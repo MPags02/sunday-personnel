@@ -8,6 +8,7 @@ on:
       - 'UITests/**'
       - 'SundayPersonnel.xcodeproj/**'
       - '.github/workflows/iphone.yml'
+      - '.github/scripts/iphone-test-shard.py'
   workflow_dispatch:
     inputs:
       large_screenshots:
@@ -30,6 +31,10 @@ permissions:
 
 jobs:
   play:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON((inputs.tap_through || inputs.accessibility_only || inputs.large_screenshots) && '["single"]' || '["first","second"]') }}
     runs-on: macos-26
     timeout-minutes: 75
     env:
@@ -37,6 +42,7 @@ jobs:
       LARGE_SCREENSHOTS: ${{ inputs.large_screenshots || false }}
       ACCESSIBILITY_ONLY: ${{ inputs.accessibility_only || false }}
       TAP_THROUGH: ${{ inputs.tap_through || '' }}
+      TEST_SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v4
       - name: Exercise a career on the simulator
@@ -51,11 +57,6 @@ jobs:
             xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
           fi
           model='iPhone 17 Pro'
-          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests)
-          # The season tap-through tests each take most of a job, so they run one at a time through tap_through.
-          for method in $(grep -oE 'func testTapThrough[A-Za-z]+' UITests/CareerFlowTests.swift | cut -d' ' -f2); do
-            tests+=(-skip-testing:"SundayPersonnelUITests/CareerFlowTests/$method")
-          done
           if [[ -n "$TAP_THROUGH" ]]; then
             tests=(-only-testing:"SundayPersonnelUITests/CareerFlowTests/$TAP_THROUGH")
           elif [[ "$ACCESSIBILITY_ONLY" == true ]]; then
@@ -68,6 +69,14 @@ jobs:
                    -only-testing:SundayPersonnelUITests/CareerFlowTests/testWeekOneGameFilmAndBoxScore
                    -only-testing:SundayPersonnelUITests/CareerFlowTests/testFullRosterOfferRetainsItsNamedRelease
                    -only-testing:SundayPersonnelUITests/CareerFlowTests/testFileEditAndWithdrawWaiverClaimFromFullRoster)
+          else
+            # The season tap-through tests remain individually dispatchable.
+            manifest="$RUNNER_TEMP/ExpectedIPhoneTests.txt"
+            python3 .github/scripts/iphone-test-shard.py "$TEST_SHARD" UITests/CareerFlowTests.swift > "$manifest"
+            tests=()
+            while IFS= read -r method; do
+              tests+=("-only-testing:SundayPersonnelUITests/CareerFlowTests/$method")
+            done < "$manifest"
           fi
           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
           device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" --arg name "$model" 'first(.devices[$rt][]? | select(.name == $name) | .udid) // empty')
@@ -76,11 +85,18 @@ jobs:
           fi
           xcrun simctl bootstatus "$device" -b
           xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 "${tests[@]}" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
+      - name: Verify assigned tests completed
+        if: matrix.shard != 'single'
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcrun xcresulttool get test-results tests --schema-version 0.1.0 --path "$RUNNER_TEMP/Career.xcresult" |
+            python3 .github/scripts/iphone-test-shard.py verify "$RUNNER_TEMP/ExpectedIPhoneTests.txt"
       - name: Export screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Career.xcresult" --output-path "$RUNNER_TEMP/Screenshots"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ inputs.tap_through && 'iPhone-tap-through' || inputs.accessibility_only && 'iPhone-text-size' || inputs.large_screenshots && 'iPhone-playtest-large' || 'iPhone-playtest' }}
+          name: ${{ inputs.tap_through && 'iPhone-tap-through' || inputs.accessibility_only && 'iPhone-text-size' || inputs.large_screenshots && 'iPhone-playtest-large' || format('iPhone-playtest-{0}', matrix.shard) }}
           path: ${{ runner.temp }}/Screenshots
