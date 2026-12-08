@@ -118,6 +118,49 @@ final class LeagueLeaderTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(checkpoints, filedRows.count + 3)
     }
 
+    func testLeagueGameStatStreamReadsSparseSignedAndUnknownCounts() throws {
+        let counts = ["passing": [20: 130], "rushing": [10: -7, 30: 42], "unknownFuture": [:]]
+        let names = ["passing", "rushTD", "rushing", "unknownFuture"]
+        let players = [10, 20, 30]
+        let statIndices = Dictionary(uniqueKeysWithValues: names.enumerated().map { ($1, $0) })
+        let playerIndices = Dictionary(uniqueKeysWithValues: players.enumerated().map { ($1, $0) })
+        let bytes = try XCTUnwrap(LeagueGameStatStream.encode(counts, statIndices: statIndices, playerIndices: playerIndices))
+        XCTAssertEqual(bytes, Data([3, 0, 1, 1, 132, 2, 2, 2, 0, 13, 2, 84, 3, 0]))
+        XCTAssertEqual(LeagueGameStatStream.decode(bytes, statNames: names, players: players), counts)
+
+        let limits = ["rushing": [10: Int.min, 30: Int.max]]
+        let signed = try XCTUnwrap(LeagueGameStatStream.encode(limits, statIndices: statIndices, playerIndices: playerIndices))
+        XCTAssertEqual(LeagueGameStatStream.decode(signed, statNames: names, players: players), limits)
+        XCTAssertNil(LeagueGameStatStream.decode(Data(bytes.dropLast()), statNames: names, players: players))
+        XCTAssertNil(LeagueGameStatStream.decode(bytes + Data([0]), statNames: names, players: players))
+        XCTAssertNil(LeagueGameStatStream.decode(bytes, statNames: names, players: [10]))
+    }
+
+    func testLegacyCountFastPathPreservesExactIntegersAndRejectsOtherShapes() throws {
+        let counts: LeagueGameStatStream.Counts = [
+            "rushing": [10: -7, 20: 0, 30: 42],
+            "futureMetric": [10: Int.min, 20: Int.max],
+            "empty": [:],
+        ]
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        XCTAssertEqual(LeagueGameStatStream.decodeLegacyCounts(try encoder.encode(counts)), counts)
+
+        let otherValues: [[String: NSObject]] = [
+            ["10": NSNumber(value: true)],
+            ["10": NSNumber(value: 1.25)],
+            ["10": NSNumber(value: UInt64.max)],
+            ["not-a-player": NSNumber(value: 1)],
+            ["10": NSNumber(value: 1), "010": NSNumber(value: 2)],
+        ]
+        for values in otherValues {
+            let alternate = try PropertyListSerialization.data(fromPropertyList: ["rushing": values], format: .binary, options: 0)
+            XCTAssertNil(LeagueGameStatStream.decodeLegacyCounts(alternate))
+        }
+        encoder.outputFormat = .xml
+        XCTAssertNil(LeagueGameStatStream.decodeLegacyCounts(try encoder.encode(counts)))
+    }
+
     func testCompressedLeaguePagesKeepTheLegacyDataOnDisk() throws {
         struct LegacyPage: Codable, Equatable {
             let count: Int
@@ -146,6 +189,41 @@ final class LeagueLeaderTests: XCTestCase {
         let written = try decoder.decode(LegacyPage.self, from: binary.encode(recorded))
         XCTAssertEqual(written.count, 272)
         XCTAssertEqual(try decoder.decode([LeagueGameStats].self, from: written.data), games)
+
+        // A harmless marker distinguishes the previous indexed bytes from a fresh conversion.
+        let filed = recorded.filingCounts()
+        XCTAssertTrue(filed.hasIndexedCounts)
+        let filedBytes = try decoder.decode(LegacyPage.self, from: binary.encode(filed))
+        var markedFields = try XCTUnwrap(
+            PropertyListSerialization.propertyList(from: filedBytes.data, format: nil) as? [String: Any]
+        )
+        markedFields["retainedWhenRefiling"] = true
+        let marked = try PropertyListSerialization.data(fromPropertyList: markedFields, format: .binary, options: 0)
+        let signature = (CareerArchivePage.checksum(of: marked) ^ UInt64(games.count)) &* 1_099_511_628_211
+        let markedPage: [String: Any] = ["count": games.count, "data": marked, "indexedChecksum": signature]
+        let markedEnvelope = try PropertyListSerialization.data(fromPropertyList: markedPage, format: .binary, options: 0)
+        let cached = try decoder.decode(ArchivedLeagueGames.self, from: markedEnvelope)
+        let reordered = Array(games.reversed())
+        let changed = try XCTUnwrap(ArchivedLeagueGames(reordered))
+        let current = [2022: recorded, 2023: recorded, 2024: recorded, 2025: recorded, 2026: changed]
+        let previous = [2025: restored, 2026: restored]
+        var cacheReads = 0
+        let reused = ArchivedLeagueGames.filingCounts(in: current, matching: previous, limit: 2) {
+            cacheReads += 1
+            return [2025: cached, 2026: cached]
+        }
+        XCTAssertEqual(cacheReads, 1)
+        XCTAssertEqual(reused[2025]?.read(), games)
+        XCTAssertEqual(reused[2026]?.read(), reordered)
+        XCTAssertEqual(Set(reused.filter { $0.value.hasIndexedCounts }.keys), [2024, 2025, 2026])
+        XCTAssertEqual(reused[2022]?.read(), games)
+        XCTAssertEqual(reused[2023]?.read(), games)
+        let reusedBytes = try decoder.decode(LegacyPage.self, from: binary.encode(XCTUnwrap(reused[2025])))
+        XCTAssertEqual(reusedBytes.data, marked)
+        _ = ArchivedLeagueGames.filingCounts(in: [2026: changed], matching: previous, limit: 2) {
+            XCTFail("Changing a season's bytes must skip the previous archive")
+            return [:]
+        }
     }
 
     func testGameRecordsRankLiveAndArchivedSeasonPagesTogether() throws {

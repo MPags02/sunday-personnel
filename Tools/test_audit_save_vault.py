@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from audit_simulation import read_career
+from audit_simulation import game_log_counts, read_career, season_games
 
 
 def page_checksum(data):
@@ -31,6 +31,23 @@ def compressed_plist(value):
 
 
 class SaveVaultTests(unittest.TestCase):
+    def test_indexed_season_games_read_signed_and_unknown_counts(self):
+        counts = bytes([3, 0, 1, 1, 132, 2, 2, 2, 0, 13, 2, 84, 3, 0])
+        game = {"year": 2026, "fixture": 1, "awayPlayers": [10, 20], "homePlayers": [30], "counts": counts}
+        names = ["passing", "rushTD", "rushing", "unknownFuture"]
+        data = plistlib.dumps({"statNames": names, "games": [game]}, fmt=plistlib.FMT_BINARY)
+        checksum = ((page_checksum(data) ^ 1) * 1099511628211) & 0xffffffffffffffff
+        archive = {"count": 1, "data": data, "indexedChecksum": checksum}
+        career = {"leagueGameSeasons": {"2026": archive}, "leagueGameStats": []}
+        restored, = season_games(career, 2026)
+        self.assertEqual(game_log_counts(restored),
+                         {"passing": {"20": 130}, "rushing": {"10": -7, "30": 42}, "unknownFuture": {}})
+        with self.assertRaisesRegex(ValueError, "Trailing bytes"):
+            game_log_counts({**restored, "counts": counts + b"\x00"})
+        archive["count"] = 2
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            season_games(career, 2026)
+
     def test_version_three_save_puts_completed_seasons_back_in_front(self):
         live = {"year": 2027, "filmArchive": [{"year": 2027}], "otherPlayoffBooks": [],
                 "leagueGameSeasons": {"2027": "live"}, "draftArchive": {"9": "live"},
