@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
       - name: Install the frozen save decoder
         run: apt-get update -qq && apt-get install -y -qq xz-utils
       - name: Compare the released and projected News readers in the same test process
@@ -20,9 +20,12 @@ jobs:
         run: |
           set -euo pipefail
           base=cc15086c603c88d298134cbd072ed758abab039e
-          test "$(git rev-parse HEAD~2)" = "$base"
+          product=08a19194fea27d502fc587ab74da036df26e2dca
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse "$product^")" = "$base"
+          git -c safe.directory="$GITHUB_WORKSPACE" merge-base --is-ancestor "$product" HEAD
+          git -c safe.directory="$GITHUB_WORKSPACE" diff --exit-code "$product" HEAD -- Sources Tests
           source=Sources/PersonnelCore/League/LeagueFeed.swift
-          git show "$base:$source" > "$RUNNER_TEMP/released-feed.swift"
+          git -c safe.directory="$GITHUB_WORKSPACE" show "$base:$source" > "$RUNNER_TEMP/released-feed.swift"
           python3 -B - "$RUNNER_TEMP/released-feed.swift" "$source" <<'PY'
           from pathlib import Path
           import sys
