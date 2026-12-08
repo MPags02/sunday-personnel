@@ -139,6 +139,47 @@ public struct CoachRecord: Identifiable, Equatable {
     }
 }
 
+
+/// The archived fields consumed by the record categories, including club splits.
+private struct RecordBookSeason: Decodable {
+    private struct Figures: Decodable {
+        let passYards, passTD, rushYards, rushTD, catches, receivingYards, receivingTD, fieldGoals: Int
+        let defensiveSacks: Double
+        let interceptionsMade: Int?
+        let recordedTackles: TackleLine?
+        let returnBreakdown: ReturnBreakdown?
+
+        var line: PlayerLine {
+            var result = PlayerLine()
+            result.passYards = passYards
+            result.passTD = passTD
+            result.rushYards = rushYards
+            result.rushTD = rushTD
+            result.catches = catches
+            result.receivingYards = receivingYards
+            result.receivingTD = receivingTD
+            result.fieldGoals = fieldGoals
+            result.defensiveSacks = defensiveSacks
+            result.interceptionsMade = interceptionsMade
+            result.recordedTackles = recordedTackles
+            result.returnBreakdown = returnBreakdown
+            return result
+        }
+    }
+
+    let year, club: Int
+    private let line: Figures
+    private let splits: [Int: Figures]?
+
+    private var season: PlayerSeason {
+        PlayerSeason(year: year, club: club, line: line.line, splits: splits?.mapValues(\.line))
+    }
+
+    static func read(_ file: FiledPlayerSeasons) -> [PlayerSeason]? {
+        file.read([Self].self)?.map(\.season) ?? file.read()
+    }
+}
+
 public extension Career {
     /// Resolve the displayed record holders using their latest known identity.
     private func recordPeople(for players: Set<Int>, checkingCancellation: () throws -> Void)
@@ -178,7 +219,7 @@ public extension Career {
         try historyArchive.visit(in: nil, while: {
             try checkingCancellation()
             return true
-        }) { id, seasons in
+        }, readingFiled: RecordBookSeason.read) { id, seasons in
             for season in seasons {
                 if let club {
                     if let part = season.splits?[club] { visit(id, season.year, club, part) }
