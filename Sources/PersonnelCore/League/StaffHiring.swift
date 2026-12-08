@@ -25,7 +25,10 @@ extension StaffMember {
 
     /// How much of a new defense the coordinator installs each football week. A stronger teacher
     /// gets a new scheme on the field sooner; average teaching keeps the former nine-week install.
-    var defensiveInstallStep: Double {
+    var defensiveInstallStep: Double { installStep }
+
+    /// The share of a new scheme its teacher installs each football week, on either side of the ball (#489).
+    var installStep: Double {
         0.07 + 0.014 * min(1, max(-1, Double(teaching - 70) / 24))
     }
 
@@ -155,7 +158,12 @@ public struct StaffHirePreview {
         if let blockedClub { lines.append("Over budget · \(blockedClub)") }
         if hire.role == .head || hire.role == .offense {
             let role = caller.role == .head ? "HC" : "OC"
-            lines.append("Offense · \(caller.attack.rawValue) (\(install.offense.summary)) · \(role) \(caller.name) calls plays")
+            var status = install.offense.summary
+            if let start = install.offense.familiarity, start < 1 {
+                let weeks = Int(ceil((1 - start) / caller.installStep - 1e-9))
+                status += ", ~\(weeks) \(weeks == 1 ? "week" : "weeks") to install"
+            }
+            lines.append("Offense · \(caller.attack.rawValue) (\(status)) · \(role) \(caller.name) calls plays")
         }
         if hire.role == .head || hire.role == .defense {
             var status = install.defense.summary
