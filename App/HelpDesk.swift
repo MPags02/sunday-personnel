@@ -11,6 +11,7 @@ enum ClubTab: String, Hashable {
 /// One job a GM looks for, and the screen that does it.
 enum HelpRoute: String, CaseIterable, Identifiable, Hashable {
     case starters, scout, advance, film, freeAgents, extend, trade, prospects, payroll, cutdown, staff, standings
+    case schedule, news, records, reserve
     case security
 
     var id: Self { self }
@@ -29,6 +30,10 @@ enum HelpRoute: String, CaseIterable, Identifiable, Hashable {
         case .cutdown: "Cut down the roster in camp"
         case .staff: "Replace a coach or scout"
         case .standings: "Check standings and leaders"
+        case .schedule: "See the schedule"
+        case .news: "Read league news and moves"
+        case .records: "Look up records and history"
+        case .reserve: "Manage injured reserve and waivers"
         case .security: "Change career options"
         }
     }
@@ -38,23 +43,27 @@ enum HelpRoute: String, CaseIterable, Identifiable, Hashable {
         case .starters: .team
         case .scout, .advance, .cutdown, .staff, .security: .office
         case .film: .gameDay
-        case .freeAgents, .extend, .trade, .prospects, .payroll: .personnel
-        case .standings: .league
+        case .freeAgents, .extend, .trade, .prospects, .payroll, .reserve: .personnel
+        case .standings, .schedule, .news, .records: .league
         }
     }
 
     /// The screen inside the tab, when the job is not on the tab's first screen.
     var screen: String? {
         switch self {
-        case .scout: "Matchup"
+        case .scout: "Matchup brief"
         case .freeAgents: "Free agents"
-        case .extend: "Contracts"
+        case .extend: "Payroll"
         case .trade: "Trade desk"
         case .prospects: "Draft board"
         case .payroll: "Payroll"
-        case .cutdown: "Proposed roster"
+        case .cutdown: "Opening roster"
         case .staff: "Staff"
         case .security: "Career options"
+        case .schedule: "Schedule"
+        case .news: "League wire"
+        case .records: "League almanac"
+        case .reserve: "Reserve lists"
         case .starters, .advance, .film, .standings: nil
         }
     }
@@ -76,6 +85,8 @@ extension EnvironmentValues {
 struct WhereToGoTable: View {
     /// Called with the chosen row. Nil shows the table without links, as on the Careers list's Game guide.
     let open: ((HelpRoute) -> Void)?
+    /// Why a row cannot open its screen right now, such as the camp cutdown during the season (#524).
+    var blocked: (HelpRoute) -> String? = { _ in nil }
 
     var body: some View {
         SetupCard {
@@ -87,8 +98,10 @@ struct WhereToGoTable: View {
             ForEach(HelpRoute.allCases) { route in
                 Divider()
                 if let open {
-                    Button { open(route) } label: { row(route, linked: true) }
+                    let reason = blocked(route)
+                    Button { open(route) } label: { row(route, linked: reason == nil, reason: reason) }
                         .buttonStyle(.plain)
+                        .disabled(reason != nil)
                         .accessibilityIdentifier("help-route-\(route.rawValue)")
                 } else {
                     row(route, linked: false)
@@ -97,7 +110,7 @@ struct WhereToGoTable: View {
         }
     }
 
-    private func row(_ route: HelpRoute, linked: Bool) -> some View {
+    private func row(_ route: HelpRoute, linked: Bool, reason: String? = nil) -> some View {
         HStack(spacing: 8) {
             Text(verbatim: route.task).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
                 .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
@@ -105,8 +118,9 @@ struct WhereToGoTable: View {
             VStack(alignment: .trailing, spacing: 1) {
                 Text(verbatim: route.tab.rawValue).font(.footnote.weight(.bold))
                     .foregroundStyle(linked ? Color.accentColor : Color.primary)
-                if let screen = route.screen {
-                    Text(verbatim: screen).font(.caption).foregroundStyle(Color.secondary)
+                if let detail = reason ?? route.screen {
+                    Text(verbatim: detail).font(.caption).foregroundStyle(Color.secondary)
+                        .multilineTextAlignment(.trailing)
                 }
             }
             if linked {
@@ -118,7 +132,7 @@ struct WhereToGoTable: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: route.task))
-        .accessibilityValue(Text(verbatim: [route.tab.rawValue, route.screen].compactMap { $0 }.joined(separator: ", ")))
+        .accessibilityValue(Text(verbatim: [route.tab.rawValue, reason ?? route.screen].compactMap { $0 }.joined(separator: ", ")))
     }
 }
 
@@ -131,6 +145,7 @@ struct HelpDesk: View {
 
     @Environment(\.dismiss) private var dismiss
     let open: (HelpRoute) -> Void
+    var blocked: (HelpRoute) -> String? = { _ in nil }
     @State private var area = Area.go
 
     var body: some View {
@@ -142,7 +157,7 @@ struct HelpDesk: View {
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("help-areas")
                 switch area {
-                case .go: WhereToGoTable(open: open)
+                case .go: WhereToGoTable(open: open, blocked: blocked)
                 case .terms: GlossaryTable()
                 }
             }

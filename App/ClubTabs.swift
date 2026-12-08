@@ -141,7 +141,7 @@ struct ClubTabs: View {
                 .tabItem { Label("League", systemImage: "list.number") }.tag(ClubTab.league)
         }
         .environment(\.openHelpRoute, openHelp)
-        .sheet(isPresented: $showHelp) { HelpDesk(open: openHelp) }
+        .sheet(isPresented: $showHelp) { HelpDesk(open: openHelp, blocked: helpBlock) }
         .onChange(of: career.week) { previous, current in
             if watchWeek == previous && current != previous {
                 watchWeek = nil
@@ -167,13 +167,18 @@ struct ClubTabs: View {
         showHelp = false
         helpRoute = nil
         tab = route.tab
-        guard route.screen != nil else { return }
-        if route == .scout && career.matchup(for: club) == nil { return }
-        if route == .cutdown && career.market?.phase != .camp { return }
+        guard route.screen != nil, helpBlock(route) == nil else { return }
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(450))
             helpRoute = route
         }
+    }
+
+    /// The reason a help row has no screen to open right now; the row shows it instead of doing nothing (#524).
+    private func helpBlock(_ route: HelpRoute) -> String? {
+        if route == .scout && career.matchup(for: club) == nil { return "No game this week" }
+        if route == .cutdown && career.market?.phase != .camp { return "Opens in training camp" }
+        return nil
     }
 
     @ViewBuilder private func helpDestination(_ route: HelpRoute) -> some View {
@@ -191,6 +196,10 @@ struct ClubTabs: View {
         case .cutdown: CutdownRoom(club: club)
         case .staff: StaffRoom(club: club)
         case .security: CareerOptions()
+        case .schedule: SeasonScheduleRoom(career: career)
+        case .news: LeagueFeedRoom(career: career)
+        case .records: LeagueHistoryRoom()
+        case .reserve: ReserveRoom(club: club)
         case .starters, .advance, .film, .standings: EmptyView()
         }
     }
