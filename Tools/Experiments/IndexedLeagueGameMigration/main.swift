@@ -39,19 +39,7 @@ case "prepare":
     }
     for age in (previousAge + 1)...targetAge {
         let started = ProcessInfo.processInfo.systemUptime
-        while !career.seasonEnded { try autoreleasepool { try career.advanceWeek() } }
-        try career.openRetention()
-        try career.openFreeAgency()
-        for _ in 1...6 { try autoreleasepool { try career.resolveMarketRound() } }
-        try career.beginDraft()
-        while career.market?.phase == .draft {
-            guard let choice = career.draft?.board.filter({ $0.teamID == nil }).min(by: {
-                ($0.publicRank ?? Int.max, $0.id) < ($1.publicRank ?? Int.max, $1.id)
-            }) else { fatalError("No prospect on the board") }
-            try autoreleasepool { try career.chooseProspect(choice.id) }
-        }
-        try career.completeCampRoster(for: club)
-        try career.startNextSeason()
+        try advanceOneSeason(&career, club: club)
         print("Generated season \(age) in \(ProcessInfo.processInfo.systemUptime - started) seconds.")
         fflush(stdout)
     }
@@ -72,6 +60,17 @@ case "compare":
         fatalError("Use compare SOURCE_CAREER DIRECTORY AGE control|candidate")
     }
     try compareSave(source: URL(fileURLWithPath: arguments[2]), directory: folder(arguments[3]), age: age, arm: arguments[5])
+case "transition":
+    guard arguments.count == 5, let age = Int(arguments[3]), (31...34).contains(age),
+          ["control", "candidate"].contains(arguments[4]) else {
+        fatalError("Use transition DIRECTORY AGE control|candidate")
+    }
+    try measureTransition(directory: folder(arguments[2]), age: age, arm: arguments[4])
+case "verify-transition":
+    guard arguments.count == 5, let age = Int(arguments[4]), (31...34).contains(age) else {
+        fatalError("Use verify-transition CONTROL_DIRECTORY CANDIDATE_DIRECTORY AGE")
+    }
+    try verifyTransition(control: folder(arguments[2]), candidate: folder(arguments[3]), age: age)
 default:
     fatalError("Unknown archive audit command")
 }
@@ -180,4 +179,137 @@ private func compareSave(source: URL, directory: URL, age: Int, arm: String) thr
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys
     print(String(decoding: try encoder.encode(sample), as: UTF8.self))
+}
+
+private func advanceOneSeason(_ career: inout Career, club: Int) throws {
+    while !career.seasonEnded { try autoreleasepool { try career.advanceWeek() } }
+    try career.openRetention()
+    try career.openFreeAgency()
+    for _ in 1...6 { try autoreleasepool { try career.resolveMarketRound() } }
+    try career.beginDraft()
+    while career.market?.phase == .draft {
+        guard let choice = career.draft?.board.filter({ $0.teamID == nil }).min(by: {
+            ($0.publicRank ?? Int.max, $0.id) < ($1.publicRank ?? Int.max, $1.id)
+        }) else { fatalError("No prospect on the board") }
+        try autoreleasepool { try career.chooseProspect(choice.id) }
+    }
+    try career.completeCampRoster(for: club)
+    try career.startNextSeason()
+}
+
+private struct TransitionSample: Encodable {
+    let arm: String
+    let age, calendarYear, sourceVersion, savedVersion, sourceBytes, rolloverSaveBytes, rolloverVaultBytes, weekTwoSaveBytes: Int
+    let rolloverSaveSeconds, weekTwoSaveSeconds: Double
+    let archivedGames: Int
+    let previousIndexedYears, indexedYears, newlyIndexedYears: [Int]
+}
+
+private func indexedPageBytes(in data: Data, vault: Data) throws -> (years: [Int], indexed: [Int: Data]) {
+    guard let envelope = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+          let dynasty = envelope["dynasty"] as? [String: Any] else { fatalError("Missing saved career archive") }
+    let archive = try CareerArchivePage(vault, expandedSize: dynasty["expandedVault"] as? Int).read()
+    guard let fields = try PropertyListSerialization.propertyList(from: archive, format: nil) as? [String: Any],
+          let pages = fields["leagueGames"] as? [String: [String: Any]] else { fatalError("Missing historical game pages") }
+    var indexed: [Int: Data] = [:]
+    var years: [Int] = []
+    for (key, page) in pages {
+        guard let year = Int(key), page["count"] as? Int == 272, let payload = page["data"] as? Data
+        else { fatalError("Incomplete stored season page \(key)") }
+        years.append(year)
+        if page["indexedChecksum"] != nil { indexed[year] = payload }
+    }
+    return (years.sorted(), indexed)
+}
+
+private func playedSeasons(in career: Career) -> Int {
+    career.history.filter { $0.beforeFirstAppointment != true }.count
+}
+
+private func measureTransition(directory: URL, age: Int, arm: String) throws {
+    let clock = ProcessInfo.processInfo
+    let file = directory.appendingPathComponent(id.uuidString)
+    let primary = file.appendingPathExtension("career")
+    let backup = file.appendingPathExtension("backup")
+    let before = try Data(contentsOf: primary)
+    let beforeEnvelope = try readEnvelope(before)
+    let prior = try indexedPageBytes(in: before, vault: beforeEnvelope.vault)
+    let disk = CareerDisk(directory: directory)
+    let opened = try autoreleasepool { try disk.resume(id) }
+    precondition(opened.notice == nil && playedSeasons(in: opened.career) == age - 1)
+    var career = opened.career
+    let previousYear = career.year
+    guard let club = career.userClub else { fatalError("Missing user club") }
+    try advanceOneSeason(&career, club: club)
+    precondition(career.week == 1 && playedSeasons(in: career) == age && career.year == previousYear + 1)
+
+    var started = clock.systemUptime
+    try autoreleasepool { try disk.save(career) }
+    let rolloverSeconds = clock.systemUptime - started
+    let rollover = try Data(contentsOf: primary)
+    let rolloverEnvelope = try readEnvelope(rollover)
+    let rolloverBackup = try Data(contentsOf: backup)
+    precondition(rolloverBackup == before, "Rollover must preserve the exact prior save as backup")
+    let converted = try indexedPageBytes(in: rollover, vault: rolloverEnvelope.vault)
+    precondition(converted.years == (prior.years + [previousYear]).sorted(), "Rollover omitted an existing or completed season")
+    precondition(prior.indexed.allSatisfy { converted.indexed[$0.key] == $0.value },
+                 "Rollover changed bytes of a previously indexed season")
+    let newYears = converted.indexed.keys.filter { prior.indexed[$0] == nil }.sorted()
+    if arm == "candidate" {
+        precondition((1...2).contains(newYears.count) && rolloverEnvelope.version == 9,
+                     "Expected an ordinary bounded V9 rollover")
+    } else {
+        precondition(converted.indexed.isEmpty && rolloverEnvelope.version == 8)
+    }
+
+    // Reload the rebuilt archive in a fresh session, then advance using the real weekly engine.
+    disk.closeSession()
+    let resumed = try autoreleasepool { try disk.resume(id) }
+    precondition(resumed.notice == nil && resumed.career == career)
+    career = resumed.career
+    try autoreleasepool { try career.advanceWeek() }
+    precondition(career.week == 2)
+    started = clock.systemUptime
+    try autoreleasepool { try disk.save(career) }
+    let weekTwoSeconds = clock.systemUptime - started
+    let weekTwo = try Data(contentsOf: primary)
+    let weekTwoEnvelope = try readEnvelope(weekTwo)
+    let weekTwoBackup = try Data(contentsOf: backup)
+    precondition(weekTwoEnvelope.version == rolloverEnvelope.version && weekTwoEnvelope.vault == rolloverEnvelope.vault,
+                 "A normal weekly autosave must reuse the last season vault byte for byte")
+    precondition(weekTwoBackup == rollover)
+    let reopened = try autoreleasepool { try CareerDisk(directory: directory).resume(id) }
+    precondition(reopened.notice == nil && reopened.career == career)
+
+    let measurement = TransitionSample(
+        arm: arm, age: age, calendarYear: career.year, sourceVersion: beforeEnvelope.version,
+        savedVersion: weekTwoEnvelope.version, sourceBytes: before.count,
+        rolloverSaveBytes: rollover.count, rolloverVaultBytes: rolloverEnvelope.vault.count,
+        weekTwoSaveBytes: weekTwo.count, rolloverSaveSeconds: rolloverSeconds, weekTwoSaveSeconds: weekTwoSeconds,
+        archivedGames: converted.years.count * 272, previousIndexedYears: prior.indexed.keys.sorted(),
+        indexedYears: converted.indexed.keys.sorted(), newlyIndexedYears: newYears)
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    print(String(decoding: try encoder.encode(measurement), as: UTF8.self))
+}
+
+private func verifyTransition(control: URL, candidate: URL, age: Int) throws {
+    let old = try autoreleasepool { try CareerDisk(directory: control).resume(id) }
+    let current = try autoreleasepool { try CareerDisk(directory: candidate).resume(id) }
+    precondition(old.notice == nil && current.notice == nil && old.career.week == 2 && current.career.week == 2)
+    precondition(playedSeasons(in: old.career) == age && playedSeasons(in: current.career) == age)
+    precondition(old.career == current.career, "Released and deferred writers produced different careers")
+    guard let left = old.career.leagueGameSeasons, let right = current.career.leagueGameSeasons else {
+        fatalError("Missing current and legacy league log")
+    }
+    precondition(left.keys == right.keys, "Archive season coverage differs between careers")
+    for year in left.keys.sorted() {
+        try autoreleasepool {
+            guard let oldGames = left[year]?.read(), let newGames = right[year]?.read() else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            precondition(oldGames.count == 272 && oldGames == newGames, "Historical games differ in \(year)")
+        }
+    }
+    print("Verified both full careers and every archived game at age \(age).")
 }

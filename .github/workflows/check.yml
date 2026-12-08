@@ -1,37 +1,13 @@
-name: Measure deferred V9 indexing and normal saves on Apple Silicon
+name: Verify deferred V9 through consecutive normal season transitions
 on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
-  verified-product:
-    name: Verify bounded archive conversion, save recovery and unchanged pressure references
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 60
-    env:
-      SWIFT_DETERMINISTIC_HASHING: '1'
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 7cb439d0313fc6bdbcca56a6315dab7684db687d
-      - name: Check the portable save audit
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! command -v python3 >/dev/null; then
-            apt-get update -qq
-            apt-get install -y -qq --no-install-recommends python3
-          fi
-          python3 -B -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Check focused Swift save and pressure cases
-        run: swift test -c release --jobs 3 --filter 'CareerTests|CareerArchivePageTests|CareerTransferTests|LeagueLeaderTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
-  compare:
-    name: Compare exact warm saves and bounded rebuild at ages one and 30
-    needs: verified-product
+  apple:
+    name: Compare four ordinary rebuilds and autosaves on Apple Silicon
     runs-on: macos-26
-    timeout-minutes: 150
+    timeout-minutes: 110
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
       SWIFT_DETERMINISTIC_HASHING: '1'
@@ -39,14 +15,16 @@ jobs:
       CANDIDATE: 7cb439d0313fc6bdbcca56a6315dab7684db687d
     steps:
       - uses: actions/checkout@v4
-      - name: Measure matched first saves, exact recovery and cached saves
+      - name: Open, roll forward and fully reopen the same paired careers
         shell: bash
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
-          scratch="$(mktemp -d "$RUNNER_TEMP/v9-whole-save.XXXXXX")"
+          scratch="$(mktemp -d "$RUNNER_TEMP/deferred-rollovers.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
           study="$GITHUB_WORKSPACE/Tools/Experiments/IndexedLeagueGameMigration"
+          report="$RUNNER_TEMP/deferred-rollovers"
+          mkdir "$report"
           git fetch --no-tags --depth=1 origin "$RELEASED" "$CANDIDATE"
           for arm in control candidate; do
             revision="$RELEASED"
@@ -57,13 +35,30 @@ jobs:
               -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
               "$scratch/$arm/Sources/PersonnelCore/"{Football,League}/*.swift "$study/main.swift" -o "$scratch/$arm/probe"
           done
-          {
-            printf 'Control `%s` and candidate `%s` on Apple `%s`.\n\n' "$RELEASED" "$CANDIDATE" "$(uname -m)"
-            python3 -Bu "$study/compare.py" "$scratch"
-          } | tee -a "$RUNNER_TEMP/v9-whole-save.txt" "$GITHUB_STEP_SUMMARY"
+          "$scratch/control/probe" prepare "$scratch/checkpoints" 30
+          file=00000000-0000-4000-8000-000000000444.career
+          source="$scratch/checkpoints/30/$file"
+          test "$(plutil -extract version raw "$source")" = 8
+          shasum -a 256 "$source" | cut -d ' ' -f 1 > "$report/season-30-source.sha256"
+          for arm in control candidate; do
+            mkdir "$scratch/$arm/save"
+            cp "$source" "$scratch/$arm/save/$file"
+            cmp "$source" "$scratch/$arm/save/$file"
+          done
+          for age in 31 32 33 34; do
+            order=(control candidate)
+            if (( age % 2 == 0 )); then order=(candidate control); fi
+            for arm in "${order[@]}"; do
+              "$scratch/$arm/probe" transition "$scratch/$arm/save" "$age" "$arm" | tee "$report/$age-$arm.json"
+            done
+            "$scratch/candidate/probe" verify-transition "$scratch/control/save" "$scratch/candidate/save" "$age"
+          done
+          python3 -B "$study/compare-transitions.py" "$report" |
+            tee "$report/summary.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: v9-whole-save-measurements
-          path: ${{ runner.temp }}/v9-whole-save.txt
-          if-no-files-found: error
+          name: matched-consecutive-v9-rollovers
+          path: ${{ runner.temp }}/deferred-rollovers
+          if-no-files-found: ignore
           retention-days: 3
