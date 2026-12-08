@@ -20,6 +20,8 @@ final class QuarterbackReadSampleTests: XCTestCase {
         // The GM's own protection note either names both sides of the matchup it worries about or states the base plan
         // that the planned extra protection row shows.
         let plan = game.weeklyPlan(for: user, against: rival)
+        XCTAssertEqual(game.weeklyGameTeam(for: user, against: rival), plan.team)
+        XCTAssertEqual(game.weeklyGameTeam(for: rival, against: user), game.weeklyPlan(for: rival, against: user).team)
         let share = Int((plan.team.plan.baseProtectionShare * 100).rounded())
         if plan.protectionNote.hasPrefix("No rusher") {
             XCTAssertTrue(plan.protectionNote.contains("extra blockers on \(share)% of dropbacks"))
@@ -54,6 +56,7 @@ final class QuarterbackReadSampleTests: XCTestCase {
         line.film?.quarterbackReads = try sample(deep: 20, short: 14, deepPressures: 8, shortPressures: 2, attempts: 30)
         game.statistics[qb.id] = line
         let complete = game.weeklyPlan(for: defense, against: offense)
+        XCTAssertEqual(game.weeklyGameTeam(for: defense, against: offense), complete.team)
         XCTAssertTrue(complete.coverageNote.contains("Base pressure"))
         XCTAssertTrue(complete.coverageNote.contains("3/30 attempts"))
         line.film?.quarterbackReads = try sample(deep: 8, short: 6, deepPressures: 3, shortPressures: 1, attempts: 12)

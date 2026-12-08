@@ -38,6 +38,15 @@ public extension Career {
     }
 
     func weeklyPlan(for id: Int, against rival: Int) -> WeeklyGamePlan {
+        weeklyPlan(for: id, against: rival, includeNotes: true)
+    }
+
+    /// Match the briefing's team without preparing its GM-facing scouting text.
+    internal func weeklyGameTeam(for id: Int, against rival: Int) -> GameClub {
+        weeklyPlan(for: id, against: rival, includeNotes: false).team
+    }
+
+    private func weeklyPlan(for id: Int, against rival: Int, includeNotes: Bool) -> WeeklyGamePlan {
         var team = clubs[id]
         team.plan.opponentRead = opponentRead(by: id, of: clubs[rival])
         team.plan.scrimmageLoad = returnWorkload(for: id)
@@ -88,9 +97,12 @@ public extension Career {
         let reader = userClub ?? id
         // A scripted stand-in (negative id) has no scouting file, so he is named alone.
         func named(_ player: Athlete) -> String { player.id < 0 ? player.name : inlineNameWithOverall(player, observer: reader) }
+        func note(_ description: @autoclosure () -> String) -> String {
+            includeNotes ? description() : ""
+        }
         let baseShare = Int((team.plan.baseProtectionShare * 100).rounded())
-        var protection = "No rusher needs special attention this week. The staff keeps its base plan of extra blockers on \(baseShare)% of dropbacks."
-        var coverage = "The defense expects to use its normal pressure and coverage mix."
+        var protection = note("No rusher needs special attention this week. The staff keeps its base plan of extra blockers on \(baseShare)% of dropbacks.")
+        var coverage = note("The defense expects to use its normal pressure and coverage mix.")
         if let quarterback = starter(team, .qb), let matchup {
             let blocker = matchup.blocker, rusher = matchup.rusher
             let risk = pressureRisk(matchup)
@@ -98,19 +110,19 @@ public extension Career {
                 if matchup.lane == .interior {
                     let earlier = team.plan.offense == .quick || quarterback.style.vertical > 0.55 ? 0.13 : 0.08
                     team.plan.verticalReadAdjustment = -earlier * adjustment
-                    protection = "\(named(rusher)) threatens \(named(blocker)) inside. The coach wants an earlier first read, giving up some downfield shots."
+                    protection = note("\(named(rusher)) threatens \(named(blocker)) inside. The coach wants an earlier first read, giving up some downfield shots.")
                 } else if team.plan.offense == .quick {
                     team.plan.verticalReadAdjustment = -0.10 * adjustment
                     team.plan.extraProtection = max(0.04, team.plan.baseProtectionShare - 0.09 * adjustment)
-                    protection = "To help \(named(blocker)) against \(named(rusher)), the coach wants earlier throws and an available outlet."
+                    protection = note("To help \(named(blocker)) against \(named(rusher)), the coach wants earlier throws and an available outlet.")
                 } else {
                     let extra = (quarterback.style.vertical > 0.55 ? 0.24 : 0.16) * adjustment
                     team.plan.extraProtection = min(0.94, team.plan.baseProtectionShare + extra)
-                    protection = "The coach will keep a back or tight end in more often to help \(named(blocker)) against \(named(rusher)). That costs \(named(quarterback)) an outlet."
+                    protection = note("The coach will keep a back or tight end in more often to help \(named(blocker)) against \(named(rusher)). That costs \(named(quarterback)) an outlet.")
                 }
             } else if risk < -6 && quarterback.style.vertical > 0.55 {
                 team.plan.verticalReadAdjustment = 0.09 * adjustment
-                protection = "The staff trusts its protection and gives \(named(quarterback)) more downfield reads."
+                protection = note("The staff trusts its protection and gives \(named(quarterback)) more downfield reads.")
             }
         }
         if let passer = starter(opponent, .qb) {
@@ -121,28 +133,30 @@ public extension Career {
             let attackFirstRead = team.plan.defense == .press && reads?.oftenPressuredOnDownfieldReads == true
             if team.plan.defense == .press && (vertical || attackFirstRead) {
                 team.plan.blitzRate = min(0.85, (team.plan.blitzRate ?? 0.48) + 0.12 * defensiveAdjustment)
-                coverage = "More five-man rushes against \(named(passer)). Corners get less help outside."
+                coverage = note("More five-man rushes against \(named(passer)). Corners get less help outside.")
             } else if vertical {
                 team.plan.nickelRate = min(0.92, team.plan.baseNickelRate + 0.16 * defensiveAdjustment)
                 team.plan.blitzRate = max(0.06, (team.plan.blitzRate ?? 0.25) - 0.09 * defensiveAdjustment)
-                coverage = "More snaps with five defensive backs against \(named(passer)). Fewer pressure calls."
+                coverage = note("More snaps with five defensive backs against \(named(passer)). Fewer pressure calls.")
             } else {
-                coverage = "Base pressure and coverage calls against \(named(passer))."
+                coverage = note("Base pressure and coverage calls against \(named(passer)).")
             }
-            if attackFirstRead, let pressure = reads?.pressureSummary {
-                coverage += "\n" + pressure
-            } else {
-                if let line, line.routeAttempts >= 30, let evidence = line.downfieldThrowEvidence {
-                    coverage += "\n" + evidence
+            if includeNotes {
+                if attackFirstRead, let pressure = reads?.pressureSummary {
+                    coverage += "\n" + pressure
+                } else {
+                    if let line, line.routeAttempts >= 30, let evidence = line.downfieldThrowEvidence {
+                        coverage += "\n" + evidence
+                    }
+                    if chartedThrows == nil { coverage += "\nScouting · " + passer.style.firstReadPreference }
                 }
-                if chartedThrows == nil { coverage += "\nScouting · " + passer.style.firstReadPreference }
             }
         }
-        if let back = starter(opponent, .rb), let line = statistics[back.id], line.rushes >= 18, line.rushYards >= line.rushes * 5 {
+        if includeNotes, let back = starter(opponent, .rb), let line = statistics[back.id], line.rushes >= 18, line.rushYards >= line.rushes * 5 {
             coverage += " \(named(back)) has \(line.rushYards) yards on \(line.rushes) carries. If he keeps finding room, the staff can send a safety forward and leave less help over the top."
         }
         var readOptionNote: String?
-        if let qb = starter(team, .qb), let back = starter(team, .rb), let end = starter(opponent, .edge),
+        if includeNotes, let qb = starter(team, .qb), let back = starter(team, .rb), let end = starter(opponent, .edge),
            ReadOption.callShare(quarterback: qb, back: back, plan: team.plan, edge: end) >= 0.12 {
             readOptionNote = "\(named(qb)) can keep outside when the end chases \(named(back))."
         }
