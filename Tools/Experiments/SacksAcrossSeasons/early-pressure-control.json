@@ -1,0 +1,114 @@
+{
+  "381021": {
+    "1": {
+      "chartedDropbacks": 18946,
+      "games": 272,
+      "passAttempts": 16162,
+      "sacksTaken": 1537
+    },
+    "2": {
+      "chartedDropbacks": 18852,
+      "games": 272,
+      "passAttempts": 16496,
+      "sacksTaken": 1265
+    }
+  },
+  "381047": {
+    "1": {
+      "chartedDropbacks": 19642,
+      "games": 272,
+      "passAttempts": 17167,
+      "sacksTaken": 1428
+    },
+    "2": {
+      "chartedDropbacks": 19372,
+      "games": 272,
+      "passAttempts": 17091,
+      "sacksTaken": 1222
+    }
+  },
+  "381073": {
+    "1": {
+      "chartedDropbacks": 19848,
+      "games": 272,
+      "passAttempts": 17418,
+      "sacksTaken": 1426
+    },
+    "2": {
+      "chartedDropbacks": 19777,
+      "games": 272,
+      "passAttempts": 17352,
+      "sacksTaken": 1314
+    }
+  },
+  "381091": {
+    "1": {
+      "chartedDropbacks": 19186,
+      "games": 272,
+      "passAttempts": 16746,
+      "sacksTaken": 1429
+    },
+    "2": {
+      "chartedDropbacks": 19282,
+      "games": 272,
+      "passAttempts": 16982,
+      "sacksTaken": 1239
+    }
+  },
+  "381107": {
+    "1": {
+      "chartedDropbacks": 19512,
+      "games": 272,
+      "passAttempts": 16883,
+      "sacksTaken": 1524
+    },
+    "2": {
+      "chartedDropbacks": 19481,
+      "games": 272,
+      "passAttempts": 17047,
+      "sacksTaken": 1296
+    }
+  },
+  "381131": {
+    "1": {
+      "chartedDropbacks": 19661,
+      "games": 272,
+      "passAttempts": 17220,
+      "sacksTaken": 1372
+    },
+    "2": {
+      "chartedDropbacks": 19467,
+      "games": 272,
+      "passAttempts": 17217,
+      "sacksTaken": 1243
+    }
+  },
+  "381163": {
+    "1": {
+      "chartedDropbacks": 19488,
+      "games": 272,
+      "passAttempts": 16935,
+      "sacksTaken": 1539
+    },
+    "2": {
+      "chartedDropbacks": 19632,
+      "games": 272,
+      "passAttempts": 17195,
+      "sacksTaken": 1447
+    }
+  },
+  "381191": {
+    "1": {
+      "chartedDropbacks": 19988,
+      "games": 272,
+      "passAttempts": 17340,
+      "sacksTaken": 1651
+    },
+    "2": {
+      "chartedDropbacks": 19901,
+      "games": 272,
+      "passAttempts": 17420,
+      "sacksTaken": 1447
+    }
+  }
+}
