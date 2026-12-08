@@ -39,6 +39,8 @@ public extension Career {
                 let status = field.status(for: club, entering: week) { clubs[$0].name }
                 events.append(CalendarEvent(.playoffs, "Playoff field set · \(status)"))
             }
+            // A clinch, an elimination and each of the club's playoff games stop the calendar too (#514).
+            if let news = playoffNews(for: club) ?? playoffRoundNews(for: club) { events.append(CalendarEvent(.playoffs, news)) }
             if prefs.starterInjury {
                 for p in clubs[club].players where available.contains(p.id) && p.weeksOut > 0 {
                     events.append(CalendarEvent(.injury, "\(p.position.rawValue) \(p.name) is out for \(p.weeksOut) \(p.weeksOut == 1 ? "week" : "weeks").", player: p.id))

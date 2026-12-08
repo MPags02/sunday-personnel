@@ -288,7 +288,11 @@ final class CareerDecisionTests: XCTestCase {
         XCTAssertEqual(game.calendarEvents?.first?.subject, .deadline)
         XCTAssertEqual(game.calendarEvents?.first?.detail, game.tradeDeadlineNotice)
         XCTAssertTrue(game.tradeWindowOpen)
-        try game.advance(to: 23)
+        // After the deadline the calendar stops only for playoff news: a settled race on the way (#514), then the field.
+        while game.week < 19 {
+            try game.advance(to: 23)
+            XCTAssertEqual(game.calendarEvents?.first?.subject, .playoffs)
+        }
         XCTAssertEqual(game.week, 19)
         XCTAssertEqual(game.calendarEvents?.first?.subject, .playoffs)
         XCTAssertNil(game.tradeDeadlineNotice)

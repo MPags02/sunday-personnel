@@ -372,8 +372,9 @@ struct ClubTabs: View {
     /// The club's place in the playoff race or the playoffs, opening the picture.
     private var playoffStatusRow: some View {
         let field = PlayoffPicture(schedule: career.schedule, conference: club / 16)
-        return deskLink(DeskRow(symbol: "trophy", title: field.status(for: club, entering: career.week, name: { career.clubs[$0].name }),
-                                action: "Open")) { PlayoffPictureRoom(career: career, conference: club / 16) }
+        // After one of the club's playoff games the row says how it went and who is next (#514).
+        let title = career.playoffRoundNews(for: club) ?? field.status(for: club, entering: career.week, name: { career.clubs[$0].name })
+        return deskLink(DeskRow(symbol: "trophy", title: title, action: "Open")) { PlayoffPictureRoom(career: career, conference: club / 16) }
     }
 
     /// How the season ended, the last game and the season's books, once the championship is played (#512).
@@ -409,8 +410,10 @@ struct ClubTabs: View {
         let stoppedNotice = career.calendarEvents == nil ? career.calendarNotice : nil
         // An IR move or an uneven trade can leave the active roster short of 53 (#506).
         let openSpots = max(0, 53 - career.clubs[club].players.count)
+        // A clinch or an elimination settled by last week's games. A multi-week sim already lists it as an event (#514).
+        let raceNews = events.contains(where: { $0.subject == .playoffs }) ? nil : career.playoffNews(for: club)
         let clear = cleared.isEmpty && events.isEmpty && deadline == nil && injuries == nil && answers.isEmpty && stoppedNotice == nil
-            && openSpots == 0
+            && openSpots == 0 && raceNews == nil
         // In the playoffs the club's place in them leads the desk (#512).
         if career.week >= 19 {
             DeskHeading(title: "Playoffs", urgent: true)
@@ -419,6 +422,11 @@ struct ClubTabs: View {
         DeskHeading(title: clear ? "All clear" : "Needs you", urgent: !clear)
         if let injuries {
             deskLink(injuryRow(injuries), id: "week-starter-injuries") { injuredStarterDepth(injuries) }
+        }
+        if let raceNews {
+            deskLink(DeskRow(symbol: "trophy", title: raceNews, action: "Open", urgent: true), id: "week-playoff-news") {
+                PlayoffPictureRoom(career: career, conference: club / 16)
+            }
         }
         ForEach(Array(events.enumerated()), id: \.offset) { _, event in
             deskLink(DeskRow(symbol: "calendar.badge.exclamationmark",
