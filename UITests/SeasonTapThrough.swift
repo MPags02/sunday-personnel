@@ -34,6 +34,8 @@ final class SeasonTapThrough {
         "tag", "trade for", "trade-live-pick", "use counteroffer", "waive", "watch", "withdraw", "closer-look",
         "draft-my-pick", "draft-next-pick", "draft-player", "advance-go", "confirm-", "release-", "job-offer",
         "delete", "erase", "reset", "import", "export", "share", "create", "career-difficulty",
+        // Files a role for the prospect on the club's board, which the career keeps.
+        "role on our board", "prospect-board-role",
     ]
 
     /// Choices this iPhone keeps across launches and tests. The tap-throughs share one simulator with the other
@@ -149,6 +151,12 @@ final class SeasonTapThrough {
             if !visited.contains("draft-report") {
                 visited.insert("draft-report")
                 crawl(depth: 1, path: "Scouting report on the clock")
+                // The report's crawl can end back on the board or the desk; open a prospect again.
+                if !pick.waitForExistence(timeout: 3) {
+                    if !candidate.waitForExistence(timeout: 3) { press(barButton("Make your draft pick")) }
+                    press(candidate)
+                    XCTAssertTrue(pick.waitForExistence(timeout: 20))
+                }
             }
             pick.tap()
             awaitIdle()
@@ -223,14 +231,14 @@ final class SeasonTapThrough {
         closeMenus()
     }
 
-    /// Whether a tap on a picker (a button that shows its choice as a value) opened its menu over the same
-    /// navigation screen, rather than a new screen.
+    /// Whether a tap opened a menu (a picker's choices, a role menu) over the same navigation screen rather than
+    /// a new screen: the navigation titles are unchanged, or hidden behind the menu, and no new screen came in.
     private func isMenuOver(_ after: XCUIElementSnapshot, from before: XCUIElementSnapshot, target: XCUIElementSnapshot) -> Bool {
         let titles = { (root: XCUIElementSnapshot) in
             self.all(in: root).filter { $0.elementType == .navigationBar }.map(\.identifier)
         }
-        let value = (target.value as? String) ?? ""
-        return !value.isEmpty && titles(after) == titles(before)
+        // A menu over a sheet can hide the screen's navigation bar from the tree altogether.
+        return !titles(before).isEmpty && (titles(after) == titles(before) || titles(after).isEmpty)
     }
 
     /// Closes an open menu with a tap above it, then once more if the screen has not come back.
