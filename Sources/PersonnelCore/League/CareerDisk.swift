@@ -285,6 +285,14 @@ public struct CareerDisk {
             for page in filedTransactions.values { try page.validate() }
         }
 
+        func filingCompletedFilm() throws -> SeasonVault {
+            guard !film.isEmpty else { return self }
+            var stored = self
+            stored.filedFilm = try film.map(FilmEntry.Filed.init)
+            stored.film = []
+            return stored
+        }
+
         func openingFilm(filed: Bool) throws -> SeasonVault {
             guard filed == (filedFilm != nil) else { throw CocoaError(.fileReadCorruptFile) }
             guard let filedFilm else { return self }
@@ -353,7 +361,17 @@ public struct CareerDisk {
 
     public let directory: URL
     private let session = Session()
-    public init(directory: URL) { self.directory = directory }
+    private let fileCompletedFilm: Bool
+
+    public init(directory: URL) {
+        self.init(directory: directory, fileCompletedFilm: true)
+    }
+
+    // Use the prior inline writer when verifying migration from an older save.
+    internal init(directory: URL, fileCompletedFilm: Bool) {
+        self.directory = directory
+        self.fileCompletedFilm = fileCompletedFilm
+    }
 
     public func ids() throws -> [UUID] {
         let manager = FileManager.default
@@ -655,16 +673,18 @@ public struct CareerDisk {
             let unsplit = live
             var vault = SeasonVault.split(&live, like: cached?.vault)
             var vaultPayload: VaultPayload?
+            var vaultFilmIsFiled = false
             var vaultTransactionsAreFiled = false
             var vaultMedicalIsFiled = false
             var vaultProspectsAreFiled = false
             var vaultLeagueGameFormat = LeagueGameVaultFormat.legacy
             if let cached, let payload = cached.vaultPayload, cached.vault == vault,
-               !cached.vaultFilmIsFiled,
+               cached.vaultFilmIsFiled == (fileCompletedFilm && !vault.film.isEmpty),
                cached.vaultTransactionsAreFiled || vault.transactions.isEmpty,
                cached.vaultMedicalIsFiled || vault.medicalPlayers(in: packed).isEmpty,
                cached.vaultProspectsAreFiled || !vault.hasFileableProspects(in: packed) {
                 vaultPayload = payload
+                vaultFilmIsFiled = cached.vaultFilmIsFiled
                 vaultTransactionsAreFiled = cached.vaultTransactionsAreFiled
                 vaultMedicalIsFiled = cached.vaultMedicalIsFiled
                 vaultProspectsAreFiled = cached.vaultProspectsAreFiled
@@ -698,6 +718,10 @@ public struct CareerDisk {
                         }
                         return decoded.leagueGames
                     }
+                    if fileCompletedFilm {
+                        stored = try stored.filingCompletedFilm()
+                    }
+                    vaultFilmIsFiled = stored.filedFilm != nil
                     vaultTransactionsAreFiled = stored.filedTransactions != nil
                     vaultMedicalIsFiled = stored.filedMedical != nil
                     vaultProspectsAreFiled = stored.filedDraftClasses != nil
@@ -722,10 +746,12 @@ public struct CareerDisk {
                                       expandedVault: vaultPayload?.page?.expandedSize, vaultBlocks: vaultPayload?.chunks)
                 let rawVersion = retiredPage == nil ? (vaultPayload == nil ? 2 : 3) : 4
                 let version = vaultProspectsAreFiled ? 11 : dynasty.vaultBlocks != nil ? 10 : vaultLeagueGameFormat == .indexed ? 9
-                    : vaultMedicalIsFiled ? 8 : vaultTransactionsAreFiled ? 7 : (dynasty.hasCompressedArchives ? 5 : rawVersion)
+                    : vaultMedicalIsFiled ? 8 : vaultTransactionsAreFiled ? 7 : vaultFilmIsFiled ? 6
+                    : (dynasty.hasCompressedArchives ? 5 : rawVersion)
                 envelope = Envelope(version: version, dynasty: dynasty)
                 history = HistoryCache(records: records, pages: archived.pages, vault: vaultPayload == nil ? nil : vault,
-                                       vaultPayload: vaultPayload, vaultTransactionsAreFiled: vaultTransactionsAreFiled,
+                                       vaultPayload: vaultPayload, vaultFilmIsFiled: vaultFilmIsFiled,
+                                       vaultTransactionsAreFiled: vaultTransactionsAreFiled,
                                        vaultMedicalIsFiled: vaultMedicalIsFiled, vaultProspectsAreFiled: vaultProspectsAreFiled,
                                        vaultLeagueGameFormat: vaultLeagueGameFormat,
                                        retired: retired, retiredPage: retiredPage, legacyRetiredRows: legacyRows)
