@@ -354,6 +354,25 @@ struct DeskBarLabel: View {
     }
 }
 
+/// A line of information on the desk that opens nothing (#520): plain text with no symbol, pill or arrow, so
+/// only rows that go somewhere look like links.
+struct DeskNote: View {
+    let title: String
+    var detail: String? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: title).font(.subheadline).foregroundStyle(Color.primary)
+            if let detail, !detail.isEmpty {
+                Text(verbatim: detail).font(.caption).monospacedDigit().foregroundStyle(Color.secondary)
+            }
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// A finished game on the news tab: both clubs, both scores, the winner in bold.
 struct DeskScore: View {
     let away, home: Int
