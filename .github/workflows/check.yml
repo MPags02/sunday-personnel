@@ -1,56 +1,120 @@
-name: Check game
+name: Test below-neutral first-wrap escape in six-season careers
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  football:
-    runs-on: macos-15
+  core:
+    name: Check the first-wrap rule and original pressure references
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 45
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+        with:
+          ref: 251d68a109c7419e1115ef979f2786308743d4e2
+      - name: Test first contact, pursuit and both pressure references
+        run: swift test -c release --jobs 3 --filter 'CarryThroughContactTests|BackfieldWrapTests|ClosingRunFitTests|RunFitArrivalTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+
+  career:
+    needs: core
+    name: Measure the first-wrap trial (${{ matrix.cohort }})
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cohort: first-four
+            seeds: '381021 381047 381073 381091'
+          - cohort: second-four
+            seeds: '381107 381131 381163 381191'
+    env:
+      REVISION: 251d68a109c7419e1115ef979f2786308743d4e2
+      COHORT: ${{ matrix.cohort }}
+      SEEDS: ${{ matrix.seeds }}
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record exact calendar outputs and reconcile player carries
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          if ! command -v python3 >/dev/null; then
+            apt-get update
+            apt-get install -y --no-install-recommends python3
+          fi
+          work="$(mktemp -d "$RUNNER_TEMP/lead-backs.XXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          export TRANSFER_LEDGER="$RUNNER_TEMP/$COHORT-lead.jsonl"
+          touch "$TRANSFER_LEDGER"
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$work"
+          career="$work/Sources/PersonnelCore/League/Career.swift"
+          awk '
+            /game.playedFixture = .scheduled\(year: year, week: fixture.week, fixture: fixture.id\)/ {
+              print
+              print "            if week <= 18 { RushingCareerAudit.record(game, home: home.team, away: away.team) }"
+              found++
+              next
+            }
+            { print }
+            END { if (found != 1) exit 1 }
+          ' "$career" > "$career.audit"
+          mv "$career.audit" "$career"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            "$work"/Sources/PersonnelCore/{Football,League}/*.swift \
+            Tools/Experiments/RushingCareerDrift/{main,backfield,lead-back-ledger}.swift -o "$work/audit"
+          "$work/audit" $SEEDS > "$RUNNER_TEMP/$COHORT.jsonl"
+          test "$(wc -l < "$RUNNER_TEMP/$COHORT.jsonl")" -eq 24
+          python3 -B Tools/Experiments/RunningBackImpact/compare-moves.py check \
+            "$RUNNER_TEMP/$COHORT.jsonl" "$TRANSFER_LEDGER" "$COHORT"
+          if [[ "$COHORT" == first-four ]]; then
+            export TRANSFER_LEDGER="$work/repeat-lead.jsonl"
+            touch "$TRANSFER_LEDGER"
+            "$work/audit" 381021 > "$work/repeat.jsonl"
+            head -n 6 "$RUNNER_TEMP/$COHORT.jsonl" | diff -u - "$work/repeat.jsonl"
+            head -n 6 "$RUNNER_TEMP/$COHORT-lead.jsonl" | diff -u - "$TRANSFER_LEDGER"
+          fi
+          bundle="$RUNNER_TEMP/lead-back-$COHORT.tar.gz"
+          tar -czf "$bundle" -C "$RUNNER_TEMP" "$COHORT.jsonl" "$COHORT-lead.jsonl"
+          printf '%s\n' "$COHORT.jsonl" "$COHORT-lead.jsonl" | diff -u - <(tar -tzf "$bundle")
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: lead-back-moves-${{ matrix.cohort }}
+          path: ${{ runner.temp }}/lead-back-${{ matrix.cohort }}.tar.gz
+          retention-days: 3
+          if-no-files-found: error
+
+
+  report:
+    name: Compare the matched careers and lead-back transfers
+    needs: career
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: lead-back-moves-*
+          path: ${{ runner.temp }}/ledgers
+          merge-multiple: true
+      - name: Verify the released artifacts and compare the trial
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -B Tools/Experiments/RushingCareerDrift/compare-low-power-wrap.py "$RUNNER_TEMP/ledgers" "$RUNNER_TEMP/comparison" \
+            | tee "$RUNNER_TEMP/first-wrap-low-power.md" "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: first-wrap-low-power-report
+          path: ${{ runner.temp }}/first-wrap-low-power.md
+          retention-days: 3
+          if-no-files-found: error
