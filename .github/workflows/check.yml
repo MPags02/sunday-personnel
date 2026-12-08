@@ -1,4 +1,4 @@
-name: Compare paired historical honor reads
+name: Compare historical ballot memory with ordered player IDs
 on:
   workflow_dispatch:
 permissions:
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e43b05698437318ee3ff4e55e7d5f3a0099ea442
+          ref: 23ecf79acd595d3e15860eaa697c330d913f214b
       - name: Check exact historical ballots and recovery
         run: swift test -c release --jobs 3 --filter 'HonorRollTests|CareerTests.testRetiredHistoriesStayFiledAcrossOpenAndRecoverAfterDamage|TacklePressureReferenceTests|UnblockedRushReferenceTests'
   apple:
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 45
     env:
       RELEASED: 93062746a11ba39a87dd9856ea4fdfca140735e2
-      CANDIDATE: e43b05698437318ee3ff4e55e7d5f3a0099ea442
+      CANDIDATE: 23ecf79acd595d3e15860eaa697c330d913f214b
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
