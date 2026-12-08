@@ -129,6 +129,50 @@ final class LeagueFeedTests: XCTestCase {
         XCTAssertEqual(checks, checksWithoutHistory + 1)
     }
 
+    func testNewsMatchesDecodedSeasonsWhenPlayerCareersAreFiled() throws {
+        var game = Career(seed: 835)
+        game.year = 2029
+        game.market = nil
+        let years = 2021...2028
+        game.history = years.map {
+            SeasonFinish(year: $0, champion: 0, runnerUp: 16, standings: Standings.table(game.schedule))
+        }
+        let retired = try XCTUnwrap(game.clubs[0].players.first)
+        game.retirees = [RetiredPlayer(athlete: retired, clubID: 0, year: 2028)]
+        let players = [retired.id, 90_002, 90_003, 90_004, 90_005]
+        var histories: [Int: [PlayerSeason]] = [:]
+        for (index, player) in players.enumerated() {
+            histories[player] = years.reversed().map { year in
+                let latest = year == years.upperBound
+                var line = PlayerLine()
+                line.snaps = 800
+                switch index {
+                case 0: line.passYards = latest ? 8_000 : 2_500
+                case 1: line.rushYards = latest ? 900 : 600
+                case 2: line.receivingYards = latest ? 900 : 600
+                case 3: line.defensiveSacks = latest ? 8.5 : 6
+                default: line.interceptionsMade = latest ? 4 : 3
+                }
+                return PlayerSeason(year: year, club: index, line: line, name: "Player \(index)", splits: [index: line])
+            }
+        }
+        histories[retired.id]?.append(PlayerSeason(year: 2020, club: 0, line: PlayerLine()))
+        game.playerHistory = histories
+
+        let expected = game.leagueFeed
+        XCTAssertEqual(Set(expected.filter { $0.kind == .record }.compactMap(\.playerID)), Set(players))
+        XCTAssertEqual(Set(expected.filter { $0.kind == .milestone }.compactMap(\.playerID)), Set(players))
+        let retirement = try XCTUnwrap(expected.first { $0.kind == .retirement })
+        XCTAssertEqual(retirement.figure, "8")
+        XCTAssertTrue(retirement.summary.contains(retired.name))
+
+        for (player, history) in histories {
+            game.historyArchive.active?[player] = nil
+            game.historyArchive.filed[player] = try XCTUnwrap(FiledPlayerSeasons(history))
+        }
+        XCTAssertEqual(game.leagueFeed, expected)
+    }
+
     func testLegacyTransactionDefaultsToAnOrdinaryWireEntry() throws {
         let record = Data(#"{"phase":"Season","week":3,"summary":"A transaction from an older save."}"#.utf8)
         let entry = try JSONDecoder().decode(LeagueTransaction.self, from: record)
