@@ -336,6 +336,10 @@ public struct PassMatchup {
     var finalPassingChance = false
     var verticalCall: VerticalPlayCall?
     var conversionDistance: Int?
+    /// The defense's read of how likely a pass is on this down and distance (PassExpectation). Nil plays as average.
+    var passExpectation: Double?
+    /// Yards to the line to gain when the defense read the down. Nil in older fixtures.
+    var sticksDistance: Int?
     var primaryAlignment, secondAlignment, outletAlignment: ReceiverAlignment?
     var coverageLearning = 0.0
     /// How far the stadium's air moves a thrown ball, relative to the league's usual (#438).
@@ -464,6 +468,10 @@ public enum Passing {
     /// plays as it did against the old anchor.
     static func disguise(of defender: Athlete) -> Double { defender.skills.awareness - openingCoverDisguiseEdge }
 
+    /// Separation lost per unit of the defense's lean toward the pass, and rush time saved (seconds).
+    static let passDownCoverage = 0.80
+    static let passDownRush = 0.30
+
     static func rushArrival(protection: Double, rush: Double, draw: Double) -> Double {
         // Even a clean win has a path to the pocket. Technique changes how long contact lasts.
         let approach = 1.39 - (rush - 65) * 0.004
@@ -547,7 +555,7 @@ public enum Passing {
         let neutral = 0.59 + (routeSkills.technique - 70) * 0.013 + (routeSkills.speed - 70) * speedWeight
             - (deep && matchup.shell == .quarters ? 0.12 : 0) - max(0, Double(20 - matchup.yardsToGoal) / 20) * 0.21
         let separation = chance(neutral + (70 - cover.technique) * 0.013 + (70 - cover.speed) * speedWeight
-                                + matchup.coverageLearning * 0.009)
+                                + matchup.coverageLearning * 0.009 - Self.passDownCoverage * PassExpectation.coverageLean(matchup.passExpectation, distance: matchup.sticksDistance))
         let lead = pressure >= ready ? separation - draw.unit() : 0
         let helperInLane = matchup.bracket?.inThrowingLane(for: route.receiver, airYards: targetDepth,
                                                            readTime: ready, seed: seed) == true
@@ -646,7 +654,9 @@ public enum Passing {
         let baseSeparation = neutralSeparation + (70 - cover) * 0.009
             + cornerGamble * (deep ? (matchup.shell == .quarters ? 0.06 : 0.23) : -0.18)
         let safetyStep = deep && matchup.safetyInRunSupport ? 0.14 : 0.0
-        let separation = chance(baseSeparation + safetyStep + (hot ? HotAnswer.laneBonus(matchup.duties) : 0))
+        // Defenders who need not honor the run sit on the routes; on run downs they step up and leave room behind.
+        let passDown = matchup.screen == nil ? Self.passDownCoverage * PassExpectation.coverageLean(matchup.passExpectation, distance: matchup.sticksDistance) : 0
+        let separation = chance(baseSeparation + safetyStep + (hot ? HotAnswer.laneBonus(matchup.duties) : 0) - passDown)
         let bracketClosedFirst = matchup.screen == nil && matchup.bracket?.inThrowingLane(for: receiver,
             airYards: targetDepth, readTime: routeTiming, seed: seed) == true
         var eyes = RandomSource(seed: seed ^ 0x4e1f6a2d9b7c3085)
@@ -672,7 +682,8 @@ public enum Passing {
         /// A helper who chipped his rusher releases into the flat once the chip is done (#246). A held-in back who
         /// never touched anyone stays in, so a max-protection call keeps no outlet until then.
         func outletAvailable(at time: Double) -> Bool { !maxProtect || (contacted && time >= 1.35 + helpTime) }
-        let overload = blitz && matchup.blitz == nil ? 0.33 : 0
+        // Rushers who need not play the run on the way to the passer get there sooner.
+        let overload = (blitz && matchup.blitz == nil ? 0.33 : 0) + Self.passDownRush * PassExpectation.lean(matchup.passExpectation)
         let edgeTime = rushArrival(protection: matchup.protection, rush: matchup.rush, draw: protectionDraw)
             - overload - (matchup.edgeWidth - 0.5) * 0.40
         var edge = edgeTime

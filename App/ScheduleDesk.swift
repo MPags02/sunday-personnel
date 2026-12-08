@@ -1,14 +1,43 @@
 import SwiftUI
 
+private struct SeasonScheduleArchive {
+    var films: [Int: FilmEntry] = [:]
+    var boxes: [Int: PlayoffGameBook] = [:]
+}
+
+private extension LeagueHistoryReader {
+    func scheduleArchive(in career: Career) -> SeasonScheduleArchive? {
+        var archive = SeasonScheduleArchive()
+        for film in career.filmArchive ?? [] {
+            guard !Task.isCancelled else { return nil }
+            if film.year == career.year { archive.films[film.fixture] = film }
+        }
+        for box in career.otherPlayoffBooks ?? [] {
+            guard !Task.isCancelled else { return nil }
+            if box.year == career.year { archive.boxes[box.fixture] = box }
+        }
+        return archive
+    }
+}
+
 /// The season schedule (#495): the GM's club week by week, or the whole league one week at a time.
 struct ScheduleDesk: View {
     enum Scope: String, CaseIterable { case mine = "My club", league = "League" }
 
+    private struct Request: Equatable {
+        let career: UUID
+        let year, week, films, boxes: Int
+    }
+
     let career: Career
     @State private var scope = Scope.mine
     @State private var selected = 1
+    @State private var loaded: (request: Request, archive: SeasonScheduleArchive)?
 
     var body: some View {
+        let request = Request(career: career.id, year: career.year, week: career.week,
+                              films: career.filmArchive?.count ?? 0, boxes: career.otherPlayoffBooks?.count ?? 0)
+        let archive = loaded.flatMap { $0.request == request ? $0.archive : nil }
         let table = Standings.table(career.schedule)
         ScrollView {
             VStack(spacing: 10) {
@@ -20,9 +49,9 @@ struct ScheduleDesk: View {
                     .accessibilityIdentifier("schedule-scope")
                 }
                 if let club = career.userClub, scope == .mine {
-                    mine(club, table: table)
+                    mine(club, table: table, archive: archive)
                 } else {
-                    league(table: table)
+                    league(table: table, archive: archive)
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
@@ -31,11 +60,17 @@ struct ScheduleDesk: View {
         .navigationTitle("Season schedule")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { selected = min(22, career.week) }
+        .task(id: request) {
+            guard loaded?.request != request,
+                  let archive = await LeagueHistoryReader.shared.scheduleArchive(in: career),
+                  !Task.isCancelled else { return }
+            loaded = (request, archive)
+        }
     }
 
     // MARK: My club
 
-    @ViewBuilder private func mine(_ club: Int, table: [TeamStanding]) -> some View {
+    @ViewBuilder private func mine(_ club: Int, table: [TeamStanding], archive: SeasonScheduleArchive?) -> some View {
         let splits = career.scheduleSplits(of: club)
         let bye = career.byeWeek(of: club)
         let games = career.schedule.filter { $0.includes(club) }.sorted { ($0.week, $0.id) < ($1.week, $1.id) }
@@ -51,7 +86,7 @@ struct ScheduleDesk: View {
             DeskColumns(leading: "Wk   Opponent", trailing: [("Rec", 44), ("Roof", 38), ("Result", 70)])
             ForEach(games) { fixture in
                 if let bye, fixture.id == firstAfterBye { byeRow(bye) }
-                gameRow(fixture, club: club, table: table)
+                gameRow(fixture, club: club, table: table, archive: archive)
                 Divider()
             }
             if let bye, firstAfterBye == nil { byeRow(bye) }
@@ -59,12 +94,13 @@ struct ScheduleDesk: View {
         DeskFootnote(text: "DIV is a division game. A final opens its film. A game ahead opens the matchup brief.")
     }
 
-    @ViewBuilder private func gameRow(_ fixture: Fixture, club: Int, table: [TeamStanding]) -> some View {
+    @ViewBuilder private func gameRow(_ fixture: Fixture, club: Int, table: [TeamStanding],
+                                      archive: SeasonScheduleArchive?) -> some View {
         let rival = fixture.home == club ? fixture.away : fixture.home
         let row = FixtureLine(career: career, fixture: fixture, club: club, rivalRecord: table[rival].label,
                               roof: true, next: !fixture.played && fixture.week == career.week)
         Group {
-            if let film = career.archivedGame(for: fixture) {
+            if let film = archive?.films[fixture.id] {
                 NavigationLink { ArchivedGameRoom(game: career, entry: film) } label: { row }
             } else if !fixture.played {
                 NavigationLink { MatchupDesk(game: career, club: club, opponent: rival) } label: { row }
@@ -103,7 +139,7 @@ struct ScheduleDesk: View {
         }
     }
 
-    @ViewBuilder private func league(table: [TeamStanding]) -> some View {
+    @ViewBuilder private func league(table: [TeamStanding], archive: SeasonScheduleArchive?) -> some View {
         let weeks = Set(career.schedule.map(\.week)).union([min(22, career.week)]).sorted()
         let fields = selected >= 19 ? (0..<2).map { PlayoffPicture(schedule: career.schedule, conference: $0) } : []
         let fixtures = career.schedule.filter { $0.week == selected }.sorted { $0.id < $1.id }
@@ -141,11 +177,12 @@ struct ScheduleDesk: View {
                                      awayName: name(fixture.away, fields), homeName: name(fixture.home, fields),
                                      highlighted: career.userClub.map(fixture.includes) ?? false)
                 Group {
-                    if let film = career.archivedGame(for: fixture) {
+                    if let film = archive?.films[fixture.id] {
                         NavigationLink { ArchivedGameRoom(game: career, entry: film) } label: { tile }
-                    } else if fixture.week > 18, fixture.played,
-                              let saved = career.opposingPlayoffBook(year: career.year, fixture: fixture.id) {
+                            .accessibilityIdentifier("schedule-film-\(fixture.id)")
+                    } else if fixture.week > 18, fixture.played, let saved = archive?.boxes[fixture.id] {
                         NavigationLink { ArchivedBoxDestination(game: career, entry: saved, saved: saved.book) } label: { tile }
+                            .accessibilityIdentifier("schedule-box-\(fixture.id)")
                     } else if !fixture.played, let user = career.userClub, fixture.includes(user) {
                         NavigationLink {
                             MatchupDesk(game: career, club: user, opponent: fixture.home == user ? fixture.away : fixture.home)
