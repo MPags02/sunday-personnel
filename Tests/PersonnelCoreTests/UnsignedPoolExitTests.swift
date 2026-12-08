@@ -32,8 +32,16 @@ final class UnsignedPoolExitTests: XCTestCase {
         game.staffOffice?.secureJob = true
         for _ in 1...22 { try game.advanceWeek() }
         // Young players carry no age-based retirement chance, so only the idle rule can retire them.
-        let young = (game.market?.freeAgents ?? []).filter { $0.age <= 24 && game.statistics[$0.id] == nil }
-        XCTAssertGreaterThanOrEqual(young.count, 2)
+        // Rivals may have signed every young unsigned player by now, so make two of the pool young and snapless.
+        let chosen = (game.market?.freeAgents ?? []).sorted { ($0.age, $0.id) < ($1.age, $1.id) }.prefix(2).map(\.id)
+        try XCTSkipIf(chosen.count < 2, "the free agent pool is empty")
+        for id in chosen {
+            let index = try XCTUnwrap(game.market?.freeAgents.firstIndex { $0.id == id })
+            let age = game.market?.freeAgents[index].age ?? 24
+            game.market?.freeAgents[index].age = min(24, age)
+            game.statistics[id] = nil
+        }
+        let young = (game.market?.freeAgents ?? []).filter { chosen.contains($0.id) }
         let idle = young[0], recent = young[1]
         var history = game.playerHistory ?? [:]
         history[idle.id] = [PlayerSeason(year: game.year - 2, club: 0, line: played(300))]
