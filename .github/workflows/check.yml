@@ -1,4 +1,4 @@
-name: Measure the queued age-only fix on the released personnel engine
+name: Verify the draft and camp roster-speed split
 on:
   workflow_dispatch:
 permissions:
@@ -6,36 +6,35 @@ permissions:
   actions: read
 
 jobs:
-  pressure:
-    name: Check aging, development and unchanged pressure references
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 17b1100a06622d1d936fd4dc929bf11aee6658ca
-      - run: swift test -c release --jobs 3 --filter 'AgingTests|DevelopmentTests|InSeasonDevelopmentTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
-
   career:
-    needs: pressure
-    name: Age-only career traces (${{ matrix.cohort }})
+    name: Observe draft and camp (${{ matrix.arm }}) (${{ matrix.cohort }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
     timeout-minutes: 55
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         include:
+          - revision: 838e47a2286410b5e63a8bb54772e6a03ce23cd3
+            cohort: first-four
+            arm: control
+            seeds: '381021 381047 381073 381091'
+          - revision: 838e47a2286410b5e63a8bb54772e6a03ce23cd3
+            cohort: second-four
+            arm: control
+            seeds: '381107 381131 381163 381191'
           - revision: 17b1100a06622d1d936fd4dc929bf11aee6658ca
             cohort: first-four
+            arm: age-only
             seeds: '381021 381047 381073 381091'
           - revision: 17b1100a06622d1d936fd4dc929bf11aee6658ca
             cohort: second-four
+            arm: age-only
             seeds: '381107 381131 381163 381191'
     steps:
       - uses: actions/checkout@v4
-      - name: Record the age-only season and roster ledgers
+      - name: Record the original season and roster ledgers plus four camp phases
         shell: bash
         env:
           REVISION: ${{ matrix.revision }}
@@ -63,6 +62,25 @@ jobs:
           study=Tools/Experiments/RushingCareerDrift
           awk -f "$study/retention-checkpoints.awk" "$offseason" > "$offseason.audit"
           mv "$offseason.audit" "$offseason"
+          draft="$RUNNER_TEMP/engine/Sources/PersonnelCore/League/Draft.swift"
+          awk '
+            /^[[:space:]]*runTrainingCamp\(\)$/ {
+              print "        OffseasonRosterAudit.captureCampBoundary(self)"
+              print
+              print "        OffseasonRosterAudit.captureCampBoundary(self)"
+              training++
+              next
+            }
+            /^[[:space:]]*runOffseasonTradeDesk\(window: 3\)$/ {
+              print
+              print "        OffseasonRosterAudit.captureCampBoundary(self)"
+              trades++
+              next
+            }
+            { print }
+            END { if (training != 1 || trades != 1) exit 1 }
+          ' "$draft" > "$draft.audit"
+          mv "$draft.audit" "$draft"
           swiftc -O -whole-module-optimization -swift-version 5 \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$RUNNER_TEMP"/engine/Sources/PersonnelCore/{Football,League}/*.swift \
@@ -71,12 +89,15 @@ jobs:
           mkdir "$output"
           export ROSTER_STAGE_OUTPUT="$GITHUB_WORKSPACE/$output/stages.jsonl"
           : > "$ROSTER_STAGE_OUTPUT"
+          export DRAFT_CAMP_OUTPUT="$GITHUB_WORKSPACE/$output/camp.jsonl"
+          : > "$DRAFT_CAMP_OUTPUT"
           "$RUNNER_TEMP/audit" $SEEDS > "$output/$COHORT.jsonl"
           test "$(wc -l < "$output/$COHORT.jsonl")" -eq 24
           test "$(wc -l < "$ROSTER_STAGE_OUTPUT")" -eq 20
+          test "$(wc -l < "$DRAFT_CAMP_OUTPUT")" -eq 20
       - uses: actions/upload-artifact@v4
         with:
-          name: treated-stages-${{ matrix.cohort }}
+          name: camp-${{ matrix.arm }}-${{ matrix.cohort }}
           path: career-trends-released-420-${{ matrix.cohort }}/
           retention-days: 3
           if-no-files-found: error
@@ -91,27 +112,34 @@ jobs:
           github-token: ${{ github.token }}
           run-id: 47990798495
           pattern: roster-stages-*
-          path: ${{ runner.temp }}/baseline-download
+          path: ${{ runner.temp }}/released
       - uses: actions/download-artifact@v4
         with:
+          github-token: ${{ github.token }}
+          run-id: 47993737454
           pattern: treated-stages-*
-          path: ${{ runner.temp }}/treated-download
-      - name: Verify the released calendar match and compare the camp transition
+          path: ${{ runner.temp }}/treated
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: camp-*
+          path: ${{ runner.temp }}/camp
+      - name: Verify original ledgers and compare the camp phases
         shell: bash
         run: |
           set -euo pipefail
-          mkdir "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/treated"
-          for cohort in first-four second-four; do
-            mv "$RUNNER_TEMP/baseline-download/roster-stages-$cohort" \
-              "$RUNNER_TEMP/baseline/career-trends-released-420-$cohort"
-            mv "$RUNNER_TEMP/treated-download/treated-stages-$cohort" \
-              "$RUNNER_TEMP/treated/career-trends-released-420-$cohort"
+          mkdir -p "$RUNNER_TEMP/comparison"/{control,age-only}
+          for arm in control age-only; do
+            for cohort in first-four second-four; do
+              mv "$RUNNER_TEMP/camp/camp-$arm-$cohort" \
+                "$RUNNER_TEMP/comparison/$arm/career-trends-released-420-$cohort"
+            done
           done
-          python3 -B Tools/Experiments/RushingCareerDrift/compare-age-only-camp.py "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/treated" \
-            | tee "$RUNNER_TEMP/age-only-camp.md" "$GITHUB_STEP_SUMMARY"
+          python3 -B Tools/Experiments/RushingCareerDrift/report-camp-phases.py \
+            "$RUNNER_TEMP/comparison" "$RUNNER_TEMP/released" "$RUNNER_TEMP/treated" \
+            | tee "$RUNNER_TEMP/camp-phases.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: age-only-camp-report
-          path: ${{ runner.temp }}/age-only-camp.md
-          retention-days: 3
+          name: matched-training-camp-phases
+          path: ${{ runner.temp }}/camp-phases.md
           if-no-files-found: error
+          retention-days: 3
