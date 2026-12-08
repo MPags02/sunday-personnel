@@ -46,13 +46,13 @@ enum HelpRoute: String, CaseIterable, Identifiable, Hashable {
     /// The screen inside the tab, when the job is not on the tab's first screen.
     var screen: String? {
         switch self {
-        case .scout: "Matchup"
+        case .scout: "Matchup brief"
         case .freeAgents: "Free agents"
-        case .extend: "Contracts"
+        case .extend: "Payroll"
         case .trade: "Trade desk"
         case .prospects: "Draft board"
         case .payroll: "Payroll"
-        case .cutdown: "Proposed roster"
+        case .cutdown: "Opening roster"
         case .staff: "Staff"
         case .security: "Career options"
         case .starters, .advance, .film, .standings: nil

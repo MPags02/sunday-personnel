@@ -125,7 +125,7 @@ struct CutdownRoom: View {
             }
             .buttonStyle(.borderedProminent)
             .disabled(store.busy)
-            .accessibilityLabel("Approve proposed 53")
+            .accessibilityLabel("Approve opening roster")
             .accessibilityIdentifier("approve-cutdown")
             .confirmationDialog("Approve staff releases and signings?", isPresented: $confirm) {
                 Button("Confirm opening roster") {
