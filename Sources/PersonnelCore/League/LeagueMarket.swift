@@ -630,10 +630,11 @@ public extension Career {
     }
 
     /// These reads share one club roster for the duration of its draft veteran search.
-    internal func draftVeteranQuotes(for club: Int, scoutingFilm: [Int: ProScoutingFilmEvidence])
+    internal func draftVeteranQuotes(for club: Int, scoutingFilm: [Int: ProScoutingFilmEvidence],
+                                     medical: [Int: ContractMedicalSummary] = [:])
         -> (price: (Athlete) -> Int, agent: (Athlete) -> Valuation) {
         let roster = contractRoster(for: club, releasing: nil, extensionMarket: nil, playerID: nil)
-        let quote = numericalClubValuations(on: roster, for: club, scoutingFilm: scoutingFilm)
+        let quote = numericalClubValuations(on: roster, for: club, scoutingFilm: scoutingFilm, medical: medical)
         let price: (Athlete) -> Int = { quote($0, nil).estimate }
 
         // The agent observes the same roster independently. Build its passing view only for a receiving quote.
@@ -647,7 +648,8 @@ public extension Career {
                 outlook = nil
             }
             return contractAssessment(of: player, on: roster, extensionMarket: nil, scout: nil,
-                                      scoutingFilm: scoutingFilm[player.id], receivingOutlookClub: outlook)
+                                      scoutingFilm: scoutingFilm[player.id], receivingOutlookClub: outlook,
+                                      preparedMedical: medical[player.id])
         }
         return (price, agent)
     }
@@ -659,7 +661,8 @@ public extension Career {
     }
 
     private func numericalClubValuations(on roster: ContractRoster, for club: Int,
-                                         scoutingFilm: [Int: ProScoutingFilmEvidence]) -> (Athlete, Double?) -> Valuation {
+                                         scoutingFilm: [Int: ProScoutingFilmEvidence],
+                                         medical: [Int: ContractMedicalSummary] = [:]) -> (Athlete, Double?) -> Valuation {
         let depth = Dictionary(grouping: roster.team.players, by: \.position)
         let grades = roster.team.players.reduce(into: [Int: Int]()) { grades, player in
             grades[player.id] = staffGrade(of: player, for: club)
@@ -668,8 +671,21 @@ public extension Career {
             contractAssessment(of: player, on: roster, extensionMarket: nil, scout: club,
                                workload: workload, projectedDepth: depth[player.position] ?? [], includesReport: false,
                                depthRead: { grades[$0.id] ?? staffGrade(of: $0, for: club) },
-                               scoutingFilm: scoutingFilm[player.id])
+                               scoutingFilm: scoutingFilm[player.id], preparedMedical: medical[player.id])
         }
+    }
+
+    internal struct ContractMedicalSummary {
+        let count: Int
+        let durability: Double
+    }
+
+    internal func contractMedicalSummary(for player: Int) -> ContractMedicalSummary {
+        let history = (medicalArchive.records(for: player) ?? []).filter { $0.year >= year - 2 && $0.expectedWeeks > 0 }
+        // Repeated, substantial absences temper the estimate after the player returns to full availability.
+        let missed = history.reduce(0) { $0 + $1.weeksForValuation }
+        let durability = history.count >= 2 ? 1.0 - min(0.12, Double(max(0, missed - 6)) * 0.007) : 1
+        return ContractMedicalSummary(count: history.count, durability: durability)
     }
 
     private struct ContractRoster {
@@ -714,7 +730,8 @@ public extension Career {
     private func contractAssessment(of p: Athlete, on roster: ContractRoster, extensionMarket: LeagueMarket?, scout: Int?,
                                     workload: Double? = nil, projectedDepth: [Athlete]? = nil, includesReport: Bool = true,
                                     depthRead: ((Athlete) -> Int)? = nil, scoutingFilm: ProScoutingFilmEvidence? = nil,
-                                    receivingOutlookClub: GameClub? = nil) -> Valuation {
+                                    receivingOutlookClub: GameClub? = nil,
+                                    preparedMedical: ContractMedicalSummary? = nil) -> Valuation {
         let team = roster.team
         let weeks = roster.weeks
         var atStart = p
@@ -744,15 +761,12 @@ public extension Career {
                              expectedRole: value.expectedRole, fit: value.fit, evidence: "Undrafted rookie pay scale.",
                              receiving: value.receiving, undraftedOffer: offer)
         }
-        let history = (medicalArchive.records(for: p.id) ?? []).filter { $0.year >= year - 2 && $0.expectedWeeks > 0 }
-        // A single short absence carries little information. Repeated, substantial absences
-        // temper the projected salary even after the player returns to full availability.
-        let missed = history.reduce(0) { $0 + $1.weeksForValuation }
-        let durability = history.count >= 2 ? 1.0 - min(0.12, Double(max(0, missed - 6)) * 0.007) : 1
+        let medical = preparedMedical ?? contractMedicalSummary(for: p.id)
+        let durability = medical.durability
         let asking = max(750, Int(Double(value.estimate) * durability / 50) * 50)
         var notes = ""
         if includesReport {
-            let health = history.isEmpty ? "" : " The medical file lists \(history.count) injury \(history.count == 1 ? "absence" : "absences") in three seasons."
+            let health = medical.count == 0 ? "" : " The medical file lists \(medical.count) injury \(medical.count == 1 ? "absence" : "absences") in three seasons."
             let period = contractFilmPeriod(p.id).map { $0 + " · " } ?? ""
             notes = period + value.evidence + health
             let previousWork = market?.lastTrainingSeason?.note(for: p.id)
