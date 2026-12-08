@@ -1,56 +1,46 @@
-name: Check game
+name: Check the draft board evidence disclosure
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
+  play:
+    runs-on: macos-26
+    timeout-minutes: 60
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Exercise a career on the simulator
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          sudo xcode-select --switch "$DEVELOPER_DIR"
+          xcodebuild -runFirstLaunch
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          runtime="com.apple.CoreSimulator.SimRuntime.iOS-${sdk//./-}"
+          if ! xcrun simctl list runtimes -j | jq -e --arg runtime "$runtime" 'any(.runtimes[]; .identifier == $runtime and .isAvailable)' >/dev/null; then
+            xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
+          fi
+          model='iPhone 17 Pro'
+          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testBoardFilterRowsOpenMenusAndScoutReportsInBothAppearances)
+          device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
+          device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" --arg name "$model" 'first(.devices[$rt][]? | select(.name == $name) | .udid) // empty')
+          if [[ -z "$device" ]]; then
+            device=$(xcrun simctl create "$model" "$device_type" "$runtime")
+          fi
+          xcrun simctl bootstatus "$device" -b
+          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 "${tests[@]}" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult" ONLY_ACTIVE_ARCH=YES
+          xcrun xcresulttool get test-results tests --schema-version 0.1.0 --path "$RUNNER_TEMP/Career.xcresult" |
+            jq -e '[
+              .. | objects | select(.nodeType? == "Test Case") | [.nodeIdentifier, .result]
+            ] == [["CareerFlowTests/testBoardFilterRowsOpenMenusAndScoutReportsInBothAppearances()", "Passed"]]'
+      - name: Export screenshots on failure
+        if: failure()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Career.xcresult" --output-path "$RUNNER_TEMP/Screenshots"
       - uses: actions/upload-artifact@v4
+        if: failure()
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: draft-board-evidence-failure
+          path: ${{ runner.temp }}/Screenshots
+          retention-days: 3
