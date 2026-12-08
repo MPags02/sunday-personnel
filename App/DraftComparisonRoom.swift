@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 struct DraftFilterMenu<Choices: View>: View {
@@ -80,42 +81,95 @@ struct ScoutCoverage: View {
     }
 }
 
-struct DraftComparisonRoom: View {
-    let career: Career
-    let club: Int
-    let prospect: Prospect
-    @State private var rivalID: Int?
-
-    private var candidates: [Prospect] {
-        (career.draft?.board ?? []).filter {
-            $0.id != prospect.id && $0.teamID == nil && $0.athlete.position == prospect.athlete.position
-        }.sorted { ($0.publicRank ?? Int.max, $0.id) < ($1.publicRank ?? Int.max, $1.id) }
+private struct DraftComparisonChoices {
+    struct Row: Identifiable {
+        let prospect: Prospect
+        let line: MarketLine
+        var id: Int { prospect.id }
     }
 
-    var body: some View {
-        let peers = candidates
+    let subject: Row
+    let peers: [Row]
+    let defaultRivalID: Int?
+}
+
+private actor DraftComparisonReader {
+    func choices(in career: Career, club: Int, prospectID: Int) -> DraftComparisonChoices? {
+        guard !Task.isCancelled, let board = career.draft?.board,
+              let prospect = board.first(where: { $0.id == prospectID }) else { return nil }
+        let peers = board.filter {
+            $0.id != prospect.id && $0.teamID == nil && $0.athlete.position == prospect.athlete.position
+        }.sorted { ($0.publicRank ?? Int.max, $0.id) < ($1.publicRank ?? Int.max, $1.id) }
         let rank = prospect.publicRank ?? 1
         // A pinned prospect comes first, then the nearest public draft slot.
         let nearby = peers.min {
             if $0.pinned != $1.pinned { return $0.pinned }
             return abs(($0.publicRank ?? rank) - rank) < abs(($1.publicRank ?? rank) - rank)
         }
-        let choice = Binding<Int?>(get: { rivalID ?? nearby?.id }, set: { rivalID = $0 })
-        List {
-            if let rival = peers.first(where: { $0.id == choice.wrappedValue }) {
+        var rows: [DraftComparisonChoices.Row] = []
+        rows.reserveCapacity(peers.count)
+        for peer in peers {
+            guard !Task.isCancelled else { return nil }
+            rows.append(.init(prospect: peer, line: career.marketLine(for: peer, observer: club)))
+        }
+        let subject = DraftComparisonChoices.Row(prospect: prospect, line: career.marketLine(for: prospect, observer: club))
+        return DraftComparisonChoices(subject: subject, peers: rows, defaultRivalID: nearby?.id)
+    }
+}
+
+struct DraftComparisonRoom: View {
+    @EnvironmentObject private var store: FrontOffice
+    let club, prospectID: Int
+    @State private var rivalID: Int?
+    @State private var revision = UUID()
+    @State private var reader = DraftComparisonReader()
+    @State private var loaded: (revision: UUID, choices: DraftComparisonChoices?)?
+
+    var body: some View {
+        let request = revision
+        Group {
+            if let career = store.career, let loaded, loaded.revision == request, let choices = loaded.choices {
+                comparison(in: career, choices: choices)
+            } else if store.career != nil, loaded?.revision != request {
+                ProgressView("Loading prospects…")
+            }
+        }
+        .navigationTitle("Compare prospects")
+        .onReceive(store.$career.dropFirst()) { _ in
+            revision = UUID()
+            loaded = nil
+        }
+        .task(id: request) {
+            guard loaded?.revision != request, let career = store.career else { return }
+            let choices = await reader.choices(in: career, club: club, prospectID: prospectID)
+            guard !Task.isCancelled, revision == request else { return }
+            loaded = (request, choices)
+        }
+    }
+
+    private func comparison(in career: Career, choices: DraftComparisonChoices) -> some View {
+        let prospect = choices.subject.prospect
+        let choice = Binding<Int?>(get: {
+            if let rivalID, choices.peers.contains(where: { $0.id == rivalID }) { return rivalID }
+            return choices.defaultRivalID
+        }, set: { rivalID = $0 })
+        return List {
+            if let selected = choices.peers.first(where: { $0.id == choice.wrappedValue }) {
+                let rival = selected.prospect
                 Section {
                     Picker("Compare with", selection: choice) {
-                        ForEach(peers) { p in
-                            Text(career.marketLine(for: p, observer: club).text).tag(Optional(p.id))
+                        ForEach(choices.peers) { row in
+                            Text(row.line.text).tag(Optional(row.id))
                         }
                     }.accessibilityIdentifier("draft-comparator")
-                    ForEach([prospect, rival]) { p in
+                    ForEach([choices.subject, selected]) { row in
+                        let p = row.prospect
                         let role = p.evaluationRole(in: career.clubs[club].plan)
                         let grade = career.prospectEstimate(for: p, observer: club, role: role)
                         HStack {
                             PlayerHeadshot(athlete: p.athlete, career: career, affiliation: p.school)
                             VStack(alignment: .leading) {
-                                MarketLineText(line: career.marketLine(for: p, observer: club))
+                                MarketLineText(line: row.line)
                                 Text(p.scoutingBrief(for: role, observer: club).takeaway)
                                     .font(.subheadline).fixedSize(horizontal: false, vertical: true)
                                 Text("\(role.name) · \(grade.confidence)").font(.caption).foregroundStyle(.secondary)
@@ -169,7 +223,7 @@ struct DraftComparisonRoom: View {
                     }
                 }
             }
-        }.navigationTitle("Compare prospects")
+        }
     }
 
     private func range(_ rating: ScoutedRating) -> String {
