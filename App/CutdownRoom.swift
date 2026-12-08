@@ -1,23 +1,42 @@
+import Combine
 import SwiftUI
 
+private extension LeagueHistoryReader {
+    func openingRoster(in career: Career, for club: Int) -> Result<CampProjection, Error>? {
+        guard !Task.isCancelled else { return nil }
+        let result = Result { try career.campProjection(for: club) }
+        return Task.isCancelled ? nil : result
+    }
+}
+
 struct CutdownRoom: View {
+    private struct ProjectionRequest: Equatable {
+        let career: UUID
+        let club: Int
+        let revision: UUID
+    }
+
     @EnvironmentObject var store: FrontOffice
     @Environment(\.dismiss) private var dismiss
     let club: Int
-    @State private var confirm = false
+    @State private var confirmation: ProjectionRequest?
     @State private var approved = false
     @State private var group: CampPlayer.Decision?
+    @State private var revision = UUID()
+    @State private var loaded: (request: ProjectionRequest, result: Result<CampProjection, Error>)?
 
     private static let columns = [MoveColumn("Cap hit"), MoveColumn("If cut")]
 
     var body: some View {
         let career = store.career
-        let projection = career.map { career in
-            Result(catching: { try career.campProjection(for: club) })
+        let request = career.map { ProjectionRequest(career: $0.id, club: club, revision: revision) }
+        let previous = loaded.flatMap { entry in
+            entry.request.career == request?.career && entry.request.club == club ? entry : nil
         }
         List {
-            if let career, let projection {
-                switch projection {
+            if let career, let previous {
+                if previous.request != request { ProgressView("Updating the opening roster…") }
+                switch previous.result {
                 case .success(let plan):
                     planRows(career, plan)
                 case .failure(let error):
@@ -27,10 +46,23 @@ struct CutdownRoom: View {
                     }
                     NavigationLink("Review cap and contracts") { PayrollRoom(club: club) }
                 }
+            } else if career != nil {
+                ProgressView("Preparing the opening roster…")
             }
         }
         .listStyle(.plain)
+        .disabled(request.map { !canAct(on: $0) } ?? true)
         .navigationTitle("Opening roster")
+        .onReceive(store.$career.dropFirst()) { _ in
+            revision = UUID()
+            confirmation = nil
+        }
+        .task(id: request) {
+            guard let career, let request, loaded?.request != request,
+                  let result = await LeagueHistoryReader.shared.openingRoster(in: career, for: club),
+                  !Task.isCancelled, revision == request.revision else { return }
+            loaded = (request, result)
+        }
         .onChange(of: store.busy) { prior, busy in
             if prior && !busy && approved {
                 approved = false
@@ -38,8 +70,15 @@ struct CutdownRoom: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            if case .success(let plan)? = projection { approveBar(plan) }
+            if let previous, case .success(let plan) = previous.result {
+                approveBar(plan, request: previous.request)
+            }
         }
+    }
+
+    private func canAct(on request: ProjectionRequest) -> Bool {
+        loaded?.request == request && store.career?.id == request.career
+            && request.club == club && request.revision == revision && !store.busy && !store.stepping
     }
 
     /// The figures, the Cut / Sign / Keep switch and the chosen group as one table.
@@ -100,6 +139,7 @@ struct CutdownRoom: View {
                     store.edit { try $0.setCampProtection(item.id, keep: !item.protected) }
                 }
                 .disabled(store.busy)
+                .accessibilityIdentifier("cutdown-protection-\(item.id)")
                 NavigationLink("Player file") {
                     AthleteCard(athlete: item.athlete, line: career.statistics[item.id])
                 }
@@ -114,20 +154,24 @@ struct CutdownRoom: View {
     }
 
     /// The pinned approval: the roster count and cap room the plan leaves, and the one button that files it.
-    private func approveBar(_ plan: CampProjection) -> some View {
+    private func approveBar(_ plan: CampProjection, request: ProjectionRequest) -> some View {
         let count = plan.players.filter { $0.decision != .release }.count
+        let isConfirming = Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } })
         return VStack(spacing: 6) {
             Text(verbatim: "\(count) on the roster · \(money(plan.capRoom)) cap room")
                 .font(.footnote).foregroundStyle(Color.secondary)
-            Button { confirm = true } label: {
+            Button {
+                if canAct(on: request) { confirmation = request }
+            } label: {
                 Text("Approve opening roster").fontWeight(.semibold).prominentLabel().frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
-            .disabled(store.busy)
+            .disabled(!canAct(on: request))
             .accessibilityLabel("Approve proposed 53")
             .accessibilityIdentifier("approve-cutdown")
-            .confirmationDialog("Approve staff releases and signings?", isPresented: $confirm) {
+            .confirmationDialog("Approve staff releases and signings?", isPresented: isConfirming, presenting: confirmation) { confirmed in
                 Button("Confirm opening roster") {
+                    guard canAct(on: confirmed) else { return }
                     approved = true
                     store.edit { try $0.completeCampRoster(for: club) }
                 }
