@@ -528,6 +528,12 @@ struct DealEditor: View {
                             .accessibilityLabel("Agent priority")
                             .accessibilityValue(priority)
                             .accessibilityIdentifier("contract-agent-priority")
+                        if !extending, market.phase == .freeAgency, market.freeAgents.contains(where: { $0.id == player.id }) {
+                            // The count only, never the clubs or their terms (#499).
+                            let count = store.rivalOfferCount(for: player.id)
+                            LabeledContent("Other clubs bidding", value: count.map(String.init) ?? "Checking…")
+                                .accessibilityIdentifier("rival-offers")
+                        }
                     }
                     if !extending, let answer = career.offerAnswer(for: player.id) {
                         OfferAnswerSections(answer: answer, title: "His last answer") { load($0) }
@@ -572,12 +578,6 @@ struct DealEditor: View {
                             market.freeAgents.contains { $0.id == offer.playerID && $0.id != player.id && $0.position == player.position }
                         }) {
                             Toggle("Only if earlier \(player.position.rawValue) offers fall through", isOn: $fallback)
-                        }
-                        if !extending, market.phase == .freeAgency, market.freeAgents.contains(where: { $0.id == player.id }) {
-                            // The count only, never the clubs or their terms (#499).
-                            let count = store.rivalOfferCount(for: player.id)
-                            LabeledContent("Other clubs bidding", value: count.map(String.init) ?? "Checking…")
-                                .accessibilityIdentifier("rival-offers")
                         }
                     }
                     .disabled(outcome != nil)

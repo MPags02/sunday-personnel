@@ -2239,7 +2239,9 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.textFields["annual-offer"].waitForExistence(timeout: 10))
         // How many other clubs are bidding, never who or how much (#499).
         let rivals = app.descendants(matching: .any).matching(identifier: "rival-offers").firstMatch
-        XCTAssertTrue(rivals.waitForExistence(timeout: 10))
+        // It sits with his priorities, above the terms, so it is on screen when the offer opens.
+        for _ in 0..<4 where !rivals.waitForExistence(timeout: 5) { app.swipeUp() }
+        XCTAssertTrue(rivals.exists)
         let counted = NSPredicate { _, _ in !rivals.label.contains("Checking") }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: counted, object: nil)], timeout: 60), .completed)
         XCTAssertTrue(app.buttons["Submit offer"].waitForExistence(timeout: 10))
