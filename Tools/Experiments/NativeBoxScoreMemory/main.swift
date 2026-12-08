@@ -117,6 +117,10 @@ case "stage":
     precondition(!books(career).isEmpty)
     try disk.save(career)
 
+case "profile-packed-open":
+    precondition(arguments.count == 3)
+    try output(profilePackedOpen(arguments[2]))
+
 case "inspect":
     precondition(arguments.count == 4)
     let before = footprint()

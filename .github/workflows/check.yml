@@ -1,86 +1,68 @@
-name: Measure packed-career decode memory on Apple Silicon
+name: Attribute packed V8 open phases on Apple Silicon
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  core:
-    name: Check backup recoveries and unchanged pressure references
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble
-    timeout-minutes: 50
-    env:
-      SWIFT_DETERMINISTIC_HASHING: '1'
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: c11a2c24b31f055740b1e6ef1505c1e54bf5648e
-      - name: Exercise legacy and packed opens, transfer, recovery and the original pressure references
-        run: swift test -c release --jobs 3 --filter 'CareerTests|CareerArchivePageTests|CareerTransferTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
   compare:
-    name: Compare the same two- and 30-season archives
-    needs: core
+    name: Attribute exact packed-career open phases
     runs-on: macos-26
-    timeout-minutes: 120
+    timeout-minutes: 110
     env:
       BASELINE: 26b041c2f26ea7e7faf2d0eb7f3713ee159b0535
-      CANDIDATE: c11a2c24b31f055740b1e6ef1505c1e54bf5648e
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Compare exact open, next-week save and recovery on Apple Silicon
+      - name: Compare exact values and attribute the overlapping archive reads
         shell: bash
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
-          scratch="$(mktemp -d "$RUNNER_TEMP/decode-pools.XXXXXX")"
+          scratch="$(mktemp -d "$RUNNER_TEMP/packed-open.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
-          report="$RUNNER_TEMP/decode-pool-report"
+          report="$RUNNER_TEMP/packed-open-report"
           mkdir "$report"
           study="$GITHUB_WORKSPACE/Tools/Experiments/NativeBoxScoreMemory"
-          git fetch --no-tags --depth=1 origin "$BASELINE" "$CANDIDATE"
-          for arm in baseline candidate; do
-            revision="$BASELINE"
-            if [[ "$arm" == candidate ]]; then revision="$CANDIDATE"; fi
+          git fetch --no-tags --depth=1 origin "$BASELINE"
+          for arm in plain profiled; do
             mkdir "$scratch/$arm-source"
-            git archive "$revision" Sources/PersonnelCore | tar -x -C "$scratch/$arm-source"
+            git archive "$BASELINE" Sources/PersonnelCore | tar -x -C "$scratch/$arm-source"
+            if [[ "$arm" == profiled ]]; then
+              python3 -B "$study/instrument-packed-open.py" "$scratch/$arm-source/Sources/PersonnelCore/League/CareerDisk.swift"
+            fi
             swiftc -O -whole-module-optimization -swift-version 5 \
               -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
-              "$scratch/$arm-source/Sources/PersonnelCore/"{Football,League}/*.swift "$study/main.swift" -o "$scratch/$arm"
+              "$scratch/$arm-source/Sources/PersonnelCore/"{Football,League}/*.swift \
+              "$study/main.swift" "$study/PackedOpenTrace.swift" -o "$scratch/$arm"
           done
           id=00000000-0000-4000-8000-000000000444
-          printf '%s\n%s\n' "$BASELINE" "$CANDIDATE" > "$report/revisions.txt"
-          "$scratch/baseline" prepare "$scratch" 2
-          "$scratch/baseline" prepare "$scratch" 30 2
-          test "$(plutil -extract version raw "$scratch/30/$id.career")" = 8
+          printf '%s\n' "$BASELINE" > "$report/revision.txt"
+          "$scratch/plain" prepare "$scratch" 2
+          "$scratch/plain" prepare "$scratch" 30 2
           for age in 2 30; do
-            shasum -a 256 "$scratch/$age/$id.career" | cut -d ' ' -f 1 > "$report/$age-fixture.sha256"
-            for pair in {1..6}; do
-              order=(baseline candidate)
-              if (( pair % 2 == 0 )); then order=(candidate baseline); fi
+            source="$scratch/$age/$id.career"
+            test "$(plutil -extract version raw "$source")" = 8
+            shasum -a 256 "$source" | cut -d ' ' -f 1 > "$report/$age-fixture.sha256"
+            for pair in 1 2 3 4; do
+              order=(plain profiled)
+              if (( pair % 2 == 0 )); then order=(profiled plain); fi
               for arm in "${order[@]}"; do
-                "$scratch/$arm" inspect "$arm" "$scratch/$age" > "$report/$age-$arm-$pair.json"
+                "$scratch/$arm" profile-packed-open "$scratch/$age" > "$report/$age-$arm-$pair.json"
               done
             done
-            for arm in baseline candidate; do
-              mkdir "$scratch/advance-$age-$arm"
-              cp "$scratch/$age/$id.career" "$scratch/advance-$age-$arm/$id.career"
-              "$scratch/$arm" advance "$arm" "$scratch/advance-$age-$arm"
+            for arm in plain profiled; do
+              next="$scratch/advance-$age-$arm"
+              mkdir "$next"
+              cp "$source" "$next/$id.career"
+              "$scratch/$arm" advance "$arm" "$next"
+              cmp "$source" "$next/$id.backup"
             done
-            "$scratch/baseline" compare "$scratch/advance-$age-baseline" "$scratch/advance-$age-candidate"
-            cmp "$scratch/advance-$age-baseline/$id.backup" "$scratch/advance-$age-candidate/$id.backup"
+            "$scratch/plain" compare "$scratch/advance-$age-plain" "$scratch/advance-$age-profiled"
           done
-          python3 -B "$study/verify-decode-pools.py" fixtures "$scratch" "$id"
-          for arm in baseline candidate; do
-            "$scratch/$arm" recover-archive "$scratch/30" "$scratch/check-intact" primary
-            for corruption in vault retiredHistory; do
-              "$scratch/$arm" recover-archive "$scratch/30" "$scratch/check-$corruption" backup
-            done
-          done
-          python3 -B "$study/verify-decode-pools.py" compare "$report" | tee "$GITHUB_STEP_SUMMARY"
+          python3 -B "$study/compare-packed-open.py" "$report" | tee "$report/summary.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: packed-career-decode-pools
-          path: ${{ runner.temp }}/decode-pool-report
+          name: packed-open-phase-profile
+          path: ${{ runner.temp }}/packed-open-report
           if-no-files-found: error
           retention-days: 3
