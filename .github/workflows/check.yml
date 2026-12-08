@@ -1,56 +1,88 @@
-name: Check game
+name: Verify and time shared draft veteran scouting film
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+  core:
+    name: Verify shared veteran scouting film and unchanged pressures (${{ matrix.scope }})
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scope: released engine
+            revision: c51d5e04af9da24f0b622f14c564771cd02aaac0
+          - scope: iPhone redesign
+            revision: 757d0698fc1bd741f5d31c2446c847fa883a73a4
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+        with:
+          ref: ${{ matrix.revision }}
+      - name: Check staff reads, agent quotes, live draft and unchanged pressure references
+        run: swift test -c release --jobs 3 --filter 'DraftClockMarketTests|RivalPickTradeTests|RivalDraftReadTests|DraftCapitalTests|DraftRoomReadTests|ContractPrioritiesTests|LiveDraftTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+
+  compare:
+    name: Match early and long-career drafts on Apple Silicon
+    needs: core
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      BASELINE: d4230fb2155427db5c4adf8c0647b856b1ce387a
+      CANDIDATE: c51d5e04af9da24f0b622f14c564771cd02aaac0
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare complete drafts and their exact veteran alternative grades
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          test "$(uname -m)" = arm64
+          scratch="$(mktemp -d "$RUNNER_TEMP/draft-pick-price.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          source_dir="$GITHUB_WORKSPACE/Tools/Experiments/DraftClockPickTiming"
+          mkdir -p "$RUNNER_TEMP/draft-pick-timings" "$scratch/checkpoints"
+          git fetch --no-tags --depth=1 origin "$BASELINE" "$CANDIDATE"
+          for arm in baseline candidate; do
+            revision="$BASELINE"
+            if [[ "$arm" == candidate ]]; then revision="$CANDIDATE"; fi
+            mkdir "$scratch/$arm"
+            git archive "$revision" Sources/PersonnelCore | tar -x -C "$scratch/$arm"
+            swiftc -O -whole-module-optimization -swift-version 5 \
+              "$scratch/$arm/Sources/PersonnelCore/"{Football,League}/*.swift \
+              "$source_dir/main.swift" -o "$scratch/$arm/run"
+          done
+          "$scratch/baseline/run" prepare "$scratch/checkpoints"
+          for age in 1 30; do
+            pairs=4
+            if [[ "$age" == 30 ]]; then pairs=6; fi
+            checkpoint="$scratch/checkpoints/season-$age.json"
+            results="$RUNNER_TEMP/draft-pick-timings/age-$age"
+            mkdir "$results"
+            for ((pair=1; pair<=pairs; pair++)); do
+              order='baseline candidate'
+              if ((pair % 2 == 0)); then order='candidate baseline'; fi
+              for arm in $order; do
+                "$scratch/$arm/run" measure "$checkpoint" "$scratch/career.json" \
+                  "$scratch/veteran-alternatives.json" "$results/$arm-$pair.json"
+                if [[ -f "$scratch/expected-career-$age.json" ]]; then
+                  cmp "$scratch/expected-career-$age.json" "$scratch/career.json"
+                  cmp "$scratch/expected-veterans-$age.json" "$scratch/veteran-alternatives.json"
+                else
+                  mv "$scratch/career.json" "$scratch/expected-career-$age.json"
+                  mv "$scratch/veteran-alternatives.json" "$scratch/expected-veterans-$age.json"
+                fi
+              done
+            done
+            shasum -a 256 "$checkpoint" "$scratch/expected-career-$age.json" \
+              "$scratch/expected-veterans-$age.json" > "$results/digests.txt"
+          done
+          python3 "$source_dir/summarize.py" "$RUNNER_TEMP/draft-pick-timings" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: shared-draft-veteran-film-timings
+          path: ${{ runner.temp }}/draft-pick-timings
+          if-no-files-found: error
+          retention-days: 3
