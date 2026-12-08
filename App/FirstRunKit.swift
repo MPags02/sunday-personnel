@@ -53,7 +53,7 @@ struct SetupKicker: View {
     let title: String
 
     var body: some View {
-        Text(verbatim: title.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
+        Text(verbatim: title.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(Palette.quietInk)
     }
 }
 
@@ -66,7 +66,7 @@ struct SetupTile: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: value).font(.system(.headline, design: .serif)).monospacedDigit()
                 .foregroundStyle(tint).lineLimit(2).minimumScaleFactor(0.7)
-            Text(verbatim: label).font(.caption).foregroundStyle(Color.secondary)
+            Text(verbatim: label).font(.caption).foregroundStyle(Palette.quietInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
