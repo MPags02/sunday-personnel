@@ -112,7 +112,8 @@ final class DevelopmentTests: XCTestCase {
         var back = qb
         // A star by any read. The fringe term never applies to him.
         func chance(_ player: Athlete, _ away: Double) -> Double {
-            DevelopmentWork.retirementChance(player, shareAway: away, standing: player.grade)
+            // He lost his job: a veteran no club played. A star who still starts is covered in RetirementStandingTests.
+            DevelopmentWork.retirementChance(player, shareAway: away, fieldSnaps: 0, standing: player.grade)
         }
         back.position = .rb
         let playedAllYear = TrainingAttendance(year: game.year, observedWeeks: 18)
