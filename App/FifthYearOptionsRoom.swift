@@ -19,6 +19,10 @@ struct FifthYearOptionCards: View {
         if options.isEmpty {
             Section { Text("There are no pending options.").foregroundStyle(.secondary) }
         } else {
+            Section {
+                Text("A first-round pick's contract can be extended by one fully guaranteed year. The price is set by position and by what he has done: Basic, Playing time (he played most of the snaps), One Pro Bowl or Multiple Pro Bowls. An option you have not decided lapses when the season starts.")
+                    .font(.footnote).foregroundStyle(Color.secondary)
+            }
             ForEach(options) { option in FifthYearOptionSection(option: option) }
         }
     }
