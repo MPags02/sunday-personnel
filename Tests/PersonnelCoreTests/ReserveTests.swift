@@ -404,6 +404,45 @@ final class ReserveTests: XCTestCase {
         XCTAssertEqual(game.market?.capRoom(for: game.clubs[rival.id]), capRoom)
     }
 
+    func testRivalRefillsTheRosterSpotAnInjuredReserveMoveOpened() throws {
+        var game = Career(seed: 919)
+        let user = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(user)
+        let ledger = try XCTUnwrap(game.market)
+        // A full, funded rival whose starting jobs are all healthy, so only the new depth search can act for it.
+        let rival = try XCTUnwrap(game.clubs.filter { club in
+            club.id != user && club.players.count == 53 && ledger.capRoom(for: club) >= 4 * LeagueMarket.minimumSalary
+                && Position.allCases.allSatisfy { position in
+                    let healthy = club.players.filter { $0.position == position && $0.weeksOut == 0 }.count
+                    return healthy >= position.startingJobs(in: club.plan)
+                }
+        }.max { ledger.capRoom(for: $0) < ledger.capRoom(for: $1) })
+        let untouched = game
+        let player = try XCTUnwrap(rival.depth(at: .wr).last)
+        let index = try XCTUnwrap(game.clubs[rival.id].players.firstIndex { $0.id == player.id })
+        game.clubs[rival.id].players[index].weeksOut = 6
+        XCTAssertTrue(try game.prepareRivalRosters())
+        XCTAssertEqual(game.clubs[rival.id].players.count, 52)
+        // The club stays in the market while the spot is open, not only in the week of the move.
+        XCTAssertTrue(try game.prepareRivalRosters())
+
+        let market = try XCTUnwrap(game.market)
+        let plan = try game.rivalMarketPlan(in: market, priority: market.freeAgents, user: user, limit: 53)
+        let search = try XCTUnwrap(plan.searches.first { $0.club == rival.id })
+        let group = game.clubs[rival.id].players.filter { $0.position == search.position && $0.weeksOut == 0 }
+        XCTAssertLessThan(group.count, search.position.rosterSize)
+        let offer = try XCTUnwrap(search.candidates.first)
+        XCTAssertEqual(market.freeAgents.first { $0.id == offer.playerID }?.position, search.position)
+        XCTAssertEqual(offer.deal.years, 1)
+
+        // The depth search draws from its own stream: the shared one ends where it would have without the injury.
+        var control = untouched
+        let controlMarket = try XCTUnwrap(control.market)
+        let controlPlan = try control.rivalMarketPlan(in: controlMarket, priority: controlMarket.freeAgents, user: user, limit: 53)
+        XCTAssertFalse(controlPlan.searches.contains { $0.club == rival.id })
+        XCTAssertEqual(game.random, control.random)
+    }
+
     func testRivalFundsASecondVacancyOnlyWhenBothSpotsCanBeFilled() throws {
         var game = Career(seed: 919)
         let user = try XCTUnwrap(game.openings.first)
