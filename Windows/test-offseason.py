@@ -243,7 +243,8 @@ def test_role_confidence(send):
     filed = send("interview", screen="Scouting", key=key)
     ratings = next(r["scouting"]["ratings"] for r in filed["rows"] if r["key"] == key)
     assert any("twoYearChange" in rating for rating in ratings)
-    assert all(("twoYearChange" in rating) == ("low" in rating) for rating in ratings)
+    # Growth is projected only from the club's own read; an unscouted rating shows the public tape range (#559).
+    assert all(("twoYearChange" in rating) == ("low" in rating and not rating.get("publicTape")) for rating in ratings)
     for role, confidence in [("Possession receiver", "Well supported"), ("Field stretcher", "Limited evidence")]:
         send("boardRole", screen="Scouting", key=key, option=role)
         send("load", key=jobs["careerID"])
@@ -266,12 +267,12 @@ def test_injury_return(send, saves):
     def run_chart(row):
         return next(chart for chart in row["scouting"]["roles"] if chart["name"] == role)
     target = max(linebackers, key=lambda p: run_chart(p)["reps"])
-    assert run_chart(target)["reps"] > 0 and all("low" not in x for x in target["scouting"]["ratings"])
+    assert run_chart(target)["reps"] > 0 and all(x.get("publicTape") for x in target["scouting"]["ratings"])
     assignment = next(a for a in target["actions"] if a.get("option") == role and a["code"] == "film")
     assert assignment["coverage"][0] == "First look · Play recognition"
     seen = send("film", screen="Scouting", key=target["key"], option=role)
     report = next(r["scouting"] for r in seen["rows"] if r["key"] == target["key"])
-    measured = [x for x in report["ratings"] if "low" in x]
+    measured = [x for x in report["ratings"] if not x.get("publicTape")]
     assert len(measured) == 1 and measured[0]["label"] == "Play recognition" and measured[0]["low"] < measured[0]["high"]
     visit = report["visits"][0]
     assert "first contacts" in visit["finding"] and any("Stopped at first contact" in x for x in visit["contactEvidence"])
@@ -574,8 +575,11 @@ def test(engine, saves):
         assert all(all(float(value) > 0 for value in pair.split(" / ")) for pair in late["cells"][1:])
         assert before_report == save_path.read_bytes()
         def ratings(card):
-            return {r["label"]: r for r in card["ratings"] if "low" in r}
+            # The club's own scouted ratings. An unscouted rating shows the wide public tape range (#559).
+            return {r["label"]: r for r in card["ratings"] if "low" in r and not r.get("publicTape")}
         assert all(not ratings(r["scouting"]) for r in board)
+        assert all(r.get("publicTape") and 25 <= r["low"] < r["high"] <= 99 and r["evidence"].startswith("Public tape")
+                   for row in board for r in row["scouting"]["ratings"])
         for row in board:
             for role in row["scouting"]["roles"]:
                 if role["name"] == "Backfield protection":
