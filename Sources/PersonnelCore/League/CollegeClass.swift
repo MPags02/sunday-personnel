@@ -143,9 +143,10 @@ enum CollegeClass {
             totals[index] += 1
             let level = TalentScale.level(38 + random.unit() * 19 + random.unit() * 27 + strength[group], at: position)
             let age = random.integer(20...24)
-            // Prospects arrive below the prime that players of their age usually grow into.
-            let entry = PlayerCeiling.entryLevel(prime: level, age: age, position: position)
-            let player = RosterFactory.athlete(id: 1_000_000 + year * 1000 + i, position: position, age: age, level: entry,
+            // Prospects arrive below the prime that players of their age usually grow into: close to their
+            // final speed and strength, and raw in the skills that are learned.
+            let player = RosterFactory.athlete(id: 1_000_000 + year * 1000 + i, position: position, age: age, level: level,
+                                               unlearned: PlayerCeiling.unlearned(prime: level, age: age, position: position),
                                                random: &random, usedNames: &usedNames)
             let snaps = random.integer(160...950)
             let tape = school.tape(for: player, snaps: snaps, random: &random)

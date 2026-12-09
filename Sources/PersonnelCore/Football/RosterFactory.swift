@@ -62,13 +62,20 @@ public enum RosterFactory {
     }
 
     public static func athlete(id: Int, position: Position, age: Int, level: Double, random: inout RandomSource) -> Athlete {
+        athlete(id: id, position: position, age: age, level: level, unlearned: nil, random: &random)
+    }
+
+    /// `unlearned` is what a young player has still to learn in each skill, taken off the level he grows into.
+    static func athlete(id: Int, position: Position, age: Int, level: Double, unlearned: Skills?,
+                        random: inout RandomSource) -> Athlete {
         let name = name(using: &random)
-        func rating(_ draw: Double, offset: Double = 0) -> Double {
-            min(99, max(30, (level + (draw - 0.5) * 32 + offset).rounded()))
+        func rating(_ draw: Double, _ skill: KeyPath<Skills, Double>, offset: Double = 0) -> Double {
+            min(99, max(30, (level - (unlearned?[keyPath: skill] ?? 0) + (draw - 0.5) * 32 + offset).rounded()))
         }
-        let skills = Skills(power: rating(random.unit()), speed: rating(random.unit(), offset: position.typicalSpeedAdjustment),
-                            technique: rating(random.unit()), awareness: rating(random.unit()),
-                            hands: rating(random.unit()), stamina: rating(random.unit()))
+        let skills = Skills(power: rating(random.unit(), \.power),
+                            speed: rating(random.unit(), \.speed, offset: position.typicalSpeedAdjustment),
+                            technique: rating(random.unit(), \.technique), awareness: rating(random.unit(), \.awareness),
+                            hands: rating(random.unit(), \.hands), stamina: rating(random.unit(), \.stamina))
         var style = Tendencies(vertical: random.unit(), risk: random.unit(), patience: random.unit())
         if position == .dt {
             var interior = RandomSource(seed: random.state ^ 0xbfe3d572065abc19)
@@ -77,9 +84,9 @@ public enum RosterFactory {
         return Athlete(id: id, name: name, position: position, age: age, skills: skills, style: style)
     }
 
-    static func athlete(id: Int, position: Position, age: Int, level: Double, random: inout RandomSource,
+    static func athlete(id: Int, position: Position, age: Int, level: Double, unlearned: Skills? = nil, random: inout RandomSource,
                         usedNames: inout Set<String>) -> Athlete {
-        var player = athlete(id: id, position: position, age: age, level: level, random: &random)
+        var player = athlete(id: id, position: position, age: age, level: level, unlearned: unlearned, random: &random)
         guard !usedNames.insert(player.name).inserted else { return player }
         let combinations = given.count * family.count
         let start = Int(random.state % UInt64(combinations))
@@ -126,9 +133,10 @@ public enum RosterFactory {
                 let age = openingAge(for: position, random: &random)
                 // The opening league's talent describes primes; young players have not grown into theirs yet.
                 let prime = TalentScale.level(strength - Double(rank * 3) + Double(random.integer(-8...8)), at: position)
-                let level = PlayerCeiling.entryLevel(prime: prime, age: age, position: position)
-                group.append(athlete(id: firstPlayerID + players.count + rank, position: position,
-                                     age: age, level: level, random: &random, usedNames: &usedNames))
+                // What he has still to learn comes off each skill by its room to grow, so the young open fast and raw.
+                group.append(athlete(id: firstPlayerID + players.count + rank, position: position, age: age, level: prime,
+                                     unlearned: PlayerCeiling.unlearned(prime: prime, age: age, position: position),
+                                     random: &random, usedNames: &usedNames))
             }
             players.append(contentsOf: group.sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade })
         }

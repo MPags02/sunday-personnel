@@ -67,6 +67,22 @@ enum PlayerCeiling {
         return prime - rookieHeadStart(age: age, position: position, level: rough)
     }
 
+    /// What a player of this age has still to learn in each skill before a typical career takes him to `prime`.
+    /// It follows the room each skill has to grow: a young player arrives nearly as fast as he will ever be and
+    /// raw in technique and awareness. Weighted by his position, the skills add up to the gap `entryLevel` leaves.
+    ///
+    /// Taking the same amount off every skill left a league slower each year (#330): growth returns most of a
+    /// young player's gap to technique and awareness, so the speed and power taken off at entry never came back,
+    /// and after a dozen seasons regulars at the same overall were 5 to 10 points slower than the opening league's.
+    static func unlearned(prime: Double, age: Int, position: Position) -> Skills {
+        let gap = prime - entryLevel(prime: prime, age: age, position: position)
+        let factor = positionRoomFactor(position)
+        var skills = Skills(power: 0, speed: 0, technique: 0, awareness: 0, hands: 0, stamina: 0)
+        guard gap > 0, factor > 0 else { return skills }
+        for (skill, weight) in skillRoom { skills[keyPath: skill.key] = gap * weight / factor }
+        return skills
+    }
+
     /// A deterministic ceiling from the league seed and player id. It never touches a shared random stream.
     static func generate(for player: Athlete, leagueSeed: UInt64) -> Skills {
         var random = RandomSource(seed: leagueSeed ^ salt ^ (UInt64(bitPattern: Int64(player.id)) &* 0x9e37_79b9_7f4a_7c15))
