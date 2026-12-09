@@ -53,7 +53,7 @@ final class CampRecruitmentTests: XCTestCase {
         XCTAssertEqual(opening.years, 3)
         XCTAssertTrue((0...250).contains(opening.guaranteed))
         XCTAssertNil(game.evaluation(of: veteran, for: user).undraftedOffer)
-        XCTAssertEqual(game.campRecruitingNotice, "Rival bids before exhibition 1")
+        XCTAssertEqual(game.campRecruitingNotice, "Rival clubs sign undrafted rookies before preseason game 1")
         for p in game.clubs[user].players { game.market?.contracts[p.id] = nil }
         let expiredTerms = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
         XCTAssertThrowsError(try game.makeOffer(to: rookie.id, deal: expiredTerms)) { XCTAssertEqual($0 as? DealError, .rookieTerm) }
@@ -69,7 +69,7 @@ final class CampRecruitmentTests: XCTestCase {
         try game.settleCampRecruitment(before: 1)
         XCTAssertEqual(game.market?.signings?[rookie.id]?.club, user)
         XCTAssertTrue(game.market!.freeAgents.contains { $0.id == veteran.id })
-        XCTAssertEqual(game.campRecruitingNotice, "Rival bids before exhibition 2")
+        XCTAssertEqual(game.campRecruitingNotice, "Rival clubs sign undrafted rookies before preseason game 2")
         XCTAssertNil(game.evaluation(of: rookie, for: user).undraftedOffer)
         try game.release(rookie.id)
         XCTAssertTrue(game.market!.reserves!.waivers.contains { $0.id == rookie.id })
