@@ -410,7 +410,12 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
             holdout.focusKey = String(player.id)
             p.actions.append(holdout)
         }
-        if g.remainingPreseasonGames > 0 { p.actions.append(Choice("preseason", "Play preseason game")) }
+        if g.remainingPreseasonGames > 0 {
+            p.actions.append(Choice("preseason", "Play preseason game"))
+            p.actions.append(Choice("restStarters", g.restPreseasonStarters == true
+                ? "Starters sit out the preseason · play them"
+                : "Starters play a quarter of game 1 and a half of game 2 · rest them"))
+        }
         if !m.offers.isEmpty { p.actions.append(Choice("resolve", "Resolve camp offers")) }
         p.actions.append(Choice("navigate", "Review proposed 53", option: "Cutdown"))
         if let advance = g.campFastForward {
