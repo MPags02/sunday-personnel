@@ -2131,7 +2131,12 @@ final class CareerFlowTests: XCTestCase {
     func testCompareRivalQuarterbacksUsesOurScouting() throws {
         let app = try launch(fixture: "week1-650")
         selectTab("League", in: app)
+        // The fixture's GM is in Federation, while Lake City plays in Continental.
+        let continental = app.segmentedControls["league-conference"].buttons["Continental"]
+        tap(continental, app: app)
+        XCTAssertTrue(continental.isSelected)
         tap(app.buttons["standings-club-0"], app: app)
+        XCTAssertTrue(app.navigationBars["Lake City Herons"].waitForExistence(timeout: 10))
         tap(app.buttons["Full depth chart"], app: app)
         let starter = app.buttons.matching(NSPredicate(
             format: "identifier MATCHES 'depth-[0-9]+' AND label BEGINSWITH 'QB1'")).firstMatch
