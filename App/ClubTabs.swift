@@ -310,7 +310,7 @@ struct ClubTabs: View {
                           standing: placeText, figures: figures) {
             if offseason, let phase {
                 let order: [LeaguePhase] = [.review, .retention, .freeAgency, .draft, .camp]
-                PhaseTrack(steps: ["Review", "Re-sign", "Free agency", "Draft", "Camp", "Kickoff"],
+                PhaseTrack(steps: ["Review", "Retention", "Free agency", "Draft", "Camp", "Kickoff"],
                            current: order.firstIndex(of: phase) ?? 0)
             } else {
                 // The season at a glance opens the schedule (#520).
@@ -519,7 +519,7 @@ struct ClubTabs: View {
                                  file: .athlete(player)),
                          id: "holdout-\(player.id)") { PlayerContract(club: club, playerID: player.id) }
             }
-            deskLink(DeskRow(symbol: "checklist", title: "Review proposed 53", detail: "\(team.players.count) / 53 on the active roster",
+            deskLink(DeskRow(symbol: "checklist", title: "Opening roster", detail: "\(team.players.count) / 53 on the active roster",
                              action: "Review", urgent: team.players.count != 53)) { CutdownRoom(club: club) }
             if !market.offers.isEmpty {
                 deskButton(DeskRow(symbol: "checkmark.seal", title: "Resolve camp offers", action: "Resolve")) {
@@ -531,7 +531,7 @@ struct ClubTabs: View {
                                  detail: OfferAnswerTally.summary(career.latestOfferAnswers), action: "Open"),
                          id: "camp-offer-answers") { OfferAnswersRoom(club: club) }
             }
-            deskLink(DeskRow(symbol: "figure.american.football", title: "Camp position battles", action: "Open")) { CampRoom(club: club) }
+            deskLink(DeskRow(symbol: "figure.american.football", title: "Training camp", detail: "Position battles and camp movers", action: "Open")) { CampRoom(club: club) }
             deskLink(DeskRow(symbol: "graduationcap", title: "Undrafted rookies", action: "Open")) { DraftRoom(club: club) }
         // Review and the draft used to leave this list as a bare heading (#523).
         case .review:
@@ -557,7 +557,7 @@ struct ClubTabs: View {
         // The latest headlines sit on the desk; the whole wire is one tap further (#518).
         DeskHeading(title: "Latest league news")
         OfficeWireBrief(career: career)
-        deskLink(DeskRow(symbol: "newspaper", title: "League feed", detail: "All news, moves, retirements and hires",
+        deskLink(DeskRow(symbol: "newspaper", title: "League wire", detail: "All news, moves, retirements and hires",
                          action: "Open")) { LeagueFeedRoom(career: career) }
         let played = career.schedule.filter(\.played)
         if let week = played.map(\.week).max() {
@@ -800,7 +800,7 @@ struct ClubTabs: View {
         .background(Color(uiColor: .systemGroupedBackground))
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(fixture: fixture) }
         .playerFiles()
-        .navigationTitle("Front office")
+        .navigationTitle("Office")
         .navigationDestination(isPresented: $showCutdown) { CutdownRoom(club: club) }
         .navigationDestination(isPresented: $showRound) {
             if let round = career.market?.lastBiddingRound { BiddingRoundRoom(round: round, career: career, club: club) }
@@ -935,7 +935,7 @@ struct DepthChart: View {
               if !next.positions.contains(position), let first = next.positions.first { position = first }
           }
           }
-        }.navigationTitle("Depth chart").playerFiles()
+        }.navigationTitle(view == .depth ? "Depth chart" : "Roster").playerFiles()
             .navigationDestination(item: $openPlayer) { id in
                 if let player = team.players.first(where: { $0.id == id }) ?? (opened?.id == id ? opened : nil) {
                     AthleteCard(athlete: player, line: career.statistics[player.id], depthClub: editable ? club : nil)

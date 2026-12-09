@@ -76,7 +76,7 @@ final class CareerFlowTests: XCTestCase {
         }
     }
 
-    /// Opens one tab of the League almanac (#487) from the League tab's "League history" row.
+    /// Opens one tab of the League almanac (#487) from the League tab's "Almanac" button.
     private func openAlmanac(_ tab: String, in app: XCUIApplication) {
         let tabs = app.segmentedControls["almanac-tabs"]
         XCTAssertTrue(tabs.waitForExistence(timeout: 20))
@@ -756,7 +756,7 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Begin the draft"], app: app)
         awaitIdle(app)
         tap(app.buttons["Make your draft pick"], app: app)
-        let camp = app.buttons["Review proposed 53"]
+        let camp = app.buttons["Opening roster"]
         var selections = 0
         var filedRole = ""
         var filedTakeaway = ""
@@ -969,7 +969,7 @@ final class CareerFlowTests: XCTestCase {
     func testCutdownAndOpeningDayFromCamp() throws {
         // The draft is complete and camp has not played an exhibition.
         let app = try launch(fixture: "camp-731")
-        let camp = app.buttons["Review proposed 53"]
+        let camp = app.buttons["Opening roster"]
         tap(camp, app: app)
         XCTAssertTrue(app.navigationBars["Opening roster"].waitForExistence(timeout: 30))
         let approve = app.buttons["approve-cutdown"]
@@ -1026,7 +1026,7 @@ final class CareerFlowTests: XCTestCase {
     func testRecordBookFiltersAndClubCareerLeaders() throws {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
-        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["League almanac"], app: app)
         XCTAssertTrue(app.navigationBars["League almanac"].waitForExistence(timeout: 15))
         openAlmanac("Records", in: app)
 
@@ -1056,7 +1056,7 @@ final class CareerFlowTests: XCTestCase {
     func testRetiredPlayersKeepTheClubFilterAndCareerLinks() throws {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
-        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["League almanac"], app: app)
         openAlmanac("History", in: app)
         tap(app.buttons["Retired players"], app: app)
         let rival = app.buttons["retired-player-2917"]
@@ -1092,7 +1092,7 @@ final class CareerFlowTests: XCTestCase {
     func testLegacyHonorsFromLeagueHistoryAndSeason() throws {
         let app = try launch(fixture: "week1-918-first")
         selectTab("League", in: app)
-        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["League almanac"], app: app)
         openAlmanac("Awards", in: app)
         let quarterback = app.buttons["season-honoree-QB-2303"]
         _ = quarterback.waitForExistence(timeout: 15)
@@ -1120,7 +1120,7 @@ final class CareerFlowTests: XCTestCase {
     func testTransactionHistoryShowsTheSelectedSeason() throws {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
-        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["League almanac"], app: app)
         openAlmanac("History", in: app)
         tap(app.buttons["Transaction history"], app: app)
         // The League wire opens on its Moves tab at the latest league year, newest move first.
@@ -1144,7 +1144,7 @@ final class CareerFlowTests: XCTestCase {
     func testLeagueWireCountsMovesByKindAndShowsTheGMCareerAndCoachingHires() throws {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
-        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["League almanac"], app: app)
         openAlmanac("History", in: app)
         tap(app.buttons["GM career"], app: app)
         XCTAssertTrue(app.navigationBars["League wire"].waitForExistence(timeout: 10))
@@ -1183,7 +1183,7 @@ final class CareerFlowTests: XCTestCase {
     func testLeagueHistoryAfterTheSeason() throws {
         let app = try launch(fixture: "review-731")
         selectTab("League", in: app)
-        tap(app.buttons["League history"], app: app)
+        tap(app.buttons["League almanac"], app: app)
         // The almanac lists every champion on its History tab and opens on the latest season's recap.
         openAlmanac("History", in: app)
         let season = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'season-history-'")).firstMatch
@@ -1666,7 +1666,7 @@ final class CareerFlowTests: XCTestCase {
         capture("Roster outlook at interview", in: app)
         tap(accept, app: app)
         XCTAssertTrue(app.buttons["Advance week 1"].waitForExistence(timeout: 30))
-        XCTAssertTrue(app.navigationBars["Front office"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.navigationBars["Office"].waitForExistence(timeout: 30))
         let officeRoom = app.descendants(matching: .any)["office-cap-room"].firstMatch
         XCTAssertTrue(officeRoom.waitForExistence(timeout: 10))
         XCTAssertEqual(officeRoom.label, "Cap room")
@@ -1908,7 +1908,7 @@ final class CareerFlowTests: XCTestCase {
         let app = try launch(fixture: "week2-918-first")
         XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 30))
         selectTab("Game day", in: app)
-        XCTAssertTrue(app.navigationBars["Game film"].exists)
+        XCTAssertTrue(app.navigationBars["Game day"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["game-day-home-score"].waitForExistence(timeout: 20))
         let reports = app.segmentedControls["game-day-report"]
         XCTAssertTrue(reports.waitForExistence(timeout: 10))
@@ -2103,10 +2103,10 @@ final class CareerFlowTests: XCTestCase {
             app.navigationBars.buttons.element(boundBy: 0).tap()
         }
 
-        darkScreenshot("Front office")
+        darkScreenshot("Office")
         tap(app.segmentedControls["office-desk"].buttons["Club"], app: app)
         revealEmptyState("No injuries on your active roster.")
-        darkScreenshot("Front office", named: "medical report")
+        darkScreenshot("Office", named: "medical report")
         selectTab("Team", in: app)
         darkScreenshot("Depth chart")
         selectTab("Personnel", in: app)
@@ -2130,10 +2130,10 @@ final class CareerFlowTests: XCTestCase {
         darkScreenshot("Draft board")
         goBack()
         selectTab("Game day", in: app)
-        darkScreenshot("Game film")
+        darkScreenshot("Game day")
         app.segmentedControls["game-day-report"].buttons["Box score"].tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'box-player-'")).firstMatch.waitForExistence(timeout: 20))
-        darkScreenshot("Game film", named: "Box score")
+        darkScreenshot("Game day", named: "Box score")
         selectTab("League", in: app)
         darkScreenshot("League")
     }
@@ -2278,7 +2278,7 @@ final class CareerFlowTests: XCTestCase {
     func testOpenLeagueFeedAndFollowSeasonHonors() throws {
         let app = try launch(fixture: "week1-918-first")
         tap(app.segmentedControls["office-desk"].buttons["News"], app: app)
-        let feed = app.buttons["League feed"]
+        let feed = app.buttons["League wire"]
         for _ in 0..<6 where !feed.isHittable { app.swipeUp(velocity: .slow) }
         tap(feed, app: app)
         XCTAssertTrue(app.navigationBars["League wire"].waitForExistence(timeout: 15))
