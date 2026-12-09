@@ -1,0 +1,355 @@
+{
+  "bands": {
+    "0–4": {
+      "assisted": 3218,
+      "completions": 16377,
+      "tackled": 16191,
+      "wentOut": 3758
+    },
+    "10–14": {
+      "assisted": 681,
+      "completions": 5630,
+      "tackled": 5294,
+      "wentOut": 1239
+    },
+    "15–19": {
+      "assisted": 363,
+      "completions": 3622,
+      "tackled": 3322,
+      "wentOut": 999
+    },
+    "20–24": {
+      "assisted": 98,
+      "completions": 1463,
+      "tackled": 1325,
+      "wentOut": 478
+    },
+    "25–29": {
+      "assisted": 33,
+      "completions": 628,
+      "tackled": 573,
+      "wentOut": 226
+    },
+    "30–39": {
+      "assisted": 25,
+      "completions": 524,
+      "tackled": 480,
+      "wentOut": 152
+    },
+    "40+": {
+      "assisted": 13,
+      "completions": 263,
+      "tackled": 253,
+      "wentOut": 36
+    },
+    "5–9": {
+      "assisted": 2327,
+      "completions": 13227,
+      "tackled": 12784,
+      "wentOut": 2617
+    },
+    "behind line": {
+      "assisted": 3002,
+      "completions": 12027,
+      "tackled": 12014,
+      "wentOut": 2628
+    }
+  },
+  "seasons": {
+    "2021": {
+      "bands": {
+        "0–4": {
+          "assisted": 651,
+          "completions": 3514,
+          "tackled": 3475,
+          "wentOut": 833
+        },
+        "10–14": {
+          "assisted": 155,
+          "completions": 1175,
+          "tackled": 1116,
+          "wentOut": 244
+        },
+        "15–19": {
+          "assisted": 76,
+          "completions": 670,
+          "tackled": 621,
+          "wentOut": 186
+        },
+        "20–24": {
+          "assisted": 22,
+          "completions": 318,
+          "tackled": 288,
+          "wentOut": 111
+        },
+        "25–29": {
+          "assisted": 9,
+          "completions": 140,
+          "tackled": 122,
+          "wentOut": 58
+        },
+        "30–39": {
+          "assisted": 7,
+          "completions": 109,
+          "tackled": 101,
+          "wentOut": 36
+        },
+        "40+": {
+          "assisted": 2,
+          "completions": 58,
+          "tackled": 54,
+          "wentOut": 8
+        },
+        "5–9": {
+          "assisted": 474,
+          "completions": 2773,
+          "tackled": 2697,
+          "wentOut": 557
+        },
+        "behind line": {
+          "assisted": 549,
+          "completions": 2385,
+          "tackled": 2384,
+          "wentOut": 572
+        }
+      },
+      "games": 272
+    },
+    "2022": {
+      "bands": {
+        "0–4": {
+          "assisted": 631,
+          "completions": 3298,
+          "tackled": 3252,
+          "wentOut": 780
+        },
+        "10–14": {
+          "assisted": 126,
+          "completions": 1192,
+          "tackled": 1120,
+          "wentOut": 251
+        },
+        "15–19": {
+          "assisted": 66,
+          "completions": 728,
+          "tackled": 676,
+          "wentOut": 199
+        },
+        "20–24": {
+          "assisted": 12,
+          "completions": 274,
+          "tackled": 242,
+          "wentOut": 82
+        },
+        "25–29": {
+          "assisted": 7,
+          "completions": 117,
+          "tackled": 107,
+          "wentOut": 45
+        },
+        "30–39": {
+          "assisted": 5,
+          "completions": 110,
+          "tackled": 102,
+          "wentOut": 28
+        },
+        "40+": {
+          "assisted": 2,
+          "completions": 62,
+          "tackled": 61,
+          "wentOut": 8
+        },
+        "5–9": {
+          "assisted": 429,
+          "completions": 2607,
+          "tackled": 2528,
+          "wentOut": 516
+        },
+        "behind line": {
+          "assisted": 581,
+          "completions": 2328,
+          "tackled": 2326,
+          "wentOut": 495
+        }
+      },
+      "games": 271
+    },
+    "2023": {
+      "bands": {
+        "0–4": {
+          "assisted": 639,
+          "completions": 3218,
+          "tackled": 3183,
+          "wentOut": 763
+        },
+        "10–14": {
+          "assisted": 122,
+          "completions": 1084,
+          "tackled": 1010,
+          "wentOut": 255
+        },
+        "15–19": {
+          "assisted": 62,
+          "completions": 749,
+          "tackled": 686,
+          "wentOut": 210
+        },
+        "20–24": {
+          "assisted": 19,
+          "completions": 306,
+          "tackled": 271,
+          "wentOut": 118
+        },
+        "25–29": {
+          "assisted": 7,
+          "completions": 138,
+          "tackled": 125,
+          "wentOut": 50
+        },
+        "30–39": {
+          "assisted": 6,
+          "completions": 103,
+          "tackled": 94,
+          "wentOut": 28
+        },
+        "40+": {
+          "assisted": 0,
+          "completions": 49,
+          "tackled": 47,
+          "wentOut": 8
+        },
+        "5–9": {
+          "assisted": 475,
+          "completions": 2697,
+          "tackled": 2576,
+          "wentOut": 539
+        },
+        "behind line": {
+          "assisted": 625,
+          "completions": 2563,
+          "tackled": 2555,
+          "wentOut": 553
+        }
+      },
+      "games": 272
+    },
+    "2024": {
+      "bands": {
+        "0–4": {
+          "assisted": 655,
+          "completions": 3204,
+          "tackled": 3169,
+          "wentOut": 715
+        },
+        "10–14": {
+          "assisted": 153,
+          "completions": 1071,
+          "tackled": 1006,
+          "wentOut": 227
+        },
+        "15–19": {
+          "assisted": 84,
+          "completions": 774,
+          "tackled": 701,
+          "wentOut": 205
+        },
+        "20–24": {
+          "assisted": 20,
+          "completions": 269,
+          "tackled": 247,
+          "wentOut": 78
+        },
+        "25–29": {
+          "assisted": 9,
+          "completions": 119,
+          "tackled": 110,
+          "wentOut": 38
+        },
+        "30–39": {
+          "assisted": 2,
+          "completions": 96,
+          "tackled": 91,
+          "wentOut": 22
+        },
+        "40+": {
+          "assisted": 6,
+          "completions": 47,
+          "tackled": 46,
+          "wentOut": 7
+        },
+        "5–9": {
+          "assisted": 524,
+          "completions": 2656,
+          "tackled": 2563,
+          "wentOut": 518
+        },
+        "behind line": {
+          "assisted": 673,
+          "completions": 2462,
+          "tackled": 2460,
+          "wentOut": 519
+        }
+      },
+      "games": 272
+    },
+    "2025": {
+      "bands": {
+        "0–4": {
+          "assisted": 642,
+          "completions": 3143,
+          "tackled": 3112,
+          "wentOut": 667
+        },
+        "10–14": {
+          "assisted": 125,
+          "completions": 1108,
+          "tackled": 1042,
+          "wentOut": 262
+        },
+        "15–19": {
+          "assisted": 75,
+          "completions": 701,
+          "tackled": 638,
+          "wentOut": 199
+        },
+        "20–24": {
+          "assisted": 25,
+          "completions": 296,
+          "tackled": 277,
+          "wentOut": 89
+        },
+        "25–29": {
+          "assisted": 1,
+          "completions": 114,
+          "tackled": 109,
+          "wentOut": 35
+        },
+        "30–39": {
+          "assisted": 5,
+          "completions": 106,
+          "tackled": 92,
+          "wentOut": 38
+        },
+        "40+": {
+          "assisted": 3,
+          "completions": 47,
+          "tackled": 45,
+          "wentOut": 5
+        },
+        "5–9": {
+          "assisted": 425,
+          "completions": 2494,
+          "tackled": 2420,
+          "wentOut": 487
+        },
+        "behind line": {
+          "assisted": 574,
+          "completions": 2289,
+          "tackled": 2289,
+          "wentOut": 489
+        }
+      },
+      "games": 272
+    }
+  }
+}
