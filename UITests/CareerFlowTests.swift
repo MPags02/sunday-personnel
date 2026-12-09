@@ -2210,11 +2210,21 @@ final class CareerFlowTests: XCTestCase {
         for _ in 0..<4 where !element("trade-price").exists { app.swipeUp() }
         XCTAssertTrue(element("trade-price").exists)
         capture("Proposal with a rival's price", in: app)
-        // Their roster opens in place, with the verdict still on screen.
+        // Their roster opens in place. Editing the package refreshes the pinned verdict.
+        let quoted = meter.label
         tap(app.buttons["trade-receiving"], app: app)
         let theirs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trade-player-'")).firstMatch
         XCTAssertTrue(theirs.waitForExistence(timeout: 10))
         XCTAssertTrue(meter.exists)
+        let row = app.buttons[theirs.identifier]
+        tap(row, app: app)
+        let repriced = NSPredicate { _, _ in meter.exists && meter.label != quoted }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: repriced, object: nil)], timeout: 15),
+                       .completed)
+        tap(row, app: app)
+        let restored = NSPredicate { _, _ in meter.exists && meter.label == quoted }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: restored, object: nil)], timeout: 15),
+                       .completed)
         capture("Their roster on the trade table", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
