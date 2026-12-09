@@ -22,19 +22,21 @@ public struct DefensiveFoul: Codable, Equatable {
 
     /// Typical awareness of a player on the field at each position, across seasoned careers (Dec 2026 engine).
     static func typicalAwareness(_ position: Position) -> Double {
+        // Where starters sit once a career settles (third and fourth seasons of six careers, #581). The foul
+        // models divide by the league average of their awareness term, so this table has to follow the ratings.
         switch position {
-        case .qb: return 84
-        case .rb: return 85
-        case .ot: return 82
+        case .qb: return 82
+        case .rb: return 83
+        case .ot: return 78
         case .og: return 79
-        case .c: return 83
-        case .wr: return 81
-        case .te: return 77
-        case .edge: return 81
-        case .dt: return 79
-        case .lb: return 82
-        case .cb: return 79
-        case .s: return 83
+        case .c: return 79
+        case .wr: return 76
+        case .te: return 79
+        case .edge: return 78
+        case .dt: return 77
+        case .lb: return 80
+        case .cb: return 77
+        case .s: return 79
         case .k, .p: return 75
         }
     }
