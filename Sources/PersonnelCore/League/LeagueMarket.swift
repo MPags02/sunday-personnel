@@ -635,9 +635,10 @@ public extension Career {
     }
 
     /// The rival club's own price feeds its bid, while the agent still gets the full offer assessment.
-    internal func springClubValuation(of player: Athlete, for club: Int, workload: Double? = nil) -> Valuation {
+    internal func springClubValuation(of player: Athlete, for club: Int, workload: Double? = nil,
+                                      scoutingFilm: ProScoutingFilmEvidence? = nil) -> Valuation {
         contractAssessment(of: player, for: club, releasing: nil, extensionMarket: nil, scout: club,
-                           workload: workload, includesReport: false)
+                           workload: workload, includesReport: false, scoutingFilm: scoutingFilm)
     }
 
     /// The agent's price of this job uses public film, signed comparables and actual roster competition.
@@ -666,10 +667,11 @@ public extension Career {
     }
 
     private func contractAssessment(of player: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?,
-                                    workload: Double? = nil, includesReport: Bool = true) -> Valuation {
+                                    workload: Double? = nil, includesReport: Bool = true,
+                                    scoutingFilm: ProScoutingFilmEvidence? = nil) -> Valuation {
         let roster = contractRoster(for: club, releasing: releasing, extensionMarket: extensionMarket, playerID: player.id)
         return contractAssessment(of: player, on: roster, extensionMarket: extensionMarket, scout: scout,
-                                  workload: workload, includesReport: includesReport)
+                                  workload: workload, includesReport: includesReport, scoutingFilm: scoutingFilm)
     }
 
     private func contractRoster(for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, playerID: Int?) -> ContractRoster {
@@ -699,7 +701,8 @@ public extension Career {
 
     private func contractAssessment(of p: Athlete, on roster: ContractRoster, extensionMarket: LeagueMarket?, scout: Int?,
                                     workload: Double? = nil, projectedDepth: [Athlete]? = nil, includesReport: Bool = true,
-                                    depthRead: ((Athlete) -> Int)? = nil) -> Valuation {
+                                    depthRead: ((Athlete) -> Int)? = nil,
+                                    scoutingFilm: ProScoutingFilmEvidence? = nil) -> Valuation {
         let team = roster.team
         let weeks = roster.weeks
         var atStart = p
@@ -707,7 +710,7 @@ public extension Career {
             atStart.weeksOut = max(0, p.weeksOut - roster.recovery)
         }
         let evidence = recentContractFilm(p.id)
-        let read = personnelRead(of: p, by: scout)
+        let read = personnelRead(of: p, by: scout, film: scoutingFilm)
         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
         let priorFilm = priorSeasons(p.id)
         let hasDesignedRuns = p.position == .qb && (evidence.rushUsage?.runs[.optionKeep] != nil ||
@@ -941,12 +944,20 @@ public extension Career {
     /// looks add nothing to the shared random stream.
     internal mutating func rivalPlanAfterCloserLooks(in m: inout LeagueMarket, priority: [Athlete], user: Int?,
                                                      limit: Int) throws -> RivalMarketPlan {
+        // Clubs apply their own roster knowledge, scheme and closer looks to the same public tape.
+        // The tape stays fixed while the spring plan is rebuilt after the private looks.
+        var scoutingFilm: [Int: ProScoutingFilmEvidence] = [:]
+        if m.phase == .freeAgency {
+            for player in priority where scoutingFilm[player.id] == nil {
+                scoutingFilm[player.id] = proScoutingFilm(for: player)
+            }
+        }
         let planDraws = random
-        let plan = try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit)
+        let plan = try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit, scoutingFilm: scoutingFilm)
         guard [.freeAgency, .camp].contains(m.phase), spendRivalCloserLooks(plan, user: user) else { return plan }
         m.closerLooks = market?.closerLooks
         random = planDraws
-        return try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit)
+        return try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit, scoutingFilm: scoutingFilm)
     }
 
     mutating func resolveMarketRound() throws {

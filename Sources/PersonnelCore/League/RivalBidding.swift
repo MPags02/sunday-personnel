@@ -230,7 +230,8 @@ extension Career {
         return max(0.15, (grade - 50) / 30)
     }
 
-    mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int?, limit: Int) throws -> RivalMarketPlan {
+    mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int?, limit: Int,
+                                  scoutingFilm: [Int: ProScoutingFilmEvidence] = [:]) throws -> RivalMarketPlan {
         let spring = m.phase == .freeAgency
         // Spring bids buy next season's work. A camp or in-season vacancy needs a player available now.
         let weeksUntilNeeded = spring ? MedicalCalendar.beforeContract(phase: m.phase, week: week,
@@ -280,7 +281,7 @@ extension Career {
             // Each club reads the pool in a neutral listing. Its own reads, not the listing, decide its bids.
             for p in listing where p.weeksOut <= weeksUntilNeeded && !reserved.contains(p.position) {
                 guard spring || solicited.contains(p.id) || (healthy[p.position]?.count ?? 0) < p.position.startingJobs(in: club.plan) else { continue }
-                let value = springBidValuation(of: p, for: id, includesReport: !spring)
+                let value = springBidValuation(of: p, for: id, includesReport: !spring, scoutingFilm: scoutingFilm[p.id])
                 let supply = draftSupply[p.position]?.veteranBidFactor(at: p.position, earlyPicks: picks) ?? 1
                 let ask = max(750, Int(Double(value.estimate * random.integer(86...113)) * supply / 100))
                 let proposedYears = m.phase == .season ? 1 : random.integer(1...4)

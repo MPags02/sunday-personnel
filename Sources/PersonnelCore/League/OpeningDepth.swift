@@ -172,10 +172,11 @@ extension Career {
 
     /// A rival prices a spring free agent at the workload its own coach's opening ranking gives him.
     /// If the coach would start signed incumbents ahead of him, the bid buys that reserve role.
-    func springBidValuation(of player: Athlete, for club: Int, includesReport: Bool = true) -> Valuation {
+    func springBidValuation(of player: Athlete, for club: Int, includesReport: Bool = true,
+                            scoutingFilm: ProScoutingFilmEvidence? = nil) -> Valuation {
         func quote(workload: Double? = nil) -> Valuation {
             includesReport ? evaluation(of: player, for: club, workload: workload)
-                : springClubValuation(of: player, for: club, workload: workload)
+                : springClubValuation(of: player, for: club, workload: workload, scoutingFilm: scoutingFilm)
         }
         let value = quote()
         guard let view = coachPreference(for: player, club: club, value: value, releasing: nil) else { return value }
