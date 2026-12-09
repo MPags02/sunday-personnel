@@ -21,13 +21,18 @@ public struct ClubAwardWinner: Identifiable, Equatable {
 public extension Career {
     /// How a club's season ended. Playoff rounds come from the results on file.
     func playoffResult(for club: Int, in season: SeasonFinish) -> (seed: Int?, result: String) {
+        playoffResult(for: club, in: season, games: recordedPlayoffGames(in: season.year))
+    }
+
+    private func playoffResult(for club: Int, in season: SeasonFinish,
+                               games: @autoclosure () -> [RecordedPlayoffGame]) -> (seed: Int?, result: String) {
         let seeds = Standings.seeds(season.standings, conference: club / 16)
         let seed = seeds.firstIndex(of: club).map { $0 + 1 }
         if season.champion == club { return (seed, "Won the championship") }
         if season.runnerUp == club { return (seed, "Lost in the championship") }
         guard seed != nil else { return (nil, "Missed the playoffs") }
-        let games = recordedPlayoffGames(in: season.year).map(\.result).filter { $0.home == club || $0.away == club }
-        if let loss = games.first(where: { game in
+        if let loss = games().lazy.map(\.result).first(where: { game in
+            guard game.home == club || game.away == club else { return false }
             let own = game.home == club ? game.homePoints : game.awayPoints
             let other = game.home == club ? game.awayPoints : game.homePoints
             return own < other
@@ -39,11 +44,16 @@ public extension Career {
 
     /// Season-by-season record for a club, newest first.
     func clubSeasonHistory(_ club: Int) -> [ClubSeasonHistory] {
-        history.reversed().compactMap { season in
+        clubSeasonHistory(club, seasons: history, playoffs: recordedPlayoffGames(in: Set(history.map(\.year))))
+    }
+
+    internal func clubSeasonHistory(_ club: Int, seasons: [SeasonFinish],
+                                    playoffs: [Int: [RecordedPlayoffGame]]) -> [ClubSeasonHistory] {
+        seasons.reversed().compactMap { season in
             guard let standing = season.standings.first(where: { $0.id == club }) else { return nil }
             let division = Standings.ranked(season.standings.filter { $0.id / 4 == club / 4 }, table: season.standings)
             let finish = (division.firstIndex { $0.id == club } ?? 0) + 1
-            let (seed, result) = playoffResult(for: club, in: season)
+            let (seed, result) = playoffResult(for: club, in: season, games: playoffs[season.year] ?? [])
             return ClubSeasonHistory(year: season.year, standing: standing, divisionFinish: finish, seed: seed, result: result,
                                      coach: season.headCoaches?[club]?.name)
         }
