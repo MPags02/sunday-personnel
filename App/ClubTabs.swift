@@ -1102,6 +1102,11 @@ private struct PlayerFileSeasonRequest: Equatable {
     }
 }
 
+private struct PlayerFileChartRequest: Equatable {
+    let file: PlayerFileSeasonRequest
+    let season: Int
+}
+
 private struct PlayerFileSeasonOverview {
     struct RecentSeason {
         let year: Int
@@ -1109,7 +1114,6 @@ private struct PlayerFileSeasonOverview {
         let splits: [String]
         /// The season's leading figures with their league rank, for the tiles above the table (#486).
         let tiles: [FileTile]
-        let chart: PlayerGameChart?
     }
 
     let grades: [(year: Int, overall: Int)]
@@ -1135,13 +1139,16 @@ private extension LeagueHistoryReader {
                          note: career.seasonStatRank(of: athlete.id, in: column, year: season.year)
                             .map { rankOrdinal($0) + " in league" } ?? "")
             }
-            let chart = try? career.gameChart(for: athlete, season: season.year, checkingCancellation: Task.checkCancellation)
-            recent = .init(year: season.year, line: season.line, splits: splits, tiles: tiles, chart: chart)
+            recent = .init(year: season.year, line: season.line, splits: splits, tiles: tiles)
         } else {
             recent = nil
         }
         guard !Task.isCancelled else { return nil }
         return PlayerFileSeasonOverview(grades: Array(grades.suffix(8)), development: development, recent: recent)
+    }
+
+    func playerGameChart(in career: Career, athlete: Athlete, year: Int) -> PlayerGameChart? {
+        try? career.gameChart(for: athlete, season: year, checkingCancellation: Task.checkCancellation)
     }
 }
 
@@ -1180,6 +1187,7 @@ struct AthleteCard: View {
     @State private var chosenArea: PlayerFileArea?
     @State private var releasing = false
     @State private var loadedOverview: (request: PlayerFileSeasonRequest, overview: PlayerFileSeasonOverview)?
+    @State private var loadedChart: (request: PlayerFileChartRequest, chart: PlayerGameChart?)?
     @State private var loadedAlignment: (request: ReceivingAlignmentRequest, periods: [ReceivingAlignmentPeriod])?
     @State private var loadedHonors: (request: HistoryRequest, awards: [String])?
     @State private var loadedMoves: (request: HistoryRequest, moves: [String])?
@@ -1447,6 +1455,9 @@ struct AthleteCard: View {
         // The latest season leads: its figures with league ranks, the way into its full line, then its games.
         // The link stays near the top so the list has created it when the area opens.
         if let season = overview?.recent {
+            let player = athlete
+            let chartRequest = PlayerFileChartRequest(file: PlayerFileSeasonRequest(career, athlete: player), season: season.year)
+            let chart = loadedChart.flatMap { $0.request == chartRequest ? $0.chart : nil }
             Section {
                 let splits = season.splits
                 if !season.tiles.isEmpty { FileTiles(tiles: season.tiles) }
@@ -1460,10 +1471,16 @@ struct AthleteCard: View {
                             .font(.subheadline.weight(.semibold))
                     }
                 }.accessibilityIdentifier("player-season-headline")
-                if let chart = season.chart {
+                if let chart {
                     PlayerGameBars(chart: chart) { club in career.clubs.indices.contains(club) ? career.clubs[club].name : "" }
-                        .id(chart.year * 100_000 + athlete.id)
+                        .id(chart.year * 100_000 + player.id)
                 }
+            }
+            .task(id: chartRequest) {
+                guard loadedChart?.request != chartRequest else { return }
+                let chart = await LeagueHistoryReader.shared.playerGameChart(in: career, athlete: player, year: chartRequest.season)
+                guard !Task.isCancelled else { return }
+                loadedChart = (chartRequest, chart)
             }
         }
         PlayerSeasonStatsSection(game: career, playerID: athlete.id, name: athlete.name, position: athlete.position, athlete: athlete)
