@@ -42,12 +42,7 @@ extension Career {
         if let signing = ledger.signings?[player.id], signing.club == club, signing.year >= year - 1, signing.terms == current {
             return false
         }
-        // Drafted players must finish three seasons before renegotiating. Undrafted players must finish two.
-        let prospect = draftArchive?[player.id]
-        let classYear = prospect?.collegeClassYear ?? prospect?.selectionProjection?.year ?? current.fifthYearDraftClass
-        guard let classYear else { return true }
-        if prospect?.draftSlot != nil || current.fifthYearDraftClass != nil { return year >= classYear + 3 }
-        return year >= classYear + 2
+        return (rookieExtensionYear(for: player.id, current: current) ?? year) <= year
     }
 
     private func rivalExtensionTerms(for player: Athlete, current: Deal, in club: GameClub, value: Valuation,

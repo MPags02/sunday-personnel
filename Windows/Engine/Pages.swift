@@ -742,7 +742,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         let pos = a.position.rawValue, depth = t.depth(at: a.position)
         let rank = depth.firstIndex(where: { $0.id == a.id }) ?? 0
         let d = m.contracts[a.id]
-        let canExtend = !market && m.canExtend(a.id)
+        let canExtend = !market && g.canExtend(a.id)
         let v = market ? g.scoutedContractValue(of: a, for: t.id) :
             g.evaluation(of: a, for: t.id, extensionMarket: canExtend ? m : nil)
         let line = g.statistics[a.id] ?? m.lastSeason[a.id] ?? PlayerLine()
