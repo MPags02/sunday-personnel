@@ -108,6 +108,8 @@ public struct Career: Codable, Equatable, Identifiable {
     public var history: [SeasonFinish]
     public var latestGame: GameRecord?
     public var statistics: [Int: PlayerLine]
+    /// What film a player of each read produces at each position, refit when film changes (#369). Not set in older saves.
+    public var filmBaselines: FilmBaselines?
     public var market: LeagueMarket?
     public var draft: DraftOffice?
     public var pickRights: [PickRight]?
@@ -393,6 +395,7 @@ public struct Career: Codable, Equatable, Identifiable {
                 staffOffice?.creditPlayoffGame(schedule[index])
             }
         }
+        refreshFilmBaselines()
         if week <= 18 {
             market?.payDevelopmentalWeek(week, clubs: clubs)
             market?.recordActiveWeek(week, clubs: clubs)
