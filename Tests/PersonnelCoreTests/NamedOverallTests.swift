@@ -102,4 +102,52 @@ final class NamedOverallTests: XCTestCase {
             XCTAssertTrue(error is CancellationError)
         }
     }
+
+    func testBriefingMatchesIndividualReadsForCurrentAndArchivedTransactions() throws {
+        var (game, user) = try league()
+        let rival = try XCTUnwrap(game.clubs.first { $0.id != user })
+        let own = try XCTUnwrap(game.clubs[user].depth(at: .qb).first)
+        let other = try XCTUnwrap(rival.depth(at: .edge).first)
+        let duplicate = "\(own.name) and \(other.name) were discussed."
+        let unknown = "One unknown player waited."
+        let plain = "The club opened a staff search."
+        let waiver = "\(other.name) cleared waivers."
+        let annotated = "\(game.inlineNameWithOverall(own, observer: user)) returned."
+        let archiveYear = game.year - 1
+        game.market?.phase = .season
+        game.market?.newsYear = archiveYear
+        game.market?.news = []
+        game.market?.appendNews(duplicate, players: [other.id])
+        game.market?.appendNews(duplicate, players: [own.id])
+        game.market?.appendNews(duplicate)
+        game.market?.appendNews(unknown, players: [Int.max])
+        game.market?.appendNews(plain)
+        game.market?.appendNews(waiver, players: [other.id])
+        game.market?.appendNews(annotated, players: [own.id])
+        let shown = game.wireLine(duplicate, players: [own.id])
+        let expected = [shown, shown, shown, unknown, plain, annotated]
+
+        func check(_ career: Career) {
+            XCTAssertEqual(career.briefingWire, expected)
+            XCTAssertEqual(career.briefingWire(limit: nil), expected)
+            XCTAssertEqual(career.briefingWire(limit: 4), Array(expected.suffix(4)))
+            XCTAssertEqual(career.briefingWire(limit: 200), expected)
+            XCTAssertEqual(career.briefingWire(limit: 0), [])
+            XCTAssertEqual(career.briefingWire(limit: -1), [])
+        }
+
+        check(game)
+        var ledger = try XCTUnwrap(game.market)
+        ledger.fileTransactions(before: game.year)
+        let archive = ledger.removeTransactionYears([archiveYear])
+        XCTAssertNil(archive.inline[archiveYear])
+        XCTAssertNotNil(archive.filed[archiveYear])
+        ledger.restoreTransactionYears(archive.inline, filed: archive.filed)
+        game.market = ledger
+        check(game)
+
+        game.userClub = nil
+        XCTAssertEqual(game.briefingWire, [duplicate, duplicate, duplicate, unknown, plain, annotated])
+    }
+
 }
