@@ -285,6 +285,26 @@ public struct LeagueMarket: Codable, Equatable {
             freeAgents.append(RosterFactory.athlete(id: 4_070 + index, position: .k, age: age, level: level,
                                                     random: &specialistPool, usedNames: &usedNames))
         }
+        // A new league also needs the street players every later September has: the men cut at 53 and not kept on a
+        // practice squad (#585). They follow a roster's shape, run younger and a little weaker than the veterans
+        // above, and come from their own stream with their own ids, so nothing created earlier changes.
+        var streetPool = RandomSource(seed: random.state ^ 0x6c8e_9cf5_7093_2bd5)
+        var streetID = 4_100
+        for position in Position.allCases where position != .k {
+            for _ in 0..<Self.openingStreetPlayers(at: position) {
+                let age = streetPool.unit() < 0.6 ? streetPool.integer(22...25) : streetPool.integer(26...33)
+                let level = Double(42 + streetPool.integer(0...14) + streetPool.integer(0...14))
+                freeAgents.append(RosterFactory.athlete(id: streetID, position: position, age: age, level: level,
+                                                        random: &streetPool, usedNames: &usedNames))
+                streetID += 1
+            }
+        }
+    }
+
+    /// Street players a new league adds at a position: about three and a half for each roster place, as later
+    /// seasons settle. A punter's single place still gets a few.
+    static func openingStreetPlayers(at position: Position) -> Int {
+        position == .p ? 4 : position.rosterSize * 7 / 2
     }
 
     public func adjustedCap(for club: Int, year: Int = 0) -> Int {
