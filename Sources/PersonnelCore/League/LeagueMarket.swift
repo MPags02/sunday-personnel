@@ -653,12 +653,6 @@ public extension Career {
         contractAssessment(of: p, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: club, workload: workload)
     }
 
-    /// The rival club's own price feeds its bid, while the agent still gets the full offer assessment.
-    internal func springClubValuation(of player: Athlete, for club: Int, workload: Double? = nil) -> Valuation {
-        contractAssessment(of: player, for: club, releasing: nil, extensionMarket: nil, scout: club,
-                           workload: workload, includesReport: false)
-    }
-
     /// The agent's price of this job uses public film, signed comparables and actual roster competition.
     internal func agentEvaluation(of player: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil) -> Valuation {
         contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: nil)
@@ -666,15 +660,21 @@ public extension Career {
 
     /// Reuse the club's opening-day roster while pricing the current pool of draft alternatives.
     internal func draftVeteranPrices(for club: Int) -> (Athlete) -> Int {
+        let quote = numericalClubValuations(for: club)
+        return { quote($0, nil).estimate }
+    }
+
+    /// A club's roster and peer reads stay fixed while it prices a pool of players.
+    internal func numericalClubValuations(for club: Int) -> (Athlete, Double?) -> Valuation {
         let roster = contractRoster(for: club, releasing: nil, extensionMarket: nil, playerID: nil)
         let depth = Dictionary(grouping: roster.team.players, by: \.position)
         let grades = roster.team.players.reduce(into: [Int: Int]()) { grades, player in
             grades[player.id] = staffGrade(of: player, for: club)
         }
-        return { player in
+        return { player, workload in
             contractAssessment(of: player, on: roster, extensionMarket: nil, scout: club,
-                               projectedDepth: depth[player.position] ?? [], includesReport: false,
-                               depthRead: { grades[$0.id] ?? staffGrade(of: $0, for: club) }).estimate
+                               workload: workload, projectedDepth: depth[player.position] ?? [], includesReport: false,
+                               depthRead: { grades[$0.id] ?? staffGrade(of: $0, for: club) })
         }
     }
 
@@ -685,10 +685,9 @@ public extension Career {
     }
 
     private func contractAssessment(of player: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?,
-                                    workload: Double? = nil, includesReport: Bool = true) -> Valuation {
+                                    workload: Double? = nil) -> Valuation {
         let roster = contractRoster(for: club, releasing: releasing, extensionMarket: extensionMarket, playerID: player.id)
-        return contractAssessment(of: player, on: roster, extensionMarket: extensionMarket, scout: scout,
-                                  workload: workload, includesReport: includesReport)
+        return contractAssessment(of: player, on: roster, extensionMarket: extensionMarket, scout: scout, workload: workload)
     }
 
     private func contractRoster(for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, playerID: Int?) -> ContractRoster {
