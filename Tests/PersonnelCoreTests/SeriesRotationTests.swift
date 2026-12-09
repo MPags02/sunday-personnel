@@ -37,4 +37,27 @@ final class SeriesRotationTests: XCTestCase {
         var draw = RandomSource(seed: 7)
         XCTAssertTrue(try AvailableRoster(thin).seriesRest(draw: &draw).isEmpty)
     }
+
+    /// The human GM's lineup is his: no starter of his ever sits a series, and only his club's plan says so.
+    func testTheGMsStartersNeverSitASeries() throws {
+        var rng = RandomSource(seed: 3_583)
+        let club = RosterFactory.club(id: 0, name: "Coast", firstPlayerID: 1, random: &rng)
+        let roster = try AvailableRoster(club)
+        var rested = 0
+        for seed: UInt64 in 1...600 {
+            var coach = RandomSource(seed: seed), general = RandomSource(seed: seed)
+            rested += roster.seriesRest(draw: &coach).count
+            XCTAssertTrue(roster.seriesRest(draw: &general, gmLineup: true).isEmpty)
+            XCTAssertEqual(coach.state, general.state)
+        }
+        XCTAssertGreaterThan(rested, 0)
+
+        var career = Career(seed: 64_521)
+        let user = career.openings[0]
+        try career.acceptJob(user)
+        let fixture = try XCTUnwrap(career.schedule.first { $0.includes(user) })
+        let rival = fixture.home == user ? fixture.away : fixture.home
+        XCTAssertEqual(career.weeklyPlan(for: user, against: rival).team.plan.gmLineup, true)
+        XCTAssertNil(career.weeklyPlan(for: rival, against: user).team.plan.gmLineup)
+    }
 }
