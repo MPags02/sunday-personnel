@@ -119,10 +119,16 @@ extension Career {
             var still: [Int] = []
             for club in active where clubs[club].players.count < CampClass.rivalCampSize {
                 let counts = Dictionary(grouping: clubs[club].players, by: \.position).mapValues(\.count)
-                let needs = Position.allCases.map { position -> (position: Position, share: Double) in
-                    let size = CampClass.campSize(at: position)
-                    return (position, Double(size - counts[position, default: 0]) / Double(size))
-                }.sorted { $0.share == $1.share ? $0.position.rawValue < $1.position.rawValue : $0.share > $1.share }
+                // Split for the type checker, which times out on this as one expression under load.
+                let shares: [(position: Position, share: Double)] = Position.allCases.map { position in
+                    let size = Double(CampClass.campSize(at: position))
+                    let held = Double(counts[position, default: 0])
+                    return (position: position, share: (size - held) / size)
+                }
+                let needs = shares.sorted { (a: (position: Position, share: Double), b: (position: Position, share: Double)) -> Bool in
+                    if a.share != b.share { return a.share > b.share }
+                    return a.position.rawValue < b.position.rawValue
+                }
                 var choice: Athlete?
                 for need in needs {
                     choice = boards[club]?[need.position]?.first { !taken.contains($0.id) }
