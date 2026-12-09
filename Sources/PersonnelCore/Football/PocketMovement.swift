@@ -11,10 +11,17 @@ struct PocketMovement {
     /// When he starts away from the rush. A passer who never saw it is still in his pocket when hit.
     let reactAt: Double?
     let runRate: Double
+    /// The deepest he gives ground by choice with his own goal line behind him: a yard in front of it, or his
+    /// set point when the drop already took him past that. Only a push up the middle carries him deeper.
+    let backstop: Double?
+    let pushed: Bool
 
     /// `interiorFirst` is the lane of the first threat, so the escape lane is the other one.
+    /// `ownGoal` is the distance from the line of scrimmage back to his own goal line.
     init(setDepth: Double, release: Double, pressure: Double, interiorFirst: Bool, sawPressure: Bool,
-         quarterback qb: Athlete, seed: UInt64) {
+         quarterback qb: Athlete, seed: UInt64, ownGoal: Int? = nil) {
+        backstop = ownGoal.map { max(setDepth, Double($0) - 1) }
+        pushed = interiorFirst
         var feel = RandomSource(seed: seed ^ 0x6d1f0c3b9a52e847)
         self.setDepth = setDepth
         dropTime = min(release, Self.dropTime(depth: setDepth))
@@ -90,6 +97,10 @@ struct PocketMovement {
             depth += holdRate * held
         }
         depth += runRate * max(0, time - runFrom)
+        if let backstop, depth > backstop {
+            // He will not drift or circle back into his own end zone. A collapsing pocket still moves him, more slowly.
+            depth = backstop + (pushed ? (depth - backstop) * 0.5 : 0)
+        }
         return max(0, depth)
     }
 }
