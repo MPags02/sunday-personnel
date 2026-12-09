@@ -74,11 +74,12 @@ extension Career {
 
     /// The club's staff read of the player in its last starting seat, ranking healthy starters and starters due back
     /// from injured reserve by that read. Nil when the club lacks a full set. A rival's waiver and upgrade screens
-    /// compare newcomers with it.
+    /// compare newcomers with it. A man on injured reserve who will miss more than the coming game holds no seat (#570):
+    /// the stand-in playing for him is the starter a newcomer has to beat.
     func weakestStarterRead(_ club: GameClub, at position: Position, ledger: LeagueMarket) -> Int? {
         let seats = position.startingJobs(in: club.plan)
         let healthy = club.depth(at: position).filter { $0.weeksOut == 0 }
-        let returning = ledger.reserves?.injured[club.id]?.filter { $0.position == position } ?? []
+        let returning = ledger.reserves?.injured[club.id]?.filter { $0.position == position && $0.weeksOut < 2 } ?? []
         let grades = (Array(healthy.prefix(seats)) + returning).map { staffGrade(of: $0, for: club.id) }.sorted(by: >)
         return grades.count < seats ? nil : grades[seats - 1]
     }
