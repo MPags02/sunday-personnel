@@ -128,7 +128,11 @@ public extension Career {
             archive.champions[season.year] = season.champion
             guard let roll = honorRoll(year: season.year) else { continue }
             archive.rolls[season.year] = roll
-            archive.scores[season.year] = HonorBallot.scores(honorBallot(year: season.year)).mapValues { picks in
+        }
+        // One reading of the archive covers every season. Asking season by season reread each retired career
+        // once for every year it lasted, which made the Hall of Fame vote slower with every season played (#577).
+        for (year, ballot) in honorBallots(years: Set(archive.rolls.keys)) {
+            archive.scores[year] = HonorBallot.scores(ballot).mapValues { picks in
                 Dictionary(picks.map { ($0.player, $0.score) }, uniquingKeysWith: { first, _ in first })
             }
         }
