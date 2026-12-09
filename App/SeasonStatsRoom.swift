@@ -7,7 +7,7 @@ struct SeasonStatsRequest: Equatable {
     let season, club: Int?
     let group: StatGroup?
 
-    init(_ game: Career, season: Int?, club: Int?, group: StatGroup? = nil) {
+    init(_ game: Career, season: Int? = nil, club: Int? = nil, group: StatGroup? = nil) {
         career = game.id
         year = game.year
         week = game.week
@@ -18,9 +18,87 @@ struct SeasonStatsRequest: Equatable {
     }
 }
 
+private struct StatSeasonSelection {
+    var season: Int?
+    private var chooseLatest: Bool
+    private var loaded: (request: SeasonStatsRequest, years: [Int])?
+
+    init(startingYear: Int?, careerTotals: Bool = false) {
+        season = careerTotals ? nil : startingYear
+        chooseLatest = startingYear == nil && !careerTotals
+    }
+
+    func years(for request: SeasonStatsRequest) -> [Int]? {
+        loaded.flatMap { $0.request == request ? $0.years : nil }
+    }
+
+    mutating func show(_ years: [Int], for request: SeasonStatsRequest) {
+        if chooseLatest {
+            season = years.first ?? request.year
+            chooseLatest = false
+        }
+        loaded = (request, years)
+    }
+}
+
+private struct StatSeasonMenu: View {
+    let game: Career
+    let identifier: String
+    @Binding var selection: StatSeasonSelection
+
+    var body: some View {
+        let request = SeasonStatsRequest(game)
+        Group {
+            if let years = selection.years(for: request) {
+                Picker("Season", selection: $selection.season) {
+                    ForEach(years, id: \.self) { year in
+                        Text(String(year)).tag(Optional(year))
+                    }
+                    if let chosen = selection.season, !years.contains(chosen) {
+                        Text(String(chosen)).tag(Optional(chosen))
+                    }
+                    Text("Career totals").tag(Optional<Int>.none)
+                }
+                .accessibilityIdentifier(identifier)
+                .accessibilityValue(Text(verbatim: selection.season.map(String.init) ?? "Career totals"))
+            } else {
+                ProgressView("Loading seasons…")
+            }
+        }
+        .task(id: request) {
+            guard selection.years(for: request) == nil,
+                  let years = await LeagueHistoryReader.shared.statYears(in: game),
+                  !Task.isCancelled else { return }
+            selection.show(years, for: request)
+        }
+    }
+}
+
+struct SeasonStatsOrder: Equatable {
+    let request: SeasonStatsRequest
+    let column: StatColumn
+    let ascending: Bool
+}
+
+struct RankedSeasonStats {
+    let order: SeasonStatsOrder
+    let table: SeasonStatTable
+    let rows: [SeasonStatRow]
+}
+
 extension LeagueHistoryReader {
-    func seasonTable(in game: Career, group: StatGroup, season: Int?, club: Int?) -> SeasonStatTable? {
-        try? game.seasonStatTable(group, season: season, club: club, checkingCancellation: Task.checkCancellation)
+    func statYears(in game: Career) -> [Int]? {
+        try? game.statSeasons(checkingCancellation: Task.checkCancellation)
+    }
+
+    func rankedSeasonStats(in game: Career, order: SeasonStatsOrder,
+                           reusing table: SeasonStatTable?) -> RankedSeasonStats? {
+        guard !Task.isCancelled, let group = order.request.group else { return nil }
+        let table = table ?? (try? game.seasonStatTable(group, season: order.request.season, club: order.request.club,
+                                                       checkingCancellation: Task.checkCancellation))
+        guard let table, !Task.isCancelled else { return nil }
+        return RankedSeasonStats(order: order, table: table,
+                                 rows: table.sorted(by: order.column, ascending: order.ascending))
     }
 
     func seasonLeaders(in game: Career, season: Int?, club: Int?, count: Int = 3) -> [StatLeaderList]? {
@@ -32,22 +110,19 @@ extension LeagueHistoryReader {
 struct SeasonStatsRoom: View {
     let game: Career
     @State private var group: StatGroup
-    @State private var season: Int?
+    @State private var seasons: StatSeasonSelection
     @State private var club: Int?
     @State private var sort: StatColumn
     @State private var ascending: Bool
     @State private var query = ""
-    @State private var loaded: (request: SeasonStatsRequest, table: SeasonStatTable)?
-    private let availableYears: [Int]
+    @State private var loaded: RankedSeasonStats?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     init(game: Career, startingYear: Int? = nil, careerTotals: Bool = false, club: Int? = nil, group: StatGroup = .passing,
          sort: StatColumn? = nil) {
         self.game = game
-        let years = game.statSeasons
-        availableYears = years
         _group = State(initialValue: group)
-        _season = State(initialValue: careerTotals ? nil : startingYear ?? years.first ?? game.year)
+        _seasons = State(initialValue: StatSeasonSelection(startingYear: startingYear, careerTotals: careerTotals))
         _club = State(initialValue: club)
         let column = sort.flatMap { group.columns.contains($0) ? $0 : nil } ?? group.defaultSort
         _sort = State(initialValue: column)
@@ -55,24 +130,24 @@ struct SeasonStatsRoom: View {
     }
 
     private var showsTable: Bool { typeSize < .xxLarge }
+    private var season: Int? { seasons.season }
 
     var body: some View {
+        let ready = seasons.years(for: SeasonStatsRequest(game)) != nil
         let request = SeasonStatsRequest(game, season: season, club: club, group: group)
-        let table = loaded.flatMap { $0.request == request ? $0.table : nil }
-        let ranked = table?.sorted(by: sort, ascending: ascending) ?? []
-        let matching = ranked.enumerated().filter { query.isEmpty || $0.element.name.localizedCaseInsensitiveContains(query) }
-        let columns = StatTableColumns.shown(for: group, sortedBy: sort)
+        let order = ready ? SeasonStatsOrder(request: request, column: sort, ascending: ascending) : nil
+        let displayed = loaded.flatMap { $0.order.request == request ? $0 : nil }
+        let table = displayed?.table
+        let displayedSort = displayed?.order.column ?? sort
+        let matching = (displayed?.rows ?? []).enumerated().filter {
+            query.isEmpty || $0.element.name.localizedCaseInsensitiveContains(query)
+        }
+        let columns = StatTableColumns.shown(for: group, sortedBy: displayedSort)
         List {
             Section {
                 StatGroupBar(selection: $group)
                     .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
-                Picker("Season", selection: $season) {
-                    ForEach(availableYears, id: \.self) { year in
-                        Text(String(year)).tag(Optional(year))
-                    }
-                    Text("Career totals").tag(Optional<Int>.none)
-                }
-                .accessibilityIdentifier("season-stats-season")
+                StatSeasonMenu(game: game, identifier: "season-stats-season", selection: $seasons)
                 Picker("Clubs", selection: $club) {
                     Text("Whole league").tag(Optional<Int>.none)
                     if let own = game.userClub { Text(game.clubs[own].name).tag(Optional(own)) }
@@ -93,16 +168,17 @@ struct SeasonStatsRoom: View {
                     Text("No \(group.label.lowercased()) statistics recorded yet.").foregroundStyle(.secondary)
                 } else if matching.isEmpty {
                     ContentUnavailableView.search(text: query)
+                        .accessibilityIdentifier("season-stats-no-results")
                 }
                 ForEach(matching, id: \.element.id) { index, row in
                     let rank = index + 1
-                    let qualified = !sort.isRate || table?.qualifies(row) == true
+                    let qualified = !displayedSort.isRate || table?.qualifies(row) == true
                     NavigationLink {
                         SeasonStatLineRoom(game: game, row: row, season: season, club: club, lead: group)
                     } label: {
                         StatTableRow(rank: qualified ? String(rank) : "", title: row.name,
                                      subtitle: subtitle(for: row), line: row.line, columns: columns,
-                                     sort: sort, showsTable: showsTable, face: game.face(for: row), file: .player(row.id))
+                                     sort: displayedSort, showsTable: showsTable, face: game.face(for: row), file: .player(row.id))
                     }
                     .accessibilityIdentifier("season-stats-row-\(row.id)")
                 }
@@ -111,18 +187,18 @@ struct SeasonStatsRoom: View {
                     StatTableHeader(columns: columns, sort: $sort, ascending: $ascending, leading: "Player")
                 }
             } footer: {
-                if let table { footer(table) }
+                if let table { footer(table, sortedBy: displayedSort) }
             }
         }
         .listStyle(.plain)
         .navigationTitle(club.map { game.clubs[$0].name + " stats" } ?? "Season stats").playerFiles()
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, prompt: "Find a player")
-        .task(id: request) {
-            guard loaded?.request != request,
-                  let table = await LeagueHistoryReader.shared.seasonTable(in: game, group: group, season: season, club: club),
+        .task(id: order) {
+            guard let order, loaded?.order != order,
+                  let ranked = await LeagueHistoryReader.shared.rankedSeasonStats(in: game, order: order, reusing: table),
                   !Task.isCancelled else { return }
-            loaded = (request, table)
+            loaded = ranked
         }
         .onChange(of: group) { _, next in
             sort = next.defaultSort
@@ -135,7 +211,7 @@ struct SeasonStatsRoom: View {
         return ([row.position?.rawValue] + [clubs.isEmpty ? nil : clubs.joined(separator: ", ")]).compactMap { $0 }.joined(separator: " · ")
     }
 
-    @ViewBuilder private func footer(_ table: SeasonStatTable) -> some View {
+    @ViewBuilder private func footer(_ table: SeasonStatTable, sortedBy sort: StatColumn) -> some View {
         let scope = season.map { "\(String($0)) regular season" } ?? "Regular seasons on file"
         let count = "\(table.rows.count) \(table.rows.count == 1 ? "player" : "players")"
         if sort.isRate, let qualifier = table.qualifier {
@@ -495,23 +571,22 @@ struct StatLeadersRoom: View {
     let game: Career
     /// The club the Team side shows: the GM's club unless the page was opened from another club.
     let teamClub: Int?
-    private let availableYears: [Int]
     @State private var teamSide: Bool
-    @State private var season: Int?
+    @State private var seasons: StatSeasonSelection
     @State private var loaded: (request: SeasonStatsRequest, rows: [StatLeaderList])?
 
     init(game: Career, club: Int? = nil, showsTeam: Bool = false, startingYear: Int? = nil) {
         self.game = game
         teamClub = club ?? game.userClub
         _teamSide = State(initialValue: showsTeam && (club ?? game.userClub) != nil)
-        let years = game.statSeasons
-        availableYears = years
-        _season = State(initialValue: startingYear ?? years.first ?? game.year)
+        _seasons = State(initialValue: StatSeasonSelection(startingYear: startingYear))
     }
 
     var body: some View {
         let scope = teamSide ? teamClub : nil
-        let request = SeasonStatsRequest(game, season: season, club: scope)
+        let ready = seasons.years(for: SeasonStatsRequest(game)) != nil
+        let season = seasons.season
+        let request = ready ? SeasonStatsRequest(game, season: season, club: scope) : nil
         let leaders = loaded.flatMap { $0.request == request ? $0.rows : nil }
         List {
             Section {
@@ -523,14 +598,12 @@ struct StatLeadersRoom: View {
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("leaders-scope")
                 }
-                Picker("Season", selection: $season) {
-                    ForEach(availableYears, id: \.self) { year in Text(String(year)).tag(Optional(year)) }
-                    Text("Career totals").tag(Optional<Int>.none)
-                }
+                StatSeasonMenu(game: game, identifier: "leaders-season", selection: $seasons)
                 NavigationLink(scope == nil ? "Full league stats" : "Full team stats") {
                     SeasonStatsRoom(game: game, startingYear: season, careerTotals: season == nil, club: scope)
                 }
                 .accessibilityIdentifier("leaders-full-stats")
+                .disabled(!ready)
             }
             if leaders == nil {
                 ProgressView("Loading leaders…")
@@ -569,12 +642,13 @@ struct StatLeadersRoom: View {
             if scope == nil {
                 Section {
                     NavigationLink("Top 50 by statistic") { LeagueLeaders(game: game, startingYear: season) }
+                        .disabled(!ready)
                 }
             }
         }
         .task(id: request) {
-            guard loaded?.request != request,
-                  let rows = await LeagueHistoryReader.shared.seasonLeaders(in: game, season: season, club: scope),
+            guard let request, loaded?.request != request,
+                  let rows = await LeagueHistoryReader.shared.seasonLeaders(in: game, season: request.season, club: request.club),
                   !Task.isCancelled else { return }
             loaded = (request, rows)
         }
