@@ -77,7 +77,11 @@ enum PlayerCeiling {
         for (skill, weight) in skillRoom {
             let spread = 0.6 + 0.8 * random.unit()
             let current = player.skills[keyPath: skill.key]
-            ceiling[keyPath: skill.key] = max(current, min(99, current + room * weight * spread * headroom(current)))
+            let natural = max(current, min(99, current + room * weight * spread * headroom(current)))
+            // Room an ordinary situation leaves out of reach (#331), so a typical career reaches what it did before.
+            let margin = DevelopmentReach.shortfall(skill, ceiling: natural, position: player.position,
+                                                    quality: DevelopmentReach.ordinaryQuality)
+            ceiling[keyPath: skill.key] = min(99, natural + margin)
         }
         return ceiling
     }
@@ -153,6 +157,7 @@ extension Career {
     static func fillCeilings(_ players: inout [Athlete], leagueSeed: UInt64) {
         for index in players.indices where players[index].ceiling == nil {
             players[index].ceiling = PlayerCeiling.generate(for: players[index], leagueSeed: leagueSeed)
+            players[index].ceilingAllowsForSituation = true
         }
     }
 
@@ -174,6 +179,7 @@ extension Career {
         if var office = draft {
             for index in office.board.indices where office.board[index].athlete.ceiling == nil {
                 office.board[index].athlete.ceiling = PlayerCeiling.generate(for: office.board[index].athlete, leagueSeed: seed)
+                office.board[index].athlete.ceilingAllowsForSituation = true
             }
             draft = office
         }
@@ -259,7 +265,10 @@ extension Career {
         let decline = PlayerCeiling.declineAge(player.position)
         guard player.age < decline else { return PotentialRead(low: current, high: current, peaked: true) }
         let position = player.position
-        let trueRoom = max(0, hiddenCeiling(of: player).grade(at: position) - player.skills.grade(at: position))
+        let ceiling = hiddenCeiling(of: player)
+        // Scouts project an ordinary development situation (#331).
+        let reachable = DevelopmentReach.applies(to: player) ? DevelopmentReach.ordinaryReach(ceiling, position: position) : ceiling
+        let trueRoom = max(0, reachable.grade(at: position) - player.skills.grade(at: position))
         // Upside is skewed: a few players have far more room, so the usual player has a little less than the average.
         let typical = 0.9 * PlayerCeiling.typicalRoom(age: player.age, position: position) * PlayerCeiling.positionRoomFactor(position)
             * PlayerCeiling.headroom(Double(current))
@@ -319,5 +328,61 @@ struct PotentialCareerPath {
             best = max(best, gain)
         }
         return best
+    }
+}
+
+/// How much of his ceiling a player can ever reach where he is (#331). Coaching and the fit between his
+/// game and the role his scheme gives him decide it: with the strongest teachers and a role built on his best
+/// skills he can reach his ceiling, while weak teaching in a role that wastes him leaves him a few points short.
+/// Playing time still sets how fast he closes the room; this sets where the room ends.
+enum DevelopmentReach {
+    /// Overall points left short of the ceiling with the weakest coaching and the worst fit, for typical headroom.
+    static let fullShortfall = 6.0
+    /// How much of the situation coaching decides; scheme fit decides the rest.
+    static let coachingShare = 0.6
+    /// A little above the middle of the league: strong staffs build more stars than weak ones cost, so the margin
+    /// is set where the league's tiers stay where they were (#251).
+    static let ordinaryQuality = 0.75
+
+    /// 0 for the weakest development teaching in the league, 1 for the strongest. `teaching` is the
+    /// ratio used in development, (teaching + specialty bonus) / 65.
+    static func coachingQuality(teaching: Double) -> Double {
+        min(1, max(0, (teaching * 65 - 45) / 45))
+    }
+
+    /// How well a role uses the skills his ceiling is built on, against the other jobs at his position.
+    /// 0.5 is an ordinary fit; a role built on his best skills is near 1, one built on his weakest near 0.
+    static func fit(of player: Athlete, ceiling: Skills, in role: PlayerRole) -> Double {
+        var future = player
+        future.skills = ceiling
+        let jobs = PlayerRole.options(at: player.position).filter { !$0.chartsBackfieldProtection && !$0.chartsRunFits }
+        guard jobs.count > 1 else { return 0.5 }
+        let mean = jobs.map { $0.execution(on: future) }.reduce(0, +) / Double(jobs.count)
+        return min(1, max(0, 0.5 + (role.execution(on: future) - mean) / 6))
+    }
+
+    /// Whether this player's ceiling leaves room for his situation. A ceiling not yet stored will.
+    static func applies(to player: Athlete) -> Bool {
+        player.ceiling == nil || player.ceilingAllowsForSituation == true
+    }
+
+    /// The skills an ordinary situation can reach under this ceiling.
+    static func ordinaryReach(_ ceiling: Skills, position: Position) -> Skills {
+        var reach = ceiling
+        for (skill, _) in PlayerCeiling.skillRoom {
+            reach[keyPath: skill.key] -= shortfall(skill, ceiling: ceiling[keyPath: skill.key], position: position, quality: ordinaryQuality)
+        }
+        return reach
+    }
+
+    static func quality(coaching: Double, fit: Double) -> Double {
+        coachingShare * coaching + (1 - coachingShare) * fit
+    }
+
+    /// The part of a skill's ceiling out of reach in this situation. Near the top of the scale, where room is scarce,
+    /// the shortfall shrinks with it.
+    static func shortfall(_ skill: PersonnelSkill, ceiling: Double, position: Position, quality: Double) -> Double {
+        let weight = PlayerCeiling.skillRoom.first { $0.0 == skill }?.1 ?? 1
+        return fullShortfall / PlayerCeiling.positionRoomFactor(position) * weight * PlayerCeiling.headroom(ceiling) * (1 - quality)
     }
 }
