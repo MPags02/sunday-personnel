@@ -566,6 +566,11 @@ public extension Career {
                         && practicePromotionCharge($0.id) <= ledger.capRoom(for: clubs[id])
                 }).max(by: { staffGrade(of: $0, for: id) < staffGrade(of: $1, for: id) }) {
                     try activateReserve(reserve.id, for: id)
+                    // The staff slots him by its read, as it does a man back from injured reserve (#570). Left at
+                    // the foot of the chart, he would sit again behind a lesser player once that player healed.
+                    let read = staffGrade(of: reserve, for: id)
+                    let rank = clubs[id].depth(at: position).filter { $0.id != reserve.id && staffGrade(of: $0, for: id) >= read }.count
+                    clubs[id].move(reserve.id, to: rank)
                 }
                 if clubs[id].depth(at: position).filter({ $0.weeksOut == 0 }).count < jobs { needsMarket = true }
             }
