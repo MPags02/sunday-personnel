@@ -526,7 +526,7 @@ struct DealEditor: View {
                             .listRowInsets(EdgeInsets()).listRowBackground(Palette.clubGreen)
                         PriorityMeters(priorities: career.contractPriorities(of: player))
                         let priority = value.agentFocus(for: player)
-                        LabeledContent("Agent priority", value: priority)
+                        SheetFact(label: "Agent priority", value: priority)
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel("Agent priority")
                             .accessibilityValue(priority)
@@ -543,7 +543,7 @@ struct DealEditor: View {
                     }
                     Section("Offer") {
                         if let term = career.initialRookieTerm(for: player, club: club), !extending {
-                            LabeledContent("First rookie contract", value: "\(term) years")
+                            SheetFact(label: "First rookie contract", value: "\(term) years")
                         } else { YearPills(years: $years) }
                         // Each amount can be typed or stepped. The steppers give way to the label at accessibility text sizes.
                         LabeledContent("Annual salary ($M)") {
@@ -571,7 +571,7 @@ struct DealEditor: View {
                         }
                         if let deal {
                             // The guarantee is part of the whole contract, not a second yearly figure (#478).
-                            LabeledContent("Total value", value: money(deal.salaries.reduce(0, +)))
+                            SheetFact(label: "Total value", value: money(deal.salaries.reduce(0, +)), strong: true)
                                 .accessibilityIdentifier("offer-total-value")
                         }
                         Picker("Salary loading", selection: $shape) {
@@ -595,7 +595,7 @@ struct DealEditor: View {
                                 ForEach(career.freeAgentTraitCall(for: player, observer: club).lines, id: \.self) { Text($0) }
                                 if let assignment = career.proAssignmentFilm(for: player) { Text(assignment) }
                                 if let outlook = career.specialistMarketOutlook(for: player) {
-                                    LabeledContent("2-year outlook", value: outlook)
+                                    SheetFact(label: "2-year outlook", value: outlook)
                                 }
                             } label: {
                                 LabeledContent("Scouting report", value: value.roleIncludingReturns)
@@ -633,10 +633,12 @@ struct DealEditor: View {
                     }
                     if let counter = career.agentCounter(for: player.id, extending: extending) {
                         Section("Agent counteroffer") {
-                            Text(counter.reason)
-                            LabeledContent("Annual salary", value: money(counter.terms.originalAnnual))
-                            LabeledContent("Term", value: "\(counter.terms.years) yr · \(counter.terms.shape.rawValue)")
-                            LabeledContent("Guarantee", value: money(counter.terms.guaranteed))
+                            SheetNote(tag: "His agent", tone: .info, text: counter.reason)
+                            FileTiles(tiles: [
+                                FileTile(label: "Per year", value: money(counter.terms.originalAnnual)),
+                                FileTile(label: "Term", value: "\(counter.terms.years) yr", note: counter.terms.shape.rawValue),
+                                FileTile(label: "Guarantee", value: money(counter.terms.guaranteed)),
+                            ])
                             Button("Use counteroffer terms") { setTerms(counter.terms) }
                         }
                     }
@@ -652,7 +654,7 @@ struct DealEditor: View {
                                     let later = Array(outlook.seasons.dropFirst())
                                     if !later.isEmpty {
                                         if let short = later.first(where: { $0.room < 0 }) {
-                                            LabeledContent("Cap shortfall in \(String(short.year))", value: short.roomLabel)
+                                            SheetFact(label: "Cap shortfall in \(String(short.year))", value: short.roomLabel, alert: true)
                                         }
                                         DisclosureGroup(later.count == 1 ? "Final year" : "Remaining \(later.count) years") {
                                             ForEach(later) { season in capRow(season) }
@@ -674,7 +676,7 @@ struct DealEditor: View {
                             let band = "\(player.position.rawValue)-\(Int(value.projectedGrade) / 8)"
                             if let sample = market.comparables?[band], sample.count >= 4,
                                let low = sample.lowerQuartile, let high = sample.upperQuartile {
-                                LabeledContent("Middle half of comparable deals", value: "\(money(low))–\(money(high))/yr")
+                                SheetFact(label: "Middle half of comparable deals", value: "\(money(low))–\(money(high))/yr")
                             }
                             Text(value.fit)
                             Text(value.evidence).foregroundStyle(.secondary)
@@ -683,7 +685,7 @@ struct DealEditor: View {
                     let receivingJob = career.receivingJob(for: player.position, at: club)
                     if extending || (value.receiving != nil && receivingJob != nil) {
                         Section("Agent’s view") {
-                            if extending { LabeledContent("Projected job", value: value.roleIncludingReturns) }
+                            if extending { SheetFact(label: "Projected job", value: value.roleIncludingReturns) }
                             if let outlook = value.receiving, let job = receivingJob {
                                 LabeledContent("Projected QB", value: outlook.quarterbacks)
                                     .accessibilityElement(children: .ignore)
@@ -871,15 +873,19 @@ struct DealEditor: View {
         .background(.regularMaterial)
     }
 
+    /// One season of the offer: the year and its cap charge on one line, then the room it leaves and what a cut would cost.
     private func capRow(_ season: ContractSeason, weeks: Int? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            LabeledContent(weeks.map { $0 == 0 ? "Postseason signing pay" : "\(season.year) · \($0) salary \($0 == 1 ? "week" : "weeks")" } ?? String(season.year),
-                           value: contractDollars(season.salary))
-            LabeledContent("Room after deal", value: season.roomLabel)
-                .font(.subheadline)
+        let title = weeks.map { $0 == 0 ? "Postseason signing pay" : "\(season.year) · \($0) salary \($0 == 1 ? "week" : "weeks")" } ?? String(season.year)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: title).font(.subheadline.weight(.semibold))
+                Spacer(minLength: 8)
+                Text(verbatim: contractDollars(season.salary)).font(.system(.body, design: .serif).bold()).monospacedDigit()
+            }
+            .accessibilityElement(children: .combine)
+            SheetFact(label: "Room after deal", value: season.roomLabel, alert: season.room < 0)
                 .accessibilityIdentifier("contract-room-\(season.year)")
-            LabeledContent("Owed if cut afterward", value: contractDollars(season.guaranteeAfterSeason))
-                .font(.caption).foregroundStyle(.secondary)
+            SheetFact(label: "Owed if cut afterward", value: contractDollars(season.guaranteeAfterSeason))
         }
     }
 
