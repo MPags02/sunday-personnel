@@ -373,8 +373,15 @@ struct RushClocks {
 }
 
 public enum Passing {
-    static func ordinaryRouteSeparation(_ receiver: Skills, deep: Bool) -> Double {
-        0.65 + (receiver.technique - 70) * 0.009 + (receiver.speed - 65) * (deep ? 0.009 : 0.003)
+    static func ordinaryRouteSeparation(_ receiver: Skills, deep: Bool, attachedTightEnd: Bool = false) -> Double {
+        let speedWeight = deep ? 0.009 : 0.003
+        let ordinary = 0.65 + (receiver.technique - 70) * 0.009 + (receiver.speed - 65) * speedWeight
+        guard attachedTightEnd else { return ordinary }
+
+        // An attached tight end starts in traffic. Retain the established window at the
+        // 75-skill starter and limit how much extra separation high grades buy off that release.
+        let starterAdvantage = (receiver.technique - 75) * 0.009 + (receiver.speed - 75) * speedWeight
+        return ordinary - max(0, starterAdvantage) * 0.5
     }
 
     static func downfieldShare(_ qb: Athlete, attack: Attack, adjustment: Double) -> Double {
@@ -660,7 +667,9 @@ public enum Passing {
                     : max(timed, underneathBreak(receiver: receiver, quarterback: qb, depth: targetDepth, seed: seed))
             }
         }
-        let neutralSeparation = ordinaryRouteSeparation(receiver.skills, deep: deep)
+        let attachedTightEnd = receiver.position == .te && matchup.primaryAlignment == .attached
+            && matchup.screen == nil && !hot
+        let neutralSeparation = ordinaryRouteSeparation(receiver.skills, deep: deep, attachedTightEnd: attachedTightEnd)
             + (deep && matchup.shell == .quarters ? -0.17 : 0) - congestion * 0.21
             + receiverVertical * (deep ? 0.16 : -0.11)
         let baseSeparation = neutralSeparation + (70 - cover) * 0.009
