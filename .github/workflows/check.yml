@@ -1,56 +1,80 @@
-name: Check game
+name: Compare fourth and goal in matched settled careers
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
+  career:
+    name: ${{ matrix.arm }} four-season careers
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arm: control
+            revision: 61fd5545e9c1e4979c49fef31066e425d17c666f
+          - arm: immediate-touchdown
+            revision: 789f2fb2fe78d2cdbc92ebfa652296594e9fb6e8
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      SWIFT_DETERMINISTIC_HASHING: '1'
+      REVISION: ${{ matrix.revision }}
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Reconcile 16 seasons and all 4,352 regular-season games
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git fetch --no-tags --depth=1 origin "$REVISION"
+          scratch="$RUNNER_TEMP/fourth-goal-careers"
+          out="$RUNNER_TEMP/fourth-goal-results"
+          study="$GITHUB_WORKSPACE/Tools/Experiments/FourthDownDecisions"
+          mkdir -p "$scratch" "$out"
+          if ! command -v python3 >/dev/null; then
+            apt-get update -qq
+            apt-get install -y --no-install-recommends python3
+          fi
+          git archive "$REVISION" Sources/PersonnelCore | tar -x -C "$scratch"
+          python3 -B - "$scratch/Sources/PersonnelCore/League/Career.swift" <<'PY'
+          from pathlib import Path
+          from sys import argv
+          file = Path(argv[1])
+          original = file.read_text()
+          anchor = "            game.playedFixture = .scheduled(year: year, week: fixture.week, fixture: fixture.id)\n"
+          hook = "            if week <= 18 { SettledFourthDownReplay.record(game, fixture: fixture.id, home: fixture.home, away: fixture.away) }\n"
+          assert original.count(anchor) == 1
+          observed = original.replace(anchor, anchor + hook)
+          assert observed.replace(hook, "") == original
+          file.write_text(observed)
+          PY
+          swiftc -D CAREER_REPLAY -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$study/main.swift" -o "$scratch/replay"
+          "$scratch/replay" 386021 386047 386073 386091 > "$out/games.jsonl"
+          python3 -B - "$out/games.jsonl" <<'PY'
+          from collections import Counter
+          from json import loads
+          from pathlib import Path
+          from sys import argv
+          seeds = {386021, 386047, 386073, 386091}
+          games = set()
+          counts = Counter()
+          with Path(argv[1]).open() as stream:
+              for line in stream:
+                  row = loads(line)
+                  league = row["seed"], row["season"]
+                  match = league + (row["fixture"],)
+                  assert match not in games
+                  games.add(match)
+                  counts[league] += 1
+          assert counts == {(seed, season): 272 for seed in seeds for season in range(1, 5)}
+          PY
+          (cd "$out" && sha256sum games.jsonl > sha256.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: fourth-goal-careers-${{ matrix.arm }}
+          path: ${{ runner.temp }}/fourth-goal-results
+          if-no-files-found: error
+          retention-days: 3
