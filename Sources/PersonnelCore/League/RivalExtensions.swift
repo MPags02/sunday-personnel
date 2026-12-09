@@ -43,7 +43,7 @@ extension Career {
             return false
         }
         // Drafted players must finish three seasons before renegotiating. Undrafted players must finish two.
-        let prospect = draftArchive?[player.id]
+        let prospect = prospectArchive.prospect(for: player.id)
         let classYear = prospect?.collegeClassYear ?? prospect?.selectionProjection?.year ?? current.fifthYearDraftClass
         guard let classYear else { return true }
         if prospect?.draftSlot != nil || current.fifthYearDraftClass != nil { return year >= classYear + 3 }

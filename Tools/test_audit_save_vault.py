@@ -75,6 +75,36 @@ class SaveVaultTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "vault layout"):
                 read_career(path)
 
+    def test_filed_prospects_restore_original_draft_files_and_validate_their_keys(self):
+        old = {"athlete": {"id": 10}, "school": "Ridge", "collegeStats": {"passYards": 120}}
+        current = {"athlete": {"id": 11}, "school": "Valley"}
+        page = plistlib.dumps(old, fmt=plistlib.FMT_BINARY)
+        checksum = ((page_checksum(page) ^ 10) * 1099511628211) & 0xffffffffffffffff
+        files = {"10": {"bytes": page, "checksum": checksum}}
+        vault = {"cutoff": 2027, "filedDraftClasses": files}
+        live = {"draftArchive": {"11": current}}
+        dynasty = {"live": plistlib.dumps(live), "pages": [], "players": 0}
+        envelope = {"version": 11, "dynasty": dynasty}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "save.career"
+
+            def write():
+                dynasty["vault"] = plistlib.dumps(vault, fmt=plistlib.FMT_BINARY)
+                path.write_bytes(plistlib.dumps(envelope, fmt=plistlib.FMT_BINARY))
+
+            write()
+            self.assertEqual(read_career(path)["draftArchive"], {"10": old, "11": current})
+            envelope["version"] = 8
+            write()
+            with self.assertRaisesRegex(ValueError, "filed prospect layout"):
+                read_career(path)
+            envelope["version"] = 11
+            files["10"]["checksum"] = 0
+            write()
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                read_career(path)
+
+
     def test_indexed_season_games_read_signed_and_unknown_counts(self):
         counts = bytes([3, 0, 1, 1, 132, 2, 2, 2, 0, 13, 2, 84, 3, 0])
         game = {"year": 2026, "fixture": 1, "awayPlayers": [10, 20], "homePlayers": [30], "counts": counts}

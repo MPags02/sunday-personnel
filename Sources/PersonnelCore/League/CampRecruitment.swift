@@ -9,7 +9,7 @@ extension Career {
             guard draft?.board.contains(where: { $0.id == player.id && $0.teamID == nil }) == true else { return false }
             classYear = year + 1
         case .season:
-            guard let file = draftArchive?[player.id], file.collegeClassYear == year, file.teamID == nil else { return false }
+            guard let file = prospectArchive.prospect(for: player.id), file.collegeClassYear == year, file.teamID == nil else { return false }
             classYear = year
         default: return false
         }

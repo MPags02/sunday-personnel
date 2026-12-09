@@ -107,6 +107,17 @@ def restore_vault(career, vault):
     for key, field in (("leagueGames", "leagueGameSeasons"), ("draftClasses", "draftArchive")):
         if vault.get(key):
             career[field] = {**vault[key], **career.get(field, {})}
+    if "filedDraftClasses" in vault:
+        files = vault["filedDraftClasses"]
+        draft = career.setdefault("draftArchive", {})
+        if not files or files.keys() & draft.keys():
+            raise ValueError("Invalid filed prospect archive")
+        for player, page in files.items():
+            key = int(player)
+            prospect = plistlib.loads(checked_archive_bytes(page, "bytes", count=key & 0xffffffffffffffff))
+            if prospect["athlete"]["id"] != key:
+                raise ValueError("Invalid filed prospect identity")
+            draft[player] = prospect
     transactions = vault.get("transactions", {})
     if "filedTransactions" in vault:
         filed = vault["filedTransactions"]
@@ -174,13 +185,20 @@ def read_career(path, *, include_history=True):
     if "dynasty" in envelope:
         dynasty = envelope["dynasty"]
         career = plistlib.loads(dynasty["live"])
-        chunked = envelope.get("version") == 10
-        if ("vaultBlocks" in dynasty) != chunked or (chunked and ("vault" in dynasty or "expandedVault" in dynasty)):
+        version = envelope.get("version")
+        chunked = "vaultBlocks" in dynasty
+        if ((version == 10 and not chunked) or (chunked and version not in (10, 11))
+                or (chunked and ("vault" in dynasty or "expandedVault" in dynasty))):
             raise ValueError("Invalid season vault layout")
+        vault = {}
         if chunked:
-            restore_vault(career, load_vault_blocks(dynasty["vaultBlocks"]))
+            vault = load_vault_blocks(dynasty["vaultBlocks"])
         elif "vault" in dynasty:
-            restore_vault(career, load_archive_page(dynasty["vault"], dynasty.get("expandedVault")))
+            vault = load_archive_page(dynasty["vault"], dynasty.get("expandedVault"))
+        if ("filedDraftClasses" in vault) != (version == 11):
+            raise ValueError("Invalid filed prospect layout")
+        if vault:
+            restore_vault(career, vault)
         if not include_history:
             return career
         history = {}
