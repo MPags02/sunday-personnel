@@ -724,6 +724,12 @@ public extension Career {
         try advanceDraft(calls: DraftClockMarket(game: self), limit: 1)
     }
 
+    mutating func advanceDraftOnePick(reusing veterans: inout [Int: [Position: Int]]) throws {
+        var calls = DraftClockMarket(game: self, veteransByClub: veterans)
+        try advanceDraft(calls: &calls, limit: 1)
+        veterans = calls.veteransByClub
+    }
+
     /// After the GM acts, a draft he is watching waits on the next club's clock. Otherwise the rivals pick through.
     internal mutating func continueDraft() throws {
         try advanceDraft(calls: DraftClockMarket(game: self), limit: draft?.live == true ? 0 : nil)
@@ -736,8 +742,12 @@ public extension Career {
     }
 
     internal mutating func advanceDraft(calls: DraftClockMarket, limit: Int? = nil) throws {
-        guard market?.phase == .draft else { throw DealError.wrongPhase }
         var calls = calls
+        try advanceDraft(calls: &calls, limit: limit)
+    }
+
+    private mutating func advanceDraft(calls: inout DraftClockMarket, limit: Int?) throws {
+        guard market?.phase == .draft else { throw DealError.wrongPhase }
         var made = 0
         while let board = draft, board.cursor < board.order.count {
             let owner = board.order[board.cursor].owner

@@ -796,27 +796,29 @@ final class CareerFlowTests: XCTestCase {
         var selections = 0
         var filedRole = ""
         var filedTakeaway = ""
-        var watchedAPick = false
+        var watchedTwoPicks = false
         while selections < 24 {
             // Draft day is live (#490): rivals pick one at a time while the GM watches, or he skips to his turn.
             let skip = app.buttons["draft-my-pick"]
             if skip.waitForExistence(timeout: 3) {
                 XCTAssertFalse(app.buttons["draft-player"].exists)
-                if !watchedAPick {
-                    watchedAPick = true
+                if !watchedTwoPicks {
+                    watchedTwoPicks = true
                     XCTAssertTrue(app.buttons["draft-reel-play"].isHittable)
                     let tracker = app.descendants(matching: .any).matching(identifier: "draft-latest-pick").firstMatch
                     XCTAssertTrue(tracker.waitForExistence(timeout: 10))
-                    let before = tracker.value as? String ?? ""
                     let nextPick = app.buttons["draft-next-pick"]
-                    XCTAssertTrue(nextPick.waitForExistence(timeout: 10))
-                    XCTAssertTrue(nextPick.isHittable)
-                    nextPick.tap()
-                    let moved = NSPredicate { _, _ in
-                        guard tracker.exists, let value = tracker.value as? String else { return false }
-                        return value.hasPrefix("Latest pick:") && value != before
+                    for _ in 0..<2 {
+                        let before = tracker.value as? String ?? ""
+                        XCTAssertTrue(nextPick.waitForExistence(timeout: 10))
+                        XCTAssertTrue(nextPick.isHittable)
+                        nextPick.tap()
+                        let moved = NSPredicate { _, _ in
+                            guard tracker.exists, let value = tracker.value as? String else { return false }
+                            return value.hasPrefix("Latest pick:") && value != before
+                        }
+                        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 30), .completed)
                     }
-                    XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 30), .completed)
                     capture("Watching the draft", in: app)
                 }
                 if skip.exists { skip.tap(); awaitIdle(app) }
@@ -940,6 +942,7 @@ final class CareerFlowTests: XCTestCase {
                 app.navigationBars.buttons.element(boundBy: 0).tap()
             }
         }
+        XCTAssertTrue(watchedTwoPicks)
         XCTAssertGreaterThan(selections, 0)
         // Camp opens with its development report (#267): the drafted rookies take their first camp step.
         let campReport = app.buttons["camp-report"]

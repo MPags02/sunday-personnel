@@ -996,6 +996,7 @@ struct DraftRoom: View {
     @State private var reelPlaying = false
     @State private var reelSpeed = 1
     private struct ReelPlayback: Equatable { let playing: Bool; let speed: Int }
+    @State private var pickSession = DraftPickSession()
     @State private var selectedProspect: Prospect?
     @State private var tradingPick: PickRight?
     @State private var reviewingClockBid = false
@@ -1080,11 +1081,13 @@ struct DraftRoom: View {
     private func stepDraft() {
         guard let career = store.career, career.market?.phase == .draft, let board = career.draft,
               let pick = board.onClock, pick.owner != club else { reelPlaying = false; return }
+        let session = pickSession
+        let nextPick: (inout Career) throws -> Void = { try session.advance(&$0) }
         // The last pick also opens training camp, which takes long enough to show the spinner.
         if board.cursor + 1 >= board.order.count {
-            store.edit { try $0.advanceDraftOnePick() }
+            store.edit(nextPick)
         } else {
-            store.step { try $0.advanceDraftOnePick() }
+            store.step(nextPick)
         }
     }
 
