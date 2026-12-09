@@ -26,7 +26,7 @@ struct DeskChip: View {
     }
 }
 
-/// The desk's buttons: one lime primary action, quiet secondary actions, and an outlined warning action.
+/// The desk's buttons: one primary action in the shared fill (#528), quiet secondary actions, and an outlined warning action.
 struct DeskButtonStyle: ButtonStyle {
     enum Kind { case primary, quiet, warning }
     var kind = Kind.quiet
@@ -45,7 +45,7 @@ private struct DeskButtonBody: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         let ink: Color = !isEnabled ? Color.secondary
-            : kind == .primary ? Palette.clubGreen : kind == .warning ? Palette.alert : Color.primary
+            : kind == .primary ? Palette.prominentLabel : kind == .warning ? Palette.alert : Color.primary
         configuration.label
             .font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
             .padding(.horizontal, 8)
@@ -53,7 +53,7 @@ private struct DeskButtonBody: View {
             .foregroundStyle(ink)
             .background {
                 if kind == .warning && isEnabled { shape.strokeBorder(Palette.alert, lineWidth: 1.5) }
-                else if kind == .primary && isEnabled { shape.fill(Palette.lime) }
+                else if kind == .primary && isEnabled { shape.fill(Palette.primaryFill) }
                 else { shape.fill(Color(uiColor: .tertiarySystemFill)) }
             }
             .opacity(configuration.isPressed ? 0.65 : 1)
@@ -597,8 +597,8 @@ struct PayrollTable: View {
             Text(verbatim: title).font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 12)
                 .frame(minWidth: 44, minHeight: 36)
-                .foregroundStyle(selected ? Palette.clubGreen : Color.primary)
-                .background(selected ? Palette.lime : Color(uiColor: .tertiarySystemFill), in: Capsule())
+                .foregroundStyle(selected ? Palette.prominentLabel : Color.primary)
+                .background(selected ? Palette.primaryFill : Color(uiColor: .tertiarySystemFill), in: Capsule())
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
