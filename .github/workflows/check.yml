@@ -27,6 +27,7 @@ jobs:
           candidate=f77c5bc9de
           scratch="$RUNNER_TEMP/fourth-and-goal"
           mkdir -p "$scratch" "$RUNNER_TEMP/decisions"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git archive HEAD Tools/Experiments/FourthDownDecisions | tar -x -C "$scratch"
           if [[ "${{ matrix.arm }}" == control ]]; then
             git switch --detach "$baseline"
