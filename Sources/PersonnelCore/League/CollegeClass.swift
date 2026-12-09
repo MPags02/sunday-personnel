@@ -119,9 +119,14 @@ struct CollegeProgram {
 }
 
 enum CollegeClass {
+    /// A league replaces its backs faster than any other position: a back's prime runs about five years, from 22
+    /// to his aging onset at 27 (`Aging.profile`), against about seven elsewhere. Each class carries that many
+    /// more backs for their roster spots, so the league's backs hold their level as a career goes on (#330).
+    static let backTurnover = 7.0 / 5.0
+
     static func generate(year: Int, random: inout RandomSource) -> [Prospect] {
         let positions = Position.allCases
-        let weights = positions.map { Double($0.rosterSize) * (0.58 + random.unit() * 0.90) }
+        let weights = positions.map { Double($0.rosterSize) * (0.58 + random.unit() * 0.90) * ($0 == .rb ? backTurnover : 1) }
         let strength = positions.map { _ in (random.unit() - 0.5) * 15 }
         var pool = positions.indices.flatMap { i in Array(repeating: i, count: positions[i].startingJobs + 1) }
         let total = weights.reduce(0,+)
