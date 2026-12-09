@@ -159,6 +159,7 @@ final class SeasonTapThrough {
                 }
             }
             pick.tap()
+            press(app.buttons["confirm-move"])
             awaitIdle()
         }
         if app.staticTexts["draft-complete"].exists, app.navigationBars.buttons.count > 0 {
