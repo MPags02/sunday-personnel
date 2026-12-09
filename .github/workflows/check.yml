@@ -6,7 +6,6 @@ permissions:
   actions: read
 jobs:
   core:
-    needs: compare
     name: Assigned wraps and unchanged pressure checks
     runs-on: ubuntu-latest
     container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
