@@ -27,7 +27,8 @@ public enum MoraleLevel: Int, Comparable, CaseIterable {
 
 /// A player's morale and what drives it (#417). It is never hidden and never saved: every input is on the GM's
 /// screens (his place on the depth chart, the club's record, his contract and his agent's public value), and each
-/// one counts as much as the matching contract priority says. Morale moves his re-sign lean and his willingness to
+/// one counts as much as the matching contract priority says. A camp holdout the club left unanswered counts too,
+/// and his player card says so (#563). Morale moves his re-sign lean and his willingness to
 /// hold out. It never changes how he plays.
 public struct PlayerMorale: Equatable {
     /// Playing time against the role his agent says he has earned here, -1 to 0.5.
@@ -36,6 +37,8 @@ public struct PlayerMorale: Equatable {
     public let winning: Double
     /// His pay against his agent's public value, -1 to 0.2. A player in his first three seasons minds it less.
     public let pay: Double
+    /// A camp holdout his club left unanswered (#563), 0 down to -0.36. It counts in full for every player.
+    public let holdout: Double
     /// Each driver times how much its priority matters to him, -1 to 1.
     public let score: Double
 
@@ -49,6 +52,7 @@ public struct PlayerMorale: Equatable {
     /// The drivers that matter, strongest first, as short reasons for a player card.
     public var reasons: [String] {
         var parts: [(weight: Double, text: String)] = []
+        if holdout < 0 { parts.append((holdout * 3, "upset his holdout went unanswered")) }
         if role <= -0.15 { parts.append((role, "wants a bigger role")) }
         else if role >= 0.05 { parts.append((role * 0.5, "likes his role")) }
         if winning <= -0.2 { parts.append((winning, "frustrated by losing")) }
@@ -66,12 +70,13 @@ public struct PlayerMorale: Equatable {
     /// Each driver counts from 40% to 100% of its full weight, by how much its priority matters to him.
     static func emphasis(_ priority: Double) -> Double { 0.4 + 0.6 * min(1, max(0, priority)) }
 
-    init(role: Double, winning: Double, pay: Double, priorities: ContractPriorities) {
+    init(role: Double, winning: Double, pay: Double, holdout: Double = 0, priorities: ContractPriorities) {
         self.role = role
         self.winning = winning
         self.pay = pay
+        self.holdout = holdout
         payPart = pay * 0.45 * Self.emphasis(priorities.money)
-        let total = role * 0.55 * Self.emphasis(priorities.role) + winning * 0.40 * Self.emphasis(priorities.winning) + payPart
+        let total = role * 0.55 * Self.emphasis(priorities.role) + winning * 0.40 * Self.emphasis(priorities.winning) + payPart + holdout
         score = min(1, max(-1, total))
     }
 }
@@ -94,6 +99,7 @@ extension Career {
         return PlayerMorale(role: moraleRole(of: p, club: club, expectedRole: expectedRole),
                             winning: moraleWinning(club: club),
                             pay: moralePay(of: p, estimate: estimate),
+                            holdout: holdoutGrievance(of: p.id, club: club),
                             priorities: priorities)
     }
 
