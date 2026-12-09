@@ -89,14 +89,43 @@ extension LeagueMarket {
     }
 
     mutating func convertSalary(_ amount: Int, for player: Int, club: Int, week: Int) throws {
-        guard var deal = contracts[player], amount >= 2, amount <= restructureLimit(for: deal, week: week),
-              bonusProration?[player]?.club == nil || bonusProration?[player]?.club == club else { throw DealError.invalidTerms }
-        var bonus = bonusProration?[player] ?? BonusProration(club: club, charges: [])
+        guard let deal = contracts[player] else { throw DealError.invalidTerms }
+        let conversion = try salaryConversion(amount, deal: deal, bonus: bonusProration?[player], club: club, week: week)
+        contracts[player] = conversion.deal
+        if bonusProration == nil { bonusProration = [:] }
+        bonusProration?[player] = conversion.bonus
+    }
+
+    fileprivate func salaryConversion(_ amount: Int, deal: Deal, bonus: BonusProration?, club: Int, week: Int)
+        throws -> (deal: Deal, bonus: BonusProration) {
+        guard amount >= 2, amount <= restructureLimit(for: deal, week: week),
+              bonus == nil || bonus?.club == club else { throw DealError.invalidTerms }
+        var deal = deal
+        var bonus = bonus ?? BonusProration(club: club, charges: [])
         bonus.add(amount, years: deal.years)
         deal.convertCurrentSalary(amount, week: week)
-        contracts[player] = deal
-        if bonusProration == nil { bonusProration = [:] }
-        bonusProration?[player] = bonus
+        return (deal, bonus)
+    }
+
+    fileprivate func restructureSalaryReduction(for player: Int, club: GameClub, amount: Int) -> Int {
+        let reserves = (reserves?.practice[club.id] ?? []) + (reserves?.injured[club.id] ?? [])
+        let reserveReduction = reserves.reduce(0) { $0 + ($1.id == player ? amount : 0) }
+        if phase != .camp {
+            return club.players.reduce(reserveReduction) { $0 + ($1.id == player ? amount : 0) }
+        }
+
+        // A salary can fall below the camp cutoff. Removing its roster entry shows the most
+        // salary the conversion can save after another contract starts to count.
+        var remaining = club
+        var committed = self.committed(remaining)
+        var reduction = reserveReduction
+        for index in club.players.indices.reversed() where club.players[index].id == player {
+            remaining.players.remove(at: index)
+            let next = self.committed(remaining)
+            reduction += min(amount, committed - next)
+            committed = next
+        }
+        return reduction
     }
 }
 
@@ -127,22 +156,25 @@ public extension Career {
 
     internal func restructureQuote(_ player: Athlete, club: GameClub, amount: Int, ledger: LeagueMarket) throws -> RestructureQuote {
         guard let before = ledger.contracts[player.id] else { throw DealError.notEligible }
-        var revised = ledger
-        try revised.convertSalary(amount, for: player.id, club: club.id, week: regularSigningWeek)
-        guard let after = revised.contracts[player.id] else { throw DealError.notEligible }
+        let priorBonus = ledger.bonusProration?[player.id]
+        let (after, bonus) = try ledger.salaryConversion(amount, deal: before, bonus: priorBonus, club: club.id, week: regularSigningWeek)
         let newGuarantee = amount + after.guaranteed - before.guaranteed
         let preference = PlayerPreferences(player)
         let accepted = newGuarantee > 0 || preference.security >= preference.ambition
         let existingEarned = ledger.activePayroll?.earnedByClub[club.id]?[player.id] ?? 0
+        let salaryReduction = ledger.restructureSalaryReduction(for: player.id, club: club, amount: before.current - after.current)
+        let roomCreated = salaryReduction + (priorBonus?.charge(in: 0) ?? 0) - bonus.charge(in: 0)
         var term = after
-        var extensionDeal = revised.extensions[player.id]
+        var extensionDeal = ledger.extensions[player.id]
         let years = term.years + (extensionDeal?.years ?? 0)
         let seasons = (0..<years).map { offset in
-            let restructureBonus = revised.bonusProration?[player.id]?.charges.dropFirst(offset).reduce(0, +) ?? 0
+            let bonusCharge = bonus.charge(in: offset)
+            let restructureBonus = bonus.charges.dropFirst(offset).reduce(0, +)
             let dead = term.releaseCharges.reduce(0, +) + (extensionDeal?.releaseCharges.reduce(0, +) ?? 0) + restructureBonus
+            let roomDelta = offset == 0 ? roomCreated : (priorBonus?.charge(in: offset) ?? 0) - bonusCharge
             let season = RestructureSeason(year: personnelYear + offset,
-                capCharge: term.current + revised.scheduledBonus(for: player.id, year: offset) + (offset == 0 ? existingEarned : 0),
-                room: revised.capRoom(for: club, year: offset), deadIfReleased: dead)
+                capCharge: term.current + bonusCharge + (offset == 0 ? existingEarned : 0),
+                room: ledger.capRoom(for: club, year: offset) + roomDelta, deadIfReleased: dead)
             term.payYear()
             if term.years == 0, let next = extensionDeal {
                 term = next
@@ -150,8 +182,8 @@ public extension Career {
             }
             return season
         }
-        return RestructureQuote(bonus: amount, roomCreated: revised.capRoom(for: club) - ledger.capRoom(for: club),
-                                newGuarantee: newGuarantee, seasons: seasons, accepted: accepted)
+        return RestructureQuote(bonus: amount, roomCreated: roomCreated, newGuarantee: newGuarantee,
+                                seasons: seasons, accepted: accepted)
     }
 
     internal func postRestructure(_ player: Athlete, club: Int, quote: RestructureQuote, ledger: inout LeagueMarket) throws {
