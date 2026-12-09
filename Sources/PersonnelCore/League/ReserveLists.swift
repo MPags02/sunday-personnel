@@ -370,7 +370,7 @@ public extension Career {
         market = m
     }
 
-    var openingPracticeRecruitment: Bool { market?.phase == .season && week == 1 && draftArchive != nil }
+    var openingPracticeRecruitment: Bool { market?.phase == .season && week == 1 && prospectArchive.isPresent }
 
     mutating func releasePracticePlayer(_ id: Int) throws {
         guard let club = userClub, var ledger = market, [.camp,.season].contains(ledger.phase),
