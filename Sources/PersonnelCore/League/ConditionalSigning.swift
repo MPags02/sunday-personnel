@@ -199,8 +199,17 @@ extension Career {
         var reviews: [Int: Set<Position>] = [:]
         for club in clubs where club.id != userClub {
             if week > 18 && !schedule.contains(where: { $0.week == week && !$0.played && ($0.home == club.id || $0.away == club.id) }) { continue }
+            let reserved = market?.reserves?.injured[club.id]?.filter { $0.weeksOut >= 2 } ?? []
             let lost = Position.allCases.filter { position in
-                club.depth(at: position).prefix(position.startingJobs(in: club.plan)).contains { $0.weeksOut >= 2 }
+                let seats = position.startingJobs(in: club.plan), depth = club.depth(at: position)
+                if depth.prefix(seats).contains(where: { $0.weeksOut >= 2 }) { return true }
+                // A starter moved to injured reserve is as lost as one still on the roster (#570). He was a starter
+                // if the staff reads him above a man now holding one of the starting seats.
+                let absent = reserved.filter { $0.position == position }
+                guard !absent.isEmpty else { return false }
+                let standIns = depth.filter { $0.weeksOut == 0 }.prefix(seats).map { staffGrade(of: $0, for: club.id) }
+                guard standIns.count == seats, let weakest = standIns.min() else { return true }
+                return absent.contains { staffGrade(of: $0, for: club.id) > weakest }
             }
             if !lost.isEmpty { reviews[club.id] = Set(lost) }
         }
