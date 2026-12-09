@@ -34,7 +34,13 @@ public extension Career {
         guard let club = userClub else { return DealError.notEligible.rawValue }
         var trial = self
         do { try trial.release(player, from: club); return nil }
-        catch DealError.wrongPhase { return "Releases reopen when the league year allows roster moves." }
+        catch DealError.wrongPhase {
+            switch market?.phase {
+            case .review?: return "Releases reopen when the retention period opens."
+            case .draft?: return "Releases reopen after the draft."
+            default: return "Releases reopen when the league year allows roster moves."
+            }
+        }
         catch {
             if market?.phase == .season, clubs[club].players.count <= 22 { return "The active roster cannot drop below 22 players." }
             return (error as? LocalizedError)?.errorDescription ?? DealError.notEligible.rawValue

@@ -65,7 +65,7 @@ struct CutdownRoom: View {
             ForEach(plan.protectionChanges) { change in
                 Text(verbatim: "Staff change · \(change.summary) · \(change.athlete.position.rawValue)").font(.footnote)
             }
-            NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
+            NavigationLink("Kick and punt returners") { ReturnDepthRoom(club: club) }
             if team.players.contains(where: { $0.weeksOut >= 2 }) {
                 NavigationLink("Injured reserve") { ReserveRoom(club: club) }
             }
