@@ -542,7 +542,7 @@ struct ClubTabs: View {
         default:
             EmptyView()
         }
-        if !career.fifthYearOptions.isEmpty {
+        if career.hasFifthYearOptions {
             deskLink(DeskRow(symbol: "calendar.badge.plus", title: "Review fifth-year options", action: "Review")) { FifthYearOptionsRoom() }
         }
         if [.freeAgency, .draft, .camp].contains(market.phase), let round = market.lastBiddingRound, round.year == career.year + 1 {
