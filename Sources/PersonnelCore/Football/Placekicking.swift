@@ -130,11 +130,9 @@ struct Placekicking {
         var kickValue = kickAvailable
             ? make * (3 - kickoffValue) - (1 - make) * Self.possessionValue(at: Double(max(20, 107 - spot)))
             : -Double.infinity
-        if quarter < 4 || scoreMargin >= -3 {
-            // On goal-to-go the offense can also secure points on this snap. Keep the kick's
-            // reliability premium only for the chance the offense would still leave empty-handed.
-            let noImmediateTouchdown = goalToGo ? 1 - convert : 1
-            kickValue += max(0, make - 0.75) * 3.8 * noImmediateTouchdown
+        if !goalToGo, quarter < 4 || scoreMargin >= -3 {
+            // Reward a reliable kick over a conversion that still leaves more downs to score.
+            kickValue += max(0, make - 0.75) * 3.8
         }
         let success = goalToGo ? 7 - kickoffValue : Self.possessionValue(at: Double(min(99, spot + toGo + 3)))
         let goValue = convert * success - (1 - convert) * Self.possessionValue(at: Double(toGoal))
