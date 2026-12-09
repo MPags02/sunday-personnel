@@ -2,6 +2,34 @@ import XCTest
 @testable import PersonnelCore
 
 final class ContractTests: XCTestCase {
+    func testNumericalValuationPreservesTheSameInputsWithLiveAndEarlierFilm() throws {
+        let game = Career(seed: 67_304)
+        let home = game.clubs[0], away = game.clubs[1]
+        var match = try FootballGame(home: home, away: away, seed: 4_450)
+        let result = match.finish()
+        var compared = 0, earlier = 0
+        for player in away.players {
+            guard let line = result.players[player.id], line.snaps > 0 else { continue }
+            let history = [PlayerSeason(year: game.year - 2, club: away.id, line: line)]
+            func value(_ current: PlayerLine?, includesEvidence: Bool) -> Valuation {
+                Evaluation.value(player, to: home, line: current, cap: LeagueMarket.standardCap, priorSeasons: history,
+                                 includesEvidence: includesEvidence, lastFullSeason: game.year - 1)
+            }
+            for current in [nil, line] {
+                let full = value(current, includesEvidence: true)
+                let numeric = value(current, includesEvidence: false)
+                XCTAssertFalse(full.evidence.isEmpty)
+                XCTAssertEqual(numeric, Valuation(estimate: full.estimate, projectedGrade: full.projectedGrade,
+                                                  expectedRole: full.expectedRole, fit: full.fit, evidence: "",
+                                                  earlierFilmYear: full.earlierFilmYear, receiving: full.receiving))
+                if current == nil, full.earlierFilmYear != nil { earlier += 1 }
+                compared += 1
+            }
+        }
+        XCTAssertGreaterThan(compared, 30)
+        XCTAssertGreaterThan(earlier, 5)
+    }
+
     func testRunningBackPriceRespondsToReceivingWorkAlongsideCarries() {
         let game = Career(seed: 67304)
         let team = game.clubs[0], back = game.clubs[1].depth(at: .rb)[0]
