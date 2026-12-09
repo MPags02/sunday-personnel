@@ -5,7 +5,7 @@ struct HandoffApproach {
     let time, depth, stride, width, meshWidth, crossfield: Double
 
     init(in group: Formation, zone: Bool, optionGive: Bool, underCenter: Bool?, tired: Double,
-         random: inout RandomSource) {
+         shortTrack: ShortYardageFront.Track? = nil, random: inout RandomSource) {
         let gun = optionGive || underCenter == false
         let knownAlignment = gun || underCenter == true
         let meshTime = gun ? 1.19 : (knownAlignment ? 1.34 : 1.27)
@@ -13,8 +13,14 @@ struct HandoffApproach {
         depth = (gun ? 4.55 : (knownAlignment ? 5.45 : 5.05)) + (random.unit() - 0.5) * 1.75
         stride = max(2, (gun ? 3.85 : 4.75) + (group.back.skills.speed - 65) * 0.021
                      + (random.unit() - 0.5) * 1.65 - tired * 0.4)
-        width = optionGive ? 0.9 + random.unit() * 1.4
-            : zone ? 1.3 + random.unit() * 3.8 : 0.7 + random.unit() * 2.25
+        let widthDraw = random.unit()
+        switch shortTrack {
+        case .inside: width = 0.7 + widthDraw * 2.25
+        case .outside: width = 3.5 + widthDraw * 2.25
+        case nil:
+            width = optionGive ? 0.9 + widthDraw * 1.4
+                : zone ? 1.3 + widthDraw * 3.8 : 0.7 + widthDraw * 2.25
+        }
         let path = random.unit()
         crossfield = width + path * (zone ? 5.8 : 4.1)
         meshWidth = (gun ? 1.2 : (knownAlignment ? 3.7 : 3.0)) - path * (gun ? 2.7 : 3.6)
@@ -64,7 +70,7 @@ struct RunFrontContact {
     }
 
     init?(in group: Formation, zone: Bool, optionGive: Bool, approach: HandoffApproach, read: RunRead,
-          earlyRead: RunRead?, combination: Combination? = nil,
+          earlyRead: RunRead?, combination: Combination? = nil, shortFront: ShortYardageFront? = nil,
           onFirstThreat: (Athlete, Athlete) -> Void = { _, _ in }, random: inout RandomSource) {
         exchangeTime = approach.time
         let exchangeDepth = approach.depth, width = approach.width
@@ -86,12 +92,21 @@ struct RunFrontContact {
             return Block(blocker: blocker, defender: defender, arrival: arrival, gap: distance)
         }
 
-        let inside = duel(interior.anchor, interior.tackle,
-                          landmark: interior.shade, edge: false, reaction: random.unit())
+        let first: Block
         let edgeBlocker = group.runEdgeBlocker
-        let outside = duel(edgeBlocker, group.edge, landmark: edgeBlocker.id == group.tackle.id ? 4.6 : 5.6,
-                           edge: true, reaction: random.unit())
-        let first = !optionGive && outside.arrival < inside.arrival ? outside : inside
+        let edgeWidth = edgeBlocker.id == group.tackle.id ? 4.6 : 5.6
+        if let shortFront {
+            guard let track = shortFront.track,
+                  let blocker = group.offense.first(where: { $0.id == shortFront.blockerID }),
+                  let defender = group.defense.first(where: { $0.id == shortFront.defenderID }) else { return nil }
+            first = duel(blocker, defender, landmark: track == .outside ? edgeWidth : interior.shade,
+                         edge: track == .outside, reaction: random.unit())
+        } else {
+            let inside = duel(interior.anchor, interior.tackle,
+                              landmark: interior.shade, edge: false, reaction: random.unit())
+            let outside = duel(edgeBlocker, group.edge, landmark: edgeWidth, edge: true, reaction: random.unit())
+            first = !optionGive && outside.arrival < inside.arrival ? outside : inside
+        }
         onFirstThreat(first.blocker, first.defender)
         blocker = first.blocker
         defender = first.defender
@@ -145,13 +160,14 @@ struct RunFrontContact {
         return (8 + stride / (1 - breakaway) * (9 + speed * 0.16), false)
     }
 
-    func finish(back: Athlete, tired: Double, wrap: Double, random: inout RandomSource) -> (yards: Double, escaped: Bool) {
+    func finish(back: Athlete, tired: Double, wrap: Double, canEscape: Bool = true,
+                random: inout RandomSource) -> (yards: Double, escaped: Bool) {
         let angle = min(1, max(0, 0.20 + gap * 0.11 + cutAngle * 0.32 + (random.unit() - 0.5) * 0.58))
         let power = back.skills.power - (defender.skills.power + defender.skills.technique) * 0.5
         let travel = max(0, 0.80 + angle * 3.5 + (wrap - 0.5) * 2.9 + (upfieldSpeed - 3.6) * 0.32
                          + power * 0.024 - tired)
         let escape = 0.035 + angle * 0.31 + (back.skills.speed - defender.skills.speed) * 0.0016
-        let escaped = random.unit() < min(0.43, max(0.018, escape))
+        let escaped = canEscape && random.unit() < min(0.43, max(0.018, escape))
         let secondLevel = escaped ? 1.5 + random.unit() * (3.3 + max(0, back.skills.speed - 60) * 0.055) : 0
         return (depth + travel + secondLevel, escaped)
     }
