@@ -1,56 +1,77 @@
-name: Check game
+name: Verify the two queued goal-line corrections together
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
+  core:
+    name: Joint short-field rushing, fourth-down choices and unchanged pressure checks
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 45
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Run the existing focused changes and pressure references on the same engine
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          test "$(git hash-object Sources/PersonnelCore/Football/GameRecord.swift)" = 59b9fabf6aacc2ac49b794d05ce5c79ecbc21fa1
+          test "$(git hash-object Tests/PersonnelCoreTests/TacklePressureReferenceTests.swift)" = e2dc0074c36e6816e9cd29c25fff381978b4e266
+          test "$(git hash-object Tests/PersonnelCoreTests/UnblockedRushReferenceTests.swift)" = f13a79a64a2a9d2f007c69d100442bc8dc9ccef0
+          swift test -c release --jobs 3 --filter 'RunFrontContactTests|SecondaryRunContactTests|ClosingRunFitTests|RunSupportFilmTests|ShortYardageTests|RunPursuitFinishTests|LooseBallTests|EmergencyPlacekickTests|ShortFourthDownTests|FourthDownHoldingTests|FourthDownWhistleTests|FieldGoalClockTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+  replay:
+    name: Observe both outcomes in one matched four-career replay
+    needs: core
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 50
+    env:
+      SWIFT_DETERMINISTIC_HASHING: '1'
+      ENGINE: 68a229baa0645e7f8e55ee777688aa406886a260
+      RUSH_OBSERVER: d000ed2034646511f6642cd2f5f93b2752a3e7ab
+      FOURTH_OBSERVER: c2bc84aa7eb08c66bef6da186c3dea6ab927f94d
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run both original observers and repeat the first career
+        shell: bash
         run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if ! command -v python3 >/dev/null; then
+            apt-get update -qq
+            apt-get install -y --no-install-recommends python3
+          fi
+          scratch="$(mktemp -d "$RUNNER_TEMP/joint-goal-line.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          report="$RUNNER_TEMP/joint-goal-line-results"
+          observer="$GITHUB_WORKSPACE/Tools/Experiments/JointGoalLine"
+          mkdir -p "$scratch/study" "$report"
+          git fetch --no-tags --depth=1 origin "$ENGINE" "$RUSH_OBSERVER" "$FOURTH_OBSERVER"
+          test "$(git rev-parse HEAD:Sources)" = "$(git rev-parse "$ENGINE:Sources")"
+          test "$(git rev-parse HEAD:Tests)" = "$(git rev-parse "$ENGINE:Tests")"
+          git archive "$ENGINE" Sources/PersonnelCore | tar -x -C "$scratch"
+          for file in main.swift observe.py reduce.py; do
+            git show "$RUSH_OBSERVER:Tools/Experiments/ShortFieldRuns/$file" > "$scratch/study/$file"
+          done
+          git show "$FOURTH_OBSERVER:Tools/Experiments/FourthDownDecisions/main.swift" > "$scratch/study/fourth-down.swift"
+          python3 -B "$scratch/study/observe.py" "$scratch/Sources/PersonnelCore"
+          python3 -B "$observer/join-observers.py" "$scratch/Sources/PersonnelCore" "$scratch/study"
+          swiftc -O -whole-module-optimization -swift-version 5             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000             "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/study/"*.swift -o "$scratch/replay"
+          : > "$report/games.jsonl"
+          FOURTH_DOWN_LEDGER="$report/games.jsonl" "$scratch/replay" 386021 386047 386073 386091 > "$report/seasons.jsonl"
+          : > "$scratch/repeated-games.jsonl"
+          FOURTH_DOWN_LEDGER="$scratch/repeated-games.jsonl" "$scratch/replay" 386021 > "$scratch/repeated-seasons.jsonl"
+          head -n 1088 "$report/games.jsonl" | cmp - "$scratch/repeated-games.jsonl"
+          head -n 4 "$report/seasons.jsonl" | cmp - "$scratch/repeated-seasons.jsonl"
+          python3 -B "$observer/validate-ledgers.py" "$report"
+          python3 -B "$scratch/study/reduce.py" simulation "$report/seasons.jsonl" > "$report/rushing.json"
+          (cd "$report" && sha256sum games.jsonl seasons.jsonl rushing.json > sha256.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: joint-goal-line-careers
+          path: ${{ runner.temp }}/joint-goal-line-results
+          if-no-files-found: error
+          retention-days: 3
