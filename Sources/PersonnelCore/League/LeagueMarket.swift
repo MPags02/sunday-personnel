@@ -957,7 +957,8 @@ public extension Career {
         }
         m.closerLooks = market?.closerLooks
         random = planDraws
-        return try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit, reusing: reusable)
+        return try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit,
+                                   recordClubDraws: false, reusing: reusable)
     }
 
     mutating func resolveMarketRound() throws {

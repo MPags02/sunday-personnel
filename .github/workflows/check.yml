@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 95
     env:
       BASELINE: 61fd5545e9c1e4979c49fef31066e425d17c666f
-      CANDIDATE: a9137170cfa5b16b0a90081431e3e763bde13c03
+      CANDIDATE: debffb82b7f2b2158125a50002275c2d9c56e53b
       DRIVER_SOURCE: 1340c2e1e1d1d779b42d311c96fe98dcd966dee9
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:

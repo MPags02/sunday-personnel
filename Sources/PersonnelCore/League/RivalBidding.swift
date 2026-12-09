@@ -242,8 +242,12 @@ extension Career {
         return max(0.15, (grade - 50) / 30)
     }
 
+    mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int?, limit: Int) throws -> RivalMarketPlan {
+        try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit, recordClubDraws: false)
+    }
+
     mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int?, limit: Int,
-                                   recordClubDraws: Bool = false,
+                                   recordClubDraws: Bool,
                                    reusing earlier: [Int: RivalMarketReplay] = [:]) throws -> RivalMarketPlan {
         let spring = m.phase == .freeAgency
         // Spring bids buy next season's work. A camp or in-season vacancy needs a player available now.
