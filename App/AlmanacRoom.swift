@@ -155,12 +155,12 @@ struct SeasonRecapRoom: View {
                                 AlmanacPlayerRow(game: game, player: move.player, club: club, name: move.name,
                                                  detail: "\(move.position.rawValue) · Age \(move.age)") {
                                     Text(verbatim: String(move.before)).font(.subheadline).monospacedDigit()
-                                        .foregroundStyle(Color.secondary).frame(width: 28, alignment: .trailing)
+                                        .foregroundStyle(Color.secondary).scaledColumn(28, .trailing)
                                     RatingChip(range: String(move.after))
                                     Text(verbatim: (move.change > 0 ? "+" : "") + String(move.change))
                                         .font(.subheadline.weight(.bold)).monospacedDigit()
                                         .foregroundStyle(move.change > 0 ? Color("PitchAccent") : Palette.alert)
-                                        .frame(width: 34, alignment: .trailing)
+                                        .scaledColumn(34, .trailing)
                                 }
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel(Text(verbatim: "\(move.name), \(move.position.rawValue), overall \(move.before) to \(move.after)"))
@@ -171,8 +171,8 @@ struct SeasonRecapRoom: View {
                             Text("Biggest movers")
                             Spacer()
                             AlmanacLabel(text: "Was")
-                            AlmanacLabel(text: "Now").frame(width: 40)
-                            AlmanacLabel(text: "Chg").frame(width: 34, alignment: .trailing)
+                            AlmanacLabel(text: "Now").scaledColumn(40)
+                            AlmanacLabel(text: "Chg").scaledColumn(34, .trailing)
                         }
                     }
                 }
@@ -197,7 +197,7 @@ struct SeasonRecapRoom: View {
                             Spacer(minLength: 4)
                             Text(verbatim: row.label).monospacedDigit().foregroundStyle(Color.secondary)
                             Text(verbatim: String(row.pointsFor - row.pointsAgainst)).font(.caption).monospacedDigit()
-                                .foregroundStyle(Color.secondary).frame(width: 40, alignment: .trailing)
+                                .foregroundStyle(Color.secondary).scaledColumn(40, .trailing)
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(verbatim: "\(game.clubs[row.id].name), \(row.label)"))
@@ -293,14 +293,14 @@ private struct ClubSeasonCard: View {
             let other = hosting ? match.awayPoints : match.homePoints
             HStack(spacing: 8) {
                 Text(verbatim: Career.weekName(match.week)).font(.caption).foregroundStyle(Color.secondary)
-                    .frame(width: 96, alignment: .leading).lineLimit(1).minimumScaleFactor(0.8)
+                    .scaledColumn(96, .leading).lineLimit(1).minimumScaleFactor(0.8)
                 Text(verbatim: "\(hosting ? "vs." : "at") \(almanacShortClub(game, hosting ? match.away : match.home))")
                     .font(.subheadline).lineLimit(1)
                 Spacer(minLength: 4)
                 Text(verbatim: own > other ? "W" : (own < other ? "L" : "T")).font(.subheadline.weight(.bold))
                     .foregroundStyle(own > other ? Color("PitchAccent") : Palette.alert)
                 Text(verbatim: "\(own)–\(other)").font(.subheadline.weight(.semibold)).monospacedDigit()
-                    .frame(width: 52, alignment: .trailing)
+                    .scaledColumn(52, .trailing)
             }
             .accessibilityElement(children: .combine)
         }
@@ -350,7 +350,7 @@ private struct AlmanacHistoryTab: View {
                     } label: {
                         HStack(spacing: 8) {
                             Text(verbatim: String(season.year)).font(.subheadline.weight(.bold)).monospacedDigit()
-                                .frame(width: 42, alignment: .leading)
+                                .scaledColumn(42, .leading)
                             ClubCrest(club: season.champion).frame(width: 26, height: 26)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(verbatim: game.clubs[season.champion].name)
@@ -385,7 +385,7 @@ private struct AlmanacHistoryTab: View {
                             Spacer(minLength: 4)
                             AlmanacBar(fraction: Double(count) / Double(most), tint: Palette.goldInk).frame(width: 90)
                             Text(verbatim: String(count)).font(.system(.subheadline, design: .serif).bold()).monospacedDigit()
-                                .frame(width: 22, alignment: .trailing)
+                                .scaledColumn(22, .trailing)
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(verbatim: "\(game.clubs[club].name), \(count) \(count == 1 ? "title" : "titles")"))
