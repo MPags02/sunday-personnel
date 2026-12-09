@@ -6,7 +6,7 @@ import Compression
 /// A raw plist page or a portable LZ4 block. The disk envelope records the decoded length
 /// only for compressed pages, so historical raw pages keep their original representation.
 struct CareerArchivePage: Equatable {
-    private static let maximumBlockSize = 128 * 1_024 * 1_024
+    static let maximumBlockSize = 128 * 1_024 * 1_024
     let bytes: Data
     let expandedSize: Int?
 
@@ -100,5 +100,72 @@ struct CareerArchivePage: Equatable {
             written += match + 4
         }
         return false
+    }
+}
+
+/// A large season vault split into independently validated raw LZ4 blocks.
+struct SeasonVaultBlocks: Codable, Equatable {
+    static let blockSize = 16 * 1_024 * 1_024
+    private static let maximumBlocks = 32
+
+    struct Block: Codable, Equatable {
+        let bytes: Data
+        let expandedSize: Int?
+        let checksum: UInt64
+    }
+
+    let blocks: [Block]
+
+    static func shouldAttempt(_ size: Int) -> Bool {
+        #if canImport(Compression)
+        return size > CareerArchivePage.maximumBlockSize && size <= blockSize * maximumBlocks
+        #else
+        return false
+        #endif
+    }
+
+    static func storing(_ raw: Data) -> Self? {
+        guard shouldAttempt(raw.count) else { return nil }
+        let encoded = split(raw)
+        // Leave incompressible vaults in the original envelope.
+        let storedSize = encoded.blocks.reduce(0) { $0 + $1.bytes.count + 64 }
+        return storedSize < raw.count ? encoded : nil
+    }
+
+    static func split(_ raw: Data, blockBytes: Int = blockSize) -> Self {
+        precondition((1...blockSize).contains(blockBytes))
+        let blocks = stride(from: raw.startIndex, to: raw.endIndex, by: blockBytes).enumerated().map { index, start in
+            let bytes = raw[start..<min(start + blockBytes, raw.endIndex)]
+            let page = CareerArchivePage.storing(bytes, trimBackingStorage: true)
+            // An uncompressed slice must not retain the complete expanded vault.
+            let stored = page.expandedSize == nil ? bytes.withUnsafeBytes { Data($0) } : page.bytes
+            return Block(bytes: stored, expandedSize: page.expandedSize, checksum: checksum(stored, at: index))
+        }
+        return Self(blocks: blocks)
+    }
+
+    func read() throws -> Data {
+        guard (2...Self.maximumBlocks).contains(blocks.count) else { throw CocoaError(.fileReadCorruptFile) }
+        let size = try blocks.enumerated().reduce(0) { total, entry in
+            let (index, block) = entry
+            let expanded = block.expandedSize ?? block.bytes.count
+            guard !block.bytes.isEmpty, (1...Self.blockSize).contains(expanded),
+                  block.expandedSize == nil || (expanded > block.bytes.count && expanded <= block.bytes.count * 255),
+                  block.checksum == Self.checksum(block.bytes, at: index) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            return total + expanded
+        }
+        var raw = Data()
+        raw.reserveCapacity(size)
+        for block in blocks {
+            raw.append(try CareerArchivePage(block.bytes, expandedSize: block.expandedSize).read())
+        }
+        return raw
+    }
+
+    private static func checksum(_ bytes: Data, at index: Int) -> UInt64 {
+        // Include the position so each block must be restored to its original place.
+        (CareerArchivePage.checksum(of: bytes) ^ UInt64(index)) &* 1_099_511_628_211
     }
 }
