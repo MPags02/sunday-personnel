@@ -330,6 +330,7 @@ final class LooseBallTests: XCTestCase {
         let field = LooseBall.Field(spot: 40, snapOffset: 0)
         var fixed = LooseBall.Assumptions()
         fixed.getUp = 0.3...0.3
+        fixed.tackle = 1
         let spot = FieldPoint(depth: 5, width: 0)
         let defender = LooseBall.Contender(player: group.defense[5], defense: true, role: .pursuer, arrival: 0,
                                            approach: .run(from: spot, delay: 0))
@@ -358,6 +359,72 @@ final class LooseBallTests: XCTestCase {
         let mirrored = LooseBall.runBack(keeper, from: spot, at: 0.5, among: [keeper, opponent], field: LooseBall.Field(spot: 60, snapOffset: 0),
                                          draws: .init(key: 1), assuming: fixed)
         XCTAssertEqual(mirrored.yards, met.yards, accuracy: 1e-9)
+    }
+
+    func testARecovererWithRoomScoopsAndTheChaseCanBeMissedOrBlocked() throws {
+        let group = try formation()
+        let field = LooseBall.Field(spot: 40, snapOffset: 0)
+        var fixed = LooseBall.Assumptions()
+        fixed.getUp = 0.6...0.6
+        fixed.gather = 0.2...0.2
+        fixed.escort = 0
+        let spot = FieldPoint(depth: 5, width: 0)
+        var fast = group.defense[5], slow = group.offense[3]
+        fast.skills.speed = 95
+        slow.skills.speed = 50
+        func recoverer(_ role: LooseBall.Role) -> LooseBall.Contender {
+            LooseBall.Contender(player: fast, defense: true, role: role, arrival: 0, approach: .run(from: spot, delay: 0))
+        }
+        func lineman(at depth: Double, role: LooseBall.Role = .lineman) -> LooseBall.Contender {
+            LooseBall.Contender(player: slow, defense: false, role: role, arrival: 0,
+                                approach: .run(from: FieldPoint(depth: depth, width: 0), delay: 0))
+        }
+        func run(_ who: LooseBall.Contender, _ others: [LooseBall.Contender]) -> (yards: Double, touchdown: Bool) {
+            LooseBall.runBack(who, from: spot, at: 0.5, among: [who] + others, field: field, draws: .init(key: 1), assuming: fixed)
+        }
+        // A lineman who gets there just as a grounded man would be rising stops him where he lies. A man on
+        // his feet has already scooped the ball and gone by then.
+        fixed.getUp = 1.5...1.5
+        let near = try XCTUnwrap(stride(from: 6.0, to: 40.0, by: 0.5).map { lineman(at: 5 + $0) }
+            .first { (1.7...1.95).contains($0.arrival(at: spot)) })
+        fixed.tackle = 1
+        XCTAssertEqual(run(recoverer(.tackler), [near]).yards, 0)
+        XCTAssertGreaterThan(run(recoverer(.pursuer), [near]).yards, 0)
+        fixed.getUp = 0.6...0.6
+        // A chaser in his path ends the run if he makes the tackle. If he misses, the runner goes on.
+        let ahead = lineman(at: -15)
+        XCTAssertFalse(run(recoverer(.pursuer), [ahead]).touchdown)
+        fixed.tackle = 0
+        XCTAssertTrue(run(recoverer(.pursuer), [ahead]).touchdown)
+        // A teammate who got to the ball with him takes that chaser out of the play.
+        fixed.tackle = 1
+        fixed.escort = 1
+        let teammate = LooseBall.Contender(player: group.defense[6], defense: true, role: .support, arrival: 0,
+                                           approach: .run(from: spot, delay: 0))
+        XCTAssertTrue(run(recoverer(.pursuer), [ahead, teammate]).touchdown)
+        // The fumbler is under the tackle, so he is later to the chase than a man who only has to get up.
+        let fumbler = lineman(at: 4, role: .carrier), tackled = lineman(at: 4, role: .tackler)
+        fixed.escort = 0
+        fixed.pinned = 5
+        XCTAssertTrue(run(recoverer(.pursuer), [fumbler]).touchdown)
+        XCTAssertEqual(run(recoverer(.pursuer), [tackled]).yards, 0)
+    }
+
+    func testDefendersTackleARunnerMoreSurelyThanLinemenAndSpeedHelpsHimEscape() throws {
+        let group = try formation()
+        var runner = group.defense[5], chaser = group.offense[3]
+        runner.skills.speed = 80
+        chaser.skills.speed = 80
+        func chance(_ position: Position) -> Double {
+            chaser.position = position
+            return LooseBall.tackleChance(chaser, on: runner)
+        }
+        XCTAssertGreaterThan(chance(.lb), chance(.rb))
+        XCTAssertGreaterThan(chance(.rb), chance(.og))
+        XCTAssertGreaterThan(chance(.og), chance(.k))
+        let even = chance(.og)
+        runner.skills.speed = 95
+        XCTAssertLessThan(chance(.og), even)
     }
 
     func testALooseBallTouchdownBelongsToTheRecovererAndOlderPlaysKeepTheirFinish() throws {
