@@ -54,6 +54,8 @@ public struct StaffMember: Identifiable, Equatable, Codable {
     var missingTenureGames: Bool?
     public internal(set) var playoffRecord: StaffPlayoffRecord?
     var defensiveCallRecords: [CoordinatorCallRecord]?
+    /// Birth year, stamped at a coach's first spring review. Unknown until then in older careers (#574).
+    var born: Int?
     public var recordSummary: String {
         let record = games == 0 ? "No regular-season games recorded" :
             "\(wins) \(wins == 1 ? "win" : "wins") in \(games) regular-season \(games == 1 ? "game" : "games") on staff"
@@ -411,6 +413,7 @@ public extension Career {
         })
         changed.formUnion(reviewCoordinators(&front, newHeads: newHeads, year: year))
         changed.formUnion(reviewSupportStaff(&front, newHeads: newHeads, protecting: user, year: year))
+        changed.formUnion(retireStaff(&front, protecting: user, year: year))
         front.replenish(random: &random)
         staffOffice = front
         for id in changed { refreshScheme(id) }
