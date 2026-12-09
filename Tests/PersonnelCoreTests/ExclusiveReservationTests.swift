@@ -7,7 +7,7 @@ import XCTest
 final class ExclusiveReservationTests: XCTestCase {
     func testALowballExtensionDrawsACounterWorthAtLeastStandardMarketTerms() throws {
         var tested = 0
-        for seed: UInt64 in [64511, 64512] {
+        for seed: UInt64 in [64511, 64512, 64513] {
             var career = Career(seed: seed)
             let club = career.openings[0]
             try career.acceptJob(club)

@@ -93,8 +93,9 @@ final class ProspectScoutingBriefTests: XCTestCase {
             try game.scout(id, method: .workout)
             return try XCTUnwrap(game.draft?.board.first { $0.id == id }).scoutingBrief(for: role, observer: club)
         }
-        let found = try firstProspect(seeds: Array(87037...87156)) { base, club, prospect in
-            guard prospect.athlete.position == .c else { return false }
+        let found = try firstProspect(seeds: Array(87037...87336)) { base, club, prospect in
+            // Guards and centers share this job and its reach block chart.
+            guard [.c, .og].contains(prospect.athlete.position) else { return false }
             let read = try filed(base, club, prospect.id)
             guard read.takeaway.hasSuffix(expected), read.concern?.contains("reach blocks") == true,
                   let chart = prospect.collegeAssignments?.firstIndex(where: { $0.roleName == role.name }),

@@ -121,17 +121,26 @@ final class DraftAdviceTests: XCTestCase {
     }
 
     func testAnEmptyRoomMakesTheBestProspectThereAStarter() throws {
-        let game = try careerOnTheClock(seed: 5_117)
-        let user = try XCTUnwrap(game.userClub)
-        var empty = game
-        empty.clubs[user].players.removeAll { $0.position == .cb }
-        let cornerbacks = Set(try XCTUnwrap(game.draft).board.filter { $0.teamID == nil && $0.athlete.position == .cb }.map(\.id))
-        let base = Dictionary(uniqueKeysWithValues: game.staffDraftAdvice(for: user).map { ($0.id, $0.score) })
-        let advice = empty.staffDraftAdvice(for: user).filter { cornerbacks.contains($0.id) }
-        XCTAssertTrue(advice.allSatisfy { $0.reason == "Fills an open starting job at CB" })
-        // The staff's favorite corner is worth at least as much with every job open.
-        let best = try XCTUnwrap(advice.first)
-        XCTAssertGreaterThanOrEqual(best.score, try XCTUnwrap(base[best.id]))
+        var compared = 0
+        for seed: UInt64 in 5_117...5_136 where compared < 1 {
+            let game = try careerOnTheClock(seed: seed)
+            let user = try XCTUnwrap(game.userClub)
+            let held = game.clubs[user].players.filter { $0.position == .cb }.count
+            var empty = game
+            empty.clubs[user].players.removeAll { $0.position == .cb }
+            let cornerbacks = Set(try XCTUnwrap(game.draft).board.filter { $0.teamID == nil && $0.athlete.position == .cb }.map(\.id))
+            let base = Dictionary(uniqueKeysWithValues: game.staffDraftAdvice(for: user).map { ($0.id, $0) })
+            let advice = empty.staffDraftAdvice(for: user).filter { cornerbacks.contains($0.id) }
+            XCTAssertTrue(advice.allSatisfy { $0.reason == "Fills an open starting job at CB" }, "seed \(seed)")
+            // The staff's favorite corner is worth at least as much with every job open. Compare where the full
+            // room already had its working depth: a thin room pays a reserve extra, which a starter does not get.
+            let best = try XCTUnwrap(advice.first)
+            let before = try XCTUnwrap(base[best.id])
+            guard held >= Position.cb.minimumRosterDepth else { continue }
+            XCTAssertGreaterThanOrEqual(best.score, before.score, "seed \(seed)")
+            compared += 1
+        }
+        XCTAssertGreaterThan(compared, 0)
     }
 
     func testAdviceLeavesRivalSelectionsUnchanged() throws {

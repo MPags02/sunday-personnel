@@ -175,7 +175,7 @@ final class MarkerBreakupTests: XCTestCase {
         typealias Drive = (home: Int, away: Int, seed: UInt64)
         // This real snap reaches the contested catch. The other drives protect the sample as the engine evolves.
         let filed: Drive = (home: 10, away: 11, seed: 84_319_914)
-        let nearby = (0..<24_000).map { (index: Int) -> Drive in
+        let nearby = (0..<72_000).map { (index: Int) -> Drive in
             (home: index % 32, away: (index * 7 + 5) % 32, seed: 84_300_000 + UInt64(index))
         }
         var sawDrop = false
