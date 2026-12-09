@@ -268,6 +268,51 @@ final class HonorRollTests: XCTestCase {
         XCTAssertEqual(archivedLeader.position, .qb)
     }
 
+    func testRecordedPlayerHonorsMatchSavedAndRebuiltBallots() throws {
+        var game = Career(seed: 404)
+        let player = 900_004
+        let standings = Standings.table(game.schedule)
+        game.history = (2024...2026).map { SeasonFinish(year: $0, champion: 3, runnerUp: 4, standings: standings) }
+        var line = PlayerLine()
+        line.snaps = 950
+        line.attempts = 500
+        line.passYards = 4_200
+        line.passTD = 37
+        let seasons = [
+            PlayerSeason(year: 2024, club: 4, line: line, name: "Archived passer", position: .qb,
+                         splits: [3: line, 4: PlayerLine()]),
+            PlayerSeason(year: 2025, club: 4, line: line, name: "Archived passer", position: .qb)
+        ]
+        game.historyArchive.filed[player] = try XCTUnwrap(FiledPlayerSeasons(seasons))
+        let saved = HonorSelection(player: player, name: "Archived passer", slot: .qb, club: 4, score: 12)
+        game.honorRolls = [
+            SeasonHonorRoll(year: 2024, firstTeam: [saved], secondTeam: [], proBowl: [saved], firstTeamBar: [:]),
+            SeasonHonorRoll(year: 2026, firstTeam: [], secondTeam: [saved], proBowl: [], firstTeamBar: [:])
+        ]
+        game.honors = [LeagueHonors(year: 2025, mvp: player, defender: -1, rookie: player,
+                                   mvpName: "Archived passer", defenderName: "Unawarded", rookieName: "Archived passer")]
+
+        let record = game.recordedPlayerHonors(for: player, checkingCancellation: {})
+        let resume = game.hallOfFameResume(for: player)
+        XCTAssertEqual(record.seasons, seasons)
+        XCTAssertEqual(record.awards, game.awardHistory(for: player))
+        XCTAssertTrue(record.awards.contains("2026 · Second-team All-Pro · QB"))
+        XCTAssertTrue(record.awards.contains("2025 · First-team All-Pro · QB"))
+        XCTAssertEqual(record.firstTeam, 2)
+        // The saved 2026 selection appears in the list, while the tiles use the player's filed seasons.
+        XCTAssertEqual(record.secondTeam, 0)
+        XCTAssertEqual(record.proBowls, resume.proBowls)
+        XCTAssertEqual(record.majorAwards, 1)
+        XCTAssertEqual(record.championships, 1)
+
+        var checks = 0
+        XCTAssertThrowsError(try game.recordedPlayerHonors(for: player) {
+            checks += 1
+            if checks == 4 { throw CancellationError() }
+        }) { XCTAssertTrue($0 is CancellationError) }
+        XCTAssertEqual(checks, 4)
+    }
+
     func testHallOfFameInductsDecoratedRetiredCareersAndRanksFinalists() throws {
         var game = Career(seed: 515)
         game.history = (2026...2040).map { SeasonFinish(year: $0, champion: 7, runnerUp: 8, standings: Standings.table(game.schedule)) }
