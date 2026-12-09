@@ -1079,10 +1079,19 @@ final class CareerFlowTests: XCTestCase {
         waitUntilHidden(rival)
         XCTAssertTrue(own.waitForExistence(timeout: 10))
 
+        let seasons = app.buttons["retired-sort-Sea"]
+        tap(seasons, app: app)
+        XCTAssertTrue(seasons.isSelected)
+        XCTAssertTrue(own.waitForExistence(timeout: 10))
+        waitUntilHidden(rival)
+
         let search = app.searchFields["Player, position, last club or year"]
         if !search.isHittable { app.swipeDown() }
         tap(search, app: app)
-        search.typeText("Pablo Andrade")
+        let miss = "NoMatchingRetiree"
+        search.typeText(miss)
+        waitUntilHidden(own)
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: miss.count) + "Pablo Andrade")
         XCTAssertTrue(sought.waitForExistence(timeout: 10))
         waitUntilHidden(own)
         tap(sought, app: app)
@@ -1159,6 +1168,7 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(all.waitForExistence(timeout: 20))
         let move = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wire-move-'")).firstMatch
         XCTAssertTrue(move.waitForExistence(timeout: 20))
+        let leagueCount = all.label
         // Every kind's tile counts fewer rows than All, and choosing one keeps player rows on screen.
         let released = app.buttons["wire-moves-Released"]
         if released.waitForExistence(timeout: 5) {
@@ -1170,7 +1180,12 @@ final class CareerFlowTests: XCTestCase {
         let club = app.descendants(matching: .any).matching(identifier: "wire-moves-my-club").firstMatch
         XCTAssertTrue(club.waitForExistence(timeout: 5))
         club.tap()
-        XCTAssertTrue(all.waitForExistence(timeout: 10))
+        let clubCount = NSPredicate(format: "label != %@ AND label != %@", leagueCount, "All, 0")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: clubCount, object: all)], timeout: 10), .completed)
+        XCTAssertTrue(move.waitForExistence(timeout: 10))
+        club.tap()
+        let restoredCount = NSPredicate(format: "label == %@", leagueCount)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: restoredCount, object: all)], timeout: 10), .completed)
 
         tabs.buttons["Coaches"].tap()
         XCTAssertTrue(app.buttons["wire-filter-Head coach"].waitForExistence(timeout: 10))

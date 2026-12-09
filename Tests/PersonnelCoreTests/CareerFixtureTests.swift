@@ -180,11 +180,44 @@ final class CareerFixtureTests: XCTestCase {
         }
         XCTAssertTrue(moves.contains { $0.player != nil && $0.name != nil && $0.position != nil })
 
-        let retired = camp.retiredCareers()
-        XCTAssertEqual(retired.map(\.player), camp.retirementDirectory.map(\.id))
-        for line in retired {
-            XCTAssertEqual(line.seasons, camp.priorSeasons(line.player).count, line.name)
-            XCTAssertEqual(line.hallOfFame, camp.hallOfFameInduction(for: line.player), line.name)
+        var legacy = camp
+        legacy.honorRolls = nil
+        let player = try XCTUnwrap(legacy.retiredCareers().first { $0.seasons > 0 && $0.proBowls == 0 })
+        let season = try XCTUnwrap(legacy.priorSeasons(player.player).first { season in
+            legacy.history.contains { $0.year == season.year }
+        })
+        let roll = try XCTUnwrap(legacy.honorRoll(year: season.year))
+        let slot = try XCTUnwrap(HonorSlot(rawValue: player.position.rawValue))
+        let selection = HonorSelection(player: player.player, name: player.name, slot: slot, club: season.club, score: 1)
+        var saved = legacy
+        saved.honorRolls = [SeasonHonorRoll(year: roll.year, firstTeam: roll.firstTeam, secondTeam: roll.secondTeam,
+                                          proBowl: roll.proBowl + [selection], firstTeamBar: roll.firstTeamBar)]
+        XCTAssertEqual(saved.retiredCareers().first { $0.player == player.player }?.proBowls, 1)
+
+        for career in [saved, legacy] {
+            let retired = career.retiredCareers()
+            let scored = career.honorArchive
+            XCTAssertEqual(retired.map(\.player), career.retirementDirectory.map(\.id))
+            for line in retired {
+                let seasons = career.priorSeasons(line.player)
+                let resume = scored.resume(for: line.player, seasons: seasons).resume
+                let category = Career.careerCategory(for: line.position)
+                let total: Double? = seasons.contains(where: { $0.line.snaps > 0 })
+                    ? seasons.reduce(0) { $0 + category.value($1.line) } : nil
+                XCTAssertEqual(line.seasons, resume.seasons, line.name)
+                XCTAssertEqual(line.proBowls, resume.proBowls, line.name)
+                XCTAssertEqual(line.allPros, resume.firstTeam + resume.secondTeam, line.name)
+                XCTAssertEqual(line.championships, resume.championships, line.name)
+                XCTAssertEqual(line.stat, total, line.name)
+                XCTAssertEqual(line.hallOfFame, career.hallOfFameInduction(for: line.player), line.name)
+            }
+        }
+        var checks = 0
+        XCTAssertThrowsError(try legacy.retiredCareers(checkingCancellation: {
+            checks += 1
+            if checks == 5 { throw CancellationError() }
+        })) { error in
+            XCTAssertTrue(error is CancellationError)
         }
     }
 }
