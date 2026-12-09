@@ -196,7 +196,7 @@ struct FreeAgentsRoom: View {
         .task(id: load) {
             if let career, career.market != nil { await loadBoard(load, career: career) }
         }
-        .task(id: desk == .offers ? career.flatMap { RivalOfferRead.Key($0) } : nil) {
+        .task(id: desk == .offers ? store.rivalOfferKey : nil) {
             if desk == .offers { store.readRivalOffers() }
         }
     }
@@ -745,7 +745,7 @@ struct DealEditor: View {
                     }
                 }
             }
-            .task(id: store.career.flatMap { RivalOfferRead.Key($0) }) {
+            .task(id: store.rivalOfferKey) {
                 if !extending { store.readRivalOffers() }
             }
             .task {

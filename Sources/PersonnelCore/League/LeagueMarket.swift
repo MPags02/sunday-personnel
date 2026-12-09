@@ -959,6 +959,7 @@ public extension Career {
     internal mutating func resolveMarketRound(settlingWaivers: Bool, automaticCampRecruitment: Bool = false,
                                               roundBidders: (([Int: Set<Int>]) -> Void)? = nil) throws {
         guard let phase = market?.phase, [.freeAgency,.season,.camp].contains(phase) else { throw DealError.wrongPhase }
+        try RivalOfferForecast.checkCancellation()
         if settlingWaivers { settleWaivers() }
         let user = userClub
         guard var m = market, [.freeAgency,.season,.camp].contains(m.phase) else {
@@ -1006,6 +1007,7 @@ public extension Career {
         var answers: [Int: OfferAnswer] = [:]
         var signed = Set<Int>(), userFilled = Set<Position>()
         repeat {
+            try RivalOfferForecast.checkCancellation()
             var bids = Dictionary(grouping: userOffers, by: \.playerID)
             var pursuers: [Int: [(search: Int, after: LostMarketBid?)]] = [:]
             // A spring club's offers in one pass settle against the same room. It sends its preferred offer first,

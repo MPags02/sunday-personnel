@@ -423,7 +423,7 @@ private struct PersonnelOffers: View {
                     }
                 }
             }
-            .task(id: RivalOfferRead.Key(career)) { store.readRivalOffers() }
+            .task(id: store.rivalOfferKey) { store.readRivalOffers() }
             // Every offer is answered: yes or no, and why (#468).
             let answers = career.offerAnswers
             if !answers.isEmpty {
