@@ -59,12 +59,20 @@ enum CampClass {
 }
 
 extension LeagueMarket {
+    private static let campCapContractCount = 53
+
     /// The cap numbers that count in camp. As in the NFL's offseason, only a club's largest contracts count while
     /// its roster is above the regular-season size, so camp players at the bottom of it cost no room until they
     /// make the team. Here the 53 largest count, which is what the club must fit when the season starts.
     func campCapNumbers(_ numbers: [Int]) -> Int {
-        guard phase == .camp, numbers.count > 53 else { return numbers.reduce(0, +) }
-        return numbers.sorted(by: >).prefix(53).reduce(0, +)
+        guard phase == .camp, numbers.count > Self.campCapContractCount else { return numbers.reduce(0, +) }
+        return numbers.sorted(by: >).prefix(Self.campCapContractCount).reduce(0, +)
+    }
+
+    /// The salary that starts counting when a higher salary leaves the active payroll.
+    func campReplacementCapNumber(_ numbers: [Int]) -> Int {
+        guard phase == .camp, numbers.count > Self.campCapContractCount else { return 0 }
+        return numbers.sorted(by: >)[Self.campCapContractCount]
     }
 }
 

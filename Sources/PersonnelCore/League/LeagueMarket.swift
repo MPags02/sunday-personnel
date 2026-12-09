@@ -305,19 +305,28 @@ public struct LeagueMarket: Codable, Equatable {
     public func committed(_ club: GameClub, year: Int = 0, everyContract: Bool = false) -> Int {
         let charges = dead[club.id] ?? []
         let deadCap = charges.indices.contains(year) ? charges[year] : 0
-        let retained = (reserves?.practice[club.id] ?? []) + (reserves?.injured[club.id] ?? [])
         let earned = year == 0 ? (developmentalPayEarned?[club.id] ?? 0) : 0
         let activeEarned = year == 0 ? (activePayroll?.total(for: club.id) ?? 0) : 0
-        func number(_ p: Athlete) -> Int {
-            let term = contracts[p.id]?.salaries ?? []
-            if term.indices.contains(year) { return term[year] }
-            let extensionYear = year - term.count
-            let later = extensions[p.id]?.salaries ?? []
-            return later.indices.contains(extensionYear) ? later[extensionYear] : 0
-        }
-        let active = club.players.map(number)
+        let active = club.players.map { committedSalary(for: $0.id, year: year) }
         return deadCap + earned + activeEarned + scheduledBonuses(for: club.id, year: year)
-            + (everyContract ? active.reduce(0, +) : campCapNumbers(active)) + retained.reduce(0) { $0 + number($1) }
+            + (everyContract ? active.reduce(0, +) : campCapNumbers(active))
+            + reservePayrollPlayers(in: club).reduce(0) { $0 + committedSalary(for: $1.id, year: year) }
+    }
+
+    private func reservePayrollPlayers(in club: GameClub) -> [Athlete] {
+        (reserves?.practice[club.id] ?? []) + (reserves?.injured[club.id] ?? [])
+    }
+
+    func payrollPlayers(in club: GameClub) -> [Athlete] {
+        club.players + reservePayrollPlayers(in: club)
+    }
+
+    func committedSalary(for player: Int, year: Int) -> Int {
+        let term = contracts[player]?.salaries ?? []
+        if term.indices.contains(year) { return term[year] }
+        let extensionYear = year - term.count
+        let later = extensions[player]?.salaries ?? []
+        return later.indices.contains(extensionYear) ? later[extensionYear] : 0
     }
 
     func expiringPlayers(on team: GameClub) -> [Athlete] {
@@ -473,6 +482,17 @@ public struct LeagueMarket: Codable, Equatable {
         guard phase.preparesNextSeason, let season = newsYear else { return }
         if offseasonDepartures?.year != season { offseasonDepartures = OffseasonDepartures(year: season, playersByClub: [:]) }
         offseasonDepartures?.playersByClub[club, default: []].insert(id)
+    }
+
+    func checkActiveRelease(_ player: Int, from club: GameClub, capCheckedWithTrade: Bool = false,
+                            availableRoom: Int? = nil) throws {
+        guard contracts[player] != nil else { throw DealError.notEligible }
+        guard [.season,.retention,.freeAgency,.camp].contains(phase) else { throw DealError.wrongPhase }
+        guard phase != .season || club.players.count > 22 else { throw DealError.notEligible }
+        if !capCheckedWithTrade {
+            let savings = releaseSavings(for: player)
+            if savings < 0 && (availableRoom ?? capRoom(for: club)) + savings < 0 { throw DealError.overCap }
+        }
     }
 
     mutating func recordRelease(_ player: Athlete, from club: GameClub) {
@@ -795,14 +815,8 @@ public extension Career {
     }
 
     internal mutating func release(_ playerID: Int, from id: Int, capCheckedWithTrade: Bool = false) throws {
-        guard var m = market, let i = clubs[id].players.firstIndex(where: { $0.id == playerID }),
-              m.contracts[playerID] != nil else { throw DealError.notEligible }
-        guard [.season,.retention,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
-        guard m.phase != .season || clubs[id].players.count > 22 else { throw DealError.notEligible }
-        if !capCheckedWithTrade {
-            let savings = m.releaseSavings(for: playerID)
-            if savings < 0 && m.capRoom(for: clubs[id]) + savings < 0 { throw DealError.overCap }
-        }
+        guard var m = market, let i = clubs[id].players.firstIndex(where: { $0.id == playerID }) else { throw DealError.notEligible }
+        try m.checkActiveRelease(playerID, from: clubs[id], capCheckedWithTrade: capCheckedWithTrade)
         let player = clubs[id].players.remove(at: i)
         clubs[id].vacateReturns(playerID)
         m.recordRelease(player, from: clubs[id])
