@@ -812,7 +812,7 @@ public enum Passing {
         let proximity = matchup.rushPersonnel.map { front -> RushProximity in
             var push = RandomSource(seed: seed ^ 0x5be0cd19137e2179)
             let passer = PocketMovement(setDepth: depth, release: firstRelease, pressure: pressure, interiorFirst: interiorFirst,
-                                        sawPressure: false, quarterback: qb, seed: seed)
+                                        sawPressure: false, quarterback: qb, seed: seed, ownGoal: matchup.ownGoal)
             func lane(_ lane: RushLane, _ rusher: Athlete, width: Double, protection: Double, rush: Double,
                       free: Double, order: Int) -> RushProximity.Lane {
                 let pace = RushProximity.pace(protection: protection, rush: rush, draw: push.unit())
@@ -1045,7 +1045,7 @@ public enum Passing {
             if let blitz = matchup.blitz, blitz.lane == path.lane { lane.append((blitz.rusher, extra)) }
             guard let free = lane.min(by: { $0.1 == $1.1 ? $0.0.id < $1.0.id : $0.1 < $1.1 }), free.1.isFinite else { return nil }
             let pocket = PocketMovement(setDepth: depth, release: firstRelease, pressure: pressure, interiorFirst: interiorFirst,
-                                        sawPressure: true, quarterback: qb, seed: seed)
+                                        sawPressure: true, quarterback: qb, seed: seed, ownGoal: matchup.ownGoal)
             let start = pressure + path.crossing
             return EscapePursuit.chase(lane: path.lane, quarterback: qb, start: start, depth: pocket.depth(at: start),
                                        pursuer: free.0, freeAt: max(0.65, free.1))
@@ -1099,8 +1099,10 @@ public enum Passing {
         let inMotion = chosenRelease.map { $0 <= pressure + closingTime } ?? false
         if pressured && !inMotion {
             actionTime = pressure
+            // Backed up, a sack can be a safety, so he is watching for the rush and ready to get rid of the ball (#580).
             let recognition = chance(0.56 + (qb.skills.awareness - 65) * 0.0065
-                + (pressure - 2.2) * 0.07 - (qb.style.patience - 0.5) * 0.20 - (matchup.shell == .disguise ? 0.09 : 0))
+                + (pressure - 2.2) * 0.07 - (qb.style.patience - 0.5) * 0.20 - (matchup.shell == .disguise ? 0.09 : 0)
+                + BackedUpCall.rushAlert(spot: matchup.ownGoal ?? 50))
             let sawPressure = pressureRead < recognition
             let firstRusher = extraFirst ? matchup.blitz?.rusher :
                 (interiorFirst ? insideRusher : edgeRusher)
@@ -1115,7 +1117,7 @@ public enum Passing {
                 // and a rusher who has him wrapped up before the ball leaves sacks him.
                 let release = pressure + delivery(qb)
                 let planted = PocketMovement(setDepth: depth, release: firstRelease, pressure: pressure, interiorFirst: interiorFirst,
-                                             sawPressure: false, quarterback: qb, seed: seed)
+                                             sawPressure: false, quarterback: qb, seed: seed, ownGoal: matchup.ownGoal)
                 if let rushes = pocketRushes(planted),
                    let caught = SackFinish.resolve(quarterback: qb, rushers: rushes.map(\.0), seed: seed), caught.securedAt <= release {
                     target = nil
@@ -1157,7 +1159,7 @@ public enum Passing {
                 target = nil
                 actionTime = pressure + closingTime
                 let pocket = PocketMovement(setDepth: depth, release: firstRelease, pressure: pressure, interiorFirst: interiorFirst,
-                                            sawPressure: sawPressure, quarterback: qb, seed: seed)
+                                            sawPressure: sawPressure, quarterback: qb, seed: seed, ownGoal: matchup.ownGoal)
                 return outcome(.sacked, 0, pocket: pocket)
             }
         } else if let read = next?.read {
