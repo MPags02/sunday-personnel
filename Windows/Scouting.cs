@@ -39,6 +39,7 @@ namespace SundayPersonnel {
         public int? high { get; set; }
         public string evidence { get; set; }
         public string twoYearChange { get; set; }
+        public bool? publicTape { get; set; }
         public string Range { get { return low.HasValue ? low + "–" + high : "Unscouted"; } }
     }
     public class ProspectBrief {
@@ -281,6 +282,7 @@ namespace SundayPersonnel {
                     AddRatingLine(grid,new[] {rating.label,rating.Range,growth ? outlook : rating.evidence},false,true);
                 }
                 body.Children.Add(grid);
+                if (!growth && s.ratings.Any(r => r.publicTape == true)) body.Children.Add(Copy("Wide ranges are public tape. Scouting narrows them.",12,"Muted",false));
                 if (growth) body.Children.Add(Copy("Typical change in rating points. Reps, coaching and health affect growth.",12,"Muted",false));
                 body.Children.Add(reportActions);
                 Assignments(body,row);
