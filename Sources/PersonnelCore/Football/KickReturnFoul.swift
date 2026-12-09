@@ -63,6 +63,25 @@ public struct KickReturnFoul: Codable, Equatable {
         return nil
     }
 
+    /// How often a jammer is flagged for holding his gunner at the line. NFL 2022-25: the return team is flagged
+    /// for holding on 2.4% of punts that are not returned, with two gunners to a punt. A jammer who has lost his
+    /// man grabs three times as often as one who is holding him up; that split is an assumption.
+    static let jamHold = (beaten: 0.0225, heldUp: 0.0075)
+
+    /// A jammer who is losing his gunner may hold him. It happens while the ball is in the air, so the flag
+    /// stands whether the punt is returned, fair caught or left to roll, and is enforced from where the kick
+    /// ended (#590). The draw is its own stream.
+    static func onJam(_ release: PuntRelease, deadSpot: Int, seed: UInt64) -> Self? {
+        var draw = RandomSource(seed: seed ^ 0x2f8c61d7a40b93e5)
+        for matchup in [release.left, release.right] {
+            let chance = matchup.beatJam ? jamHold.beaten : jamHold.heldUp
+            if draw.unit() < chance {
+                return Self(kind: .holding, offenderID: matchup.blockerID, foulSpot: deadSpot, returnEnd: deadSpot)
+            }
+        }
+        return nil
+    }
+
     static func onFreeKickReturn(from start: Int, yards: Int, returning: [Athlete],
                                  coverage: [Athlete], seed: UInt64) -> Self? {
         // The deep pair fields the kick. Use a matched setup-lane block against a member of the cover unit.

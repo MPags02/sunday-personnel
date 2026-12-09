@@ -28,8 +28,11 @@ final class ReturnExertionTests: XCTestCase {
                     else { otherPlayers.removeValue(forKey: runner) }
                     XCTAssertEqual(otherPlayers, before)
                     found.insert(play.kind == .kickoff ? "KR" : "PR")
-                    if yards < 15 { shortWork[runner] = max(shortWork[runner, default: 0], increase) }
-                    if yards >= 40 { longWork[runner] = min(longWork[runner, default: 2], increase) }
+                    // A flag credits fewer yards than the runner covered, so compare only returns that stood.
+                    if play.kickReturnFoul == nil {
+                        if yards < 15 { shortWork[runner] = max(shortWork[runner, default: 0], increase) }
+                        if yards >= 40 { longWork[runner] = min(longWork[runner, default: 2], increase) }
+                    }
                 } else {
                     XCTAssertEqual(game.wear, before)
                     if play.puntFairCatch != nil { found.insert("fair") }
