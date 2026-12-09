@@ -19,8 +19,8 @@ including both unchanged pressure suites.
 | Fumbles lost | 40 (0.70%) | 41 (0.70%) | 37 (0.64%) | |
 
 Using the pursuit arm's carry mix at each starting spot, the combined touchdown rate is 14.11%
-and the no-gain rate is 24.45%. The combined change brings the likelihood that a five-yard gain
-goes for a score within 0.10 percentage points of the NFL sample. No-gain carries still exceed that
+and the no-gain rate is 24.45%. For gains of at least five yards, the combined touchdown rate is
+about 0.1 percentage points below the NFL sample. No-gain carries still exceed that
 sample by 3.43 points. [NFL comparison](verified-settled-short-field.md)
 
 | Career seed | Pursuit TD | Combined TD | Pursuit no gain | Combined no gain |
