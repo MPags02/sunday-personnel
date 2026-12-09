@@ -36,8 +36,18 @@ struct CareerOptions: View {
             SetupHeading(title: "Help")
             NavigationLink { GameGuide() } label: { SetupLinkLabel(title: "Game guide") }
                 .buttonStyle(.plain)
+            if store.career != nil {
+                SetupHeading(title: "Leave")
+                Button { store.closeCareer() } label: {
+                    SetupLinkLabel(title: "Save and exit to careers", symbol: "rectangle.portrait.and.arrow.right")
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("exit-to-careers")
+                Text("Every change is saved as you make it, so nothing is lost by leaving.")
+                    .font(.caption).foregroundStyle(Color.secondary)
+            }
         }
-        .navigationTitle("Career options")
+        .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
     }
 

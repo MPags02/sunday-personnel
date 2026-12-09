@@ -1703,7 +1703,9 @@ final class CareerFlowTests: XCTestCase {
                 arguments += ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue]
             }
             let app = try launch(fixture: "week2-918-first", arguments: arguments)
-            tap(app.buttons["Careers"], app: app)
+            // The Office's gear opens Settings, whose last button saves and leaves the career (#519).
+            tap(app.buttons["career-settings"], app: app)
+            tap(app.buttons["exit-to-careers"], app: app)
             let shelf = app.navigationBars["Careers"]
             XCTAssertTrue(shelf.waitForExistence(timeout: 10))
             let fixtureID = "5D0E0002-0000-4000-8000-000000918001"
