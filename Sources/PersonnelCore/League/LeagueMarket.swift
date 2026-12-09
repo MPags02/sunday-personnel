@@ -715,7 +715,7 @@ public extension Career {
         let running = hasDesignedRuns ? QuarterbackRunContext(passer: atStart, club: team, film: recentContractFilm) : nil
         let value = Evaluation.value(atStart, to: team, line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
                                      projectedDepth: projectedDepth, priorSeasons: priorFilm,
-                                     lastFullSeason: lastFullSeason, weeksRemaining: weeks,
+                                     includesEvidence: includesReport, lastFullSeason: lastFullSeason, weeksRemaining: weeks,
                                      quarterbackRuns: running, assessedGrade: read.grade,
                                      depthObserver: scout ?? Evaluation.independentObserver, workload: workload,
                                      skillRead: read.skills,
