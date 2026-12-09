@@ -463,6 +463,17 @@ public struct LeagueMarket: Codable, Equatable {
         offseasonDepartures?.playersByClub[club, default: []].insert(id)
     }
 
+    func checkActiveRelease(_ player: Int, from club: GameClub, capCheckedWithTrade: Bool = false,
+                            availableRoom: Int? = nil) throws {
+        guard contracts[player] != nil else { throw DealError.notEligible }
+        guard [.season,.retention,.freeAgency,.camp].contains(phase) else { throw DealError.wrongPhase }
+        guard phase != .season || club.players.count > 22 else { throw DealError.notEligible }
+        if !capCheckedWithTrade {
+            let savings = releaseSavings(for: player)
+            if savings < 0 && (availableRoom ?? capRoom(for: club)) + savings < 0 { throw DealError.overCap }
+        }
+    }
+
     mutating func recordRelease(_ player: Athlete, from club: GameClub) {
         recordActiveDeparture(player.id, from: club.id)
         unsignedSpringMarket?.players.remove(player.id)
@@ -783,14 +794,8 @@ public extension Career {
     }
 
     internal mutating func release(_ playerID: Int, from id: Int, capCheckedWithTrade: Bool = false) throws {
-        guard var m = market, let i = clubs[id].players.firstIndex(where: { $0.id == playerID }),
-              m.contracts[playerID] != nil else { throw DealError.notEligible }
-        guard [.season,.retention,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
-        guard m.phase != .season || clubs[id].players.count > 22 else { throw DealError.notEligible }
-        if !capCheckedWithTrade {
-            let savings = m.releaseSavings(for: playerID)
-            if savings < 0 && m.capRoom(for: clubs[id]) + savings < 0 { throw DealError.overCap }
-        }
+        guard var m = market, let i = clubs[id].players.firstIndex(where: { $0.id == playerID }) else { throw DealError.notEligible }
+        try m.checkActiveRelease(playerID, from: clubs[id], capCheckedWithTrade: capCheckedWithTrade)
         let player = clubs[id].players.remove(at: i)
         clubs[id].vacateReturns(playerID)
         m.recordRelease(player, from: clubs[id])
