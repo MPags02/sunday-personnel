@@ -111,8 +111,8 @@ struct LeagueRoom: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 NavigationLink("Schedule") { SeasonScheduleRoom(career: career) }
                     .accessibilityLabel("Season schedule")
-                NavigationLink("History") { LeagueHistoryRoom() }
-                    .accessibilityLabel("League history")
+                NavigationLink("Almanac") { LeagueHistoryRoom() }
+                    .accessibilityLabel("League almanac")
             }
         }
     }
