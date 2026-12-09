@@ -68,6 +68,34 @@ final class DraftRoomReadTests: XCTestCase {
         }
     }
 
+    func testRivalDepthFloorKeepsOnlyVeteranAlternativesThatCanChangeCompetition() throws {
+        let (game, user) = try newCareer(seed: 918)
+        let club = game.clubs[user]
+        let full = game.affordableDraftAlternatives(for: club)
+        XCTAssertFalse(full.isEmpty)
+
+        let vacancy = DraftCapital.vacantJobGrade
+        let deep = full.mapValues { max(vacancy, $0) }
+        XCTAssertTrue(game.affordableDraftAlternatives(for: club, incumbents: deep).isEmpty)
+
+        let thin = full.mapValues { _ in vacancy - 1 }
+        XCTAssertEqual(game.affordableDraftAlternatives(for: club, incumbents: thin), full)
+
+        let mixed = full.mapValues { max(vacancy, $0 - 1) }
+        let search = game.affordableDraftAlternatives(for: club, incumbents: mixed)
+        for (position, alternative) in full {
+            let floor = try XCTUnwrap(mixed[position])
+            XCTAssertEqual(search[position], alternative > floor ? alternative : nil)
+            for grade in [30, 60, 90] {
+                let seats = position.startingJobs(in: club.plan)
+                XCTAssertEqual(
+                    DraftCapital.competition(grade: grade, at: position, seats: seats, incumbent: floor, veteran: alternative),
+                    DraftCapital.competition(grade: grade, at: position, seats: seats, incumbent: floor, veteran: search[position])
+                )
+            }
+        }
+    }
+
     func testFreeAgentAlternativeIsTheBestAffordablePlayerByStaffRead() throws {
         let (game, user) = try newCareer(seed: 918)
         let market = try XCTUnwrap(game.market)
