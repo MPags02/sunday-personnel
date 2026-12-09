@@ -1500,7 +1500,7 @@ struct ProspectRatings: View {
 
     var body: some View {
         let drafted = prospect.draftSlot != nil
-        let ratings = drafted ? prospect.originalSkillRatings(observer: observer) : prospect.boardSkillRatings(observer: observer)
+        let ratings = drafted ? prospect.originalSkillRatings(observer: observer) : prospect.displayedSkillRatings(observer: observer)
         let hasGrowth = ratings.contains { $0.twoYearChange != nil }
         List {
             Section(prospect.marketLine(observer: observer).text) {
@@ -1511,7 +1511,9 @@ struct ProspectRatings: View {
                     }.pickerStyle(.segmented)
                 }
                 ForEach(ratings) { rating in
-                    let estimate = if let low = rating.low, let high = rating.high { "\(low)–\(high)" } else { "Unscouted" }
+                    let estimate = if let low = rating.low, let high = rating.high {
+                        rating.publicTape == true ? "\(low)–\(high) · public tape" : "\(low)–\(high)"
+                    } else { "Unscouted" }
                     let change = rating.twoYearChange ?? "No projection"
                     let reading = if showGrowth && hasGrowth, rating.low != nil {
                         drafted ? "\(estimate) at draft · \(change)" : "\(estimate) today · \(change)"
@@ -1582,7 +1584,7 @@ struct ProspectCard: View {
                             .listRowInsets(EdgeInsets()).listRowBackground(Palette.clubGreen)
                     } else {
                         FootballPlayerCard(face: PlayerCardFace(prospect: p, career: career, observer: club, draftYear: board.year))
-                        LabeledContent("Potential", value: career.potentialRead(of: p, observer: club).text)
+                        SheetFact(label: "Potential", value: career.potentialRead(of: p, observer: club).text)
                             .accessibilityIdentifier("prospect-potential")
                     }
                     if openFile {
@@ -1608,10 +1610,10 @@ struct ProspectCard: View {
                         }
                     }
                     if let owner = p.teamID, let slot = p.draftSlot {
-                        LabeledContent("Pick #\(slot)", value: career.clubs[owner].name)
+                        SheetFact(label: "Pick #\(slot)", value: career.clubs[owner].name)
                         if let trade = p.draftTradeNote { Text(trade).font(.subheadline).accessibilityIdentifier("draft-trade-note") }
                         if let call = p.selectionProjection { Text(call.summary).accessibilityIdentifier("draft-role-projection") }
-                        else if let role = p.boardRole { LabeledContent("Our board role", value: role) }
+                        else if let role = p.boardRole { SheetFact(label: "Our board role", value: role) }
                     } else if p.teamID == nil, career.market?.phase == .draft, board.cursor < board.order.count,
                               board.order[board.cursor].owner == club {
                         RowDisclosure("Draft notes") {
@@ -1626,11 +1628,11 @@ struct ProspectCard: View {
                         scoutingTiles(p, board: board, boardRole: boardRole, assignments: assignments)
                     }
                     DisclosureGroup("Scout’s evidence") {
-                        if let strength = brief.strength { Text("Strength · " + strength) }
-                        if let concern = brief.concern { Text("Concern · " + concern) }
-                        if let question = brief.question { Text("Open question · " + question) }
+                        if let strength = brief.strength { SheetNote(tag: "Strength", tone: .good, text: strength) }
+                        if let concern = brief.concern { SheetNote(tag: "Concern", tone: .bad, text: concern) }
+                        if let question = brief.question { SheetNote(tag: "Open question", tone: .info, text: question) }
                         Text(brief.source).font(.caption).foregroundStyle(.secondary)
-                        LabeledContent("Role confidence", value: career.prospectEstimate(for: p, observer: club, role: boardRole).confidence)
+                        SheetFact(label: "Role confidence", value: career.prospectEstimate(for: p, observer: club, role: boardRole).confidence)
                     }.font(.subheadline)
                     if p.athlete.position == .qb && career.market?.phase != .camp {
                         NavigationLink("Project in our offense") {
@@ -1651,7 +1653,7 @@ struct ProspectCard: View {
                     }
                 }
                 let drafted = p.draftSlot != nil
-                let ratings = drafted ? p.originalSkillRatings(observer: club) : p.boardSkillRatings(observer: club)
+                let ratings = drafted ? p.originalSkillRatings(observer: club) : p.displayedSkillRatings(observer: club)
                 if !ratings.isEmpty {
                     // Every scouted rating on the report itself (#459). Sources and growth stay one tap away.
                     Section {
@@ -1662,6 +1664,10 @@ struct ProspectCard: View {
                         }
                     } header: {
                         Text(drafted ? "Ratings · draft day read" : "Ratings · staff read")
+                    } footer: {
+                        if ratings.contains(where: { $0.publicTape == true }) {
+                            Text("Lighter bars are the public tape read. A workout, an interview or film study replaces one with your staff's narrower range.")
+                        }
                     }
                 }
                 Section("Projected football roles") {
@@ -1670,10 +1676,18 @@ struct ProspectCard: View {
                         let tape = p.assignment(for: role)
                         let filed = p.visits.first { $0.method == .film && $0.roleName == role.name }
                         VStack(alignment: .leading) {
-                            LabeledContent(role.name, value: "\(projection.low)–\(projection.high)")
+                            HStack(spacing: 6) {
+                                Text(verbatim: role.name).font(.headline)
+                                if role.name == scheme.name { SheetTag(text: "Club scheme", tone: .good) }
+                                Spacer(minLength: 8)
+                                RatingChip(range: "\(projection.low)–\(projection.high)")
+                            }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text(verbatim: role.name + (role.name == scheme.name ? ", club scheme" : "")))
+                            .accessibilityValue(Text(verbatim: "Staff read \(projection.low) to \(projection.high)"))
                             Text(role.assignment).font(.caption).foregroundStyle(.secondary)
                             if let tape { Text(tape.inventory).font(.subheadline) }
-                            Text(role.name == scheme.name ? "Club scheme · \(projection.confidence)" : projection.confidence).font(.caption)
+                            Text(verbatim: "Confidence: \(projection.confidence)").font(.caption)
                             if let filed {
                                 if let evidence = filed.contactEvidence {
                                     Text(filed.finding).font(.subheadline).accessibilityIdentifier("filed-film-\(role.name)")
@@ -1710,7 +1724,7 @@ struct ProspectCard: View {
                 }
                 Section("Scouting file") {
                     if openFile {
-                        LabeledContent("Visits available", value: String(board.remainingVisits))
+                        SheetFact(label: "Visits available", value: String(board.remainingVisits))
                     } else if p.visits.isEmpty {
                         Text("No visits on file.").foregroundStyle(.secondary)
                     }
@@ -1729,8 +1743,8 @@ struct ProspectCard: View {
                     }
                 }
                 if p.teamID != nil {
-                    if let note = p.selectionRationale { LabeledContent("Draft-day note", value: note) }
-                    if let question = p.openQuestion { LabeledContent("Camp question", value: question) }
+                    if let note = p.selectionRationale { SheetNote(tag: "Draft-day note", text: note) }
+                    if let question = p.openQuestion { SheetNote(tag: "Camp question", tone: .info, text: question) }
                 }
             }
         }
