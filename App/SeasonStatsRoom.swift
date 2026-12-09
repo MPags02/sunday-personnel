@@ -301,19 +301,19 @@ struct SeasonStatLineRoom: View {
         let groups = [lead] + StatGroup.groups(for: row.position, lines: [row.line]).filter { $0 != lead }
         List {
             Section {
-                LabeledContent("Season", value: season.map { "\(String($0)) regular season" } ?? "Career totals")
+                SheetFact(label: "Season", value: season.map { "\(String($0)) regular season" } ?? "Career totals")
                 let clubs = row.clubs.filter { game.clubs.indices.contains($0) }.map { game.clubs[$0].name }
                 if !clubs.isEmpty {
                     let label: String = club == nil ? (clubs.count == 1 ? "Club" : "Clubs") : "Games for"
-                    LabeledContent(label, value: clubs.joined(separator: ", "))
+                    SheetFact(label: label, value: clubs.joined(separator: ", "))
                 }
-                if let position = row.position { LabeledContent("Position", value: position.rawValue) }
-                LabeledContent("Snaps", value: row.line.snaps.formatted())
+                if let position = row.position { SheetFact(label: "Position", value: position.rawValue) }
+                SheetFact(label: "Snaps", value: row.line.snaps.formatted())
             }
             ForEach(groups) { group in
                 Section(group.label) {
                     ForEach(group.columns) { column in
-                        LabeledContent(column.title, value: column.text(row.line))
+                        SheetFact(label: column.title, value: column.text(row.line))
                             .accessibilityValue(Text(column.value(row.line) == nil ? "Not recorded" : column.text(row.line)))
                     }
                 }
