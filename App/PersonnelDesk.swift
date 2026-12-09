@@ -891,7 +891,7 @@ struct ExpiringBoard: View {
         let short = (quote?.tagRoomAfter ?? 0) < 0
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                if market.canExtend(player.id) {
+                if career.canExtend(player.id) {
                     Button(career.isHoldingOut(player.id) ? "Negotiate a new contract" : "Negotiate extension") { route = .extend(player.id) }
                         .buttonStyle(DeskButtonStyle(kind: .primary))
                 }
@@ -907,6 +907,9 @@ struct ExpiringBoard: View {
                 Button("Contract") { route = .contract(player.id) }
                     .buttonStyle(DeskButtonStyle())
                     .accessibilityIdentifier("expiring-contract-\(player.id)")
+            }
+            if let closed = career.extensionStatus(for: player.id).reason {
+                Text(closed).font(.caption).foregroundStyle(Color.secondary)
             }
             if short, let after = quote?.tagRoomAfter {
                 Text("The tag leaves the club \(money(-after)) short after the money held for draft picks and open roster spots.").font(.caption).foregroundStyle(Color.secondary)
