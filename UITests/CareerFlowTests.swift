@@ -2386,4 +2386,40 @@ final class CareerFlowTests: XCTestCase {
         t.crawlTabs(["Office", "Team", "Personnel"], depth: 1)
         t.report()
     }
+
+    func testPlayerGameLogKeepsItsSeasonAcrossPlayoffs() throws {
+        let app = try launch(fixture: "week2-918-first")
+        selectTab("Team", in: app)
+        tap(app.buttons["WR"], app: app)
+        let receiver = app.buttons.matching(NSPredicate(format:
+            "identifier BEGINSWITH 'depth-' AND label BEGINSWITH 'WR1 '")).firstMatch
+        tap(receiver, app: app)
+        tap(app.buttons["player-area-Stats"], app: app)
+        tap(app.buttons["player-season-headline"], app: app)
+        tap(app.buttons["player-game-log-2026"], app: app)
+
+        func games(in year: Int) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "identifier MATCHES %@",
+                                             "player-game-log-entry-\(year)[0-9]{3}")).firstMatch
+        }
+
+        let season = app.buttons["game-log-season"]
+        XCTAssertTrue(games(in: 2026).waitForExistence(timeout: 15))
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == YES AND enabled == YES"),
+                                              object: season)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed)
+        tap(season, app: app)
+        tap(app.buttons["2025"], app: app)
+        XCTAssertTrue(games(in: 2025).waitForExistence(timeout: 15))
+
+        let period = app.segmentedControls["game-log-period"]
+        tap(period.buttons["Playoffs"], app: app)
+        XCTAssertTrue(app.navigationBars["Playoff statistics"].waitForExistence(timeout: 10))
+        XCTAssertFalse(season.exists)
+        tap(period.buttons["Regular season"], app: app)
+        XCTAssertTrue(games(in: 2025).waitForExistence(timeout: 15))
+        tap(season, app: app)
+        tap(app.buttons["2026"], app: app)
+        XCTAssertTrue(games(in: 2026).waitForExistence(timeout: 15))
+    }
 }
