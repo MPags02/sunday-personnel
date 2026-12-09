@@ -182,7 +182,19 @@ final class CareerFixtureTests: XCTestCase {
 
         var legacy = camp
         legacy.honorRolls = nil
-        for career in [camp, legacy] {
+        let player = try XCTUnwrap(legacy.retiredCareers().first { $0.seasons > 0 && $0.proBowls == 0 })
+        let season = try XCTUnwrap(legacy.priorSeasons(player.player).first { season in
+            legacy.history.contains { $0.year == season.year }
+        })
+        let roll = try XCTUnwrap(legacy.honorRoll(year: season.year))
+        let slot = try XCTUnwrap(HonorSlot(rawValue: player.position.rawValue))
+        let selection = HonorSelection(player: player.player, name: player.name, slot: slot, club: season.club, score: 1)
+        var saved = legacy
+        saved.honorRolls = [SeasonHonorRoll(year: roll.year, firstTeam: roll.firstTeam, secondTeam: roll.secondTeam,
+                                          proBowl: roll.proBowl + [selection], firstTeamBar: roll.firstTeamBar)]
+        XCTAssertEqual(saved.retiredCareers().first { $0.player == player.player }?.proBowls, 1)
+
+        for career in [saved, legacy] {
             let retired = career.retiredCareers()
             let scored = career.honorArchive
             XCTAssertEqual(retired.map(\.player), career.retirementDirectory.map(\.id))
