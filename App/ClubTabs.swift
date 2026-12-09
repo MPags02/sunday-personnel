@@ -564,6 +564,16 @@ struct ClubTabs: View {
                                  file: .athlete(player)),
                          id: "holdout-\(player.id)") { PlayerContract(club: club, playerID: player.id) }
             }
+            if career.remainingPreseasonGames > 0 {
+                let resting = career.restPreseasonStarters == true
+                deskButton(DeskRow(symbol: resting ? "bed.double" : "figure.run", title: "Preseason starters",
+                                   detail: resting ? "Sitting out the preseason" : "Playing a quarter of game 1 and a half of game 2",
+                                   action: resting ? "Play them" : "Rest them"), id: "preseason-starters") {
+                    store.edit { try $0.setPreseasonRest(!resting) }
+                }
+                Text(career.preseasonStarterPlan)
+                    .font(.footnote).foregroundStyle(Color.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            }
             deskLink(DeskRow(symbol: "checklist", title: "Opening roster", detail: "\(team.players.count) / 53 on the active roster",
                              action: "Review", urgent: team.players.count != 53)) { CutdownRoom(club: club) }
             if !market.offers.isEmpty {

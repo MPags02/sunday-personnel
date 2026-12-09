@@ -109,32 +109,73 @@ public extension Career {
         while remainingPreseasonGames > 0 { try playCampWeek(user) }
     }
 
+    /// The healthy starters a club can sit in a preseason game. Linemen cover for linemen and defensive backs for
+    /// defensive backs, so a group sits as many starters as leave a full set of healthy players behind them, its
+    /// best players first. Kickers and punters always play.
+    static func preseasonStarters(of team: GameClub) -> Set<Int> {
+        let groups: [[Position]] = [[.qb], [.rb], [.wr], [.te], [.c, .og, .ot], [.edge, .dt], [.lb], [.cb, .s]]
+        var resting: Set<Int> = []
+        for group in groups {
+            var starters: [Athlete] = []
+            var healthy = 0, jobs = 0
+            for position in group {
+                let depth = team.depth(at: position).filter { $0.weeksOut == 0 }
+                let count = position.startingJobs(in: team.plan)
+                starters += depth.prefix(count)
+                healthy += depth.count
+                jobs += count
+            }
+            let sitting = min(starters.count, max(0, healthy - jobs))
+            starters.sort { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+            resting.formUnion(starters.prefix(sitting).map(\.id))
+        }
+        return resting
+    }
+
+    /// What the preseason asks of the GM's starters, for his camp screen.
+    var preseasonStarterPlan: String {
+        restPreseasonStarters == true
+            ? "Your starters sit out the preseason unless a position group runs out of healthy backups. The backups get the snaps."
+            : "Your starters play the first quarter of preseason game 1 and the first half of game 2, and can be hurt in them. They sit out game 3."
+    }
+
+    /// The GM chooses whether his starters play in the preseason. Only camp takes the choice.
+    mutating func setPreseasonRest(_ rest: Bool) throws {
+        guard userClub != nil, market?.phase == .camp else { throw DealError.wrongPhase }
+        restPreseasonStarters = rest
+    }
+
     private mutating func playCampWeek(_ user: Int?) throws {
         let gameNumber = completedPreseasonGames + 1
         try settleCampRecruitment(before: gameNumber)
         if gameNumber == 2 { answerRivalHoldouts() }
         let holdouts = chargeMissedExhibition()
-        func campTeam(_ id: Int) -> GameClub {
+        let restsAll = restPreseasonStarters == true
+        // Starters play the first quarter of the opener and the first half of the dress rehearsal, and they sit out
+        // the finale (#561). A GM who rests his starters keeps them out of all three.
+        func campTeam(_ id: Int) -> (club: GameClub, rest: Set<Int>) {
             var team = clubs[id]
             for id in holdouts where team.players.contains(where: { $0.id == id }) {
                 team.players.removeAll { $0.id == id }
                 team.vacateReturns(id)
             }
-            for position in Position.allCases {
-                let depth = team.depth(at: position).filter { $0.weeksOut == 0 }
-                let jobs = position.startingJobs(in: team.plan)
-                let backups = Array(depth.dropFirst(jobs))
-                // In the opener the top reserves start. The dress rehearsal uses the
-                // regular chart. The finale gives the deepest active group its first series.
-                let starters: [Athlete]
-                switch gameNumber {
-                case 1: starters = Array(backups.prefix(jobs))
-                case 3: starters = Array(backups.suffix(jobs))
-                default: starters = []
+            var rest = Self.preseasonStarters(of: team)
+            if gameNumber == 3 || (id == user && restsAll) {
+                for id in rest {
+                    team.players.removeAll { $0.id == id }
+                    team.vacateReturns(id)
                 }
-                for p in starters.reversed() { team.move(p.id, to: 0) }
+                rest = []
             }
-            return team
+            if gameNumber == 3 {
+                // The finale gives the deepest active group its first series.
+                for position in Position.allCases {
+                    let depth = team.depth(at: position).filter { $0.weeksOut == 0 }
+                    let jobs = position.startingJobs(in: team.plan)
+                    for p in depth.dropFirst(jobs).suffix(jobs).reversed() { team.move(p.id, to: 0) }
+                }
+            }
+            return (team, rest)
         }
         campGamesPlayed = gameNumber
         // Padded camp practices before each exhibition, the longest stretch before the first (#332).
@@ -143,11 +184,15 @@ public extension Career {
         var injuries: [Int: Int] = [:]
         for western in 0..<16 {
             let pair = Self.preseasonClubs(western: western, season: year + 1, game: gameNumber)
-            var home = campTeam(pair.home)
-            var away = campTeam(pair.away)
+            let (homeCamp, homeRest) = campTeam(pair.home)
+            let (awayCamp, awayRest) = campTeam(pair.away)
+            var home = homeCamp
+            var away = awayCamp
             home.plan.opponentRead = opponentRead(by: home.id, of: away)
             away.plan.opponentRead = opponentRead(by: away.id, of: home)
             var match = try FootballGame(home: home, away: away, seed: random.next(), roof: StadiumRoof.of(club: pair.home))
+            match.plannedRest = [homeRest, awayRest]
+            match.restAfterQuarter = gameNumber == 1 ? 1 : 2
             var game = match.finish()
             game.playedFixture = .preseason(year: year + 1, number: gameNumber)
             for (id, line) in game.players { preseasonStatistics?[id, default: PlayerLine()].add(line) }
