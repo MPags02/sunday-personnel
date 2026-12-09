@@ -21,7 +21,7 @@ The existing breakaway race stops at the goal line. Defenders can take their fir
 
 The hosted replay files each season separately. Its four careers use existing offseason and practice rules, and the reducer reports age two and later by default. The first career is repeated and checked byte for byte. The observer attaches read-only counters in a scratch copy of the released source.
 
-[Hosted replay](https://github.com/MPags02/sunday-personnel/actions/runs/48350421045)
+[Hosted replay](https://github.com/MPags02/sunday-personnel/actions/runs/48350899006)
 
 ```sh
 python3 reduce.py nfl play_by_play_{2022,2023,2024,2025}.csv.gz
