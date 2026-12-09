@@ -221,32 +221,33 @@ private func wireTint(_ kind: LeagueHeadline.Kind) -> Color {
     }
 }
 
-private struct WireNewsTab: View {
-    private struct Request: Equatable {
-        let careerID: UUID
-        let year, week: Int
-        let phase: LeaguePhase?
-        let wireCounts: [Int]
-        let completedSeasons, retiredPlayers: Int
+/// What the news table was read for: it is read again when any of these moves.
+private struct WireNewsRequest: Equatable {
+    let careerID: UUID
+    let year, week: Int
+    let phase: LeaguePhase?
+    let wireCounts: [Int]
+    let completedSeasons, retiredPlayers: Int
 
-        init(_ career: Career) {
-            careerID = career.id
-            year = career.year
-            week = career.week
-            phase = career.market?.phase
-            let year = career.year
-            wireCounts = ((year - 1)...(year + 1)).map { career.market?.transactionCount(in: $0) ?? 0 }
-            completedSeasons = career.history.count
-            retiredPlayers = career.retirees?.count ?? 0
-        }
+    init(_ career: Career) {
+        careerID = career.id
+        year = career.year
+        week = career.week
+        phase = career.market?.phase
+        let year = career.year
+        wireCounts = ((year - 1)...(year + 1)).map { career.market?.transactionCount(in: $0) ?? 0 }
+        completedSeasons = career.history.count
+        retiredPlayers = career.retirees?.count ?? 0
     }
+}
 
+private struct WireNewsTab: View {
     let career: Career
     @State private var filter = WireNewsFilter.all
-    @State private var loaded: (request: Request, headlines: [LeagueHeadline], people: WirePeople)?
+    @State private var loaded: (request: WireNewsRequest, headlines: [LeagueHeadline], people: WirePeople)?
 
     var body: some View {
-        let request = Request(career)
+        let request = WireNewsRequest(career)
         let current = loaded.flatMap { $0.request == request ? $0 : nil }
         let people = current?.people ?? .none
         let shown = (current?.headlines ?? []).filter { headline in
@@ -263,7 +264,7 @@ private struct WireNewsTab: View {
             }
             ForEach(wireGroups(shown, by: { $0.period })) { group in
                 Section(group.heading) {
-                    ForEach(group.rows) { headline in link(headline, people: people) }
+                    ForEach(group.rows) { headline in WireHeadlineLink(career: career, headline: headline, people: people) }
                 }
             }
         }
@@ -283,22 +284,30 @@ private struct WireNewsTab: View {
             }
         }
     }
+}
 
-    @ViewBuilder private func link(_ headline: LeagueHeadline, people: WirePeople) -> some View {
+/// One headline as a table row that opens what it is about: the player's file, the club's report or the honors.
+/// The League wire's News tab and the Office's news desk draw the same row.
+struct WireHeadlineLink: View {
+    let career: Career
+    let headline: LeagueHeadline
+    let people: WirePeople
+
+    @ViewBuilder var body: some View {
         if let player = headline.playerID {
-            HonoreeLink(game: career, player: player) { row(headline, people: people) }
+            HonoreeLink(game: career, player: player) { row }
                 .accessibilityIdentifier("league-feed-\(headline.id)")
         } else if let club = headline.clubID, career.clubs.indices.contains(club) {
-            NavigationLink { ClubReportRoom(career: career, club: club) } label: { row(headline, people: people) }
+            NavigationLink { ClubReportRoom(career: career, club: club) } label: { row }
         } else if headline.kind == .honors {
-            NavigationLink { SeasonHonorsRoom(game: career, year: headline.year) } label: { row(headline, people: people) }
+            NavigationLink { SeasonHonorsRoom(game: career, year: headline.year) } label: { row }
                 .accessibilityIdentifier("league-feed-\(headline.id)")
         } else {
-            row(headline, people: people)
+            row
         }
     }
 
-    private func row(_ headline: LeagueHeadline, people: WirePeople) -> some View {
+    private var row: some View {
         let player = headline.playerID
         let person = player.flatMap { people.names[$0] }
         let club = headline.clubID.flatMap { career.clubs.indices.contains($0) ? $0 : nil }
@@ -342,6 +351,42 @@ private struct WireNewsTab: View {
         .contentShape(Rectangle())
     }
 }
+
+/// The latest league headlines on the Office's news desk (#518), so the desk has news of its own. Each row opens
+/// what it is about, as on the wire.
+struct OfficeWireBrief: View {
+    let career: Career
+    var count = 3
+    @State private var loaded: (request: WireNewsRequest, headlines: [LeagueHeadline], people: WirePeople)?
+
+    var body: some View {
+        let request = WireNewsRequest(career)
+        let current = loaded.flatMap { $0.request == request ? $0 : nil }
+        VStack(spacing: 0) {
+            if let current {
+                if current.headlines.isEmpty {
+                    Text("No league headlines yet.").font(.subheadline).foregroundStyle(Color.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                ForEach(current.headlines) { headline in
+                    WireHeadlineLink(career: career, headline: headline, people: current.people).buttonStyle(.plain)
+                    Divider()
+                }
+            } else {
+                ProgressView("Loading league news…").frame(maxWidth: .infinity, minHeight: 44)
+            }
+        }
+        .task(id: request) {
+            guard loaded?.request != request,
+                  let all = await LeagueHistoryReader.shared.headlines(in: career), !Task.isCancelled else { return }
+            let latest = Array(all.prefix(count))
+            let people = await LeagueHistoryReader.shared.wirePeople(in: career, players: latest.compactMap(\.playerID))
+            guard !Task.isCancelled else { return }
+            loaded = (request, latest, people)
+        }
+    }
+}
+
 
 // MARK: - Moves
 

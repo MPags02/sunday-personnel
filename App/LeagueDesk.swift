@@ -57,14 +57,16 @@ struct LeagueRoom: View {
 
     let career: Career
     private let statYears: [Int]
-    @State private var board = Board.standings
+    /// Held by the tabs, so the Office's playoff row can open this tab on its Playoffs board (#518).
+    @Binding var board: Board
     @State private var conference: Int
     @State private var statGroup = StatGroup.passing
     @State private var statSort = StatColumn.passYards
     @State private var statAscending = false
 
-    init(career: Career) {
+    init(career: Career, board: Binding<Board>) {
         self.career = career
+        _board = board
         statYears = career.statSeasons
         _conference = State(initialValue: (career.userClub ?? 0) / 16)
     }
@@ -100,6 +102,12 @@ struct LeagueRoom: View {
         .background(Color(uiColor: .systemGroupedBackground))
         .navigationTitle("League").playerFiles()
         .toolbar {
+            // League news and moves sit on the League tab, not only behind the Office (#518).
+            ToolbarItem(placement: .topBarLeading) {
+                NavigationLink("News") { LeagueWireRoom(career: career) }
+                    .accessibilityLabel("League wire")
+                    .accessibilityIdentifier("league-wire")
+            }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 NavigationLink("Schedule") { SeasonScheduleRoom(career: career) }
                     .accessibilityLabel("Season schedule")
@@ -130,8 +138,9 @@ private struct LeagueScoreStrip: View {
                     .accessibilityAddTraits(.isHeader)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
+                        // Each score opens that game's box score (#520).
                         ForEach(games) { game in
-                            chip(game, own: game.includes(own))
+                            FixtureLink(career: career, fixture: game) { chip(game, own: game.includes(own)) }
                         }
                     }
                 }
@@ -149,6 +158,7 @@ private struct LeagueScoreStrip: View {
         .frame(width: 132)
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: shape)
         .overlay { if own { shape.strokeBorder(Color.accentColor, lineWidth: 1.5) } }
+        .contentShape(shape)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spoken(game)))
     }
