@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 // The trade screens (#466, restyled in #488). The desk opens on the club's own figures and four tables: offers,
@@ -995,6 +996,42 @@ struct ShopOffersRoom: View {
 
 // MARK: - Trade table
 
+
+private struct TradeTableRequest: Equatable {
+    let career: UUID
+    let revision: UUID
+    let offer: TradeProposal
+}
+
+private struct TradeTableRead {
+    let values: TradeValues?
+    let quote: TradeQuote?
+    let fallback: TradeAssessment?
+    let slots: [Int: String]
+    let books: [TradeClubBooks]
+    let impact: [String]
+
+    var canComplete: Bool {
+        quote.map { $0.price.shortfall == 0 && $0.blocker == nil } ?? (fallback?.acceptable == true)
+    }
+}
+
+private extension LeagueHistoryReader {
+    func tradeTableRead(in game: Career, offer: TradeProposal) -> TradeTableRead? {
+        guard !Task.isCancelled else { return nil }
+        let complete = !offer.offered.empty && !offer.wanted.empty
+        let quote = complete ? game.tradeQuote(offer) : nil
+        guard !Task.isCancelled else { return nil }
+        let fallback = complete && quote == nil ? try? game.assess(offer) : nil
+        let values = quote?.price.values ?? game.tradeValues(offer, for: offer.seller)
+        guard !Task.isCancelled else { return nil }
+        let read = TradeTableRead(values: values, quote: quote, fallback: fallback,
+                                  slots: game.tradeArrivalSlots(offer, for: offer.buyer),
+                                  books: game.tradeBooks(offer), impact: game.tradeImpact(offer, for: offer.buyer))
+        return Task.isCancelled ? nil : read
+    }
+}
+
 /// One deal with one club on one screen. The partner's verdict stays on top and the actions stay at the bottom,
 /// while the deal and both rosters switch in place, so every tick on a roster shows its effect at once.
 struct TradeProposalRoom: View {
@@ -1016,6 +1053,8 @@ struct TradeProposalRoom: View {
     @State private var sort: TradeColumn?
     @State private var ascending = false
     @State private var prices: [Int: Int] = [:]
+    @State private var revision = UUID()
+    @State private var loaded: (request: TradeTableRequest, read: TradeTableRead)?
     @State private var opened: Athlete?
 
     init(club: Int, partner: Int, sending: TradeAssets = TradeAssets(), receiving: TradeAssets = TradeAssets(),
@@ -1035,7 +1074,14 @@ struct TradeProposalRoom: View {
 
     private func open(_ game: Career) -> Bool { game.clubs.indices.contains(partner) && game.tradeWindowOpen }
 
+    private func requestedRead(in game: Career) -> TradeTableRequest? {
+        guard open(game), !sending.empty || !receiving.empty else { return nil }
+        return TradeTableRequest(career: game.id, revision: revision, offer: proposal(game))
+    }
+
     var body: some View {
+        let request = store.career.flatMap { requestedRead(in: $0) }
+        let read = loaded.flatMap { $0.request == request ? $0.read : nil }
         List {
             if let game = store.career, game.clubs.indices.contains(partner) {
                 if !game.tradeWindowOpen {
@@ -1044,7 +1090,7 @@ struct TradeProposalRoom: View {
                     switch pane {
                     case "trade-sending": roster(game, owner: club)
                     case "trade-receiving": roster(game, owner: partner)
-                    default: deal(game)
+                    default: deal(game, read: read)
                     }
                 }
             }
@@ -1053,24 +1099,46 @@ struct TradeProposalRoom: View {
         .navigationTitle(pane == "trade-pane-deal" ? "Trade table" : (pane == "trade-sending" ? "Add from your club" : "Add from their club")).playerFiles()
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .top, spacing: 0) {
-            if let game = store.career, open(game) { top(game) }
+            if let game = store.career, open(game) {
+                if request != nil && read == nil {
+                    ProgressView("Pricing this trade…")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(Color(uiColor: .systemGroupedBackground))
+                } else {
+                    top(game, read: read)
+                }
+            }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let game = store.career, open(game) { actions(game) }
+            if let game = store.career, open(game) { actions(game, read: read) }
         }
-        .task(id: store.career?.tradeBoardKey ?? 0) {
-            guard let game = store.career, game.clubs.indices.contains(partner) else { return }
-            let mine = club, theirs = partner
-            let found = await Task.detached(priority: .userInitiated) { () -> [Int: Int] in
+        .onReceive(store.$career.dropFirst()) { _ in
+            revision = UUID()
+            loaded = nil
+            prices = [:]
+        }
+        .task(id: request) {
+            guard let request, loaded?.request != request, let game = store.career, requestedRead(in: game) == request,
+                  let read = await LeagueHistoryReader.shared.tradeTableRead(in: game, offer: request.offer),
+                  !Task.isCancelled, let current = store.career, requestedRead(in: current) == request else { return }
+            loaded = (request, read)
+        }
+        .task(id: revision) {
+            guard let game = store.career, open(game), game.clubs.indices.contains(club) else { return }
+            let mine = club, theirs = partner, requestedRevision = revision
+            let worker = Task.detached(priority: .userInitiated) { () -> [Int: Int] in
                 var values: [Int: Int] = [:]
                 for owner in [mine, theirs] {
                     for player in game.clubs[owner].players {
+                        guard !Task.isCancelled else { return [:] }
                         if let value = game.tradeValue(ofPlayer: player.id, from: owner, for: theirs) { values[player.id] = value }
                     }
                 }
                 return values
-            }.value
-            prices = found
+            }
+            let found = await withTaskCancellationHandler { await worker.value } onCancel: { worker.cancel() }
+            if !Task.isCancelled, revision == requestedRevision { prices = found }
         }
         .sheet(item: $opened) { player in
             NavigationStack {
@@ -1081,8 +1149,8 @@ struct TradeProposalRoom: View {
     }
 
     // The partner's verdict, always on screen.
-    private func top(_ game: Career) -> some View {
-        TradeVerdict(game: game, offer: proposal(game), made: made)
+    private func top(_ game: Career, read: TradeTableRead?) -> some View {
+        TradeVerdict(game: game, offer: proposal(game), read: read, made: made)
             .padding(.horizontal, 16).padding(.vertical, 8)
             .background(Color(uiColor: .systemGroupedBackground))
     }
@@ -1106,10 +1174,8 @@ struct TradeProposalRoom: View {
     }
 
     // One button moves the deal on: ask what it would take, or make the trade once the price is met.
-    private func actions(_ game: Career) -> some View {
+    private func actions(_ game: Career, read: TradeTableRead?) -> some View {
         let offer = proposal(game)
-        let review: TradeAssessment? = (sending.empty || receiving.empty) ? nil : (try? game.assess(offer))
-        let agreed = review?.acceptable == true
         return HStack(spacing: 10) {
             if pane != "trade-pane-deal" {
                 Button { pane = "trade-pane-deal" } label: { barLabel("Done", prominent: true).prominentLabel() }
@@ -1118,7 +1184,7 @@ struct TradeProposalRoom: View {
             } else if sending.empty && receiving.empty {
                 Text("Add players or picks to start.").font(.subheadline).foregroundStyle(Color.secondary)
                     .frame(maxWidth: .infinity, minHeight: 44)
-            } else if agreed {
+            } else if read?.canComplete == true {
                 Button { ask(game, offer) } label: { barLabel("Ask for more", prominent: false) }
                     .buttonStyle(.bordered)
                     .accessibilityIdentifier("trade-what-would-it-take")
@@ -1141,6 +1207,7 @@ struct TradeProposalRoom: View {
             } else {
                 Button { ask(game, offer) } label: { barLabel("What would it take?", prominent: true).prominentLabel() }
                     .buttonStyle(.borderedProminent)
+                    .disabled(!sending.empty && !receiving.empty && read == nil)
                     .accessibilityIdentifier("trade-what-would-it-take")
             }
         }
@@ -1164,10 +1231,9 @@ struct TradeProposalRoom: View {
         .accessibilityIdentifier(identifier)
     }
 
-    @ViewBuilder private func deal(_ game: Career) -> some View {
-        let offer = proposal(game)
-        let values = game.tradeValues(offer, for: partner)
-        let slots = game.tradeArrivalSlots(offer, for: club)
+    @ViewBuilder private func deal(_ game: Career, read: TradeTableRead?) -> some View {
+        let values = read?.values
+        let slots = read?.slots ?? [:]
         let name = game.clubs[partner].name
         if let answer, sending == answerSending, receiving == answerReceiving {
             Section {
@@ -1201,7 +1267,7 @@ struct TradeProposalRoom: View {
         } footer: {
             Text("Values are \(possessive(name)) opinion of both sides, in draft picks.")
         }
-        if !sending.empty, !receiving.empty, let quote = game.tradeQuote(offer) {
+        if let quote = read?.quote {
             Section {
                 FigureTable(columns: ["Value to \(name)", "Points", "Picks"],
                             rows: quote.price.rows.map { [$0.label, points($0.value), game.pickEquivalent(abs($0.value))] })
@@ -1210,16 +1276,15 @@ struct TradeProposalRoom: View {
                 Text("How \(name) prices it")
             }
         }
-        if !sending.empty || !receiving.empty {
-            let books = game.tradeBooks(offer)
+        if let read {
             Section {
-                TradeBooksTable(game: game, books: books)
-                ForEach(books) { side in
+                TradeBooksTable(game: game, books: read.books)
+                ForEach(read.books) { side in
                     if !side.waived.isEmpty {
                         Text(verbatim: waiverNote(game.clubs[side.club].name + " waives", side.waived)).font(.subheadline)
                     }
                 }
-                TradeImpactDetail(lines: game.tradeImpact(offer, for: club))
+                TradeImpactDetail(lines: read.impact)
             } header: {
                 Text("After the trade")
             } footer: {
@@ -1338,6 +1403,7 @@ struct TradeProposalRoom: View {
 private struct TradeVerdict: View {
     let game: Career
     let offer: TradeProposal
+    let read: TradeTableRead?
     var made = false
 
     private struct Reading {
@@ -1352,7 +1418,7 @@ private struct TradeVerdict: View {
     private func reading() -> Reading {
         let partner = game.clubs[offer.seller].name
         if offer.offered.empty || offer.wanted.empty {
-            let values = game.tradeValues(offer, for: offer.seller)
+            let values = read?.values
             let none = offer.offered.empty && offer.wanted.empty
             let hint = none ? "Add players or picks, then ask \(partner) what it would take."
                 : "Ask \(partner) what it would take, or fill in the other side yourself."
@@ -1361,7 +1427,7 @@ private struct TradeVerdict: View {
                            spoken: (finished ? "Trade made. " : "") + "No proposal yet. " + hint,
                            good: true, get: values?.offered ?? 0, give: values?.wanted ?? 0)
         }
-        if let quote = game.tradeQuote(offer) {
+        if let quote = read?.quote {
             let price = quote.price
             let met = price.shortfall == 0
             let headline = verdict(quote, met: met, partner: partner)
@@ -1370,7 +1436,7 @@ private struct TradeVerdict: View {
                            spoken: (lines + [figures(price, met: met)]).joined(separator: ". "),
                            good: met && quote.blocker == nil, get: price.values.offered, give: price.asking)
         }
-        let reason = (try? game.assess(offer))?.reason ?? "This deal cannot be priced."
+        let reason = read?.fallback?.reason ?? "This deal cannot be priced."
         return Reading(word: "NO", note: reason, spoken: reason, good: false, get: 0, give: 0)
     }
 
