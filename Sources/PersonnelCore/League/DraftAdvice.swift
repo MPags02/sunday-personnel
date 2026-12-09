@@ -12,15 +12,17 @@ public struct DraftAdvice: Identifiable, Equatable {
 
 extension DraftCapital {
     /// What a selection costs when the position room has no seat for him. A prospect who would not make the room
-    /// costs the most; one who would only edge out the last reserve of a full room costs a little; a reserve for a
-    /// room short of its working depth is worth extra.
+    /// costs the most; one who would only edge out the last reserve of a full room costs a little; anyone who can
+    /// make a room short of its working depth is worth extra, starter or reserve, so an emptier room never makes
+    /// the same prospect worth less (#596).
     static func crowding(grade: Int, room: [Int], at position: Position, seats: Int) -> Double {
         let capacity = position.rosterSize
         let ahead = room.filter { $0 >= grade }.count
         if ahead >= capacity { return min(16, 8 + Double(room[capacity - 1] - grade)) }
-        guard ahead >= seats else { return 0 }
+        let short: Double = room.count < position.minimumRosterDepth ? -3 : 0
+        guard ahead >= seats else { return short }
         if room.count >= capacity { return max(0, 5 - Double(grade - room[capacity - 1]) * 0.5) }
-        return room.count < position.minimumRosterDepth ? -3 : 0
+        return short
     }
 }
 
