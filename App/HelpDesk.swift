@@ -34,7 +34,7 @@ enum HelpRoute: String, CaseIterable, Identifiable, Hashable {
         case .news: "Read league news and moves"
         case .records: "Look up records and history"
         case .reserve: "Manage injured reserve and waivers"
-        case .security: "Change career options"
+        case .security: "Change settings or appearance"
         }
     }
 
@@ -59,7 +59,7 @@ enum HelpRoute: String, CaseIterable, Identifiable, Hashable {
         case .payroll: "Payroll"
         case .cutdown: "Opening roster"
         case .staff: "Staff"
-        case .security: "Career options"
+        case .security: "Settings"
         case .schedule: "Schedule"
         case .news: "League wire"
         case .records: "League almanac"
