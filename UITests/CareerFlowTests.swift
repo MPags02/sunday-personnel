@@ -1250,15 +1250,26 @@ final class CareerFlowTests: XCTestCase {
         assertVisibleWithoutScrolling(rows.firstMatch, in: app)
         XCTAssertTrue(app.buttons["stat-sort-passYards"].isSelected, "Passing yards is the opening sort.")
         capture("Season stats passing", in: app)
+        let seasons = app.buttons["season-stats-season"]
+        XCTAssertTrue(seasons.waitForExistence(timeout: 10))
+        XCTAssertEqual(seasons.value as? String, "2026")
 
-        // A header tap re-ranks the table by that column.
+        // Header status and table order update together when the ranking is ready.
         let touchdowns = app.buttons["stat-sort-passTouchdowns"]
-        XCTAssertTrue(touchdowns.exists)
-        touchdowns.tap()
-        XCTAssertTrue(touchdowns.isSelected)
+        tap(touchdowns, app: app)
+        let highest = NSPredicate(format: "value == %@", "Sorted highest first")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: highest, object: touchdowns)],
+                                      timeout: 10), .completed)
+        let highestRow = rows.firstMatch.identifier
+        tap(touchdowns, app: app)
+        let lowest = NSPredicate(format: "value == %@", "Sorted lowest first")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: lowest, object: touchdowns)],
+                                      timeout: 10), .completed)
+        XCTAssertNotEqual(rows.firstMatch.identifier, highestRow)
 
         let rushing = app.buttons["stat-group-rushing"]
-        XCTAssertTrue(rushing.exists)
+        for _ in 0..<6 where !rushing.isHittable { app.swipeDown(velocity: .slow) }
+        XCTAssertTrue(rushing.isHittable)
         rushing.tap()
         XCTAssertTrue(rushing.isSelected)
         XCTAssertTrue(app.buttons["stat-sort-rushYards"].waitForExistence(timeout: 5))
@@ -1286,6 +1297,19 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["League leaders"].waitForExistence(timeout: 10))
         XCTAssertTrue(leader.waitForExistence(timeout: 10))
         capture("League leaders", in: app)
+
+        let seasons = app.buttons["leaders-season"]
+        XCTAssertEqual(seasons.value as? String, "2026")
+        tap(seasons, app: app)
+        tap(app.buttons["2025"], app: app)
+        XCTAssertEqual(seasons.value as? String, "2025")
+        tap(seasons, app: app)
+        tap(app.buttons["Career totals"], app: app)
+        XCTAssertEqual(seasons.value as? String, "Career totals")
+        tap(app.buttons["leaders-full-stats"], app: app)
+        let statsSeasons = app.buttons["season-stats-season"]
+        XCTAssertTrue(statsSeasons.waitForExistence(timeout: 10))
+        XCTAssertEqual(statsSeasons.value as? String, "Career totals")
     }
 
     /// The coaching staff, the last game's box score and a player's file are each one tap away (#500).
