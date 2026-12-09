@@ -18,7 +18,7 @@ struct PlayerContract: View {
     @EnvironmentObject var store: FrontOffice
     let club, playerID: Int
     @State private var release = false
-    @State private var confirmTag = false
+    @State private var pendingTag: MoveConfirmation?
     @State private var restructuring = false
     @State private var amount = 0
     @State private var submitted = false
@@ -261,7 +261,10 @@ struct PlayerContract: View {
                 Button("Convert \(money(amount)) to bonus") {
                     let conversion = amount
                     submitted = true
-                    store.edit { try $0.restructure(p.id, amount: conversion) }
+                    let created = quote.map { ": \(money($0.roomCreated)) cap room this season" } ?? ""
+                    store.edit(done: "Restructured \(p.name)\(created)") {
+                        try $0.restructure(p.id, amount: conversion)
+                    }
                 }
                 .buttonStyle(DeskButtonStyle(kind: .primary))
                 .disabled(amount <= 0 || quote?.accepted != true || quote?.fitsCap != true || store.busy)
@@ -277,17 +280,16 @@ struct PlayerContract: View {
                         .accessibilityLabel(career.isHoldingOut(p.id) ? "Negotiate a new contract" : "Negotiate extension")
                 }
                 if let tag {
-                    Button { confirmTag = true } label: { Text("Tag") }
+                    Button {
+                        pendingTag = career.tagConfirmation(for: p) {
+                            store.edit(done: "Franchise tag applied to \(p.name)") { try $0.useTag(on: p.id) }
+                        }
+                    } label: { Text("Tag") }
                         .buttonStyle(DeskButtonStyle())
                         .disabled(tag.roomAfter < 0 || store.busy)
                         .accessibilityLabel("Franchise tag · \(money(tag.price))")
                         .accessibilityValue(tag.budget)
-                        .alert("Use your franchise tag on \(p.name)?", isPresented: $confirmTag) {
-                            Button("Apply franchise tag") { store.edit { try $0.useTag(on: p.id) } }
-                            Button("Cancel", role: .cancel) {}
-                        } message: {
-                            Text("\(tag.terms)\n\(tag.budget)\n\(FranchiseTagQuote.extensionDeadline)")
-                        }
+                        .confirmsMove($pendingTag)
                 }
                 if canTrade {
                     Button { route = .shop } label: { Text("Trade") }
