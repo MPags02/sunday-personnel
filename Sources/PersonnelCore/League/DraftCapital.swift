@@ -49,6 +49,7 @@ enum DraftCapital {
 struct DraftVeteranPool {
     let byPosition: [Position: [Athlete]]
     let scoutingFilm: [Int: ProScoutingFilmEvidence]
+    let medical: [Int: Career.ContractMedicalSummary]
 
     init(game: Career) {
         let recovery = MedicalCalendar.beforeContract(phase: .draft, week: game.week,
@@ -56,6 +57,9 @@ struct DraftVeteranPool {
         let eligible = (game.market?.freeAgents ?? []).filter { $0.weeksOut <= recovery }
         byPosition = Dictionary(grouping: eligible, by: \.position)
         scoutingFilm = Dictionary(uniqueKeysWithValues: eligible.lazy.map { ($0.id, game.proScoutingFilm(for: $0)) })
+        let filed = game.medicalArchive.filed
+        medical = Dictionary(uniqueKeysWithValues: eligible.lazy.filter { filed[$0.id] != nil }
+            .map { ($0.id, game.contractMedicalSummary(for: $0.id)) })
     }
 }
 
@@ -100,7 +104,7 @@ extension Career {
         guard room >= 750 else { return [:] }
         let pool = preparedPool ?? DraftVeteranPool(game: self)
         guard !pool.byPosition.isEmpty else { return [:] }
-        let quotes = draftVeteranQuotes(for: club.id, scoutingFilm: pool.scoutingFilm)
+        let quotes = draftVeteranQuotes(for: club.id, scoutingFilm: pool.scoutingFilm, medical: pool.medical)
         var fallback: [Position: Int] = [:]
         for (position, players) in pool.byPosition {
             let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
