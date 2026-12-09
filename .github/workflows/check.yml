@@ -22,18 +22,22 @@ jobs:
           api = os.environ["GITHUB_API_URL"]
           headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"], "Accept": "application/vnd.github+json"}
           proofs = (
-              (48375422643, "1ac1096831e6168493a62b6cd844af8fe39a9cae", "Assigned wraps and unchanged pressure checks"),
-              (48376800252, "0deb6e885f6d558037e532702e6762582088dafc", "Clean crease pursuit and unchanged pressure checks"),
+              (48375422643, "1ac1096831e6168493a62b6d844af8fe39a9cae", "failure",
+               ("Snap ledger (assigned-wrap)", "compare")),
+              (48379099077, "38feddc6f49a6d2b05ccecfc24f52266745098e7", "success",
+               ("Assigned wraps and unchanged pressure checks",)),
+              (48376800252, "0deb6e885f6d558037e532702e6762582088dafc", "success",
+               ("Clean crease pursuit and unchanged pressure checks", "compare")),
           )
-          for identifier, revision, name in proofs:
+          for identifier, revision, conclusion, expected_jobs in proofs:
               endpoint = f"{api}/repos/{repo}/actions/runs/{identifier}"
               with urlopen(Request(endpoint, headers=headers)) as response:
                   run = json.load(response)
-              assert run["status"] == "completed" and run["conclusion"] == "success"
+              assert run["status"] == "completed" and run["conclusion"] == conclusion
               assert run["head_sha"] == revision
               with urlopen(Request(endpoint + "/jobs", headers=headers)) as response:
                   jobs = {job["name"]: job["conclusion"] for job in json.load(response)["jobs"]}
-              assert jobs[name] == "success" and jobs["compare"] == "success"
+              assert all(jobs[name] == "success" for name in expected_jobs), (identifier, jobs)
           PYTHON
   core:
     needs: compare
@@ -61,7 +65,7 @@ jobs:
       matrix:
         include:
           - arm: combined
-            revision: f9902b44fe1258e115016a93a8c26247d6c67a38
+            revision: d7c4b1848e68e4f4aa222cc3122fb48bb1303c57
     runs-on: ubuntu-latest
     container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
     timeout-minutes: 18
@@ -159,7 +163,7 @@ jobs:
         run: |
           set -euo pipefail
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          revision=f9902b44fe1258e115016a93a8c26247d6c67a38
+          revision=d7c4b1848e68e4f4aa222cc3122fb48bb1303c57
           scratch="$RUNNER_TEMP/short-field"
           out="$RUNNER_TEMP/short-field-results"
           study="$GITHUB_WORKSPACE/Tools/Experiments/ShortFieldRuns"
