@@ -56,8 +56,8 @@ credits reached 2.70 per team-game against 4.1. The additional interceptions acc
 640 of the 1,342 additional defender credits.
 
 Corners and safeties received 3,484 of the 6,598 official breakups after the update (52.8%).
-On named targets, credit remained least frequent on deep incompletions. About half of the
-opening-roster gap to the NFL team-season benchmark remained even after the volume increase.
+On named targets, credit remained least frequent on deep incompletions. The 17-game
+projection reached roughly half of the NFL team-season benchmark.
 
 | Breakup contact on a credited incompletion | Before #572 | After #572 |
 | --- | ---: | ---: |
