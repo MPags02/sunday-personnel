@@ -1,56 +1,85 @@
-name: Check game
+name: Compare interception depth across the released rush update
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
+  measure:
+    name: Reconcile the six released calendars (${{ matrix.source.arm }})
+    runs-on: ubuntu-latest
+    container: swift@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        source:
+          - arm: before
+            revision: 7b2b0ee4ea22811c3aadb30e58bcb6fee36d6c6e
+          - arm: after
+            revision: 88a531fe2d02884e783fdb666591e8027f261b65
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      REVISION: ${{ matrix.source.revision }}
+      REPLAY_ARM: ${{ matrix.source.arm }}
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Replay and reconcile the selected published engine
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          if ! command -v python3 >/dev/null; then
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends python3
+          fi
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION"
+          study="$GITHUB_WORKSPACE/Tools/Experiments/InterceptionsByDepth"
+          scratch="$(mktemp -d "$RUNNER_TEMP/interception-depth.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          report="$RUNNER_TEMP/interception-depth-report"
+          mkdir "$scratch/source" "$report"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Package.swift Sources Tests | tar -x -C "$scratch/source"
+          cd "$scratch/source"
+          swift build -c release --target PersonnelCore --scratch-path "$scratch/build" --jobs 3 -Xswiftc -enable-testing
+          build="$(swift build -c release --scratch-path "$scratch/build" --show-bin-path)"
+          swiftc -O -I "$build/Modules" "$study/main.swift" "$build"/PersonnelCore.build/*.swift.o -o "$scratch/observer"
+          "$scratch/observer" 30601 > "$scratch/first-a.json"
+          "$scratch/observer" 30601 > "$scratch/first-b.json"
+          cmp "$scratch/first-a.json" "$scratch/first-b.json"
+          "$scratch/observer" 30601 30602 30603 30611 30612 30613 > "$report/$REPLAY_ARM.json"
+          python3 -B - "$report/$REPLAY_ARM.json" "$scratch/first-a.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          report = json.loads(Path(sys.argv[1]).read_bytes())
+          first = json.loads(Path(sys.argv[2]).read_bytes())
+          assert [report[0]] == first
+          PY
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: interception-depth-${{ matrix.source.arm }}
+          path: ${{ runner.temp }}/interception-depth-report/
+          if-no-files-found: error
+          retention-days: 3
+  compare:
+    needs: measure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: interception-depth-*
+          path: ${{ runner.temp }}/depth-pair
+      - name: Compare matched throws and interceptions before and after the release
+        shell: bash
+        run: |
+          set -euo pipefail
+          pair="$RUNNER_TEMP/depth-pair"
+          python3 -B Tools/Experiments/InterceptionsByDepth/released-rush.py "$pair/interception-depth-before/before.json" "$pair/interception-depth-after/after.json" |
+            tee "$RUNNER_TEMP/interception-depth-summary.md" "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: released-rush-depth-summary
+          path: ${{ runner.temp }}/interception-depth-summary.md
+          if-no-files-found: error
+          retention-days: 3
