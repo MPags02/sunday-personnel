@@ -686,7 +686,7 @@ struct PayrollTable: View {
     }
 }
 
-/// The payroll on its own, opened from the proposed 53 and the camp checklist.
+/// The payroll on its own, opened from the opening roster and the camp checklist.
 struct PayrollRoom: View {
     @EnvironmentObject var store: FrontOffice
     let club: Int
