@@ -279,14 +279,23 @@ extension Career {
             var reserves: [Int: SpringReserveCandidate] = [:]
             // Each club reads the pool in a neutral listing. Its own reads, not the listing, decide its bids.
             for p in listing where p.weeksOut <= weeksUntilNeeded && !reserved.contains(p.position) {
-                guard spring || solicited.contains(p.id) || (healthy[p.position]?.count ?? 0) < p.position.startingJobs(in: club.plan) else { continue }
+                let healthyHere = healthy[p.position]?.count ?? 0
+                // An in-season club short of 53 also refills a position group that an injured reserve move left below
+                // its usual complement (#575). Those bids draw from their own stream, so the shared one is untouched.
+                var depthDraws: RandomSource?
+                if !(spring || solicited.contains(p.id) || healthyHere < p.position.startingJobs(in: club.plan)) {
+                    guard m.phase == .season, healthyHere < p.position.rosterSize else { continue }
+                    depthDraws = RandomSource(seed: leagueSeed ^ 0x6d1f_58c2_9b3e_a471 ^ (UInt64(year) &* 0x9e37_79b9_7f4a_7c15)
+                        ^ (UInt64(week) &* 0xbf58_476d_1ce4_e5b9) ^ (UInt64(id + 1) &* 0x94d0_49bb_1331_11eb)
+                        ^ (UInt64(bitPattern: Int64(p.id)) &* 0x2545_f491_4f6c_dd1d))
+                }
                 let value = springBidValuation(of: p, for: id, includesReport: !spring)
                 let supply = draftSupply[p.position]?.veteranBidFactor(at: p.position, earlyPicks: picks) ?? 1
-                let ask = max(750, Int(Double(value.estimate * random.integer(86...113)) * supply / 100))
+                let ask = max(750, Int(Double(value.estimate * (depthDraws?.integer(86...113) ?? random.integer(86...113))) * supply / 100))
                 let proposedYears = m.phase == .season ? 1 : random.integer(1...4)
                 var term = p.age >= 30 ? (proposedYears + 1) / 2 : proposedYears
-                var guarantee = random.integer(35...75)
-                let preference = random.unit()
+                var guarantee = depthDraws?.integer(35...75) ?? random.integer(35...75)
+                let preference = depthDraws?.unit() ?? random.unit()
                 var spending = budget
                 let seats = p.position.startingJobs(in: club.plan)
                 // A club that cut him since spring has already judged him not worth his roster place (#308). It brings him
