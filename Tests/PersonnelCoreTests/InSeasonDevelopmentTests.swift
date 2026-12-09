@@ -28,7 +28,11 @@ final class InSeasonDevelopmentTests: XCTestCase {
         let atCeiling = InSeasonDevelopment.change(for: capped, line: starter, week: 8, plan: plan, coach: nil, mentor: 0)
         for skill in PersonnelSkill.allSkills { XCTAssertLessThanOrEqual(atCeiling[keyPath: skill.key], 0) }
         // A veteran past his position's onset fades a little late in the year, never early.
-        var veteran = player
+        // He has an ordinary aging profile (#251), so his position's norm shows.
+        var veteran = try XCTUnwrap(game.clubs.flatMap(\.players).first {
+            $0.position == .og && Aging.onsetShift(longevity: Aging.longevity(of: $0)) == 0
+        })
+        veteran.ceiling = player.ceiling
         veteran.age = 33
         veteran.skills = veteran.ceiling!
         XCTAssertEqual(InSeasonDevelopment.change(for: veteran, line: starter, week: 8, plan: plan, coach: nil, mentor: 0).speed, 0)
