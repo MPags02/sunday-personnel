@@ -959,7 +959,6 @@ public extension Career {
     internal mutating func resolveMarketRound(settlingWaivers: Bool, automaticCampRecruitment: Bool = false,
                                               roundBidders: (([Int: Set<Int>]) -> Void)? = nil) throws {
         guard let phase = market?.phase, [.freeAgency,.season,.camp].contains(phase) else { throw DealError.wrongPhase }
-        try RivalOfferForecast.checkCancellation()
         if settlingWaivers { settleWaivers() }
         let user = userClub
         guard var m = market, [.freeAgency,.season,.camp].contains(m.phase) else {

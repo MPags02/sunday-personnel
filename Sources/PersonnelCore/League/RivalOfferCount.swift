@@ -26,6 +26,7 @@ public extension Career {
         var counts: [Int: Int] = [:]
         // A cancelled read discards its copy. Only the read can interrupt a round at these checkpoints.
         try? RivalOfferForecast.$isCancellable.withValue(true) {
+            try RivalOfferForecast.checkCancellation()
             try preview.resolveMarketRound(settlingWaivers: true) { bidders in
                 counts = bidders.mapValues { $0.subtracting([user]).count }.filter { $0.value > 0 }
             }
