@@ -548,6 +548,7 @@ final class CareerTests: XCTestCase {
                 var retiredHistory: RetiredHistory?
                 var expandedPages: [Int: Int]?
                 var expandedVault: Int?
+                var vaultBlocks: SeasonVaultBlocks?
             }
             var version: Int
             var dynasty: Dynasty
@@ -667,6 +668,91 @@ final class CareerTests: XCTestCase {
         let exported = try importDisk.export(game.id)
         XCTAssertEqual(exported.data, savedBytes)
         XCTAssertFalse(exported.fromBackup)
+
+        let v10Directory = dir.appendingPathComponent("blocked-vault")
+        try FileManager.default.createDirectory(at: v10Directory, withIntermediateDirectories: true)
+        let v10File = v10Directory.appendingPathComponent(file.lastPathComponent)
+        let v10Backup = v10File.deletingPathExtension().appendingPathExtension("backup")
+        var v10 = v9
+        v10.version = 10
+        v10.dynasty.vault = nil
+        v10.dynasty.expandedVault = nil
+        let blocks = SeasonVaultBlocks.split(archiveData, blockBytes: min(archiveData.count / 2, SeasonVaultBlocks.blockSize))
+        v10.dynasty.vaultBlocks = blocks
+        let v10Bytes = try PropertyListEncoder().encode(v10)
+        try v10Bytes.write(to: v10File)
+
+        let v10Disk = CareerDisk(directory: v10Directory)
+        let reopenedV10 = try v10Disk.load(game.id)
+        XCTAssertEqual(reopenedV10, game)
+        try v10Disk.save(reopenedV10)
+        let warm = try decoder.decode(Packed.self, from: Data(contentsOf: v10File))
+        XCTAssertEqual(warm.version, 10)
+        XCTAssertEqual(warm.dynasty.vaultBlocks, blocks)
+        XCTAssertEqual(try Data(contentsOf: v10Backup), v10Bytes)
+
+        // Block storage is independent of which season log representation the vault holds.
+        let blockedLegacyData = try PropertyListEncoder().encode(earlierVault)
+        let blockedLegacy = SeasonVaultBlocks.split(blockedLegacyData,
+                                                     blockBytes: min(blockedLegacyData.count / 2, SeasonVaultBlocks.blockSize))
+        let legacyBlockDirectory = dir.appendingPathComponent("blocked-legacy-vault")
+        try FileManager.default.createDirectory(at: legacyBlockDirectory, withIntermediateDirectories: true)
+        let legacyBlockFile = legacyBlockDirectory.appendingPathComponent(file.lastPathComponent)
+        var legacyBlockEnvelope = v10
+        legacyBlockEnvelope.dynasty.vaultBlocks = blockedLegacy
+        let legacyBlockBytes = try PropertyListEncoder().encode(legacyBlockEnvelope)
+        try legacyBlockBytes.write(to: legacyBlockFile)
+        let legacyBlockDisk = CareerDisk(directory: legacyBlockDirectory)
+        let legacyInBlocks = try legacyBlockDisk.load(game.id)
+        XCTAssertEqual(legacyInBlocks, game)
+        try legacyBlockDisk.save(legacyInBlocks)
+        let warmLegacyBlocks = try decoder.decode(Packed.self, from: Data(contentsOf: legacyBlockFile))
+        XCTAssertEqual(warmLegacyBlocks.version, 10)
+        XCTAssertEqual(warmLegacyBlocks.dynasty.vaultBlocks, blockedLegacy)
+        XCTAssertEqual(try Data(contentsOf: legacyBlockFile.deletingPathExtension().appendingPathExtension("backup")),
+                       legacyBlockBytes)
+
+        // Even a complete set of individually valid blocks must open in its original order.
+        v10.dynasty.vaultBlocks = SeasonVaultBlocks(blocks: Array(blocks.blocks.reversed()))
+        try PropertyListEncoder().encode(v10).write(to: v10File)
+        let recoveredBlocks = try CareerDisk(directory: v10Directory).resume(game.id)
+        XCTAssertNotNil(recoveredBlocks.notice)
+        XCTAssertEqual(recoveredBlocks.career, game)
+
+        // A blocked vault can also mix indexed and legacy game pages through the import workflow.
+        let mixedBlockDirectory = dir.appendingPathComponent("blocked-mixed-vault")
+        let mixedBlockDisk = CareerDisk(directory: mixedBlockDirectory)
+        let mixedRaw = try PropertyListEncoder().encode(mixedVault)
+        let mixedBlocks = SeasonVaultBlocks.split(mixedRaw, blockBytes: min(mixedRaw.count / 2, SeasonVaultBlocks.blockSize))
+        var blockedMixed = mixed
+        blockedMixed.version = 10
+        blockedMixed.dynasty.vault = nil
+        blockedMixed.dynasty.expandedVault = nil
+        blockedMixed.dynasty.vaultBlocks = mixedBlocks
+        let mixedBlockBytes = try PropertyListEncoder().encode(blockedMixed)
+        let initialMixedBlocks = try mixedBlockDisk.install(mixedBlockDisk.previewImport(mixedBlockBytes))
+        XCTAssertTrue(try mixedBlockDisk.previewImport(mixedBlockBytes).matchesLocal)
+        var editedMixedBlocks = initialMixedBlocks
+        editedMixedBlocks.clubs[userClub].plan.aggression = 0.25
+        XCTAssertEqual(editedMixedBlocks, imported)
+        try mixedBlockDisk.save(editedMixedBlocks)
+        let mixedBlockFile = mixedBlockDirectory.appendingPathComponent(file.lastPathComponent)
+        let mixedBlockBackup = mixedBlockFile.deletingPathExtension().appendingPathExtension("backup")
+        let warmMixedBlocks = try decoder.decode(Packed.self, from: Data(contentsOf: mixedBlockFile))
+        XCTAssertEqual(warmMixedBlocks.version, 10)
+        XCTAssertEqual(warmMixedBlocks.dynasty.vaultBlocks, mixedBlocks)
+        XCTAssertEqual(try Data(contentsOf: mixedBlockBackup), mixedBlockBytes)
+        XCTAssertEqual(try CareerDisk(directory: mixedBlockDirectory).load(game.id), editedMixedBlocks)
+
+        // An identical backup can be restored after the current local copy becomes unreadable.
+        try Data("Unreadable career".utf8).write(to: mixedBlockFile)
+        mixedBlockDisk.closeSession()
+        let restoreFromBackup = try mixedBlockDisk.previewImport(mixedBlockBytes)
+        XCTAssertTrue(restoreFromBackup.replacesLocal)
+        XCTAssertThrowsError(try mixedBlockDisk.install(restoreFromBackup))
+        XCTAssertEqual(try mixedBlockDisk.install(restoreFromBackup, replacing: true), initialMixedBlocks)
+        XCTAssertEqual(try mixedBlockDisk.export(game.id).data, mixedBlockBytes)
+        XCTAssertEqual(try Data(contentsOf: mixedBlockBackup), mixedBlockBytes)
 
         // The indexed page is sealed and a damaged payload falls back before opening its game log.
         var damagedIndexedVault = try XCTUnwrap(PropertyListSerialization.propertyList(from: storedBytes, format: nil) as? [String: Any])
