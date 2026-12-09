@@ -1384,6 +1384,30 @@ final class CareerFlowTests: XCTestCase {
         }
     }
 
+    func testOriginalScoutingFileShowsSavedRookieWorkload() throws {
+        let app = try launch(fixture: "week2-918-first", arguments: ["-welcomeTourSeen", "YES"])
+        selectTab("Team", in: app)
+        tap(app.buttons["Roster"], app: app)
+        tap(app.buttons["roster-position"], app: app)
+        tap(app.buttons["QB"], app: app)
+        tap(app.buttons["roster-3026174"], app: app)
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        tap(app.buttons["player-area-Development"], app: app)
+        tap(app.buttons["Original scouting file"], app: app)
+        XCTAssertTrue(app.navigationBars["Original scouting file"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["draft-overview-0"].waitForExistence(timeout: 15))
+
+        tap(app.buttons["Scouting evidence"], app: app)
+        let originalPick = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Pick #136 · ")).firstMatch
+        let heading = app.staticTexts["draft-overview-0"]
+        XCTAssertTrue(heading.label.hasPrefix("Pick #136 · ") || originalPick.waitForExistence(timeout: 10))
+        let workload = app.staticTexts.matching(NSPredicate(
+            format: "label BEGINSWITH %@ AND label CONTAINS %@", "2026 rookie workload through Week 1", "snaps"
+        )).firstMatch
+        for _ in 0..<5 where !workload.exists { app.swipeUp() }
+        XCTAssertTrue(workload.waitForExistence(timeout: 10))
+    }
+
     func testRosterTableListsEveryPlayerSortsAndOpensAPlayerFile() throws {
         let app = try launch(fixture: "week1-918-first", arguments: ["-welcomeTourSeen", "YES"])
         selectTab("Team", in: app)

@@ -1632,21 +1632,52 @@ private struct ReceivingAlignmentRoom: View {
     }
 }
 
+private struct CollegeScoutingReport {
+    let headline: [String]
+    let ratings: [ScoutedRating]
+    let notes: [String]
+    let workload: String?
+}
+
+private extension LeagueHistoryReader {
+    func collegeScoutingReport(in career: Career, prospect: Prospect) -> CollegeScoutingReport? {
+        guard !Task.isCancelled else { return nil }
+        let headline = career.draftReportHeadline(for: prospect)
+        let ratings = career.userClub.map { prospect.originalSkillRatings(observer: $0) } ?? []
+        let notes = ([career.collegeEntry(for: prospect)] + prospect.originalScoutingNotes)
+            .filter { !headline.contains($0) }
+        guard !Task.isCancelled else { return nil }
+        let workload = career.rookieWorkload(for: prospect)
+        return Task.isCancelled ? nil : CollegeScoutingReport(
+            headline: headline, ratings: ratings, notes: notes, workload: workload
+        )
+    }
+}
+
 struct CollegeScoutingFile: View {
+    private struct Request: Equatable {
+        let season: PlayerFileSeasonRequest
+        let prospect: Prospect
+        let observer: Int?
+    }
+
     let prospect: Prospect
     let career: Career
+    @State private var loaded: (request: Request, report: CollegeScoutingReport)?
+
     var body: some View {
+        let request = Request(season: PlayerFileSeasonRequest(career, athlete: prospect.athlete),
+                              prospect: prospect, observer: career.userClub)
         List {
-            let headline = career.draftReportHeadline(for: prospect)
-            ForEach(Array(headline.enumerated()), id: \.offset) { index, line in
-                Text(line).font(index == 1 ? .headline : .subheadline)
-                    .accessibilityIdentifier("draft-overview-\(index)")
-            }
-            if let observer = career.userClub {
-                let observed = prospect.originalSkillRatings(observer: observer)
-                if !observed.isEmpty {
+            if let loaded, loaded.request == request {
+                let report = loaded.report
+                ForEach(Array(report.headline.enumerated()), id: \.offset) { index, line in
+                    Text(line).font(index == 1 ? .headline : .subheadline)
+                        .accessibilityIdentifier("draft-overview-\(index)")
+                }
+                if !report.ratings.isEmpty {
                     DisclosureGroup("Individual ratings") {
-                        ForEach(observed) { rating in
+                        ForEach(report.ratings) { rating in
                             if let estimate = rating.originalEstimate {
                                 LabeledContent(rating.label, value: estimate)
                                 Text(rating.evidence).font(.caption).foregroundStyle(.secondary)
@@ -1654,13 +1685,21 @@ struct CollegeScoutingFile: View {
                         }
                     }
                 }
+                DisclosureGroup("Scouting evidence") {
+                    ForEach(Array(report.notes.enumerated()), id: \.offset) { _, note in Text(note) }
+                    if let workload = report.workload { Text(workload) }
+                }
+            } else {
+                ProgressView("Loading scouting file…")
             }
-            DisclosureGroup("Scouting evidence") {
-                let notes = [career.collegeEntry(for: prospect)] + prospect.originalScoutingNotes
-                ForEach(Array(notes.filter { !headline.contains($0) }.enumerated()), id: \.offset) { _, note in Text(note) }
-                if let workload = career.rookieWorkload(for: prospect) { Text(workload) }
-            }
-        }.navigationTitle("Original scouting file").playerFiles()
+        }
+        .task(id: request) {
+            guard loaded?.request != request,
+                  let report = await LeagueHistoryReader.shared.collegeScoutingReport(in: career, prospect: prospect),
+                  !Task.isCancelled else { return }
+            loaded = (request, report)
+        }
+        .navigationTitle("Original scouting file").playerFiles()
     }
 }
 
