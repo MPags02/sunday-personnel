@@ -724,7 +724,13 @@ final class CareerFlowTests: XCTestCase {
                        .completed, app.debugDescription)
         // The Personnel list has a cap card and desk links above the option cards.
         tap(app.buttons["fifth-year-decline-1607"], app: app)
-        tap(app.alerts.firstMatch.buttons["Decline option"], app: app)
+        let summary = app.staticTexts["confirm-move-summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 10))
+        XCTAssertTrue(summary.label.contains("Declining adds no guarantee."))
+        let confirm = app.buttons["confirm-move"]
+        XCTAssertTrue(confirm.isHittable)
+        XCTAssertEqual(confirm.label, "Decline option")
+        confirm.tap()
         awaitIdle(app)
         XCTAssertTrue(app.staticTexts["There are no pending options."].waitForExistence(timeout: 15))
         XCTAssertTrue(tabs.buttons["Options"].exists)
