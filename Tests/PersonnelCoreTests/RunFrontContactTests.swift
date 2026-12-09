@@ -145,13 +145,22 @@ final class RunFrontContactTests: XCTestCase {
         let clubs = Career(seed: 68411).clubs
         var game = try FootballGame(home: clubs[4], away: clubs[2], seed: 14)
         let plays = game.finish().events.filter { $0.firstRunContact?.block != nil }
-        XCTAssertFalse(plays.isEmpty)
+        XCTAssertTrue(plays.contains { $0.shortYardage != nil })
         for play in plays {
             let contact = try XCTUnwrap(play.firstRunContact)
             let block = try XCTUnwrap(contact.block)
             XCTAssertTrue(play.defensiveUnit.contains(contact.defenderID))
             XCTAssertTrue(play.offensiveUnit.contains(block.blockerID))
-            XCTAssertNil(play.shortYardage)
+            if let front = play.shortYardage {
+                XCTAssertTrue((5...9).contains(front.yardsToGoal))
+                XCTAssertLessThan(front.alignmentWeight, 1)
+                XCTAssertNil(play.readOption)
+                XCTAssertEqual(play.runRead?.lane, .penetration)
+                XCTAssertEqual(play.runRead?.fitTrack, front.track == .outside ? .outside : .inside)
+                XCTAssertEqual(contact.defenderID, front.defenderID)
+                XCTAssertEqual(block.blockerID, front.blockerID)
+                XCTAssertFalse(contact.escaped)
+            }
             if play.tackleEligible && !contact.escaped {
                 XCTAssertEqual(play.tackle?.playerID, contact.defenderID)
             } else if play.tackleEligible && play.points == 0 && play.ranOutOfBounds != true && play.contactFumble == nil {
@@ -165,7 +174,7 @@ final class RunFrontContactTests: XCTestCase {
             XCTAssertEqual(try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(play)), play)
             XCTAssertTrue(play.film(name: String.init).chart.contains { $0.label == "First contact" && $0.value.contains("vs \(block.blockerID) ") })
         }
-        var previous = try XCTUnwrap(plays.first)
+        var previous = try XCTUnwrap(plays.first { $0.shortYardage == nil })
         previous.runRead?.firstContact?.block = nil
         let legacy = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(previous))
         XCTAssertNil(legacy.firstRunContact?.block)
