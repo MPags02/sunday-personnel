@@ -111,7 +111,7 @@ final class SeasonTapThrough {
     }
 
     func runTheDraft() {
-        let camp = app.buttons["Review proposed 53"]
+        let camp = app.buttons["Opening roster"]
         for _ in 0..<12 {
             let skip = app.buttons["draft-my-pick"]
             if skip.waitForExistence(timeout: 5) {
