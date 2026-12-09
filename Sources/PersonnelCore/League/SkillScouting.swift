@@ -6,6 +6,8 @@ public struct ScoutedRating: Identifiable, Codable, Equatable {
     public let low, high: Int?
     public let evidence: String
     public internal(set) var twoYearChange: String? = nil
+    /// True when the range is the league-wide read from public tape, not the club's own scouting (#559).
+    public internal(set) var publicTape: Bool? = nil
     public var originalEstimate: String? {
         guard let low, let high else { return nil }
         let current = "\(low)–\(high)"
@@ -145,9 +147,33 @@ public extension Prospect {
         }
         return ratings.sorted { priority($0) > priority($1) }
     }
+
+    /// Every rating on the report, in board order (#559). A rating the club has not scouted carries the wide range
+    /// anyone can draw from public tape, the same for every club; a visit replaces it with the club's own narrower
+    /// read; growth is projected only from the club's own read. It is for the GM's screens only: no decision or filed
+    /// report reads it, and it takes no draw.
+    func displayedSkillRatings(observer: Int) -> [ScoutedRating] {
+        return boardSkillRatings(observer: observer).map { rating in
+            guard rating.low == nil, let skill = PersonnelSkill(rawValue: rating.id) else { return rating }
+            let range = publicSkillRange(skill)
+            var shown = ScoutedRating(id: rating.id, label: rating.label, low: range.low, high: range.high,
+                                      evidence: "Public tape · " + rating.evidence)
+            shown.publicTape = true
+            return shown
+        }
+    }
 }
 
 extension Prospect {
+    /// The public read of one skill: broadcast tape and listed measurables place it within about fifteen points.
+    /// Its error comes from its own seeded stream, so it is the same on every screen and in every saved career.
+    func publicSkillRange(_ skill: PersonnelSkill) -> (low: Int, high: Int) {
+        var noise = RandomSource(seed: (UInt64(athlete.id) &* 313_373 &+ UInt64(skill.rawValue + 1) &* 41_011) ^ 0x7075_626c_6963_7461)
+        let error = (noise.unit() + noise.unit() - 1) * 12
+        let center = min(99, max(25, Int((athlete.skills[keyPath: skill.key] + error).rounded())))
+        return (max(25, center - 15), min(99, center + 15))
+    }
+
     mutating func fileSkillRatings(currentClub: Int?) {
         guard filedSkillRatings == nil else { return }
         var observers = Set(otherClubFiles?.keys.map { $0 } ?? [])
