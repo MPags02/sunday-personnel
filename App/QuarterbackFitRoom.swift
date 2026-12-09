@@ -1,28 +1,56 @@
 import SwiftUI
 
+private actor QuarterbackPracticeReader {
+    static let shared = QuarterbackPracticeReader()
+
+    struct Practice {
+        let environment: PassingEnvironment
+        let first, starter: PassingProjection?
+        let candidates: [Prospect]
+    }
+
+    func prepare(in career: Career, club: Int, prospect: Prospect) -> Practice? {
+        guard !Task.isCancelled else { return nil }
+        let environment = career.passingEnvironment(for: club)
+        guard !Task.isCancelled else { return nil }
+        let first = project(prospect, in: environment, career: career, club: club)
+        guard !Task.isCancelled else { return nil }
+        let starter = environment.startingProjection()
+        let candidates = (career.draft?.board ?? []).filter {
+            $0.id != prospect.id && $0.athlete.position == .qb && $0.teamID == nil
+        }.sorted { ($0.publicRank ?? .max) < ($1.publicRank ?? .max) }
+        guard !Task.isCancelled else { return nil }
+        return Practice(environment: environment, first: first, starter: starter, candidates: candidates)
+    }
+
+    func project(_ prospect: Prospect, in environment: PassingEnvironment, career: Career, club: Int) -> PassingProjection? {
+        guard !Task.isCancelled else { return nil }
+        let estimate = career.prospectEstimate(for: prospect, observer: club)
+        let projection = environment.projection(for: prospect, scoutedOverall: estimate)
+        return Task.isCancelled ? nil : projection
+    }
+}
+
 struct QuarterbackFitRoom: View {
     let career: Career
     let club: Int
     let prospect: Prospect
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .subheadline) private var valueWidth: CGFloat = 73
-    @State private var environment: PassingEnvironment?
+    @State private var practice: QuarterbackPracticeReader.Practice?
     @State private var comparison: Int?
-    @State private var first: PassingProjection?
-    @State private var second: PassingProjection?
+    @State private var projections: [Int: PassingProjection] = [:]
 
     private let tableLabels = ["Net yards / play", "Scouting range", "Downfield throws", "Sacks",
                                "Interceptions", "Scrambles · yards per run", "First pressure · inside / edge", "Second read · throws / pressures"]
 
-    private var candidates: [Prospect] {
-        (career.draft?.board ?? []).filter { $0.id != prospect.id && $0.athlete.position == .qb && $0.teamID == nil }
-            .sorted { ($0.publicRank ?? .max) < ($1.publicRank ?? .max) }
-    }
-
     var body: some View {
         List {
-            if let room = environment {
-                if let first {
+            if let practice {
+                let room = practice.environment
+                let candidates = practice.candidates
+                let second = comparison == nil ? practice.starter : comparison.flatMap { projections[$0] }
+                if let first = practice.first {
                     Section("Quarterbacks") {
                         HStack {
                             PlayerHeadshot(athlete: prospect.athlete, career: career, affiliation: prospect.school)
@@ -75,7 +103,11 @@ struct QuarterbackFitRoom: View {
                                 .listRowInsets(EdgeInsets(top: 3, leading: 16, bottom: 3, trailing: 16))
                             }
                         }
-                        if let second { Text(first.comparison(with: second)) }
+                        if let second {
+                            Text(first.comparison(with: second))
+                        } else if comparison != nil {
+                            ProgressView("Comparing practice calls…")
+                        }
                     }
                     .environment(\.defaultMinListRowHeight, typeSize.isAccessibilitySize ? 44 : 30)
                     DisclosureGroup("Practice personnel and calls") {
@@ -94,17 +126,18 @@ struct QuarterbackFitRoom: View {
         .navigationTitle(prospect.athlete.name).playerFiles()
         .navigationBarTitleDisplayMode(.inline)
         .task {
-            guard environment == nil else { return }
-            let room = career.passingEnvironment(for: club)
-            first = room.projection(for: prospect, scoutedOverall: career.prospectEstimate(for: prospect, observer: club))
-            second = room.startingProjection()
-            environment = room
+            guard practice == nil,
+                  let prepared = await QuarterbackPracticeReader.shared.prepare(in: career, club: club, prospect: prospect),
+                  !Task.isCancelled else { return }
+            practice = prepared
         }
-        .onChange(of: comparison) { _, id in
-            guard let room = environment else { return }
-            second = candidates.first { $0.id == id }.flatMap { file in
-                room.projection(for: file, scoutedOverall: career.prospectEstimate(for: file, observer: club))
-            } ?? room.startingProjection()
+        .task(id: comparison) {
+            guard let id = comparison, projections[id] == nil, let practice,
+                  let file = practice.candidates.first(where: { $0.id == id }),
+                  let projection = await QuarterbackPracticeReader.shared.project(
+                      file, in: practice.environment, career: career, club: club),
+                  !Task.isCancelled, comparison == id else { return }
+            projections[id] = projection
         }
     }
 }
