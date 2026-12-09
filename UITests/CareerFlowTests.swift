@@ -1079,10 +1079,19 @@ final class CareerFlowTests: XCTestCase {
         waitUntilHidden(rival)
         XCTAssertTrue(own.waitForExistence(timeout: 10))
 
+        let seasons = app.buttons["retired-sort-Sea"]
+        tap(seasons, app: app)
+        XCTAssertTrue(seasons.isSelected)
+        XCTAssertTrue(own.waitForExistence(timeout: 10))
+        waitUntilHidden(rival)
+
         let search = app.searchFields["Player, position, last club or year"]
         if !search.isHittable { app.swipeDown() }
         tap(search, app: app)
-        search.typeText("Pablo Andrade")
+        let miss = "NoMatchingRetiree"
+        search.typeText(miss)
+        waitUntilHidden(own)
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: miss.count) + "Pablo Andrade")
         XCTAssertTrue(sought.waitForExistence(timeout: 10))
         waitUntilHidden(own)
         tap(sought, app: app)
