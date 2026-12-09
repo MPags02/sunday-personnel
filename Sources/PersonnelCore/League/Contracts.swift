@@ -146,14 +146,23 @@ public extension Position {
         }
     }
 
+    /// Pay for a full-time starter graded 78. Anchored to NFL market pay: each position's OverTheCap top-32 APY
+    /// (2024-25 average share of the cap) divided by the league's price multiple for that position's 32nd-tier
+    /// grade, so the engine's top-32 tier costs what the NFL's does. Quarterbacks keep the cap-share calibration
+    /// of #234 (rookie-scale starters pull the NFL top 32 down) and punters keep their own curve.
     var starterSalary: Int {
         switch self {
         case .qb: return 29_000
-        case .wr,.ot,.edge: return 14_500
-        case .cb,.dt: return 12_000
-        case .og,.lb,.s: return 8_500
-        case .te,.c: return 7_000
-        case .rb: return 6_500
+        case .wr: return 15_000
+        case .edge: return 14_500
+        case .dt: return 12_750
+        case .ot: return 12_500
+        case .cb: return 10_250
+        case .og: return 8_750
+        case .lb,.s: return 7_250
+        case .te: return 6_500
+        case .rb: return 5_500
+        case .c: return 4_750
         case .k,.p: return 2_500
         }
     }
