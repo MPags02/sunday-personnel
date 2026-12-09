@@ -85,8 +85,18 @@ struct RivalOfferRead: Equatable {
     }
 }
 
+private actor RivalOfferReader {
+    func counts(in career: Career) -> [Int: Int]? {
+        guard !Task.isCancelled else { return nil }
+        let counts = career.rivalOfferCounts()
+        return Task.isCancelled ? nil : counts
+    }
+}
+
 @MainActor final class FrontOffice: ObservableObject {
-    @Published var career: Career?
+    @Published var career: Career? {
+        didSet { updateRivalOfferKey() }
+    }
     @Published var saves: [UUID] = []
     @Published var busy = false
     /// What a long operation is doing, shown beside the spinner so it never looks frozen.
@@ -155,21 +165,32 @@ struct RivalOfferRead: Equatable {
     /// How many other clubs bid for each free agent this bidding round (#499). The read runs once a
     /// round, off the main thread, on a copy of the career. Nil until it is back.
     @Published private(set) var rivalOffers: RivalOfferRead?
-    private var rivalOffersWanted: RivalOfferRead.Key?
+    private(set) var rivalOfferKey: RivalOfferRead.Key?
+    private let rivalOfferReader = RivalOfferReader()
+    private var rivalOfferTask: Task<Void, Never>?
+
+    private func updateRivalOfferKey() {
+        let key = career.flatMap(RivalOfferRead.Key.init)
+        guard key != rivalOfferKey else { return }
+        rivalOfferKey = key
+        rivalOfferTask?.cancel()
+        rivalOfferTask = nil
+        rivalOffers = nil
+    }
 
     func readRivalOffers() {
-        guard let career, let key = RivalOfferRead.Key(career), rivalOffers?.key != key, rivalOffersWanted != key else { return }
-        rivalOffersWanted = key
-        Task {
-            let counts = await Task.detached(priority: .utility) { career.rivalOfferCounts() }.value
-            guard rivalOffersWanted == key else { return }
-            rivalOffers = RivalOfferRead(key: key, counts: counts)
+        guard let career, let key = rivalOfferKey, rivalOffers == nil, rivalOfferTask == nil else { return }
+        rivalOfferTask = Task(priority: .utility) { [weak self, rivalOfferReader] in
+            let counts = await rivalOfferReader.counts(in: career)
+            guard let self, !Task.isCancelled, self.rivalOfferKey == key else { return }
+            self.rivalOfferTask = nil
+            if let counts { self.rivalOffers = RivalOfferRead(key: key, counts: counts) }
         }
     }
 
     /// Other clubs with an offer in for this free agent, once this round's read is back.
     func rivalOfferCount(for player: Int) -> Int? {
-        guard let career, let read = rivalOffers, RivalOfferRead.Key(career) == read.key else { return nil }
+        guard let read = rivalOffers, rivalOfferKey == read.key else { return nil }
         return read.counts[player] ?? 0
     }
 

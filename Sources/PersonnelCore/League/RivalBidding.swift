@@ -244,6 +244,7 @@ extension Career {
             let id = club.id
             // A pending trade call already commits this club to a particular vacancy and salary.
             let call = m.phase == .season ? tradeInbox?.first { $0.buyer == id && $0.seller == user && $0.reason != nil } : nil
+            try RivalOfferForecast.checkCancellation()
             let wanted = call.map { proposal in clubs[proposal.seller].players.filter { proposal.wanted.players.contains($0.id) } } ?? []
             let sent = call?.offered.players ?? []
             guard club.players.count + max(0, wanted.count - sent.count) < limit else { continue }

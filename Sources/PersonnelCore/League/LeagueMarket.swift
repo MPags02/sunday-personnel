@@ -1006,6 +1006,7 @@ public extension Career {
         var answers: [Int: OfferAnswer] = [:]
         var signed = Set<Int>(), userFilled = Set<Position>()
         repeat {
+            try RivalOfferForecast.checkCancellation()
             var bids = Dictionary(grouping: userOffers, by: \.playerID)
             var pursuers: [Int: [(search: Int, after: LostMarketBid?)]] = [:]
             // A spring club's offers in one pass settle against the same room. It sends its preferred offer first,

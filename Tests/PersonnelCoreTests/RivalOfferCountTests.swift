@@ -61,6 +61,37 @@ final class RivalOfferCountTests: XCTestCase {
         XCTAssertEqual(game.rivalOfferCounts(), before, "the GM's offer is not another club's")
     }
 
+    func testCancellationStopsThePreviewAndLeavesGenuineSettlementAlone() async throws {
+        let (game, user) = try spring(52_117)
+        var expected = game
+        try expected.resolveMarketRound()
+
+        let (counts, cancelledPlan, settled) = try await Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            let counts = game.rivalOfferCounts()
+            var copy = game
+            let ledger = try XCTUnwrap(copy.market)
+            let priority = LeagueMarket.neutralListing(ledger.freeAgents)
+            var cancelledPlan = false
+            do {
+                try RivalOfferForecast.$isCancellable.withValue(true) {
+                    _ = try copy.rivalMarketPlan(in: ledger, priority: priority, user: user, limit: 90)
+                }
+            } catch is CancellationError {
+                cancelledPlan = true
+            }
+            XCTAssertEqual(copy.random, game.random)
+
+            try copy.resolveMarketRound()
+            return (counts, cancelledPlan, copy)
+        }.value
+
+        XCTAssertTrue(counts.isEmpty)
+        XCTAssertTrue(cancelledPlan)
+        XCTAssertEqual(settled.market?.signings, expected.market?.signings)
+        XCTAssertEqual(settled.random, expected.random)
+    }
+
     func testThereIsNoCountOutsideSpringFreeAgency() throws {
         var game = Career(seed: 52_117)
         try game.acceptJob(game.openings[0])
