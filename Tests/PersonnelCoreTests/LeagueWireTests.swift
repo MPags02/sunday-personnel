@@ -10,6 +10,56 @@ final class LeagueWireTests: XCTestCase {
         return (game, club)
     }
 
+    func testFiledRetiredRowsMatchFullSeasonsAcrossPositions() throws {
+        var (game, club) = try managed()
+        let champion = (club + 1) % game.clubs.count
+        let year = game.year - 1
+        game.history = [SeasonFinish(year: year, champion: champion, runnerUp: club,
+                                     standings: Standings.table(game.schedule))]
+        game.honorRolls = [HonorBallot.vote(year: year, lines: [])]
+
+        let totals: [(Position, Double?)] = [
+            (.qb, 4_200), (.rb, 1_402), (.wr, 973), (.edge, 12.5),
+            (.cb, 5), (.lb, 109), (.k, 38), (.te, nil)
+        ]
+        var line = PlayerLine()
+        line.snaps = 866
+        line.passYards = 4_200
+        line.rushYards = 1_402
+        line.receivingYards = 973
+        line.defensiveSacks = 12.5
+        line.interceptionsMade = 5
+        line.recordedTackles = TackleLine(solo: 50, withAssist: 39, assists: 20)
+        line.fieldGoals = 38
+
+        var retirements: [RetiredPlayer] = []
+        var seasons: [Int: [PlayerSeason]] = [:]
+        var expected: [Int: Double?] = [:]
+        for (position, total) in totals {
+            let index = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.position == position })
+            let player = game.clubs[club].players.remove(at: index)
+            var seasonLine = line
+            if total == nil { seasonLine.snaps = 0 }
+            retirements.append(RetiredPlayer(athlete: player, clubID: club, year: game.year))
+            seasons[player.id] = [PlayerSeason(year: year, club: club, line: seasonLine, name: player.name,
+                                                position: position, splits: [champion: seasonLine, club: PlayerLine()])]
+            expected.updateValue(total, forKey: player.id)
+        }
+        game.retirees = retirements
+        game.playerHistory = seasons
+        let decoded = game.retiredCareers()
+        XCTAssertEqual(decoded.count, totals.count)
+        for row in decoded {
+            let total = try XCTUnwrap(expected[row.player])
+            XCTAssertEqual(row.stat, total, row.position.rawValue)
+            XCTAssertEqual(row.championships, 1, row.name)
+        }
+
+        game.fileRetiredPlayerHistories()
+        XCTAssertEqual(game.historyArchive.filed.count, totals.count)
+        XCTAssertEqual(game.retiredCareers(), decoded)
+    }
+
     func testEachFiledSentenceReadsAsItsKindWithItsClubsAndFigures() throws {
         let (game, _) = try managed()
         let names = game.clubs.map(\.name)
