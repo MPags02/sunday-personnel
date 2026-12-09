@@ -83,6 +83,36 @@ final class SeasonStatTableTests: XCTestCase {
         XCTAssertEqual(career.statSeasons.prefix(2), [year, year - 1])
     }
 
+    func testStatSeasonsFindsSparseFiledYearsAndStopsAReplacedRead() throws {
+        var career = Career(seed: 39457)
+        let year = career.year
+        let line = passing(18, of: 30, yards: 240, touchdowns: 2, interceptions: 0)
+        func season(_ yearsAgo: Int) -> PlayerSeason { PlayerSeason(year: year - yearsAgo, club: 0, line: line) }
+        career.history = []
+        career.statistics = [:]
+        career.playerHistory = [100_000: [season(7), season(2)]]
+        career.historyArchive.filed = [
+            100_001: try XCTUnwrap(FiledPlayerSeasons([season(7), season(5), season(2)])),
+            100_002: try XCTUnwrap(FiledPlayerSeasons([season(11), season(5)])),
+            100_003: try XCTUnwrap(FiledPlayerSeasons([season(19)])),
+        ]
+
+        let expected = [year - 2, year - 5, year - 7, year - 11, year - 19]
+        XCTAssertEqual(career.statSeasons, expected)
+        XCTAssertEqual(career.statSeasons(checkingCancellation: {}), expected)
+        career.statistics = [100_000: line]
+        XCTAssertEqual(career.statSeasons, [year] + expected)
+
+        var checks = 0
+        XCTAssertThrowsError(try career.statSeasons(checkingCancellation: {
+            checks += 1
+            if checks == 3 { throw CancellationError() }
+        })) { error in
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertEqual(checks, 3)
+    }
+
     func testRateSortsRankQualifiedPlayersBeforeASmallSample() throws {
         var career = Career(seed: 39457)
         let starter = career.clubs[0].depth(at: .qb)[0], backup = career.clubs[0].depth(at: .qb)[1]
@@ -107,6 +137,25 @@ final class SeasonStatTableTests: XCTestCase {
         // A count needs no qualifier, and fewer interceptions sorts first when ascending.
         XCTAssertEqual(table.sorted(by: .interceptions, ascending: true).map(\.id), [backup.id, starter.id])
         XCTAssertTrue(StatColumn.interceptions.lowerIsBetter)
+    }
+
+    func testSortingKeepsRecordedZeroAheadOfMissingStatsAndBreaksTiesBySnapsThenID() {
+        func row(_ id: Int, snaps: Int, tackles: Int?) -> SeasonStatRow {
+            var line = PlayerLine()
+            line.snaps = snaps
+            line.recordedTackles = tackles.map { TackleLine(solo: $0, withAssist: 0, assists: 0) }
+            return SeasonStatRow(id: id, name: "Player \(id)", position: .lb, clubs: [0], line: line, athlete: nil)
+        }
+        let table = SeasonStatTable(rows: [
+            row(4, snaps: 35, tackles: 2),
+            row(8, snaps: 100, tackles: nil),
+            row(3, snaps: 40, tackles: 2),
+            row(2, snaps: 40, tackles: 2),
+            row(6, snaps: 20, tackles: 0),
+        ], qualifier: nil)
+
+        XCTAssertEqual(table.sorted(by: .tackles, ascending: true).map(\.id), [6, 2, 3, 4, 8])
+        XCTAssertEqual(table.sorted(by: .tackles, ascending: false).map(\.id), [2, 3, 4, 6, 8])
     }
 
     func testFiledRetireesKeepSeasonTablesRatesAndLeadersIdentical() throws {

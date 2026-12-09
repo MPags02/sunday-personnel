@@ -372,23 +372,22 @@ public struct SeasonStatTable {
 
     /// Rows ranked by the column. A rate ranks qualified players first. Ties keep the higher volume, then the lower id.
     public func sorted(by column: StatColumn, ascending: Bool) -> [SeasonStatRow] {
-        func qualified(_ row: SeasonStatRow) -> Bool {
-            guard column.isRate, let qualifier else { return true }
-            return (qualifier.column.value(row.line) ?? 0) >= Double(qualifier.minimum)
-        }
-        return rows.sorted { a, b in
-            let qa = qualified(a), qb = qualified(b)
-            if qa != qb { return qa }
-            let va = column.value(a.line), vb = column.value(b.line)
-            switch (va, vb) {
+        let isRate = column.isRate
+        let keys = rows.map { (qualified: !isRate || qualifies($0), value: column.value($0.line)) }
+        let order = rows.indices.sorted { first, second in
+            let a = keys[first], b = keys[second]
+            if a.qualified != b.qualified { return a.qualified }
+            switch (a.value, b.value) {
             case let (x?, y?) where x != y: return ascending ? x < y : x > y
             case (.some, nil): return true
             case (nil, .some): return false
             default:
+                let a = rows[first], b = rows[second]
                 if a.line.snaps != b.line.snaps { return a.line.snaps > b.line.snaps }
                 return a.id < b.id
             }
         }
+        return order.map { rows[$0] }
     }
 
     /// Whether a row meets the rate qualifier.
@@ -400,19 +399,26 @@ public struct SeasonStatTable {
 
 public extension Career {
     /// Seasons with recorded regular-season statistics, newest first.
-    var statSeasons: [Int] {
+    var statSeasons: [Int] { statSeasons(checkingCancellation: {}) }
+
+    /// Find the year's options without reading retired pages whose complete range is already known.
+    func statSeasons(checkingCancellation: () throws -> Void) rethrows -> [Int] {
+        try checkingCancellation()
         var years = Set(history.map(\.year))
         if let histories = historyArchive.active {
-            for rows in histories.values { years.formUnion(rows.lazy.map(\.year)) }
-        }
-        for entry in historyArchive.filed.values {
-            // Closed seasons already listed in the career usually cover the complete page range.
-            let covered = years.lazy.filter(entry.contains).count
-            let (span, overflow) = entry.lastYear.subtractingReportingOverflow(entry.firstYear)
-            if covered > 0, !overflow, span == covered - 1 { continue }
-            if let rows = entry.read() { years.formUnion(rows.lazy.map(\.year)) }
+            for rows in histories.values {
+                try checkingCancellation()
+                years.formUnion(rows.lazy.map(\.year))
+            }
         }
         if !statistics.isEmpty { years.insert(year) }
+        for entry in historyArchive.filed.values {
+            try checkingCancellation()
+            let (span, overflow) = entry.lastYear.subtractingReportingOverflow(entry.firstYear)
+            if !overflow, span >= 0, span < years.count,
+               (entry.firstYear...entry.lastYear).allSatisfy(years.contains) { continue }
+            if let rows = entry.read() { years.formUnion(rows.lazy.map(\.year)) }
+        }
         return years.sorted(by: >)
     }
 
