@@ -262,7 +262,11 @@ final class ReserveTests: XCTestCase {
         var game = Career(seed: 5137)
         let user = game.openings[0]
         try game.acceptJob(user)
-        let club = (user + 1) % game.clubs.count
+        // The rival with the most cap room, so the restore isn't decided by what it can afford.
+        let market = try XCTUnwrap(game.market)
+        let club = try XCTUnwrap(game.clubs.indices.filter { $0 != user }
+            .max { market.capRoom(for: game.clubs[$0]) == market.capRoom(for: game.clubs[$1]) ? $0 > $1
+                : market.capRoom(for: game.clubs[$0]) < market.capRoom(for: game.clubs[$1]) })
         let kicker = try XCTUnwrap(game.clubs[club].depth(at: .k).first)
         let index = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.id == kicker.id })
         game.clubs[club].players[index].weeksOut = 2
