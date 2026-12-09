@@ -1047,6 +1047,22 @@ final class CareerFlowTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["Opening roster"].waitForExistence(timeout: 10))
         XCTAssertTrue(approve.isHittable)
+
+        // The healthy starting center remains a keep while his protection changes.
+        let center = app.descendants(matching: .any)["cutdown-worked-1826"]
+        tap(center, app: app)
+        let protection = app.buttons["cutdown-protection-1826"]
+        func waitForProtection(_ label: String) {
+            let ready = NSPredicate { _, _ in protection.exists && protection.label == label && protection.isEnabled }
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 25),
+                           .completed)
+        }
+        waitForProtection("Protect roster spot")
+        tap(protection, app: app)
+        waitForProtection("Let staff decide")
+        tap(protection, app: app)
+        waitForProtection("Protect roster spot")
+        XCTAssertTrue(approve.isEnabled)
         approve.tap()
         tap(app.buttons["confirm-move"], app: app)
         awaitIdle(app)
