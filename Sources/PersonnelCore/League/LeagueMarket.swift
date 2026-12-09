@@ -351,9 +351,19 @@ public struct LeagueMarket: Codable, Equatable {
     public func canExtend(_ playerID: Int) -> Bool {
         // A holdout's club can tear up his deal for a new one during camp (#272).
         if isHoldingOut(playerID) { return contracts[playerID] != nil }
-        guard [.season,.retention].contains(phase), let current = contracts[playerID],
-              current.years <= 1, extensions[playerID] == nil else { return false }
-        return phase != .retention || renewedDuringRetention?.contains(playerID) != true
+        return extensionClosure(for: playerID) == nil
+    }
+
+    /// Why the league's calendar or the player's contract keeps extension talks closed, or nil when they are open.
+    /// Talks run from the new league year through the season, with any number of years left on the deal (#539).
+    /// `Career.extensionStatus(for:)` adds the wait on a rookie contract.
+    func extensionClosure(for playerID: Int) -> ExtensionStatus.Closure? {
+        if isHoldingOut(playerID) { return contracts[playerID] == nil ? .notUnderContract : nil }
+        guard contracts[playerID] != nil else { return .notUnderContract }
+        if phase == .review { return .leagueYearClosed }
+        if extensions[playerID] != nil { return .alreadyExtended }
+        if renewedDuringRetention?.contains(playerID) == true { return .newContractThisYear }
+        return nil
     }
 
     /// The average of the five largest cap numbers at each position in the current league year.
@@ -813,7 +823,11 @@ public extension Career {
         guard let id = userClub, var m = market, let p = clubs[id].players.first(where: { $0.id == playerID }),
               let old = m.contracts[p.id] else { throw DealError.notEligible }
         let holdout = m.isHoldingOut(p.id)
-        guard [.season,.retention].contains(m.phase) || holdout else { throw DealError.wrongPhase }
+        switch extensionStatus(for: p.id) {
+        case .open: break
+        case .closed(.leagueYearClosed): throw DealError.wrongPhase
+        case .closed: throw DealError.notEligible
+        }
         let replacesTag = m.phase == .retention && m.taggedPlayers?[id] == p.id
         guard try contractOutlook(for: p, club: id, deal: deal, extending: true).fitsCap else { throw DealError.overCap }
         let value = agentEvaluation(of: p, for: id, extensionMarket: market)
