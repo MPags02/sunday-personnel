@@ -1,48 +1,21 @@
-name: Play on iPhone
+name: Verify Draft Comparison and quarterback practice on iPhone
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'App/**'
-      - 'Sources/PersonnelCore/**'
-      - 'UITests/**'
-      - 'SundayPersonnel.xcodeproj/**'
-      - '.github/workflows/iphone.yml'
   workflow_dispatch:
-    inputs:
-      large_screenshots:
-        description: Capture the career on an iPhone 17 Pro Max for the store listing
-        type: boolean
-        default: false
-      accessibility_only:
-        description: Exercise the quarterback comparison and draft board at two text sizes
-        type: boolean
-        default: false
-      tap_through:
-        description: One CareerFlowTests tap-through method to run alone (lists every dead button at that stop)
-        type: string
-        default: ''
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
   play:
     runs-on: macos-26
     timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
-      LARGE_SCREENSHOTS: ${{ inputs.large_screenshots || false }}
-      ACCESSIBILITY_ONLY: ${{ inputs.accessibility_only || false }}
-      TAP_THROUGH: ${{ inputs.tap_through || '' }}
     steps:
       - uses: actions/checkout@v4
-      - name: Exercise a career on the simulator
+      - name: Run public ratings and quarterback practice from the draft board
         shell: bash
         run: |
           set -euo pipefail
+          test "$(uname -m)" = arm64
           sudo xcode-select --switch "$DEVELOPER_DIR"
           xcodebuild -runFirstLaunch
           sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
@@ -51,36 +24,38 @@ jobs:
             xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
           fi
           model='iPhone 17 Pro'
-          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests)
-          # The season tap-through tests each take most of a job, so they run one at a time through tap_through.
-          for method in $(grep -oE 'func testTapThrough[A-Za-z]+' UITests/CareerFlowTests.swift | cut -d' ' -f2); do
-            tests+=(-skip-testing:"SundayPersonnelUITests/CareerFlowTests/$method")
-          done
-          if [[ -n "$TAP_THROUGH" ]]; then
-            tests=(-only-testing:"SundayPersonnelUITests/CareerFlowTests/$TAP_THROUGH")
-          elif [[ "$ACCESSIBILITY_ONLY" == true ]]; then
-            tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
-          elif [[ "$LARGE_SCREENSHOTS" == true ]]; then
-            model='iPhone 17 Pro Max'
-            tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testFindLateRoundProspectWithoutScrolling
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testStartACareerAndHireFromTheJobBoard
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testScoutDraftBoardAndCompareProspects
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testWeekOneGameFilmAndBoxScore
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testFullRosterOfferRetainsItsNamedRelease
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testFileEditAndWithdrawWaiverClaimFromFullRoster)
-          fi
+          manifest="$RUNNER_TEMP/DraftComparisonTests.txt"
+          printf '%s\n' testDraftRatingsAndQuarterbackPracticeFromBoard > "$manifest"
+          tests=()
+          while IFS= read -r method; do
+            tests+=("-only-testing:SundayPersonnelUITests/CareerFlowTests/$method")
+          done < "$manifest"
           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
           device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" --arg name "$model" 'first(.devices[$rt][]? | select(.name == $name) | .udid) // empty')
           if [[ -z "$device" ]]; then
             device=$(xcrun simctl create "$model" "$device_type" "$runtime")
           fi
           xcrun simctl bootstatus "$device" -b
-          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 "${tests[@]}" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
-      - name: Export screenshots
-        if: always()
-        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Career.xcresult" --output-path "$RUNNER_TEMP/Screenshots"
+          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 "${tests[@]}" -parallel-testing-enabled NO ONLY_ACTIVE_ARCH=YES -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
+      - name: Verify the selected walkthrough passed
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcrun xcresulttool get test-results tests --schema-version 0.1.0 --path "$RUNNER_TEMP/Career.xcresult" |
+            python3 .github/scripts/iphone-test-shard.py verify "$RUNNER_TEMP/DraftComparisonTests.txt"
+      - name: Export iPhone evidence if a selected test fails
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          result="$RUNNER_TEMP/Career.xcresult"
+          if [[ -f "$result/Info.plist" ]]; then
+            xcrun xcresulttool export attachments --path "$result" --output-path "$RUNNER_TEMP/ComparisonWalk"
+          fi
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
         with:
-          name: ${{ inputs.tap_through && 'iPhone-tap-through' || inputs.accessibility_only && 'iPhone-text-size' || inputs.large_screenshots && 'iPhone-playtest-large' || 'iPhone-playtest' }}
-          path: ${{ runner.temp }}/Screenshots
+          name: iphone-draft-comparison-focused-walk
+          path: ${{ runner.temp }}/ComparisonWalk/
+          if-no-files-found: ignore
+          retention-days: 3

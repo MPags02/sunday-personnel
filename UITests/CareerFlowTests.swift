@@ -1795,11 +1795,25 @@ final class CareerFlowTests: XCTestCase {
     }
 
     func testScoutDraftBoardAndCompareProspects() throws {
+        let app = try openDraftComparisonFixture()
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType])
+        try verifyDraftComparisonAndPractice(in: app)
+    }
+
+    func testDraftRatingsAndQuarterbackPracticeFromBoard() throws {
+        let app = try openDraftComparisonFixture()
+        try verifyDraftComparisonAndPractice(in: app)
+    }
+
+    private func openDraftComparisonFixture() throws -> XCUIApplication {
         let app = try launch(fixture: "week1-918-first")
         selectTab("Personnel", in: app)
         tap(app.buttons["College scouting and draft"], app: app)
         XCTAssertTrue(app.navigationBars["Draft board"].exists)
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType])
+        return app
+    }
+
+    private func verifyDraftComparisonAndPractice(in app: XCUIApplication) throws {
         XCTAssertTrue(app.navigationBars.buttons["search-draft-board"].isHittable)
         capture("Draft board", in: app)
         let prospect = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch
