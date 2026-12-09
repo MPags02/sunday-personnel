@@ -1,4 +1,4 @@
-name: Measure season records on either side of the rush release
+name: Separate the route-depth and rush release record effects
 on:
   workflow_dispatch:
 permissions:
@@ -6,7 +6,7 @@ permissions:
   actions: read
 jobs:
   replay:
-    name: ${{ matrix.release.name }} through sixteen seasons (${{ matrix.seed }})
+    name: Route-depth revision through sixteen seasons (${{ matrix.seed }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
     timeout-minutes: 55
@@ -15,13 +15,8 @@ jobs:
       max-parallel: 4
       matrix:
         seed: [64511, 64512, 64513, 64514]
-        release:
-          - name: before-rush
-            revision: 7b2b0ee4ea22811c3aadb30e58bcb6fee36d6c6e
-          - name: after-rush
-            revision: 88a531fe2d02884e783fdb666591e8027f261b65
     env:
-      MAIN: ${{ matrix.release.revision }}
+      MAIN: 74edae0f42b5c366638ef612abf953e2aa3fba8e
       SEED: ${{ matrix.seed }}
       SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
@@ -57,7 +52,7 @@ jobs:
           test "$(wc -l < "$output")" -eq 16
       - uses: actions/upload-artifact@v4
         with:
-          name: records-${{ matrix.release.name }}-${{ matrix.seed }}
+          name: records-route-depth-${{ matrix.seed }}
           path: ${{ runner.temp }}/current-records/
           if-no-files-found: error
           retention-days: 3
@@ -71,54 +66,49 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: records-after-rush-*
-          path: ${{ runner.temp }}/after
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: records-before-rush-*
-          path: ${{ runner.temp }}/before
-      - name: Compare matched seasons and check the post-coach context
+          pattern: records-route-depth-*
+          path: ${{ runner.temp }}/route-depth
+      - name: Check pinned endpoint ledgers and compare the two release steps
         shell: bash
         run: |
           set -euo pipefail
           endpoint="repos/$GITHUB_REPOSITORY/actions"
-          baseline=48140099815
-          source=4773f03664fe36906359166a4e0dc1f6916950b8
-          test "$(gh api "$endpoint/runs/$baseline" --jq .head_sha)" = "$source"
-          gh api "$endpoint/runs/$baseline/jobs" | jq -e --arg source "$source" '
-            [.jobs[]
-             | select(.name | startswith("Post-coach main through sixteen seasons ("))
-             | select(.head_sha == $source and .status == "completed" and .conclusion == "success")
-             | .name] |
-              sort == ([64511, 64512, 64513, 64514] | map("Post-coach main through sixteen seasons (" + tostring + ")"))
-          ' > /dev/null
-          scratch="$(mktemp -d "$RUNNER_TEMP/earlier-season-records.XXXXXX")"
+          prior=48298163206
+          gh api "$endpoint/runs/$prior" | jq -e \
+            '.head_sha == "03011d6ea8bad72e0cf0f096cef95d31967f170a" and .conclusion == "success"' > /dev/null
+          scratch="$(mktemp -d "$RUNNER_TEMP/season-record-endpoints.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
-          mkdir "$scratch/reference"
-          while read -r seed id digest; do
-            gh api "$endpoint/artifacts/$id" | jq -e --arg name "current-records-$seed" --arg digest "sha256:$digest" \
-              --argjson run "$baseline" '.name == $name and .digest == $digest and .workflow_run.id == $run' > /dev/null
-            gh api "$endpoint/artifacts/$id/zip" > "$scratch/$seed.zip"
-            printf '%s  %s\n' "$digest" "$scratch/$seed.zip" | sha256sum -c -
-            unzip -p "$scratch/$seed.zip" "current-$seed.jsonl" > "$scratch/reference/current-$seed.jsonl"
+          mkdir -p "$scratch/before-rush" "$scratch/after-rush"
+          while read -r arm seed id digest; do
+            name="records-$arm-$seed"
+            gh api "$endpoint/artifacts/$id" | jq -e --arg name "$name" --arg digest "sha256:$digest" \
+              --argjson run "$prior" '.name == $name and .digest == $digest and .workflow_run.id == $run' > /dev/null
+            gh api "$endpoint/artifacts/$id/zip" > "$scratch/$id.zip"
+            printf '%s  %s\n' "$digest" "$scratch/$id.zip" | sha256sum -c -
+            unzip -p "$scratch/$id.zip" "current-$seed.jsonl" > "$scratch/$arm/current-$seed.jsonl"
           done <<'ARTIFACTS'
-          64511 16208641367 2ae71bf5f7236f0a1a1abf90ce1d05acc0f7e132cf671fa09ae9cdb8c4c1e1b9
-          64512 16206092634 7b42cd3806ebb8bba60d301ad87094b07352acaaf9fe5e6a8eaeb17db89407eb
-          64513 16208046784 1a3a1ba7a0d30d6225f441b197a6d087191565371145317d906e3b45a990d991
-          64514 16206057222 5ca8c6f8f73a96584eb952b9dfa4a26e5687c616ac07f3ff2d5038d0f8a1ff80
+          after-rush 64511 16281488973 2790560fdbaff1c6a0f12b81be8acc5e1ca391c5b50ee74de7b7477afbbf519d
+          after-rush 64512 16285365318 ec2a258cace13fd62550cf34bb8a2c0344e7258b2207980d3e7df9e6e5b9a504
+          after-rush 64513 16284943211 fea1e876f3031d6f32fba7c7eea2ccea98c896b03698ace4e9485115420965ff
+          after-rush 64514 16285900322 e8f1542eebdfaefdabfb948f03d45d4ebd98e19224a8028ff32337d2cf84782f
+          before-rush 64511 16282946959 63640a4a7a2c6099ada2a7332f329bb8821d1343161f302c1a25a20c4d532707
+          before-rush 64512 16281443607 76b830d891c36d584bb28531936c314fe1a837844eeb3fced6e18d15740ec9c8
+          before-rush 64513 16285156338 b179afe558e5837aa938249dccf7b194e9d4c489785e1c44cc58e97e588ca0c7
+          before-rush 64514 16284097825 76a19ea19d14182b3143f0e755fefe5c833e90001343084b79399b5c320a169c
           ARTIFACTS
-          study=Tools/Experiments/SeasonRecordVolume
-          summary="$RUNNER_TEMP/rush-record-summary"
+          summary="$RUNNER_TEMP/route-depth-record-summary"
           mkdir "$summary"
-          python3 -B "$study/compare-current.py" "$RUNNER_TEMP/before" "$RUNNER_TEMP/after" \
-            --before 7b2b0ee4 --after 88a531fe --change 'route depth and rush-clock release' --age-breakdown \
-            | tee "$summary/adjacent-release.md" "$GITHUB_STEP_SUMMARY"
-          python3 -B "$study/compare-current.py" "$scratch/reference" "$RUNNER_TEMP/before" \
-            --before cc15086c --after 7b2b0ee4 --change 'Build 6 market changes' --age-breakdown \
-            > "$summary/build-6-context.md"
+          study=Tools/Experiments/SeasonRecordVolume
+          python3 -B "$study/compare-current.py" "$scratch/before-rush" "$RUNNER_TEMP/route-depth" \
+            --before 7b2b0ee4 --after 74edae0f --change 'route-depth step' --age-breakdown \
+            | tee "$summary/route-depth.md"
+          python3 -B "$study/compare-current.py" "$RUNNER_TEMP/route-depth" "$scratch/after-rush" \
+            --before 74edae0f --after 88a531fe --change 'rush-clock, protection and clock step' --age-breakdown \
+            | tee "$summary/rush-and-clock.md"
+          cat "$summary/route-depth.md" "$summary/rush-and-clock.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: rush-record-summary
-          path: ${{ runner.temp }}/rush-record-summary/
+          name: route-depth-record-summary
+          path: ${{ runner.temp }}/route-depth-record-summary/
           if-no-files-found: error
           retention-days: 3
