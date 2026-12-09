@@ -1254,7 +1254,10 @@ public enum Passing {
         let placementDefender = canAdjustToUnderthrow ? targetMarker : catchDefender ?? targetMarker
         let base = placement(qb, deep: longThrow, outlet: outlet || matchup.screen != nil, airYards: air,
                              against: matchup.screen == nil ? placementDefender : nil)
-        let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
+        // A throw into the end zone has the end line behind it. Coverage with no deeper field to protect
+        // sits on the route, and the further the ball travels the more of it has closed (#593).
+        let endLine = air >= matchup.yardsToGoal && matchup.yardsToGoal <= 30 ? Double(min(air, 12)) * 0.016 : 0
+        let penalty = (pressured ? 0.14 : 0) + congestion * 0.09 + endLine
         let placementFactor = geometry.placementFactor(technique: qb.skills.technique, elements: matchup.throwScatter)
         let completion = chance((base + windowEffect - penalty) * placementFactor)
         let uncontestedDropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022)
