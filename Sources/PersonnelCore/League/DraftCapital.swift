@@ -4,6 +4,7 @@ import Foundation
 enum DraftCapital {
     /// The share of a prospect's scouted room to grow that a club counts as present value on draft day.
     static let upsideWeight = 0.4
+    static let vacantJobGrade = 43
 
     static func talent(_ grade: Int, at position: Position) -> Double {
         let starterCost = Double(position.starterSalary)
@@ -26,7 +27,7 @@ enum DraftCapital {
     }
 
     static func competition(grade: Int, at position: Position, seats: Int, incumbent: Int, veteran: Int?, later: Int? = nil) -> Double {
-        let floor = max(incumbent, veteran ?? 43)
+        let floor = max(incumbent, veteran ?? vacantJobGrade)
         let need = max(-4, min(6, Double(72 - floor) * 0.36))
         // A reserve can rotate or cover an injury when the club carries multiple players at the position.
         let concentration = Double(seats) / Double(position.rosterSize)
@@ -114,7 +115,7 @@ extension Career {
         })
     }
 
-    func affordableDraftAlternatives(for club: GameClub) -> [Position: Int] {
+    func affordableDraftAlternatives(for club: GameClub, incumbents: [Position: Int] = [:]) -> [Position: Int] {
         guard let market else { return [:] }
         let room = market.capRoom(for: club)
         guard room >= 750 else { return [:] }
@@ -125,9 +126,16 @@ extension Career {
         var fallback: [Position: Int] = [:]
         for (position, players) in options {
             let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
-            var candidates: [(player: Athlete, grade: Int)] = players.map { player in
-                (player, staffGrade(of: player, for: club.id))
+            let incumbent = incumbents[position]
+            var candidates: [(player: Athlete, grade: Int)] = players.compactMap { player in
+                let grade = staffGrade(of: player, for: club.id)
+                // At this depth, a weaker veteran leaves the draft competition floor where it is.
+                if let incumbent, incumbent >= DraftCapital.vacantJobGrade, grade <= incumbent {
+                    return nil
+                }
+                return (player, grade)
             }
+            guard !candidates.isEmpty else { continue }
             candidates.sort { left, right in
                 if left.grade != right.grade { return left.grade > right.grade }
                 return left.player.id < right.player.id
