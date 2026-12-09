@@ -465,11 +465,9 @@ private struct BoxRows: View {
     let career: Career
     @Binding var away: Bool
     let open: (Int) -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let players = away ? sheet.away : sheet.home
-        let showsTable = typeSize < .xxLarge
         Section {
             Picker("Club", selection: $away) {
                 Text(verbatim: career.clubs[sheet.awayID].name).tag(true)
