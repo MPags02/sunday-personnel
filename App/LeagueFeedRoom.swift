@@ -673,6 +673,54 @@ extension LeagueHistoryReader {
         }
         return WireRetiredData(lines: lines, athletes: athletes, clubs: clubs)
     }
+
+    fileprivate func retiredRows(in directory: WireRetiredData, matching request: WireRetiredSearch) -> [RetiredCareerLine]? {
+        var rows: [RetiredCareerLine] = []
+        for line in directory.lines {
+            guard !Task.isCancelled else { return nil }
+            if request.ownClub, line.club != request.userClub { continue }
+            if request.hallOnly, line.hallOfFame == nil { continue }
+            if !request.terms.isEmpty {
+                let club = directory.clubs[line.player] ?? ""
+                let year = String(line.year)
+                guard request.terms.allSatisfy({ term in
+                    line.name.localizedStandardContains(term) || line.position.rawValue.localizedStandardContains(term)
+                        || club.localizedStandardContains(term) || year.localizedStandardContains(term)
+                }) else { continue }
+            }
+            rows.append(line)
+        }
+        guard !Task.isCancelled else { return nil }
+        guard request.sort != .year else { return rows }
+        // The archive arrives newest first. Ties keep their original order.
+        let ranked = rows.enumerated().map { (offset: $0.offset, value: request.sort.value($0.element), line: $0.element) }
+        let sorted = ranked.sorted { a, b in a.value != b.value ? a.value > b.value : a.offset < b.offset }
+        return Task.isCancelled ? nil : sorted.map(\.line)
+    }
+}
+
+private struct WireRetiredRead: Equatable {
+    let career: UUID
+    let year, completedSeasons, retirements, hallVotes: Int
+
+    init(_ game: Career) {
+        career = game.id
+        year = game.year
+        completedSeasons = game.history.count
+        retirements = game.retirees?.count ?? 0
+        hallVotes = game.hallOfFame?.count ?? 0
+    }
+}
+
+private struct WireRetiredSearch: Equatable {
+    let directory: WireRetiredRead
+    let terms: [String]
+    let ownClub: Bool
+    let userClub: Int?
+    let hallOnly: Bool
+    let sort: WireRetiredSort
+
+    var isUnfiltered: Bool { terms.isEmpty && !ownClub && !hallOnly && sort == .year }
 }
 
 private struct WireRetiredTab: View {
@@ -681,37 +729,29 @@ private struct WireRetiredTab: View {
     @State private var ownClub = false
     @State private var hallOnly = false
     @State private var sort = WireRetiredSort.year
-    @State private var loaded: (count: Int, data: WireRetiredData)?
+    @State private var loaded: (request: WireRetiredRead, data: WireRetiredData)?
+    @State private var matches: (request: WireRetiredSearch, rows: [RetiredCareerLine])?
 
     var body: some View {
-        let count = career.retirees?.count ?? 0
-        let data = loaded.flatMap { $0.count == count ? $0.data : nil }
-        let terms = query.split(whereSeparator: \.isWhitespace).map(String.init)
-        let rows = (data?.lines ?? []).filter { line in
-            if ownClub, line.club != career.userClub { return false }
-            if hallOnly, line.hallOfFame == nil { return false }
-            let club = data?.clubs[line.player] ?? ""
-            return terms.allSatisfy { term in
-                line.name.localizedStandardContains(term) || line.position.rawValue.localizedStandardContains(term)
-                    || club.localizedStandardContains(term) || String(line.year).localizedStandardContains(term)
-            }
-        }
-        // The file arrives newest first, so a tie keeps that order.
-        let ordered = sort == .year ? rows : rows.enumerated().sorted { a, b in
-            let x = sort.value(a.element), y = sort.value(b.element)
-            return x != y ? x > y : a.offset < b.offset
-        }.map(\.element)
+        let read = WireRetiredRead(career)
+        let data = loaded.flatMap { $0.request == read ? $0.data : nil }
+        let search = WireRetiredSearch(directory: read, terms: query.split(whereSeparator: \.isWhitespace).map(String.init),
+                                       ownClub: ownClub, userClub: career.userClub, hallOnly: hallOnly, sort: sort)
+        let request = data != nil && !search.isUnfiltered ? search : nil
+        let ordered = search.isUnfiltered ? data?.lines : matches.flatMap { $0.request == search ? $0.rows : nil }
         List {
             Section {
                 if career.userClub != nil { Toggle("My club only", isOn: $ownClub) }
                 Toggle("Hall of Fame only", isOn: $hallOnly)
             }
             Section {
-                if data != nil, ordered.isEmpty { ContentUnavailableView.search(text: query) }
-                ForEach(ordered) { line in row(line, data: data) }
+                if let ordered, ordered.isEmpty { ContentUnavailableView.search(text: query) }
+                ForEach(ordered ?? []) { line in row(line, data: data) }
             } header: {
                 HStack(spacing: 0) {
-                    AlmanacLabel(text: "\(ordered.count) \(ordered.count == 1 ? "player" : "players")")
+                    if let ordered {
+                        AlmanacLabel(text: "\(ordered.count) \(ordered.count == 1 ? "player" : "players")")
+                    }
                     Spacer(minLength: 4)
                     ForEach(WireRetiredSort.allCases, id: \.self) { column in
                         Button {
@@ -732,12 +772,24 @@ private struct WireRetiredTab: View {
         }
         .listStyle(.insetGrouped)
         .overlay {
-            if data == nil { ProgressView("Loading retired players…") }
+            if ordered == nil {
+                ProgressView(data == nil ? "Loading retired players…" : "Searching retired players…")
+            }
         }
-        .task(id: count) {
-            guard loaded?.count != count, let data = await LeagueHistoryReader.shared.retiredCareers(in: career),
+        .task(id: read) {
+            guard loaded?.request != read, let data = await LeagueHistoryReader.shared.retiredCareers(in: career),
                   !Task.isCancelled else { return }
-            loaded = (count, data)
+            loaded = (read, data)
+        }
+        .task(id: request) {
+            guard let request, let data else {
+                if !Task.isCancelled { matches = nil }
+                return
+            }
+            guard matches?.request != request,
+                  let rows = await LeagueHistoryReader.shared.retiredRows(in: data, matching: request),
+                  !Task.isCancelled else { return }
+            matches = (request, rows)
         }
         .searchable(text: $query, prompt: "Player, position, last club or year")
     }
