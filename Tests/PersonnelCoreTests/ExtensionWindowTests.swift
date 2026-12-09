@@ -128,4 +128,32 @@ final class ExtensionWindowTests: XCTestCase {
         }
         _ = ledger
     }
+
+    func testRookieExtensionEligibilityReadsFiledAndInlineProspects() throws {
+        var career = Career(seed: 64513)
+        try career.acceptJob(try XCTUnwrap(career.openings.first))
+        let board = try XCTUnwrap(career.draft)
+        let prospect = try XCTUnwrap(board.board.first { $0.draftSlot == nil })
+        let terms = try Deal(annual: 750, years: 2, guaranteed: 750, shape: .even)
+        let onBoardYear = prospect.collegeClassYear ?? prospect.selectionProjection?.year ?? board.year
+        let archivedYear = onBoardYear - 2
+        var archived = prospect
+        archived.collegeClassYear = archivedYear
+        career.draftArchive = [archived.id: archived]
+        XCTAssertEqual(career.rookieExtensionYear(for: archived.id, current: terms), archivedYear + 2)
+
+        career.draftArchive = nil
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        career.prospectArchive.filed[archived.id] = try FiledDraftProspect(archived, using: encoder)
+        XCTAssertNil(career.prospectArchive.live?[archived.id])
+        XCTAssertEqual(career.rookieExtensionYear(for: archived.id, current: terms), archivedYear + 2)
+
+        archived.draftSlot = 40
+        career.prospectArchive.filed[archived.id] = try FiledDraftProspect(archived, using: encoder)
+        XCTAssertEqual(career.rookieExtensionYear(for: archived.id, current: terms), archivedYear + 3)
+
+        career.prospectArchive.filed[archived.id] = nil
+        XCTAssertEqual(career.rookieExtensionYear(for: archived.id, current: terms), onBoardYear + 2)
+    }
 }
