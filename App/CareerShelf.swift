@@ -41,6 +41,12 @@ private struct ExportedCareer: Identifiable {
     }
 }
 
+/// The saved career the GM asked to delete, held while the shelf confirms.
+private struct DoomedCareer {
+    let id: UUID
+    let title: String
+}
+
 struct CareerShelf: View {
     @EnvironmentObject private var store: FrontOffice
     @State private var reader = CareerShelfReader()
@@ -49,6 +55,7 @@ struct CareerShelf: View {
     @State private var incoming: CareerDisk.Import?
     @State private var reviewing = false
     @State private var exported: ExportedCareer?
+    @State private var doomed: DoomedCareer?
 
     var body: some View {
         NavigationStack {
@@ -64,7 +71,8 @@ struct CareerShelf: View {
                 if !store.saves.isEmpty {
                     SetupHeading(title: "Saved careers · \(store.saves.count)")
                     ForEach(store.saves, id: \.self) { id in
-                        SavedCareerRow(id: id, reader: reader) { export(id) }
+                        SavedCareerRow(id: id, reader: reader, export: { export(id) },
+                                       delete: { doomed = DoomedCareer(id: id, title: $0) })
                     }
                 }
                 SetupTileRow {
@@ -106,6 +114,15 @@ struct CareerShelf: View {
             } else {
                 Text(candidate.title)
             }
+        }
+        // Deleting names the career and its checkpoint, and offers a copy first (#537).
+        .alert(doomed.map { "Delete \($0.title)?" } ?? "Delete career?",
+               isPresented: Binding(get: { doomed != nil }, set: { if !$0 { doomed = nil } }), presenting: doomed) { career in
+            Button("Delete career", role: .destructive) { store.deleteCareer(career.id) }
+            Button("Export first") { export(career.id) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("This removes the career and its backup from this iPhone. It cannot be undone.")
         }
         .fileDialogDefaultDirectory(.documentsDirectory)
         .sheet(item: $exported) { copy in
@@ -290,6 +307,8 @@ private struct SavedCareerRow: View {
     let id: UUID
     let reader: CareerShelfReader
     let export: () -> Void
+    /// Asks the shelf to confirm deleting this career, by the title the confirmation shows.
+    let delete: (String) -> Void
     @State private var summary: CareerDisk.ShelfOverview?
 
     var body: some View {
@@ -334,6 +353,8 @@ private struct SavedCareerRow: View {
             }
             .accessibilityLabel(Text(verbatim: summary?.spoken ?? "Open career"))
             .accessibilityIdentifier("saved-career-\(id.uuidString)")
+            // Side by side at every text size, so a larger size does not make the row taller.
+            HStack(spacing: typeSize.isAccessibilitySize ? 16 : 0) {
             Button(action: export) {
                 if typeSize.isAccessibilitySize {
                     Label("Export career", systemImage: "square.and.arrow.up").frame(minHeight: 44)
@@ -343,6 +364,16 @@ private struct SavedCareerRow: View {
             }
             .accessibilityLabel("Export \(summary?.title ?? "Open career")")
             .accessibilityIdentifier("export-career-\(id.uuidString)")
+            Button(role: .destructive) { delete(summary?.title ?? "this career") } label: {
+                if typeSize.isAccessibilitySize {
+                    Label("Delete career", systemImage: "trash").frame(minHeight: 44)
+                } else {
+                    Image(systemName: "trash").frame(width: 44, height: 44)
+                }
+            }
+            .accessibilityLabel("Delete \(summary?.title ?? "career")")
+            .accessibilityIdentifier("delete-career-\(id.uuidString)")
+            }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .background(Color(uiColor: .secondarySystemGroupedBackground),
