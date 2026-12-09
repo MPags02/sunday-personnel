@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 // The matchup brief (#495): both clubs side by side, in the look of the office desk (#481).
@@ -155,16 +156,44 @@ func seasonHeadline(_ career: Career, player: Athlete, club: Int) -> String {
 
 // MARK: The brief
 
+private struct MatchupPlanFigures {
+    let ours, theirs, league: ClubTendencies
+}
+
+private actor MatchupPlanReader {
+    func plan(in career: Career, club: Int, opponent: Int) -> MatchupPlanFigures? {
+        guard !Task.isCancelled else { return nil }
+        let figures = career.clubSeasonFigures()
+        let theirs = career.tendencies(of: career.clubs[opponent].plan, season: figures[opponent])
+        let league = career.leagueTendencies()
+        guard !Task.isCancelled else { return nil }
+        let plan = career.weeklyPlan(for: club, against: opponent).team.plan
+        let ours = career.tendencies(of: plan, season: figures[club])
+        return MatchupPlanFigures(ours: ours, theirs: theirs, league: league)
+    }
+}
+
 struct MatchupDesk: View {
     enum Tab: String, CaseIterable { case teams = "Teams", players = "Players", plan = "Plan", out = "Out" }
 
+    private struct PlanRequest: Equatable {
+        let career, revision: UUID
+        let club, opponent, year, week: Int
+    }
+
+    @EnvironmentObject private var store: FrontOffice
     let game: Career
     let club, opponent: Int
     /// False when the brief was opened from the opponent's report, so the two screens do not loop.
     var linksToReport = true
     @State private var tab = Tab.teams
+    @State private var revision = UUID()
+    @State private var planReader = MatchupPlanReader()
+    @State private var loadedPlan: (request: PlanRequest, figures: MatchupPlanFigures)?
 
     var body: some View {
+        let request = PlanRequest(career: game.id, revision: revision, club: club, opponent: opponent,
+                                  year: game.year, week: game.week)
         let table = Standings.table(game.schedule)
         ScrollView {
             VStack(spacing: 10) {
@@ -178,7 +207,12 @@ struct MatchupDesk: View {
                     switch tab {
                     case .teams: teams
                     case .players: players
-                    case .plan: plan
+                    case .plan:
+                        if let loadedPlan, loadedPlan.request == request {
+                            plan(loadedPlan.figures)
+                        } else {
+                            ProgressView("Loading game plan…")
+                        }
                     case .out: unavailable
                     }
                 }
@@ -189,6 +223,17 @@ struct MatchupDesk: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { bar }
         .navigationTitle("Matchup brief").playerFiles()
         .navigationBarTitleDisplayMode(.inline)
+        .onReceive(store.$career.dropFirst()) { _ in
+            revision = UUID()
+            loadedPlan = nil
+        }
+        .task(id: tab == .plan ? request : nil) {
+            guard tab == .plan, loadedPlan?.request != request,
+                  let current = store.career, current.id == request.career,
+                  let figures = await planReader.plan(in: current, club: club, opponent: opponent),
+                  !Task.isCancelled, revision == request.revision else { return }
+            loadedPlan = (request, figures)
+        }
     }
 
     // MARK: Header
@@ -324,11 +369,10 @@ struct MatchupDesk: View {
     /// A figure eight points or more from the league's is worth a second look.
     private func far(_ value: Double, _ league: Double) -> Bool { abs(value - league) >= 0.08 }
 
-    @ViewBuilder private var plan: some View {
-        let theirs = game.tendencies(of: opponent)
-        let league = game.leagueTendencies()
-        let figures = game.clubSeasonFigures()
-        let ours = game.tendencies(of: game.weeklyPlan(for: club, against: opponent).team.plan, season: figures[club])
+    @ViewBuilder private func plan(_ figures: MatchupPlanFigures) -> some View {
+        let theirs = figures.theirs
+        let league = figures.league
+        let ours = figures.ours
         DeskCard {
             VStack(spacing: 0) {
                 DeskColumns(leading: "When they have the ball", trailing: [("Theirs", 110), ("League", 64)])
@@ -349,6 +393,7 @@ struct MatchupDesk: View {
                 Divider()
                 DeskFigureLine(label: "Pressure calls", value: percent(theirs.pressureCalls),
                                league: percent(league.pressureCalls), marked: far(theirs.pressureCalls, league.pressureCalls))
+                    .accessibilityIdentifier("matchup-opponent-pressure")
                 Divider()
                 DeskFigureLine(label: "Five defensive backs", value: percent(theirs.nickel),
                                league: percent(league.nickel), marked: far(theirs.nickel, league.nickel))
