@@ -662,7 +662,7 @@ private struct CoachFile: View {
                 let calls = career.callsPlays(coach, as: role, at: club)
                 Section {
                     SheetHero(kicker: role.rawValue, name: coach.name,
-                              detail: [coach.scheme(as: role), calls ? "Calls the plays" : nil].compactMap { $0 }.joined(separator: " · "),
+                              detail: [coach.scheme(as: role), "Age \(career.age(of: coach))", calls ? "Calls the plays" : nil].compactMap { $0 }.joined(separator: " · "),
                               figures: [("Per year", money(coach.salary)), ("On staff", coach.winLoss), ("Playoffs", coach.playoffLine)]) {
                         CoachHeadshot(coach: coach, career: career, affiliation: career.clubs[club].name, height: 64)
                     } trailing: {
