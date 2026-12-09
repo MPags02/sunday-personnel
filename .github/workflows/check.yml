@@ -1,12 +1,40 @@
-name: Separate the longer throw window from later protection and clock changes
+name: Test the earlier full-drop underneath curve against the published engine
 on:
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
+env:
+  ENGINE: 88a531fe2d02884e783fdb666591e8027f261b65
+  DEPTH_REFERENCE: 74edae0f42b5c366638ef612abf953e2aa3fba8e
+  SWIFT_DETERMINISTIC_HASHING: '1'
 jobs:
+  gate:
+    name: Published pressure and quick-drop checks on the route-depth control
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 48
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply only the earlier underneath curve and run the unchanged checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d "$RUNNER_TEMP/underneath-gate.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          bash Tools/Experiments/SeasonRecordVolume/prepare-underneath-depth.sh "$scratch"
+          cd "$scratch/engine"
+          test "$(git hash-object Sources/PersonnelCore/Football/GameRecord.swift)" = 59b9fabf6aacc2ac49b794d05ce5c79ecbc21fa1
+          test "$(git hash-object Tests/PersonnelCoreTests/TacklePressureReferenceTests.swift)" = e2dc0074c36e6816e9cd29c25fff381978b4e266
+          test "$(git hash-object Tests/PersonnelCoreTests/UnblockedRushReferenceTests.swift)" = f13a79a64a2a9d2f007c69d100442bc8dc9ccef0
+          swift test -c release --jobs 3 --filter 'TacklePressureReferenceTests|UnblockedRushReferenceTests|QuickGameDropTests' \
+            | tee "$RUNNER_TEMP/underneath-gate.log"
+          grep -F "Test Suite 'TacklePressureReferenceTests' passed" "$RUNNER_TEMP/underneath-gate.log"
+          grep -F "Test Suite 'UnblockedRushReferenceTests' passed" "$RUNNER_TEMP/underneath-gate.log"
+          grep -F "Test Suite 'QuickGameDropTests' passed" "$RUNNER_TEMP/underneath-gate.log"
   replay:
-    name: Rush-clock revision through sixteen seasons (${{ matrix.seed }})
+    needs: gate
+    name: Underneath-depth control through sixteen seasons (${{ matrix.seed }})
     runs-on: ubuntu-latest
     container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
     timeout-minutes: 55
@@ -16,9 +44,7 @@ jobs:
       matrix:
         seed: [64511, 64512, 64513, 64514]
     env:
-      MAIN: a5e053a0ffbffc1355290c6f9fb21e929f53288e
       SEED: ${{ matrix.seed }}
-      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
       - name: Reconcile exact current gamebooks to official season totals
@@ -28,9 +54,8 @@ jobs:
           study=Tools/Experiments/SeasonRecordVolume
           scratch="$(mktemp -d "$RUNNER_TEMP/current-season-records.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
-          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$MAIN"
-          git -c safe.directory="$GITHUB_WORKSPACE" archive "$MAIN" Sources/PersonnelCore | tar -x -C "$scratch"
-          career="$scratch/Sources/PersonnelCore/League/Career.swift"
+          bash "$study/prepare-underneath-depth.sh" "$scratch"
+          career="$scratch/engine/Sources/PersonnelCore/League/Career.swift"
           awk '
             /if week <= 18 \{ game.fileSchemeFilm\(home: home.team.plan, away: away.team.plan\) \}/ {
               print
@@ -45,14 +70,14 @@ jobs:
           cp "$study/main.swift" "$scratch/main.swift"
           swiftc -O -whole-module-optimization -swift-version 5 -D KICK_SNAP_FOULS \
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
-            "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" -o "$scratch/replay"
+            "$scratch/engine/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" -o "$scratch/replay"
           mkdir -p "$RUNNER_TEMP/current-records"
           output="$RUNNER_TEMP/current-records/current-$SEED.jsonl"
           stdbuf -oL "$scratch/replay" "$SEED" | tee "$output"
           test "$(wc -l < "$output")" -eq 16
       - uses: actions/upload-artifact@v4
         with:
-          name: records-rush-clock-${{ matrix.seed }}
+          name: records-underneath-control-${{ matrix.seed }}
           path: ${{ runner.temp }}/current-records/
           if-no-files-found: error
           retention-days: 3
@@ -66,20 +91,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: records-rush-clock-*
-          path: ${{ runner.temp }}/rush-clock
+          pattern: records-underneath-control-*
+          path: ${{ runner.temp }}/underneath-control
       - name: Check pinned endpoint ledgers and compare the two release steps
         shell: bash
         run: |
           set -euo pipefail
           endpoint="repos/$GITHUB_REPOSITORY/actions"
-          gh api "$endpoint/runs/48306251915" | jq -e \
-            '.head_sha == "d9bc0de828b5739a5c22085bb61dcc5d091da21c" and .conclusion == "success"' > /dev/null
           gh api "$endpoint/runs/48298163206" | jq -e \
             '.head_sha == "03011d6ea8bad72e0cf0f096cef95d31967f170a" and .conclusion == "success"' > /dev/null
           scratch="$(mktemp -d "$RUNNER_TEMP/season-record-endpoints.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
-          mkdir -p "$scratch/route-depth" "$scratch/after-rush"
+          mkdir -p "$scratch/after-rush"
           while read -r arm seed run id digest; do
             name="records-$arm-$seed"
             gh api "$endpoint/artifacts/$id" | jq -e --arg name "$name" --arg digest "sha256:$digest" \
@@ -92,24 +115,18 @@ jobs:
           after-rush 64512 48298163206 16285365318 ec2a258cace13fd62550cf34bb8a2c0344e7258b2207980d3e7df9e6e5b9a504
           after-rush 64513 48298163206 16284943211 fea1e876f3031d6f32fba7c7eea2ccea98c896b03698ace4e9485115420965ff
           after-rush 64514 48298163206 16285900322 e8f1542eebdfaefdabfb948f03d45d4ebd98e19224a8028ff32337d2cf84782f
-          route-depth 64511 48306251915 16288410362 b5e21388ffac801f6ad4b64c74b4945f3c8933fe5897cde6c067870ec448d100
-          route-depth 64512 48306251915 16286972845 91d107fe954b15a9401ebdd86e62df9a27d201882fb20579f82643e66d25ff7d
-          route-depth 64513 48306251915 16287482685 2e306758749f9590908d7c6f6590668cd5240da9f8882711de3b83968dac7a0a
-          route-depth 64514 48306251915 16288426392 1de66563a188e083d03cd641f36c7b226e62ad085b59e8e9ec35637976eb6766
           ARTIFACTS
-          summary="$RUNNER_TEMP/rush-window-record-summary"
+          summary="$RUNNER_TEMP/underneath-control-record-summary"
           mkdir "$summary"
           study=Tools/Experiments/SeasonRecordVolume
-          python3 -B "$study/compare-current.py" "$scratch/route-depth" "$RUNNER_TEMP/rush-clock" \
-            --before 74edae0f --after a5e053a0 --change 'rush clock and throw-window step' --age-breakdown \
-            | tee "$summary/rush-window.md"
-          python3 -B "$study/compare-current.py" "$RUNNER_TEMP/rush-clock" "$scratch/after-rush" \
-            --before a5e053a0 --after 88a531fe --change 'protection and two-minute clock step' --age-breakdown \
-            | tee "$summary/protection-and-clock.md"
-          cat "$summary/rush-window.md" "$summary/protection-and-clock.md" >> "$GITHUB_STEP_SUMMARY"
+          python3 -B "$study/compare-current.py" "$scratch/after-rush" "$RUNNER_TEMP/underneath-control" \
+            --before 88a531fe --after underneath-control --change 'full-drop underneath route depth control' --age-breakdown \
+            | tee "$summary/underneath-control.md" "$GITHUB_STEP_SUMMARY"
+          python3 -B "$study/rush-window-components.py" "$scratch/after-rush" "$RUNNER_TEMP/underneath-control" \
+            | tee "$summary/depth-components.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: rush-window-record-summary
-          path: ${{ runner.temp }}/rush-window-record-summary/
+          name: underneath-control-record-summary
+          path: ${{ runner.temp }}/underneath-control-record-summary/
           if-no-files-found: error
           retention-days: 3
