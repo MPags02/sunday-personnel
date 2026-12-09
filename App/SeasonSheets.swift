@@ -225,10 +225,10 @@ struct AdvanceSheet: View {
         let note = deadline ? "DEADLINE" : (week <= 18 && game == nil ? "BYE" : "")
         return Button { target = week } label: {
             VStack(spacing: 3) {
-                Text(verbatim: Self.mark(week)).font(.system(size: week <= 18 ? 14 : 10, weight: .bold)).monospacedDigit()
+                Text(verbatim: Self.mark(week)).scaledSystemFont(week <= 18 ? 14 : 10, weight: .bold).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.7)
                 if !note.isEmpty {
-                    Text(verbatim: note).font(.system(size: 8, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(verbatim: note).scaledSystemFont(8, weight: .bold).lineLimit(1).minimumScaleFactor(0.6)
                         .foregroundStyle(chosen ? Color.white : (deadline ? RatingTier.elite.ink : Color.secondary))
                 } else if let rival {
                     ClubCrest(club: rival).frame(width: 14, height: 14)

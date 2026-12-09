@@ -186,7 +186,7 @@ private struct StaffTableHeader: View {
                 ForEach(CoachRating.allCases) { rating in
                     Text(verbatim: rating.short).frame(width: 32)
                 }
-                Text(verbatim: "Pay").frame(width: 62, alignment: .trailing)
+                Text(verbatim: "Pay").scaledColumn(62, .trailing)
                 if chevron { Color.clear.frame(width: 16, height: 1) }
             }
             .font(.caption.weight(.semibold)).foregroundStyle(Color.secondary)
@@ -241,7 +241,7 @@ private struct StaffTableRow: View {
                 HStack(spacing: 4) {
                     title.frame(maxWidth: .infinity, alignment: .leading)
                     chips
-                    figures.frame(width: 62, alignment: .trailing)
+                    figures.scaledColumn(62, .trailing)
                 }
             }
         }
@@ -394,10 +394,10 @@ private struct TendencyRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Text(verbatim: name).font(.footnote).foregroundStyle(Color.secondary)
-                .frame(width: 108, alignment: .leading)
+                .scaledColumn(108, .leading)
             ShareBar(value: value, average: average)
             Text(verbatim: share(value)).font(.footnote.weight(.semibold)).monospacedDigit()
-                .frame(width: 44, alignment: .trailing)
+                .scaledColumn(44, .trailing)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: name))
@@ -503,15 +503,15 @@ private struct StaffMoves: View {
                 Text("No coaching changes yet.").foregroundStyle(Color.secondary)
             } else {
                 HStack(spacing: 8) {
-                    Text(verbatim: "Year").frame(width: 44, alignment: .leading)
+                    Text(verbatim: "Year").scaledColumn(44, .leading)
                     Text(verbatim: "Coach").frame(maxWidth: .infinity, alignment: .leading)
-                    Text(verbatim: "Job").frame(width: 44, alignment: .leading)
+                    Text(verbatim: "Job").scaledColumn(44, .leading)
                 }
                 .font(.caption.weight(.semibold)).foregroundStyle(Color.secondary).accessibilityHidden(true)
                 ForEach(moves, id: \.offset) { _, move in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(verbatim: String(move.year)).font(.footnote).monospacedDigit().foregroundStyle(Color.secondary)
-                            .frame(width: 44, alignment: .leading)
+                            .scaledColumn(44, .leading)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: move.name).font(.subheadline.weight(.semibold))
                             Text(verbatim: line(move)).font(.caption)
@@ -519,7 +519,7 @@ private struct StaffMoves: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Text(verbatim: (move.acting == true ? "Act " : "") + move.role.abbreviation).font(.footnote.weight(.semibold))
-                            .frame(width: 44, alignment: .leading)
+                            .scaledColumn(44, .leading)
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: "\(String(move.year)), \(move.name), \(move.jobTitle), \(line(move))"))
@@ -717,7 +717,7 @@ private struct CoachFile: View {
                 ForEach(jobs, id: \.offset) { _, job in
                     HStack(spacing: 8) {
                         Text(verbatim: String(job.year)).font(.footnote).monospacedDigit().foregroundStyle(Color.secondary)
-                            .frame(width: 44, alignment: .leading)
+                            .scaledColumn(44, .leading)
                         Text(verbatim: job.jobTitle).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
                         Text(verbatim: career.clubs[job.club].name).font(.footnote).foregroundStyle(Color.secondary)
                             .lineLimit(1)

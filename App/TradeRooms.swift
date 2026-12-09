@@ -351,7 +351,7 @@ private struct TradeRowHeader: View {
                 Text(verbatim: figure.short(column.title)).lineLimit(1).minimumScaleFactor(0.7)
                 if sorted {
                     Image(systemName: ascending ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 8, weight: .bold))
+                        .scaledSystemFont(8, weight: .bold)
                 }
             }
             .frame(width: figure == .value ? nil : figure.width * scale, alignment: .trailing)
@@ -1469,7 +1469,7 @@ private struct TradeSideRows: View {
             HStack(spacing: 4) {
                 TradeRowHeader(sort: .constant(nil), ascending: .constant(false), column: .value, identifier: "trade-side-sort")
                     .allowsHitTesting(false)
-                Color.clear.frame(width: 32, height: 1)
+                Color.clear.frame(width: 48, height: 1)
             }
             .accessibilityHidden(true)
         }
@@ -1499,7 +1499,7 @@ private struct TradeSideRows: View {
     private func remove(_ label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: "xmark.circle.fill").font(.body).foregroundStyle(Color.secondary)
-                .frame(minWidth: 28, minHeight: 44)
+                .frame(minWidth: 44, minHeight: 44)
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(Text(label))

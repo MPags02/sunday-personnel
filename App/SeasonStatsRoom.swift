@@ -206,7 +206,7 @@ struct StatTableHeader: View {
                         Text(column.short).lineLimit(1).minimumScaleFactor(0.7)
                         if sorted {
                             Image(systemName: ascending ? "chevron.up" : "chevron.down")
-                                .font(.system(size: 8, weight: .bold))
+                                .scaledSystemFont(8, weight: .bold)
                         }
                     }
                     .frame(width: columnWidth, alignment: .trailing)

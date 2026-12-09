@@ -295,7 +295,7 @@ private struct RosterHeader: View {
                     HStack(spacing: 1) {
                         Text(column.short).lineLimit(1).minimumScaleFactor(0.7)
                         Image(systemName: ascending ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 8, weight: .bold))
+                            .scaledSystemFont(8, weight: .bold)
                             .opacity(sorted ? 1 : 0)
                             .accessibilityHidden(true)
                     }
