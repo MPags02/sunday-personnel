@@ -32,42 +32,100 @@ struct DraftFilterMenu<Choices: View>: View {
     }
 }
 
+/// The draft as it stands (#529): where the clock is and what the club still holds on a green card, then the
+/// selections as one table. On the clock, a third view lists the clubs to call about the pick.
 struct DraftTrackerRoom: View {
     @EnvironmentObject var store: FrontOffice
     let club: Int
     var tradePinsOnly = false
-    @State private var allSelections = false
+    @State private var view = 0
 
     var body: some View {
         List {
             if let career = store.career, let board = career.draft {
                 let remaining = board.remainingPicks(for: club)
-                LabeledContent("Our remaining picks", value: remaining.isEmpty ? "None" : remaining.map { "#\($0.slot)" }.joined(separator: ", "))
-                if !tradePinsOnly {
-                    Picker("Selections", selection: $allSelections) {
-                        Text("Our board").tag(false)
-                        Text("All selections").tag(true)
-                    }.pickerStyle(.segmented)
+                let ours = board.onClock.flatMap { $0.owner == club ? $0 : nil }
+                Section {
+                    MoveFigures(items: [
+                        (label: "On the clock", value: board.onClock == nil ? "Done" : "#\(board.cursor + 1)"),
+                        (label: "Our next", value: remaining.first.map { "#\($0.slot)" } ?? "None"),
+                        (label: "Picks left", value: String(remaining.count)),
+                        (label: "Taken", value: String(board.selected.count)),
+                    ])
+                    SheetFact(label: "Our remaining picks",
+                              value: remaining.isEmpty ? "None" : remaining.map { "#\($0.slot)" }.joined(separator: ", "))
+                    if !tradePinsOnly {
+                        Picker("Selections", selection: $view) {
+                            Text("Our board").tag(0)
+                            Text("All selections").tag(1)
+                            if ours != nil { Text("Trade pick").tag(2) }
+                        }.pickerStyle(.segmented)
+                    }
                 }
-                let selections = tradePinsOnly ? board.pinsTakenAfterTrade(for: club) : board.selected
-                let picks = selections.reversed().filter { allSelections || $0.draftInterest(for: club) != nil }
-                if picks.isEmpty {
-                    Text(allSelections ? "No selections yet." : "No selections from our board yet.")
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(picks) { prospect in
-                    if prospect.draftSlot != nil, let owner = prospect.teamID, career.clubs.indices.contains(owner) {
-                        NavigationLink {
-                            ProspectCard(club: club, prospectID: prospect.id)
-                        } label: {
-                            DraftSelectionRow(prospect: prospect, career: career, club: club)
+                if view == 2, !tradePinsOnly, let ours {
+                    DraftPartnerRows(pick: ours, game: career, board: board)
+                } else {
+                    let all = view == 1
+                    let selections = tradePinsOnly ? board.pinsTakenAfterTrade(for: club) : board.selected
+                    let picks = selections.reversed().filter { all || $0.draftInterest(for: club) != nil }
+                    Section {
+                        if picks.isEmpty {
+                            Text(all ? "No selections yet." : "No selections from our board yet.")
+                                .foregroundStyle(.secondary)
                         }
-                        .accessibilityLabel(Text(verbatim: DraftSelectionRow.spokenLine(prospect, career: career, club: club)))
-                        .accessibilityIdentifier("selected-prospect-\(prospect.id)")
+                        ForEach(picks) { prospect in
+                            if prospect.draftSlot != nil, let owner = prospect.teamID, career.clubs.indices.contains(owner) {
+                                NavigationLink {
+                                    ProspectCard(club: club, prospectID: prospect.id)
+                                } label: {
+                                    DraftSelectionRow(prospect: prospect, career: career, club: club)
+                                }
+                                .accessibilityLabel(Text(verbatim: DraftSelectionRow.spokenLine(prospect, career: career, club: club)))
+                                .accessibilityIdentifier("selected-prospect-\(prospect.id)")
+                            }
+                        }
                     }
                 }
             }
-        }.navigationTitle(tradePinsOnly ? "Pinned players taken" : "Draft tracker").playerFiles()
+        }.navigationTitle(tradePinsOnly ? "Pinned players taken" : "Draft tracker")
+    }
+}
+
+/// The clubs to call about a pick as a table: crest, club, and where each picks next.
+struct DraftPartnerRows: View {
+    let pick: PickRight
+    let game: Career
+    let board: DraftOffice
+
+    var body: some View {
+        Section {
+            HStack(spacing: 8) {
+                Text(verbatim: "Club").frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: "Their next pick")
+            }
+            .font(.caption.weight(.semibold)).foregroundStyle(Color.secondary)
+            .padding(.trailing, 16)
+            .accessibilityHidden(true)
+            ForEach(board.tradePartners(for: pick.owner, among: game.clubs)) { partner in
+                NavigationLink {
+                    TradeDesk(club: pick.owner, partner: partner.id, offering: pick)
+                } label: {
+                    HStack(spacing: 8) {
+                        ClubCrest(club: partner.id).frame(width: 22, height: 22).accessibilityHidden(true)
+                        Text(verbatim: partner.club.name).font(.system(.body, design: .serif))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(verbatim: partner.nextPickLabel).font(.subheadline).monospacedDigit()
+                            .foregroundStyle(Color.secondary)
+                    }
+                }
+                .accessibilityLabel(Text(verbatim: "\(partner.club.name), \(partner.nextPickLabel)"))
+                .accessibilityIdentifier("draft-partner-\(partner.id)")
+            }
+        } header: {
+            Text(verbatim: "Offering \(game.pickLabel(pick))")
+        } footer: {
+            Text("Pick a club to open the trade table with this pick on your side.")
+        }
     }
 }
 
@@ -80,11 +138,19 @@ struct ScoutCoverage: View {
     }
 }
 
+/// Two prospects side by side (#529): both on one green card, then either the staff's read of each in every
+/// role or their individual ratings as one two-column table with the better side marked.
 struct DraftComparisonRoom: View {
+    private enum Topic: String, CaseIterable, Identifiable {
+        case roles = "By role", ratings = "Ratings"
+        var id: Self { self }
+    }
+
     let career: Career
     let club: Int
     let prospect: Prospect
     @State private var rivalID: Int?
+    @State private var topic = Topic.roles
 
     private var candidates: [Prospect] {
         (career.draft?.board ?? []).filter {
@@ -104,72 +170,144 @@ struct DraftComparisonRoom: View {
         List {
             if let rival = peers.first(where: { $0.id == choice.wrappedValue }) {
                 Section {
+                    HStack(alignment: .top, spacing: 12) {
+                        side(prospect)
+                        side(rival)
+                    }
+                    .padding(.vertical, 6)
+                    .environment(\.colorScheme, .dark)
+                    .listRowBackground(Palette.clubGreen)
                     Picker("Compare with", selection: choice) {
                         ForEach(peers) { p in
                             Text(career.marketLine(for: p, observer: club).text).tag(Optional(p.id))
                         }
                     }.accessibilityIdentifier("draft-comparator")
-                    ForEach([prospect, rival]) { p in
-                        let role = p.evaluationRole(in: career.clubs[club].plan)
-                        let grade = career.prospectEstimate(for: p, observer: club, role: role)
-                        HStack {
-                            PlayerHeadshot(athlete: p.athlete, career: career, affiliation: p.school)
-                            VStack(alignment: .leading) {
-                                MarketLineText(line: career.marketLine(for: p, observer: club), file: .prospect(club: club, id: p.id))
-                                Text(p.scoutingBrief(for: role, observer: club).takeaway)
-                                    .font(.subheadline).fixedSize(horizontal: false, vertical: true)
-                                Text("\(role.name) · \(grade.confidence)").font(.caption).foregroundStyle(.secondary)
-                                    .accessibilityIdentifier("comparison-role-confidence-\(p.id)")
-                                Text("\(p.school) · \(p.projectedRound)").font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        }
+                    Picker("Compare", selection: $topic) {
+                        ForEach(Topic.allCases) { Text(verbatim: $0.rawValue).tag($0) }
                     }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("comparison-topic")
                 }
-                let preferred = PlayerRole.preferred(at: prospect.athlete.position, in: career.clubs[club].plan)
-                let firstRole = prospect.visits.last(where: { $0.method == .film })?.roleName ?? prospect.boardRole ?? preferred.name
-                ForEach(PlayerRole.options(at: prospect.athlete.position).sorted { $0.name == firstRole && $1.name != firstRole }, id: \.name) { role in
-                    Section(role.name + (role.name == preferred.name ? " · Club scheme" : "")) {
-                        let first = prospect.visits.first { $0.method == .film && $0.roleName == role.name }?.runTiming?.reads
-                        let second = rival.visits.first { $0.method == .film && $0.roleName == role.name }?.runTiming?.reads
-                        ForEach(first ?? second ?? []) { read in
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(read.label).font(.subheadline.bold())
-                                LabeledContent(prospect.athlete.name, value: first?.first { $0.id == read.id }?.value ?? "Uncharted")
-                                LabeledContent(rival.athlete.name, value: second?.first { $0.id == read.id }?.value ?? "Uncharted")
-                            }
-                        }
-                        ForEach([prospect, rival]) { p in
-                            let estimate = career.prospectEstimate(for: p, observer: club, role: role)
-                            VStack(alignment: .leading) {
-                                LabeledContent(p.athlete.name, value: "\(estimate.low)–\(estimate.high)")
-                                if let tape = p.assignment(for: role) {
-                                    Text(tape.inventory).font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                    }
-                }
-                let firstRatings = prospect.boardSkillRatings(observer: club)
-                let otherRatings = Dictionary(uniqueKeysWithValues: rival.individualRatings(observer: club).map { ($0.id, $0) })
-                let pairs = firstRatings.compactMap { first in otherRatings[first.id].map { (first, $0) } }
-                Section("Individual ratings") {
-                    ForEach(pairs.filter { $0.0.low != nil || $0.1.low != nil }, id: \.0.id) { first, second in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(first.label).font(.headline)
-                            LabeledContent(prospect.athlete.name, value: range(first))
-                            LabeledContent(rival.athlete.name, value: range(second))
-                        }
-                    }
-                    let unknown = pairs.filter { $0.0.low == nil && $0.1.low == nil }.map { $0.0.label }
-                    if !unknown.isEmpty {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Unscouted for both").font(.headline)
-                            Text(unknown.joined(separator: ", ")).foregroundStyle(.secondary)
-                        }
-                    }
+                switch topic {
+                case .roles: roles(against: rival)
+                case .ratings: ratings(against: rival)
                 }
             }
-        }.navigationTitle("Compare prospects").playerFiles()
+        }.navigationTitle("Compare prospects")
+    }
+
+    private func short(_ p: Prospect) -> String {
+        p.athlete.name.split(separator: " ").last.map(String.init) ?? p.athlete.name
+    }
+
+    /// One prospect's half of the green card: face, name, school and round, the staff read and how sure it is.
+    private func side(_ p: Prospect) -> some View {
+        let role = p.evaluationRole(in: career.clubs[club].plan)
+        let grade = career.prospectEstimate(for: p, observer: club, role: role)
+        let line = career.marketLine(for: p, observer: club)
+        return VStack(spacing: 4) {
+            PlayerHeadshot(athlete: p.athlete, career: career, affiliation: p.school)
+                .accessibilityHidden(true)
+            Text(verbatim: p.athlete.name).font(.system(.subheadline, design: .serif).weight(.semibold))
+                .foregroundStyle(Color.white).multilineTextAlignment(.center)
+                .lineLimit(2).minimumScaleFactor(0.75)
+            Text(verbatim: "\(p.school) · \(p.projectedRound)").font(.caption).foregroundStyle(Palette.mist)
+                .multilineTextAlignment(.center).lineLimit(2)
+            RatingChip(range: line.range)
+                .accessibilityLabel(Text(verbatim: "Staff read \(line.range)"))
+            Text(verbatim: "\(role.name) · \(grade.confidence)").font(.caption).foregroundStyle(Palette.mist)
+                .multilineTextAlignment(.center)
+                .accessibilityIdentifier("comparison-role-confidence-\(p.id)")
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// A film read is a sentence, so each prospect's reads under the measure they answer, one line each.
+    private func reading(_ p: Prospect, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(verbatim: short(p)).font(.subheadline).foregroundStyle(Color.secondary)
+            Spacer(minLength: 8)
+            Text(verbatim: value).font(.subheadline.weight(.semibold)).multilineTextAlignment(.trailing)
+        }
+    }
+
+    private func leader(_ first: (Int, Int)?, _ second: (Int, Int)?) -> Int? {
+        guard let first, let second else { return nil }
+        let a = first.0 + first.1, b = second.0 + second.1
+        return a == b ? nil : (a > b ? 0 : 1)
+    }
+
+    @ViewBuilder private func roles(against rival: Prospect) -> some View {
+        let preferred = PlayerRole.preferred(at: prospect.athlete.position, in: career.clubs[club].plan)
+        let firstRole = prospect.visits.last(where: { $0.method == .film })?.roleName ?? prospect.boardRole ?? preferred.name
+        ForEach(PlayerRole.options(at: prospect.athlete.position).sorted { $0.name == firstRole && $1.name != firstRole }, id: \.name) { role in
+            Section {
+                let first = prospect.visits.first { $0.method == .film && $0.roleName == role.name }?.runTiming?.reads
+                let second = rival.visits.first { $0.method == .film && $0.roleName == role.name }?.runTiming?.reads
+                ForEach(first ?? second ?? []) { read in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(read.label).font(.subheadline.bold())
+                        reading(prospect, first?.first { $0.id == read.id }?.value ?? "Uncharted")
+                        reading(rival, second?.first { $0.id == read.id }?.value ?? "Uncharted")
+                    }
+                }
+                let mine = career.prospectEstimate(for: prospect, observer: club, role: role)
+                let his = career.prospectEstimate(for: rival, observer: club, role: role)
+                PairHeader(title: "Staff read", first: short(prospect), second: short(rival))
+                PairRow(label: "Overall in this role", firstName: prospect.athlete.name, secondName: rival.athlete.name,
+                        first: "\(mine.low)–\(mine.high)", second: "\(his.low)–\(his.high)",
+                        leader: leader((mine.low, mine.high), (his.low, his.high)))
+                ForEach([prospect, rival]) { p in
+                    if let tape = p.assignment(for: role) {
+                        Text(verbatim: "\(short(p)): \(tape.inventory)").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                HStack(spacing: 6) {
+                    Text(verbatim: role.name)
+                    if role.name == preferred.name { SheetTag(text: "Club scheme", tone: .good) }
+                }
+            }
+        }
+        Section("Scouts' takeaway") {
+            ForEach([prospect, rival]) { p in
+                SheetNote(tag: short(p), tone: .info,
+                          text: p.scoutingBrief(for: p.evaluationRole(in: career.clubs[club].plan), observer: club).takeaway)
+            }
+        }
+        if prospect.athlete.position == .qb {
+            Section {
+                NavigationLink("Project in our offense") {
+                    QuarterbackFitRoom(career: career, club: club, prospect: prospect)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func ratings(against rival: Prospect) -> some View {
+        let firstRatings = prospect.boardSkillRatings(observer: club)
+        let otherRatings = Dictionary(uniqueKeysWithValues: rival.individualRatings(observer: club).map { ($0.id, $0) })
+        let pairs = firstRatings.compactMap { first in otherRatings[first.id].map { (first, $0) } }
+        Section {
+            PairHeader(title: "Skill", first: short(prospect), second: short(rival))
+            ForEach(pairs.filter { $0.0.low != nil || $0.1.low != nil }, id: \.0.id) { first, second in
+                PairRow(label: first.label, firstName: prospect.athlete.name, secondName: rival.athlete.name,
+                        first: range(first), second: range(second), leader: leader(bounds(first), bounds(second)))
+            }
+            let unknown = pairs.filter { $0.0.low == nil && $0.1.low == nil }.map { $0.0.label }
+            if !unknown.isEmpty {
+                SheetNote(tag: "Unscouted for both", text: unknown.joined(separator: ", "))
+            }
+        } header: {
+            Text("Individual ratings")
+        } footer: {
+            Text("Every number is the staff's read, so it shows as a range. The better side of a row is marked.")
+        }
+    }
+
+    private func bounds(_ rating: ScoutedRating) -> (Int, Int)? {
+        guard let low = rating.low, let high = rating.high else { return nil }
+        return (low, high)
     }
 
     private func range(_ rating: ScoutedRating) -> String {
