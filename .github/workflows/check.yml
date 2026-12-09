@@ -151,8 +151,13 @@ jobs:
           BASELINES
           python3 -B Tools/Experiments/ScoringAcrossTheLeague/timeout-rate.py "$RUNNER_TEMP/personnel-scoring" \
             | tee "$RUNNER_TEMP/timeout-use.md" "$GITHUB_STEP_SUMMARY"
+          mkdir "$scratch/paired-scoring"
+          for shard in matched-first matched-second heldout-first heldout-second; do
+            cp "$RUNNER_TEMP/personnel-scoring/before-$shard.json" "$RUNNER_TEMP/personnel-scoring/after-$shard.json" \
+              "$scratch/paired-scoring/"
+          done
           python3 -B Tools/Experiments/ScoringAcrossTheLeague/trade-batch-scoring.py \
-            "$RUNNER_TEMP/personnel-scoring" --personnel "$BEFORE" "$REVISION" > "$RUNNER_TEMP/personnel-scoring.json"
+            "$scratch/paired-scoring" --personnel "$BEFORE" "$REVISION" > "$RUNNER_TEMP/personnel-scoring.json"
       - uses: actions/upload-artifact@v4
         with:
           name: timeout-scoring-report
