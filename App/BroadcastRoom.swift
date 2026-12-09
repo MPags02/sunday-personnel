@@ -11,6 +11,7 @@ struct BroadcastRoom: View {
     @State private var report = Report.plays
     @State private var box: BoxScoreSelection
     @State private var boxScore: BroadcastBoxScore
+    @State private var openedPlayer: Int?
     @State private var filmNames: ((Int) -> String)?
     @State private var cast: [Int: (player: Athlete, club: Int)] = [:]
     @State private var playing = false
@@ -100,12 +101,15 @@ struct BroadcastRoom: View {
                     case .box:
                         // The scoring summary names the winner, so it waits for the final whistle.
                         if finished { ScoringSummaryLink(career: career, game: game) }
-                        BoxScoreRows(game: boxScore.record, career: career, selection: $box)
+                        BoxScoreRows(game: boxScore.record, career: career, selection: $box) { openedPlayer = $0 }
                     }
                 }
             }
             .listSectionSpacing(.compact)
             .contentMargins(.top, 8, for: .scrollContent)
+            .navigationDestination(item: $openedPlayer) { id in
+                GameRoom(game: boxScore.record, career: career, playerID: id)
+            }
             .navigationTitle("Broadcast").playerFiles()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Close") { dismiss() } }
