@@ -70,7 +70,7 @@ struct PlayerContract: View {
                         Text(closed).foregroundStyle(Color.secondary).accessibilityIdentifier("extension-closed")
                     }
                 }
-                if let report = m.signings?[p.id] {
+                if let report = m.signingReport(for: p.id) {
                     Section("Last free agency") {
                         Text(report.reason)
                         Text(report.bidderSummary).foregroundStyle(.secondary)

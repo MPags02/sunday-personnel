@@ -2,7 +2,7 @@ import Foundation
 
 extension Career {
     func isFirstRookieContract(_ player: Athlete, market: LeagueMarket) -> Bool {
-        guard market.contracts[player.id] == nil, market.signings?[player.id] == nil else { return false }
+        guard market.contracts[player.id] == nil, market.signingReport(for: player.id) == nil else { return false }
         let classYear: Int
         switch market.phase {
         case .camp:

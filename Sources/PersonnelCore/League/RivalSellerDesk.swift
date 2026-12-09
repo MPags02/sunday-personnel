@@ -49,7 +49,7 @@ extension Career {
     private func isListedForSale(_ player: Athlete, club: Int, reason: RivalSaleReason, ledger: LeagueMarket) -> Bool {
         guard player.weeksOut == 0, player.grade >= 66, let deal = ledger.contracts[player.id], deal.years > 0,
               deal.developmentalPay == nil else { return false }
-        if let signed = ledger.signings?[player.id], signed.club == club, signed.year >= year - 1, deal.matchesSigning(signed.terms) {
+        if let signed = ledger.signingReport(for: player.id), signed.club == club, signed.year >= year - 1, deal.matchesSigning(signed.terms) {
             return false
         }
         switch reason {
@@ -70,7 +70,7 @@ extension Career {
         guard healthy.count > Position.qb.minimumRosterDepth else { return [] }
         return healthy.dropFirst().filter { player in
             guard player.grade >= 66, let deal = ledger.contracts[player.id], deal.years > 0, deal.developmentalPay == nil else { return false }
-            if let signed = ledger.signings?[player.id], signed.club == id, signed.year >= year - 1, deal.matchesSigning(signed.terms) {
+            if let signed = ledger.signingReport(for: player.id), signed.club == id, signed.year >= year - 1, deal.matchesSigning(signed.terms) {
                 return false
             }
             return true

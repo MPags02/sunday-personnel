@@ -121,13 +121,13 @@ public struct SpringBiddingRound: Codable, Equatable {
             let id = offer.playerID
             guard offer.clubID == user, let player = agents[id], let outcome = outcomes[id] else { return nil }
             let counter = outcome == .countered ? market.counters?[id]?.terms : nil
-            return SpringMarketEntry(player: player, signing: signed.contains(id) ? market.signings?[id] : nil,
+            return SpringMarketEntry(player: player, signing: signed.contains(id) ? market.signingReport(for: id) : nil,
                 bid: SpringBid(terms: offer.deal, outcome: outcome, counter: counter,
                                interestedClub: outcome == .waiting ? interestedClubs[id] : nil,
                                earlierResponse: earlierResponses[id], personalResponse: personalResponses[id]))
         }
         let others = signed.subtracting(own.map(\.id)).compactMap { id -> SpringMarketEntry? in
-            guard let player = agents[id], let signing = market.signings?[id] else { return nil }
+            guard let player = agents[id], let signing = market.signingReport(for: id) else { return nil }
             return SpringMarketEntry(player: player, signing: signing, bid: nil)
         }.sorted {
             let a = $0.signing!, b = $1.signing!

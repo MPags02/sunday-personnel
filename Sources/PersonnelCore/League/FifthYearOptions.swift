@@ -172,7 +172,7 @@ extension Career {
             // Older eligible contracts must still match the original slot and have no later signing.
             let original = RookieScale.previousAnnual(slot: slot)
             guard current.originalAnnual == original, current.current == original,
-                  (ledger.signings?[player.id]?.year ?? drafted) <= drafted else { return nil }
+                  (ledger.signingReport(for: player.id)?.year ?? drafted) <= drafted else { return nil }
         }
         let seasons = (drafted...drafted + 2).map { season in
             let sample = rookieOptionSnaps?[player.id]?[season] ?? archivedRookieOptionSnaps(for: player.id, year: season)
