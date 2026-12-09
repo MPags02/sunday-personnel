@@ -50,6 +50,13 @@ private struct PracticeCall {
     let seed: UInt64
 }
 
+/// Where practice games running side by side file their calls.
+private final class PracticeFilm: @unchecked Sendable {
+    let lock = NSLock()
+    var calls: [[PracticeCall]]
+    init(games: Int) { calls = Array(repeating: [], count: games) }
+}
+
 private struct PassingRead {
     let yards, deep, sacks, picks, insidePressure, edgePressure: Double
     let scrambleRate: Double
@@ -259,21 +266,29 @@ public extension Career {
                                                          skills: neutral, style: Tendencies(vertical: 0.5, risk: 0.5, patience: 0.5)))
             result.notes.append("The starting QB job is open. The coach scripted calls for a neutral practice passer.")
         }
+        // The six practice games share nothing, so they run side by side and are filed in their usual order (#576).
+        var games: [(home: GameClub, away: GameClub, seed: UInt64)] = []
         for rival in rivals {
             let offense = practice.weeklyPlan(for: club, against: rival.id).team
             let defense = practice.weeklyPlan(for: rival.id, against: club).team
             let seed = UInt64(year) &* 1_000_003 &+ UInt64(club * 32 + rival.id)
-            let before = result.callCount
-            for atHome in [true, false] {
-                let draw = atHome ? seed : seed ^ 0xd426be171e3f90b5
-                var calls: [Int: PracticeCall] = [:]
-                guard var game = try? FootballGame(home: atHome ? offense : defense, away: atHome ? defense : offense, seed: draw) else { continue }
-                game.observePass = { id, play, matchup, draw in
-                    if id == club { calls[play] = PracticeCall(matchup: matchup, seed: draw) }
-                }
-                let record = game.finish()
-                result.calls += record.events.filter { $0.offenseID == club && $0.pass != nil }.compactMap { calls[$0.id] }
+            games.append((offense, defense, seed))
+            games.append((defense, offense, seed ^ 0xd426be171e3f90b5))
+        }
+        let filed = PracticeFilm(games: games.count)
+        DispatchQueue.concurrentPerform(iterations: games.count) { index in
+            var calls: [Int: PracticeCall] = [:]
+            guard var game = try? FootballGame(home: games[index].home, away: games[index].away, seed: games[index].seed) else { return }
+            game.observePass = { id, play, matchup, draw in
+                if id == club { calls[play] = PracticeCall(matchup: matchup, seed: draw) }
             }
+            let record = game.finish()
+            let kept = record.events.filter { $0.offenseID == club && $0.pass != nil }.compactMap { calls[$0.id] }
+            filed.lock.withLock { filed.calls[index] = kept }
+        }
+        for (index, rival) in rivals.enumerated() {
+            let before = result.callCount
+            result.calls += filed.calls[2 * index] + filed.calls[2 * index + 1]
             if result.callCount > before { result.opponents.append(rival.name) }
         }
         if result.calls.isEmpty { result.notes.append("No division practice calls available with today's rosters.") }
