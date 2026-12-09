@@ -642,16 +642,15 @@ public extension Career {
     }
 
     /// Reuse the club's opening-day roster while pricing the current pool of draft alternatives.
-    internal func draftVeteranPrices(for club: Int, scoutingFilm: [Int: ProScoutingFilmEvidence] = [:]) -> (Athlete) -> Int {
-        draftVeteranQuotes(for: club, scoutingFilm: scoutingFilm).price
+    internal func draftVeteranPrices(for club: Int) -> (Athlete) -> Int {
+        draftVeteranQuotes(for: club).price
     }
 
     /// These reads share one club roster for the duration of its draft veteran search.
-    internal func draftVeteranQuotes(for club: Int, scoutingFilm: [Int: ProScoutingFilmEvidence],
-                                     medical: [Int: ContractMedicalSummary] = [:])
+    internal func draftVeteranQuotes(for club: Int, using pool: DraftVeteranPool? = nil)
         -> (price: (Athlete) -> Int, agent: (Athlete) -> Valuation) {
         let roster = contractRoster(for: club, releasing: nil, extensionMarket: nil, playerID: nil)
-        let quote = numericalClubValuations(on: roster, for: club, scoutingFilm: scoutingFilm, medical: medical)
+        let quote = numericalClubValuations(on: roster, for: club, draftVeterans: pool)
         let price: (Athlete) -> Int = { quote($0, nil).estimate }
 
         // The agent observes the same roster independently. Build its passing view only for a receiving quote.
@@ -665,8 +664,8 @@ public extension Career {
                 outlook = nil
             }
             return contractAssessment(of: player, on: roster, extensionMarket: nil, scout: nil,
-                                      scoutingFilm: scoutingFilm[player.id], receivingOutlookClub: outlook,
-                                      preparedMedical: medical[player.id])
+                                      receivingOutlookClub: outlook, preparedMedical: pool?.medical[player.id],
+                                      preparedFilm: pool?.film[player.id])
         }
         return (price, agent)
     }
@@ -674,12 +673,11 @@ public extension Career {
     /// A club's roster and peer reads stay fixed while it prices a pool of players.
     internal func numericalClubValuations(for club: Int) -> (Athlete, Double?) -> Valuation {
         let roster = contractRoster(for: club, releasing: nil, extensionMarket: nil, playerID: nil)
-        return numericalClubValuations(on: roster, for: club, scoutingFilm: [:])
+        return numericalClubValuations(on: roster, for: club)
     }
 
     private func numericalClubValuations(on roster: ContractRoster, for club: Int,
-                                         scoutingFilm: [Int: ProScoutingFilmEvidence],
-                                         medical: [Int: ContractMedicalSummary] = [:]) -> (Athlete, Double?) -> Valuation {
+                                         draftVeterans: DraftVeteranPool? = nil) -> (Athlete, Double?) -> Valuation {
         let depth = Dictionary(grouping: roster.team.players, by: \.position)
         let grades = roster.team.players.reduce(into: [Int: Int]()) { grades, player in
             grades[player.id] = staffGrade(of: player, for: club)
@@ -688,7 +686,7 @@ public extension Career {
             contractAssessment(of: player, on: roster, extensionMarket: nil, scout: club,
                                workload: workload, projectedDepth: depth[player.position] ?? [], includesReport: false,
                                depthRead: { grades[$0.id] ?? staffGrade(of: $0, for: club) },
-                               scoutingFilm: scoutingFilm[player.id], preparedMedical: medical[player.id])
+                               preparedMedical: draftVeterans?.medical[player.id], preparedFilm: draftVeterans?.film[player.id])
         }
     }
 
@@ -748,17 +746,18 @@ public extension Career {
                                     workload: Double? = nil, projectedDepth: [Athlete]? = nil, includesReport: Bool = true,
                                     depthRead: ((Athlete) -> Int)? = nil, scoutingFilm: ProScoutingFilmEvidence? = nil,
                                     receivingOutlookClub: GameClub? = nil,
-                                    preparedMedical: ContractMedicalSummary? = nil) -> Valuation {
+                                    preparedMedical: ContractMedicalSummary? = nil,
+                                    preparedFilm: DraftVeteranFilm? = nil) -> Valuation {
         let team = roster.team
         let weeks = roster.weeks
         var atStart = p
         if roster.recovery > 0 {
             atStart.weeksOut = max(0, p.weeksOut - roster.recovery)
         }
-        let evidence = recentContractFilm(p.id)
-        let read = personnelRead(of: p, by: scout, film: scoutingFilm)
+        let evidence = preparedFilm?.recent ?? recentContractFilm(p.id)
+        let read = personnelRead(of: p, by: scout, film: preparedFilm?.scouting ?? scoutingFilm)
         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
-        let priorFilm = priorSeasons(p.id)
+        let priorFilm = preparedFilm?.prior ?? priorSeasons(p.id)
         let hasDesignedRuns = p.position == .qb && (evidence.rushUsage?.runs[.optionKeep] != nil ||
             priorFilm.suffix(3).contains { $0.line.rushUsage?.runs[.optionKeep] != nil })
         let running = hasDesignedRuns ? QuarterbackRunContext(passer: atStart, club: team, film: recentContractFilm) : nil
@@ -792,7 +791,7 @@ public extension Career {
                 if let previousWork { notes += " " + previousWork }
                 if let currentWork { notes += " " + currentWork }
                 if (statistics[p.id]?.snaps ?? 0) == 0 {
-                    if let last = filedSeasons(for: p.id)?.last(where: { $0.line.snaps > 0 }) {
+                    if let last = priorFilm.last(where: { $0.line.snaps > 0 }) {
                         if last.year != value.earlierFilmYear { notes += " Most recent game snaps on file came in \(last.year)." }
                     } else if evidence.snaps == 0 {
                         notes += " No regular-season snaps on file."
@@ -821,7 +820,8 @@ public extension Career {
                          provingYear: unsigned ? seasonAsk != nil : extensionMarket == nil && market?.contracts[p.id] == nil
                             && market?.phase.preparesNextSeason == true && (market?.askStage ?? 0) >= 2,
                          situation: includesReport ? contractSituation(of: p, club: team.id, estimate: estimate,
-                                                                       expectedRole: value.expectedRole) : nil)
+                                                                       expectedRole: value.expectedRole,
+                                                                       preparedTitles: preparedFilm?.titles) : nil)
     }
 
     mutating func release(_ playerID: Int) throws {

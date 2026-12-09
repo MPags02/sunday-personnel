@@ -45,10 +45,18 @@ enum DraftCapital {
     }
 }
 
+/// A free agent's film and title record are the same for every club pricing him during this draft turn.
+struct DraftVeteranFilm {
+    let scouting: ProScoutingFilmEvidence
+    let recent: PlayerLine
+    let prior: [PlayerSeason]
+    let titles: Int
+}
+
 /// Free agents who can play by opening day and the public tape all clubs can consult during a draft turn.
 struct DraftVeteranPool {
     let byPosition: [Position: [Athlete]]
-    let scoutingFilm: [Int: ProScoutingFilmEvidence]
+    let film: [Int: DraftVeteranFilm]
     let medical: [Int: Career.ContractMedicalSummary]
 
     init(game: Career) {
@@ -56,7 +64,14 @@ struct DraftVeteranPool {
                                                       played: game.completedPreseasonGames, offset: 0)
         let eligible = (game.market?.freeAgents ?? []).filter { $0.weeksOut <= recovery }
         byPosition = Dictionary(grouping: eligible, by: \.position)
-        scoutingFilm = Dictionary(uniqueKeysWithValues: eligible.lazy.map { ($0.id, game.proScoutingFilm(for: $0)) })
+        let champions = game.championsBySeason
+        film = Dictionary(uniqueKeysWithValues: eligible.lazy.map { player in
+            let prior = game.priorSeasons(player.id)
+            let evidence = DraftVeteranFilm(scouting: game.proScoutingFilm(for: player, prior: prior),
+                                           recent: game.recentContractFilm(player.id), prior: prior,
+                                           titles: Career.titlesWon(in: prior, champions: champions))
+            return (player.id, evidence)
+        })
         let filed = game.medicalArchive.filed
         medical = Dictionary(uniqueKeysWithValues: eligible.lazy.filter { filed[$0.id] != nil }
             .map { ($0.id, game.contractMedicalSummary(for: $0.id)) })
@@ -104,12 +119,12 @@ extension Career {
         guard room >= 750 else { return [:] }
         let pool = preparedPool ?? DraftVeteranPool(game: self)
         guard !pool.byPosition.isEmpty else { return [:] }
-        let quotes = draftVeteranQuotes(for: club.id, scoutingFilm: pool.scoutingFilm, medical: pool.medical)
+        let quotes = draftVeteranQuotes(for: club.id, using: pool)
         var fallback: [Position: Int] = [:]
         for (position, players) in pool.byPosition {
             let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
             var candidates: [(player: Athlete, grade: Int)] = players.map { player in
-                (player, overallRead(of: player, by: club.id, film: pool.scoutingFilm[player.id]))
+                (player, overallRead(of: player, by: club.id, film: pool.film[player.id]?.scouting))
             }
             candidates.sort { left, right in
                 if left.grade != right.grade { return left.grade > right.grade }

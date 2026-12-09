@@ -189,10 +189,12 @@ public extension Career {
 
     /// What the agent weighs about this club beyond the money. A player's loyalty counts only at his own club, and
     /// it fades when his pay has fallen well behind what his play is worth.
-    internal func contractSituation(of player: Athlete, club: Int, estimate: Int, expectedRole: Double = 0.8) -> ContractSituation {
+    internal func contractSituation(of player: Athlete, club: Int, estimate: Int, expectedRole: Double = 0.8,
+                                    preparedTitles: Int? = nil) -> ContractSituation {
         let preferences = PlayerPreferences(player)
         let base = ContractTemperament.base(of: player.id)
-        let winning = ContractTemperament.winning(base: base.winning, age: player.age, titles: titlesWon(by: player.id))
+        let titles = preparedTitles ?? titlesWon(by: player.id)
+        let winning = ContractTemperament.winning(base: base.winning, age: player.age, titles: titles)
         var loyalty = 0.0
         if clubs.indices.contains(club), clubs[club].players.contains(where: { $0.id == player.id }) {
             loyalty = ContractTemperament.loyalty(base: base.loyalty, seasonsWithClub: straightSeasons(of: player.id, with: club))
@@ -213,11 +215,18 @@ public extension Career {
         return min(1, max(0, 0.5 + (row.percentage - 0.5) * 0.8 + title))
     }
 
+    internal var championsBySeason: [Int: Int] {
+        Dictionary(history.map { ($0.year, $0.champion) }, uniquingKeysWith: { first, _ in first })
+    }
+
     /// Titles the player has won with any club.
     internal func titlesWon(by player: Int) -> Int {
         guard let seasons = filedSeasons(for: player), !seasons.isEmpty else { return 0 }
-        let champions = Dictionary(history.map { ($0.year, $0.champion) }, uniquingKeysWith: { first, _ in first })
-        return seasons.filter { champions[$0.year] == $0.club }.count
+        return Self.titlesWon(in: seasons, champions: championsBySeason)
+    }
+
+    internal static func titlesWon(in seasons: [PlayerSeason], champions: [Int: Int]) -> Int {
+        seasons.lazy.filter { champions[$0.year] == $0.club }.count
     }
 
     /// Straight filed seasons, most recent first, that the player spent with this club.

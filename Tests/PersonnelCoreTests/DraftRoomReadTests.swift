@@ -65,7 +65,7 @@ final class DraftRoomReadTests: XCTestCase {
             reserve.weeksOut = weeksOut
             lists.injured[club] = [reserve]
             game.market?.reserves = lists
-            let quotes = game.draftVeteranQuotes(for: club, scoutingFilm: [:])
+            let quotes = game.draftVeteranQuotes(for: club)
             for receiver in receivers.prefix(2) {
                 XCTAssertEqual(quotes.price(receiver), game.evaluation(of: receiver, for: club).estimate)
                 let direct = game.agentEvaluation(of: receiver, for: club)
@@ -86,12 +86,33 @@ final class DraftRoomReadTests: XCTestCase {
         game.medicalArchive.filed[player.id] = try FiledMedicalReports([old, cleared])
         game.medicalArchive.live = [player.id: [recent]]
 
+        let previousYear = game.year - 3
+        let standings = Standings.table(game.schedule)
+        game.history = [
+            SeasonFinish(year: previousYear, champion: club, runnerUp: 2, standings: standings),
+            SeasonFinish(year: previousYear, champion: (club + 1) % game.clubs.count, runnerUp: 2, standings: standings),
+        ]
+        var priorLine = PlayerLine()
+        priorLine.snaps = 240
+        let prior = [PlayerSeason(year: previousYear, club: club, line: priorLine)]
+        game.historyArchive.active?[player.id] = nil
+        game.historyArchive.filed[player.id] = try XCTUnwrap(FiledPlayerSeasons(prior))
+        var current = PlayerLine()
+        current.snaps = 30
+        current.targets = 4
+        game.statistics[player.id] = current
+        game.market?.lastSeason[player.id] = current
+
         let pool = DraftVeteranPool(game: game)
+        let film = try XCTUnwrap(pool.film[player.id])
+        XCTAssertEqual(film.titles, 1)
+        XCTAssertEqual(film.prior, prior)
+        XCTAssertEqual(film.recent.targets, 8)
         let summary = try XCTUnwrap(pool.medical[player.id])
         XCTAssertEqual(summary.count, 2)
         XCTAssertEqual(summary.durability, 0.958, accuracy: 1e-10)
         for team in [club, (club + 1) % game.clubs.count] {
-            let quotes = game.draftVeteranQuotes(for: team, scoutingFilm: pool.scoutingFilm, medical: pool.medical)
+            let quotes = game.draftVeteranQuotes(for: team, using: pool)
             XCTAssertEqual(quotes.price(player), game.evaluation(of: player, for: team).estimate)
             XCTAssertEqual(quotes.agent(player), game.agentEvaluation(of: player, for: team))
         }
@@ -110,7 +131,7 @@ final class DraftRoomReadTests: XCTestCase {
             let room = market.cap - market.committed(club)
             guard room >= 750 else { continue }
             let found = clock.veteranAlternatives(for: club, game: game)
-            let quotes = game.draftVeteranQuotes(for: club.id, scoutingFilm: prepared.scoutingFilm)
+            let quotes = game.draftVeteranQuotes(for: club.id, using: prepared)
             for (position, players) in options {
                 let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
                 let bridge = try Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)

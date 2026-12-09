@@ -185,14 +185,14 @@ public extension Career {
                               exhibitionWork: exhibitionWorkIfOnlyGameFilm(for: player))
     }
 
-    internal func proScoutingFilm(for player: Athlete) -> ProScoutingFilmEvidence {
+    internal func proScoutingFilm(for player: Athlete, prior: [PlayerSeason]? = nil) -> ProScoutingFilmEvidence {
         let recent = (statistics[player.id]?.positionSnaps(at: player.position) ?? 0) +
                      (market?.lastSeason[player.id]?.positionSnaps(at: player.position) ?? 0)
         let preseason = preseasonStatistics?[player.id]?.positionSnaps(at: player.position) ?? 0
         let previousYear = personnelYear - 1
         var older: PlayerSeason?
         var olderSnaps = 0, olderWeight = 0.0, totalOlderWeight = 0.0
-        for season in priorSeasons(player.id) where season.year < previousYear {
+        for season in (prior ?? priorSeasons(player.id)) where season.year < previousYear {
             guard season.position == nil || season.position == player.position else { continue }
             let snaps = season.line.positionSnaps(at: player.position)
             guard snaps > 0 else { continue }
