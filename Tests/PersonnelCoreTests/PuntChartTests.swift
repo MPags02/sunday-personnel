@@ -130,7 +130,8 @@ final class PuntChartTests: XCTestCase {
                         XCTAssertNil(e.puntStopID)
                         if e.spot + e.yards == 100 {
                             XCTAssertNil(bounce.downedBy)
-                            XCTAssertEqual(position.receivingSpot, 20)
+                            // A hold at the line is marked off from the touchback spot (#590).
+                            XCTAssertEqual(position.receivingSpot, e.kickReturnFoul?.enforcedSpot ?? 20)
                             seen.insert("rolled touchback")
                         } else if let scorer = bounce.downedBy {
                             XCTAssertTrue(e.offensiveUnit.contains(scorer))
