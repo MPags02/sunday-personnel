@@ -6,12 +6,13 @@ permissions:
 jobs:
   compare:
     name: Compare exact ages two and thirty through cold open and backup recovery
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 105
     env:
       BASELINE: 61fd5545e9c1e4979c49fef31066e425d17c666f
       DRIVER: 79524f0e428d26563b3cc1813ca01d1fbce23906
       SWIFT_DETERMINISTIC_HASHING: '1'
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
       - name: Measure the read option on identical private benchmark files
@@ -24,6 +25,7 @@ jobs:
           report="$RUNNER_TEMP/checkpoint-read-report"
           scripts="$GITHUB_WORKSPACE/Tools/Experiments/CheckpointRead"
           mkdir "$report"
+          { sw_vers; uname -m; xcrun swiftc --version; } | tee "$report/host.txt"
           git fetch --no-tags --depth=1 origin "$BASELINE" "$DRIVER"
           test "$(git rev-parse HEAD:Sources)" = "$(git rev-parse "$BASELINE:Sources")"
           git show "$DRIVER:Tools/Experiments/NativeBoxScoreMemory/main.swift" > "$scratch/main.swift"
