@@ -454,7 +454,7 @@ public extension Career {
     }
 
     func collegeFile(for id: Int) -> Prospect? {
-        let pick = draftArchive?[id] ?? (market?.phase == .camp ? draft?.board : draft?.selected)?.first { $0.id == id }
+        let pick = prospectArchive.prospect(for: id) ?? (market?.phase == .camp ? draft?.board : draft?.selected)?.first { $0.id == id }
         guard let pick else { return nil }
         let year = pick.collegeClassYear ?? pick.selectionProjection?.year ?? draft?.year ?? personnelYear
         let original = pick.workingClub == nil ? previousScoutingClub(for: year) : nil

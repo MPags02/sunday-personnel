@@ -49,9 +49,10 @@ public extension Career {
     /// The first league year a player who entered through a draft class may renegotiate. Nil when no class is on file.
     internal func rookieExtensionYear(for playerID: Int, current: Deal) -> Int? {
         // A class is filed in the archive when its first season opens. Until then it is still on the draft board.
-        let onBoard = draftArchive?[playerID] == nil
+        let filed = prospectArchive.prospect(for: playerID)
+        let onBoard = filed == nil
             ? draft?.selected.first { $0.id == playerID } ?? draft?.board.first { $0.id == playerID } : nil
-        let prospect = draftArchive?[playerID] ?? onBoard
+        let prospect = filed ?? onBoard
         guard let classYear = prospect?.collegeClassYear ?? prospect?.selectionProjection?.year
                 ?? onBoard.flatMap({ _ in draft?.year }) ?? current.fifthYearDraftClass else { return nil }
         let drafted = prospect?.draftSlot != nil || current.fifthYearDraftClass != nil
