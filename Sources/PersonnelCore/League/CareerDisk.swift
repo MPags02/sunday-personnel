@@ -313,6 +313,8 @@ public struct CareerDisk {
 
     public func shelfOverview(for id: UUID) throws -> ShelfOverview {
         try session.lock.withLock {
+            // A shelf task can be cancelled while waiting for another career to open.
+            try Task.checkCancellation()
             if let overview = matchingSummary(for: id)?.overview { return overview }
             let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]
             let before = try? url(id, "career").resourceValues(forKeys: keys)
