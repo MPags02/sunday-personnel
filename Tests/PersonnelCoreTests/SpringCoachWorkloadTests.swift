@@ -57,7 +57,8 @@ final class SpringCoachWorkloadTests: XCTestCase {
         let (game, _, buyer, _, _, candidate) = try contestedCenter()
         let pool = try XCTUnwrap(game.market).freeAgents
         let full = pool.map { game.springBidValuation(of: $0, for: buyer) }
-        let numerical = pool.map { game.springBidValuation(of: $0, for: buyer, includesReport: false) }
+        let quote = game.numericalClubValuations(for: buyer)
+        let numerical = pool.map { game.springBidValuation(of: $0, for: buyer, quote: quote) }
         XCTAssertGreaterThan(pool.count, 50)
         XCTAssertTrue(full.contains { $0.receiving != nil })
         XCTAssertTrue(numerical.allSatisfy { $0.receiving == nil && $0.situation == nil })
@@ -69,9 +70,27 @@ final class SpringCoachWorkloadTests: XCTestCase {
             XCTAssertEqual(quoted.undraftedOffer, reported.undraftedOffer)
             XCTAssertEqual(quoted.returnJob, reported.returnJob)
         }
-        let reserve = game.springBidValuation(of: candidate, for: buyer, includesReport: false)
+        let reserve = game.springBidValuation(of: candidate, for: buyer, quote: quote)
         XCTAssertNotNil(reserve.preferredIncumbent)
         XCTAssertLessThan(reserve.expectedRole, 0.60)
+    }
+
+    func testSpringQuoteUsesTheSameAvailabilityForReturningReserves() throws {
+        var (game, _, buyer, _, incumbent, candidate) = try contestedCenter()
+        game.clubs[buyer].players.removeAll { $0.id == incumbent.id }
+        game.market?.reserves = ReserveLists()
+        var injured = incumbent
+        for weeksOut in [4, 50] {
+            injured.weeksOut = weeksOut
+            game.market?.reserves?.injured[buyer] = [injured]
+            let quote = game.numericalClubValuations(for: buyer)
+            let numerical = game.springBidValuation(of: candidate, for: buyer, quote: quote)
+            let full = game.springBidValuation(of: candidate, for: buyer)
+            XCTAssertEqual(numerical.estimate, full.estimate)
+            XCTAssertEqual(numerical.projectedGrade, full.projectedGrade)
+            XCTAssertEqual(numerical.expectedRole, full.expectedRole)
+            XCTAssertEqual(numerical.preferredIncumbent, full.preferredIncumbent)
+        }
     }
 
     func testRivalSpringOfferDoesNotPayStarterMoneyForTheCoachsReserve() throws {
