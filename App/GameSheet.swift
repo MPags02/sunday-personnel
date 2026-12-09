@@ -224,6 +224,29 @@ actor GameSheetReader {
     }
 }
 
+extension GameSheetReader {
+    /// One club's players in a game as it stands, for the live box score (#529): the same rows the finished
+    /// game's box score shows, with the GM's club's overall for each.
+    func players(in game: GameRecord, club: Int, away: Bool, career: Career) -> [GameSheet.Player]? {
+        guard !Task.isCancelled else { return nil }
+        let names = career.filmNameLookup()
+        let cast = career.currentPersonnel()
+        let observer = career.userClub
+        var rows: [GameSheet.Player] = []
+        for id in game.participants(for: club) {
+            guard !Task.isCancelled else { return nil }
+            guard let line = game.players[id] else { continue }
+            let known = cast[id]?.player
+            let last = known == nil ? career.priorSeasons(id).last : nil
+            let range = known.flatMap { athlete in observer.map { career.marketLine(for: athlete, observer: $0).range } }
+            rows.append(GameSheet.Player(id: id, name: known?.name ?? last?.name ?? names(id),
+                                         position: known?.position ?? last?.position, line: line,
+                                         club: club, away: away, range: range, athlete: known))
+        }
+        return rows
+    }
+}
+
 /// Loads a game's sheet, then shows the screen built from it.
 struct GameSheetLoader<Content: View>: View {
     let source: GameSource
