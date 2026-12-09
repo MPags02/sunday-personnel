@@ -474,6 +474,13 @@ public extension Career {
         guard market?.phase == .camp, let board = draft else { return [] }
         let people = currentPersonnel()
         let free = Set((market?.freeAgents ?? []).map(\.id))
+        // The GM's list runs in the order his own staff reads these rookies.
+        var reads: [Int: Int] = [:]
+        if let club = userClub {
+            for p in board.board where p.teamID == nil {
+                reads[p.id] = staffGrade(of: people[p.id]?.player ?? p.athlete, for: club)
+            }
+        }
         return board.board.filter { $0.teamID == nil }.map { p in
             let file = playerAffiliation(p.id)
             let name = file.club.map { clubs[$0].name }
@@ -485,7 +492,8 @@ public extension Career {
             if $0.prospect.pinned != $1.prospect.pinned { return $0.prospect.pinned }
             // Rookies the GM can still sign lead the list once camps fill up.
             if $0.available != $1.available { return $0.available }
-            if $0.prospect.visits.count != $1.prospect.visits.count { return $0.prospect.visits.count > $1.prospect.visits.count }
+            let first = reads[$0.id] ?? 0, second = reads[$1.id] ?? 0
+            if first != second { return first > second }
             return ($0.prospect.publicRank ?? $0.id) < ($1.prospect.publicRank ?? $1.id)
         }
     }
