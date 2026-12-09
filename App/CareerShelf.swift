@@ -70,9 +70,11 @@ struct CareerShelf: View {
                 .accessibilityAddTraits(.isHeader)
                 if !store.saves.isEmpty {
                     SetupHeading(title: "Saved careers · \(store.saves.count)")
-                    ForEach(store.saves, id: \.self) { id in
-                        SavedCareerRow(id: id, reader: reader, export: { export(id) },
-                                       delete: { doomed = DoomedCareer(id: id, title: $0) })
+                    LazyVStack(alignment: .leading, spacing: 10) {
+                        ForEach(store.saves, id: \.self) { id in
+                            SavedCareerRow(id: id, reader: reader, export: { export(id) },
+                                           delete: { doomed = DoomedCareer(id: id, title: $0) })
+                        }
                     }
                 }
                 SetupTileRow {
@@ -293,11 +295,11 @@ private struct DifficultyCard: View {
     }
 }
 
-/// Read saved overviews serially so older files that still need a full read do not load together.
+/// Use the front office's disk so a full summary read also waits for career opens and imports.
 private actor CareerShelfReader {
-    func summary(for id: UUID, in directory: URL) -> CareerDisk.ShelfOverview? {
+    func summary(for id: UUID, on disk: CareerDisk) -> CareerDisk.ShelfOverview? {
         guard !Task.isCancelled else { return nil }
-        return try? CareerDisk(directory: directory).shelfOverview(for: id)
+        return try? disk.shelfOverview(for: id)
     }
 }
 
@@ -379,8 +381,9 @@ private struct SavedCareerRow: View {
         .background(Color(uiColor: .secondarySystemGroupedBackground),
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .buttonStyle(.borderless)
-        .task(id: id) {
-            let loaded = await reader.summary(for: id, in: store.disk.directory)
+        .task(id: store.busy) {
+            guard !store.busy, summary == nil else { return }
+            let loaded = await reader.summary(for: id, on: store.disk)
             if !Task.isCancelled { summary = loaded }
         }
     }
