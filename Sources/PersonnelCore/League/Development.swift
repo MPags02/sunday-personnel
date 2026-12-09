@@ -200,16 +200,36 @@ struct ReceiverGroundWork {
 }
 
 enum DevelopmentWork {
-    /// `standing` is the public read of the player. A veteran on the fringe of the league, as the league sees him,
-    /// is likelier to retire. His true overall never enters.
-    static func retirementChance(_ player: Athlete, shareAway: Double, standing: @autoclosure () -> Int) -> Double {
+    /// `standing` is the public read of the player, and `fieldSnaps` his plays from scrimmage last season (kicks and
+    /// punts for a specialist). His true overall never enters.
+    ///
+    /// Retirement follows decline and lost jobs (#567). Age alone only wears on a veteran once the league stops
+    /// giving him work: a regular the league still rates as a starter almost always plays on, a veteran who sat
+    /// behind someone and reads as a fringe player goes sooner, and time between jobs counts as before. Past 35
+    /// (39 for a quarterback, kicker or punter) the years themselves start to tell, whatever his standing.
+    static func retirementChance(_ player: Athlete, shareAway: Double, fieldSnaps: Int, standing: @autoclosure () -> Int) -> Double {
         let laterPeak = [.qb, .k, .p].contains(player.position) ? 4 : 0
         if player.age > 40 + laterPeak { return 1 }
-        let ageChance = Double(max(0, player.age - 31 - laterPeak)) * 0.06
+        let read = player.age > 27 ? standing() : 0
+        let role = min(1, Double(max(0, fieldSnaps)) / ([.k, .p].contains(player.position) ? 100 : 600))
+        let rated = min(1, max(0, Double(read - holdsNoJob) / Double(holdsAJob - holdsNoJob)))
+        // How firmly he holds a real job: a full season of work, read as a clear starter.
+        let hold = role * rated
+        let ageChance = Double(max(0, player.age - 31 - laterPeak)) * 0.06 * (1 - starterStaysOn * hold)
+        let lateCareer = Double(max(0, player.age - 35 - laterPeak)) * 0.06 * starterStaysOn * hold
         let longWait = Double(max(0, player.age - 29 - laterPeak)) * 0.045
-        let fringe = player.age > 27 ? min(0.6, Double(max(0, 55 - standing())) * 0.04) : 0
-        return 1 - (1 - ageChance) * (1 - min(1, shareAway * (longWait + fringe)))
+        let fringe = player.age > 27 ? min(0.6, Double(max(0, 55 - read)) * 0.04) : 0
+        // A season on the bench counts as part of a season between jobs, unless the league still rates him a starter:
+        // a good player who missed the year has a job to come back to.
+        let idle = max(shareAway, benchedShare * (1 - role) * (1 - rated))
+        return 1 - (1 - min(1, ageChance + lateCareer)) * (1 - min(1, idle * (longWait + fringe)))
     }
+    /// The public reads between which a regular goes from a replaceable veteran to a clear starter.
+    static let holdsNoJob = 62, holdsAJob = 80
+    /// How much of the age term a full-time clear starter sets aside.
+    static let starterStaysOn = 0.9
+    /// A full season on a roster without playing wears on a veteran this much of a season out of the league.
+    static let benchedShare = 0.5
 
     static func assignment(_ position: Position, _ line: PlayerLine) -> (count: Int, description: String) {
         let film = line.film ?? FilmCounts()
