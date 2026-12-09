@@ -418,13 +418,25 @@ public extension Career {
                                     reads: reads, assessments: assessments, pairsTightEnds: id != userClub)
         let kept = try choices.affordableRoster(for: club, ledger: m, protected: protected)
         var released = Set<Int>()
+        let keepers = club.players.filter { kept.contains($0.id) }
+        var sentHome = 0
         for position in Position.allCases {
             for p in choices.order[position] ?? [] where !kept.contains(p.id) {
                 club.players.removeAll { $0.id == p.id }
                 club.vacateReturns(p.id)
-                m.recordRelease(p, from: club)
                 released.insert(p.id)
+                // A rival's camp-class rookie who was never close goes home without a waiver period.
+                if id != userClub, CampClass.isMember(p.id), m.releaseCharges(for: p.id).reduce(0, +) == 0,
+                   !campRookieNearlyMadeIt(p, kept: keepers, club: id) {
+                    m.contracts[p.id] = nil
+                    sentHome += 1
+                } else {
+                    m.recordRelease(p, from: club)
+                }
             }
+        }
+        if sentHome > 0 {
+            m.appendNews("\(club.name) released \(sentHome) undrafted \(sentHome == 1 ? "rookie" : "rookies") at the roster deadline.", clubs: [id])
         }
         let chart = Dictionary(grouping: club.players, by: \.position)
         var available = LeagueMarket.neutralListing(m.freeAgents)
@@ -493,6 +505,7 @@ public extension Career {
         decideRivalFifthYearOptions()
         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
         reportHoldoutsForOpener()
+        closeCampClass()
         if let board = draft {
             var archive = draftArchive ?? [:]
             for var file in board.selected + board.board.filter({ $0.teamID == nil }) {
