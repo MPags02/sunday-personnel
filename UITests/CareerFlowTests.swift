@@ -703,6 +703,31 @@ final class CareerFlowTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
     }
 
+    func testRedesignedFifthYearQuotesRefreshBothRoutes() throws {
+        let app = try launch(fixture: "fifth-year-option-731", arguments: ["-welcomeTourSeen", "YES"])
+        let officeLink = app.buttons.matching(NSPredicate(format: "label == %@", "Review fifth-year options")).firstMatch
+        tap(officeLink, app: app)
+        let optionBar = app.navigationBars["Fifth-year options"]
+        XCTAssertTrue(optionBar.waitForExistence(timeout: 10))
+        let exercise = app.buttons["fifth-year-exercise-1607"]
+        XCTAssertTrue(exercise.waitForExistence(timeout: 15))
+        tap(optionBar.buttons.firstMatch, app: app)
+
+        selectTab("Personnel", in: app)
+        let tabs = app.segmentedControls["personnel-desk"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 15))
+        tap(tabs.buttons["Options 1"], app: app)
+        XCTAssertTrue(exercise.waitForExistence(timeout: 15))
+        tap(app.buttons["fifth-year-decline-1607"], app: app)
+        tap(app.alerts.firstMatch.buttons["Decline option"], app: app)
+        awaitIdle(app)
+        XCTAssertTrue(app.staticTexts["There are no pending options."].waitForExistence(timeout: 15))
+        XCTAssertTrue(tabs.buttons["Options"].exists)
+        XCTAssertFalse(tabs.buttons["Options 1"].exists)
+        selectTab("Office", in: app)
+        XCTAssertFalse(officeLink.exists)
+    }
+
     func testRetentionBoardRefreshesQuotesAfterUsingTheTag() throws {
         let app = try launch(fixture: "retention-731", arguments: ["-welcomeTourSeen", "YES"])
         tap(app.buttons["Review expiring contracts"], app: app)
