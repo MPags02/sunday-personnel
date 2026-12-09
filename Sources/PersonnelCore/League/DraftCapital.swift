@@ -74,6 +74,20 @@ extension DraftOffice {
     }
 }
 
+/// Free agents who can play by opening day and the public tape all clubs can consult during a draft turn.
+struct DraftVeteranPool {
+    let byPosition: [Position: [Athlete]]
+    let scoutingFilm: [Int: ProScoutingFilmEvidence]
+
+    init(game: Career) {
+        let recovery = MedicalCalendar.beforeContract(phase: .draft, week: game.week,
+                                                      played: game.completedPreseasonGames, offset: 0)
+        let eligible = (game.market?.freeAgents ?? []).filter { $0.weeksOut <= recovery }
+        byPosition = Dictionary(grouping: eligible, by: \.position)
+        scoutingFilm = Dictionary(uniqueKeysWithValues: eligible.lazy.map { ($0.id, game.proScoutingFilm(for: $0)) })
+    }
+}
+
 extension Career {
     /// The club's read of every player in each of its position rooms, injured reserve included, best first.
     func draftRooms(_ depth: [Position: [Athlete]], for club: Int) -> [Position: [Int]] {
@@ -114,19 +128,18 @@ extension Career {
         })
     }
 
-    func affordableDraftAlternatives(for club: GameClub) -> [Position: Int] {
+    func affordableDraftAlternatives(for club: GameClub, using preparedPool: DraftVeteranPool? = nil) -> [Position: Int] {
         guard let market else { return [:] }
         let room = market.capRoom(for: club)
         guard room >= 750 else { return [:] }
-        let recovery = MedicalCalendar.beforeContract(phase: .draft, week: week, played: completedPreseasonGames, offset: 0)
-        let options = Dictionary(grouping: market.freeAgents.filter { $0.weeksOut <= recovery }, by: \.position)
-        guard !options.isEmpty else { return [:] }
-        let veteranPrice = draftVeteranPrices(for: club.id)
+        let pool = preparedPool ?? DraftVeteranPool(game: self)
+        guard !pool.byPosition.isEmpty else { return [:] }
+        let quotes = draftVeteranQuotes(for: club.id, scoutingFilm: pool.scoutingFilm)
         var fallback: [Position: Int] = [:]
-        for (position, players) in options {
+        for (position, players) in pool.byPosition {
             let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
             var candidates: [(player: Athlete, grade: Int)] = players.map { player in
-                (player, staffGrade(of: player, for: club.id))
+                (player, overallRead(of: player, by: club.id, film: pool.scoutingFilm[player.id]))
             }
             candidates.sort { left, right in
                 if left.grade != right.grade { return left.grade > right.grade }
@@ -134,8 +147,8 @@ extension Career {
             }
             let bridge = try! Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)
             let available = candidates.first { candidate in
-                guard veteranPrice(candidate.player) <= budget else { return false }
-                let personal = agentEvaluation(of: candidate.player, for: club.id)
+                guard quotes.price(candidate.player) <= budget else { return false }
+                let personal = quotes.agent(candidate.player)
                 return Evaluation.appeal(of: bridge, to: candidate.player, club: club, value: personal) >= market.acceptanceTarget(for: personal)
             }
             fallback[position] = available?.grade

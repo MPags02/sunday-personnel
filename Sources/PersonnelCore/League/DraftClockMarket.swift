@@ -24,6 +24,7 @@ struct DraftClockMarket {
     let unit: Double
     var rooms: [Int: [Int: Double]] = [:]
     private var veteransByClub: [Int: [Position: Int]] = [:]
+    private var availableVeterans: DraftVeteranPool?
 
     init(game: Career) {
         prices = Dictionary((game.pickRights ?? []).map { ($0.id, game.livePickPrice($0)) }, uniquingKeysWith: { first, _ in first })
@@ -34,7 +35,9 @@ struct DraftClockMarket {
     /// The veteran pool and contract terms stay fixed on the clock. Revisit the club's fits after it adds a rookie.
     mutating func veteranAlternatives(for club: GameClub, game: Career) -> [Position: Int] {
         if let cached = veteransByClub[club.id] { return cached }
-        let alternatives = game.affordableDraftAlternatives(for: club)
+        // Draft picks change club rosters. The unsigned veteran pool and its film stay fixed until camp.
+        if availableVeterans == nil { availableVeterans = DraftVeteranPool(game: game) }
+        let alternatives = game.affordableDraftAlternatives(for: club, using: availableVeterans)
         veteransByClub[club.id] = alternatives
         return alternatives
     }
