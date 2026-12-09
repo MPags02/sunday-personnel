@@ -88,7 +88,7 @@ enum GlossaryTerm: String, CaseIterable, Identifiable {
         case .publicBoard:
             "The league-wide guess at when each prospect will be picked. Use it to judge whether a player will last until your next selection."
         case .pinnedProspect:
-            "A prospect you asked your scouts to follow. Pinned players get film looks at the role you choose, and a multiweek sim can stop when new film arrives."
+            "A prospect you marked on your board. Pins sort to the top of the board and the draft tracker follows them. A pin does not scout the player: spend scouting assignments on him yourself. A multiweek sim can stop when you have assignments to spend on a pinned player, if you turn that on in career options."
         case .capRoom:
             "The salary cap minus what you have committed this season. Every signing, claim and extension has to fit inside it."
         case .guarantee:
@@ -100,7 +100,7 @@ enum GlossaryTerm: String, CaseIterable, Identifiable {
         case .staffValuation:
             "What your staff thinks a player is worth per year to your club. It is their opinion from their read of him, not his asking price."
         case .biddingRound:
-            "Free agency settles in rounds. Offers from every club are collected, and each player answers when you resolve the round. Until then you can change or withdraw an offer."
+            "Free agency settles in rounds. Offers from every club are collected, and each player answers when you resolve the round. Until then you can change or withdraw an offer. The spring has six rounds before the draft. A player still unsigned after a round lowers his asking price for the next one, so waiting is cheaper but risks losing him."
         case .fallbackOffer:
             "An offer that only goes out if your earlier offers at the same position fall through. Use it when you need one player, not two."
         case .franchiseTag:
