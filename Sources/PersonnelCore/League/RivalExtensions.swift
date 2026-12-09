@@ -10,7 +10,7 @@ extension Career {
                       eligibleForRivalExtension(player, club: club.id, current: current, ledger: ledger) else {
                     return nil
                 }
-                let value = evaluation(of: player, for: club.id, extensionMarket: ledger)
+                let value = rivalExtensionValuation(of: player, for: club.id, ledger: ledger)
                 guard value.expectedRole >= 0.65, value.estimate >= ledger.cap * 3 / 100 else { return nil }
                 // With two years under contract, reopen talks only for a core player whose pay has fallen behind.
                 if current.years == 2 && (value.expectedRole < 0.85 || current.originalAnnual * 5 > value.estimate * 4) {
@@ -59,6 +59,12 @@ extension Career {
         else if star && age <= 30 { longest = 4 }
         else { longest = age <= 30 ? 3 : 2 }
 
+        let budget = Int(Double(value.estimate) * (1 + 0.15 * value.expectedRole))
+        // Every offer covers at least two years. Check that a legal offer is possible before preparing the agent's quote.
+        var room = (0..<2).map { signingRoom(ledger, club: club, signing: player.position, offset: current.years + $0) }
+        guard min(budget, room[0], room[1]) >= LeagueMarket.minimumSalary else { return nil }
+        room += (2..<longest).map { signingRoom(ledger, club: club, signing: player.position, offset: current.years + $0) }
+
         let agent = agentEvaluation(of: player, for: club.id, extensionMarket: ledger)
         var atSigning = player
         atSigning.age = age
@@ -68,9 +74,6 @@ extension Career {
             let proveIt = try! Deal(annual: agent.estimate, years: 1, guaranteed: agent.estimate, shape: .even)
             target = max(target, Evaluation.appeal(of: proveIt, to: atSigning, club: club, value: agent))
         }
-        let budget = Int(Double(value.estimate) * (1 + 0.15 * value.expectedRole))
-        // Work from the first new season and preserve room for the legal roster and rookie pool.
-        let room = (0..<longest).map { signingRoom(ledger, club: club, signing: player.position, offset: current.years + $0) }
         for length in stride(from: longest, through: 2, by: -1) {
             let limit = min(budget, room.prefix(length).min() ?? 0)
             if let terms = Evaluation.leastExpensiveTerms(upTo: limit, terms: { annual in
