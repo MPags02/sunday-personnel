@@ -1774,7 +1774,8 @@ public struct FootballGame {
             } else {
                 event.detail = "\(punter.name)’s punt rolled dead at \(field)."
             }
-            changePossession(at: loose.spot == 0 ? 20 : loose.spot)
+            let dead = loose.spot == 0 ? 20 : loose.spot
+            changePossession(at: jamHold(release, deadSpot: dead, players: returning, event: &event) ?? dead)
             return
         }
         let callsFair = release.shouldSignal(at: start, risk: runner.style.risk,
@@ -1804,7 +1805,7 @@ public struct FootballGame {
             event.puntFairCatch = PuntFairCatch(receiverID: runner.id, gunnerID: gunner.id)
             let field = start == 50 ? "midfield" : (start < 50 ? "his own \(start)" : "the opponent’s \(100 - start)")
             event.detail = "\(runner.name) called for a fair catch at \(field) with \(gunner.name) closing."
-            changePossession(at: start)
+            changePossession(at: jamHold(release, deadSpot: start, players: returning, event: &event) ?? start)
             return
         }
         let escape = chance(0.025 + (runner.skills.speed - gunner.skills.speed) * 0.003 + runSpace * 0.002)
@@ -1852,8 +1853,10 @@ public struct FootballGame {
             PuntReturnStrip.resolve(runner: runner, tackler: $0, spot: end, width: width, slope: slope,
                                     nearby: nearby, seed: random.state)
         } : nil
-        let flag = loose == nil ? KickReturnFoul.onReturn(from: start, yards: gain, blocker: foulBlocker,
-                                                          pursuer: foulPursuer, tackler: tackler, seed: random.state) : nil
+        // A hold at the line happened before the catch, so it comes ahead of anything on the return itself.
+        let flag = loose == nil ? KickReturnFoul.onJam(release, deadSpot: start, seed: random.state)
+            ?? KickReturnFoul.onReturn(from: start, yards: gain, blocker: foulBlocker,
+                                       pursuer: foulPursuer, tackler: tackler, seed: random.state) : nil
         if let flag {
             applyKickReturnFoul(flag, caughtAt: start, returned: gain, players: returning + coverage, event: &event)
             if flag.kind.receivingTeamFouled {
@@ -2109,6 +2112,16 @@ public struct FootballGame {
             resetSeries(at: start + yards)
         }
         seconds = max(0, seconds - random.integer(5...12))
+    }
+
+    /// A hold at the line on a punt nobody returned: the receiving team starts ten yards back from where the kick
+    /// ended, or half the distance to its goal. Returns the new spot, or nil without a flag.
+    private func jamHold(_ release: PuntRelease, deadSpot: Int, players: [Athlete], event: inout PlayEvent) -> Int? {
+        guard let flag = KickReturnFoul.onJam(release, deadSpot: deadSpot, seed: random.state) else { return nil }
+        event.kickReturnFoul = flag
+        let offender = players.first { $0.id == flag.offenderID }.map { " on \($0.name)" } ?? ""
+        event.detail += " \(flag.kind.call)\(offender). The receiving team starts at its own \(flag.enforcedSpot)."
+        return flag.enforcedSpot
     }
 
     private func applyKickReturnFoul(_ flag: KickReturnFoul, caughtAt start: Int, returned yards: Int,
