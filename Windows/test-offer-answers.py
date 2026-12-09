@@ -23,6 +23,11 @@ def low_offer(send, row):
     return False
 
 
+def estimate(row):
+    """The club's own yearly estimate for a free agent, in dollars, from the market table."""
+    return float(row["cells"][4].strip("$M")) if row["cells"][4].endswith("M") else 0.0
+
+
 def check_answer(row, name):
     verdict = row["cells"][2].split(" · ")[0]
     assert verdict in ("Yes", "No", "Not yet", "Not sent"), row["cells"]
@@ -45,15 +50,22 @@ def test(executable, saves):
         office = send("job", key=openings[0]["key"])
         assert not any(a.get("option") == "Offer answers" for a in office["actions"])
         assert send("view", screen="Offer answers")["rows"] == []
-        # The most expensive free agents will not take the minimum, so each answer has a reason to show.
-        market = send("view", screen="Free agents")["rows"]
-        sent = [row for row in market[:6] if low_offer(send, row)][:2]
-        assert sent, "the sample needs a free agent the club can make an offer to"
-        office = send("week", screen="Office")
-        link = next(a for a in office["actions"] if a.get("option") == "Offer answers")
-        assert link["title"].startswith("Offer answers · "), link
-        answers = {row["key"]: row for row in send("view", screen="Offer answers")["rows"]}
-        verdicts = [check_answer(answers[row["key"]], row["cells"][0].split(" · ")[0]) for row in sent]
+        # Asks fall toward the minimum through the season, so look for the refusal: each week, offer the minimum
+        # to the free agents the club prices highest until one of them says no.
+        verdicts, asked = [], set()
+        for _ in range(6):
+            market = [row for row in send("view", screen="Free agents")["rows"] if row["key"] not in asked]
+            market.sort(key=estimate, reverse=True)
+            sent = [row for row in market[:8] if low_offer(send, row)][:3]
+            assert sent, "the sample needs a free agent the club can make an offer to"
+            asked.update(row["key"] for row in sent)
+            office = send("week", screen="Office")
+            link = next(a for a in office["actions"] if a.get("option") == "Offer answers")
+            assert link["title"].startswith("Offer answers · "), link
+            answers = {row["key"]: row for row in send("view", screen="Offer answers")["rows"]}
+            verdicts += [check_answer(answers[row["key"]], row["cells"][0].split(" · ")[0]) for row in sent]
+            if "No" in verdicts:
+                break
         assert "No" in verdicts, "the sample needs a refused offer"
         assert send("view", screen="Pending offers")["rows"] == []
 
