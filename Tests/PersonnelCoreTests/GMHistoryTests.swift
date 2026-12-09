@@ -32,6 +32,54 @@ final class GMHistoryTests: XCTestCase {
         XCTAssertEqual(archived[0].years, "2030"); XCTAssertEqual(archived[0].events.count, 2)
     }
 
+    func testPlayoffResultsKeepFeaturedPriorityAndRepeatedFixtureNumbersAcrossTenures() throws {
+        var career = Career(seed: 92)
+        let previous = career.openings[0], current = career.openings[1]
+        try career.acceptJob(current)
+        let year = career.year
+        let previousName = career.clubs[previous].name, currentName = career.clubs[current].name
+        career.staffOffice?.jobs = ["\(year) · Hired by \(previousName).",
+                                    "\(year) · Dismissed by \(previousName) after finishing 14–3.",
+                                    "\(year + 1) · Hired by \(currentName)."]
+        let outsiders = try XCTUnwrap(career.clubs.indices.first { $0 != previous && $0 != current })
+        let runnerUp = try XCTUnwrap(career.clubs.indices.last { $0 != previous && $0 != current && $0 != outsiders })
+        func season(_ date: Int, club: Int) -> SeasonFinish {
+            var standings = career.clubs.indices.map { TeamStanding(id: $0) }
+            standings[club].wins = 14
+            standings[club].losses = 3
+            return SeasonFinish(year: date, champion: outsiders, runnerUp: runnerUp, standings: standings)
+        }
+        career.history = [season(year, club: previous), season(year + 1, club: current), season(year + 2, club: current)]
+        career.year = year + 3
+        career.schedule = []
+
+        func losingBox(in date: Int, home: Int) throws -> PlayoffGameBook {
+            var game = GameRecord(homeID: home, awayID: outsiders)
+            game.homePoints = 17
+            game.awayPoints = 24
+            let fixture = Fixture(id: 272, week: 19, home: home, away: outsiders, homeScore: 17, awayScore: 24)
+            let book = try XCTUnwrap(ArchivedGameBook(GameBook(game: game, clubs: career.clubs)))
+            return PlayoffGameBook(year: date, fixture: fixture, game: game, participants: [], book: book)
+        }
+        career.filmArchive = [
+            FilmEntry(year: year, week: 19, fixture: 272, home: previous, away: outsiders,
+                      homePoints: 24, awayPoints: 17, plays: []),
+            FilmEntry(year: year + 1, week: 20, fixture: 278, home: outsiders, away: current,
+                      homePoints: 21, awayPoints: 21, plays: []),
+            FilmEntry(year: year + 2, week: 18, fixture: 271, home: current, away: outsiders,
+                      homePoints: 0, awayPoints: 49, plays: []),
+        ]
+        career.otherPlayoffBooks = [try losingBox(in: year + 1, home: current), try losingBox(in: year, home: previous)]
+
+        let history = career.gmHistory
+        XCTAssertEqual(history.tenures.map(\.club), [current, previous])
+        XCTAssertEqual(history.tenures.map(\.playoffWins), [0, 1])
+        XCTAssertEqual(history.tenures.map(\.playoffLosses), [1, 0])
+        XCTAssertEqual(history.tenures[0].seasons.map(\.result), ["Made the playoffs", "Lost in the wild card"])
+        XCTAssertEqual(history.tenures[1].seasons.map(\.result), ["Made the playoffs"])
+        XCTAssertEqual(career.recordedPlayoffGames(in: year + 1).map { $0.result.fixture }, [278, 272])
+    }
+
     func testNewJobAndUnknownHistoricalGapsDoNotClaimAnotherClubsResults() throws {
         var career = Career(seed: 12)
         let old = career.openings[0], current = career.openings[1]
