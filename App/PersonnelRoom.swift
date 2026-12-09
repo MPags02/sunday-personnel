@@ -1112,15 +1112,19 @@ struct DraftRoom: View {
                     .listRowBackground(Palette.clubGreen)
             }
             if !board.order.isEmpty {
-                if let latest = latestPick(board) {
-                    NavigationLink { DraftTrackerRoom(club: club) } label: {
+                let latest = latestPick(board)
+                NavigationLink { DraftTrackerRoom(club: club) } label: {
+                    if let latest {
                         DraftReelCard(prospect: latest, career: career, club: club, position: "LATEST")
+                    } else {
+                        Text("Draft tracker")
                     }
-                    .accessibilityLabel(Text("Draft tracker"))
-                    .accessibilityValue(Text(verbatim: "Latest pick: " + DraftSelectionRow.spokenLine(latest, career: career, club: club)))
-                } else {
-                    NavigationLink("Draft tracker") { DraftTrackerRoom(club: club) }
                 }
+                .accessibilityLabel(Text("Draft tracker"))
+                .accessibilityValue(Text(verbatim: latest.map {
+                    "Latest pick: " + DraftSelectionRow.spokenLine($0, career: career, club: club)
+                } ?? ""))
+                .accessibilityIdentifier("draft-latest-pick")
             }
             if board.onClock != nil {
                 if let trade = career.latestDraftTradeNote(for: club) {
