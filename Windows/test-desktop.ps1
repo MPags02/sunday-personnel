@@ -409,7 +409,7 @@ try {
     Click individual-ratings
     $null = WaitControl 'Individual skill projections' -ByName
     $null = WaitControl 'Ball placement' -ByName
-    $null = WaitControl 'Unscouted' -ByName
+    $null = WaitControl 'Wide ranges are public tape. Scouting narrows them.' -ByName
     Click individual-ratings
     Click scout-player
     Click interview
