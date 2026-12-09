@@ -1,56 +1,137 @@
-name: Check game
+name: Measure running-back spread with the queued goal-line reviews
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
+  actions: read
+env:
+  ENGINE: 68a229baa0645e7f8e55ee777688aa406886a260
+  SETTINGS: 61fd5545e9c1e4979c49fef31066e425d17c666f
+  OBSERVER: fcd4c3dc1f13a9931f405b6bd9a12537a845934a
+  VERIFIED: 00678871ebc23bf20fbb83e936cd6735f22a74d8
+  STUDY: Tools/Experiments/QueuedGoalLineRushing
 jobs:
-  football:
-    runs-on: macos-15
+  gate:
+    name: Confirm the exact queued engine passed the unchanged pressure references
+    runs-on: ubuntu-latest
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Verify the existing joint check and pinned engine
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
+          project="repos/$GITHUB_REPOSITORY/actions"
+          gh api "$project/runs/48389528923" |
+            jq -e --arg exact "$VERIFIED" '.head_sha == $exact and .conclusion == "success"' >/dev/null
+          gh api "$project/jobs/148609193270" |
+            jq -e '.run_id == 48389528923 and .conclusion == "success"' >/dev/null
+          git fetch --no-tags --depth=1 origin "$ENGINE" "$VERIFIED" "$SETTINGS"
+          for path in Sources Tests; do
+            test "$(git rev-parse "$VERIFIED:$path")" = "$(git rev-parse "$ENGINE:$path")"
+          done
+          git diff --exit-code "$SETTINGS" "$ENGINE" -- Sources/PersonnelCore/Football/GameRecord.swift \
+            Tests/PersonnelCoreTests/TacklePressureReferenceTests.swift \
+            Tests/PersonnelCoreTests/UnblockedRushReferenceTests.swift
+  career:
+    needs: gate
+    name: Six seasons on the joint engine (${{ matrix.cohort.name }})
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        cohort:
+          - name: first-four
+            seeds: '381021 381047 381073 381091'
+          - name: second-four
+            seeds: '381107 381131 381163 381191'
+    env:
+      COHORT: ${{ matrix.cohort.name }}
+      SEEDS: ${{ matrix.cohort.seeds }}
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the existing charted-career observer
+        shell: bash
         run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          set -euo pipefail
+          ulimit -c 0
+          if ! command -v python3 >/dev/null; then
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends python3
+          fi
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git fetch --no-tags --depth=1 origin "$ENGINE" "$OBSERVER"
+          scratch="$(mktemp -d "$RUNNER_TEMP/queued-rushing.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          report="$RUNNER_TEMP/queued-rushing"
+          mkdir "$report"
+          git archive "$ENGINE" Sources/PersonnelCore | tar -x -C "$scratch"
+          for file in main backfield; do
+            git show "$OBSERVER:Tools/Experiments/RushingCareerDrift/$file.swift" > "$scratch/$file.swift"
+          done
+          sources="$scratch/Sources/PersonnelCore"
+          python3 -B "$STUDY/chart.py" "$sources/League/Career.swift" "$scratch/main.swift"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            "$sources"/{Football,League}/*.swift "$scratch"/{main,backfield}.swift -o "$scratch/replay"
+          read -r -a seeds <<< "$SEEDS"
+          "$scratch/replay" "${seeds[@]}" > "$report/$COHORT.jsonl"
+          test "$(wc -l < "$report/$COHORT.jsonl")" -eq 24
+          if [[ "$COHORT" == first-four ]]; then
+            "$scratch/replay" 381021 > "$scratch/repeated.jsonl"
+            head -n 6 "$report/$COHORT.jsonl" | cmp - "$scratch/repeated.jsonl"
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: career-trends-queued-${{ matrix.cohort.name }}
+          path: ${{ runner.temp }}/queued-rushing/
+          retention-days: 3
+          if-no-files-found: error
+  compare:
+    needs: career
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: career-trends-queued-*
+          path: ${{ runner.temp }}/rushing-cohorts
+      - name: Reconcile the same careers and isolate changes in bottom-quartile YPC and spread
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d "$RUNNER_TEMP/rushing-control.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          cohorts="$RUNNER_TEMP/rushing-cohorts"
+          project="repos/$GITHUB_REPOSITORY/actions"
+          gh api "$project/runs/48251401011" |
+            jq -e '.conclusion == "success"' >/dev/null
+          while read -r cohort id hash; do
+            name="career-trends-after-rush-$cohort"
+            gh api "$project/artifacts/$id" |
+              jq -e --arg name "$name" --arg digest "sha256:$hash" \
+                '.name == $name and .digest == $digest and .workflow_run.id == 48251401011' >/dev/null
+            gh api "$project/artifacts/$id/zip" > "$scratch/$id.zip"
+            printf '%s  %s\n' "$hash" "$scratch/$id.zip" | sha256sum -c -
+            mkdir "$cohorts/career-trends-published-$cohort"
+            unzip -p "$scratch/$id.zip" "$cohort.jsonl" > "$cohorts/career-trends-published-$cohort/$cohort.jsonl"
+          done <<'ARTIFACTS'
+          first-four 16261200055 7381ef3d1e8542a38cbe429b495e79370590dafe1648be2bfca41f8bb21eadb9
+          second-four 16260920360 4afc07934e519c349c4f6cba9b7a4e884ff5d4303549cc4a52040e35333ac755
+          ARTIFACTS
+          git fetch --no-tags --depth=1 origin "$OBSERVER"
+          git show "$OBSERVER:Tools/Experiments/RushingCareerDrift/compare-escape-careers.py" > "$scratch/reducer.py"
+          python3 -B "$STUDY/report.py" "$cohorts" "$scratch/reducer.py" |
+            tee "$RUNNER_TEMP/queued-rushing-summary.md" "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: queued-rushing-summary
+          path: ${{ runner.temp }}/queued-rushing-summary.md
+          retention-days: 3
+          if-no-files-found: error
