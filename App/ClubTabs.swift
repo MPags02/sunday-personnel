@@ -151,6 +151,13 @@ struct ClubTabs: View {
         }
         .sheet(isPresented: $showBroadcast) {
             if let game = career.latestGame { BroadcastRoom(game: game, career: career) }
+            else {
+                NavigationStack {
+                    ContentUnavailableView("No game to watch", systemImage: "football",
+                                           description: Text("Your club did not play this week."))
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { showBroadcast = false } } }
+                }
+            }
         }
     }
 
