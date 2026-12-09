@@ -23,9 +23,10 @@ struct BoxScoreRows: View {
     let game: GameRecord
     let career: Career
     @Binding var selection: BoxScoreSelection
-    @State private var loadedPlayers: (request: PlayerRequest, rows: [BoxScorePlayerRow])?
+    /// Opens a player's game. The caller owns the push, because a destination cannot sit in a lazy row.
+    let open: (Int) -> Void
+    @State private var loadedPlayers: (request: PlayerRequest, rows: [GameSheet.Player])?
     private var away: Bool { selection.away }
-    private var position: Position? { selection.position }
 
     var body: some View {
         let club = away ? game.awayID : game.homeID
@@ -34,19 +35,17 @@ struct BoxScoreRows: View {
                 Text(career.clubs[game.awayID].name).tag(true)
                 Text(career.clubs[game.homeID].name).tag(false)
             }
-            .onChange(of: selection.away) { _, _ in selection.position = nil }
+            .pickerStyle(.segmented).accessibilityIdentifier("box-club")
         }
         Section {
             Picker("Box score", selection: $selection.report) {
                 ForEach(BoxScoreSelection.Report.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented)
 
-            if selection.report == .players {
-                playerRows(club: club)
-            } else {
-                teamRows(club: club)
-            }
+            if selection.report != .players { teamRows(club: club) }
         }
+        // The players are the same figure tables the finished game shows (#529).
+        if selection.report == .players { playerRows(club: club) }
     }
 
     private func teamRows(club: Int) -> some View {
@@ -82,62 +81,20 @@ struct BoxScoreRows: View {
     private func playerRows(club: Int) -> some View {
         let request = PlayerRequest(careerID: career.id, year: career.year, week: career.week, club: club, game: game)
         if let loadedPlayers, loadedPlayers.request == request {
-            let rows = loadedPlayers.rows
-            let positions = Set(rows.compactMap(\.position))
-            Picker("Position", selection: $selection.position) {
-                Text("All positions").tag(Optional<Position>.none)
-                ForEach(Position.allCases.filter { positions.contains($0) }) {
-                    Text($0.rawValue).tag(Optional($0))
-                }
-            }.accessibilityIdentifier("game-position-filter")
-            ForEach(rows.filter { position == nil || $0.position == position }) { row in
-                NavigationLink {
-                    GameRoom(game: game, career: career, playerID: row.id)
-                } label: {
-                    GameLineLabel(career: career.id, id: row.id, team: career.clubs[club].name, away: away,
-                                  name: row.name, position: row.position, summary: row.summary, file: .player(row.id))
-                }.accessibilityIdentifier("box-player-\(row.id)")
+            if loadedPlayers.rows.isEmpty {
+                Section { Text("No players have appeared yet.").foregroundStyle(Color.secondary) }
             }
+            BoxPlayerTables(players: loadedPlayers.rows, career: career, open: open)
         } else {
-            ProgressView("Loading players…")
-                .task(id: request) {
-                    guard let rows = await BoxScorePlayerReader.shared.rows(in: career, game: game, club: club),
-                          !Task.isCancelled else { return }
-                    loadedPlayers = (request, rows)
-                }
+            Section {
+                ProgressView("Loading players…")
+                    .task(id: request) {
+                        guard let rows = await GameSheetReader.shared.players(in: game, club: club, away: away, career: career),
+                              !Task.isCancelled else { return }
+                        loadedPlayers = (request, rows)
+                    }
+            }
         }
-    }
-}
-
-private struct BoxScorePlayerRow: Identifiable {
-    let id: Int
-    let position: Position?
-    let name, summary: String
-    let dropbacks: Int
-}
-
-private actor BoxScorePlayerReader {
-    static let shared = BoxScorePlayerReader()
-
-    func rows(in career: Career, game: GameRecord, club: Int) -> [BoxScorePlayerRow]? {
-        guard !Task.isCancelled else { return nil }
-        let participants = game.participants(for: club)
-        guard !participants.isEmpty else { return [] }
-        let people = career.currentPersonnel()
-        var passers: [BoxScorePlayerRow] = [], others: [BoxScorePlayerRow] = []
-        for id in participants {
-            guard !Task.isCancelled else { return nil }
-            guard let line = game.players[id] else { continue }
-            let person = people[id]?.player
-            let last = person == nil ? career.priorSeasons(id).last : nil
-            let position = person?.position ?? last?.position
-            let row = BoxScorePlayerRow(id: id, position: position,
-                                        name: person?.name ?? last?.name ?? "Player \(id)",
-                                        summary: line.headline(at: position), dropbacks: line.attempts + line.sacksTaken)
-            if row.position == .qb && row.dropbacks > 0 { passers.append(row) }
-            else { others.append(row) }
-        }
-        return passers.sorted { $0.dropbacks == $1.dropbacks ? $0.id < $1.id : $0.dropbacks > $1.dropbacks } + others
     }
 }
 
