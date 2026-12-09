@@ -85,6 +85,26 @@ public struct DefensiveFoul: Codable, Equatable {
                                          opponentID: receiver.id, declined: false)
                 }
             }
+            // The rest of the pattern is covered too, away from the quarterback's reads. Each remaining
+            // receiver draws the nearest kind of defender left: corners on wideouts first, then safeties
+            // and linebackers. Nobody charted who won those routes, so the matchup itself sets the odds.
+            let charted = Set(matchups.flatMap { [$0.defender, $0.receiver] })
+            func order(_ position: Position) -> Int { position == .wr || position == .cb ? 0 : position == .te || position == .s ? 1 : 2 }
+            let receivers = offense.filter { [.wr, .te].contains($0.position) && !charted.contains($0.id) && $0.id != event.targetID }
+                .sorted { (order($0.position), $0.id) < (order($1.position), $1.id) }
+            let coverers = defense.filter { [.cb, .s, .lb].contains($0.position) && !charted.contains($0.id) && $0.id != event.rusherID }
+                .sorted { (order($0.position), $0.id) < (order($1.position), $1.id) }
+            for (receiver, defender) in zip(receivers, coverers) {
+                let edge = (receiver.skills.speed + receiver.skills.technique - defender.skills.speed - defender.skills.technique) / 2
+                let losing = 1.3 + 0.7 * tanh(edge / 12)
+                // Officials follow the ball, so a grab away from the reads is seen less often.
+                let chance = 0.0032 * 0.22 * losing * exp(edge / 20) * discipline(defender) * hold * (press ? 1.3 : 1)
+                if draw.unit() < chance {
+                    let contact = draw.unit() < (press ? 0.45 : 0.2)
+                    return DefensiveFoul(kind: contact ? .illegalContact : .holding, playerID: defender.id,
+                                         opponentID: receiver.id, declined: false)
+                }
+            }
             return nil
         }
         // On a handoff, a defender stuck on a block can grab the blocker to get off it.
