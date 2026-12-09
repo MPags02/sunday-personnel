@@ -15,6 +15,7 @@ final class TradeValueTests: XCTestCase {
             game.market?.phase = phase
             game.week = week
             let before = game
+            let repeatedAssessment = game.tradeAssessments()
             for partner in [(user + 1) % 32, (user + 9) % 32, (user + 20) % 32] {
                 let ours = game.clubs[user].players.filter { (game.market?.contracts[$0.id]?.years ?? 0) > 0 }
                 let theirs = game.clubs[partner].players.filter { (game.market?.contracts[$0.id]?.years ?? 0) > 0 }
@@ -27,6 +28,15 @@ final class TradeValueTests: XCTestCase {
                                              picks: i % 4 == 3 ? [theirPicks[i % theirPicks.count].id] : [])
                     let trade = proposal(game, user, partner, mine, wanted)
                     let review = try game.assess(trade)
+                    XCTAssertEqual(try repeatedAssessment(trade), review)
+                    if i == 0 {
+                        XCTAssertEqual(try repeatedAssessment(trade), review)
+                        var wrongOwner = trade
+                        wrongOwner.offered.players.append(target.id)
+                        XCTAssertThrowsError(try repeatedAssessment(wrongOwner)) { error in
+                            XCTAssertEqual(error as? TradeError, .ownership)
+                        }
+                    }
                     guard review.feasible else { XCTAssertNil(game.tradePrice(trade)); continue }
                     let price = try XCTUnwrap(game.tradePrice(trade)), values = price.values
                     XCTAssertEqual(values.observer, partner)

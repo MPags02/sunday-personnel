@@ -219,6 +219,10 @@ extension Career {
         let spot = full ? saleRosterSpot(for: buyer, receiving: player.position) : nil
         var trial = self
         if let spot { try? trial.release(spot.id, from: buyer) }
+        // The draft settles its rival trades after switching the market to camp.
+        let reusesPrices = market?.phase == .camp
+        let assessSwap = reusesPrices ? tradeAssessments() : nil
+        let assessPicks = reusesPrices && spot != nil ? trial.tradeAssessments() : assessSwap
         let id = (UInt64(year) << 40) | (UInt64(max(0, week)) << 32) | UInt64(max(0, player.id))
         var infeasiblePlayers = Set<[Int]>()
         for package in packages {
@@ -228,7 +232,8 @@ extension Career {
             let base = swap ? self : trial
             var proposal = TradeProposal(id: id, buyer: buyer, seller: seller, offered: package.offered,
                                          wanted: wanted, year: year, week: week)
-            guard let assessment = try? base.assess(proposal) else { continue }
+            let assessPackage = swap ? assessSwap : assessPicks
+            guard let assessment = try? (assessPackage?(proposal) ?? base.assess(proposal)) else { continue }
             // The trade's roster and cap check depends on the players. Rookie funding also depends on the picks.
             guard assessment.feasible else {
                 infeasiblePlayers.insert(package.offered.players)

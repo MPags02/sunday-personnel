@@ -188,6 +188,7 @@ extension Career {
         var picks: [RivalPickTrade.Quote] = rights.map { ($0, expectedPickValue($0)) }
         picks.sort { $0.cost == $1.cost ? $0.right.id < $1.right.id : $0.cost < $1.cost }
         var balanced: TradeProposal?
+        let assessPackage = market.phase == .camp ? tradeAssessments() : nil
         for target in shortlist {
             let wanted = TradeAssets(players: [target.player.id])
             guard let ask = try? tradeValue(wanted, from: target.club, for: target.club),
@@ -204,7 +205,7 @@ extension Career {
             func assessed(_ offered: TradeAssets, for requested: TradeAssets) -> TradeProposal? {
                 var proposal = TradeProposal(id: 0, buyer: buyer.id, seller: target.club, offered: offered,
                                              wanted: requested, year: year, week: week)
-                guard (try? assess(proposal))?.acceptable == true,
+                guard (try? (assessPackage?(proposal) ?? assess(proposal)))?.acceptable == true,
                       rivalTradePreservesDraftFunding(proposal) else { return nil }
                 // In the offseason both clubs must still fund their rookies and a legal 53 without camp cuts (#366).
                 guard offseasonFloorsHold(after: proposal) else { return nil }
