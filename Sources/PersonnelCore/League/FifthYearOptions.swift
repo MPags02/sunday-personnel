@@ -100,12 +100,18 @@ private extension Position {
 
 extension Career {
     func rookieOptionPlayersToTrack() -> Set<Int> {
-        Set((draftArchive ?? [:]).values.compactMap { file in
+        guard let archive = draftArchive, let contracts = market?.contracts else { return [] }
+
+        func qualifies(_ file: Prospect) -> Bool {
             guard let slot = file.draftSlot, (1...32).contains(slot),
-                  let first = file.collegeClassYear ?? file.selectionProjection?.year,
-                  (first...first + 2).contains(year), market?.contracts[file.id] != nil else { return nil }
-            return file.id
-        })
+                  let first = file.collegeClassYear ?? file.selectionProjection?.year else { return false }
+            return (first...first + 2).contains(year) && contracts[file.id] != nil
+        }
+
+        if archive.count <= contracts.count {
+            return Set(archive.values.lazy.filter(qualifies).map(\.id))
+        }
+        return Set(contracts.keys.lazy.compactMap { archive[$0] }.filter(qualifies).map(\.id))
     }
 
     mutating func recordRookieOptionSnaps(_ game: GameRecord, tracking: Set<Int>) {
@@ -154,20 +160,25 @@ extension Career {
         return RookieOptionSnaps(snaps: played, clubPlays: total / 11)
     }
 
-    private func fifthYearOption(for player: Athlete, club: GameClub, ledger: LeagueMarket) -> FifthYearOption? {
-        guard ledger.phase.preparesNextSeason, ledger.fifthYearDecisions?[player.id] == nil,
-              let prospect = draftArchive?[player.id], let slot = prospect.draftSlot, (1...32).contains(slot),
+    private func fifthYearEligibility(for player: Int, ledger: LeagueMarket) -> (slot: Int, drafted: Int, contract: Deal)? {
+        guard ledger.phase.preparesNextSeason, ledger.fifthYearDecisions?[player] == nil,
+              let prospect = draftArchive?[player], let slot = prospect.draftSlot, (1...32).contains(slot),
               let drafted = prospect.collegeClassYear ?? prospect.selectionProjection?.year, drafted + 3 == personnelYear,
-              let current = ledger.contracts[player.id], current.years == 1, current.developmentalPay == nil,
-              ledger.extensions[player.id] == nil else { return nil }
+              let current = ledger.contracts[player], current.years == 1, current.developmentalPay == nil,
+              ledger.extensions[player] == nil else { return nil }
         if let marked = current.fifthYearDraftClass {
             guard marked == drafted else { return nil }
         } else {
             // Older eligible contracts must still match the original slot and have no later signing.
             let original = RookieScale.previousAnnual(slot: slot)
             guard current.originalAnnual == original, current.current == original,
-                  (ledger.signings?[player.id]?.year ?? drafted) <= drafted else { return nil }
+                  (ledger.signings?[player]?.year ?? drafted) <= drafted else { return nil }
         }
+        return (slot, drafted, current)
+    }
+
+    private func fifthYearOption(for player: Athlete, club: GameClub, ledger: LeagueMarket) -> FifthYearOption? {
+        guard let (slot, drafted, current) = fifthYearEligibility(for: player.id, ledger: ledger) else { return nil }
         let seasons = (drafted...drafted + 2).map { season in
             let sample = rookieOptionSnaps?[player.id]?[season] ?? archivedRookieOptionSnaps(for: player.id, year: season)
             let honor = honorRoll(year: season).map { $0.proBowl.contains { $0.player == player.id } }
@@ -247,6 +258,20 @@ extension Career {
 }
 
 public extension Career {
+    var hasFifthYearOptions: Bool {
+        guard let id = userClub, let ledger = market, ledger.phase.preparesNextSeason else { return false }
+        return optionPlayers(for: clubs[id], ledger: ledger).contains {
+            fifthYearEligibility(for: $0.id, ledger: ledger) != nil
+        }
+    }
+
+    var fifthYearOptionCount: Int {
+        guard let id = userClub, let ledger = market, ledger.phase.preparesNextSeason else { return 0 }
+        return optionPlayers(for: clubs[id], ledger: ledger).reduce(into: 0) { count, player in
+            if fifthYearEligibility(for: player.id, ledger: ledger) != nil { count += 1 }
+        }
+    }
+
     var fifthYearOptions: [FifthYearOption] {
         guard let id = userClub, let ledger = market else { return [] }
         let club = clubs[id]
@@ -259,7 +284,9 @@ public extension Career {
     }
 
     mutating func decideFifthYearOption(for player: Int, exercise: Bool) throws {
-        guard let id = userClub, var ledger = market, let option = fifthYearOptions.first(where: { $0.id == player })
+        guard let id = userClub, var ledger = market,
+              let athlete = optionPlayers(for: clubs[id], ledger: ledger).first(where: { $0.id == player }),
+              let option = fifthYearOption(for: athlete, club: clubs[id], ledger: ledger)
         else { throw DealError.notEligible }
         guard !exercise || option.canExercise else { throw DealError.overCap }
         fileFifthYearDecision(option, club: id, outcome: exercise ? .exercised : .declined, ledger: &ledger)
