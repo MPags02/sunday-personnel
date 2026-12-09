@@ -1360,6 +1360,9 @@ def record_conversion_downs(ledger, game):
             continue
         band = "1–2" if distance <= 2 else "3–6" if distance <= 6 else "7–10" if distance <= 10 else "11+"
         converted = play.get("firstDown", False) or (play.get("scoringTeam") == team and play.get("points", 0) >= 6)
+        # A personal foul after a stop moves the chains, but the offense did not convert the down.
+        if (play.get("personalFoul") or {}).get("gaveFirstDown"):
+            converted = False
         kicks = ("punt", "fieldGoal", "missedKick")
         if down == 4:
             spot = play["spot"]

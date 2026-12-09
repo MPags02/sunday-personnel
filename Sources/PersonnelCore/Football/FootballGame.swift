@@ -1454,6 +1454,30 @@ public struct FootballGame {
             event.detail += " Safety."
             changePossession()
             pendingKickoff = .safety
+        } else if var foul = PersonalFoul.resolve(on: event, offense: group.offense, defense: group.defense, seed: random.state) {
+            let names = (group.offense + group.defense).reduce(into: [Int: String]()) { $0[$1.id] = $1.name }
+            foul.yards = PersonalFoul.enforced(from: spot, onDefense: foul.onDefense)
+            let reached = spot >= lineToGain
+            if foul.onDefense {
+                // Marked off from the end of the run, with an automatic first down.
+                if !reached { foul.gaveFirstDown = true }
+                spot += foul.yards
+                firstDown(&event)
+            } else if reached {
+                // A foul after the line to gain was made: first and ten from where the yards leave the ball.
+                spot -= foul.yards
+                firstDown(&event)
+            } else if down == 4 {
+                // The ball goes over on downs, and the yards are marked off against the team that lost it.
+                event.detail += " Turnover on downs."
+                changePossession(at: 100 - (spot - foul.yards))
+            } else {
+                spot -= foul.yards
+                down += 1
+            }
+            event.personalFoul = foul
+            event.detail += " \(foul.kind.rawValue) on \(names[foul.playerID] ?? "the \(foul.onDefense ? "defense" : "offense")"), \(foul.yards) yards"
+                + (foul.onDefense ? " and an automatic first down." : ".")
         } else if spot >= lineToGain {
             firstDown(&event)
         } else if down == 4 {
