@@ -30,6 +30,24 @@ DOWNS = {"early down", "third or fourth and 7+", "other late down"}
 PARITIES = ("odd", "even")
 
 
+def validate_chart(new):
+    targets = new["targetFilm"]
+    identities = {str(passer["id"]) for passer in new["passers"] if passer["attempts"]}
+    if set(targets) != identities:
+        raise ValueError("Target chart lost or added a recorded passer")
+    for passer in new["passers"]:
+        chart = targets.get(str(passer["id"]), {})
+        for compound, row in chart.items():
+            pressure, down, depth, parity = compound.split(" · ")
+            if pressure not in PRESSURES or down not in DOWNS or depth not in DEPTHS or parity not in PARITIES:
+                raise ValueError(f"Unknown target chart cell {compound}")
+            if row.keys() != {"attempts", "completions"} or not 0 <= row["completions"] <= row["attempts"]:
+                raise ValueError("Invalid target chart totals")
+        for column in ("attempts", "completions"):
+            if sum(value[column] for value in chart.values()) != passer[column]:
+                raise ValueError(f"Target chart did not reproduce official {column}")
+
+
 def verify(directory):
     seasons = {}
     for shard, (artifact, digest) in SHARDS.items():
@@ -44,24 +62,10 @@ def verify(directory):
         if len(prior) != len(current) or len(current) != 18:
             raise ValueError(f"Wrong season count in {shard}")
         for old, new in zip(prior, current):
-            targets = new["targetFilm"]
             unextended = {key: value for key, value in new.items() if key != "targetFilm"}
             if unextended != old:
                 raise ValueError(f"Official or film results changed at {(old['seed'], old['offset'])}")
-            identities = {str(passer["id"]) for passer in new["passers"] if passer["attempts"]}
-            if set(targets) != identities:
-                raise ValueError("Target chart lost or added a recorded passer")
-            for passer in new["passers"]:
-                chart = targets.get(str(passer["id"]), {})
-                for compound, row in chart.items():
-                    pressure, down, depth, parity = compound.split(" · ")
-                    if pressure not in PRESSURES or down not in DOWNS or depth not in DEPTHS or parity not in PARITIES:
-                        raise ValueError(f"Unknown target chart cell {compound}")
-                    if row.keys() != {"attempts", "completions"} or not 0 <= row["completions"] <= row["attempts"]:
-                        raise ValueError("Invalid target chart totals")
-                for column in ("attempts", "completions"):
-                    if sum(value[column] for value in chart.values()) != passer[column]:
-                        raise ValueError(f"Target chart did not reproduce official {column}")
+            validate_chart(new)
             key = new["seed"], new["offset"]
             if key in seasons:
                 raise ValueError(f"Repeated season {key}")
