@@ -65,6 +65,74 @@ final class ReleaseQuoteTests: XCTestCase {
         XCTAssertEqual(lines.map(\.fromExtension), [false, true, true])
     }
 
+    func testPayrollSavingsMatchTheFullQuotesAcrossPhasesAndLedgerFormats() throws {
+        var (career, club) = try hired()
+        let roster = career.clubs[club].players.map(\.id)
+        let veteran = roster[0], expiring = roster[1], formerBonus = roster[2]
+        var original = try Deal(annual: 4_000, years: 2, guaranteed: 2_000, shape: .even)
+        original.proration = nil
+        var expired = original
+        expired.salaries = []
+        expired.guaranteed = 0
+        let extensionDeal = try Deal(annual: 4_500, years: 3, guaranteed: 5_400, shape: .even)
+        career.market?.contracts[veteran] = original
+        career.market?.contracts[expiring] = expired
+        career.market?.extensions[veteran] = extensionDeal
+        career.market?.extensions[expiring] = extensionDeal
+        career.market?.bonusProration = [
+            veteran: BonusProration(club: club, charges: [6_000, 6_000]),
+            formerBonus: BonusProration(club: (club + 1) % 32, charges: [200, 200]),
+        ]
+
+        func assertMatches(_ career: Career, file: StaticString = #filePath, line: UInt = #line) {
+            let full = career.clubs[club].players.reduce(into: [Int: Int]()) { quotes, player in
+                quotes[player.id] = career.releaseQuote(for: player.id)?.years.first?.savings
+            }
+            XCTAssertEqual(career.payrollReleaseSavings(), full, file: file, line: line)
+        }
+        for phase in [LeaguePhase.season, .retention, .freeAgency, .camp, .draft, .review] {
+            career.market?.phase = phase
+            assertMatches(career)
+            if phase == .draft || phase == .review { XCTAssertTrue(career.payrollReleaseSavings().isEmpty) }
+        }
+
+        career.market?.phase = .season
+        career.market?.dead[club] = [10_000_000]
+        XCTAssertNil(career.payrollReleaseSavings()[veteran])
+        assertMatches(career)
+        career.clubs[club].players = Array(career.clubs[club].players.prefix(22))
+        XCTAssertTrue(career.payrollReleaseSavings().isEmpty)
+        assertMatches(career)
+    }
+
+    func testPayrollSavingsUseTheNextCountedSalaryInCamp() throws {
+        var (career, club) = try hired()
+        career.market?.phase = .camp
+        let active = Array(career.clubs[club].players.prefix(52))
+        let extras = Array(try XCTUnwrap(career.market?.freeAgents).prefix(3))
+        XCTAssertEqual(active.count, 52)
+        XCTAssertEqual(extras.count, 3)
+        career.clubs[club].players = active + extras
+        for player in active {
+            career.market?.contracts[player.id] = try Deal(annual: 3_000, years: 1, guaranteed: 0, shape: .even)
+        }
+        let salaries = [2_600, 1_800, 1_200]
+        for (index, player) in extras.enumerated() {
+            career.market?.contracts[player.id] = try Deal(annual: salaries[index], years: 1,
+                                                        guaranteed: index == 2 ? 200 : 0, shape: .even)
+        }
+
+        let savings = career.payrollReleaseSavings()
+        XCTAssertEqual(savings[active[0].id], 1_200)
+        XCTAssertEqual(savings[extras[0].id], 800)
+        XCTAssertEqual(savings[extras[1].id], 0)
+        XCTAssertEqual(savings[extras[2].id], -200)
+        for player in active + extras {
+            let quote = try XCTUnwrap(career.releaseQuote(for: player.id))
+            XCTAssertEqual(savings[player.id], quote.capRoomAfter - quote.capRoomNow)
+        }
+    }
+
     func testAQuoteNeverChangesTheCareer() throws {
         let (career, club) = try hired()
         let player = try XCTUnwrap(career.clubs[club].players.first)
