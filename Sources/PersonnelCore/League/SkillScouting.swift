@@ -150,16 +150,15 @@ public extension Prospect {
 
     /// Every rating on the report, in board order (#559). A rating the club has not scouted carries the wide range
     /// anyone can draw from public tape, the same for every club; a visit replaces it with the club's own narrower
-    /// read. It is for the GM's screens only: no decision or filed report reads it, and it takes no draw.
+    /// read; growth is projected only from the club's own read. It is for the GM's screens only: no decision or filed
+    /// report reads it, and it takes no draw.
     func displayedSkillRatings(observer: Int) -> [ScoutedRating] {
-        let outlook = DraftGrowthOutlook(position: athlete.position, age: athlete.age, publicRank: publicRank)
         return boardSkillRatings(observer: observer).map { rating in
             guard rating.low == nil, let skill = PersonnelSkill(rawValue: rating.id) else { return rating }
             let range = publicSkillRange(skill)
             var shown = ScoutedRating(id: rating.id, label: rating.label, low: range.low, high: range.high,
                                       evidence: "Public tape · " + rating.evidence)
             shown.publicTape = true
-            shown.twoYearChange = outlook?.estimate(for: shown)
             return shown
         }
     }
