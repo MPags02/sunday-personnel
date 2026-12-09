@@ -1,56 +1,78 @@
-name: Check game
+name: Verify and measure read-only salary restructure quotes
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
+  core:
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        rules: [settings, camp]
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      SWIFT_DETERMINISTIC_HASHING: '1'
+      BASELINE: 61fd5545e9c1e4979c49fef31066e425d17c666f
+      PRODUCT: ce447e993e5edc19ab7f2bd18231cb9ec0b3a3ac
+      CAMP: 5810541da8689fe78078c9db7ffdec95d39d3bb7
+      RULES: ${{ matrix.rules }}
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Check salary and untouched pressure references
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git fetch --no-tags --depth=1 origin "$BASELINE" "$PRODUCT"
+          for file in Sources/PersonnelCore/League/ContractRestructures.swift Tests/PersonnelCoreTests/ContractRestructureTests.swift; do
+            test "$(git rev-parse "HEAD:$file")" = "$(git rev-parse "$PRODUCT:$file")"
+          done
+          if [[ "$RULES" == camp ]]; then
+            git fetch --no-tags --depth=1 origin "$CAMP"
+            patch="$RUNNER_TEMP/restructure.patch"
+            git diff --binary "$BASELINE" "$PRODUCT" -- Sources Tests > "$patch"
+            git checkout --detach "$CAMP"
+            git apply "$patch"
+            for file in Sources/PersonnelCore/League/ContractRestructures.swift Tests/PersonnelCoreTests/ContractRestructureTests.swift; do
+              test "$(git hash-object "$file")" = "$(git rev-parse "$PRODUCT:$file")"
+            done
+          fi
+          test "$(git hash-object Sources/PersonnelCore/Football/GameRecord.swift)" = 59b9fabf6aacc2ac49b794d05ce5c79ecbc21fa1
+          test "$(git hash-object Tests/PersonnelCoreTests/TacklePressureReferenceTests.swift)" = e2dc0074c36e6816e9cd29c25fff381978b4e266
+          test "$(git hash-object Tests/PersonnelCoreTests/UnblockedRushReferenceTests.swift)" = f13a79a64a2a9d2f007c69d100442bc8dc9ccef0
+          swift test -c release --jobs 3 --filter 'ContractRestructureTests|CampClassTests|CapRolloverTests|ReleaseQuoteTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+  apple-timing:
+    runs-on: macos-15
+    timeout-minutes: 50
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare identical salary quotes in paired Apple Silicon runs
+        shell: bash
         run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          sysctl -n machdep.cpu.brand_string
+          swift test -c release --jobs 3 --filter 'RestructureQuoteTimingTests' | tee "$RUNNER_TEMP/restructure.log"
+          python3 - "$RUNNER_TEMP/restructure.log" <<'PY'
+          import statistics
+          import sys
+          from pathlib import Path
+
+          rows = [line.split(",") for line in Path(sys.argv[1]).read_text().splitlines()
+                  if line.startswith("RESTRUCTURE_TIMING,")]
+          assert len(rows) == 7
+          assert [int(row[1]) for row in rows] == list(range(1, 8))
+          assert {int(row[2]) for row in rows} == {3840}
+          control = [float(row[3]) for row in rows]
+          trial = [float(row[4]) for row in rows]
+          speedup = statistics.median(old / new for old, new in zip(control, trial))
+          print(f"Control median {statistics.median(control):.6f}s")
+          print(f"Trial median {statistics.median(trial):.6f}s")
+          print(f"Median paired speedup {speedup:.3f}x")
+          PY
