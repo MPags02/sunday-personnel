@@ -147,7 +147,7 @@ extension Career {
         guard let contract = ledger.contracts[player.id], contract.years > 0, ledger.extensions[player.id] == nil else { return false }
         if let pick = prospectArchive.prospect(for: player.id), pick.teamID == club.id, (pick.draftSlot ?? Int.max) <= 64,
            let draftYear = pick.selectionProjection?.year, draftYear >= year - 1 { return false }
-        if let signed = ledger.signings?[player.id], signed.club == club.id, contract.matchesSigning(signed.terms),
+        if let signed = ledger.signingReport(for: player.id), signed.club == club.id, contract.matchesSigning(signed.terms),
            signed.year == year || (signed.year == year - 1 && signed.week > 22) { return false }
         return true
     }

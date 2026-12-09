@@ -288,7 +288,7 @@ public extension Career {
         let control = deal.tradeSurplus(annualValue: projection.estimate, extension: extensionDeal, firstSeasonShare: share)
         // A one-year signing gives the buyer the value above the remaining salary in that season.
         if observer != owner, deal.years == 1, extensionDeal == nil,
-           let signing = market.signings?[id], signing.terms.years == 1, deal.matchesSigning(signing.terms) {
+           let signing = market.signingReport(for: id), signing.terms.years == 1, deal.matchesSigning(signing.terms) {
             let signingSeason = signing.year + (signing.week > 22 ? 1 : 0)
             if signingSeason == personnelYear { return control }
         }

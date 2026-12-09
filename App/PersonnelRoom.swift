@@ -517,7 +517,7 @@ struct DealEditor: View {
                 let outcome = signingStatus(in: market)
                 Form {
                     Section {
-                        let signedClub = market.signings?[player.id]?.club
+                        let signedClub = market.signingReport(for: player.id)?.club
                         let grade = career.displayedProGrade(player, observer: club, onMarket: !extending)
                         let affiliation = extending ? career.clubs[club].name :
                             (market.freeAgents.contains { $0.id == player.id } ? "Free agent" : signedClub.map { career.clubs[$0].name } ?? "Free agent")
@@ -804,7 +804,7 @@ struct DealEditor: View {
                 return "Re-signed · " + terms(deal)
             }
         } else if !market.freeAgents.contains(where: { $0.id == player.id }) {
-            if let signed = market.signings?[player.id], let career = store.career {
+            if let signed = market.signingReport(for: player.id), let career = store.career {
                 return "Signed with \(career.clubs[signed.club].name). \(signed.reason)"
             }
             return "This player has left free agency."

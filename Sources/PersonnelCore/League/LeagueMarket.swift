@@ -233,7 +233,24 @@ public struct LeagueMarket: Codable, Equatable {
     /// Closer looks filed by every club (#193). Older saves have none.
     public var closerLooks: [CloserLook]?
     public var reserves: ReserveLists?
-    public var signings: [Int: SigningReport]?
+    @SigningReportHistory public var signings: [Int: SigningReport]? = nil
+    var signingHistory: SigningReportHistory {
+        get { _signings }
+        set { _signings = newValue }
+    }
+
+    public func signingReport(for player: Int) -> SigningReport? { _signings.report(for: player) }
+
+    /// A live market update can change only the inline reports.
+    public func hasNewSigning(for club: Int, since previous: LeagueMarket) -> Bool {
+        _signings.live?.contains { player, report in
+            report.club == club && previous.signingReport(for: player) != report
+        } == true
+    }
+
+    mutating func recordSigning(_ report: SigningReport, for player: Int) {
+        _signings.record(report, for: player)
+    }
     public var lastBiddingRound: SpringBiddingRound?
     public var counters: [Int: AgentCounter]?
     /// The agents' answers to the GM's free agent offers this league year (#468). Older saves have none.
@@ -1117,7 +1134,7 @@ public extension Career {
         if user != nil {
             // A player who turned the GM down and then signed with a rival in a later pass of this settlement.
             for (id, answer) in answers where answer.outcome != .elsewhere && answer.outcome != .signed && signed.contains(id) {
-                if let signing = m.signings?[id] { answers[id] = offerAnswer(answer, thenSigned: signing) }
+                if let signing = m.signingReport(for: id) { answers[id] = offerAnswer(answer, thenSigned: signing) }
             }
             let order = Dictionary(m.offers.enumerated().map { ($1.playerID, $0) }, uniquingKeysWith: { first, _ in first })
             m.fileOfferAnswers(answers.values.sorted { (order[$0.id] ?? Int.max, $0.id) < (order[$1.id] ?? Int.max, $1.id) },
@@ -1318,11 +1335,10 @@ public extension Career {
                     personalResponses[p.id] = "Your offer fell short of his terms for this job." + context
                 }
             }
-            if m.signings == nil { m.signings = [:] }
-            m.signings?[p.id] = SigningReport(year: year, week: week, club: winner.clubID,
+            m.recordSigning(SigningReport(year: year, week: week, club: winner.clubID,
                 bidders: finalBidders.count, terms: winner.deal, reason: reason,
                 roundBidders: freeAgency ? earlierBidders.union(finalBidders).count : nil, previousTarget: followups[winner.clubID]?.id,
-                releasedPlayerID: winner.releasing)
+                releasedPlayerID: winner.releasing), for: p.id)
             clubs[winner.clubID].players.append(p)
             m.noteCompensatorySigning(p.id, club: winner.clubID, deal: winner.deal, leagueYear: year + 1)
             m.contracts[p.id] = winner.deal

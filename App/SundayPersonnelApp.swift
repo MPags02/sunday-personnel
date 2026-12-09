@@ -40,7 +40,7 @@ enum CareerFeedback {
         case .signing:
             guard let id = current.userClub, previous.userClub == id,
                   let old = previous.market, let new = current.market else { return false }
-            if new.signings?.contains(where: { $0.value.club == id && old.signings?[$0.key] != $0.value }) == true {
+            if new.hasNewSigning(for: id, since: old) {
                 return true
             }
             let oldPractice = Set((old.reserves?.practice[id] ?? []).map(\.id))

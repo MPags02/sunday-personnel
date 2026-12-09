@@ -199,7 +199,7 @@ extension Career {
             for club in clubs {
                 let held = club.players + (ledger.reserves?.injured[club.id] ?? []) + (ledger.reserves?.practice[club.id] ?? [])
                 for player in held {
-                    let first = (ledger.signings?[player.id]).flatMap { row in
+                    let first = ledger.signingReport(for: player.id).flatMap { row in
                         row.year == year && (1...18).contains(row.week) ? row.week : nil
                     } ?? 1
                     let booked = ledger.contracts[player.id]?.earnSalary(through: completed, firstWeek: first) ?? 0

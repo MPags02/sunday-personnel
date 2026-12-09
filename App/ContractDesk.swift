@@ -65,7 +65,7 @@ struct PlayerContract: View {
                         Text("Priorities · " + career.contractPriorities(of: p).summary).font(.subheadline)
                     }.accessibilityIdentifier("resign-read")
                 }
-                if let report = m.signings?[p.id] {
+                if let report = m.signingReport(for: p.id) {
                     Section("Last free agency") {
                         Text(report.reason)
                         Text(report.bidderSummary).foregroundStyle(.secondary)

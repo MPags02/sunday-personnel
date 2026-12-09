@@ -39,7 +39,7 @@ extension Career {
 
     private func eligibleForRivalExtension(_ player: Athlete, club: Int, current: Deal, ledger: LeagueMarket) -> Bool {
         guard player.age + current.years <= 32, current.developmentalPay != .practice else { return false }
-        if let signing = ledger.signings?[player.id], signing.club == club, signing.year >= year - 1, signing.terms == current {
+        if let signing = ledger.signingReport(for: player.id), signing.club == club, signing.year >= year - 1, signing.terms == current {
             return false
         }
         // Drafted players must finish three seasons before renegotiating. Undrafted players must finish two.

@@ -728,12 +728,22 @@ public struct CareerDisk {
                 let expandedPages = Dictionary(uniqueKeysWithValues: archived.pages.enumerated().compactMap { index, page in
                     page.expandedSize.map { (index, $0) }
                 })
+                var filedSignings: [Int: SigningReportPage]?
+                if var signings = live.market?.signingHistory,
+                   signings.live?.isEmpty == false || !signings.filed.isEmpty {
+                    let personnel = Set(packed.currentPersonnel().keys)
+                    try signings.file(before: packed.year - 1, keeping: personnel, encoder: encoder)
+                    filedSignings = signings.filed.isEmpty ? nil : signings.filed
+                    signings.filed = [:]
+                    live.market?.signingHistory = signings
+                }
                 let dynasty = Dynasty(live: try encoder.encode(live), pages: archived.pages.map(\.bytes), players: playerArchive.count,
                                       vault: vaultPayload?.page?.bytes, retiredHistory: retiredPage,
                                       expandedPages: expandedPages.isEmpty ? nil : expandedPages,
-                                      expandedVault: vaultPayload?.page?.expandedSize, vaultBlocks: vaultPayload?.chunks)
+                                      expandedVault: vaultPayload?.page?.expandedSize, vaultBlocks: vaultPayload?.chunks,
+                                      filedSignings: filedSignings)
                 let rawVersion = retiredPage == nil ? (vaultPayload == nil ? 2 : 3) : 4
-                let version = vaultProspectsAreFiled ? 11 : dynasty.vaultBlocks != nil ? 10 : vaultLeagueGameFormat == .indexed ? 9
+                let version = filedSignings != nil ? 12 : vaultProspectsAreFiled ? 11 : dynasty.vaultBlocks != nil ? 10 : vaultLeagueGameFormat == .indexed ? 9
                     : vaultMedicalIsFiled ? 8 : vaultTransactionsAreFiled ? 7 : (dynasty.hasCompressedArchives ? 5 : rawVersion)
                 envelope = Envelope(version: version, dynasty: dynasty)
                 history = HistoryCache(records: records, pages: archived.pages, vault: vaultPayload == nil ? nil : vault,
@@ -812,7 +822,7 @@ public struct CareerDisk {
             let fields = try decoder.container(keyedBy: CodingKeys.self)
             version = try fields.decode(Int.self, forKey: .version)
             // Read the version before fields whose meaning may change in a later format.
-            guard version <= 11 else { throw FormatError.newerVersion }
+            guard version <= 12 else { throw FormatError.newerVersion }
             career = try fields.decodeIfPresent(Career.self, forKey: .career)
             dynasty = try fields.decodeIfPresent(Dynasty.self, forKey: .dynasty)
             savedAt = try fields.decodeIfPresent(Date.self, forKey: .savedAt)
@@ -832,6 +842,8 @@ public struct CareerDisk {
         var expandedVault: Int?
         /// Version 10 files a large vault as separately validated blocks.
         var vaultBlocks: SeasonVaultBlocks?
+        /// Version 12 holds inactive signing reports outside the inline market.
+        var filedSignings: [Int: SigningReportPage]?
 
         var hasCompressedArchives: Bool {
             expandedPages?.isEmpty == false || expandedVault != nil || retiredHistory?.expandedSize != nil
@@ -864,7 +876,7 @@ public struct CareerDisk {
                 throw CocoaError(.fileReadCorruptFile)
             }
             career = live
-        case 2, 3, 4, 5, 6, 7, 8, 9, 10, 11:
+        case 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12:
             guard let dynasty = envelope.dynasty, envelope.career == nil, dynasty.pages.count == 4 else {
                 throw CocoaError(.fileReadCorruptFile)
             }
@@ -876,13 +888,15 @@ public struct CareerDisk {
             let indexedGameLogsAreRequired = envelope.version == 9
             let vaultBlocksAreRequired = envelope.version == 10
             let prospectFilesAreRequired = envelope.version == 11
-            let vaultBlocksAreSupported = vaultBlocksAreRequired || prospectFilesAreRequired
+            let signingReportsAreRequired = envelope.version == 12
+            let vaultBlocksAreSupported = vaultBlocksAreRequired || prospectFilesAreRequired || signingReportsAreRequired
             let indexedGameLogsAreSupported = indexedGameLogsAreRequired || vaultBlocksAreSupported
             let filedVault = filmIsRequired || transactionsAreRequired || medicalIsRequired || indexedGameLogsAreSupported
             guard (dynasty.hasCompressedArchives || filedVault) == !uncompressed,
+                  signingReportsAreRequired == (dynasty.filedSignings != nil),
                   !vaultBlocksAreRequired || dynasty.vaultBlocks != nil,
                   dynasty.vaultBlocks == nil || (vaultBlocksAreSupported && dynasty.vault == nil),
-                  !filedVault || dynasty.vault != nil || dynasty.vaultBlocks != nil,
+                  !filedVault || signingReportsAreRequired || dynasty.vault != nil || dynasty.vaultBlocks != nil,
                   sizes.keys.allSatisfy(dynasty.pages.indices.contains),
                   dynasty.expandedVault == nil || dynasty.vault != nil,
                   envelope.version != 2 || dynasty.vault == nil,
@@ -914,7 +928,8 @@ public struct CareerDisk {
                         let medicalIsFiled = medicalIsRequired || (indexedGameLogsAreSupported && stored.filedMedical != nil)
                         try stored.validateTransactions(filed: transactionsAreFiled)
                         try stored.validateMedical(filed: medicalIsFiled)
-                        try stored.validateProspects(filed: prospectFilesAreRequired)
+                        try stored.validateProspects(filed: prospectFilesAreRequired ||
+                            (signingReportsAreRequired && stored.filedDraftClasses != nil))
                         let filmIsFiled = filmIsRequired || (filedVault && stored.filedFilm != nil)
                         let vault = try stored.openingFilm(filed: filmIsFiled)
                         restored.lock.withLock {
@@ -942,6 +957,14 @@ public struct CareerDisk {
             career.historyArchive.active = restored.records
             career.historyArchive.filed = restored.retired
             try restored.vault?.restore(into: &career)
+            if let pages = dynasty.filedSignings {
+                guard !pages.isEmpty, var signings = career.market?.signingHistory else {
+                    throw CocoaError(.fileReadCorruptFile)
+                }
+                for (bucket, page) in pages { try page.validate(bucket: bucket, inline: signings.live) }
+                signings.filed = pages
+                career.market?.signingHistory = signings
+            }
             history = HistoryCache(records: restored.records, pages: pages, vault: restored.vault,
                                    vaultPayload: vaultPayload,
                                    vaultFilmIsFiled: restored.vaultFilmIsFiled,
