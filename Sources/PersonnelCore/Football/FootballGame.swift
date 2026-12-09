@@ -1271,10 +1271,30 @@ public struct FootballGame {
                 read.firstContact = race.firstContact
                 read.openStop = race.stop
                 event.detail = "\(back.name) cleared \(safety.name)'s first pursuit angle."
+            } else if let front = event.shortYardage, (5...9).contains(front.yardsToGoal),
+                      event.readOption == nil, let assignedTrack = front.track {
+                let track: RunFitArrival.Track = assignedTrack == .outside ? .outside : .inside
+                var flow = RandomSource(seed: random.state ^ 0xa91f072bc355d4e3)
+                let width = RunFitArrival.landmark(track, unit: flow.unit()) * RunFitArrival.playSide(group)
+                let path = RunSupportTrack(track: track, width: width, runner: back, pressed: read.pressed, seed: random.state)
+                let projected = open.yards + timingGain
+                if let finish = ShortFieldPursuit.resolve(in: group, path: path, after: 0, avoiding: safety.id,
+                        projected: projected, yardsToGoal: front.yardsToGoal,
+                        shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown,
+                        space: min(1, (lane - 0.20) / 0.80), zone: zone, tired: tired, seed: random.state) {
+                    yards = finish.yards
+                    read.firstContact = finish.firstContact
+                    read.openStop = finish.stop
+                    read.fitTrack = track
+                    runFacts = runContactFacts(path, safetyDown: safetyDown, goalLine: front.yardsToGoal)
+                    event.detail = "Coverage stopped \(back.name) after he cleared the line."
+                } else {
+                    yards = projected
+                    event.detail = clearLaneDetail(for: back, against: safety, outran: open.outran)
+                }
             } else {
                 yards = open.yards + timingGain
-                event.detail = open.outran ? "\(back.name) outran \(safety.name) down the sideline."
-                    : "\(back.name) beat \(safety.name)'s pursuit into open field."
+                event.detail = clearLaneDetail(for: back, against: safety, outran: open.outran)
             }
         } else {
             let space = min(1, (lane - 0.20) / 0.80)
@@ -1370,8 +1390,8 @@ public struct FootballGame {
                 escaped && (5...9).contains(front.yardsToGoal) ? front.yardsToGoal : nil
             }
             let stop = pursuitGoal.flatMap { goal in
-                arrival.shortFieldPursuit(in: group, path: path, after: contactDepth, projected: projected,
-                                          yardsToGoal: goal, shell: rosters[1 - side].club.plan.defense,
+                ShortFieldPursuit.resolve(in: group, path: path, after: contactDepth, avoiding: arrival.defender.id,
+                                          projected: projected, yardsToGoal: goal, shell: rosters[1 - side].club.plan.defense,
                                           safetyDown: safetyDown, space: space, zone: zone, tired: tired, seed: random.state)
             }
             yards = stop?.yards ?? projected
@@ -1406,6 +1426,11 @@ public struct FootballGame {
             event.yards = Int(jointFinish.spot.rounded())
             event.tackle = jointFinish.credit
         }
+    }
+
+    private func clearLaneDetail(for back: Athlete, against safety: Athlete, outran: Bool) -> String {
+        outran ? "\(back.name) outran \(safety.name) down the sideline."
+            : "\(back.name) beat \(safety.name)'s pursuit into open field."
     }
 
     /// The run's support players start from the same seed the run gives them.
