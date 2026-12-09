@@ -15,8 +15,10 @@ final class UnsignedSpringMarketTests: XCTestCase {
         XCTAssertEqual(game.market?.unsignedSpringMarket?.players, [veteran.id])
         let upcoming = game.year + 1
         game.market?.phase = .camp
+        game.campGamesPlayed = MedicalCalendar.exhibitions
         let late = game.evaluation(of: veteran, for: club)
         let campTarget = game.market!.acceptanceTarget(for: late)
+        XCTAssertEqual(campTarget, Double(LeagueMarket.backupPay), accuracy: 0.001, "camp ends with his ask at backup pay (#410)")
         game.year = upcoming
         game.week = 1
         game.market?.phase = .season
@@ -24,8 +26,7 @@ final class UnsignedSpringMarketTests: XCTestCase {
         game.market?.freeAgents.append(other)
         let opening = game.evaluation(of: veteran, for: club)
         XCTAssertNotNil(opening.unsignedMarketNote)
-        XCTAssertEqual(game.market!.acceptanceTarget(for: opening) / Double(opening.estimate),
-                       campTarget / Double(late.estimate), accuracy: 0.0001)
+        XCTAssertEqual(game.market!.acceptanceTarget(for: opening), campTarget, accuracy: 0.001, "the season opens where camp left it")
         let fresh = game.evaluation(of: other, for: club)
         XCTAssertNil(fresh.unsignedMarketNote)
         XCTAssertEqual(game.market!.acceptanceTarget(for: fresh), 0.91 * Double(fresh.estimate), accuracy: 0.001)
