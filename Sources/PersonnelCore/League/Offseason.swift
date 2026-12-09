@@ -367,7 +367,7 @@ public extension Career {
     internal func seasonsWithoutASnap(_ player: Int, playedThisSeason: Bool, archive: [Int: [PlayerSeason]]?) -> Int {
         if playedThisSeason { return 0 }
         let lastPlayed = archive?[player]?.last(where: { $0.line.snaps > 0 })?.year
-        let entered = draftArchive?[player]?.collegeClassYear
+        let entered = prospectArchive.prospect(for: player)?.collegeClassYear
         let idleSince = lastPlayed ?? entered.map { $0 - 1 } ?? (history.first?.year ?? year) - 1
         return year - idleSince
     }
@@ -493,12 +493,13 @@ public extension Career {
         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
         reportHoldoutsForOpener()
         if let board = draft {
-            var archive = draftArchive ?? [:]
+            var archive = prospectArchive
+            if archive.live == nil { archive.live = [:] }
             for var file in board.selected + board.board.filter({ $0.teamID == nil }) {
                 file.collegeClassYear = board.year
-                archive[file.id] = file
+                archive.record(file)
             }
-            draftArchive = archive
+            prospectArchive = archive
         }
         if market?.reserves == nil { market?.reserves = ReserveLists() }
         market?.reserves?.openingPriority = draft?.order.filter { $0.round == 1 }.map(\.original)
