@@ -435,6 +435,18 @@ final class ReserveTests: XCTestCase {
         XCTAssertEqual(market.freeAgents.first { $0.id == offer.playerID }?.position, search.position)
         XCTAssertEqual(offer.deal.years, 1)
 
+        // With only a handful of healthy free agents left at the position, the club leaves them for a lost starter.
+        var thin = game
+        var kept = 0
+        thin.market?.freeAgents.removeAll { player in
+            guard player.position == search.position, player.weeksOut == 0 else { return false }
+            kept += 1
+            return kept > Career.streetDepthKept
+        }
+        let thinMarket = try XCTUnwrap(thin.market)
+        let thinPlan = try thin.rivalMarketPlan(in: thinMarket, priority: thinMarket.freeAgents, user: user, limit: 53)
+        XCTAssertFalse(thinPlan.searches.contains { $0.club == rival.id && $0.position == search.position })
+
         // The depth search draws from its own stream: the shared one ends where it would have without the injury.
         var control = untouched
         let controlMarket = try XCTUnwrap(control.market)
