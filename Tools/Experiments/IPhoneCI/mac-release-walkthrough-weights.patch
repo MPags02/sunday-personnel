@@ -1,0 +1,15 @@
+--- a/run-ui.sh
++++ b/run-ui.sh
+@@ -19,4 +19,12 @@
+ # Slowest and most fragile tests first, one per group; the rest go to the lightest group.
+ typeset -A cost; cost=(testDraftPickTradeOfferAndFiledRole 127 testFullRosterOfferRetainsItsNamedRelease 52 testLeagueHistoryAfterTheSeason 36 testStartACareerAndHireFromTheJobBoard 18 testLinemanCareerProtectionAndReceiverFile 77 testPromoteBackupQuarterbackAndKeepItAfterRelaunch 31 testScoutDraftBoardAndCompareProspects 141 testSplitReturnDepthAndRestoreCoachAtCompactSize 48 testWeeklyStarterInjuryOpensTheAffectedDepthChart 9 testBroadcastBoxScoreWaitsForEachPlay 30 testCompareQuarterbacksAtAccessibilityTextSize 127 testCutdownAndOpeningDayFromCamp 86 testRunningBackStudyShowsItsReadsBesideAnUnstudiedBack 43 testFileEditAndWithdrawWaiverClaimFromFullRoster 68 testFindLateRoundProspectWithoutScrolling 38 testFreeAgencyBiddingRoundFromTheOffice 24 testRetentionAfterTheSeasonFromTheOffice 77 testWeekOneGameFilmAndBoxScore 56 testSwitchToDarkAppearanceAndKeepItAfterRelaunch 35)
++# Median test seconds from four completed Mac gates.
++cost+=(
++  testTapThroughANewCareerAndWeekOne 1045
++  testTapThroughFreeAgency 460
++  testTapThroughTheDraftAndCamp 587
++  testTapThroughTheSeasonReviewAndRetention 1041
++  testTapThroughTheSeasonToTheReview 801
++)
+ sorted=($(for t in $tests; do echo "${cost[$t]:-60} $t"; done | sort -rn | awk '{print $2}'))
+ sims=("$(cat $S/sim-udid)" "$(cat $S/sim-udid-2)")  # disk/load policy: at most 2 simulators (12-04)
