@@ -295,6 +295,9 @@ struct StaffRoom: View {
                 case .schemes: StaffSchemes(career: career, office: office, club: club)
                 case .moves: StaffMoves(career: career, office: office)
                 }
+            } else {
+                ContentUnavailableView("No staff on file", systemImage: "person.2",
+                                       description: Text("This career has no coaching staff records."))
             }
         }
         .navigationTitle("Staff").navigationBarTitleDisplayMode(.inline)

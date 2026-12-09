@@ -355,6 +355,9 @@ struct PersonnelRoom: View {
                         }
                     }
                 }
+            } else {
+                ContentUnavailableView("No contracts on file", systemImage: "person.text.rectangle",
+                                       description: Text("This career has no contract market, so there is no payroll, cap or free agency to manage."))
             }
         }
         .listSectionSpacing(.compact)
