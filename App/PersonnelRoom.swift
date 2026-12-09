@@ -172,8 +172,8 @@ struct FreeAgentsRoom: View {
             if let career, let market = career.market {
                 Section {
                     DeskFigures(items: [(label: "Cap room", value: money(market.capRoom(for: career.clubs[club]))),
-                                        (label: "Roster", value: String(career.clubs[club].players.count)),
-                                        (label: "Answers", value: String(career.offerAnswers.count))])
+                                        (label: "Roster", value: "\(career.clubs[club].players.count) / \(market.phase == .season ? 53 : 90)"),
+                                        (label: "Offers answered", value: String(career.offerAnswers.count))])
                         .listRowBackground(Palette.clubGreen)
                     Picker("Free agency desk", selection: $desk) {
                         ForEach(Desk.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -761,6 +761,12 @@ struct DealEditor: View {
                 let value = career.evaluation(of: player, for: club, extensionMarket: extending ? career.market : nil)
                 annual = Double(value.estimate) / 1000
                 guarantee = annual
+                // A spring offer to a starter-priced player opens at the league's standard terms: three years, two
+                // from age 30, half guaranteed (#549). Camp and in-season signings stay at one year.
+                if !extending, career.market?.phase == .freeAgency, value.estimate >= 3_000 {
+                    years = player.age >= 30 ? 2 : 3
+                    guarantee = (annual * Double(years) / 2 * 100).rounded() / 100
+                }
                 if let rookie = value.undraftedOffer { setTerms(rookie) }
                 if let offer = career.market?.offers.first(where: { $0.playerID == player.id && $0.clubID == club }) {
                     setTerms(offer.deal)
