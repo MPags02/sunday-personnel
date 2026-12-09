@@ -54,6 +54,44 @@ final class FilmArchiveTests: XCTestCase {
         XCTAssertEqual(pick.keyPlays.filter { $0.id == stop.id }.count, 1)
     }
 
+    func testClubFilmLookupKeepsTheLatestRequestedHeaderAndItsFiledPlays() throws {
+        var career = Career(seed: 5931)
+        try career.acceptJob(career.openings[0])
+        let club = try XCTUnwrap(career.userClub)
+        let fixtures = career.regularSeason(of: club)
+        let first = fixtures[0]
+        let second = fixtures[1]
+        let missing = fixtures[2]
+        let play = PlayEvent(id: 1, quarter: 1, seconds: 120, offenseID: first.home, down: 1, toGo: 10,
+                             spot: 25, kind: .run, yards: 24)
+        var game = GameRecord(homeID: first.home, awayID: first.away)
+        game.events = [play]
+        game.homePoints = 10
+        career.fileGame(game, fixture: first)
+        game.homePoints = 17
+        career.fileGame(game, fixture: first)
+        let newest = try XCTUnwrap(career.archivedGame(for: first))
+        let filed = try FilmEntry.Filed(newest).reopen()
+        let latestIndex = try XCTUnwrap(career.filmArchive?.indices.last)
+        career.filmArchive?[latestIndex] = filed
+
+        let otherGame = GameRecord(homeID: second.home, awayID: second.away)
+        career.fileGame(otherGame, fixture: second)
+        career.year -= 1
+        game.homePoints = 24
+        career.fileGame(game, fixture: first)
+        career.year += 1
+
+        let selected = career.archivedGames(for: [first, second, first, missing])
+        XCTAssertEqual(Set(selected.keys), [first.id, second.id])
+        XCTAssertEqual(selected[first.id], career.archivedGame(for: first))
+        XCTAssertEqual(selected[second.id], career.archivedGame(for: second))
+        XCTAssertEqual(selected[first.id]?.homePoints, 17)
+        XCTAssertTrue(try XCTUnwrap(selected[first.id]).hasFiledPlays)
+        XCTAssertEqual(selected[first.id]?.keyPlays, [play])
+        XCTAssertTrue(career.archivedGames(for: []).isEmpty)
+    }
+
     func testFinalChanceRequiresALiveOneScoreOpportunityAndTheLastLosingPossession() {
         var game = GameRecord(homeID: 0, awayID: 1)
         game.homePoints = 21
