@@ -720,7 +720,7 @@ public extension Career {
                                      depthObserver: scout ?? Evaluation.independentObserver, workload: workload,
                                      skillRead: read.skills,
                                      outlookClub: includesReport && [.wr, .te].contains(p.position) ? passingView(of: team, for: scout) : nil,
-                                     includesReceivingOutlook: includesReport,
+                                     includesReceivingOutlook: includesReport, includesEvidence: includesReport,
                                      depthRead: depthRead ?? { overallRead(of: $0, by: scout) })
         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
            let offer = RookieScale.undraftedOffer(for: value) {
