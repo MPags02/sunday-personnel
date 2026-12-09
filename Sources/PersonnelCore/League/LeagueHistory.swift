@@ -145,15 +145,19 @@ public extension Career {
     func priorSeasons(_ playerID: Int) -> [PlayerSeason] { filedSeasons(for: playerID) ?? [] }
 
     func currentPersonnel() -> [Int: (player: Athlete, club: Int)] {
-        var people: [Int: (Athlete, Int)] = [:]
+        currentPersonnelIndex { (player: $0, club: $1) }
+    }
+
+    internal func currentPersonnelIndex<Value>(_ value: (Athlete, Int) -> Value) -> [Int: Value] {
+        var people: [Int: Value] = [:]
+        let reserves = market?.reserves
         for club in clubs {
-            let reserves = market?.reserves
-            for player in club.players + (reserves?.injured[club.id] ?? []) + (reserves?.practice[club.id] ?? []) {
-                people[player.id] = (player, club.id)
-            }
+            for player in club.players { people[player.id] = value(player, club.id) }
+            for player in reserves?.injured[club.id] ?? [] { people[player.id] = value(player, club.id) }
+            for player in reserves?.practice[club.id] ?? [] { people[player.id] = value(player, club.id) }
         }
-        for waiver in market?.reserves?.waivers ?? [] { people[waiver.id] = (waiver.athlete, -1) }
-        for player in market?.freeAgents ?? [] { people[player.id] = (player, -1) }
+        for waiver in reserves?.waivers ?? [] { people[waiver.id] = value(waiver.athlete, -1) }
+        for player in market?.freeAgents ?? [] { people[player.id] = value(player, -1) }
         return people
     }
 
