@@ -337,6 +337,35 @@ public extension Career {
         return lines.sorted { $0.player < $1.player }
     }
 
+    /// Every requested season's ballot from one reading of the archive, each the same as `honorBallot(year:)`.
+    /// A retired player's seasons are filed as one page, so reading season by season decodes his career once for
+    /// every year he played (#577).
+    internal func honorBallots(years wanted: Set<Int>) -> [Int: [HonorBallotLine]] {
+        var ballots = Dictionary(uniqueKeysWithValues: wanted.map { ($0, [HonorBallotLine]()) })
+        guard !wanted.isEmpty else { return ballots }
+        var fallback: [Int: (name: String, position: Position)]?
+        func legacyIdentity(for id: Int) -> (name: String, position: Position)? {
+            if fallback == nil {
+                var people: [Int: (name: String, position: Position)] = [:]
+                for retired in retirees ?? [] { people[retired.id] = (retired.athlete.name, retired.athlete.position) }
+                for (player, entry) in currentPersonnel() { people[player] = (entry.player.name, entry.player.position) }
+                fallback = people
+            }
+            return fallback?[id]
+        }
+        forEachPlayerHistory { id, seasons in
+            // As in the single-season ballot, a player's last row for a year is the one that counts.
+            var counted = Set<Int>()
+            for row in seasons.reversed() where wanted.contains(row.year) && counted.insert(row.year).inserted {
+                let identity = row.name == nil || row.position == nil ? legacyIdentity(for: id) : nil
+                guard let position = row.position ?? identity?.position else { continue }
+                let name = row.name ?? identity?.name ?? "Player \(id)"
+                ballots[row.year]?.append(HonorBallotLine(player: id, name: name, position: position, club: row.club, line: row.line))
+            }
+        }
+        return ballots.mapValues { lines in lines.sorted { $0.player < $1.player } }
+    }
+
     /// The season's All-Pro and Pro Bowl teams. Seasons closed before honors were kept are rebuilt from season lines.
     func honorRoll(year season: Int) -> SeasonHonorRoll? {
         honorRoll(year: season, checkingCancellation: {})
