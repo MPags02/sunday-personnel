@@ -47,6 +47,22 @@ private struct SeasonStepSheet: View {
     let step: SeasonStep
     let confirm: () -> Void, cancel: () -> Void
 
+    /// What starting the season does. Undecided fifth-year options lapse with it (#541).
+    private static func seasonFigures(career: Career, team: GameClub, left: Int, holdouts: Int) -> [StepFigure] {
+        var figures = [
+            StepFigure(label: "Preseason games left", value: left == 0 ? "None" : "\(left), simulated", tone: left == 0 ? .plain : .notice),
+            StepFigure(label: "Camp", value: "Ends now", tone: .notice),
+            StepFigure(label: "Opening roster", value: "\(team.players.count) / 53", tone: team.players.count == 53 ? .good : .alert),
+            StepFigure(label: "Holdouts", value: holdouts == 0 ? "None" : "\(holdouts), report for Week 1", tone: holdouts == 0 ? .plain : .alert),
+        ]
+        let options = career.fifthYearOptions.count
+        if options > 0 {
+            figures.append(StepFigure(label: "Fifth-year options", value: "\(options) undecided, lapse now", tone: .alert))
+        }
+        figures.append(StepFigure(label: "Cap room", value: money(career.market?.capRoom(for: team) ?? 0)))
+        return figures
+    }
+
     var body: some View {
         let team = career.clubs[club]
         let kicker = "\(String(career.personnelYear)) · \(career.calendarPeriod)"
@@ -79,13 +95,9 @@ private struct SeasonStepSheet: View {
         case .season:
             let left = career.remainingPreseasonGames
             let holdouts = team.players.filter { career.isHoldingOut($0.id) }
-            SeasonStepCard(career: career, club: club, kicker: kicker, title: step.title, figures: [
-                StepFigure(label: "Preseason games left", value: left == 0 ? "None" : "\(left), simulated", tone: left == 0 ? .plain : .notice),
-                StepFigure(label: "Camp", value: "Ends now", tone: .notice),
-                StepFigure(label: "Opening roster", value: "\(team.players.count) / 53", tone: team.players.count == 53 ? .good : .alert),
-                StepFigure(label: "Holdouts", value: String(holdouts.count), tone: holdouts.isEmpty ? .plain : .alert),
-                StepFigure(label: "Cap room", value: money(career.market?.capRoom(for: team) ?? 0)),
-            ], playersTitle: "Holding out", players: Array(holdouts.prefix(4)),
+            SeasonStepCard(career: career, club: club, kicker: kicker, title: step.title,
+                           figures: Self.seasonFigures(career: career, team: team, left: left, holdouts: holdouts.count),
+                           playersTitle: "Holding out", players: Array(holdouts.prefix(4)),
                            confirmation: step.confirmation, cancellation: "Not yet", confirm: confirm, cancel: cancel)
         case .retirement:
             SeasonStepCard(career: career, club: club, kicker: "This cannot be undone", title: step.title, figures: [
@@ -464,7 +476,8 @@ struct ClubTabs: View {
                             Text("AGE").scaledColumn(32, .trailing)
                         }
                         .font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
-                        ForEach(review.players.prefix(4)) { player in
+                        // The four best by overall, as the card's heading says (#543). The review lists them by snaps.
+                        ForEach(Array(review.players.sorted { ($0.grade, -$0.id) > ($1.grade, -$1.id) }.prefix(4))) { player in
                             HStack(spacing: 8) {
                                 PlayerPortraitView(portrait: portrait(player, clubID: club)).frame(width: 30, height: 33)
                                     .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
@@ -481,6 +494,20 @@ struct ClubTabs: View {
                             .opensPlayerFile(.athlete(player))
                         }
                     }
+                }
+            }
+            // His own players who retired when the retention period opened (#542).
+            let retired = (career.retirees ?? []).filter { $0.clubID == club && $0.year == career.year }
+            if !retired.isEmpty {
+                DeskHeading(title: retired.count == 1 ? "Retired this spring" : "Retired this spring · \(retired.count)")
+                ForEach(retired) { retiree in
+                    DeskRow(portrait: portrait(retiree.athlete, clubID: club),
+                            title: "\(retiree.athlete.position.rawValue) \(retiree.athlete.name)",
+                            range: career.marketLine(for: retiree.athlete, observer: club).range,
+                            detail: "Retired at \(retiree.athlete.age)")
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("retired-\(retiree.id)")
+                    Divider()
                 }
             }
             DeskHeading(title: "Needs you", urgent: true)
@@ -513,9 +540,27 @@ struct ClubTabs: View {
                     CampReportRoom(club: club)
                 }
             }
+            // The preseason game just played, and who it cost (#560).
+            if let game = career.latestGame, case let .preseason(_, number)? = game.playedFixture, number == career.completedPreseasonGames {
+                let home = game.homeID == club
+                let ours = home ? game.homePoints : game.awayPoints, theirs = home ? game.awayPoints : game.homePoints
+                let outcome = ours > theirs ? "W" : (ours < theirs ? "L" : "T")
+                let rival = career.clubs[home ? game.awayID : game.homeID].name
+                deskButton(DeskRow(symbol: "football", title: "Preseason game \(number) of 3",
+                                   detail: "\(outcome) \(ours)-\(theirs) \(home ? "vs" : "at") \(rival)", action: "Game day"),
+                           id: "preseason-result") { tab = .gameDay }
+                let hurt = team.players.filter { $0.weeksOut > 0 }
+                if !hurt.isEmpty {
+                    deskLink(DeskRow(symbol: "cross.case", title: hurt.count == 1 ? "1 player injured" : "\(hurt.count) players injured",
+                                     detail: hurt.prefix(3).map { "\($0.position.rawValue) \($0.name) \($0.weeksOut) wk" }.joined(separator: " · "),
+                                     action: "Reserve"), id: "camp-injuries") { ReserveRoom(club: club) }
+                }
+            }
             ForEach(team.players.filter { career.isHoldingOut($0.id) }) { player in
                 deskLink(DeskRow(portrait: portrait(player, clubID: club), title: "\(player.name) is holding out",
-                                 range: career.marketLine(for: player, observer: club).range, action: "Contract", urgent: true,
+                                 range: career.marketLine(for: player, observer: club).range,
+                                 detail: "Reports for Week 1 if unsigned", action: "Contract", urgent: true,
+                                 spoken: "\(player.name) is holding out",
                                  file: .athlete(player)),
                          id: "holdout-\(player.id)") { PlayerContract(club: club, playerID: player.id) }
             }
@@ -533,6 +578,14 @@ struct ClubTabs: View {
             }
             deskLink(DeskRow(symbol: "figure.american.football", title: "Training camp", detail: "Position battles and camp movers", action: "Open")) { CampRoom(club: club) }
             deskLink(DeskRow(symbol: "graduationcap", title: "Undrafted rookies", action: "Open")) { DraftRoom(club: club) }
+            // Injured reserve, the practice squad and the waiver wire, which camp otherwise hides on Personnel (#564).
+            let lists = market.reserves
+            deskLink(DeskRow(symbol: "cross.case", title: "Reserve lists",
+                             detail: "Injured reserve \(lists?.injured[club]?.count ?? 0) · Practice squad \(lists?.practice[club]?.count ?? 0)",
+                             action: "Open", spoken: "Reserve lists"), id: "camp-reserve-lists") { ReserveRoom(club: club) }
+            deskLink(DeskRow(symbol: "list.bullet.rectangle", title: "Waiver wire",
+                             detail: "\(lists?.waivers.count ?? 0) on waivers", action: "Open", spoken: "Waiver wire"),
+                     id: "camp-waiver-wire") { WeeklyWaiverRoom(club: club) }
         // Review and the draft used to leave this list as a bare heading (#523).
         case .review:
             deskLink(DeskRow(symbol: "trophy", title: "Season recap and awards", action: "Open")) { LeagueHistoryRoom() }
@@ -542,7 +595,10 @@ struct ClubTabs: View {
             EmptyView()
         }
         if !career.fifthYearOptions.isEmpty {
-            deskLink(DeskRow(symbol: "calendar.badge.plus", title: "Review fifth-year options", action: "Review")) { FifthYearOptionsRoom() }
+            let undecided = career.fifthYearOptions.count
+            deskLink(DeskRow(symbol: "calendar.badge.plus", title: "Review fifth-year options",
+                             detail: "\(undecided) undecided · \(undecided == 1 ? "lapses" : "lapse") when the season starts",
+                             action: "Review", urgent: market.phase == .camp, spoken: "Review fifth-year options")) { FifthYearOptionsRoom() }
         }
         if [.freeAgency, .draft, .camp].contains(market.phase), let round = market.lastBiddingRound, round.year == career.year + 1 {
             deskLink(DeskRow(symbol: "list.number", title: "Last bidding round", action: "Open")) {
@@ -726,7 +782,7 @@ struct ClubTabs: View {
                             }
                         }
                         if career.remainingPreseasonGames > 0 {
-                            barButton("Play a preseason game", prominent: career.campFastForward == nil) {
+                            barButton("Play preseason game \(career.completedPreseasonGames + 1) of 3", prominent: career.campFastForward == nil) {
                                 store.edit(label: "Playing a preseason game") { try $0.playPreseason() }
                             }
                         }
