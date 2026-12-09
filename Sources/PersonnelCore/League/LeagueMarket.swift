@@ -474,6 +474,28 @@ public struct LeagueMarket: Codable, Equatable {
         }
     }
 
+    func activeReleaseIndex(_ player: Int, from club: GameClub, capCheckedWithTrade: Bool = false) throws -> Int {
+        guard let index = club.players.firstIndex(where: { $0.id == player }) else { throw DealError.notEligible }
+        try checkActiveRelease(player, from: club, capCheckedWithTrade: capCheckedWithTrade)
+        return index
+    }
+
+    /// Apply only the contract and cap changes shared by a posted release and its quote.
+    @discardableResult
+    mutating func closeReleasedContract(for player: Int, from club: Int) -> (contract: Deal?, extensionDeal: Deal?) {
+        let contract = contracts.removeValue(forKey: player)
+        let agreed = extensions.removeValue(forKey: player)
+        accelerateBonus(for: player, from: club)
+        rights[player] = nil
+        if let contract { chargeRelease(contract, club: club) }
+        if let agreed { chargeRelease(agreed, club: club, offset: contract?.years ?? 0) }
+        return (contract, agreed)
+    }
+
+    static func releaseRequiresWaivers(_ athlete: Athlete, contract: Deal) -> Bool {
+        athlete.age <= 25 && contract.years > 0
+    }
+
     mutating func recordRelease(_ player: Athlete, from club: GameClub) {
         recordActiveDeparture(player.id, from: club.id)
         unsignedSpringMarket?.players.remove(player.id)
@@ -482,13 +504,8 @@ public struct LeagueMarket: Codable, Equatable {
         noteCompensatoryRelease(player.id, from: club.id)
         let owed = releaseCharges(for: player.id).reduce(0, +)
             + (bonusProration?[player.id].map { $0.club == club.id ? $0.remaining : 0 } ?? 0)
-        let contract = contracts.removeValue(forKey: player.id)
-        let agreed = extensions.removeValue(forKey: player.id)
-        accelerateBonus(for: player.id, from: club.id)
-        rights[player.id] = nil
-        if let contract { chargeRelease(contract, club: club.id) }
-        if let agreed { chargeRelease(agreed, club: club.id, offset: contract?.years ?? 0) }
-        if let contract, player.age <= 25, contract.years > 0 {
+        let (contract, agreed) = closeReleasedContract(for: player.id, from: club.id)
+        if let contract, Self.releaseRequiresWaivers(player, contract: contract) {
             if reserves == nil { reserves = ReserveLists() }
             reserves?.waivers.append(WaiverPlayer(athlete: player, formerClub: club.id, contract: contract, agreedExtension: agreed, claims: []))
         } else { freeAgents.append(player) }
@@ -794,8 +811,8 @@ public extension Career {
     }
 
     internal mutating func release(_ playerID: Int, from id: Int, capCheckedWithTrade: Bool = false) throws {
-        guard var m = market, let i = clubs[id].players.firstIndex(where: { $0.id == playerID }) else { throw DealError.notEligible }
-        try m.checkActiveRelease(playerID, from: clubs[id], capCheckedWithTrade: capCheckedWithTrade)
+        guard var m = market else { throw DealError.notEligible }
+        let i = try m.activeReleaseIndex(playerID, from: clubs[id], capCheckedWithTrade: capCheckedWithTrade)
         let player = clubs[id].players.remove(at: i)
         clubs[id].vacateReturns(playerID)
         m.recordRelease(player, from: clubs[id])
