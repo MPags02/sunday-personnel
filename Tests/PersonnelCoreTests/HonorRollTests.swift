@@ -313,6 +313,61 @@ final class HonorRollTests: XCTestCase {
         XCTAssertEqual(vote.finalists.first?.player, 9)
     }
 
+    func testClubHonorsReadFiledSplitsAndCanStopBetweenPlayerHistories() throws {
+        var game = Career(seed: 515)
+        let player = 900_001
+        let other = 900_002
+        let oldYear = game.year - 3
+        let splitYear = oldYear + 1
+        let latestYear = oldYear + 2
+        let line = PlayerLine()
+        let seasons = [
+            PlayerSeason(year: oldYear, club: 7, line: line),
+            PlayerSeason(year: splitYear, club: 9, line: line, splits: [7: line, 9: line]),
+            PlayerSeason(year: latestYear, club: 7, line: line),
+            PlayerSeason(year: latestYear, club: 9, line: line),
+        ]
+        game.historyArchive.filed[player] = try XCTUnwrap(FiledPlayerSeasons(seasons))
+        game.historyArchive.filed[other] = try XCTUnwrap(FiledPlayerSeasons([
+            PlayerSeason(year: oldYear, club: 9, line: line),
+        ]))
+        game.history = (oldYear...latestYear).map {
+            SeasonFinish(year: $0, champion: 7, runnerUp: 9, standings: [])
+        }
+        game.honors = (oldYear...latestYear).map {
+            LeagueHonors(year: $0, mvp: player, defender: other, rookie: -1,
+                         mvpName: "Filed Winner", defenderName: "Other Inductee", rookieName: "Unawarded")
+        }
+        let firstTeam = HonorSelection(player: player, name: "Filed Winner", slot: .wr, club: 7, score: 1)
+        game.honorRolls = [
+            SeasonHonorRoll(year: splitYear, firstTeam: [firstTeam], secondTeam: [], proBowl: [], firstTeamBar: [:]),
+        ]
+        let members = [(player, "Filed Winner"), (other, "Other Inductee")].map { id, name in
+            HallOfFameCandidate(player: id, name: name, position: .wr, club: 9, lastSeason: latestYear,
+                                resume: HallOfFameResume(), voteRank: 1, senior: false)
+        }
+        game.hallOfFame = [HallOfFameClass(year: game.year, inductees: members, finalists: [])]
+
+        let awards = game.clubAwardWinners(7, checkingCancellation: {})
+        XCTAssertEqual(awards.map(\.year), [splitYear, splitYear, oldYear])
+        XCTAssertEqual(awards.map(\.award), ["First-team All-Pro · WR", "Most valuable player", "Most valuable player"])
+        XCTAssertTrue(awards.allSatisfy { $0.player == player })
+        XCTAssertEqual(awards, game.clubAwardWinners(7))
+        XCTAssertEqual(game.clubHallOfFamers(7, checkingCancellation: {}), [members[0]])
+        XCTAssertEqual(game.clubHallOfFamers(7), [members[0]])
+
+        func assertStops(_ read: (() throws -> Void) throws -> Void) {
+            var checks = 0
+            XCTAssertThrowsError(try read {
+                checks += 1
+                if checks == 3 { throw CancellationError() }
+            }) { error in XCTAssertTrue(error is CancellationError) }
+            XCTAssertEqual(checks, 3)
+        }
+        assertStops { _ = try game.clubAwardWinners(7, checkingCancellation: $0) }
+        assertStops { _ = try game.clubHallOfFamers(7, checkingCancellation: $0) }
+    }
+
     func testClubHistoryNamesEachSeasonsFinish() throws {
         let game = try league()
         for club in [game.history.last!.champion, game.history.last!.runnerUp] {
