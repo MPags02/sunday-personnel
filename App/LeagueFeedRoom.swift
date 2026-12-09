@@ -355,15 +355,55 @@ private func wireTint(_ kind: WireMoveKind) -> Color {
     }
 }
 
+private struct WireMoveReference: Identifiable {
+    let id: Int
+    let offset: Int
+}
+
+private struct WireMoveScope {
+    let total: Int
+    let counts: [WireMoveKind: Int]
+    let all: [WireGroup<WireMoveReference>]
+    let byKind: [WireMoveKind: [WireGroup<WireMoveReference>]]
+
+    init(references: [WireMoveReference], rows: [WireMove], periods: [String]) {
+        let kinds = Dictionary(grouping: references) { rows[$0.offset].kind }
+        func period(_ row: WireMoveReference) -> String { periods[row.offset] }
+        total = references.count
+        counts = kinds.mapValues(\.count)
+        all = wireGroups(references, by: period)
+        byKind = kinds.mapValues { wireGroups($0, by: period) }
+    }
+
+    func groups(for kind: WireMoveKind?) -> [WireGroup<WireMoveReference>] {
+        if let kind { return byKind[kind] ?? [] }
+        return all
+    }
+}
+
+private struct WireMoveTable {
+    let rows: [WireMove]
+    let people: WirePeople
+    let league: WireMoveScope
+    let userClub: WireMoveScope?
+}
+
 extension LeagueHistoryReader {
-    fileprivate func wireMoves(in game: Career, year: Int) -> (rows: [WireMove], people: WirePeople)? {
+    fileprivate func wireMoves(in game: Career, year: Int) -> WireMoveTable? {
         guard let rows = try? game.wireMoves(in: year, checkingCancellation: Task.checkCancellation), !Task.isCancelled else {
             return nil
         }
         let players = rows.compactMap(\.player) + rows.flatMap { $0.sides.flatMap { $0.pieces.compactMap(\.player) } }
         // Names come with the rows; only the overalls and current clubs are read here.
         let people = WirePeople(known: almanacPeople(in: game, players: players), names: [:])
-        return Task.isCancelled ? nil : (rows, people)
+        guard !Task.isCancelled else { return nil }
+        let references = rows.enumerated().map { WireMoveReference(id: $0.element.id, offset: $0.offset) }
+        let periods = rows.map(\.period)
+        let league = WireMoveScope(references: references, rows: rows, periods: periods)
+        let userClub = game.userClub.map { club in
+            WireMoveScope(references: references.filter { rows[$0.offset].involves(club) }, rows: rows, periods: periods)
+        }
+        return Task.isCancelled ? nil : WireMoveTable(rows: rows, people: people, league: league, userClub: userClub)
     }
 }
 
@@ -384,19 +424,16 @@ private struct WireMovesTab: View {
     @State private var mine = false
     @State private var kind: WireMoveKind?
     @State private var open: Set<Int> = []
-    @State private var loaded: (request: Request, rows: [WireMove], people: WirePeople)?
+    @State private var loaded: (request: Request, table: WireMoveTable)?
 
     var body: some View {
         let years = (career.market?.transactionYears ?? []).sorted()
         if let shown = year.flatMap({ years.contains($0) ? $0 : nil }) ?? years.last {
             let request = Request(career: career.id, year: shown, count: career.market?.transactionCount(in: shown) ?? 0,
                                   week: career.week, phase: career.market?.phase)
-            let current = loaded.flatMap { $0.request == request ? $0 : nil }
-            let scoped = (current?.rows ?? []).filter { move in
-                guard mine, let club = career.userClub else { return true }
-                return move.involves(club)
-            }
-            let rows = scoped.filter { kind == nil || $0.kind == kind }
+            let current = loaded.flatMap { $0.request == request ? $0.table : nil }
+            let scoped = current.map { mine ? ($0.userClub ?? $0.league) : $0.league }
+            let groups = scoped?.groups(for: kind) ?? []
             VStack(spacing: 0) {
                 HStack(spacing: 4) {
                     step("chevron.left", to: years.last { $0 < shown }, label: "Previous year", id: "wire-year-previous")
@@ -412,9 +449,13 @@ private struct WireMovesTab: View {
                 .padding(.horizontal, 12)
                 tiles(scoped)
                 List {
-                    ForEach(wireGroups(rows, by: { $0.period })) { group in
-                        Section(group.heading) {
-                            ForEach(group.rows) { move in entry(move, people: current?.people ?? .none) }
+                    if let current {
+                        ForEach(groups) { group in
+                            Section(group.heading) {
+                                ForEach(group.rows) { row in
+                                    entry(current.rows[row.offset], people: current.people)
+                                }
+                            }
                         }
                     }
                 }
@@ -422,7 +463,7 @@ private struct WireMovesTab: View {
                 .overlay {
                     if current == nil {
                         ProgressView("Loading transactions…")
-                    } else if rows.isEmpty {
+                    } else if groups.isEmpty {
                         ContentUnavailableView("No moves to show", systemImage: "arrow.left.arrow.right")
                     }
                 }
@@ -431,7 +472,7 @@ private struct WireMovesTab: View {
                 guard loaded?.request != request,
                       let read = await LeagueHistoryReader.shared.wireMoves(in: career, year: shown), !Task.isCancelled else { return }
                 open = []
-                loaded = (request, read.rows, read.people)
+                loaded = (request, read)
             }
         } else {
             ContentUnavailableView("No transactions on file yet", systemImage: "arrow.left.arrow.right")
@@ -454,13 +495,12 @@ private struct WireMovesTab: View {
     }
 
     /// One count per kind of move this year; tapping a count shows only those rows.
-    private func tiles(_ scoped: [WireMove]) -> some View {
-        var counts: [WireMoveKind: Int] = [:]
-        for move in scoped { counts[move.kind, default: 0] += 1 }
+    private func tiles(_ scoped: WireMoveScope?) -> some View {
+        let counts = scoped?.counts ?? [:]
         let kinds = WireMoveKind.allCases.filter { (counts[$0] ?? 0) > 0 }
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                tile(nil, title: "All", count: scoped.count)
+                tile(nil, title: "All", count: scoped?.total ?? 0)
                 ForEach(kinds) { tile($0, title: $0.rawValue, count: counts[$0] ?? 0) }
             }
             .padding(.horizontal, 16).padding(.bottom, 8)
