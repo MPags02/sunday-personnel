@@ -721,7 +721,8 @@ public extension Career {
                                      skillRead: read.skills,
                                      outlookClub: includesReport && [.wr, .te].contains(p.position) ? passingView(of: team, for: scout) : nil,
                                      includesReceivingOutlook: includesReport,
-                                     depthRead: depthRead ?? { overallRead(of: $0, by: scout) })
+                                     depthRead: depthRead ?? { overallRead(of: $0, by: scout) },
+                                     filmBaseline: filmBaseline(for: p.position))
         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
            let offer = RookieScale.undraftedOffer(for: value) {
             return Valuation(estimate: offer.originalAnnual, projectedGrade: value.projectedGrade,

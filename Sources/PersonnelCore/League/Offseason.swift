@@ -276,6 +276,7 @@ public extension Career {
         teamStatistics = [:]
         draft?.remainingVisits = 6
         market = m
+        refreshFilmBaselines()
         decideRivalFifthYearOptions()
     }
 
