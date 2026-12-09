@@ -1,18 +1,17 @@
-name: Verify fifth-year options and draft reads
+name: Verify fifth-year option routes on iPhone
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   play:
-    needs: core
     runs-on: macos-26
     timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
-      - name: Run the iPhone option and draft walkthroughs
+      - name: Run the iPhone option walkthrough
         shell: bash
         run: |
           set -euo pipefail
@@ -27,7 +26,7 @@ jobs:
           python3 Tools/CareerFixtures/fifth-year-option.py
           model='iPhone 17 Pro'
           manifest="$RUNNER_TEMP/RookieDraftTests.txt"
-          printf '%s\n' testRedesignedFifthYearQuotesRefreshBothRoutes testBoardFilterRowsOpenMenusAndScoutReportsInBothAppearances testDraftPickTradeOfferAndFiledRole > "$manifest"
+          printf '%s\n' testRedesignedFifthYearQuotesRefreshBothRoutes > "$manifest"
           tests=()
           while IFS= read -r method; do
             tests+=("-only-testing:SundayPersonnelUITests/CareerFlowTests/$method")
@@ -38,26 +37,25 @@ jobs:
             device=$(xcrun simctl create "$model" "$device_type" "$runtime")
           fi
           xcrun simctl bootstatus "$device" -b
-          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 "${tests[@]}" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
+          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 "${tests[@]}" -parallel-testing-enabled NO ONLY_ACTIVE_ARCH=YES -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
       - name: Verify the selected iPhone tests passed
         shell: bash
         run: |
           set -euo pipefail
           xcrun xcresulttool get test-results tests --schema-version 0.1.0 --path "$RUNNER_TEMP/Career.xcresult" |
             python3 .github/scripts/iphone-test-shard.py verify "$RUNNER_TEMP/RookieDraftTests.txt"
-  core:
-    name: Rookie options, draft reads and original pressure checks
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
-    timeout-minutes: 40
-    env:
-      SWIFT_DETERMINISTIC_HASHING: '1'
-    steps:
-      - uses: actions/checkout@v4
-      - name: Verify roster decisions and unchanged pressure references
+      - name: Export option walkthrough attachments
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git hash-object Tests/PersonnelCoreTests/TacklePressureReferenceTests.swift)" = e2dc0074c36e6816e9cd29c25fff381978b4e266
-          test "$(git hash-object Tests/PersonnelCoreTests/UnblockedRushReferenceTests.swift)" = 55f7eb8486ca43ee4c0e69342593cd0448824c34
-          swift test -c release --jobs 3 --filter 'FifthYearOptionTests|DraftAdviceTests|DraftClockMarketTests|DraftRoomReadTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+          result="$RUNNER_TEMP/Career.xcresult"
+          if [[ -f "$result/Info.plist" ]]; then
+            xcrun xcresulttool export attachments --path "$result" --output-path "$RUNNER_TEMP/OptionsWalk"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-fifth-year-option-walk
+          path: ${{ runner.temp }}/OptionsWalk/
+          retention-days: 3

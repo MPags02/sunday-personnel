@@ -716,8 +716,13 @@ final class CareerFlowTests: XCTestCase {
         selectTab("Personnel", in: app)
         let tabs = app.segmentedControls["personnel-desk"]
         XCTAssertTrue(tabs.waitForExistence(timeout: 15))
-        tap(tabs.buttons["Options 1"], app: app)
-        XCTAssertTrue(exercise.waitForExistence(timeout: 15))
+        let options = tabs.buttons["Options 1"]
+        tap(options, app: app)
+        capture("Personnel after selecting Options", in: app)
+        let selected = NSPredicate { _, _ in options.isSelected }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: nil)], timeout: 10),
+                       .completed, app.debugDescription)
+        // The Personnel list has a cap card and desk links above the option cards.
         tap(app.buttons["fifth-year-decline-1607"], app: app)
         tap(app.alerts.firstMatch.buttons["Decline option"], app: app)
         awaitIdle(app)
