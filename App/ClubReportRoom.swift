@@ -346,7 +346,7 @@ struct FixtureLine: View {
                 Text(verbatim: career.clubs[rival].name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 if rival / 4 == club / 4 {
-                    Text("DIV").font(.system(size: 9, weight: .bold)).foregroundStyle(RatingTier.starter.ink)
+                    Text("DIV").scaledSystemFont(9, weight: .bold).foregroundStyle(RatingTier.starter.ink)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
