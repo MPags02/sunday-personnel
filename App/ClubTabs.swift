@@ -115,6 +115,7 @@ struct ClubTabs: View {
     @State private var showAdvance = false
     @State private var deskTab = OfficeDeskTab.todo
     @State private var tab = ClubTab.office
+    @State private var leagueBoard = LeagueRoom.Board.standings
     @State private var showHelp = false
     @State private var helpRoute: HelpRoute?
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -137,7 +138,7 @@ struct ClubTabs: View {
                 }, in: .gameDay)
             }
             .tabItem { Label("Game day", systemImage: "football") }.tag(ClubTab.gameDay)
-            NavigationStack { helpRoot(LeagueRoom(career: career), in: .league) }
+            NavigationStack { helpRoot(LeagueRoom(career: career, board: $leagueBoard), in: .league) }
                 .tabItem { Label("League", systemImage: "list.number") }.tag(ClubTab.league)
         }
         .environment(\.openHelpRoute, openHelp)
@@ -305,7 +306,11 @@ struct ClubTabs: View {
                 PhaseTrack(steps: ["Review", "Re-sign", "Free agency", "Draft", "Camp", "Kickoff"],
                            current: order.firstIndex(of: phase) ?? 0)
             } else {
-                SeasonStrip(marks: seasonMarks)
+                // The season at a glance opens the schedule (#520).
+                NavigationLink { SeasonScheduleRoom(career: career) } label: { SeasonStrip(marks: seasonMarks) }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Opens the season schedule")
+                    .accessibilityIdentifier("office-season-strip")
             }
         }
     }
@@ -388,7 +393,7 @@ struct ClubTabs: View {
                              action: "Open", urgent: true)) { calendarDestination(event) }
         }
         if let stoppedNotice {
-            DeskRow(symbol: "calendar", title: stoppedNotice)
+            DeskNote(title: stoppedNotice)
             Divider()
         }
         if let first = cleared.first {
@@ -422,8 +427,12 @@ struct ClubTabs: View {
         DeskHeading(title: "Optional this week")
         if career.week >= 15 {
             let field = PlayoffPicture(schedule: career.schedule, conference: club / 16)
-            deskLink(DeskRow(symbol: "trophy", title: field.status(for: club, entering: career.week, name: { career.clubs[$0].name }),
-                             action: "Open")) { PlayoffPictureRoom(career: career, conference: club / 16) }
+            // The same board the League tab shows all year, not a second copy of it (#518).
+            deskButton(DeskRow(symbol: "trophy", title: field.status(for: club, entering: career.week, name: { career.clubs[$0].name }),
+                               action: "League"), id: "office-playoff-picture") {
+                leagueBoard = .playoffs
+                tab = .league
+            }
         }
         deskLink(DeskRow(symbol: "list.bullet.rectangle", title: "Waiver wire report", action: "Open")) { WeeklyWaiverRoom(club: club) }
         if let update = career.developmentUpdate, update.club == club, update.year == career.year {
@@ -475,8 +484,7 @@ struct ClubTabs: View {
             }
             deskLink(DeskRow(symbol: "signature", title: "Review expiring contracts", detail: review.deadline,
                              action: "Review", urgent: !review.players.isEmpty)) { ExpiringContractsRoom(club: club) }
-            DeskRow(symbol: "tag", title: "Franchise tag", detail: review.tagStatus)
-                .accessibilityElement(children: .combine)
+            DeskNote(title: "Franchise tag", detail: review.tagStatus)
             Divider()
         } else {
             DeskHeading(title: market.phase.rawValue)
@@ -539,7 +547,11 @@ struct ClubTabs: View {
     // MARK: News
 
     @ViewBuilder private var news: some View {
-        deskLink(DeskRow(symbol: "newspaper", title: "League feed", action: "Open")) { LeagueFeedRoom(career: career) }
+        // The latest headlines sit on the desk; the whole wire is one tap further (#518).
+        DeskHeading(title: "Latest league news")
+        OfficeWireBrief(career: career)
+        deskLink(DeskRow(symbol: "newspaper", title: "League feed", detail: "All news, moves, retirements and hires",
+                         action: "Open")) { LeagueFeedRoom(career: career) }
         let played = career.schedule.filter(\.played)
         if let week = played.map(\.week).max() {
             // The GM's own game leads; the rest follow in schedule order.
@@ -548,8 +560,17 @@ struct ClubTabs: View {
             DeskCard {
                 VStack(spacing: 4) {
                     ForEach(games) { game in
-                        DeskScore(away: game.away, home: game.home, awayName: career.clubs[game.away].name,
-                                  homeName: career.clubs[game.home].name, awayPoints: game.awayScore ?? 0, homePoints: game.homeScore ?? 0)
+                        // Each score opens that game's box score (#520).
+                        FixtureLink(career: career, fixture: game) {
+                            HStack(spacing: 8) {
+                                DeskScore(away: game.away, home: game.home, awayName: career.clubs[game.away].name,
+                                          homeName: career.clubs[game.home].name, awayPoints: game.awayScore ?? 0,
+                                          homePoints: game.homeScore ?? 0)
+                                if FixtureLink<EmptyView>.opens(game, in: career) { FixtureArrow() }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("office-score-\(game.id)")
                         if game.id != games.last?.id { Divider() }
                     }
                 }
@@ -562,27 +583,46 @@ struct ClubTabs: View {
 
     // MARK: Club
 
-    @ViewBuilder private var clubDesk: some View {
-        let team = career.clubs[club]
-        let owner = career.ownershipReport(for: club)
-        let injured = team.players.filter { $0.weeksOut > 0 }
-        DeskHeading(title: "Medical report")
+    /// The injured players on the active roster, each a link to the depth chart at his position, then the reserve
+    /// lists. Drawn on the Club desk and on the screen the Office's Injured figure opens (#520).
+    @ViewBuilder private var medicalReport: some View {
+        let injured = career.clubs[club].players.filter { $0.weeksOut > 0 }
         if injured.isEmpty {
             Text("No injuries on your active roster.").font(.subheadline).foregroundStyle(Color.secondary)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
+        // The row opens the depth chart at his position, where the GM answers the injury; his name opens his file (#520).
         ForEach(injured) { athlete in
-            HStack(spacing: 10) {
-                DeskRow(portrait: portrait(athlete, clubID: club), title: "\(athlete.position.rawValue) \(athlete.name)",
-                        range: career.marketLine(for: athlete, observer: club).range)
-                Text(verbatim: "\(athlete.weeksOut) wk").font(.subheadline.weight(.bold)).monospacedDigit()
-                    .foregroundStyle(Color.primary)
+            deskLink(DeskRow(portrait: portrait(athlete, clubID: club), title: "\(athlete.position.rawValue) \(athlete.name)",
+                             range: career.marketLine(for: athlete, observer: club).range,
+                             detail: WeeklyStarterInjuries.absence(athlete), action: "Depth", file: .athlete(athlete)),
+                     id: "medical-\(athlete.id)") {
+                DepthChart(career: career, club: club, editable: true, startingAt: athlete.position)
             }
-            // The row does nothing else, so all of it opens his file (#500).
-            .contentShape(Rectangle())
-            .opensPlayerFile(.athlete(athlete))
-            Divider()
         }
+        if career.market != nil {
+            deskLink(DeskRow(symbol: "cross.case", title: "Reserve lists", detail: "Injured reserve, practice squad, waivers",
+                             action: "Open")) { ReserveRoom(club: club) }
+        }
+    }
+
+    /// The medical report as a screen of its own: where the Office's Injured figure goes (#520).
+    private var medicalRoom: some View {
+        ScrollView {
+            VStack(spacing: 6) { medicalReport }
+                .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 16)
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
+        .navigationTitle("Medical report")
+        .navigationBarTitleDisplayMode(.inline)
+        .playerFiles()
+    }
+
+    @ViewBuilder private var clubDesk: some View {
+        let team = career.clubs[club]
+        let owner = career.ownershipReport(for: club)
+        DeskHeading(title: "Medical report")
+        medicalReport
         DeskHeading(title: "Staff")
         DeskCard {
             VStack(spacing: 8) {
@@ -621,7 +661,7 @@ struct ClubTabs: View {
         }
         DeskHeading(title: "Career")
         deskLink(DeskRow(symbol: "gearshape", title: "Career options", action: "Open")) { CareerOptions() }
-        deskButton(DeskRow(symbol: "door.left.hand.open", title: "Retire as GM")) { pendingStep = .retirement }
+        deskButton(DeskRow(symbol: "door.left.hand.open", title: "Retire as GM", action: "Retire")) { pendingStep = .retirement }
     }
 
     // MARK: Pinned bar
@@ -710,16 +750,28 @@ struct ClubTabs: View {
                 }
                 let tiles = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
                 tiles {
+                    // Each figure opens the screen behind it (#520).
                     if let market = career.market {
                         let room = money(market.capRoom(for: team))
-                        OfficeTile(value: room, label: "Cap room")
-                            .accessibilityElement(children: .ignore)
+                        NavigationLink { PayrollRoom(club: club) } label: { OfficeTile(value: room, label: "Cap room", linked: true) }
+                            .buttonStyle(.plain)
                             .accessibilityLabel("Cap room")
                             .accessibilityValue(room)
+                            .accessibilityHint("Opens the payroll")
                             .accessibilityIdentifier("office-cap-room")
                     }
-                    OfficeTile(value: "\(team.players.count)", label: "Active roster")
-                    OfficeTile(value: "\(team.players.filter { $0.weeksOut > 0 }.count)", label: "Injured")
+                    NavigationLink {
+                        DepthChart(career: career, club: club, editable: true, showing: .roster)
+                    } label: { OfficeTile(value: "\(team.players.count)", label: "Active roster", linked: true) }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens the roster table")
+                        .accessibilityIdentifier("office-active-roster")
+                    NavigationLink { medicalRoom } label: {
+                        OfficeTile(value: "\(team.players.filter { $0.weeksOut > 0 }.count)", label: "Injured", linked: true)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Opens the medical report")
+                    .accessibilityIdentifier("office-injured")
                 }
                 Picker("Desk", selection: $deskTab) {
                     ForEach(OfficeDeskTab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -788,14 +840,21 @@ struct ClubTabs: View {
 /// One figure the GM checks every week, on the office's first screen (#281).
 struct OfficeTile: View {
     let value, label: String
+    /// True when the tile opens a screen: it then carries an arrow.
+    var linked = false
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.title3.weight(.semibold)).monospacedDigit()
-            Text(label).font(.caption).foregroundStyle(.secondary)
+        HStack(spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(value).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(Color.primary)
+                Text(label).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            if linked { FixtureArrow() }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12).padding(.vertical, 10)
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }
@@ -808,7 +867,7 @@ private struct CampRoom: View {
 }
 
 /// What a button on the depth chart opens.
-private enum TeamRoute: Hashable { case returnDepth, leaders }
+private enum TeamRoute: Hashable { case returnDepth, leaders, stats, development }
 
 /// The Team tab (#485): the club's figures, then the depth chart as a rail of position cards over one position's
 /// table, or the whole roster as one sortable table.
@@ -819,16 +878,17 @@ struct DepthChart: View {
     let editable: Bool
     @State private var position: Position
     @State private var unit: DepthUnit
-    @State private var view = TeamView.depth
+    @State private var view: TeamView
     @State private var columns = DepthColumns.figures
     @State private var openPlayer: Int?
     /// The player whose file is open, kept so the file stays up after he leaves the roster (a release from his file).
     @State private var opened: Athlete?
     @State private var route: TeamRoute?
-    init(career: Career, club: Int, editable: Bool, startingAt position: Position = .qb) {
+    init(career: Career, club: Int, editable: Bool, startingAt position: Position = .qb, showing view: TeamView = .depth) {
         self.career = career
         self.club = club
         self.editable = editable
+        _view = State(initialValue: view)
         _position = State(initialValue: position)
         _unit = State(initialValue: DepthUnit(holding: position))
     }
@@ -873,16 +933,12 @@ struct DepthChart: View {
                 switch route {
                 case .returnDepth: ReturnDepthRoom(club: club)
                 case .leaders: StatLeadersRoom(game: career, club: club, showsTeam: true)
+                case .stats: SeasonStatsRoom(game: career, club: club)
+                case .development: DevelopmentUpdateRoom(club: club)
                 }
             }
             .toolbar {
                 if editable {
-                    // The Team tab's root: the club's season stats stay one tap away without moving the depth chart down.
-                    ToolbarItem(placement: .topBarLeading) {
-                        NavigationLink { SeasonStatsRoom(game: career, club: club) } label: {
-                            Label("Club stats", systemImage: "chart.bar.xaxis")
-                        }.accessibilityIdentifier("club-season-stats")
-                    }
                     // The coaches belong with the team: the staff table is one tap from the depth chart (#500).
                     ToolbarItem(placement: .topBarTrailing) {
                         NavigationLink("Staff") { StaffRoom(club: club) }.accessibilityIdentifier("team-staff")
@@ -901,11 +957,20 @@ struct DepthChart: View {
             .accessibilityIdentifier("team-summary")
     }
 
-    /// Return depth and the team's leaders, side by side so the position's table stays near the top.
+    /// Return depth, the team's leaders and the club's stats as labelled buttons (#518), with the latest
+    /// development update beside them once there is one.
     private var links: some View {
-        HStack(spacing: 8) {
-            linkButton("Return depth", symbol: "arrow.uturn.backward", id: "return-depth") { route = .returnDepth }
-            linkButton("Team leaders", symbol: "list.number", id: "team-leaders") { route = .leaders }
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                linkButton("Return depth", symbol: "arrow.uturn.backward", id: "return-depth") { route = .returnDepth }
+                linkButton("Team leaders", symbol: "list.number", id: "team-leaders") { route = .leaders }
+            }
+            HStack(spacing: 8) {
+                linkButton("Club stats", symbol: "chart.bar.xaxis", id: "club-season-stats") { route = .stats }
+                if let update = career.developmentUpdate, update.club == club {
+                    linkButton("Development", symbol: "chart.line.uptrend.xyaxis", id: "team-development") { route = .development }
+                }
+            }
         }
         .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 8, trailing: 12))
     }

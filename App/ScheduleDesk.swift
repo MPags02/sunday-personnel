@@ -173,9 +173,13 @@ struct ScheduleDesk: View {
         }
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
             ForEach(fixtures) { fixture in
+                // A tile that opens its game carries an arrow (#520).
+                let opens = archive?.films[fixture.id] != nil
+                    || (fixture.week > 18 && fixture.played && archive?.boxes[fixture.id] != nil)
+                    || (!fixture.played && (career.userClub.map(fixture.includes) ?? false))
                 let tile = ScoreTile(career: career, fixture: fixture, table: table,
                                      awayName: name(fixture.away, fields), homeName: name(fixture.home, fields),
-                                     highlighted: career.userClub.map(fixture.includes) ?? false)
+                                     highlighted: career.userClub.map(fixture.includes) ?? false, linked: opens)
                 Group {
                     if let film = archive?.films[fixture.id] {
                         NavigationLink { ArchivedGameRoom(game: career, entry: film) } label: { tile }
@@ -194,11 +198,53 @@ struct ScheduleDesk: View {
                 .buttonStyle(.plain)
             }
         }
-        DeskFootnote(text: "The away club is on top. Before a game each club shows its record.")
+        DeskFootnote(text: "The away club is on top. Before a game each club shows its record. A tile with an arrow opens that game.")
     }
 
     private func name(_ club: Int, _ fields: [PlayoffPicture]) -> String {
         fields.isEmpty ? career.clubs[club].name : fields[club / 16].seededName(club) { career.clubs[$0].name }
+    }
+}
+
+/// A game's score as the door to that game (#520): the film and box score once it is played, the matchup brief
+/// for the GM's own coming game. Any other game stays plain, so only what opens looks like a link.
+struct FixtureLink<Content: View>: View {
+    let career: Career
+    let fixture: Fixture
+    @ViewBuilder let content: () -> Content
+
+    /// Whether a tap on this game goes anywhere, for the arrow a linked score carries.
+    static func opens(_ fixture: Fixture, in career: Career) -> Bool {
+        if career.archivedGame(for: fixture) != nil { return true }
+        if fixture.week > 18, fixture.played, career.opposingPlayoffBook(year: career.year, fixture: fixture.id) != nil { return true }
+        if !fixture.played, let user = career.userClub, fixture.includes(user) { return true }
+        return false
+    }
+
+    var body: some View {
+        Group {
+            if let film = career.archivedGame(for: fixture) {
+                NavigationLink { ArchivedGameRoom(game: career, entry: film) } label: { content() }
+            } else if fixture.week > 18, fixture.played,
+                      let saved = career.opposingPlayoffBook(year: career.year, fixture: fixture.id) {
+                NavigationLink { ArchivedBoxDestination(game: career, entry: saved, saved: saved.book) } label: { content() }
+            } else if !fixture.played, let user = career.userClub, fixture.includes(user) {
+                NavigationLink {
+                    MatchupDesk(game: career, club: user, opponent: fixture.home == user ? fixture.away : fixture.home)
+                } label: { content() }
+            } else {
+                content()
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// A small arrow on a score that opens its game.
+struct FixtureArrow: View {
+    var body: some View {
+        Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Color.secondary)
+            .accessibilityHidden(true)
     }
 }
 
@@ -209,11 +255,16 @@ private struct ScoreTile: View {
     let table: [TeamStanding]
     let awayName, homeName: String
     let highlighted: Bool
+    /// True when the tile opens its game: it then carries an arrow.
+    var linked = false
 
     var body: some View {
-        VStack(spacing: 4) {
-            line(fixture.away, name: awayName, points: fixture.awayScore, won: fixture.winner == fixture.away)
-            line(fixture.home, name: homeName, points: fixture.homeScore, won: fixture.winner == fixture.home)
+        HStack(spacing: 4) {
+            VStack(spacing: 4) {
+                line(fixture.away, name: awayName, points: fixture.awayScore, won: fixture.winner == fixture.away)
+                line(fixture.home, name: homeName, points: fixture.homeScore, won: fixture.winner == fixture.home)
+            }
+            if linked { FixtureArrow() }
         }
         .padding(.horizontal, 10).padding(.vertical, 8)
         .frame(maxWidth: .infinity, minHeight: 64)

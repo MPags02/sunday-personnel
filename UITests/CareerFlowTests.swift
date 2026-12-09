@@ -1332,6 +1332,40 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Staff"].waitForExistence(timeout: 10))
     }
 
+    func testOfficeFiguresScoresAndLeagueNewsOpenTheirScreens() throws {
+        let app = try launch(fixture: "week2-918")
+        selectTab("Office", in: app)
+        func goBack() { app.navigationBars.buttons.element(boundBy: 0).tap() }
+
+        // Each figure on the Office opens the screen behind it (#520).
+        tap(app.buttons["office-cap-room"], app: app)
+        XCTAssertTrue(app.navigationBars["Payroll"].waitForExistence(timeout: 10))
+        goBack()
+        tap(app.buttons["office-active-roster"], app: app)
+        XCTAssertTrue(app.descendants(matching: .any)["roster-sort-order"].firstMatch.waitForExistence(timeout: 20),
+                      "The roster figure opens the roster table.")
+        goBack()
+        tap(app.buttons["office-injured"], app: app)
+        XCTAssertTrue(app.navigationBars["Medical report"].waitForExistence(timeout: 10))
+        goBack()
+        tap(app.buttons["office-season-strip"], app: app)
+        XCTAssertTrue(app.navigationBars["Season schedule"].waitForExistence(timeout: 10))
+        goBack()
+
+        // A score on the news desk opens that game.
+        tap(app.segmentedControls["office-desk"].buttons["News"], app: app)
+        let score = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'office-score-'")).firstMatch
+        tap(score, app: app)
+        XCTAssertTrue(app.navigationBars["Game film"].waitForExistence(timeout: 20))
+        capture("Box score from an Office score", in: app)
+        goBack()
+
+        // The League wire opens from the League tab as well (#518).
+        selectTab("League", in: app)
+        tap(app.buttons["league-wire"], app: app)
+        XCTAssertTrue(app.navigationBars["League wire"].waitForExistence(timeout: 15))
+    }
+
     func testStaffTableOpensACoachFileAndAnAppointment() throws {
         let app = try launch(fixture: "week1-918-first", arguments: ["-welcomeTourSeen", "YES"])
         selectTab("Office", in: app)
