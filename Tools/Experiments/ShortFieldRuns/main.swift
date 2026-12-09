@@ -7,7 +7,7 @@ struct RunOutcomes: Encodable {
     var fumblesLost = 0
 
     mutating func add(_ play: PlayEvent) {
-        let touchdown = play.scoredOffensiveTouchdown && play.contactFumble == nil
+        let touchdown = play.points >= 6 && play.scoringTeam == play.offenseID && play.contactFumble == nil
         carries += 1
         yards += play.yards
         if touchdown { touchdowns += 1 }
