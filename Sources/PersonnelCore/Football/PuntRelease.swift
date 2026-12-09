@@ -89,15 +89,30 @@ public struct PuntRelease: Codable, Equatable {
         return (margin + max(0, room)) / 2 - Self.secureAndTurn
     }
 
-    func shouldSignal(at receivingYard: Int, risk: Double) -> Bool {
-        // A marginal opening at the 10 is worth less than securing a clean possession.
-        // Inside the 5 the returner has already passed up the option of letting it bounce.
+    /// Yards a return gains from the catch before anyone past the first gunner matters: the same opening
+    /// run the return itself takes (FootballGame.resolvePunt), from the space the returner thinks he has.
+    static func openingRun(space: Double) -> Double { 4 + space * 0.55 }
+
+    /// A fair catch gives up the return to protect the ball. The returner takes the ball and runs whenever
+    /// the opening run he expects beats that cost: securing a clean possession, and more of it around his own
+    /// 10 to 15, where a hit at the catch can pin his offense. A gunner arriving as the ball comes down still
+    /// leaves a short gain, which is why NFL returners take so many 0 to 5 yard returns (#335).
+    /// `misread` is how far off his read of the gunner is while he looks the ball in.
+    func shouldSignal(at receivingYard: Int, risk: Double, misread: Double = 0) -> Bool {
         let yard = Double(receivingYard)
-        let deep = min(1, max(0, (24 - yard) / 12)) * min(1, max(0, yard / 6))
-        let upfield = min(1, max(0, (yard - 24) / 14))
-        let needed = 1 + 5.8 * deep - 2.0 * upfield
-        // He judges the gunner where he will be after the catch, not where he is when the ball arrives.
-        return returnSpace + (risk - 0.5) * 12 < needed
+        let pinned = min(1, max(0, (20 - yard) / 8)) * min(1, max(0, (yard - 4) / 6))
+        let cost = Self.securingCost + 2.0 * pinned
+        return Self.openingRun(space: returnSpace + misread) + (risk - 0.5) * 6 < cost
+    }
+
+    /// Yards of return a returner will give up for a clean, uncontested possession.
+    static let securingCost = 2.0
+
+    /// His read of the closing gunner while he tracks the ball: steadier with awareness.
+    static func misread(awareness: Double, seed: UInt64) -> Double {
+        var draw = RandomSource(seed: seed ^ 0x7f4a1c9e35d20b86)
+        let spread = min(5, max(1.5, 3.5 - (awareness - 65) * 0.05))
+        return (draw.unit() + draw.unit() + draw.unit() - 1.5) * 2 * spread
     }
 
     func usedOutside(_ id: Int) -> Bool { left.helperID == id || right.helperID == id }
