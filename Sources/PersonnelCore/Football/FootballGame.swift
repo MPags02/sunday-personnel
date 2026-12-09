@@ -1765,7 +1765,8 @@ public struct FootballGame {
             changePossession(at: loose.spot == 0 ? 20 : loose.spot)
             return
         }
-        let callsFair = release.shouldSignal(at: start, risk: runner.style.risk)
+        let callsFair = release.shouldSignal(at: start, risk: runner.style.risk,
+                                             misread: PuntRelease.misread(awareness: runner.skills.awareness, seed: random.state))
         if let muff = PuntMuff.field(at: start, receiver: runner, teammate: teammate, gunner: gunner,
                                      space: space, fairSignal: callsFair, seed: random.state) {
             event.puntChart?.muff = muff
@@ -1797,7 +1798,7 @@ public struct FootballGame {
         let escape = chance(0.025 + (runner.skills.speed - gunner.skills.speed) * 0.003 + runSpace * 0.002)
         // Beating the first gunner sends the runner on an angle; the same single draw as before.
         let outwardSlope = random.unit() < escape ? random.unit() * 0.65 : nil
-        var gain = max(1 - start, min(landing, Int((4 + runSpace * 0.55 + (runner.skills.speed - pursuit(gunner)) * 0.20).rounded())))
+        var gain = max(1 - start, min(landing, Int((PuntRelease.openingRun(space: runSpace) + (runner.skills.speed - pursuit(gunner)) * 0.20).rounded())))
         var tackler: Athlete? = gunner
         // Who the return placed near the tackle, for a ball knocked loose there.
         let otherGunner = coverage[leftArrived ? 3 : 2]
