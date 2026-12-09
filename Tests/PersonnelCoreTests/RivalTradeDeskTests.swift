@@ -60,7 +60,7 @@ final class RivalTradeDeskTests: XCTestCase {
     func testIncomingCallSurvivesGameFreeAgencyAndReloadBeforeAcceptance() throws {
         // The first sampled league in which a rival short at tackle calls the GM about one of his tackles that week.
         var found: (Career, Int, Int, TradeProposal)?
-        for sample in 6...80 where found == nil {
+        for sample in 6...96 where found == nil {
             var (game, user, _) = try shortAtTackle(sample)
             try game.advanceWeek()
             let tackles = Set(game.clubs[user].players.filter { $0.position == .ot }.map(\.id))
