@@ -1,0 +1,70 @@
+import Darwin
+import Foundation
+
+/// Hosted study instrumentation used by both revisions.
+enum CheckpointOpenProbe {
+    static let fixtureKey = "SUNDAY_CHECKPOINT_PROBE_FIXTURE"
+    private static let id = "00000000-0000-4000-8000-000000000444"
+
+    struct Result: Encodable {
+        let pid: Int32
+        let year, week, completedSeasons: Int
+        let seconds: Double
+        let footprintBefore, footprintAfter: UInt64
+        let peakBefore, peakThroughOpen: Int64
+    }
+
+    static func stage(_ path: String, in directory: URL) throws {
+        let source = URL(fileURLWithPath: path)
+        let primary = directory.appendingPathComponent(id).appendingPathExtension("career")
+        let library = FileManager.default
+        guard !library.fileExists(atPath: primary.path) else { return }
+        try library.createDirectory(at: directory, withIntermediateDirectories: true)
+        try library.copyItem(at: source, to: primary)
+
+        // Keep the real precomputed shelf row matched to the installed primary's file metadata.
+        let summary = source.deletingPathExtension().appendingPathExtension("summary")
+        let data = try Data(contentsOf: summary)
+        let values = try primary.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+        guard var entry = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              let size = values.fileSize, let modified = values.contentModificationDate else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        entry["size"] = size
+        entry["modified"] = modified
+        let installedSummary = try PropertyListSerialization.data(fromPropertyList: entry, format: .binary, options: 0)
+        try installedSummary.write(to: primary.deletingPathExtension().appendingPathExtension("summary"), options: .atomic)
+    }
+
+    static func open(_ id: UUID, from disk: CareerDisk) throws -> (career: Career, notice: String?) {
+        let before = footprint()
+        let started = DispatchTime.now().uptimeNanoseconds
+        let result = try disk.resume(id)
+        let elapsed = Double(DispatchTime.now().uptimeNanoseconds - started) / 1e9
+        let after = footprint()
+        guard result.notice == nil, result.career.history.count == 30, id.uuidString == Self.id else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        let evidence = Result(pid: getpid(), year: result.career.year, week: result.career.week,
+                              completedSeasons: result.career.history.count, seconds: elapsed,
+                              footprintBefore: before.phys_footprint, footprintAfter: after.phys_footprint,
+                              peakBefore: before.ledger_phys_footprint_peak,
+                              peakThroughOpen: after.ledger_phys_footprint_peak)
+        let report = disk.directory.deletingLastPathComponent().appendingPathComponent("checkpoint-open.json")
+        try JSONEncoder().encode(evidence).write(to: report, options: .atomic)
+        return result
+    }
+
+    private static func footprint() -> task_vm_info_data_t {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let capacity = Int(count)
+        let status = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: capacity) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        precondition(status == KERN_SUCCESS)
+        return info
+    }
+}

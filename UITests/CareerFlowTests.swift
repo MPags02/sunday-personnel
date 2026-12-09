@@ -1696,6 +1696,29 @@ final class CareerFlowTests: XCTestCase {
         }
     }
 
+    func testMeasureOpeningAnExistingSeasonThirtyCheckpoint() throws {
+        let bundle = Bundle(for: CareerFlowTests.self)
+        let source = try XCTUnwrap(bundle.url(forResource: "private-checkpoint", withExtension: "career")
+            ?? bundle.url(forResource: "private-checkpoint", withExtension: "career", subdirectory: "Fixtures"))
+        let app = XCUIApplication()
+        app.launchEnvironment["SUNDAY_CHECKPOINT_PROBE_FIXTURE"] = source.path
+        app.launchArguments = ["-appearance", "system"] + Self.tourSeen
+        app.launch()
+
+        let shelf = app.navigationBars["Careers"]
+        XCTAssertTrue(shelf.waitForExistence(timeout: 30))
+        let career = app.buttons["saved-career-00000000-0000-4000-8000-000000000444"]
+        let loadedSummary = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            career.exists && career.isHittable && career.label != "Open career"
+        }, object: nil)
+        guard XCTWaiter.wait(for: [loadedSummary], timeout: 30) == .completed else {
+            XCTFail("The stored shelf summary did not appear")
+            return
+        }
+        career.tap()
+        XCTAssertTrue(app.tabBars.buttons["Office"].waitForExistence(timeout: 60))
+    }
+
     func testSavedCareerShelfShowsRecordAndReopens() throws {
         for appearance in ["light", "dark"] {
             var arguments = ["-appearance", appearance]

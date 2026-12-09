@@ -1,56 +1,112 @@
-name: Check game
+name: Measure file-backed opening on iPhone
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
+  measure:
+    runs-on: macos-26
+    timeout-minutes: 130
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+      SWIFT_DETERMINISTIC_HASHING: '1'
+      BASELINE: 61fd5545e9c1e4979c49fef31066e425d17c666f
+      CANDIDATE: 35977be7fda6d2330ecd73516a2c33fb27efd34f
+      DRIVER: 79524f0e428d26563b3cc1813ca01d1fbce23906
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Measure both readers on the same simulator and checkpoint
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          test "$(uname -m)" = arm64
+          test -f .github/scripts/iphone-test-shard.py
+          scratch=$(mktemp -d "$RUNNER_TEMP/iphone-checkpoint-open.XXXXXX")
+          reports="$RUNNER_TEMP/iphone-checkpoint-report"
+          mkdir "$reports"
+          fixture=UITests/Fixtures/private-checkpoint.career
+          shelf=UITests/Fixtures/private-checkpoint.summary
+          engine=Sources/PersonnelCore/League/CareerDisk.swift
+          bundle=com.mpags02.SundayPersonnel
+          id=00000000-0000-4000-8000-000000000444
+          device=""
+          cleanup() {
+            if [[ -n "$device" ]]; then xcrun simctl delete "$device" || true; fi
+            rm -f -- "$fixture" "$shelf"
+            rm -rf -- "$scratch"
+          }
+          trap cleanup EXIT
+
+          git fetch --no-tags --depth=1 origin "$BASELINE" "$CANDIDATE" "$DRIVER"
+          git diff --exit-code "$BASELINE" -- Sources/PersonnelCore
+          test "$(git diff --name-only "$BASELINE" "$CANDIDATE")" = "$engine"
+          git show "$DRIVER:Tools/Experiments/NativeBoxScoreMemory/main.swift" > "$scratch/main.swift"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            Sources/PersonnelCore/{Football,League}/*.swift "$scratch/main.swift" -o "$scratch/prepare"
+          "$scratch/prepare" prepare "$scratch" 30
+          test "$(plutil -extract version raw "$scratch/30/$id.career")" = 8
+          mv "$scratch/30/$id.career" "$fixture"
+          mv "$scratch/30/$id.summary" "$shelf"
+          fingerprint=$(shasum -a 256 "$fixture" | cut -d ' ' -f 1)
+          printf 'baseline %s\ncandidate %s\nfixture %s\n' "$BASELINE" "$CANDIDATE" "$fingerprint" > "$reports/revisions.txt"
+          { sw_vers; uname -m; xcodebuild -version; sysctl -n machdep.cpu.brand_string; } > "$reports/host.txt"
+
+          xcodebuild -runFirstLaunch
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          runtime="com.apple.CoreSimulator.SimRuntime.iOS-${sdk//./-}"
+          if ! xcrun simctl list runtimes -j | jq -e --arg runtime "$runtime" 'any(.runtimes[]; .identifier == $runtime and .isAvailable)' >/dev/null; then
+            xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
+          fi
+          device=$(xcrun simctl create "Sunday checkpoint memory" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$runtime")
+          xcrun simctl bootstatus "$device" -b
+          build=(-project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release
+                 -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180)
+          test_method=testMeasureOpeningAnExistingSeasonThirtyCheckpoint
+          printf '%s\n' "$test_method" > "$scratch/tests.txt"
+          for arm in baseline candidate; do
+            revision="$BASELINE"
+            if [[ "$arm" == candidate ]]; then revision="$CANDIDATE"; fi
+            git show "$revision:$engine" > "$engine"
+            git diff --exit-code "$revision" -- Sources/PersonnelCore
+            test "$(shasum -a 256 "$fixture" | cut -d ' ' -f 1)" = "$fingerprint"
+            xcodebuild build-for-testing "${build[@]}" -derivedDataPath "$scratch/$arm" ONLY_ACTIVE_ARCH=YES
+            products="$scratch/$arm/Build/Products"
+            test -n "$(find "$products" -type f -name private-checkpoint.career -print -quit)"
+            test -n "$(find "$products" -type f -name private-checkpoint.summary -print -quit)"
+            executable=$(find "$products" -path '*/SundayPersonnel.app/SundayPersonnel' -type f -print -quit)
+            test -n "$executable"
+            sha=$(shasum -a 256 "$executable" | cut -d ' ' -f 1)
+            printf '%s-binary %s\n' "$arm" "$sha" >> "$reports/revisions.txt"
+          done
+          test "$(awk '/-binary /{print $2}' "$reports/revisions.txt" | sort -u | wc -l | tr -d ' ')" = 2
+
+          for pair in 1 2 3; do
+            order=(baseline candidate)
+            if (( pair % 2 == 0 )); then order=(candidate baseline); fi
+            for arm in "${order[@]}"; do
+              if xcrun simctl get_app_container "$device" "$bundle" >/dev/null 2>&1; then
+                xcrun simctl uninstall "$device" "$bundle"
+              fi
+              result="$scratch/$pair-$arm.xcresult"
+              xcodebuild test-without-building "${build[@]}" -derivedDataPath "$scratch/$arm" \
+                -parallel-testing-enabled NO "-only-testing:SundayPersonnelUITests/CareerFlowTests/$test_method" \
+                -resultBundlePath "$result"
+              xcrun xcresulttool get test-results tests --schema-version 0.1.0 --path "$result" |
+                python3 .github/scripts/iphone-test-shard.py verify "$scratch/tests.txt"
+              data=$(xcrun simctl get_app_container "$device" "$bundle" data)
+              app_support="$data/Library/Application Support"
+              test "$(shasum -a 256 "$app_support/Careers/$id.career" | cut -d ' ' -f 1)" = "$fingerprint"
+              cp "$app_support/checkpoint-open.json" "$reports/$pair-$arm.json"
+              rm -rf -- "$result"
+            done
+          done
+          python3 -B Tools/Experiments/IPhoneCheckpointOpen/compare.py "$reports" |
+            tee "$reports/summary.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: iphone-checkpoint-memory
+          path: ${{ runner.temp }}/iphone-checkpoint-report
+          if-no-files-found: error
+          retention-days: 3

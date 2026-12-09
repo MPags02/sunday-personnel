@@ -101,13 +101,22 @@ struct RivalOfferRead: Equatable {
     private let impact = UIImpactFeedbackGenerator(style: .light)
 
     func list() {
-        do { saves = try disk.ids() } catch { self.error = error.localizedDescription }
+        do {
+            if let path = ProcessInfo.processInfo.environment[CheckpointOpenProbe.fixtureKey] {
+                try CheckpointOpenProbe.stage(path, in: disk.directory)
+            }
+            saves = try disk.ids()
+        } catch { self.error = error.localizedDescription }
     }
 
     func open(_ id: UUID) {
         guard !busy else { return }
         busyLabel = "Opening your career"
-        run { [disk] in try disk.resume(id) }
+        let measure = ProcessInfo.processInfo.environment[CheckpointOpenProbe.fixtureKey] != nil
+        run { [disk] in
+            if measure { return try CheckpointOpenProbe.open(id, from: disk) }
+            return try disk.resume(id)
+        }
     }
 
     func closeCareer() {
