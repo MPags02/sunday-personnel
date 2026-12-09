@@ -1540,7 +1540,7 @@ struct ProspectRatings: View {
 
     var body: some View {
         let drafted = prospect.draftSlot != nil
-        let ratings = drafted ? prospect.originalSkillRatings(observer: observer) : prospect.boardSkillRatings(observer: observer)
+        let ratings = drafted ? prospect.originalSkillRatings(observer: observer) : prospect.displayedSkillRatings(observer: observer)
         let hasGrowth = ratings.contains { $0.twoYearChange != nil }
         List {
             Section(prospect.marketLine(observer: observer).text) {
@@ -1551,7 +1551,9 @@ struct ProspectRatings: View {
                     }.pickerStyle(.segmented)
                 }
                 ForEach(ratings) { rating in
-                    let estimate = if let low = rating.low, let high = rating.high { "\(low)–\(high)" } else { "Unscouted" }
+                    let estimate = if let low = rating.low, let high = rating.high {
+                        rating.publicTape == true ? "\(low)–\(high) · public tape" : "\(low)–\(high)"
+                    } else { "Unscouted" }
                     let change = rating.twoYearChange ?? "No projection"
                     let reading = if showGrowth && hasGrowth, rating.low != nil {
                         drafted ? "\(estimate) at draft · \(change)" : "\(estimate) today · \(change)"
@@ -1691,7 +1693,7 @@ struct ProspectCard: View {
                     }
                 }
                 let drafted = p.draftSlot != nil
-                let ratings = drafted ? p.originalSkillRatings(observer: club) : p.boardSkillRatings(observer: club)
+                let ratings = drafted ? p.originalSkillRatings(observer: club) : p.displayedSkillRatings(observer: club)
                 if !ratings.isEmpty {
                     // Every scouted rating on the report itself (#459). Sources and growth stay one tap away.
                     Section {
@@ -1702,6 +1704,10 @@ struct ProspectCard: View {
                         }
                     } header: {
                         Text(drafted ? "Ratings · draft day read" : "Ratings · staff read")
+                    } footer: {
+                        if ratings.contains(where: { $0.publicTape == true }) {
+                            Text("Lighter bars are the public tape read. A workout, an interview or film study replaces one with your staff's narrower range.")
+                        }
                     }
                 }
                 Section("Projected football roles") {
