@@ -574,6 +574,14 @@ public extension Career {
                 }
                 if clubs[id].depth(at: position).filter({ $0.weeksOut == 0 }).count < jobs { needsMarket = true }
             }
+            // A club short of 53 with a thin position group and the room for a minimum deal keeps looking (#575).
+            if let ledger = market, ledger.phase == .season, clubs[id].players.count < 53,
+               ledger.capRoom(for: clubs[id]) >= LeagueMarket.minimumSalary,
+               Position.allCases.contains(where: { position in
+                   clubs[id].players.filter { $0.position == position && $0.weeksOut == 0 }.count < position.rosterSize
+               }) {
+                needsMarket = true
+            }
         }
         return needsMarket
     }
