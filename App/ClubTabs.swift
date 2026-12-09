@@ -896,6 +896,8 @@ struct DepthChart: View {
     /// The player whose file is open, kept so the file stays up after he leaves the roster (a release from his file).
     @State private var opened: Athlete?
     @State private var route: TeamRoute?
+    /// The auto sort waiting for the GM's yes (#586).
+    @State private var pendingSort: MoveConfirmation?
     init(career: Career, club: Int, editable: Bool, startingAt position: Position = .qb, showing view: TeamView = .depth) {
         self.career = career
         self.club = club
@@ -936,6 +938,7 @@ struct DepthChart: View {
           }
           }
         }.navigationTitle(view == .depth ? "Depth chart" : "Roster").playerFiles()
+            .confirmsMove($pendingSort)
             .navigationDestination(item: $openPlayer) { id in
                 if let player = team.players.first(where: { $0.id == id }) ?? (opened?.id == id ? opened : nil) {
                     AthleteCard(athlete: player, line: career.statistics[player.id], depthClub: editable ? club : nil)
@@ -979,6 +982,16 @@ struct DepthChart: View {
             }
             HStack(spacing: 8) {
                 linkButton("Club stats", symbol: "chart.bar.xaxis", id: "club-season-stats") { route = .stats }
+                Menu {
+                    Button("Sort \(position.depthPlural)") { askToSort([position]) }
+                        .accessibilityIdentifier("auto-sort-position")
+                    Button("Sort the whole depth chart") { askToSort(nil) }
+                        .accessibilityIdentifier("auto-sort-all")
+                } label: {
+                    linkLabel("Auto sort", symbol: "arrow.up.arrow.down")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("auto-sort")
                 if let update = career.developmentUpdate, update.club == club {
                     linkButton("Development", symbol: "chart.line.uptrend.xyaxis", id: "team-development") { route = .development }
                 }
@@ -988,15 +1001,46 @@ struct DepthChart: View {
     }
 
     private func linkButton(_ title: String, symbol: String, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                .foregroundStyle(Color.primary)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(Color(uiColor: .secondarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .contentShape(Rectangle())
-        }
+        Button(action: action) { linkLabel(title, symbol: symbol) }
         .buttonStyle(.borderless)
         .accessibilityIdentifier(id)
+    }
+
+    private func linkLabel(_ title: String, symbol: String) -> some View {
+        Label(title, systemImage: symbol).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.6)
+            .labelStyle(.titleAndIcon)
+            .foregroundStyle(Color.primary)
+            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(Color(uiColor: .secondarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(Rectangle())
+    }
+
+    /// Auto sort (#586): the best healthy players first by the GM's own true overalls, at one position or
+    /// everywhere. It replaces an order he set by hand, so it shows what changes and asks first.
+    private func askToSort(_ positions: [Position]?) {
+        let preview = career.depthSortPreview(for: club, positions: positions)
+        let place = positions?.first?.depthPlural
+        guard !preview.changesNothing else {
+            store.toast = ActionToast(text: place.map { "Your \($0) are already in order" } ?? "Your depth chart is already in order")
+            return
+        }
+        var figures: [(label: String, value: String)] = []
+        if positions == nil { figures.append((label: "Positions changed", value: String(preview.positions.count))) }
+        figures.append((label: "Players moved", value: String(preview.moved)))
+        figures.append((label: "Starting jobs changed", value: String(preview.starters.count)))
+        pendingSort = MoveConfirmation(
+            title: "Auto sort",
+            summary: "Healthy players go first, best overall on top, "
+                + (place.map { "at \($0)" } ?? "at every position") + ". This replaces the order you set by hand there.",
+            figures: figures,
+            lists: [(heading: "New starters", lines: career.depthSortLines(preview, club: club))],
+            confirm: place.map { "Sort \($0)" } ?? "Sort the whole depth chart", keep: "Keep my order"
+        ) {
+            store.edit(feedback: .depthChart, done: place.map { "Your \($0) are sorted" } ?? "Depth chart sorted") {
+                $0.autoSortDepthChart(for: club, positions: positions)
+            }
+        }
     }
 }
 

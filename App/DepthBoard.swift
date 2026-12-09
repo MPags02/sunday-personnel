@@ -76,6 +76,11 @@ extension Position {
         case .p: "Punter"
         }
     }
+
+    /// The position's players in a sentence: "quarterbacks", "safeties".
+    var depthPlural: String {
+        self == .s ? "safeties" : depthTitle.lowercased() + "s"
+    }
 }
 
 extension Athlete {

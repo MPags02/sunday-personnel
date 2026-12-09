@@ -729,6 +729,17 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
     if market && [.season,.camp,.freeAgency].contains(m.phase) { p.actions = [Choice("resolve", "Resolve bidding round")] }
     if !market && m.phase == .retention { p.actions.append(Choice("navigate", "Review expiring contracts", option: "Expiring contracts")) }
     if !market { p.actions.append(Choice("navigate", "Return depth", option: "Return depth/KR")) }
+    if !market, g.userClub == t.id {
+        // Auto sort (#586): one action for the whole chart, which says what changes before it replaces a manual order.
+        let preview = g.depthSortPreview(for: t.id)
+        if !preview.changesNothing {
+            let starters = g.depthSortLines(preview, club: t.id)
+            let summary = "Healthy players go first, best overall on top, at every position. This replaces the order you set by hand. "
+                + "\(preview.moved) \(preview.moved == 1 ? "player moves" : "players move")."
+            p.actions.append(Choice("sortDepth", "Auto sort depth chart",
+                                    confirm: ([summary] + starters).joined(separator: "\n")))
+        }
+    }
     let supply = market && m.phase == .freeAgency ? g.draft?.remainingSupply ?? [:] : [:]
     let cover = market ? nil : t.emergencyPlacekickDuty
     if let cover {

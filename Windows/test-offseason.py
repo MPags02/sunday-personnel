@@ -533,6 +533,21 @@ def test(engine, saves):
         qb = qbs[1]["key"]
         page = send("raise", screen="Roster", key=qb)
         assert next(r for r in page["rows"] if r["key"] == qb)["cells"][1] == "QB1"
+        # Auto sort (#586) is offered while the chart is out of order, and one use puts it in order.
+        for position in ("WR", "CB", "LB", "OG", "S", "EDGE", "DT", "RB"):
+            if any(a["code"] == "sortDepth" for a in page["actions"]):
+                break
+            group = [r for r in page["rows"] if r["cells"][1].startswith(position)]
+            page = send("raise", screen="Roster", key=group[-1]["key"])
+        sort = next(a for a in page["actions"] if a["code"] == "sortDepth")
+        assert "replaces the order you set by hand" in sort["confirm"]
+        before = sorted(r["key"] for r in page["rows"])
+        page = send("sortDepth", screen="Roster")
+        assert sorted(r["key"] for r in page["rows"]) == before
+        assert all(a["code"] != "sortDepth" for a in page["actions"])
+        # The later checks follow the quarterback promoted by hand.
+        if next(r for r in page["rows"] if r["key"] == qb)["cells"][1] != "QB1":
+            send("raise", screen="Roster", key=qb)
         board = send("view", screen="Scouting")["rows"]
         portraits = [r["card"]["portrait"] for r in board]
         assert len({identity(p) for p in portraits}) == len(board)
