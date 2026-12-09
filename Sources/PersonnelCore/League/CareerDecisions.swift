@@ -148,6 +148,7 @@ public extension Career {
             home.plan.opponentRead = opponentRead(by: home.id, of: away)
             away.plan.opponentRead = opponentRead(by: away.id, of: home)
             var match = try FootballGame(home: home, away: away, seed: random.next(), roof: StadiumRoof.of(club: pair.home))
+            match.homeCrowd = true
             var game = match.finish()
             game.playedFixture = .preseason(year: year + 1, number: gameNumber)
             for (id, line) in game.players { preseasonStatistics?[id, default: PlayerLine()].add(line) }

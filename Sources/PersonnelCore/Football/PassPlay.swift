@@ -299,6 +299,8 @@ public struct PassMatchup {
     public var holdsOutlet: Bool?
     public var cornerAggression = 0.5
     public var edgeWidth = 0.5
+    /// Seconds the line's pass set trails the snap, as on a road silent count (#374).
+    var snapDelay = 0.0
     public var verticalReadAdjustment = 0.0
     var backReadAlignment: BackReadAlignment?
     public var safetyInRunSupport = false
@@ -703,13 +705,14 @@ public enum Passing {
         func outletAvailable(at time: Double) -> Bool { !maxProtect || (contacted && time >= 1.35 + helpTime) }
         let overload = blitz && matchup.blitz == nil ? 0.33 : 0
         let edgeTime = rushArrival(protection: matchup.protection, rush: matchup.rush, draw: protectionDraw)
-            - overload - (matchup.edgeWidth - 0.5) * 0.40
+            - overload - (matchup.edgeWidth - 0.5) * 0.40 - matchup.snapDelay
         var edge = edgeTime
         var inside = Double.infinity
         var lineContact: InteriorSupportContact?
         if let lane = matchup.interiorRush {
             var leverage = RandomSource(seed: seed ^ 0x812405a45b17892b)
             let insideTime = rushArrival(protection: lane.protection, rush: lane.rush, draw: protectionDraw) - overload
+                - matchup.snapDelay
             var path = leverage.unit()
             if let insideShade = matchup.interiorShade, leverage.unit() < 0.58 {
                 // A defender lined up in a gap has a shorter path if he attacks it after the snap.
