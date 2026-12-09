@@ -374,7 +374,9 @@ extension Career {
                     (deal, priorityGain, negotiation) = RivalMarketSearch.startingOffer(deal, player: p, club: club, gradeOfIncumbent: incumbent,
                                                                          value: value, agent: quote(), funding: limits, market: m)
                 }
-                let fraction = min(1, Double(deal.originalAnnual) / Double(value.estimate))
+                // How much of his value the offer covers stands in for the chance he accepts it. Terms his agent
+                // already accepts for a starting job are not less likely to land for being a bargain.
+                let fraction = priorityGain > 0 ? 1 : min(1, Double(deal.originalAnnual) / Double(value.estimate))
                 let score: Double
                 if spring {
                     if value.expectedRole < 0.60, let depth = incumbents[p.position], depth.count >= seats {
