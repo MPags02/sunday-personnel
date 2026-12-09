@@ -27,10 +27,19 @@ public extension Career {
         let role = PlayerRole.preferred(at: position, in: team.plan)
         let current = team.depth(at: position)
         let keys = current.enumerated().map { rank, player in
-            DepthSortKey(player: player, healthy: player.weeksOut == 0, grade: player.grade,
-                         fit: role.estimate(player, baseline: player.grade), rank: rank)
+            depthSortKey(player, club: club, role: role, healthy: player.weeksOut == 0, rank: rank)
         }
         return keys.sorted { $0.outranks($1) }.map(\.player)
+    }
+
+    /// The sort reads the club's own grade and skills through `staffGrade` and `staffSkills`, the same source as
+    /// the overall on the depth chart (`proScoutingReport`, `displayedProGrade`). For a player on the club's roster
+    /// or injured reserve all three are his true ratings (`rosterKnowledge`), so the order always matches the
+    /// numbers the GM sees.
+    private func depthSortKey(_ player: Athlete, club: Int, role: PlayerRole, healthy: Bool, rank: Int) -> DepthSortKey {
+        let grade = staffGrade(of: player, for: club)
+        return DepthSortKey(player: player, healthy: healthy, grade: grade,
+                            fit: role.estimate(player, baseline: grade, read: staffSkills(of: player, for: club)), rank: rank)
     }
 
     /// The changes `autoSortDepthChart` would make. `positions` nil means the whole chart.
@@ -80,8 +89,7 @@ public extension Career {
             guard !returning.isEmpty else { continue }
             let role = PlayerRole.preferred(at: position, in: clubs[club].plan)
             func key(_ player: Athlete, healthy: Bool, rank: Int) -> DepthSortKey {
-                DepthSortKey(player: player, healthy: healthy, grade: player.grade,
-                             fit: role.estimate(player, baseline: player.grade), rank: rank)
+                depthSortKey(player, club: club, role: role, healthy: healthy, rank: rank)
             }
             var depth = order.enumerated().map { key($1, healthy: $1.weeksOut == 0, rank: $0) }
             for player in returning.sorted(by: { $0.id < $1.id }) {
