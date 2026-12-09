@@ -791,6 +791,8 @@ public extension Career {
             try recordPick(best.id)
             calls.rosterChanged(for: owner)
         }
+        // An offer the GM left open during the draft is answered before camp opens (#547).
+        if market?.offers.isEmpty == false { try resolveMarketRound(settlingWaivers: false) }
         guard var board = draft else { throw DraftError.unavailable }
         for index in board.board.indices where board.board[index].teamID == nil {
             board.board[index].fileSkillRatings(currentClub: userClub)
