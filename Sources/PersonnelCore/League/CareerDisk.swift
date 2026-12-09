@@ -368,7 +368,7 @@ public struct CareerDisk {
 
     private func snapshot(_ id: UUID, matchingPrimary: Snapshot? = nil) throws -> Snapshot {
         func read(_ suffix: String) throws -> Snapshot {
-            let data = try Data(contentsOf: url(id, suffix))
+            let data = try Data(contentsOf: url(id, suffix), options: .mappedIfSafe)
             if suffix == "career", let matchingPrimary, matchingPrimary.career.id == id, matchingPrimary.data == data {
                 return matchingPrimary
             }
