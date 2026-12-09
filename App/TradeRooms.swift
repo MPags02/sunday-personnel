@@ -112,6 +112,26 @@ extension Career {
         return hasher.finalize()
     }
 
+    /// The sheet that asks before a trade goes through (#535): both sides by name and each club's books after.
+    func tradeConfirmation(_ trade: TradeProposal, club: Int, partner: Int, receiving: TradeAssets, sending: TradeAssets,
+                           title: String, confirm: String, keep: String, action: @escaping () -> Void) -> MoveConfirmation {
+        var figures: [(label: String, value: String)] = []
+        if let books = tradeBooks(trade).first(where: { $0.club == club }) {
+            figures.append((label: "Your cap room after", value: money(books.roomAfter)))
+            figures.append((label: "Your roster after", value: "\(books.rosterAfter)/\(books.rosterLimit)"))
+            if !books.waived.isEmpty {
+                figures.append((label: "Waived to make room", value: books.waived.map { nameWithOverall($0, observer: club) }.joined(separator: ", ")))
+            }
+        }
+        return MoveConfirmation(
+            title: title,
+            summary: "The trade with \(clubs[partner].name) is final once you confirm. Players and picks change clubs right away.",
+            figures: figures,
+            lists: [(heading: "You get", lines: tradeAssetNames(receiving, owner: partner, observer: club)),
+                    (heading: "You send", lines: tradeAssetNames(sending, owner: club, observer: club))],
+            confirm: confirm, keep: keep, action: action)
+    }
+
     /// The assets of one side by name, for a row that only has room for a line.
     func tradeAssetNames(_ assets: TradeAssets, owner: Int, observer: Int) -> [String] {
         clubs[owner].players.filter { assets.players.contains($0.id) }.map { marketLine(for: $0, observer: observer).text }
@@ -793,9 +813,11 @@ private struct IncomingOffer: View {
     let game: Career
     let club: Int
     let trade: TradeProposal
+    @State private var pending: MoveConfirmation?
 
     var body: some View {
         let values = game.tradeValues(trade, for: trade.buyer)
+        let partner = game.clubs[trade.buyer].name
         Section {
             if let reason = trade.reason { Text(reason).font(.subheadline) }
             TradeSideTable(title: "You get", game: game, observer: club, owner: trade.buyer, assets: trade.offered,
@@ -804,14 +826,31 @@ private struct IncomingOffer: View {
                            values: values, total: values?.wanted)
             TradeBooksTable(game: game, books: game.tradeBooks(trade))
             TradeImpactDetail(lines: game.tradeImpact(trade, for: club))
-            Button("Accept offer") { store.edit { try $0.submitTrade(trade) } }
+            Button("Accept offer") {
+                pending = game.tradeConfirmation(trade, club: club, partner: trade.buyer, receiving: trade.offered,
+                                                 sending: trade.wanted, title: "Accept trade", confirm: "Accept the trade",
+                                                 keep: "Not yet") {
+                    store.edit(done: "Trade made with \(partner)") { try $0.submitTrade(trade) }
+                }
+            }
                 .fontWeight(.semibold)
                 .disabled(store.busy)
+                .accessibilityIdentifier("trade-offer-accept-\(trade.id)")
+                .confirmsMove($pending)
             NavigationLink("Rework this offer") {
                 TradeProposalRoom(club: club, partner: trade.buyer, sending: trade.wanted, receiving: trade.offered)
             }
-            Button("Decline offer", role: .destructive) { store.edit { $0.tradeInbox?.removeAll { $0.id == trade.id } } }
+            Button("Decline offer", role: .destructive) {
+                pending = MoveConfirmation(
+                    title: "Decline offer",
+                    summary: "\(partner) takes its offer off the table. You can still build a new proposal with them.",
+                    confirm: "Decline the offer", keep: "Keep the offer", destructive: true
+                ) {
+                    store.edit(done: "Offer from \(partner) declined") { $0.tradeInbox?.removeAll { $0.id == trade.id } }
+                }
+            }
                 .disabled(store.busy)
+                .accessibilityIdentifier("trade-offer-decline-\(trade.id)")
         } header: {
             TradeClubHeading(game: game, club: trade.buyer)
         } footer: {
@@ -963,6 +1002,7 @@ struct TradeProposalRoom: View {
     @State private var answerSending = TradeAssets()
     @State private var answerReceiving = TradeAssets()
     @State private var made = false
+    @State private var pendingTrade: MoveConfirmation?
     @State private var pane: String
     @State private var choosingPlayers = true
     @State private var position: Position?
@@ -1076,15 +1116,21 @@ struct TradeProposalRoom: View {
                     .buttonStyle(.bordered)
                     .accessibilityIdentifier("trade-what-would-it-take")
                 Button {
-                    store.edit { try $0.submitTrade(offer) }
-                    sending = TradeAssets()
-                    receiving = TradeAssets()
-                    answer = nil
-                    made = true
+                    let name = game.clubs[partner].name
+                    pendingTrade = game.tradeConfirmation(offer, club: club, partner: partner, receiving: receiving,
+                                                          sending: sending, title: "Make the trade",
+                                                          confirm: "Make the trade", keep: "Keep working") {
+                        store.edit(done: "Trade made with \(name)") { try $0.submitTrade(offer) }
+                        sending = TradeAssets()
+                        receiving = TradeAssets()
+                        answer = nil
+                        made = true
+                    }
                 } label: { barLabel("Make the trade", prominent: true).prominentLabel() }
                     .buttonStyle(.borderedProminent)
                     .disabled(store.busy)
                     .accessibilityIdentifier("trade-complete")
+                    .confirmsMove($pendingTrade)
             } else {
                 Button { ask(game, offer) } label: { barLabel("What would it take?", prominent: true).prominentLabel() }
                     .buttonStyle(.borderedProminent)

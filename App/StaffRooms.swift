@@ -969,7 +969,7 @@ private struct StaffHireReview: View {
                             .accessibilityIdentifier("staff-hire-blocked")
                     }
                     Button {
-                        store.edit { try $0.fillStaffJob(route) }
+                        store.edit(done: "\(person.name) appointed") { try $0.fillStaffJob(route) }
                     } label: {
                         Text(verbatim: "Appoint \(person.name)")
                     }
