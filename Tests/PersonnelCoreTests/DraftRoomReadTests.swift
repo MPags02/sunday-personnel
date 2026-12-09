@@ -58,14 +58,29 @@ final class DraftRoomReadTests: XCTestCase {
         let index = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.position == player.position })
         var reserve = game.clubs[club].players.remove(at: index)
         let recovery = MedicalCalendar.beforeContract(phase: .draft, week: game.week, played: game.completedPreseasonGames, offset: 0)
+        var film = PlayerLine()
+        film.snaps = 400
+        game.statistics[player.id] = film
+        var baselines = game.currentFilmBaselines()
+        let expected = FilmBaseline(intercept: 2, slope: 0.05, players: 20)
+        baselines.byPosition[player.position.rawValue] = expected
+        game.filmBaselines = baselines
+        XCTAssertEqual(game.filmBaseline(for: player.position), expected)
+
         var lists = game.market?.reserves ?? ReserveLists()
         for weeksOut in [recovery, recovery + 4] {
             reserve.weeksOut = weeksOut
             lists.injured[club] = [reserve]
             game.market?.reserves = lists
-            let price = game.draftVeteranPrices(for: club)
+            let price = game.draftVeteranPrices(for: club, baselines: baselines)
             XCTAssertEqual(price(player), game.evaluation(of: player, for: club).estimate)
+            XCTAssertEqual(game.agentEvaluation(of: player, for: club, baselines: baselines),
+                           game.agentEvaluation(of: player, for: club))
         }
+
+        film.snaps += 1
+        game.statistics[player.id] = film
+        XCTAssertNotEqual(game.currentFilmBaselines(), baselines)
     }
 
     func testRivalDepthFloorKeepsOnlyVeteranAlternativesThatCanChangeCompetition() throws {
@@ -106,7 +121,7 @@ final class DraftRoomReadTests: XCTestCase {
             let room = market.cap - market.committed(club)
             guard room >= 750 else { continue }
             let found = game.affordableDraftAlternatives(for: club)
-            let price = game.draftVeteranPrices(for: club.id)
+            let price = game.draftVeteranPrices(for: club.id, baselines: game.currentFilmBaselines())
             for (position, players) in options {
                 let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
                 let bridge = try Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)
