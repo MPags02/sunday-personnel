@@ -1364,8 +1364,19 @@ public struct FootballGame {
                     afterEscape += RunFrontContact.openField(back: back, safety: last, stride: chase.unit()).yards
                 }
             }
-            yards = contactDepth + wrap.gained + afterEscape
-            chaseCredit = chaseTackle
+            let projected = contactDepth + wrap.gained + afterEscape
+            let path = RunSupportTrack(fit: arrival, runner: back, pressed: read.pressed, seed: random.state)
+            let pursuitGoal = event.shortYardage.flatMap { front in
+                escaped && (5...9).contains(front.yardsToGoal) ? front.yardsToGoal : nil
+            }
+            let stop = pursuitGoal.flatMap { goal in
+                arrival.shortFieldPursuit(in: group, path: path, after: contactDepth, projected: projected,
+                                          yardsToGoal: goal, shell: rosters[1 - side].club.plan.defense,
+                                          safetyDown: safetyDown, space: space, zone: zone, tired: tired, seed: random.state)
+            }
+            yards = stop?.yards ?? projected
+            read.openStop = stop?.stop
+            chaseCredit = stop == nil ? chaseTackle : nil
             if Int(contactDepth.rounded()) < 100 - spot {
                 let mark = Int(contactDepth.rounded())
                 read.firstContact = RunRead.Contact(defenderID: defender.id, escaped: escaped, yardsFromLine: mark >= -spot ? mark : nil)
@@ -1380,8 +1391,7 @@ public struct FootballGame {
                     read.shedReceiverBlock = perimeter.shed
                 }
             }
-            runFacts = runContactFacts(RunSupportTrack(fit: arrival, runner: back, pressed: read.pressed, seed: random.state),
-                                       safetyDown: safetyDown)
+            runFacts = runContactFacts(path, safetyDown: safetyDown, goalLine: stop == nil ? nil : pursuitGoal)
             event.detail = read.pressed ? "\(back.name) pressed the block before cutting upfield." : "\(back.name) got downhill immediately."
         }
         event.runRead = read
@@ -1399,8 +1409,9 @@ public struct FootballGame {
     }
 
     /// The run's support players start from the same seed the run gives them.
-    private func runContactFacts(_ track: RunSupportTrack, safetyDown: Bool) -> RunContactFacts {
-        RunContactFacts(track: track, supportSeed: random.state, shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown)
+    private func runContactFacts(_ track: RunSupportTrack, safetyDown: Bool, goalLine: Int? = nil) -> RunContactFacts {
+        RunContactFacts(track: track, supportSeed: random.state, shell: rosters[1 - side].club.plan.defense,
+                        safetyDown: safetyDown, goalLine: goalLine)
     }
 
     /// A loose ball on a designed run uses the run's own track for its runner. A carry that worked none out

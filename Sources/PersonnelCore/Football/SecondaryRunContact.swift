@@ -104,19 +104,20 @@ struct RunSupportApproach {
     let width, depth, readTime, downfieldSpeed, topSpeed, acceleration: Double
     private let unblockedRead: Double?
 
-    init(group: Formation, slot: Int, shell: Coverage, singleHigh: Bool, seed: UInt64, alignmentKey: Int? = nil) {
+    init(group: Formation, slot: Int, shell: Coverage, singleHigh: Bool, seed: UInt64, alignmentKey: Int? = nil, goalLine: Int? = nil) {
         player = group.defense[slot]
         let skill = player.skills
         var read = RandomSource(seed: seed ^ UInt64(alignmentKey ?? player.id) &* 0x7594abc465831373)
         let side = slot == 8 || slot == 10 ? 1.0 : -1.0
         let alignment: Double
+        let limit = goalLine.map(Double.init) ?? .infinity
         if slot >= 9 {
             unblockedRead = nil
             width = side * (singleHigh ? read.unit() * 3 : 1.3 + read.unit() * 7.2)
             alignment = (shell == .quarters ? 7.8 : 9.2) + read.unit() * 6.4 + (singleHigh ? 1.6 : 0)
             readTime = 1.24 + read.unit() * 1.12 + (74 - skill.awareness) * 0.015 + (singleHigh ? 0.35 : 0)
             downfieldSpeed = (read.unit() - 0.42) * 2.7
-            depth = alignment + downfieldSpeed * min(1.65, readTime)
+            depth = min(alignment, limit) + downfieldSpeed * min(1.65, readTime)
         } else {
             width = side * (slot == 6 ? 4.6 + read.unit() * 4 : 7.4 + read.unit() * 7.2)
             alignment = (shell == .press ? 0.8 : 2.2) + read.unit() * 5.5
@@ -128,7 +129,7 @@ struct RunSupportApproach {
             unblockedRead = max(1.1, react)
             readTime = max(1.1, react + stalk)
             downfieldSpeed = (read.unit() - 0.35) * 2.2
-            depth = alignment + downfieldSpeed * min(1.6, readTime)
+            depth = min(alignment, limit) + downfieldSpeed * min(1.6, readTime)
         }
         topSpeed = max(4, 5.5 + (skill.speed - 68) * 0.053)
         acceleration = max(2.6, 4.2 + (skill.speed - 68) * 0.038)
