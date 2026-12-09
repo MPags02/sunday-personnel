@@ -118,6 +118,30 @@ public extension Career {
         return years.sorted(by: >)
     }
 
+    /// Group the requested playoff headers without opening their game books.
+    internal func recordedPlayoffGames(in years: Set<Int>) -> [Int: [RecordedPlayoffGame]] {
+        guard !years.isEmpty else { return [:] }
+        var featured: [Int: Set<Int>] = [:]
+        var games: [Int: [RecordedPlayoffGame]] = [:]
+        let films = filmArchive ?? []
+        for index in films.indices {
+            let year = films[index].year
+            guard years.contains(year), films[index].week > 18 else { continue }
+            let film = films[index]
+            featured[year, default: []].insert(film.fixture)
+            games[year, default: []].append(.film(film))
+        }
+        let boxes = otherPlayoffBooks ?? []
+        for index in boxes.indices {
+            let year = boxes[index].year
+            guard years.contains(year), featured[year]?.contains(boxes[index].fixture) != true else { continue }
+            games[year, default: []].append(.box(boxes[index]))
+        }
+        return games.mapValues { season in
+            season.sorted { ($0.result.week, $0.result.fixture) > ($1.result.week, $1.result.fixture) }
+        }
+    }
+
     /// Player lines come from the participating club at kickoff, including archived or retired athletes.
     func playoffRecord(for player: Int, season: Int? = nil) -> PlayerPlayoffRecord {
         playoffRecord(for: player, season: season, checkingCancellation: {})
