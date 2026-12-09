@@ -398,6 +398,8 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     case .draft:
         p.subtitle = "Your club is on the clock. Open Scouting to select a player."
         p.actions = [Choice("navigate", "Open draft board", option: "Scouting")]
+        // Free agents take offers during the draft; any left open settle with its last pick (#547).
+        if !m.offers.isEmpty { p.actions.append(Choice("resolve", "Resolve draft offers")) }
     case .camp:
         p.subtitle = "\(t.players.count) active players · \(g.completedPreseasonGames) of 3 preseason games played."
         if let report = g.campReport, report.club == t.id, report.year == g.year + 1 {
@@ -731,7 +733,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
     var p = Page(screen: market ? "Free agents" : "Roster", title: market ? "Free agency" : "Depth chart & contracts",
                  subtitle: market ? "Compare the player's evidence and projected role before making an offer." : "Players appear in depth order within each position. Select a player to review film and contract terms.",
                  columns: ["Player", market ? "Pos" : "Depth", "OVR", market ? "Role" : "Age", market ? "Estimate / yr" : "Contract"])
-    if market && [.season,.camp,.freeAgency].contains(m.phase) { p.actions = [Choice("resolve", "Resolve bidding round")] }
+    if market && m.takesOffers { p.actions = [Choice("resolve", "Resolve bidding round")] }
     if !market && m.phase == .retention { p.actions.append(Choice("navigate", "Review expiring contracts", option: "Expiring contracts")) }
     if !market { p.actions.append(Choice("navigate", "Return depth", option: "Return depth/KR")) }
     let supply = market && m.phase == .freeAgency ? g.draft?.remainingSupply ?? [:] : [:]
