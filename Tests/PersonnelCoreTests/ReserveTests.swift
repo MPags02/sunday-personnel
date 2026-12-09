@@ -417,8 +417,17 @@ final class ReserveTests: XCTestCase {
                     return healthy >= position.startingJobs(in: club.plan)
                 }
         }.max { ledger.capRoom(for: $0) < ledger.capRoom(for: $1) })
+        // A new league's pool is thin everywhere, so stock one position well clear of the floor depth bids keep.
+        let position = Position.wr
+        let model = try XCTUnwrap(ledger.freeAgents.first { $0.position == position && $0.weeksOut == 0 })
+        let firstID = (game.clubs.flatMap(\.players) + ledger.freeAgents).map(\.id).max()! + 1
+        for offset in 0..<(Career.streetDepthKept + 4) {
+            var extra = model
+            extra.id = firstID + offset
+            game.market?.freeAgents.append(extra)
+        }
         let untouched = game
-        let player = try XCTUnwrap(rival.depth(at: .wr).last)
+        let player = try XCTUnwrap(rival.depth(at: position).last)
         let index = try XCTUnwrap(game.clubs[rival.id].players.firstIndex { $0.id == player.id })
         game.clubs[rival.id].players[index].weeksOut = 6
         XCTAssertTrue(try game.prepareRivalRosters())
