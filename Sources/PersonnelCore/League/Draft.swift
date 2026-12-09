@@ -757,6 +757,9 @@ public extension Career {
             let fundedQuarterbacks = draftQuarterbackRoom(on: depth[.qb] ?? [], for: club, selected: board.selected, scout: evaluator)
             let floor = draftJobFloors(for: club, depth: depth, quarterbacks: fundedQuarterbacks)
             let pairing = tightEndPairing(for: club, room: depth[.te] ?? [])
+            // A draft room counts the seats in each position room and the rookies it has already taken there (#568).
+            let rooms = draftRooms(depth, for: owner)
+            let taken = board.classCount(for: owner)
             let pool = board.board.filter { $0.teamID == nil }
             var best: (id: Int, score: Double)?
             for p in pool {
@@ -777,7 +780,10 @@ public extension Career {
                 let upside = potentialRead(of: p.athlete, current: estimated, seasons: 0, observer: owner,
                                            quality: proScoutQuality(for: pos, club: owner))
                 let projected = estimated + Int((Double(upside.midpoint - estimated) * DraftCapital.upsideWeight).rounded())
-                let score = DraftCapital.talent(projected, at: pos) + roleValue - reserveCompetition
+                let seats = pos.startingJobs(in: club.plan)
+                let crowding = DraftCapital.crowding(grade: estimated, room: rooms[pos] ?? [], at: pos, seats: seats)
+                    + DraftCapital.classCrowding(taken: taken[pos] ?? 0, at: pos)
+                let score = DraftCapital.talent(projected, at: pos) + roleValue - reserveCompetition - crowding
                     + DraftCapital.scarcity(grade: estimated, alternative: later) + random.unit() * 4
                 if score > (best?.score ?? -.infinity) { best = (p.id, score) }
             }

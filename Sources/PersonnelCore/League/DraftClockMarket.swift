@@ -54,14 +54,19 @@ struct DraftClockMarket {
         let veteran = veteranAlternatives(for: club, game: game)
         let quarterbacks = game.draftQuarterbackRoom(on: depth[.qb] ?? [], for: club, selected: draft.selected, scout: scout)
         let floor = game.draftJobFloors(for: club, depth: depth, quarterbacks: quarterbacks)
+        let seated = game.draftRooms(depth, for: owner)
+        let taken = draft.classCount(for: owner)
         var scores: [Int: Double] = [:]
         for prospect in draft.board where prospect.teamID == nil {
             let position = prospect.athlete.position
+            let seats = position.startingJobs(in: club.plan)
             let report = prospect.rivalDraftEstimate(for: PlayerRole.preferred(at: position, in: club.plan), club: owner, scout: scout)
-            let job = DraftCapital.competition(grade: report.midpoint, at: position, seats: position.startingJobs(in: club.plan),
+            let job = DraftCapital.competition(grade: report.midpoint, at: position, seats: seats,
                                                incumbent: floor[position] ?? 43, veteran: veteran[position])
             let reserve = position == .qb ? DraftCapital.quarterbackReserveCompetition(report, rankedRoom: quarterbacks) : 0
-            scores[prospect.id] = DraftCapital.talent(report.midpoint, at: position) + job - reserve
+            let crowding = DraftCapital.crowding(grade: report.midpoint, room: seated[position] ?? [], at: position, seats: seats)
+                + DraftCapital.classCrowding(taken: taken[position] ?? 0, at: position)
+            scores[prospect.id] = DraftCapital.talent(report.midpoint, at: position) + job - reserve - crowding
         }
         rooms[owner] = scores
         return scores
