@@ -64,7 +64,8 @@ final class PuntPlacementTests: XCTestCase {
             let book = sim.finish()
             let reopened = try PropertyListDecoder().decode(GameRecord.self, from: PropertyListEncoder().encode(book))
             var totals = [Int: (all: Int, out: Int)](), observedExit = false
-            for (index, play) in reopened.events.enumerated() where play.kind == .punt {
+            // A blocked punt (#336) never reached a placement.
+            for (index, play) in reopened.events.enumerated() where play.kind == .punt && play.puntBlock == nil {
                 let punter = try XCTUnwrap(play.carrierID), chart = try XCTUnwrap(play.puntChart)
                 let placement = try XCTUnwrap(chart.placement)
                 totals[punter, default: (0,0)].all += 1
