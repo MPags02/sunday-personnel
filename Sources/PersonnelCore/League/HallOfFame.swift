@@ -161,9 +161,12 @@ public extension Career {
         let retired = Dictionary((retirees ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
         var archive: HonorArchive?
         var candidates: [HallOfFameCandidate] = []
-        forEachPlayerHistory { id, seasons in
-            guard active[id] == nil, !inducted.contains(id),
-                  let last = seasons.map(\.year).max(), voteYear - last >= HallOfFameVote.waitingSeasons else { return }
+        let latestYear = voteYear - HallOfFameVote.waitingSeasons
+        func eligible(_ id: Int) -> Bool { active[id] == nil && !inducted.contains(id) }
+        historyArchive.visit(in: nil, while: { true }, includingFiled: { id, file in
+            eligible(id) && file.lastYear <= latestYear
+        }) { id, seasons in
+            guard eligible(id), let last = seasons.map(\.year).max(), last <= latestYear else { return }
             let honors = archive ?? honorArchive
             archive = honors
             let (resume, snapsByClub) = honors.resume(for: id, seasons: seasons)
