@@ -385,6 +385,18 @@ public struct CareerDisk {
         session.lock.withLock { session.clear() }
     }
 
+    /// Removes a saved career from this device for good: its save, backup, shelf summary and anything else filed
+    /// under its id (#537). Other careers are untouched.
+    public func delete(_ id: UUID) throws {
+        session.lock.withLock { if session.id == id { session.clear() } }
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: directory.path) else { return }
+        for file in try manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        where file.deletingPathExtension().lastPathComponent == id.uuidString {
+            try manager.removeItem(at: file)
+        }
+    }
+
     public func resume(_ id: UUID) throws -> (career: Career, notice: String?) {
         try session.lock.withLock {
             if session.id != id { session.clear() }
