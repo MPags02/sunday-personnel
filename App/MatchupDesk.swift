@@ -66,7 +66,7 @@ struct FormDots: View {
             if trailing { Spacer(minLength: 0) }
             ForEach(Array(marks.enumerated()), id: \.offset) { _, mark in
                 Text(verbatim: mark == .win ? "W" : (mark == .loss ? "L" : "T"))
-                    .font(.system(size: 10, weight: .bold))
+                    .scaledSystemFont(10, weight: .bold)
                     .foregroundStyle(mark == .win ? Palette.clubGreen : Color.black)
                     .frame(width: 20, height: 20)
                     .background(mark == .win ? Palette.lime : (mark == .loss ? Palette.alertOnGreen : Color.gray),

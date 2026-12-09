@@ -199,3 +199,41 @@ private struct ProminentLabel: ViewModifier {
 extension View {
     func prominentLabel() -> some View { modifier(ProminentLabel()) }
 }
+
+// MARK: Large text (#530)
+
+/// A table column at a design width that widens with the reader's text size. Growth stops at 1.4 times the
+/// design width so a row of several columns still fits the screen; the text's own scale floor covers the rest.
+private struct ScaledColumn: ViewModifier {
+    @ScaledMetric(relativeTo: .caption) private var scale: CGFloat = 1
+    let width: CGFloat
+    let alignment: Alignment
+
+    func body(content: Content) -> some View {
+        content.frame(width: width * min(scale, 1.4), alignment: alignment)
+    }
+}
+
+/// A system font at a design point size that still follows the reader's text size, for small marks that have
+/// no text style of their own. Growth stops at 1.5 times the design size because these sit in fixed cells.
+private struct ScaledSystemFont: ViewModifier {
+    @ScaledMetric(relativeTo: .caption2) private var scale: CGFloat = 1
+    let size: CGFloat
+    let weight: Font.Weight
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: size * min(scale, 1.5), weight: weight))
+    }
+}
+
+extension View {
+    /// A fixed table column that follows the text size. Use it on a header and its cells alike so they stay aligned.
+    func scaledColumn(_ width: CGFloat, _ alignment: Alignment = .center) -> some View {
+        modifier(ScaledColumn(width: width, alignment: alignment))
+    }
+
+    /// `.font(.system(size:weight:))` that follows the text size.
+    func scaledSystemFont(_ size: CGFloat, weight: Font.Weight = .regular) -> some View {
+        modifier(ScaledSystemFont(size: size, weight: weight))
+    }
+}
