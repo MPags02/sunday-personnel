@@ -12,6 +12,10 @@ enum Palette {
     /// reads at about 1.5:1, so the dark appearance uses the club green instead (about 8:1) (#361).
     static let prominentLabel = pair(light: 0xFFFFFF, dark: 0x113D33)
 
+    /// The one primary action and the selected chip (#528, Michael's pick): club green in Light, lime in Dark,
+    /// where club green sat at about 1.3:1 on a dark card. Its label is `prominentLabel`.
+    static let primaryFill = pair(light: 0x113D33, dark: 0xC4E67D)
+
     /// The game field and the marks drawn on it (#479). The field is the same green in both appearances, so
     /// these are single colors chosen to read on it.
     static let turf = Color(red: 0.12, green: 0.36, blue: 0.23)

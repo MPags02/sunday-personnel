@@ -27,8 +27,8 @@ struct PositionStrip: View {
                 // A little inset lets "EDGE" scale down before it touches the chip's edges.
                 .padding(.horizontal, 4)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .foregroundStyle(selected ? Color(uiColor: .systemBackground) : Color.primary)
-                .background(selected ? Color.primary : Color(uiColor: .tertiarySystemFill),
+                .foregroundStyle(selected ? Palette.prominentLabel : Color.primary)
+                .background(selected ? Palette.primaryFill : Color(uiColor: .tertiarySystemFill),
                             in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         // Borderless lets each chip take its own tap inside one list row.
