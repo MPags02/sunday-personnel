@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// A step that ends a period of the year or the career. The office asks before taking one (#282).
@@ -808,6 +809,21 @@ private enum TeamRoute: Hashable { case returnDepth, leaders }
 /// The Team tab (#485): the club's figures, then the depth chart as a rail of position cards over one position's
 /// table, or the whole roster as one sortable table.
 struct DepthChart: View {
+    private struct ScoutingRequest: Hashable {
+        let career, revision: UUID
+        let club: Int
+        let position: Position
+        let columns: DepthColumns
+
+        var figures: Self {
+            Self(career: career, revision: revision, club: club, position: position, columns: .figures)
+        }
+
+        var skills: Self {
+            Self(career: career, revision: revision, club: club, position: position, columns: .skills)
+        }
+    }
+
     @EnvironmentObject var store: FrontOffice
     let career: Career
     let club: Int
@@ -816,6 +832,9 @@ struct DepthChart: View {
     @State private var unit: DepthUnit
     @State private var view = TeamView.depth
     @State private var columns = DepthColumns.figures
+    @State private var scoutingRevision = UUID()
+    @State private var scouting: [ScoutingRequest: DepthChartScouting] = [:]
+    @State private var scoutingReader = DepthChartScoutingReader()
     @State private var openPlayer: Int?
     /// The player whose file is open, kept so the file stays up after he leaves the roster (a release from his file).
     @State private var opened: Athlete?
@@ -829,6 +848,10 @@ struct DepthChart: View {
     }
     var body: some View {
         let team = career.clubs[club]
+        let request = ScoutingRequest(career: career.id, revision: scoutingRevision, club: club,
+                                      position: position, columns: columns)
+        let read = scouting[request] ?? scouting[request.figures] ?? scouting[request.skills]
+        let duty = view == .depth && position == .k ? team.emergencyPlacekickDuty : nil
         Group {
           if view == .roster {
             RosterTable(career: career, club: club, editable: editable, view: $view)
@@ -840,25 +863,38 @@ struct DepthChart: View {
                 DepthUnitPicker(selection: $unit)
                 PositionRail(career: career, club: club, positions: unit.positions, selection: $position)
                 if editable { links }
-                if position == .k, let duty = team.emergencyPlacekickDuty {
+                if let duty {
                     NavigationLink {
                         AthleteCard(athlete: duty.player, line: career.statistics[duty.player.id], depthClub: editable ? club : nil)
                     } label: {
                         VStack(alignment: .leading) {
-                            Text("Emergency kicker · " + (career.userClub.map { career.nameWithUnbrokenOverall(duty.player, observer: $0) } ?? duty.player.name))
+                            Text("Emergency kicker · " + (read?.emergencyKicker ?? duty.player.name))
                             Text(duty.report).font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                 }
             }
             DepthLadderSection(career: career, club: club, position: position, editable: editable,
-                               columns: $columns, open: { opened = $0; openPlayer = $0.id })
+                               columns: $columns, scouting: read?.players ?? [:],
+                               open: { opened = $0; openPlayer = $0.id })
+          }
+          .task(id: request) {
+              guard scouting[request] == nil, (request.columns == .skills || scouting[request.skills] == nil),
+                    let result = await scoutingReader.read(in: career, club: request.club, position: request.position,
+                                                           includeSkills: request.columns == .skills, emergencyKicker: duty?.player),
+                    !Task.isCancelled, scoutingRevision == request.revision,
+                    position == request.position, columns == request.columns else { return }
+              scouting[request] = result
           }
           .onChange(of: unit) { _, next in
               if !next.positions.contains(position), let first = next.positions.first { position = first }
           }
           }
         }.navigationTitle("Depth chart").playerFiles()
+            .onReceive(store.$career.dropFirst()) { _ in
+                scoutingRevision = UUID()
+                scouting.removeAll()
+            }
             .navigationDestination(item: $openPlayer) { id in
                 if let player = team.players.first(where: { $0.id == id }) ?? (opened?.id == id ? opened : nil) {
                     AthleteCard(athlete: player, line: career.statistics[player.id], depthClub: editable ? club : nil)
