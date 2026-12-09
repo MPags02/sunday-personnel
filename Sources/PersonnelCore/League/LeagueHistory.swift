@@ -39,6 +39,13 @@ public struct LeagueHonors: Equatable, Codable, Identifiable {
     }
 }
 
+/// The seasons and honors shown on a recorded player's career file.
+public struct RecordedPlayerHonors {
+    public let seasons: [PlayerSeason]
+    public let awards: [String]
+    public let majorAwards, firstTeam, secondTeam, proBowls, championships: Int
+}
+
 public struct SalaryComparable: Equatable, Codable {
     public let median, count, cap: Int
     public var lowerQuartile, upperQuartile: Int?
@@ -64,6 +71,45 @@ public extension Career {
                 win.player == player ? "\(season.year) · \(win.award)" : nil
             }
         }
+    }
+
+    func recordedPlayerHonors(for player: Int, checkingCancellation: () throws -> Void) rethrows -> RecordedPlayerHonors {
+        try checkingCancellation()
+        let seasons = priorSeasons(player)
+        let champions = Dictionary(history.map { ($0.year, $0.champion) }, uniquingKeysWith: { _, last in last })
+        var selections: [Int: [(team: HonorTeam, slot: HonorSlot)]] = [:]
+        // Reuse the same rolls for the award lines and counts, including ballots reconstructed from older saves.
+        let years = history.map(\.year).sorted(by: >)
+        for year in years where selections[year] == nil {
+            let roll = try honorRoll(year: year, checkingCancellation: checkingCancellation)
+            selections[year] = roll?.selections(for: player) ?? []
+        }
+        try checkingCancellation()
+
+        var counts: [HonorTeam: Int] = [:]
+        var titles = 0
+        for season in seasons {
+            for pick in selections[season.year] ?? [] { counts[pick.team, default: 0] += 1 }
+            if let champion = champions[season.year],
+               season.splits.map({ $0[champion] != nil }) ?? (season.club == champion) {
+                titles += 1
+            }
+        }
+        let majorAwards = (honors ?? []).reduce(0) { count, season in
+            count + (season.mvp == player ? 1 : 0) + (season.defender == player ? 1 : 0)
+        }
+        let awards: [String]
+        if player >= 0 {
+            let positionAwards = years.flatMap { year in
+                (selections[year] ?? []).map { "\(year) · \($0.team.rawValue) · \($0.slot.rawValue)" }
+            }
+            awards = (hallOfFameLine(for: player).map { [$0] } ?? []) + leagueAwardHistory(for: player) + positionAwards
+        } else {
+            awards = []
+        }
+        return RecordedPlayerHonors(seasons: seasons, awards: awards, majorAwards: majorAwards,
+                                    firstTeam: counts[.firstTeam, default: 0], secondTeam: counts[.secondTeam, default: 0],
+                                    proBowls: counts[.proBowl, default: 0], championships: titles)
     }
 
     private func splitStatLines(_ splits: [Int: PlayerLine], at position: Position?) -> [String] {
