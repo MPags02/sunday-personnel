@@ -1248,6 +1248,16 @@ public struct FootballGame {
                                                                runner: back, pressed: read.pressed, seed: random.state), safetyDown: safetyDown)
                 }
                 event.detail = "\(contact.defender.name) beat \(contact.blocker.name) to \(back.name)'s track."
+            } else if let front = event.shortYardage, (5...9).contains(front.yardsToGoal),
+                      front.alignmentWeight < 1, event.readOption == nil, initialLane < 0.20,
+                      let timed = shortFieldPenetration(in: group, front: front, zone: zone,
+                          underCenter: event.personnel?.underCenter, read: read, earlyRead: earlyRead,
+                          tired: tired, wrap: wrap, draw: &frontDraw, safetyDown: safetyDown) {
+                read.firstContact = timed.contact
+                read.fitTrack = timed.track
+                yards = timed.yards
+                runFacts = timed.facts
+                event.detail = "\(timed.defender) met \(back.name) on the assigned track."
             } else {
                 let first = initialLane >= 0.20 ? boxSafety.id : event.shortYardage?.defenderID
                 let front = group.defense.first { $0.id == first } ?? group.defense[4]
@@ -1406,6 +1416,30 @@ public struct FootballGame {
             event.yards = Int(jointFinish.spot.rounded())
             event.tackle = jointFinish.credit
         }
+    }
+
+    /// Place an established first wrap from the short-yardage block's actual contact.
+    private func shortFieldPenetration(
+        in group: Formation, front: ShortYardageFront, zone: Bool, underCenter: Bool?, read: RunRead,
+        earlyRead: RunRead, tired: Double, wrap: Double, draw: inout RandomSource, safetyDown: Bool
+    ) -> (yards: Double, contact: RunRead.Contact, track: RunFitArrival.Track, facts: RunContactFacts, defender: String)? {
+        guard let shortTrack = front.track else { return nil }
+        let approach = HandoffApproach(in: group, zone: zone, optionGive: false, underCenter: underCenter,
+                                       tired: tired, shortTrack: shortTrack, random: &draw)
+        guard let first = RunFrontContact(in: group, zone: zone, optionGive: false, approach: approach,
+                                          read: read, earlyRead: earlyRead, shortFront: front, random: &draw) else { return nil }
+        let finished = first.finish(back: group.back, tired: tired, wrap: wrap, canEscape: false, random: &draw)
+        let mark = Int(first.depth.rounded())
+        let block = RunRead.Contact.Block(blockerID: first.blocker.id,
+            exchangeTenths: Int((first.exchangeTime * 10).rounded()),
+            contactTenths: Int((first.contactTime * 10).rounded()), beatenAtExchange: first.acrossAtExchange)
+        let contact = RunRead.Contact(defenderID: first.defender.id, escaped: false,
+                                      yardsFromLine: mark >= -spot ? mark : nil, block: block)
+        let track: RunFitArrival.Track = shortTrack == .outside ? .outside : .inside
+        let path = RunSupportTrack(track: track, width: approach.width * RunFitArrival.playSide(group),
+                                   runner: group.back, pressed: read.pressed, seed: random.state)
+        let facts = runContactFacts(path, safetyDown: safetyDown)
+        return (finished.yards, contact, track, facts, first.defender.name)
     }
 
     /// The run's support players start from the same seed the run gives them.
