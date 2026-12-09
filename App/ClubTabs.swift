@@ -1221,6 +1221,8 @@ struct AthleteCard: View {
     private let siblings: [Athlete]
     @State private var stepped: Athlete?
     @State private var chosenArea: PlayerFileArea?
+    @State private var tradeRevision = UUID()
+    @State private var loadedTrade: (request: PlayerFileTradeRequest, quote: PlayerTradeQuote?)?
     @State private var releasing = false
     @State private var loadedOverview: (request: PlayerFileSeasonRequest, overview: PlayerFileSeasonOverview)?
     @State private var loadedChart: (request: PlayerFileChartRequest, chart: PlayerGameChart?)?
@@ -1279,6 +1281,10 @@ struct AthleteCard: View {
         }
         .sheet(isPresented: $releasing) { ReleaseSheet(playerID: athlete.id).environment(\.openPlayerFile, nil) }
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
+        .onReceive(store.$career.dropFirst()) { _ in
+            tradeRevision = UUID()
+            loadedTrade = nil
+        }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if siblings.count > 1, let index = siblings.firstIndex(where: { $0.id == athlete.id }) {
@@ -1318,22 +1324,45 @@ struct AthleteCard: View {
                 .padding(.horizontal).padding(.vertical, 8)
                 .frame(maxWidth: .infinity)
                 .background(.regularMaterial)
-            } else if deal != nil, let owner = file.club, owner != club, file.status == nil, career.tradeWindowOpen,
-                      let asking = career.tradeAsk(for: athlete.id, from: owner) {
-                VStack(spacing: 6) {
-                    Text(verbatim: "\(career.clubs[owner].name) asks \(career.pickEquivalent(asking))")
-                        .font(.footnote).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.7)
-                    NavigationLink {
-                        TradeProposalRoom(club: club, partner: owner, receiving: TradeAssets(players: [athlete.id]), asksOnOpen: true)
-                    } label: { FileBarLabel(title: "Trade for \(athlete.name)") }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("player-trade-for")
+            } else if let request = tradeRequest(in: career, file: file) {
+                let loaded = loadedTrade?.request == request ? loadedTrade : nil
+                Group {
+                    if let quote = loaded?.quote {
+                        VStack(spacing: 6) {
+                            Text(verbatim: "\(career.clubs[request.owner].name) asks \(quote.equivalent)")
+                                .font(.footnote).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                                .accessibilityIdentifier("player-trade-bar-price")
+                            NavigationLink {
+                                TradeProposalRoom(club: club, partner: request.owner,
+                                                  receiving: TradeAssets(players: [request.player]), asksOnOpen: true)
+                            } label: { FileBarLabel(title: "Trade for \(athlete.name)") }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("player-trade-for")
+                        }
+                    } else if loaded == nil {
+                        ProgressView("Loading trade price…")
+                    }
                 }
                 .padding(.horizontal).padding(.vertical, 8)
                 .frame(maxWidth: .infinity)
                 .background(.regularMaterial)
+                .task(id: request) {
+                    guard loadedTrade?.request != request else { return }
+                    let quote = await LeagueHistoryReader.shared.playerTradeQuote(
+                        in: career, player: request.player, owner: request.owner
+                    )
+                    guard !Task.isCancelled, tradeRevision == request.revision,
+                          athlete.id == request.player else { return }
+                    loadedTrade = (request, quote)
+                }
             }
         }
+    }
+
+    private func tradeRequest(in career: Career, file: Affiliation) -> PlayerFileTradeRequest? {
+        guard let club = career.userClub, let owner = file.club, owner != club, file.status == nil,
+              career.tradeWindowOpen, career.market?.contracts[athlete.id] != nil else { return nil }
+        return PlayerFileTradeRequest(career: career.id, player: athlete.id, owner: owner, revision: tradeRevision)
     }
 
     /// The short tags under the card: his place on the depth chart, his roster status, his health and, for the
@@ -1657,9 +1686,10 @@ struct AthleteCard: View {
             }
         }
         // A rival's player: whether his club would move him, its price, and the way into a deal for him (#466).
-        if signed, let club = career.userClub, let owner = file.club, owner != club, file.status == nil, career.tradeWindowOpen,
-           let asking = career.tradeAsk(for: athlete.id, from: owner) {
-            let status = career.tradeAvailability(of: athlete.id, from: owner)
+        if let request = tradeRequest(in: career, file: file), loadedTrade?.request == request,
+           let quote = loadedTrade?.quote {
+            let status = quote.status
+            let asking = quote.asking
             Section("Trade") {
                 SheetFact(label: "Status", value: status.rawValue, tone: .info)
                 SheetFact(label: "Asking price", value: "\(asking.formatted()) · \(career.pickEquivalent(asking))")
@@ -1910,4 +1940,26 @@ struct SeasonScheduleRoom: View {
     @State private var myClub = false
 
     var body: some View { ScheduleDesk(career: career) }
+}
+
+private struct PlayerFileTradeRequest: Equatable {
+    let career: UUID
+    let player, owner: Int
+    let revision: UUID
+}
+
+private struct PlayerTradeQuote {
+    let asking: Int
+    let equivalent: String
+    let status: TradeAvailability
+
+}
+
+private extension LeagueHistoryReader {
+    func playerTradeQuote(in career: Career, player: Int, owner: Int) -> PlayerTradeQuote? {
+        guard !Task.isCancelled, let asking = career.tradeAsk(for: player, from: owner) else { return nil }
+        let equivalent = career.pickEquivalent(asking)
+        let status = career.tradeAvailability(of: player, from: owner)
+        return Task.isCancelled ? nil : PlayerTradeQuote(asking: asking, equivalent: equivalent, status: status)
+    }
 }

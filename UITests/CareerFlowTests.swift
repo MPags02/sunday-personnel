@@ -2314,6 +2314,32 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertGreaterThan(large.order, normal.order * 1.2)
     }
 
+    func testRivalPlayerFileSharesTheTradeAskingPrice() throws {
+        let app = try launch(fixture: "week2-918-first", arguments: ["-welcomeTourSeen", "YES"])
+        selectTab("League", in: app)
+        tap(app.segmentedControls.buttons["Continental"], app: app)
+        tap(app.buttons["standings-club-1"], app: app)
+        let rival = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Mateo Dawson")).firstMatch
+        tap(rival, app: app)
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        let pinned = app.staticTexts["player-trade-bar-price"]
+        XCTAssertTrue(pinned.waitForExistence(timeout: 15))
+        let prefix = "Iron Harbor Riveters asks "
+        XCTAssertTrue(pinned.label.hasPrefix(prefix))
+        let equivalent = String(pinned.label.dropFirst(prefix.count))
+        XCTAssertFalse(equivalent.isEmpty)
+
+        tap(app.buttons["player-area-Contract"], app: app)
+        let suffix = " · " + equivalent
+        let contractPrice = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label ENDSWITH %@ OR value ENDSWITH %@", suffix, suffix)).firstMatch
+        for _ in 0..<5 where !contractPrice.exists { app.swipeUp() }
+        XCTAssertTrue(contractPrice.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["player-trade-for"].isHittable)
+        tap(app.buttons["player-trade-for"], app: app)
+        XCTAssertTrue(app.descendants(matching: .any)["trade-meter"].waitForExistence(timeout: 20))
+    }
+
     func testTradeFindersPriceARivalPlayerAndShopOneOfOurs() throws {
         // Week 2 of the season: the trade window is open and the roster is at its limit.
         let app = try launch(fixture: "week2-918-first", arguments: ["-welcomeTourSeen", "YES"])
