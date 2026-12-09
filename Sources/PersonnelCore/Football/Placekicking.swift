@@ -119,13 +119,6 @@ struct Placekicking {
 
         let kickoffValue = Self.possessionValue(at: 30)
         let puntValue = -Self.possessionValue(at: puntStart)
-        var kickValue = kickAvailable
-            ? make * (3 - kickoffValue) - (1 - make) * Self.possessionValue(at: Double(max(20, 107 - spot)))
-            : -Double.infinity
-        if quarter < 4 || scoreMargin >= -3 {
-            // A high-percentage field goal is a more reliable way to secure points than extending the drive.
-            kickValue += max(0, make - 0.75) * 3.8
-        }
         let qb = offense.byPosition[.qb]?.first
         let passing = qb.map { ($0.skills.technique + $0.skills.awareness) / 2 } ?? 30
         let cover = defense.byPosition[.cb]?.first.map { offense.read($0).technique } ?? 48
@@ -133,7 +126,15 @@ struct Placekicking {
         let compression = 0.09 * Double(max(0, 12 - toGoal))
         let matchup = (passing - cover) * 0.012
         let convert = 1 / (1 + exp((Double(toGo) - 4.3) * 0.22 - matchup + compression))
-        let success = toGo == toGoal ? 7 - kickoffValue : Self.possessionValue(at: Double(min(99, spot + toGo + 3)))
+        let goalToGo = toGo == toGoal
+        var kickValue = kickAvailable
+            ? make * (3 - kickoffValue) - (1 - make) * Self.possessionValue(at: Double(max(20, 107 - spot)))
+            : -Double.infinity
+        if !goalToGo, quarter < 4 || scoreMargin >= -3 {
+            // Reward a reliable kick over a conversion that still leaves more downs to score.
+            kickValue += max(0, make - 0.75) * 3.8
+        }
+        let success = goalToGo ? 7 - kickoffValue : Self.possessionValue(at: Double(min(99, spot + toGo + 3)))
         let goValue = convert * success - (1 - convert) * Self.possessionValue(at: Double(toGoal))
 
         var alternative = max(puntValue, kickValue)
