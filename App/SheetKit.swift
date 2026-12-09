@@ -94,6 +94,8 @@ struct SheetFact: View {
     let label, value: String
     var tone: SheetTone? = nil
     var strong = false
+    /// Draws the value in the alert color, such as a budget that is overdrawn.
+    var alert = false
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize
@@ -109,7 +111,7 @@ struct SheetFact: View {
             } else {
                 Text(verbatim: value)
                     .font(strong ? Font.system(.title3, design: .serif).bold() : Font.subheadline.weight(.semibold))
-                    .monospacedDigit().foregroundStyle(Color.primary)
+                    .monospacedDigit().foregroundStyle(alert ? Palette.alert : Color.primary)
                     .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
             }
         }
