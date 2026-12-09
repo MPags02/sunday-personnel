@@ -22,7 +22,7 @@ jobs:
           api = os.environ["GITHUB_API_URL"]
           headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"], "Accept": "application/vnd.github+json"}
           proofs = (
-              (48375422643, "1ac1096831e6168493a62b6d844af8fe39a9cae", "failure",
+              (48375422643, "1ac1096831e6168493a62b6cd844af8fe39a9cae", "failure",
                ("Snap ledger (assigned-wrap)", "compare")),
               (48379099077, "38feddc6f49a6d2b05ccecfc24f52266745098e7", "success",
                ("Assigned wraps and unchanged pressure checks",)),
