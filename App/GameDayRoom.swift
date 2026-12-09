@@ -80,7 +80,8 @@ struct GameDayRoom: View {
                 PlayerGameRoom(sheet: sheet, career: career, playerID: id, showsResult: true)
             }
         }
-        .navigationTitle("Game film").playerFiles()
+        // The Game day tab is titled as its tab; a game opened from the archive is that game's film (#521).
+        .navigationTitle(showsArchive ? "Game day" : "Game film").playerFiles()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if showsArchive {
@@ -413,7 +414,7 @@ struct GameStatFilmRoom: View {
                 }
             }
         }
-        .navigationTitle("Game film").playerFiles()
+        .navigationTitle(stat.title).playerFiles()
         .navigationBarTitleDisplayMode(.inline)
     }
 }
