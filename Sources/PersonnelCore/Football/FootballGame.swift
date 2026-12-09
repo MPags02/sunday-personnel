@@ -246,7 +246,8 @@ public struct FootballGame {
             let seriesLoad = seriesBackID.flatMap { backfieldWork[$0]?.floor } ?? 0
             if seriesRest == nil {
                 var rotation = RandomSource(seed: random.state ^ 0x7f4a_7c15_9e37_79b9)
-                seriesRest = attackers.seriesRest(draw: &rotation)
+                // The GM's own lineup stays as he set it. Every other club rests its own players by true grade (#237).
+                seriesRest = attackers.seriesRest(draw: &rotation, gmLineup: rosters[side].club.plan.gmLineup == true)
             }
             // A rested starter is chosen as if spent, so his usual relief takes his place for the series.
             let rested = seriesRest ?? []
