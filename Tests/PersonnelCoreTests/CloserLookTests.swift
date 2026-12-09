@@ -88,11 +88,13 @@ final class CloserLookTests: XCTestCase {
         let pool = LeagueMarket.neutralListing(m.freeAgents)
         let plan = try game.rivalMarketPlan(in: m, priority: pool, user: user, limit: 90)
         let state = game.random.state
-        XCTAssertTrue(game.spendRivalCloserLooks(plan, user: user))
+        let studied = game.spendRivalCloserLooks(plan, user: user)
+        XCTAssertFalse(studied.isEmpty)
         XCTAssertEqual(game.random.state, state)
         let looks = try XCTUnwrap(game.market?.closerLooks)
         XCTAssertFalse(looks.contains { $0.club == user })
-        for club in Set(looks.map(\.club)) {
+        XCTAssertEqual(studied, Set(looks.map(\.club)))
+        for club in studied {
             XCTAssertLessThanOrEqual(looks.filter { $0.club == club }.count, CloserLookCost.budget(scoutQuality: 99))
             // The studied players are the club's largest planned guarantees.
             var best: [Int: Int] = [:]
@@ -111,18 +113,41 @@ final class CloserLookTests: XCTestCase {
     func testTheRivalRebuildLeavesTheSharedRandomStateWhereOnePlanWould() throws {
         var (game, _, user) = try springMarket()
         game.market?.closerLooks = []
+        let initial = try XCTUnwrap(game.market)
+        let pool = LeagueMarket.neutralListing(initial.freeAgents)
+        var preview = game
+        let firstPlan = try preview.rivalMarketPlan(in: initial, priority: pool, user: user, limit: 90)
+        let studied = preview.spendRivalCloserLooks(firstPlan, user: user)
+        let finishedClub = try XCTUnwrap(studied.min())
+        while preview.closerLooksRemaining(for: finishedClub) > 0 {
+            let next = initial.freeAgents.lazy.compactMap { player in
+                preview.closerLookOptions(for: player, observer: finishedClub).first(where: \.answerable)
+                    .map { (player.id, $0.skill) }
+            }.first
+            let (player, skill) = try XCTUnwrap(next)
+            _ = try preview.fileCloserLook(club: finishedClub, playerID: player, skill: skill)
+        }
+        let earlierLooks = try XCTUnwrap(preview.market?.closerLooks).filter { $0.club == finishedClub }
+        game.market?.closerLooks = earlierLooks
+
         var rebuilt = game
         var ledger = try XCTUnwrap(rebuilt.market)
-        let pool = LeagueMarket.neutralListing(ledger.freeAgents)
         let plan = try rebuilt.rivalPlanAfterCloserLooks(in: &ledger, priority: pool, user: user, limit: 90)
         let looks = try XCTUnwrap(ledger.closerLooks)
-        XCTAssertFalse(looks.isEmpty)
+        XCTAssertGreaterThan(looks.count, earlierLooks.count)
+        XCTAssertEqual(looks.filter { $0.club == finishedClub }, earlierLooks)
+        XCTAssertTrue(plan.searches.contains { $0.club == finishedClub })
         // The same looks filed up front, then a single plan: the stream and the offers must match exactly.
         var single = game
         single.market?.closerLooks = looks
         let once = try single.rivalMarketPlan(in: try XCTUnwrap(single.market), priority: pool, user: user, limit: 90)
         XCTAssertEqual(rebuilt.random.state, single.random.state)
+        XCTAssertEqual(plan.searches.map(\.club), once.searches.map(\.club))
+        XCTAssertEqual(plan.searches.map(\.position), once.searches.map(\.position))
         XCTAssertEqual(plan.searches.map(\.candidates), once.searches.map(\.candidates))
+        XCTAssertEqual(plan.searches.map(\.openings), once.searches.map(\.openings))
+        XCTAssertEqual(plan.searches.map(\.preferences), once.searches.map(\.preferences))
+        XCTAssertEqual(plan.inquiries, once.inquiries)
         XCTAssertNotEqual(rebuilt.random.state, game.random.state)
     }
 

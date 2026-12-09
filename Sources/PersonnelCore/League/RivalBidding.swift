@@ -6,6 +6,18 @@ struct RivalMarketPlan {
     var searches: [RivalMarketSearch] = []
     /// Early calls about a starting job, before the club commits to an offer.
     var inquiries: [Int: [MarketOffer]] = [:]
+    var clubDraws: [Int: RivalMarketReplay.Draws] = [:]
+}
+
+/// A club's plan and draw states from the first pass of the same bidding round.
+struct RivalMarketReplay {
+    struct Draws {
+        let before, after: RandomSource
+    }
+
+    let draws: Draws
+    let searches: [RivalMarketSearch]
+    let inquiries: [MarketOffer]
 }
 
 /// One club's ranked alternatives for the same job during a bidding round.
@@ -231,6 +243,12 @@ extension Career {
     }
 
     mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int?, limit: Int) throws -> RivalMarketPlan {
+        try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit, recordClubDraws: false)
+    }
+
+    mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int?, limit: Int,
+                                   recordClubDraws: Bool,
+                                   reusing earlier: [Int: RivalMarketReplay] = [:]) throws -> RivalMarketPlan {
         let spring = m.phase == .freeAgency
         // Spring bids buy next season's work. A camp or in-season vacancy needs a player available now.
         let weeksUntilNeeded = spring ? MedicalCalendar.beforeContract(phase: m.phase, week: week,
@@ -242,6 +260,20 @@ extension Career {
         var plan = RivalMarketPlan()
         for club in clubs where club.id != user && club.players.count < limit {
             let id = club.id
+            if let previous = earlier[id], random == previous.draws.before {
+                random = previous.draws.after
+                plan.searches += previous.searches
+                for inquiry in previous.inquiries {
+                    plan.inquiries[inquiry.playerID, default: []].append(inquiry)
+                }
+                continue
+            }
+            let before = random
+            defer {
+                if recordClubDraws {
+                    plan.clubDraws[id] = RivalMarketReplay.Draws(before: before, after: random)
+                }
+            }
             // A pending trade call already commits this club to a particular vacancy and salary.
             let call = m.phase == .season ? tradeInbox?.first { $0.buyer == id && $0.seller == user && $0.reason != nil } : nil
             let wanted = call.map { proposal in clubs[proposal.seller].players.filter { proposal.wanted.players.contains($0.id) } } ?? []

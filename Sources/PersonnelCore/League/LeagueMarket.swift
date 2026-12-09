@@ -942,11 +942,23 @@ public extension Career {
     internal mutating func rivalPlanAfterCloserLooks(in m: inout LeagueMarket, priority: [Athlete], user: Int?,
                                                      limit: Int) throws -> RivalMarketPlan {
         let planDraws = random
-        let plan = try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit)
-        guard [.freeAgency, .camp].contains(m.phase), spendRivalCloserLooks(plan, user: user) else { return plan }
+        let canStudy = m.phase == .freeAgency || m.phase == .camp
+        let plan = try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit, recordClubDraws: canStudy)
+        guard canStudy else { return plan }
+        let studied = spendRivalCloserLooks(plan, user: user)
+        guard !studied.isEmpty else { return plan }
+
+        // A closer look changes only that club's read. The draw check keeps a reusable plan on its original stream.
+        let searches = Dictionary(grouping: plan.searches, by: \.club)
+        let inquiries = Dictionary(grouping: plan.inquiries.values.joined(), by: \.clubID)
+        var reusable: [Int: RivalMarketReplay] = [:]
+        for (club, draws) in plan.clubDraws where !studied.contains(club) {
+            reusable[club] = RivalMarketReplay(draws: draws, searches: searches[club] ?? [], inquiries: inquiries[club] ?? [])
+        }
         m.closerLooks = market?.closerLooks
         random = planDraws
-        return try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit)
+        return try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit,
+                                   recordClubDraws: false, reusing: reusable)
     }
 
     mutating func resolveMarketRound() throws {
