@@ -1788,8 +1788,34 @@ final class CareerFlowTests: XCTestCase {
         // Every row carries a grip, so the order changes without an edit mode.
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'depth-grip-'")).firstMatch.waitForExistence(timeout: 10))
         let backup = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH 'QB2'")).firstMatch
-        XCTAssertTrue(backup.waitForExistence(timeout: 10))
+        let ratedBackup = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND label CONTAINS ' OVR'"), object: backup
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [ratedBackup], timeout: 15), .completed)
         let promotedID = backup.identifier
+        let originalRead = backup.label
+        tap(app.buttons["position-chip-RB"], app: app)
+        let runner = app.buttons.matching(NSPredicate(
+            format: "identifier MATCHES 'depth-[0-9]+' AND label BEGINSWITH 'RB1' AND label CONTAINS ' OVR'"
+        )).firstMatch
+        XCTAssertTrue(runner.waitForExistence(timeout: 15))
+        tap(app.buttons["position-chip-QB"], app: app)
+        let sameRead = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label == %@", originalRead), object: app.buttons[promotedID]
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [sameRead], timeout: 15), .completed)
+
+        let columns = app.segmentedControls["depth-columns"]
+        tap(columns.buttons["Skills"], app: app)
+        let withSkills = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value CONTAINS %@", "Arm strength"), object: app.buttons[promotedID]
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [withSkills], timeout: 15), .completed)
+        tap(columns.buttons["Figures"], app: app)
+        let withoutSkills = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "NOT (value CONTAINS %@)", "Arm strength"), object: app.buttons[promotedID]
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [withoutSkills], timeout: 15), .completed)
         tap(backup, app: app)
         tap(app.buttons["Move to first on the depth chart"], app: app)
         awaitIdle(app)
@@ -2173,6 +2199,68 @@ final class CareerFlowTests: XCTestCase {
         darkScreenshot("Game day", named: "Box score")
         selectTab("League", in: app)
         darkScreenshot("League")
+    }
+
+    func testCompareRivalQuarterbacksUsesOurScouting() throws {
+        let app = try launch(fixture: "week1-650")
+        selectTab("League", in: app)
+        // The fixture's GM is in Federation, while Lake City plays in Continental.
+        let continental = app.segmentedControls["league-conference"].buttons["Continental"]
+        tap(continental, app: app)
+        XCTAssertTrue(continental.isSelected)
+        tap(app.buttons["standings-club-0"], app: app)
+        XCTAssertTrue(app.navigationBars["Lake City Herons"].waitForExistence(timeout: 10))
+        tap(app.buttons["Full depth chart"], app: app)
+        let starter = app.buttons.matching(NSPredicate(
+            format: "identifier MATCHES 'depth-[0-9]+' AND label BEGINSWITH 'QB1'")).firstMatch
+        XCTAssertTrue(starter.waitForExistence(timeout: 15))
+        // The depth row uses the viewing club's scouting range.
+        let hasRead = XCTNSPredicateExpectation(predicate: NSPredicate(
+            format: "label MATCHES %@", ".*[0-9]+–[0-9]+ OVR.*"), object: starter)
+        XCTAssertEqual(XCTWaiter.wait(for: [hasRead], timeout: 15), .completed)
+        let depthLabel = starter.label
+        let grade = try XCTUnwrap(depthLabel.range(of: #"[0-9]+–[0-9]+ OVR"#, options: .regularExpression))
+        let scoutRange = String(depthLabel[grade])
+        tapTrailingPartOfRow(app.buttons["Compare players"], in: app)
+        XCTAssertTrue(app.navigationBars["Compare QBs"].waitForExistence(timeout: 15))
+        let first = app.buttons["First player"]
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
+        let firstTitle = try XCTUnwrap(first.value as? String)
+        XCTAssertTrue(firstTitle.hasSuffix(scoutRange), firstTitle)
+        XCTAssertTrue(app.staticTexts[firstTitle].waitForExistence(timeout: 15))
+
+        let role = app.buttons["depth-role-picker"]
+        XCTAssertTrue(role.waitForExistence(timeout: 10))
+        XCTAssertEqual(role.value as? String, "Vertical passer")
+        tap(role, app: app)
+        tap(app.buttons["Timing passer"], app: app)
+        XCTAssertEqual(role.value as? String, "Timing passer")
+        XCTAssertTrue(app.staticTexts["Identify the rush and deliver to the first open window."].waitForExistence(timeout: 10))
+        let timing = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'comparison-role-'")).firstMatch
+        XCTAssertTrue(timing.waitForExistence(timeout: 15))
+        XCTAssertEqual(timing.label, "Timing passer")
+        XCTAssertNotNil((timing.value as? String).flatMap { Int($0) })
+        XCTAssertEqual(first.value as? String, firstTitle)
+    }
+
+    func testMatchupPlanKeepsTheSameScoutedTendenciesWhenTabsChange() throws {
+        let app = try launch(fixture: "week1-650")
+        selectTab("Office", in: app)
+        tap(app.buttons["office-matchup"], app: app)
+        XCTAssertTrue(app.navigationBars["Matchup brief"].waitForExistence(timeout: 15))
+        let tabs = app.segmentedControls["matchup-tabs"]
+        tap(tabs.buttons["Plan"], app: app)
+        let pressure = app.descendants(matching: .any)["matchup-opponent-pressure"]
+        XCTAssertTrue(pressure.waitForExistence(timeout: 15))
+        let observed = try XCTUnwrap(pressure.value as? String)
+        XCTAssertTrue(observed.contains("%, league "), observed)
+
+        tap(tabs.buttons["Players"], app: app)
+        let scoutedPlayer = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'matchup-best-'")).firstMatch
+        XCTAssertTrue(scoutedPlayer.waitForExistence(timeout: 15))
+        tap(tabs.buttons["Plan"], app: app)
+        XCTAssertTrue(pressure.waitForExistence(timeout: 10))
+        XCTAssertEqual(pressure.value as? String, observed)
     }
 
     func testCompareQuarterbacksAtAccessibilityTextSize() throws {
