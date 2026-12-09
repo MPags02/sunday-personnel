@@ -136,11 +136,15 @@ private struct LeagueScoreStrip: View {
                 Text(verbatim: "\(Career.weekName(week)) \(played == nil ? "games" : "scores")".uppercased())
                     .font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
                     .accessibilityAddTraits(.isHeader)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        // Each score opens that game's box score (#520).
-                        ForEach(games) { game in
-                            FixtureLink(career: career, fixture: game) { chip(game, own: game.includes(own)) }
+                SeasonArchiveReader(career: career, fixtures: Set(games.map(\.id))) { archive in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(games) { game in
+                                FixtureLink(career: career, fixture: game, archive: archive) { _ in
+                                    chip(game, own: game.includes(own))
+                                }
+                                .accessibilityIdentifier("league-score-\(game.id)")
+                            }
                         }
                     }
                 }

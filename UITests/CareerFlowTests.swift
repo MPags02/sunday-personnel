@@ -241,6 +241,29 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(savedPlayer.waitForExistence(timeout: 15))
     }
 
+    func testOfficeAndLeagueScoreStripsOpenTheSameSavedGame() throws {
+        let app = try launch(fixture: "week2-918")
+        selectTab("Office", in: app)
+        tap(app.segmentedControls["office-desk"].buttons["News"], app: app)
+        let officeScore = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'office-score-'")).firstMatch
+        XCTAssertTrue(officeScore.waitForExistence(timeout: 20))
+        let fixture = String(officeScore.identifier.dropFirst("office-score-".count))
+        XCTAssertFalse(fixture.isEmpty)
+        tap(officeScore, app: app)
+        XCTAssertTrue(app.navigationBars["Game film"].waitForExistence(timeout: 15))
+        let homeScore = app.descendants(matching: .any)["game-day-home-score"]
+        XCTAssertTrue(homeScore.waitForExistence(timeout: 15))
+        let expectedScore = homeScore.label
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        selectTab("League", in: app)
+        tap(app.segmentedControls["league-board"].buttons["Standings"], app: app)
+        tap(app.buttons["league-score-\(fixture)"], app: app)
+        XCTAssertTrue(app.navigationBars["Game film"].waitForExistence(timeout: 15))
+        XCTAssertTrue(homeScore.waitForExistence(timeout: 15))
+        XCTAssertEqual(homeScore.label, expectedScore)
+    }
+
     func testWeeklyStarterInjuryOpensTheAffectedDepthChart() throws {
         // The fixture stops at the first week that reports a new starter injury.
         let app = try launch(fixture: "injury-26901")
