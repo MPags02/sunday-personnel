@@ -592,6 +592,8 @@ public extension Career {
         if draft?.board.first?.publicRank == nil { draft?.rankPublicBoard() }
         if staffOffice == nil {
             staffOffice = StaffOffice(clubs: clubs, offices: offices, random: &random)
+            let season = year, seed = leagueSeed
+            staffOffice?.fileAges(year: season, leagueSeed: seed)
             for id in clubs.indices { refreshScheme(id) }
         }
         if pickRights == nil {
