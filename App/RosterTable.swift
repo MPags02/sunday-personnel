@@ -178,6 +178,11 @@ struct RosterTable: View {
                 List {
                     Section {
                         if let rows {
+                            if rows.isEmpty {
+                                ContentUnavailableView(filter.map { "No \($0.rawValue) on the roster" } ?? "No players on the roster",
+                                                       systemImage: "person.slash",
+                                                       description: Text("Free agents and the trade desk are on the Personnel tab."))
+                            }
                             ForEach(rows) { entry in
                                 NavigationLink {
                                     AthleteCard(athlete: entry.athlete, line: career.statistics[entry.id], depthClub: editable ? club : nil,
