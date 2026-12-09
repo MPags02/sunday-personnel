@@ -687,40 +687,13 @@ struct ClubTabs: View {
         DeskHeading(title: "Medical report")
         medicalReport
         DeskHeading(title: "Staff")
-        DeskCard {
-            VStack(spacing: 8) {
-                LabeledContent("Head coach", value: career.offices[club].coach)
-                LabeledContent("Attack", value: team.plan.offense.rawValue)
-                LabeledContent("Coverage", value: team.plan.defense.rawValue)
-            }
-            .font(.subheadline)
-        }
+        DeskCard { ClubStaffCard(career: career, club: club) }
         deskLink(DeskRow(symbol: "person.2", title: "Manage staff", action: "Open")) { StaffRoom(club: club) }
         DeskHeading(title: "Owner")
-        DeskCard {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(owner.target).font(.subheadline.weight(.semibold))
-                if let progress = owner.progress { Text(progress).font(.subheadline) }
-                Text(owner.pressure).font(.subheadline)
-                if let review = owner.priorReview { Text(review).font(.subheadline) }
-            }
-        }
+        OwnerCard(career: career, club: club)
         if career.seasonEnded, let finish = career.history.last {
-            let table = Standings.table(career.schedule)
-            let division = Standings.ranked(table.filter { $0.id / 4 == club / 4 })
-            DeskHeading(title: "Season review")
-            DeskCard {
-                VStack(spacing: 8) {
-                    LabeledContent("Your record", value: table[club].label)
-                    if let place = division.firstIndex(where: { $0.id == club }) {
-                        LabeledContent("Division finish", value: "\(place + 1) of \(division.count)")
-                    }
-                    LabeledContent("Points for", value: table[club].pointsFor.formatted())
-                    LabeledContent("Points against", value: table[club].pointsAgainst.formatted())
-                    LabeledContent("Champion", value: career.clubs[finish.champion].name)
-                }
-                .font(.subheadline)
-            }
+            DeskHeading(title: "Season review · \(String(finish.year))")
+            SeasonReviewCard(career: career, club: club, champion: finish.champion)
         }
         DeskHeading(title: "Career")
         deskLink(DeskRow(symbol: "gearshape", title: "Settings", action: "Open")) { CareerOptions() }
