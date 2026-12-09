@@ -1379,7 +1379,10 @@ public extension Career {
             m.contracts[p.id] = winner.deal
             if m.phase == .season { m.payPostseasonSigning(p.id, club: winner.clubID, week: week) }
             m.counters?[p.id] = nil
-            if (freeAgency || winner.releasing != nil) && winner.clubID != user {
+            // A rival's staff slots every spring and in-season signing by its read. One who fills an open roster
+            // spot is placed like one who replaces a released player, or he would sit behind the man he was signed
+            // to play ahead of (#570).
+            if (freeAgency || m.phase == .season || winner.releasing != nil) && winner.clubID != user {
                 let depth = clubs[winner.clubID].depth(at: p.position)
                 if let place = staffNewcomerRank(for: p, among: depth.dropLast(), club: winner.clubID) {
                     clubs[winner.clubID].move(p.id, to: place)
