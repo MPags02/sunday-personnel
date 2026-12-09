@@ -1384,11 +1384,10 @@ struct AthleteCard: View {
                 Text(exhibition).font(.subheadline.weight(.semibold))
             }
             if let observer = career.userClub, file.club == observer,
-               file.status == nil || file.status == "Practice squad" {
-                let report = career.proScoutingReport(for: athlete, observer: observer)
-                if let practice = file.status == "Practice squad" ? report.privatePractice : report.practiceWithLimitedFilm {
-                    Text(practice).font(.caption).foregroundStyle(.secondary)
-                }
+               file.status == nil || file.status == "Practice squad",
+               let practice = career.scoutingPracticeNote(for: athlete, observer: observer,
+                                                          limitedFilmOnly: file.status != "Practice squad") {
+                Text(practice).font(.caption).foregroundStyle(.secondary)
             }
             if let team = file.club, let observer = career.userClub,
                let fit = career.backfieldAssessment(for: athlete, observer: observer) {
