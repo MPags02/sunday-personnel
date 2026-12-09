@@ -89,12 +89,15 @@ enum BlockedFieldGoal {
     }
 }
 
-/// Blocked field goals and their loose balls, from the blocking and recovering side.
+/// Blocked field goals and punts and their loose balls, from the blocking and recovering side.
 public struct KickBlockLine: Codable, Equatable {
     public var blocks = 0, recoveries = 0, returnYards = 0, touchdowns = 0
+    /// How many of `blocks` were punts (#336). Older boxes omit it.
+    public var punts: Int?
 
     mutating func add(_ other: Self) {
         blocks += other.blocks
+        if let incoming = other.punts { punts = (punts ?? 0) + incoming }
         recoveries += other.recoveries
         returnYards += other.returnYards
         touchdowns += other.touchdowns
@@ -102,7 +105,9 @@ public struct KickBlockLine: Codable, Equatable {
 
     var facts: [String] {
         var facts: [String] = []
-        if blocks > 0 { facts.append("\(blocks) blocked field \(blocks == 1 ? "goal" : "goals")") }
+        let puntBlocks = punts ?? 0, fieldGoalBlocks = blocks - puntBlocks
+        if fieldGoalBlocks > 0 { facts.append("\(fieldGoalBlocks) blocked field \(fieldGoalBlocks == 1 ? "goal" : "goals")") }
+        if puntBlocks > 0 { facts.append("\(puntBlocks) blocked \(puntBlocks == 1 ? "punt" : "punts")") }
         if recoveries > 0 {
             var recovered = "\(recoveries) blocked-kick \(recoveries == 1 ? "recovery" : "recoveries")"
             if returnYards > 0 { recovered += " · \(returnYards) return yd" }

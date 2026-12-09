@@ -1030,6 +1030,44 @@ def field_goal_block_problem(play):
     return None
 
 
+def punt_block_problem(play):
+    """A blocked punt names a rusher and protector on the field, and its loose ball ends in one result."""
+    block = play.get("puntBlock")
+    if block is None:
+        return None
+    team = play["offenseID"]
+    if play["kind"] != "punt":
+        return "a blocked punt is not filed as a punt"
+    if play.get("returnerID") is not None or play.get("puntFairCatch"):
+        return "a blocked punt was also fielded"
+    if block["blockerID"] not in play.get("defensiveUnit", []):
+        return "the blocker was not on the return unit"
+    if block["protectorID"] not in play.get("offensiveUnit", []):
+        return "the beaten protector was not on the punt unit"
+    recoverer, returned, loose = block.get("recovererID"), block.get("returnYards", 0), block["looseSpot"]
+    scored = play.get("scoringTeam") is not None and play.get("points", 0) > 0
+    if block["crossedLine"]:
+        if recoverer is not None or returned:
+            return "a punt that fell past the line was recovered and returned"
+        return "a punt that fell past the line scored" if scored else None
+    own = block["recoveringClubID"] == team
+    if recoverer is not None:
+        unit = play.get("offensiveUnit", []) if own else play.get("defensiveUnit", [])
+        if recoverer not in unit:
+            return "the recoverer was not on his club's unit"
+    if returned and (own or recoverer is None):
+        return "the kicking team returned its own blocked punt"
+    if not 0 <= returned <= max(0, loose):
+        return "the return ran past the goal line"
+    touchdown = not own and recoverer is not None and loose - returned <= 0
+    safety = loose <= 0 and not touchdown
+    if touchdown != (scored and play["scoringTeam"] != team and play["points"] >= 6):
+        return "the return and the touchdown disagree"
+    if safety != (scored and play["scoringTeam"] != team and play["points"] == 2):
+        return "the end zone and the safety disagree"
+    return None
+
+
 def scoring_credits(play, club_field):
     """A touchdown and a return on its try can award points to opposing clubs."""
     if play.get(club_field) is not None and play["points"]:
@@ -2131,6 +2169,17 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
                     line["kickBlockRecoveries"] += 1
                     line["kickBlockReturnYards"] += block.get("returnYards", 0)
                     line["kickBlockTD"] += int(play.get("scoringTeam") == block["recoveringClubID"])
+        if kind == "punt" and (block := play.get("puntBlock")) is not None:
+            if problem := punt_block_problem(play):
+                raise ValueError(f"Blocked punt at play {play['id']}: {problem}")
+            line = players[str(block["blockerID"])][quarter]
+            line["kickBlocks"] += 1
+            line["kickBlockPunts"] += 1
+            if block.get("recovererID") is not None and block["recoveringClubID"] != team:
+                line = players[str(block["recovererID"])][quarter]
+                line["kickBlockRecoveries"] += 1
+                line["kickBlockReturnYards"] += block.get("returnYards", 0)
+                line["kickBlockTD"] += int(play.get("scoringTeam") == block["recoveringClubID"] and play.get("points", 0) >= 6)
         if kind in ("run", "fumble", "scramble", "kneel"):
             credit("carrierID", "rushes")
             credit("carrierID", "rushYards", play["yards"])
@@ -2186,6 +2235,7 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
         blocks = official.get("kickBlocks") or {}
         block_lines = {"kickBlocks": blocks.get("blocks", 0), "kickBlockRecoveries": blocks.get("recoveries", 0),
                        "kickBlockReturnYards": blocks.get("returnYards", 0), "kickBlockTD": blocks.get("touchdowns", 0),
+                       "kickBlockPunts": blocks.get("punts") or 0,
                        "blockedFieldGoals": (official.get("kickScoring") or {}).get("blockedFieldGoals", 0)}
         for stat, expected in block_lines.items():
             actual = sum(row[stat] for row in quarters.values())
