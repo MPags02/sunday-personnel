@@ -53,6 +53,13 @@ final class DevelopmentOutlookTests: XCTestCase {
         let rivalSituation = try XCTUnwrap(game.developmentSituation(of: rival, observer: 0))
         XCTAssertEqual(rivalSituation.current, Double(game.staffGrade(of: rival, for: 0)))
         XCTAssertEqual(rivalSituation.potential, game.potentialRead(of: rival, observer: 0))
+
+        for player in [own, rival] {
+            let read = try XCTUnwrap(game.playerDevelopmentRead(of: player, observer: 0))
+            XCTAssertEqual(read.potential, game.potentialRead(of: player, observer: 0))
+            XCTAssertEqual(read.outlook, game.developmentOutlook(of: player, observer: 0))
+            XCTAssertEqual(read.drivers, game.developmentDrivers(of: player, observer: 0))
+        }
     }
 
     /// The GM can change an outlook by playing a young player.

@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// A step that ends a period of the year or the career. The office asks before taking one (#282).
@@ -1068,7 +1069,42 @@ private struct PlayerCareerDetails {
     let medicalReports: [String]
 }
 
+private struct PlayerDevelopmentDetails {
+    struct Current {
+        let read: PlayerDevelopmentRead
+        let room: String
+        let mentoring: Int
+    }
+
+    let prospect: Prospect?
+    let current: Current?
+}
+
+private extension LeagueHistoryReader {
+    func playerDevelopmentDetails(in career: Career, athlete: Athlete, observer: Int?,
+                                  onMarket: Bool) -> PlayerDevelopmentDetails? {
+        guard !Task.isCancelled else { return nil }
+        let prospect = career.collegeFile(for: athlete.id)
+        guard !Task.isCancelled else { return nil }
+        let current = observer.flatMap { observer -> PlayerDevelopmentDetails.Current? in
+            guard let read = career.playerDevelopmentRead(of: athlete, observer: observer) else { return nil }
+            let potential = read.potential
+            let grade = RatingSpan(career.displayedProGrade(athlete, observer: observer, onMarket: onMarket).grade)
+            let room = potential.peaked ? "At peak" : grade.map { "Up to +\(max(0, potential.high - $0.middle))" } ?? potential.text
+            return .init(read: read, room: room, mentoring: career.mentoringRating(of: athlete, observer: observer))
+        }
+        return Task.isCancelled ? nil : PlayerDevelopmentDetails(prospect: prospect, current: current)
+    }
+}
+
 struct AthleteCard: View {
+    private struct DevelopmentRequest: Equatable {
+        let career: UUID
+        let player: Int
+        let observer: Int?
+        let revision: UUID
+    }
+
     private typealias Affiliation = (club: Int?, status: String?, retired: Bool)
 
     private struct HistoryRequest: Equatable {
@@ -1101,6 +1137,8 @@ struct AthleteCard: View {
     @State private var loadedHonors: (request: HistoryRequest, awards: [String])?
     @State private var loadedMoves: (request: HistoryRequest, moves: [String])?
     @State private var loadedDetails: (request: HistoryRequest, details: PlayerCareerDetails)?
+    @State private var developmentRevision = UUID()
+    @State private var loadedDevelopment: (request: DevelopmentRequest, details: PlayerDevelopmentDetails)?
     private var receivesRoutes: Bool { [.wr, .te].contains(athlete.position) }
     private var athlete: Athlete { stepped ?? subject }
     private var line: PlayerLine? { stepped == nil ? subjectLine : store.career?.statistics[athlete.id] }
@@ -1144,6 +1182,10 @@ struct AthleteCard: View {
         }
         .navigationTitle("Player file")
         .playerFiles()
+        .onReceive(store.$career.dropFirst()) { _ in
+            developmentRevision = UUID()
+            loadedDevelopment = nil
+        }
         .sheet(isPresented: $releasing) { ReleaseSheet(playerID: athlete.id).environment(\.openPlayerFile, nil) }
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
         .toolbar {
@@ -1397,33 +1439,34 @@ struct AthleteCard: View {
 
     /// How high he could go, how fast he is moving and how willing he is to teach, apart from his ratings.
     @ViewBuilder private func developmentArea(_ career: Career, file: Affiliation, overview: PlayerFileSeasonOverview?) -> some View {
-        let prospect = career.collegeFile(for: athlete.id)
         let filed = overview?.grades ?? []
         let grades = filed.map(\.overall)
         let observer = file.retired ? nil : career.userClub ?? file.club
-        let read = observer.map { career.potentialRead(of: athlete, observer: $0) }
-        let outlook = observer.flatMap { career.developmentOutlook(of: athlete, observer: $0) }
+        let request = DevelopmentRequest(career: career.id, player: athlete.id, observer: observer,
+                                         revision: developmentRevision)
+        let details = loadedDevelopment?.request == request ? loadedDevelopment?.details : nil
+        let prospect = details?.prospect
+        let read = details?.current?.read.potential
         let trend = observer == nil ? nil : RatingTrend(grades: grades)
         Section("Development") {
             if let read {
                 LabeledContent("Potential", value: read.text)
                     .accessibilityIdentifier("player-potential")
             }
-            if let observer, let read {
-                let now = RatingSpan(career.displayedProGrade(athlete, observer: observer, onMarket: file.club == nil).grade)
-                let room = read.peaked ? "At peak" : now.map { "Up to +\(max(0, read.high - $0.middle))" } ?? read.text
+            if let current = details?.current {
                 let last = grades.count >= 2 ? grades[grades.count - 1] - grades[grades.count - 2] : nil
                 FileTiles(tiles: [
-                    FileTile(label: "Growth pace", value: outlook?.pace.rawValue ?? StatColumn.unrecorded,
+                    FileTile(label: "Growth pace", value: current.read.outlook.pace.rawValue,
                              identifier: "player-development-outlook"),
                     FileTile(label: "Last season", value: last.map { $0 > 0 ? "+\($0)" : String($0) } ?? StatColumn.unrecorded,
                              note: trend?.rawValue ?? "", identifier: "player-trend"),
-                    FileTile(label: "Room to grow", value: room, identifier: "player-room-to-grow"),
-                    FileTile(label: "Mentoring", value: String(career.mentoringRating(of: athlete, observer: observer)),
+                    FileTile(label: "Room to grow", value: current.room, identifier: "player-room-to-grow"),
+                    FileTile(label: "Mentoring", value: String(current.mentoring),
                              identifier: "player-mentoring"),
                 ])
             }
-            if overview == nil { ProgressView("Loading season reviews…") }
+            if details == nil { ProgressView("Loading development…") }
+            else if overview == nil { ProgressView("Loading season reviews…") }
             if let recent = overview?.development, let review = recent.development {
                 NavigationLink("Development · \(String(recent.year))") {
                     List {
@@ -1446,9 +1489,17 @@ struct AthleteCard: View {
             if let prospect {
                 NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
             }
-            if let overview, observer == nil && prospect == nil && overview.development == nil {
+            if let details, let overview, observer == nil && details.prospect == nil && overview.development == nil {
                 Text("No development record on file.").foregroundStyle(.secondary)
             }
+        }
+        .task(id: request) {
+            guard loadedDevelopment?.request != request,
+                  let details = await LeagueHistoryReader.shared.playerDevelopmentDetails(
+                    in: career, athlete: athlete, observer: observer, onMarket: file.club == nil
+                  ), !Task.isCancelled, developmentRevision == request.revision,
+                  athlete.id == request.player else { return }
+            loadedDevelopment = (request, details)
         }
         if !filed.isEmpty {
             Section("Season-end overall") {
@@ -1458,11 +1509,8 @@ struct AthleteCard: View {
                 .accessibilityIdentifier("player-overall-history")
             }
         }
-        if let observer {
-            let drivers = career.developmentDrivers(of: athlete, observer: observer)
-            if !drivers.isEmpty {
-                Section("What is driving it") { ForEach(drivers) { DevelopmentDriverRow(driver: $0) } }
-            }
+        if let drivers = details?.current?.read.drivers, !drivers.isEmpty {
+            Section("What is driving it") { ForEach(drivers) { DevelopmentDriverRow(driver: $0) } }
         }
     }
 

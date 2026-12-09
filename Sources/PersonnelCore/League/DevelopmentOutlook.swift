@@ -66,6 +66,10 @@ struct DevelopmentSituation {
         return change >= 0.9 ? .steady : .slow
     }
 
+    var outlook: DevelopmentOutlook {
+        DevelopmentOutlook(pace: pace, reason: reason, expectedChange: expectedChange)
+    }
+
     var reason: String {
         let next = age + 1
         var parts = ["Age \(age)"]
@@ -97,7 +101,7 @@ public extension Career {
     /// for everyone else, with room to grow from its potential read. Retired players and draft prospects have none.
     func developmentOutlook(of player: Athlete, observer: Int) -> DevelopmentOutlook? {
         guard clubs.indices.contains(observer), let situation = developmentSituation(of: player, observer: observer) else { return nil }
-        return DevelopmentOutlook(pace: situation.pace, reason: situation.reason, expectedChange: situation.expectedChange)
+        return situation.outlook
     }
 
     internal func developmentSituation(of player: Athlete, observer: Int) -> DevelopmentSituation? {
