@@ -89,6 +89,39 @@ final class TradeValueTests: XCTestCase {
         XCTAssertNil(game.tradeValues(call, for: (user + 2) % 32))
     }
 
+    func testOnlyTheOfferedClubsUnspentRightsCanBePriced() throws {
+        var game = Career(seed: 571)
+        let user = game.openings[0], rival = (user + 1) % 32
+        try game.acceptJob(user)
+        let year = game.year + 1
+        let spent = PickRight(year: year, round: 1, original: user, owner: user)
+        let transferred = PickRight(year: year, round: 2, original: rival, owner: user)
+        let compensatory = PickRight(year: year, round: 3, original: user, owner: user, compensatory: 1)
+        let other = PickRight(year: year, round: 4, original: user, owner: rival)
+        game.pickRights = [spent, transferred, compensatory, other]
+        game.draft?.order = [spent, transferred, compensatory, other]
+        game.draft?.cursor = 1
+        game.market?.phase = .draft
+        XCTAssertEqual(game.availablePicks(user), [transferred, compensatory])
+
+        let offered = TradeAssets(picks: [compensatory.id, transferred.id])
+        let amount = try game.tradeValue(offered, from: user, for: rival)
+        XCTAssertEqual(amount, game.expectedPickValue(compensatory) + game.expectedPickValue(transferred))
+        let display = try XCTUnwrap(game.tradeValues(proposal(game, user, rival, offered, TradeAssets()), for: rival))
+        XCTAssertEqual(display.offered, Int(game.expectedPickValue(compensatory).rounded())
+            + Int(game.expectedPickValue(transferred).rounded()))
+
+        for ids in [[spent.id], [other.id], [-1], [transferred.id, transferred.id]] {
+            let invalid = TradeAssets(picks: ids)
+            XCTAssertThrowsError(try game.tradeValue(invalid, from: user, for: rival)) { error in
+                XCTAssertEqual(error as? TradeError, .ownership)
+            }
+            if ids.count == 1 {
+                XCTAssertNil(game.tradeValues(proposal(game, user, rival, invalid, TradeAssets()), for: rival))
+            }
+        }
+    }
+
     func testPickValuesFollowTheLiveDraftPackage() throws {
         var game = Career(seed: 571)
         let user = game.openings[0], other = (user + 1) % 32

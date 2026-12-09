@@ -193,9 +193,31 @@ public extension Career {
         return (phase == .season && week <= Self.lastTradeWeek) || [.retention,.freeAgency,.draft,.camp].contains(phase)
     }
 
+    private var spentDraftRights: ArraySlice<PickRight> {
+        draft?.order.prefix(draft?.cursor ?? 0) ?? []
+    }
+
     func availablePicks(_ club: Int) -> [PickRight] {
-        let spent = Set((draft?.order.prefix(draft?.cursor ?? 0) ?? []).map(\.id))
+        let spent = Set(spentDraftRights.map(\.id))
         return (pickRights ?? []).filter { $0.owner == club && !spent.contains($0.id) }
+    }
+
+    /// Resolve only the unspent rights named in the package, keeping the ledger's first owned match.
+    private func tradePickRights(_ ids: [Int], ownedBy club: Int) -> [Int: PickRight] {
+        guard !ids.isEmpty else { return [:] }
+        var remaining = Set(ids)
+        for right in spentDraftRights {
+            remaining.remove(right.id)
+            if remaining.isEmpty { return [:] }
+        }
+        var rights: [Int: PickRight] = [:]
+        for right in pickRights ?? [] where right.owner == club {
+            let id = right.id
+            guard remaining.remove(id) != nil else { continue }
+            rights[id] = right
+            if remaining.isEmpty { break }
+        }
+        return rights
     }
 
     func knownDraftSlot(_ pick: PickRight) -> DraftPickQuote? {
@@ -269,11 +291,11 @@ public extension Career {
 
     internal func tradeValue(_ assets: TradeAssets, from owner: Int, for observer: Int, livePicks: Bool = false) throws -> Double {
         guard Set(assets.players).count == assets.players.count, Set(assets.picks).count == assets.picks.count else { throw TradeError.ownership }
-        let rights = availablePicks(owner)
         var value = 0.0
         for id in assets.players { value += try playerTradeValue(id, from: owner, for: observer) }
+        let rights = tradePickRights(assets.picks, ownedBy: owner)
         for id in assets.picks {
-            guard let right = rights.first(where: { $0.id == id }) else { throw TradeError.ownership }
+            guard let right = rights[id] else { throw TradeError.ownership }
             value += pickTradeValue(right, live: livePicks)
         }
         return value
@@ -321,15 +343,15 @@ public extension Career {
         let live = tradingLivePicks(trade)
         var players: [Int: Int] = [:], picks: [Int: Int] = [:]
         func total(_ assets: TradeAssets, from owner: Int) -> Int? {
-            let rights = availablePicks(owner)
             var sum = 0
             for id in assets.players {
                 guard let value = tradeValue(ofPlayer: id, from: owner, for: observer) else { return nil }
                 players[id] = value
                 sum += value
             }
+            let rights = tradePickRights(assets.picks, ownedBy: owner)
             for id in assets.picks {
-                guard let right = rights.first(where: { $0.id == id }) else { return nil }
+                guard let right = rights[id] else { return nil }
                 let value = Int(pickTradeValue(right, live: live).rounded())
                 picks[id] = value
                 sum += value
