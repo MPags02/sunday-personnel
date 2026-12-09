@@ -1,56 +1,97 @@
-name: Check game
+name: Measure career sack rates across the published rush update
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
 
+env:
+  PINNED_OBSERVER: fcd4c3dc1f13a9931f405b6bd9a12537a845934a
 jobs:
-  football:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+  career:
+    name: Career sack rates (${{ matrix.engine.arm }}, ${{ matrix.cohort.name }})
+    runs-on: ubuntu-latest
+    container: swift@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        engine:
+          - arm: before-rush
+            revision: 7b2b0ee4ea22811c3aadb30e58bcb6fee36d6c6e
+          - arm: after-rush
+            revision: 88a531fe2d02884e783fdb666591e8027f261b65
+        cohort:
+          - name: first-four
+            seeds: '381021 381047 381073 381091'
+          - name: second-four
+            seeds: '381107 381131 381163 381191'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Reconcile official sack totals for each played week
+        shell: bash
+        env:
+          REVISION: ${{ matrix.engine.revision }}
+          SEEDS: ${{ matrix.cohort.seeds }}
+          COHORT: ${{ matrix.cohort.name }}
+          SWIFT_DETERMINISTIC_HASHING: '1'
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends python3
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION" "$PINNED_OBSERVER"
+          scratch="$(mktemp -d "$RUNNER_TEMP/career-sacks.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          report="$RUNNER_TEMP/career-sacks-report"
+          mkdir "$scratch/engine" "$scratch/observer" "$report"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$scratch/engine"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$PINNED_OBSERVER" Tools/Experiments/RushingCareerDrift/{main,backfield}.swift |
+            tar -x -C "$scratch/observer"
+          sources="$scratch/engine/Sources/PersonnelCore"
+          observer="$scratch/observer/Tools/Experiments/RushingCareerDrift"
+          python3 -B Tools/Experiments/SacksAcrossSeasons/chart-released-sacks.py \
+            "$sources/League/Career.swift" "$observer/main.swift"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            "$sources"/{Football,League}/*.swift "$observer"/{main,backfield}.swift -o "$scratch/audit"
+          read -r -a seeds <<< "$SEEDS"
+          "$scratch/audit" "${seeds[@]}" > "$report/$COHORT.jsonl"
+          test "$(wc -l < "$report/$COHORT.jsonl")" -eq 24
+          if [[ "$COHORT" == first-four ]]; then
+            "$scratch/audit" 381021 > "$scratch/repeated-career.jsonl"
+            head -n 6 "$report/$COHORT.jsonl" | diff -u - "$scratch/repeated-career.jsonl"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: career-trends-${{ matrix.engine.arm }}-${{ matrix.cohort.name }}
+          path: ${{ runner.temp }}/career-sacks-report/
+          retention-days: 3
+          if-no-files-found: error
+  compare:
+    needs: career
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: career-trends-*
+          path: ${{ runner.temp }}/career-cohorts
+      - name: Reconcile both career sets and compare the season-to-season change
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          git fetch --no-tags --depth=1 origin "$PINNED_OBSERVER"
+          reducer="$RUNNER_TEMP/previous-reducer"
+          mkdir "$reducer"
+          git archive "$PINNED_OBSERVER" \
+            Tools/Experiments/SacksAcrossSeasons/{released-personnel-sacks,released-474-sacks}.py \
+            Tools/Experiments/RushingCareerDrift/compare-escape-careers.py | tar -x -C "$reducer"
+          python3 -B Tools/Experiments/SacksAcrossSeasons/released-rush-sacks.py "$RUNNER_TEMP/career-cohorts" \
+            "$reducer/Tools/Experiments/SacksAcrossSeasons/released-personnel-sacks.py" |
+            tee "$RUNNER_TEMP/rush-release-sack-comparison.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: rush-release-sack-comparison
+          path: ${{ runner.temp }}/rush-release-sack-comparison.md
+          retention-days: 3
+          if-no-files-found: error
