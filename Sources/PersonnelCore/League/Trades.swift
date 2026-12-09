@@ -349,9 +349,10 @@ public extension Career {
 
     /// The seller's price whether or not the rosters and caps allow the deal, with whatever blocks it.
     func tradeQuote(_ trade: TradeProposal) -> TradeQuote? {
-        guard let review = try? assess(trade), let priced = try? assess(trade, ignoringLimits: true),
+        guard let market,
+              let priced = try? assess(trade, ignoringLimits: true),
               let price = tradePrice(trade, review: priced) else { return nil }
-        return TradeQuote(price: price, blocker: review.feasible ? nil : review.reason)
+        return TradeQuote(price: price, blocker: tradeLimitBlocker(trade, market: market))
     }
 
     private func tradePrice(_ trade: TradeProposal, review: TradeAssessment) -> TradePrice? {
@@ -520,6 +521,30 @@ public extension Career {
         return waived
     }
 
+    private func tradeLimitBlocker(_ trade: TradeProposal, market: LeagueMarket) -> String? {
+        let longestExtension = market.extensions.map { id, deal in
+            (market.contracts[id]?.years ?? 0) + deal.years
+        }.max() ?? 0
+        let capYears = max(7, longestExtension)
+        for (id, sent, received) in [(trade.buyer, trade.offered, trade.wanted), (trade.seller, trade.wanted, trade.offered)] {
+            let roster = clubs[id]
+            // A rival the GM sends players to waives its cheapest reserves when the trade would put it over the limit.
+            let waived = id == trade.seller ? tradeRoomReleases(trade) : []
+            let total = roster.players.count - sent.players.count + received.players.count - (waived?.count ?? 0)
+            guard let waived, total <= (market.phase == .season ? 53 : 90), total >= 11 else {
+                return "\(roster.name) needs a roster spot."
+            }
+            let other = id == trade.seller ? trade.buyer : trade.seller
+            let projected = tradeRoster(id, sending: sent, receiving: received, from: other, waiving: waived)
+            guard (0..<capYears).allSatisfy({
+                tradeCapRoom(market, roster: projected, departures: sent.players, waived: waived, year: $0) >= 0
+            }) else {
+                return "\(roster.name) needs cap room."
+            }
+        }
+        return nil
+    }
+
     /// The seller's decision on a proposal. `ignoringLimits` prices it without the roster and cap checks, so the
     /// trade desk can show a price beside whatever still blocks the deal (#464).
     func assess(_ trade: TradeProposal, ignoringLimits: Bool = false, pricingCore: Bool = true) throws -> TradeAssessment {
@@ -533,22 +558,8 @@ public extension Career {
         // A club asks a premium for a core starter, on top of its value (#467).
         let outgoing = (fullPrice > 0 ? fullPrice * saleAskingShare(trade) : fullPrice)
             + (pricingCore ? corePremium(trade.wanted.players, seller: trade.seller) : 0)
-        let capYears = max(7, m.extensions.map { id, extensionDeal in (m.contracts[id]?.years ?? 0) + extensionDeal.years }.max() ?? 0)
-        for (id, sent, received) in [(trade.buyer, trade.offered, trade.wanted), (trade.seller, trade.wanted, trade.offered)] where !ignoringLimits {
-            let roster = clubs[id]
-            // A rival the GM sends players to waives its cheapest reserves when the trade would put it over the limit.
-            let waived = id == trade.seller ? tradeRoomReleases(trade) : []
-            let total = roster.players.count - sent.players.count + received.players.count - (waived?.count ?? 0)
-            guard let waived, total <= (m.phase == .season ? 53 : 90), total >= 11 else {
-                return TradeAssessment(acceptable: false, reason: "\(roster.name) needs a roster spot.", difference: 0, feasible: false)
-            }
-            let other = id == trade.seller ? trade.buyer : trade.seller
-            let projected = tradeRoster(id, sending: sent, receiving: received, from: other, waiving: waived)
-            guard (0..<capYears).allSatisfy({
-                tradeCapRoom(m, roster: projected, departures: sent.players, waived: waived, year: $0) >= 0
-            }) else {
-                return TradeAssessment(acceptable: false, reason: "\(roster.name) needs cap room.", difference: 0, feasible: false)
-            }
+        if !ignoringLimits, let blocker = tradeLimitBlocker(trade, market: m) {
+            return TradeAssessment(acceptable: false, reason: blocker, difference: 0, feasible: false)
         }
         if let bid = matchingClockBid(for: trade) {
             return TradeAssessment(acceptable: true, reason: "\(clubs[bid.buyer].name) has offered these terms for pick #\(bid.slot).", difference: 0)
