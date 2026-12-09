@@ -13,6 +13,7 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
         case kickoff = "Kick return TD", punt = "Punt return TD", pick = "Interception return TD"
         case recovery = "Fumble recovery TD", safety = "Safety", touchdown = "Touchdown"
         case blockedKick = "Blocked field goal return TD"
+        case blockedPunt = "Blocked punt return TD"
     }
 
     public let id, clubID, quarter, seconds, points, awayScore, homeScore: Int
@@ -46,6 +47,8 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
             case .completion: action = .receiving; scorer = play.targetID; yards = play.yards
             case .run, .scramble, .kneel: action = .rushing; scorer = play.carrierID; yards = play.yards
             case .kickoff: action = .kickoff; scorer = play.returnerID; yards = play.returnYards
+            case .punt where play.puntBlock?.touchdown == true:
+                action = .blockedPunt; scorer = play.puntBlock?.recovererID; yards = play.puntBlock?.returnYards
             case .punt:
                 if let muff = play.puntChart?.muff, muff.lost {
                     action = .recovery; scorer = muff.recovererID; yards = nil; muffedPuntRecovery = true
