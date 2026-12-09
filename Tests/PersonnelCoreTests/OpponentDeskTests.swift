@@ -226,6 +226,38 @@ final class OpponentDeskTests: XCTestCase {
         XCTAssertEqual(ClubMove.kind(of: "Something else happened"), .move)
     }
 
+    func testClubMovesRespectStructuredAffiliationAndLegacyTextInFiledYears() throws {
+        var game = Career(seed: 4956)
+        let club = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(club)
+        var market = try XCTUnwrap(game.market)
+        let older = game.year - 1
+        let name = game.clubs[club].name
+        let rival = (club + 1) % game.clubs.count
+        let legacy = "\(name) signed a receiver."
+        let structured = "The club changed its plans."
+        let newest = "The club traded a draft pick."
+        market.transactionSeasons = [
+            older: [
+                LeagueTransaction(phase: .season, week: 4, summary: legacy),
+                LeagueTransaction(phase: .season, week: 5, summary: "\(name) took the field."),
+                LeagueTransaction(phase: .season, week: 6, summary: "\(name) released a guard.", clubIDs: [rival]),
+                LeagueTransaction(phase: .season, week: 7, summary: structured, clubIDs: [club]),
+                LeagueTransaction(phase: .season, week: 8, summary: "\(name) hired a coach.", clubIDs: [])
+            ],
+            game.year: [LeagueTransaction(phase: .season, week: 1, summary: newest, clubIDs: [rival, club])]
+        ]
+        market.fileTransactions(before: game.year)
+        game.market = market
+
+        let moves = game.clubMoves(club)
+        XCTAssertEqual(moves.map(\.summary), [newest, structured, legacy])
+        XCTAssertEqual(moves.map(\.kind), [.trade, .move, .signing])
+        XCTAssertEqual(moves.map(\.id), [game.year * 100_000, older * 100_000 + 3, older * 100_000])
+        XCTAssertEqual(game.clubMoves(club, limit: 2), Array(moves.prefix(2)))
+        XCTAssertEqual(game.clubMoves(club, limit: 0), [])
+    }
+
     func testLeagueTendenciesSitInsideTheClubs() throws {
         let (game, club) = try quietCareer(seed: 4957)
         let all = game.clubs.indices.map { game.tendencies(of: $0) }

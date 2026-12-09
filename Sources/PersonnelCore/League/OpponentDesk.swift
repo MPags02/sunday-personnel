@@ -333,9 +333,10 @@ public extension Career {
         for year in market.transactionYears.sorted(by: >) {
             try checkingCancellation()
             for (index, entry) in (market.transactions(in: year) ?? []).enumerated().reversed() {
+                guard entry.clubIDs?.contains(club) ?? entry.summary.contains(name) else { continue }
                 let kind = ClubMove.kind(of: entry.summary)
                 // Older transactions held only text. Keep the ones that name the club and a recognised move.
-                guard entry.clubIDs?.contains(club) ?? (entry.summary.contains(name) && kind != .move) else { continue }
+                guard entry.clubIDs != nil || kind != .move else { continue }
                 moves.append(ClubMove(id: year * 100_000 + index, year: year, week: entry.week, phase: entry.phase,
                                       summary: entry.summary, kind: kind))
                 if moves.count >= limit { return moves }
