@@ -7,10 +7,12 @@ enum GlossaryTerm: String, CaseIterable, Identifiable {
     case prospectRange, confidence, publicBoard, pinnedProspect
     case capRoom, guarantee, salaryLoading, capRollover, staffValuation, biddingRound, fallbackOffer
     case franchiseTag, fifthYearOption, contractPriorities, morale
+    case capHit, deadMoney, restructure
     case depthChart, activeRoster, practiceSquad, waivers, injuredReserve
+    case standingsColumns, pointsColumns, honorsColumns
 
     enum Topic: String, CaseIterable, Identifiable {
-        case ratings = "Ratings", scouting = "Scouting", contracts = "Contracts", roster = "Roster"
+        case ratings = "Ratings", scouting = "Scouting", contracts = "Contracts", roster = "Roster", league = "League"
         var id: Self { self }
         var terms: [GlossaryTerm] { GlossaryTerm.allCases.filter { $0.topic == self } }
     }
@@ -22,8 +24,9 @@ enum GlossaryTerm: String, CaseIterable, Identifiable {
         case .overall, .ratingTiers, .staffRead, .potential, .mentoring, .developmentOutlook: .ratings
         case .prospectRange, .confidence, .publicBoard, .pinnedProspect: .scouting
         case .capRoom, .guarantee, .salaryLoading, .capRollover, .staffValuation, .biddingRound, .fallbackOffer,
-             .franchiseTag, .fifthYearOption, .contractPriorities, .morale: .contracts
+             .franchiseTag, .fifthYearOption, .contractPriorities, .morale, .capHit, .deadMoney, .restructure: .contracts
         case .depthChart, .activeRoster, .practiceSquad, .waivers, .injuredReserve: .roster
+        case .standingsColumns, .pointsColumns, .honorsColumns: .league
         }
     }
 
@@ -55,6 +58,12 @@ enum GlossaryTerm: String, CaseIterable, Identifiable {
         case .practiceSquad: "Practice squad"
         case .waivers: "Waivers"
         case .injuredReserve: "Injured reserve"
+        case .capHit: "Cap hit"
+        case .deadMoney: "Dead money"
+        case .restructure: "Restructure"
+        case .standingsColumns: "DIV, CONF, STRK, L5"
+        case .pointsColumns: "PF, PA, DIFF"
+        case .honorsColumns: "AWD, AP1, AP2, PB, CH"
         }
     }
 
@@ -112,6 +121,18 @@ enum GlossaryTerm: String, CaseIterable, Identifiable {
             "When a club releases a player, other clubs can claim his contract before he becomes a free agent. If several claim him, the club earliest in the waiver order gets him. From Week 4 that order runs from the worst record to the best."
         case .injuredReserve:
             "A list for players with long injuries. A player on it does not count against the active roster, and he has to be brought back to the roster before he can play again."
+        case .capHit:
+            "What one player counts against the salary cap in a season. The payroll table lists it for every player, and cap room is the cap minus all of them."
+        case .deadMoney:
+            "Cap charges for a player who is no longer on your roster. Releasing a player shows the dead money and the savings before you confirm."
+        case .restructure:
+            "Turning part of a player's salary into a bonus to move his cap charges between seasons. The contract screen shows every season before and after."
+        case .standingsColumns:
+            "Standings columns. DIV is the record inside the division, CONF the record inside the conference, STRK the current winning or losing streak, and L5 the record over the last five games."
+        case .pointsColumns:
+            "PF is points scored, PA is points allowed, and DIFF is the difference between them."
+        case .honorsColumns:
+            "Career honors columns. AWD counts Most valuable player and Defender of the year awards, AP1 and AP2 first-team and second-team All-Pro seasons, PB Pro Bowls, and CH championships."
         }
     }
 }
