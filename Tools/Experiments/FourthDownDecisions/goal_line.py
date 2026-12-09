@@ -71,7 +71,7 @@ def nfl(path):
     })
 
 
-def simulation(path):
+def simulation(path, first_age=None):
     games = set()
     aggregate = defaultdict(Counter)
     by_seed = defaultdict(lambda: defaultdict(Counter))
@@ -79,7 +79,13 @@ def simulation(path):
     with path.open() as stream:
         for line in stream:
             game = json.loads(line)
-            identity = game["seed"], game["fixture"]
+            season = game.get("season")
+            if first_age is not None:
+                if season is None:
+                    raise ValueError(f"Missing career season in {path}")
+                if season < first_age:
+                    continue
+            identity = game["seed"], season, game["fixture"]
             if identity in games:
                 raise ValueError(f"Duplicate fixture {identity} in {path}")
             games.add(identity)
@@ -100,13 +106,14 @@ def main():
     sim_mode = modes.add_parser("simulation")
     sim_mode.add_argument("control", type=Path)
     sim_mode.add_argument("candidate", type=Path)
+    sim_mode.add_argument("--first-age", type=int)
     args = parser.parse_args()
 
     if args.command == "nfl":
         results = {path.name: nfl(path) for path in args.paths}
     else:
-        control_games, control = simulation(args.control)
-        candidate_games, candidate = simulation(args.candidate)
+        control_games, control = simulation(args.control, args.first_age)
+        candidate_games, candidate = simulation(args.candidate, args.first_age)
         if control_games != candidate_games:
             raise ValueError("The two arms must use the same league seeds and fixtures")
         results = {"control": control, "candidate": candidate}
