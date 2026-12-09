@@ -248,6 +248,8 @@ public struct DraftOffice: Codable, Equatable {
     var finalFirstRoundSlots: [Int]?
     var ranksByDraftCapital: Bool?
     var recruitedForExhibition: Int?
+    /// Rival clubs have filled their camps from this class's undrafted rookies. Older drafts have no mark.
+    var filledCamps: Bool?
     /// The compensatory picks added after the season (#275). Older drafts have none.
     public var compensatoryAwards: [CompensatoryAward]?
     /// The GM is watching this draft pick by pick (#490). Drafts saved before this stay skipped to his turns.
@@ -481,6 +483,8 @@ public extension Career {
                                    status: status.isEmpty ? "Outside the active league" : status)
         }.sorted {
             if $0.prospect.pinned != $1.prospect.pinned { return $0.prospect.pinned }
+            // Rookies the GM can still sign lead the list once camps fill up.
+            if $0.available != $1.available { return $0.available }
             if $0.prospect.visits.count != $1.prospect.visits.count { return $0.prospect.visits.count > $1.prospect.visits.count }
             return ($0.prospect.publicRank ?? $0.id) < ($1.prospect.publicRank ?? $1.id)
         }
@@ -792,6 +796,7 @@ public extension Career {
         draft = board
         market?.freeAgents.append(contentsOf: board.board.filter { $0.teamID == nil }.map(\.athlete))
         market?.phase = .camp
+        openCampClass()
         runTrainingCamp()
         runSellerDesk()
         runOffseasonTradeDesk(window: 3)
