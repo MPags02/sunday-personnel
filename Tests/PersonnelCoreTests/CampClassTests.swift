@@ -81,6 +81,9 @@ final class CampClassTests: XCTestCase {
             XCTAssertFalse(list[firstTaken...].contains { $0.available }, "Rookies the GM can still sign lead his list")
         }
 
+        let open = list.filter(\.available).map { game.staffGrade(of: $0.player, for: user) }
+        XCTAssertEqual(open, open.sorted(by: >), "Available rookies run in the order the GM's staff reads them")
+
         let filled = game
         game.fillRivalCamps()
         XCTAssertTrue(game == filled, "Camps fill once a summer")
