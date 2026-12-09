@@ -127,8 +127,8 @@ public extension Career {
     /// Rival clubs spend the same budget, before bidding, on the free agents they plan to guarantee most (#193).
     /// Each studies its biggest open question it can answer, or else the answerable skill with the most to add.
     /// The choice reads only the club's own report and plan; it draws no random numbers.
-    internal mutating func spendRivalCloserLooks(_ plan: RivalMarketPlan, user: Int?) -> Bool {
-        var spent = false
+    internal mutating func spendRivalCloserLooks(_ plan: RivalMarketPlan, user: Int?) -> Set<Int> {
+        var studied = Set<Int>()
         let byClub = Dictionary(grouping: plan.searches.filter { $0.club != user }, by: \.club)
         for club in byClub.keys.sorted() {
             var best: [Int: Int] = [:]
@@ -147,9 +147,11 @@ public extension Career {
                 guard let choice = options.first(where: { $0.label == question })
                         ?? options.max(by: { $0.evidence != $1.evidence ? $0.evidence < $1.evidence : $0.skill > $1.skill })
                 else { continue }
-                if (try? fileCloserLook(club: club, playerID: playerID, skill: choice.skill)) != nil { spent = true }
+                if (try? fileCloserLook(club: club, playerID: playerID, skill: choice.skill)) != nil {
+                    studied.insert(club)
+                }
             }
         }
-        return spent
+        return studied
     }
 }
