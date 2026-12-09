@@ -1056,7 +1056,7 @@ struct LeagueStatsBoard: View {
             HStack(spacing: 1) {
                 Text(verbatim: column.short).lineLimit(1).minimumScaleFactor(0.7)
                 if sorted {
-                    Image(systemName: ascending ? "chevron.up" : "chevron.down").font(.system(size: 8, weight: .bold))
+                    Image(systemName: ascending ? "chevron.up" : "chevron.down").scaledSystemFont(8, weight: .bold)
                 }
             }
             .font(.caption2.weight(.bold))

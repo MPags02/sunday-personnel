@@ -948,10 +948,10 @@ private struct WireGMTab: View {
                 }
             } header: {
                 HStack(spacing: 6) {
-                    AlmanacLabel(text: "Year").frame(width: 44, alignment: .leading)
-                    AlmanacLabel(text: "W-L").frame(width: 54, alignment: .leading)
-                    AlmanacLabel(text: "Div").frame(width: 34, alignment: .leading)
-                    AlmanacLabel(text: "Seed").frame(width: 30, alignment: .leading)
+                    AlmanacLabel(text: "Year").scaledColumn(44, .leading)
+                    AlmanacLabel(text: "W-L").scaledColumn(54, .leading)
+                    AlmanacLabel(text: "Div").scaledColumn(34, .leading)
+                    AlmanacLabel(text: "Seed").scaledColumn(30, .leading)
                     AlmanacLabel(text: "Finish")
                     Spacer(minLength: 0)
                 }
@@ -963,8 +963,8 @@ private struct WireGMTab: View {
                 ForEach(history.log) { event in
                     HStack(spacing: 8) {
                         Text(verbatim: String(event.year)).font(.subheadline.weight(.bold)).monospacedDigit()
-                            .frame(width: 44, alignment: .leading)
-                        WireTag(text: event.kind.rawValue, tint: tint(event.kind)).frame(width: 84, alignment: .leading)
+                            .scaledColumn(44, .leading)
+                        WireTag(text: event.kind.rawValue, tint: tint(event.kind)).scaledColumn(84, .leading)
                         ClubCrest(club: event.club).frame(width: 22, height: 22)
                         Text(verbatim: almanacShortClub(career, event.club)).font(.subheadline).lineLimit(1).minimumScaleFactor(0.75)
                         Spacer(minLength: 4)
@@ -994,11 +994,11 @@ private struct WireGMTab: View {
     private func seasonRow(year: Int, record: String, division: Int?, seed: Int?, result: String, gold: Bool,
                            quiet: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(verbatim: String(year)).fontWeight(.bold).monospacedDigit().frame(width: 44, alignment: .leading)
-            Text(verbatim: record).monospacedDigit().frame(width: 54, alignment: .leading)
-            Text(verbatim: division.map(almanacOrdinal) ?? "–").foregroundStyle(Color.secondary).frame(width: 34, alignment: .leading)
+            Text(verbatim: String(year)).fontWeight(.bold).monospacedDigit().scaledColumn(44, .leading)
+            Text(verbatim: record).monospacedDigit().scaledColumn(54, .leading)
+            Text(verbatim: division.map(almanacOrdinal) ?? "–").foregroundStyle(Color.secondary).scaledColumn(34, .leading)
             Text(verbatim: seed.map(String.init) ?? "–").monospacedDigit().foregroundStyle(Color.secondary)
-                .frame(width: 30, alignment: .leading)
+                .scaledColumn(30, .leading)
             Text(verbatim: result).foregroundStyle(gold ? Palette.goldInk : (quiet ? Color.secondary : Color.primary))
                 .lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -1069,7 +1069,7 @@ private struct WireCoachesTab: View {
                                     .lineLimit(1).minimumScaleFactor(0.75)
                             }
                             Spacer(minLength: 4)
-                            WireCrest(club: career.clubs.indices.contains(move.club) ? move.club : nil).frame(width: 40)
+                            WireCrest(club: career.clubs.indices.contains(move.club) ? move.club : nil).scaledColumn(40)
                             Group {
                                 if let source = move.previousClub, source != move.club, career.clubs.indices.contains(source) {
                                     WireCrest(club: source)
@@ -1078,10 +1078,10 @@ private struct WireCoachesTab: View {
                                         .font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
                                 }
                             }
-                            .frame(width: 44)
+                            .scaledColumn(44)
                             Text(verbatim: move.mentor ?? "–").font(.caption).foregroundStyle(move.mentor == nil ? Color.secondary : Color.primary)
                                 .lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.trailing)
-                                .frame(width: 92, alignment: .trailing)
+                                .scaledColumn(92, .trailing)
                         }
                         .frame(minHeight: 44)
                         .accessibilityElement(children: .ignore)
@@ -1091,9 +1091,9 @@ private struct WireCoachesTab: View {
                     HStack(spacing: 6) {
                         AlmanacLabel(text: group.heading).padding(.leading, 35)
                         Spacer(minLength: 4)
-                        AlmanacLabel(text: "Club").frame(width: 40)
-                        AlmanacLabel(text: "From").frame(width: 44)
-                        AlmanacLabel(text: "Came up under").frame(width: 92, alignment: .trailing)
+                        AlmanacLabel(text: "Club").scaledColumn(40)
+                        AlmanacLabel(text: "From").scaledColumn(44)
+                        AlmanacLabel(text: "Came up under").scaledColumn(92, .trailing)
                     }
                 }
             }
@@ -1110,7 +1110,7 @@ private struct WireCoachesTab: View {
                                 Text(verbatim: String(tree.headCoaches))
                                 Text(verbatim: String(tree.coordinators))
                             }
-                            .font(.subheadline).monospacedDigit().frame(width: 40, alignment: .trailing)
+                            .font(.subheadline).monospacedDigit().scaledColumn(40, .trailing)
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(verbatim: "\(tree.mentor), \(tree.hired) hired, \(tree.headCoaches) head coaches, \(tree.coordinators) coordinators"))
@@ -1119,9 +1119,9 @@ private struct WireCoachesTab: View {
                     HStack(spacing: 6) {
                         AlmanacLabel(text: "Coaching trees")
                         Spacer(minLength: 4)
-                        AlmanacLabel(text: "Hired").frame(width: 40, alignment: .trailing)
-                        AlmanacLabel(text: "HC").frame(width: 40, alignment: .trailing)
-                        AlmanacLabel(text: "Coord").frame(width: 40, alignment: .trailing)
+                        AlmanacLabel(text: "Hired").scaledColumn(40, .trailing)
+                        AlmanacLabel(text: "HC").scaledColumn(40, .trailing)
+                        AlmanacLabel(text: "Coord").scaledColumn(40, .trailing)
                     }
                 }
             }
