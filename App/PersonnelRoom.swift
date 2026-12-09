@@ -1558,7 +1558,7 @@ struct ProspectCard: View {
                    let prospect = board.board.first(where: { $0.id == prospectID }),
                    board.board.contains(where: { $0.teamID == nil && $0.id != prospect.id && $0.athlete.position == prospect.athlete.position }) {
                     NavigationLink {
-                        DraftComparisonRoom(career: career, club: club, prospect: prospect)
+                        DraftComparisonRoom(club: club, prospectID: prospect.id)
                     } label: {
                         if typeSize.isAccessibilitySize { Image(systemName: "rectangle.split.2x1") }
                         else { Text("Compare") }
