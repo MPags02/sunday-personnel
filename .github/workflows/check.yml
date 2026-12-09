@@ -1,11 +1,11 @@
-name: Measure contract-market fields in warm autosaves
+name: Measure retained signing reports in warm autosaves
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   apple:
-    name: Inspect the saved contract market on Apple Silicon
+    name: Inspect signing report retention on Apple Silicon
     runs-on: macos-26
     timeout-minutes: 110
     env:
@@ -39,10 +39,14 @@ jobs:
           done
           python3 -B "$study/live_fields.py" "$scratch/warm-1/"*.career "$scratch/warm-30/"*.career \
             | tee "$results/summary.md" "$GITHUB_STEP_SUMMARY"
+          python3 -B "$study/signing_retention.py" \
+            "$scratch/warm-1/"*.career "$results/1.json" \
+            "$scratch/warm-30/"*.career "$results/30.json" \
+            | tee "$results/signing-partitions.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: warm-save-market-fields
+          name: warm-save-signing-partitions
           path: ${{ runner.temp }}/warm-save-footprint-results
           if-no-files-found: ignore
           retention-days: 3
