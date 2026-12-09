@@ -140,21 +140,26 @@ struct WirePeople {
 extension LeagueHistoryReader {
     func wirePeople(in game: Career, players: [Int]) -> WirePeople {
         guard !Task.isCancelled, !players.isEmpty else { return .none }
-        let active = game.currentPersonnel()
-        var retired: [Int: Athlete] = [:]
-        for retiree in game.retirees ?? [] { retired[retiree.id] = retiree.athlete }
-        var names: [Int: WireName] = [:]
-        for id in Set(players) {
-            if let athlete = active[id]?.player ?? retired[id] {
-                names[id] = WireName(name: athlete.name, position: athlete.position)
-            } else {
+        let ids = Set(players)
+        let active = game.currentPersonnel(for: ids)
+        let others = ids.subtracting(active.keys)
+        var names = active.mapValues { entry in
+            WireName(name: entry.player.name, position: entry.player.position)
+        }
+        if !others.isEmpty {
+            for retiree in game.retirees ?? [] where others.contains(retiree.id) {
+                names[retiree.id] = WireName(name: retiree.athlete.name, position: retiree.athlete.position)
+            }
+            for id in others where names[id] == nil {
+                guard !Task.isCancelled else { return .none }
                 let rows = game.priorSeasons(id)
                 if let name = rows.last(where: { $0.name != nil })?.name {
                     names[id] = WireName(name: name, position: rows.last(where: { $0.position != nil })?.position)
                 }
             }
         }
-        return WirePeople(known: almanacPeople(in: game, players: players), names: names)
+        let known = almanacPeople(in: game, active: active)
+        return Task.isCancelled ? .none : WirePeople(known: known, names: names)
     }
 }
 

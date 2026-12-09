@@ -150,15 +150,29 @@ public extension Career {
 
     internal func currentPersonnelIndex<Value>(_ value: (Athlete, Int) -> Value) -> [Int: Value] {
         var people: [Int: Value] = [:]
+        forEachCurrentMember { player, club in people[player.id] = value(player, club) }
+        return people
+    }
+
+    /// A subset of the current personnel index, using the same last-record precedence.
+    func currentPersonnel(for ids: Set<Int>) -> [Int: (player: Athlete, club: Int)] {
+        guard !ids.isEmpty else { return [:] }
+        var people: [Int: (player: Athlete, club: Int)] = [:]
+        forEachCurrentMember { player, club in
+            if ids.contains(player.id) { people[player.id] = (player, club) }
+        }
+        return people
+    }
+
+    private func forEachCurrentMember(_ visit: (Athlete, Int) -> Void) {
         let reserves = market?.reserves
         for club in clubs {
-            for player in club.players { people[player.id] = value(player, club.id) }
-            for player in reserves?.injured[club.id] ?? [] { people[player.id] = value(player, club.id) }
-            for player in reserves?.practice[club.id] ?? [] { people[player.id] = value(player, club.id) }
+            for player in club.players { visit(player, club.id) }
+            for player in reserves?.injured[club.id] ?? [] { visit(player, club.id) }
+            for player in reserves?.practice[club.id] ?? [] { visit(player, club.id) }
         }
-        for waiver in reserves?.waivers ?? [] { people[waiver.id] = value(waiver.athlete, -1) }
-        for player in market?.freeAgents ?? [] { people[player.id] = value(player, -1) }
-        return people
+        for waiver in reserves?.waivers ?? [] { visit(waiver.athlete, -1) }
+        for player in market?.freeAgents ?? [] { visit(player, -1) }
     }
 
     /// A single lookup uses the same last-record precedence as the full personnel index.

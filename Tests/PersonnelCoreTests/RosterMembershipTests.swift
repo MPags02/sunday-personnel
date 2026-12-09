@@ -26,6 +26,10 @@ final class RosterMembershipTests: XCTestCase {
         func assertMatch(_ id: Int, in career: Career, file: StaticString = #filePath, line: UInt = #line) {
             let result = career.currentPersonnel(for: id)
             let expected = career.currentPersonnel()[id]
+            let subset = career.currentPersonnel(for: Set([id, -1]))
+            XCTAssertEqual(Set(subset.keys), expected == nil ? [] : Set([id]), file: file, line: line)
+            XCTAssertEqual(subset[id]?.player, expected?.player, file: file, line: line)
+            XCTAssertEqual(subset[id]?.club, expected?.club, file: file, line: line)
             XCTAssertEqual(result?.player, expected?.player, file: file, line: line)
             XCTAssertEqual(result?.club, expected?.club, file: file, line: line)
             let expectedName = expected?.player.name ?? career.historyArchive.name(for: id) ?? "Player #\(id)"
