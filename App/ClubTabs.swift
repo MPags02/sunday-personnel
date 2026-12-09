@@ -564,21 +564,23 @@ struct ClubTabs: View {
             // The GM's own game leads; the rest follow in schedule order.
             let games = played.filter { $0.week == week }.sorted { ($0.includes(club) ? 0 : 1, $0.id) < ($1.includes(club) ? 0 : 1, $1.id) }
             DeskHeading(title: "\(Career.weekName(week)) scores")
-            DeskCard {
-                VStack(spacing: 4) {
-                    ForEach(games) { game in
-                        // Each score opens that game's box score (#520).
-                        FixtureLink(career: career, fixture: game) {
-                            HStack(spacing: 8) {
-                                DeskScore(away: game.away, home: game.home, awayName: career.clubs[game.away].name,
-                                          homeName: career.clubs[game.home].name, awayPoints: game.awayScore ?? 0,
-                                          homePoints: game.homeScore ?? 0)
-                                if FixtureLink<EmptyView>.opens(game, in: career) { FixtureArrow() }
+            SeasonArchiveReader(career: career, fixtures: Set(games.map(\.id))) { archive in
+                DeskCard {
+                    VStack(spacing: 4) {
+                        ForEach(games) { game in
+                            // Each score opens that game's box score (#520).
+                            FixtureLink(career: career, fixture: game, archive: archive) { opens in
+                                HStack(spacing: 8) {
+                                    DeskScore(away: game.away, home: game.home, awayName: career.clubs[game.away].name,
+                                              homeName: career.clubs[game.home].name, awayPoints: game.awayScore ?? 0,
+                                              homePoints: game.homeScore ?? 0)
+                                    if opens { FixtureArrow() }
+                                }
+                                .contentShape(Rectangle())
                             }
-                            .contentShape(Rectangle())
+                            .accessibilityIdentifier("office-score-\(game.id)")
+                            if game.id != games.last?.id { Divider() }
                         }
-                        .accessibilityIdentifier("office-score-\(game.id)")
-                        if game.id != games.last?.id { Divider() }
                     }
                 }
             }
