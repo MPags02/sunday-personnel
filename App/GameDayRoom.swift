@@ -482,12 +482,32 @@ private struct BoxRows: View {
                 ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
             }
         }
+        BoxPlayerTables(players: players, career: career, open: open)
+    }
+}
+
+/// A club's players as the box score's figure tables, with the chip key under them. The live broadcast and the
+/// finished game both show these, so the box score looks the same before and after the final whistle (#529).
+struct BoxPlayerTables: View {
+    let players: [GameSheet.Player]
+    let career: Career
+    let open: (Int) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private func person(_ player: GameSheet.Player) -> BroadcastPerson {
+        BroadcastPerson(id: player.id, career: career.id, name: player.name, position: player.position?.rawValue,
+                        affiliation: career.clubs.indices.contains(player.club) ? career.clubs[player.club].name : "Free agent",
+                        away: player.away, range: player.range, line: player.line.broadcastLine)
+    }
+
+    var body: some View {
+        let showsTable = typeSize < .xxLarge
         ForEach(BoxTable.tables(for: players)) { table in
             Section {
                 LineTableHeader(title: table.title, columns: table.columns, showsTable: showsTable)
                 ForEach(table.rows) { player in
                     Button { open(player.id) } label: {
-                        BoxPlayerRow(player: player, person: sheet.person(player.id, in: career),
+                        BoxPlayerRow(player: player, person: person(player),
                                      columns: table.columns, showsTable: showsTable)
                     }
                     .buttonStyle(.plain)
