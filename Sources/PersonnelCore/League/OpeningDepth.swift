@@ -65,12 +65,19 @@ public extension Career {
 
     internal func wireLines<Entries: Collection>(_ entries: Entries, checkingCancellation: () throws -> Void) rethrows -> [String]
         where Entries.Element == LeagueTransaction {
+        try formattedWireLines(entries, summary: { $0.summary }, players: { $0.playerIDs },
+                               checkingCancellation: checkingCancellation)
+    }
+
+    private func formattedWireLines<Entries: Collection>(_ entries: Entries, summary: (Entries.Element) -> String,
+                                                          players ids: (Entries.Element) -> [Int]?,
+                                                          checkingCancellation: () throws -> Void) rethrows -> [String] {
         try checkingCancellation()
         guard !entries.isEmpty else { return [] }
         guard let observer = userClub else {
             return try entries.map { entry in
                 try checkingCancellation()
-                return entry.summary
+                return summary(entry)
             }
         }
 
@@ -98,7 +105,7 @@ public extension Career {
         var annotations: [Int: String] = [:]
         return try entries.map { entry in
             try checkingCancellation()
-            return wireLine(entry.summary, players: entry.playerIDs, lookup: { players[$0] }) { player in
+            return wireLine(summary(entry), players: ids(entry), lookup: { players[$0] }) { player in
                 if let annotation = annotations[player.id] { return annotation }
                 let annotation = inlineNameWithOverall(player, observer: observer)
                 annotations[player.id] = annotation
@@ -123,13 +130,21 @@ public extension Career {
 
     /// The briefing's wire lines with their players named as `wireLine` does. A briefing line carries no player
     /// ids, so it borrows those the season's transaction file recorded for the same text.
-    var briefingWire: [String] {
+    var briefingWire: [String] { briefingWire(limit: nil) }
+
+    func briefingWire(limit: Int?) -> [String] {
         guard let m = market else { return [] }
+        let news = m.briefingNews
+        let shown = limit.map { news.suffix(max(0, $0)) } ?? news[...]
+        guard !shown.isEmpty, userClub != nil else { return Array(shown) }
+
+        let summaries = Set(shown)
         var filed: [String: [Int]] = [:]
-        for entry in m.transactions(in: m.newsYear ?? year) ?? [] where entry.playerIDs != nil {
-            filed[entry.summary] = entry.playerIDs
+        for entry in m.transactions(in: m.newsYear ?? year) ?? [] where summaries.contains(entry.summary) {
+            if let ids = entry.playerIDs { filed[entry.summary] = ids }
         }
-        return m.briefingNews.map { wireLine($0, players: filed[$0]) }
+        guard !filed.isEmpty else { return Array(shown) }
+        return formattedWireLines(shown, summary: { $0 }, players: { filed[$0] }, checkingCancellation: {})
     }
 
     /// A player on any roster, reserve list or the open market.
