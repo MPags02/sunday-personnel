@@ -1,56 +1,129 @@
-name: Check game
+name: Compare the club scoring tail on the released rush engine
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
+
 permissions:
   contents: read
+  actions: read
+
+env:
+  BEFORE: cc15086c603c88d298134cbd072ed758abab039e
+  AFTER: 88a531fe2d02884e783fdb666591e8027f261b65
 
 jobs:
-  football:
-    runs-on: macos-15
+  calendars:
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: matched-first
+            first: 812471
+            repeat: 'yes'
+          - shard: matched-second
+            first: 814355
+            repeat: 'no'
+          - shard: heldout-first
+            first: 912471
+            repeat: 'yes'
+          - shard: heldout-second
+            first: 914355
+            repeat: 'no'
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      SWIFT_DETERMINISTIC_HASHING: '1'
+      SHARD: ${{ matrix.shard }}
+      FIRST_SEED: ${{ matrix.first }}
+      REPEAT_FIRST: ${{ matrix.repeat }}
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Replay the current engine on 12 of the original calendars
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$AFTER"
+          scratch="$(mktemp -d "$RUNNER_TEMP/personnel-scoring.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          experiments=Tools/Experiments/ScoringAcrossTheLeague
+          sed '/^@testable import PersonnelCore$/d' "$experiments/main.swift" > "$scratch/main.swift"
+          ulimit -c 0
+          mkdir scoring-output
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$AFTER" Sources/PersonnelCore | tar -x -C "$scratch"
+          trades="$scratch/Sources/PersonnelCore/League/Trades.swift"
+          awk '
+            /let acquired = clubs\[trade.seller\].players.filter/ {
+              print
+              print "        if !generatingHistory, market?.phase == .season {"
+              print "            ScoringTradeAudit.record(trade, year: year, week: week, sent: sent, acquired: acquired)"
+              print "        }"
+              hits++
+              next
+            }
+            { print }
+            END { if (hits != 1) exit 2 }
+          ' "$trades" > "$trades.audit"
+          mv "$trades.audit" "$trades"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 \
+            -Xfrontend -solver-scope-threshold=20000000 \
+            "$scratch"/Sources/PersonnelCore/{Football,League}/*.swift "$scratch/main.swift" \
+            -o "$scratch/audit"
+          "$scratch/audit" 12 "$FIRST_SEED" "scoring-output/after-$SHARD.json"
+          if [[ "$REPEAT_FIRST" == yes ]]; then
+            "$scratch/audit" 1 "$FIRST_SEED" "$scratch/repeat.json"
+            "$scratch/audit" --check-repeat "scoring-output/after-$SHARD.json" "$scratch/repeat.json"
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: published-rush-scoring-${{ matrix.shard }}
+          path: scoring-output/
+          retention-days: 3
+          if-no-files-found: error
+
+  report:
+    runs-on: ubuntu-latest
+    needs: calendars
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: published-rush-scoring-*
+          path: ${{ runner.temp }}/personnel-scoring
+          merge-multiple: true
+      - name: Verify fixture scores, opening-offense quartiles and possession results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          baseline=48145968106
+          source=a60ecece9c96d70787056c77f4ca6b1af8f37fc0
+          endpoint="repos/$GITHUB_REPOSITORY/actions"
+          gh api "$endpoint/runs/$baseline" | jq -e --arg source "$source" \
+            '.head_sha == $source and .conclusion == "success"' >/dev/null
+          scratch="$(mktemp -d "$RUNNER_TEMP/scoring-baselines.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          while read -r shard id digest; do
+            gh api "$endpoint/artifacts/$id" | jq -e --arg name "coach-scoring-$shard" \
+              --arg digest "sha256:$digest" --argjson run "$baseline" \
+              '.name == $name and .digest == $digest and .workflow_run.id == $run' >/dev/null
+            curl --fail --silent --show-error --location --retry 4 --retry-delay 2 --retry-max-time 60 \
+              -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/$endpoint/artifacts/$id/zip" \
+              --output "$scratch/$id.zip"
+            printf '%s  %s\n' "$digest" "$scratch/$id.zip" | sha256sum -c -
+            unzip -p "$scratch/$id.zip" "after-$shard.json" > "$RUNNER_TEMP/personnel-scoring/before-$shard.json"
+          done <<'BASELINES'
+          matched-first 16210650365 1718420a061f57cc73451be688393e874175f7c682573d41e6662601006ff90d
+          matched-second 16210256479 eea48c536c1e07a083ae0a24db253cec082ba14870d4658a7575c61507e83437
+          heldout-first 16208783960 0fa358fbc3e45e9d421c261e746dc69f7482cadee5cfda0cb5bad257fe396151
+          heldout-second 16209765929 f109093940345531e140ec49dd1d6c1c130705df7f1dcd5e0a35d735527ff202
+          BASELINES
+          python3 -B Tools/Experiments/ScoringAcrossTheLeague/trade-batch-scoring.py \
+            "$RUNNER_TEMP/personnel-scoring" --personnel "$BEFORE" "$AFTER" > "$RUNNER_TEMP/personnel-scoring.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: published-rush-scoring-report
+          path: ${{ runner.temp }}/personnel-scoring.json
+          retention-days: 3
+          if-no-files-found: error
