@@ -84,6 +84,9 @@ public struct Athlete: Identifiable, Codable, Equatable {
     var originalPocketPatience: Double?
     /// Hidden per-skill ceiling. Never shown and never read by a club's decision. Older saves have none until their next offseason.
     var ceiling: Skills?
+    /// The ceiling leaves room for coaching and scheme fit (#331): only a strong situation reaches all of it.
+    /// Older saves' ceilings have none and are reached as before.
+    var ceilingAllowsForSituation: Bool?
     public var weeksOut: Int
     public var grade: Int { Int(skills.grade(at: position).rounded()) }
 
