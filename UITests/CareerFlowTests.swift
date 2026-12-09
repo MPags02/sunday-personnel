@@ -805,12 +805,16 @@ final class CareerFlowTests: XCTestCase {
                 if !watchedAPick {
                     watchedAPick = true
                     XCTAssertTrue(app.buttons["draft-reel-play"].isHittable)
-                    let tracker = app.buttons["Draft tracker"]
+                    let tracker = app.descendants(matching: .any).matching(identifier: "draft-latest-pick").firstMatch
+                    XCTAssertTrue(tracker.waitForExistence(timeout: 10))
                     let before = tracker.value as? String ?? ""
-                    tap(app.buttons["draft-next-pick"], app: app)
+                    let nextPick = app.buttons["draft-next-pick"]
+                    XCTAssertTrue(nextPick.waitForExistence(timeout: 10))
+                    XCTAssertTrue(nextPick.isHittable)
+                    nextPick.tap()
                     let moved = NSPredicate { _, _ in
-                        let value = tracker.value as? String ?? ""
-                        return value.hasPrefix("Latest pick") && value != before
+                        guard tracker.exists, let value = tracker.value as? String else { return false }
+                        return value.hasPrefix("Latest pick:") && value != before
                     }
                     XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 30), .completed)
                     capture("Watching the draft", in: app)
