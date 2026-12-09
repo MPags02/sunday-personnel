@@ -149,9 +149,9 @@ struct ScheduleDesk: View {
                     ForEach(weeks, id: \.self) { week in
                         Button { selected = week } label: {
                             Text(verbatim: Self.chip(week)).font(.footnote.weight(.bold)).monospacedDigit()
-                                .foregroundStyle(week == selected ? Color.white : Color.primary)
+                                .foregroundStyle(week == selected ? Palette.prominentLabel : Color.primary)
                                 .padding(.horizontal, 8).frame(minWidth: 44, minHeight: 44)
-                                .background(week == selected ? Palette.clubGreen : Color(uiColor: .tertiarySystemFill),
+                                .background(week == selected ? Palette.primaryFill : Color(uiColor: .tertiarySystemFill),
                                             in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         }
                         .buttonStyle(.plain)
