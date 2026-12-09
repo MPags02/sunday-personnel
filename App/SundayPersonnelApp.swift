@@ -135,8 +135,7 @@ struct RivalOfferRead: Equatable {
         run { [disk] in
             var data = try Data(contentsOf: URL(fileURLWithPath: path))
             if path.hasSuffix(".lzma") { data = try (data as NSData).decompressed(using: .lzma) as Data }
-            let career = try disk.install(try disk.previewImport(data), replacing: true)
-            return try disk.resume(career.id)
+            return (try disk.install(disk.previewImport(data), replacing: true), nil)
         }
         return true
     }
