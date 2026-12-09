@@ -677,7 +677,8 @@ public extension Career {
     }
 
     /// A club's roster and peer reads stay fixed while it prices a pool of players.
-    internal func numericalClubValuations(for club: Int) -> (Athlete, Double?) -> Valuation {
+    internal func numericalClubValuations(for club: Int, scoutingFilm: [Int: ProScoutingFilmEvidence] = [:])
+        -> (Athlete, Double?) -> Valuation {
         let roster = contractRoster(for: club, releasing: nil, extensionMarket: nil, playerID: nil)
         let depth = Dictionary(grouping: roster.team.players, by: \.position)
         let grades = roster.team.players.reduce(into: [Int: Int]()) { grades, player in
@@ -686,7 +687,8 @@ public extension Career {
         return { player, workload in
             contractAssessment(of: player, on: roster, extensionMarket: nil, scout: club,
                                workload: workload, projectedDepth: depth[player.position] ?? [], includesReport: false,
-                               depthRead: { grades[$0.id] ?? staffGrade(of: $0, for: club) })
+                               depthRead: { grades[$0.id] ?? staffGrade(of: $0, for: club) },
+                               scoutingFilm: scoutingFilm[player.id])
         }
     }
 
@@ -729,7 +731,8 @@ public extension Career {
 
     private func contractAssessment(of p: Athlete, on roster: ContractRoster, extensionMarket: LeagueMarket?, scout: Int?,
                                     workload: Double? = nil, projectedDepth: [Athlete]? = nil, includesReport: Bool = true,
-                                    depthRead: ((Athlete) -> Int)? = nil) -> Valuation {
+                                    depthRead: ((Athlete) -> Int)? = nil,
+                                    scoutingFilm: ProScoutingFilmEvidence? = nil) -> Valuation {
         let team = roster.team
         let weeks = roster.weeks
         var atStart = p
@@ -737,7 +740,7 @@ public extension Career {
             atStart.weeksOut = max(0, p.weeksOut - roster.recovery)
         }
         let evidence = recentContractFilm(p.id)
-        let read = personnelRead(of: p, by: scout)
+        let read = personnelRead(of: p, by: scout, film: scoutingFilm)
         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
         let priorFilm = priorSeasons(p.id)
         let hasDesignedRuns = p.position == .qb && (evidence.rushUsage?.runs[.optionKeep] != nil ||
@@ -999,12 +1002,20 @@ public extension Career {
     /// looks add nothing to the shared random stream.
     internal mutating func rivalPlanAfterCloserLooks(in m: inout LeagueMarket, priority: [Athlete], user: Int?,
                                                      limit: Int) throws -> RivalMarketPlan {
+        // Clubs apply their own roster knowledge, scheme and closer looks to the same public tape.
+        // The tape stays fixed while the spring plan is rebuilt after the private looks.
+        var scoutingFilm: [Int: ProScoutingFilmEvidence] = [:]
+        if m.phase == .freeAgency {
+            for player in priority where scoutingFilm[player.id] == nil {
+                scoutingFilm[player.id] = proScoutingFilm(for: player)
+            }
+        }
         let planDraws = random
-        let plan = try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit)
+        let plan = try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit, scoutingFilm: scoutingFilm)
         guard [.freeAgency, .camp].contains(m.phase), spendRivalCloserLooks(plan, user: user) else { return plan }
         m.closerLooks = market?.closerLooks
         random = planDraws
-        return try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit)
+        return try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit, scoutingFilm: scoutingFilm)
     }
 
     mutating func resolveMarketRound() throws {

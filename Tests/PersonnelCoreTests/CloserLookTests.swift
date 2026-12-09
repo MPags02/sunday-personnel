@@ -21,11 +21,13 @@ final class CloserLookTests: XCTestCase {
     func testALookNarrowsOnlyItsSkillTowardThePlayerAndNeverToTheExactRating() throws {
         var (game, receiver, user) = try springMarket()
         let before = game.staffSkills(of: receiver, for: user)
+        let sharedFilm = game.proScoutingFilm(for: receiver)
         let margin = game.proScoutingReport(for: receiver, observer: user).skillMargin
         let speed = try XCTUnwrap(game.closerLookOptions(for: receiver, observer: user).first { $0.label == "Speed" })
         XCTAssertEqual(speed.source, "Private workout")
         try game.requestCloserLook(playerID: receiver.id, skill: speed.id)
         let after = game.staffSkills(of: receiver, for: user)
+        XCTAssertEqual(game.personnelRead(of: receiver, by: user, film: sharedFilm).skills, after)
         XCTAssertLessThanOrEqual(abs(after.speed - receiver.skills.speed), abs(before.speed - receiver.skills.speed))
         let evidence = Double(game.proScoutingReport(for: receiver, observer: user).skillEvidence)
         let shrink = (220 + evidence) / (220 + evidence + Double(speed.evidence))
@@ -123,6 +125,9 @@ final class CloserLookTests: XCTestCase {
         let once = try single.rivalMarketPlan(in: try XCTUnwrap(single.market), priority: pool, user: user, limit: 90)
         XCTAssertEqual(rebuilt.random.state, single.random.state)
         XCTAssertEqual(plan.searches.map(\.candidates), once.searches.map(\.candidates))
+        XCTAssertEqual(plan.searches.map(\.openings), once.searches.map(\.openings))
+        XCTAssertEqual(plan.searches.map(\.preferences), once.searches.map(\.preferences))
+        XCTAssertEqual(plan.inquiries, once.inquiries)
         XCTAssertNotEqual(rebuilt.random.state, game.random.state)
     }
 

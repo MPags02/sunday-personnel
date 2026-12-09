@@ -278,9 +278,9 @@ public extension Career {
     }
 
     /// Valuation and lineup comparisons use both readings from the same evidence.
-    internal func personnelRead(of player: Athlete, by observer: Int?) -> (grade: Int, skills: Skills) {
+    internal func personnelRead(of player: Athlete, by observer: Int?, film: ProScoutingFilmEvidence? = nil) -> (grade: Int, skills: Skills) {
         if let observer, rosterKnowledge(of: player.id, club: observer) != nil { return (player.grade, player.skills) }
-        let report = unfamiliarPlayerReport(for: player, observer: observer)
+        let report = unfamiliarPlayerReport(for: player, observer: observer, film: film)
         return (report.assessment, readSkills(of: player, observer: observer, report: report))
     }
 

@@ -233,7 +233,8 @@ extension Career {
     /// A depth signing (#575) is not made from a position with this few healthy free agents left.
     static let streetDepthKept = 6
 
-    mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int?, limit: Int) throws -> RivalMarketPlan {
+    mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int?, limit: Int,
+                                  scoutingFilm: [Int: ProScoutingFilmEvidence] = [:]) throws -> RivalMarketPlan {
         let spring = m.phase == .freeAgency
         // Spring bids buy next season's work. A camp or in-season vacancy needs a player available now.
         let weeksUntilNeeded = spring ? MedicalCalendar.beforeContract(phase: m.phase, week: week,
@@ -267,7 +268,7 @@ extension Career {
             var incumbents: [Position: [Double]] = [:]
             var vacantStarters = 0
             var pairing: TightEndPairing?
-            let springQuote = spring ? numericalClubValuations(for: id) : nil
+            let springQuote = spring ? numericalClubValuations(for: id, scoutingFilm: scoutingFilm) : nil
             if let springQuote {
                 let returning = m.reserves?.injured[id] ?? []
                 pairing = tightEndPairing(for: club, room: club.depth(at: .te) + returning.filter { $0.position == .te })
