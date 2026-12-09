@@ -445,14 +445,22 @@ struct FreeAgentFile: View {
                             Spacer(minLength: 8)
                             figure("Cap room", money(market.capRoom(for: career.clubs[club])))
                         }
-                        NavigationLink {
-                            DealEditor(player: player, club: club, extending: false)
-                        } label: {
-                            Text(pending ? "Review your offer" : "Make offer")
-                                .fontWeight(.semibold).prominentLabel().frame(maxWidth: .infinity, minHeight: 44)
+                        // The league takes offers in free agency, camp and the season only (#547).
+                        if [.season, .freeAgency, .camp].contains(market.phase) {
+                            NavigationLink {
+                                DealEditor(player: player, club: club, extending: false)
+                            } label: {
+                                Text(pending ? "Review your offer" : "Make offer")
+                                    .fontWeight(.semibold).prominentLabel().frame(maxWidth: .infinity, minHeight: 44)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .accessibilityIdentifier("make-offer")
+                        } else {
+                            Text(market.phase == .draft ? "Signings resume after the draft" : "Signings open with free agency")
+                                .font(.subheadline.weight(.semibold)).foregroundStyle(Color.secondary)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .accessibilityIdentifier("offer-closed")
                         }
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("make-offer")
                     }
                     .padding(.horizontal).padding(.vertical, 8)
                     .frame(maxWidth: .infinity)
@@ -760,6 +768,11 @@ struct DealEditor: View {
                     releasing = offer.releasing
                 } else if !extending {
                     releasing = career.agentCounter(for: player.id, extending: false)?.releasing
+                    // An offer he did not take starts the next one from the same terms (#549).
+                    if let last = career.latestOfferAnswers.first(where: { $0.id == player.id }), last.verdict != .yes,
+                       career.market?.freeAgents.contains(where: { $0.id == player.id }) == true {
+                        setTerms(last.terms)
+                    }
                 }
                 initialized = true
             }
@@ -1177,7 +1190,12 @@ struct DraftRoom: View {
         let made = board.selected.filter { $0.teamID == club && $0.draftSlot != nil }.sorted { ($0.draftSlot ?? 0) < ($1.draftSlot ?? 0) }
         ForEach(made) { prospect in
             NavigationLink {
-                ProspectCard(club: club, prospectID: prospect.id)
+                // His own pick opens the player file with true ratings (#239, #554). The file links the scouting report.
+                if let player = career.clubs[club].players.first(where: { $0.id == prospect.id }) {
+                    AthleteCard(athlete: player, line: career.statistics[player.id])
+                } else {
+                    ProspectCard(club: club, prospectID: prospect.id)
+                }
             } label: {
                 VStack(alignment: .leading, spacing: 4) {
                     DraftSelectionRow(prospect: prospect, career: career, club: club)
@@ -1219,7 +1237,10 @@ struct DraftRoom: View {
                         }
                         .accessibilityIdentifier("draft-reel-play")
                         reelButton("Next pick", identifier: "draft-next-pick") { stepDraft() }
-                        reelButton("My pick", identifier: "draft-my-pick") { store.edit { try $0.advanceDraft() } }
+                        // With no picks left the same button runs the draft out (#555).
+                        reelButton(board.remainingPicks(for: club).isEmpty ? "Finish draft" : "My pick", identifier: "draft-my-pick") {
+                            store.edit { try $0.advanceDraft() }
+                        }
                         Button { reelSpeed = reelSpeed == 1 ? 2 : (reelSpeed == 2 ? 4 : 1) } label: {
                             Text(verbatim: "\(reelSpeed)x").font(.subheadline.weight(.bold)).monospacedDigit()
                                 .frame(maxWidth: .infinity, minHeight: 48)
@@ -1275,7 +1296,10 @@ struct DraftRoom: View {
         }
         if !searching {
             Section {
-                Text(career.campRecruitingNotice ?? "Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
+                Text("Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
+                if let notice = career.campRecruitingNotice {
+                    Text(notice).font(.subheadline).foregroundStyle(Color.secondary)
+                }
                 if let notice = career.draft?.tradedPinNotice(for: club) {
                     NavigationLink(notice) { DraftTrackerRoom(club: club, tradePinsOnly: true) }
                 }
@@ -1285,6 +1309,10 @@ struct DraftRoom: View {
                     listPicker
                 }
             }
+        }
+        // The class he just drafted leads the screen once the draft is over (#553).
+        if !searching, let board = career.draft, board.selected.contains(where: { $0.teamID == club && $0.draftSlot != nil }) {
+            Section("Our draft class") { classRows(board, career: career) }
         }
         Section("Undrafted rookies · \(rookies.count)") {
             if rookies.isEmpty { Text("No matching rookies").foregroundStyle(.secondary) }
