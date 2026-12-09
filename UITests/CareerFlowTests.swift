@@ -2094,6 +2094,18 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(receiverFile["receiver-assignment"].exists)
         XCTAssertTrue(receiverFile["receiver-target-depth"].exists)
         capture("Receiver role and target depth", in: app)
+
+        let weekOneBar = app.buttons["player-game-bar-1"]
+        XCTAssertFalse(weekOneBar.exists)
+        tap(app.buttons["player-area-Stats"], app: app)
+        XCTAssertTrue(season.waitForExistence(timeout: 10))
+        tap(weekOneBar, app: app)
+        XCTAssertTrue(weekOneBar.isEnabled)
+        let chosenGame = receiverFile["player-game-chosen"]
+        XCTAssertTrue(chosenGame.waitForExistence(timeout: 10))
+        XCTAssertTrue(chosenGame.label.contains("Week 1"), chosenGame.label)
+        tap(app.buttons["player-area-Ratings"], app: app)
+        XCTAssertFalse(weekOneBar.exists)
     }
 
     /// Brightness from 0 to 1 of the grouped background at the left edge of the screen, below the form's rows.
