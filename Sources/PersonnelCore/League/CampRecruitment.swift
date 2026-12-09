@@ -35,7 +35,7 @@ extension Career {
     public var campRecruitingNotice: String? {
         guard market?.phase == .camp, let draft else { return nil }
         let next = max(completedPreseasonGames + 1, (draft.recruitedForExhibition ?? 0) + 1)
-        return next <= MedicalCalendar.exhibitions ? "Rival bids before exhibition \(next)" : nil
+        return next <= MedicalCalendar.exhibitions ? "Rival clubs sign undrafted rookies before preseason game \(next)" : nil
     }
 
     /// A rookie with funded interest can hear the active roster decisions before he accepts a practice job.
