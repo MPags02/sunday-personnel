@@ -23,4 +23,9 @@ enum BackedUpCall {
         let mustThrow = down >= 3 && distance >= 4
         return safetyRisk(spot: spot) * (mustThrow ? 0.40 : 0.80)
     }
+
+    /// How much likelier the passer is to see the first rusher coming with the goal line at his back.
+    static func rushAlert(spot: Int) -> Double {
+        safetyRisk(spot: spot) * 0.25
+    }
 }
