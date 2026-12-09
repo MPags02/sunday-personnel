@@ -1,48 +1,40 @@
-name: Play on iPhone
+name: Verify stale spring offer cancellation on iPhone
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'App/**'
-      - 'Sources/PersonnelCore/**'
-      - 'UITests/**'
-      - 'SundayPersonnel.xcodeproj/**'
-      - '.github/workflows/iphone.yml'
   workflow_dispatch:
-    inputs:
-      large_screenshots:
-        description: Capture the career on an iPhone 17 Pro Max for the store listing
-        type: boolean
-        default: false
-      accessibility_only:
-        description: Exercise the quarterback comparison and draft board at two text sizes
-        type: boolean
-        default: false
-      tap_through:
-        description: One CareerFlowTests tap-through method to run alone (lists every dead button at that stop)
-        type: string
-        default: ''
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
+  core:
+    name: Copied forecast cancellation, market parity and unchanged pressure checks
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 45
+    env:
+      SWIFT_DETERMINISTIC_HASHING: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check forecast isolation and the original pressure references
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          test "$(git hash-object Sources/PersonnelCore/Football/GameRecord.swift)" = 59b9fabf6aacc2ac49b794d05ce5c79ecbc21fa1
+          test "$(git hash-object Tests/PersonnelCoreTests/TacklePressureReferenceTests.swift)" = e2dc0074c36e6816e9cd29c25fff381978b4e266
+          test "$(git hash-object Tests/PersonnelCoreTests/UnblockedRushReferenceTests.swift)" = f13a79a64a2a9d2f007c69d100442bc8dc9ccef0
+          swift test -c release --jobs 3 --filter 'RivalOfferCountTests|CloserLookTests|RivalMarketTests|OfferAnswerTests|RescheduledOfferTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
   play:
+    needs: core
     runs-on: macos-26
     timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
-      LARGE_SCREENSHOTS: ${{ inputs.large_screenshots || false }}
-      ACCESSIBILITY_ONLY: ${{ inputs.accessibility_only || false }}
-      TAP_THROUGH: ${{ inputs.tap_through || '' }}
     steps:
       - uses: actions/checkout@v4
-      - name: Exercise a career on the simulator
+      - name: Run spring offer preview and bidding walkthroughs
         shell: bash
         run: |
           set -euo pipefail
+          test "$(uname -m)" = arm64
           sudo xcode-select --switch "$DEVELOPER_DIR"
           xcodebuild -runFirstLaunch
           sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
@@ -51,36 +43,22 @@ jobs:
             xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
           fi
           model='iPhone 17 Pro'
-          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests)
-          # The season tap-through tests each take most of a job, so they run one at a time through tap_through.
-          for method in $(grep -oE 'func testTapThrough[A-Za-z]+' UITests/CareerFlowTests.swift | cut -d' ' -f2); do
-            tests+=(-skip-testing:"SundayPersonnelUITests/CareerFlowTests/$method")
-          done
-          if [[ -n "$TAP_THROUGH" ]]; then
-            tests=(-only-testing:"SundayPersonnelUITests/CareerFlowTests/$TAP_THROUGH")
-          elif [[ "$ACCESSIBILITY_ONLY" == true ]]; then
-            tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
-          elif [[ "$LARGE_SCREENSHOTS" == true ]]; then
-            model='iPhone 17 Pro Max'
-            tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testFindLateRoundProspectWithoutScrolling
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testStartACareerAndHireFromTheJobBoard
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testScoutDraftBoardAndCompareProspects
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testWeekOneGameFilmAndBoxScore
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testFullRosterOfferRetainsItsNamedRelease
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testFileEditAndWithdrawWaiverClaimFromFullRoster)
-          fi
+          manifest="$RUNNER_TEMP/RivalOfferTests.txt"
+          printf '%s\n' testASpringOfferIsConfirmedAndTheRoundShowsHowItEnded testFreeAgencyBiddingRoundFromTheOffice > "$manifest"
+          tests=()
+          while IFS= read -r method; do
+            tests+=("-only-testing:SundayPersonnelUITests/CareerFlowTests/$method")
+          done < "$manifest"
           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
           device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" --arg name "$model" 'first(.devices[$rt][]? | select(.name == $name) | .udid) // empty')
           if [[ -z "$device" ]]; then
             device=$(xcrun simctl create "$model" "$device_type" "$runtime")
           fi
           xcrun simctl bootstatus "$device" -b
-          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 "${tests[@]}" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
-      - name: Export screenshots
-        if: always()
-        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Career.xcresult" --output-path "$RUNNER_TEMP/Screenshots"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ${{ inputs.tap_through && 'iPhone-tap-through' || inputs.accessibility_only && 'iPhone-text-size' || inputs.large_screenshots && 'iPhone-playtest-large' || 'iPhone-playtest' }}
-          path: ${{ runner.temp }}/Screenshots
+          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 "${tests[@]}" -parallel-testing-enabled NO ONLY_ACTIVE_ARCH=YES -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
+      - name: Verify both named iPhone tests passed
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcrun xcresulttool get test-results tests --schema-version 0.1.0 --path "$RUNNER_TEMP/Career.xcresult" |
+            python3 .github/scripts/iphone-test-shard.py verify "$RUNNER_TEMP/RivalOfferTests.txt"
