@@ -84,6 +84,41 @@ final class OffseasonTests: XCTestCase {
         XCTAssertEqual(game.draft?.remainingVisits, time - 2)
     }
 
+    func testAWithdrawnTagReturnsThePlayerToTheExpiringListAndStaysSpent() throws {
+        var game = Career(seed: 731)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        game.staffOffice?.secureJob = true
+        for _ in 1...22 { try game.advanceWeek() }
+        try game.openRetention()
+        XCTAssertNil(game.withdrawableTag)
+        XCTAssertThrowsError(try game.withdrawTag())
+        let ledger = try XCTUnwrap(game.market)
+        // Any expiring player the tag fits: the check is that the tag comes off, whoever carries it.
+        let player = try XCTUnwrap(ledger.expiringPlayers(on: game.clubs[club]).first {
+            ledger.tagPrice($0, clubs: game.clubs) <= game.signingRoom(ledger, club: game.clubs[club], signing: $0.position)
+        })
+        let expiring = try XCTUnwrap(ledger.contracts[player.id])
+        let before = ledger.retentionReview(for: game.clubs[club]).players.map(\.id)
+        try game.useTag(on: player.id)
+        XCTAssertEqual(game.withdrawableTag?.id, player.id)
+        XCTAssertFalse(game.market!.retentionReview(for: game.clubs[club]).players.contains { $0.id == player.id })
+        let saved = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(game))
+        XCTAssertEqual(saved.withdrawableTag?.id, player.id)
+        try game.withdrawTag()
+        let after = try XCTUnwrap(game.market)
+        XCTAssertEqual(after.contracts[player.id], expiring)
+        XCTAssertEqual(after.rights[player.id], club)
+        XCTAssertEqual(Set(after.retentionReview(for: game.clubs[club]).players.map(\.id)), Set(before))
+        XCTAssertTrue(after.tagged.contains(club))
+        XCTAssertNil(after.taggedPlayers?[club])
+        XCTAssertNil(game.withdrawableTag)
+        XCTAssertNil(game.franchiseTagQuote(for: player))
+        XCTAssertThrowsError(try game.useTag(on: player.id))
+        try game.openFreeAgency()
+        XCTAssertTrue(game.market!.freeAgents.contains { $0.id == player.id })
+    }
+
     func testScoutTimeAndDraftToNextKickoff() throws {
         var game = Career(seed: 731)
         let club = game.openings[0]
