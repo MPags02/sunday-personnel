@@ -1297,10 +1297,17 @@ public struct FootballGame {
             var contactDepth = fit.contactDepth(space: space, stride: stride, timingGain: timingGain, neutralCarry: wrap.neutral)
                 - (event.shortYardage?.contactDepthCost ?? 0)
             let fittedDepth = contactDepth
+            // The fully compressed box fits the run itself. With space left in a goal-line front,
+            // its support defenders can still race to the contact from shallower coverage.
+            let goalLineSupport = event.shortYardage.flatMap { front -> Int? in
+                front.goalLine && front.alignmentWeight < 1 ? front.yardsToGoal : nil
+            }
+            let racesSupport = event.readOption == nil && (event.shortYardage == nil || goalLineSupport != nil)
             var firstSupport: SupportRunContact?
-            if event.readOption == nil, event.shortYardage == nil,
+            if racesSupport,
                let intercept = arrival.secondaryContact(in: group, before: contactDepth,
-                   shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown, pressed: read.pressed, seed: random.state) {
+                   shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown, pressed: read.pressed,
+                   seed: random.state, goalLine: goalLineSupport) {
                 firstSupport = intercept
                 defender = intercept.player
                 contactDepth = intercept.depth
@@ -1310,26 +1317,30 @@ public struct FootballGame {
             let escaped = escapeDraw < fit.escapeChance(space: space, zone: zone, tired: tired)
             if !escaped {
                 if let support = firstSupport {
-                    if let stopped = arrival.closingFit(after: support, fittedDepth: fittedDepth,
+                    if fittedDepth < (goalLineSupport.map(Double.init) ?? .infinity),
+                       let stopped = arrival.closingFit(after: support, fittedDepth: fittedDepth,
                                                         soloTravel: wrap.gained, runner: back, tired: tired) {
                         jointFinish = (stopped.depth, TackleCredit(playerID: support.player.id, assistID: arrival.defender.id,
                                                                    shared: stopped.shared))
                     }
-                } else if event.readOption == nil, event.shortYardage == nil {
-                    if fittedDepth < 0, let approach {
-                        wrap.gained = arrival.travelThroughBackfieldWrap(at: fittedDepth, ordinary: wrap.gained,
-                            approach: approach, runner: back, pressed: read.pressed, tired: tired, seed: random.state)
-                    } else if Int(fittedDepth.rounded()) < 100 - spot {
-                        wrap.gained = arrival.travelInPursuit(at: fittedDepth, ordinary: wrap.gained, runner: back,
-                                                            tired: tired, pressed: read.pressed, seed: random.state)
+                } else if racesSupport {
+                    if event.shortYardage == nil {
+                        if fittedDepth < 0, let approach {
+                            wrap.gained = arrival.travelThroughBackfieldWrap(at: fittedDepth, ordinary: wrap.gained,
+                                approach: approach, runner: back, pressed: read.pressed, tired: tired, seed: random.state)
+                        } else if Int(fittedDepth.rounded()) < 100 - spot {
+                            wrap.gained = arrival.travelInPursuit(at: fittedDepth, ordinary: wrap.gained, runner: back,
+                                                                tired: tired, pressed: read.pressed, seed: random.state)
+                        }
                     }
                     if let support = arrival.closingSupport(in: group, at: fittedDepth, soloTravel: wrap.gained,
                             shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown, pressed: read.pressed,
-                            tired: tired, seed: random.state) {
+                            tired: tired, seed: random.state, goalLine: goalLineSupport) {
                         jointFinish = (support.depth, TackleCredit(playerID: defender.id, assistID: support.player.id,
                                                                    shared: support.shared))
                     }
-                    if fittedDepth >= 0, Int(fittedDepth.rounded()) < 100 - spot, let blocks = event.runBlocks {
+                    if event.shortYardage == nil, fittedDepth >= 0, Int(fittedDepth.rounded()) < 100 - spot,
+                       let blocks = event.runBlocks {
                         // Every other box defender's race to the wrap is run here, so whether one joined is decided.
                         pileDecided = true
                         if let trailer = arrival.trailingFit(in: group, at: fittedDepth, soloTravel: wrap.gained,
@@ -1370,18 +1381,18 @@ public struct FootballGame {
                 let mark = Int(contactDepth.rounded())
                 read.firstContact = RunRead.Contact(defenderID: defender.id, escaped: escaped, yardsFromLine: mark >= -spot ? mark : nil)
                 read.fitTrack = track
-                if event.receiverMotion == nil, event.shortYardage == nil, event.readOption == nil {
+                if event.receiverMotion == nil, racesSupport {
                     // Receiver blocks can matter on the yards the runner gains after breaking contact.
                     let end = min(Double(100 - spot), max(contactDepth, jointFinish?.spot ?? yards))
                     let perimeter = arrival.receiverBlocks(in: group, before: contactDepth, through: end,
                         shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown,
-                        pressed: read.pressed, seed: random.state)
+                        pressed: read.pressed, seed: random.state, goalLine: goalLineSupport)
                     read.receiverBlock = perimeter.sealed
                     read.shedReceiverBlock = perimeter.shed
                 }
             }
             runFacts = runContactFacts(RunSupportTrack(fit: arrival, runner: back, pressed: read.pressed, seed: random.state),
-                                       safetyDown: safetyDown)
+                                       safetyDown: safetyDown, goalLine: racesSupport ? goalLineSupport : nil)
             event.detail = read.pressed ? "\(back.name) pressed the block before cutting upfield." : "\(back.name) got downhill immediately."
         }
         event.runRead = read
@@ -1399,8 +1410,9 @@ public struct FootballGame {
     }
 
     /// The run's support players start from the same seed the run gives them.
-    private func runContactFacts(_ track: RunSupportTrack, safetyDown: Bool) -> RunContactFacts {
-        RunContactFacts(track: track, supportSeed: random.state, shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown)
+    private func runContactFacts(_ track: RunSupportTrack, safetyDown: Bool, goalLine: Int? = nil) -> RunContactFacts {
+        RunContactFacts(track: track, supportSeed: random.state, shell: rosters[1 - side].club.plan.defense,
+                        safetyDown: safetyDown, goalLine: goalLine)
     }
 
     /// A loose ball on a designed run uses the run's own track for its runner. A carry that worked none out

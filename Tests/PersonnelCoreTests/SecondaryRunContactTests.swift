@@ -39,6 +39,40 @@ final class SecondaryRunContactTests: XCTestCase {
         XCTAssertGreaterThan(earlierBoxWins, 0)
     }
 
+    func testGoalLineSupportClosesBeforeTheBallCanScore() throws {
+        let clubs = Career(seed: 10862).clubs
+        let group = Formation(attackers: try AvailableRoster(clubs[19]), defenders: try AvailableRoster(clubs[3]),
+                              nickel: true, heavy: false, targetDraw: 0.4, leftEdge: true,
+                              offensiveWear: [:], defensiveWear: [:])
+        var earlierContact = 0
+        var assistedBeforeGoal = 0
+        for repetition in 0..<600 {
+            let seed = UInt64(repetition) &* 0xf5444e364e7abf49
+            var random = RandomSource(seed: seed)
+            let fit = RunFitArrival(in: group, track: .inside, space: 0.8, safetyDown: false,
+                                    scraping: nil, draw: &random)
+            let ordinary = fit.secondaryContact(in: group, before: 8, shell: .quarters,
+                                                 safetyDown: false, pressed: true, seed: seed)
+            if let contact = fit.secondaryContact(in: group, before: 8, shell: .quarters,
+                                                   safetyDown: false, pressed: true, seed: seed, goalLine: 5) {
+                XCTAssertLessThan(contact.depth, 5)
+                XCTAssertNotEqual(contact.player.id, fit.defender.id)
+                if contact.depth < (ordinary?.depth ?? .infinity) { earlierContact += 1 }
+            }
+            let stopped = fit.closingSupport(in: group, at: 2.5, soloTravel: 4, shell: .quarters,
+                                             safetyDown: false, pressed: true, tired: 0, seed: seed, goalLine: 5)
+            if let stopped {
+                XCTAssertNotEqual(stopped.player.id, fit.defender.id)
+                XCTAssertLessThan(stopped.depth, 6.5)
+                assistedBeforeGoal += 1
+            }
+            XCTAssertNil(fit.closingSupport(in: group, at: 5, soloTravel: 4, shell: .quarters,
+                                            safetyDown: false, pressed: true, tired: 0, seed: seed, goalLine: 5))
+        }
+        XCTAssertGreaterThan(earlierContact, 0)
+        XCTAssertGreaterThan(assistedBeforeGoal, 0)
+    }
+
     func testReceiverStalkAndSafetyReadChangeWhichActualDefendersCanGetThere() throws {
         let clubs = Career(seed: 10862).clubs
         let offense = try AvailableRoster(clubs[19])

@@ -74,6 +74,7 @@ struct RunContactFacts {
     let supportSeed: UInt64
     let shell: Coverage
     let safetyDown: Bool
+    var goalLine: Int? = nil
 }
 
 /// Who reaches a ball knocked loose by contact. Recovery ends the play at the contact spot.
@@ -388,7 +389,8 @@ enum LooseBall {
         }
         let boxed = Set(fitters.map(\.slot))
         for slot in (group.personnel.nickel ? 6 : 7)...10 where group.defense.indices.contains(slot) && !boxed.contains(slot) {
-            let support = RunSupportApproach(group: group, slot: slot, shell: run.shell, singleHigh: run.safetyDown, seed: run.supportSeed)
+            let support = RunSupportApproach(group: group, slot: slot, shell: run.shell, singleHigh: run.safetyDown,
+                                             seed: run.supportSeed, goalLine: run.goalLine)
             let initial = support.initialSpeed(width: contact.width, depth: contact.depth)
             chase.append((support.player, (.support, chasing(contact, from: FieldPoint(depth: support.depth, width: support.width),
                 reach: RunSupportApproach.reach, at: loose,
@@ -408,7 +410,8 @@ enum LooseBall {
         for slot in (group.personnel.nickel ? 6 : 7)...8 where group.defense.indices.contains(slot) && !boxed.contains(slot) {
             let receiver = group.offense[slot == 6 ? 9 : slot]
             guard receiver.position == .wr || receiver.position == .te else { continue }
-            let support = RunSupportApproach(group: group, slot: slot, shell: run.shell, singleHigh: run.safetyDown, seed: run.supportSeed)
+            let support = RunSupportApproach(group: group, slot: slot, shell: run.shell, singleHigh: run.safetyDown,
+                                             seed: run.supportSeed, goalLine: run.goalLine)
             let spot = FieldPoint(depth: support.depth, width: support.width)
             let turn = contact.depth < spot.depth
                 ? a.turn.lowerBound + (a.turn.upperBound - a.turn.lowerBound) * draws.unit(.turn, receiver.id) : 0

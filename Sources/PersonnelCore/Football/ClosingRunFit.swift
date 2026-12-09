@@ -187,9 +187,11 @@ extension RunFitArrival {
     /// The box fitted first. An outside player must clear his assignment and
     /// close across the advancing runner before that original wrap is finished.
     func closingSupport(in group: Formation, at first: Double, soloTravel: Double, shell: Coverage,
-                        safetyDown: Bool, pressed: Bool, tired: Double, seed: UInt64) -> (player: Athlete, depth: Double, shared: Bool)? {
+                        safetyDown: Bool, pressed: Bool, tired: Double, seed: UInt64, goalLine: Int? = nil)
+        -> (player: Athlete, depth: Double, shared: Bool)? {
         let side = fitterSide
-        guard first >= 0.5, abs(side) > 0.35, soloTravel > 0.4 else { return nil }
+        let end = goalLine.map(Double.init) ?? .infinity
+        guard first >= 0.5, first < end, abs(side) > 0.35, soloTravel > 0.4 else { return nil }
         let path = RunSupportTrack(fit: self, runner: group.back, pressed: pressed, seed: seed)
         let atFirst = path.time(at: first)
         guard let drive = HeldRunDrive(soloTravel: soloTravel, entrySpeed: path.runnerSpeed / hypot(1, slope),
@@ -198,7 +200,8 @@ extension RunFitArrival {
         var winner: (player: Athlete, depth: Double, time: Double, shared: Bool)?
         for slot in firstSlot...10 {
             if safetyDown && slot == 9 { continue }
-            let other = RunSupportApproach(group: group, slot: slot, shell: shell, singleHigh: safetyDown, seed: seed)
+            let other = RunSupportApproach(group: group, slot: slot, shell: shell, singleHigh: safetyDown,
+                                           seed: seed, goalLine: goalLine)
             let otherSide = other.width - trackWidth - slope * other.depth
             guard other.player.id != defender.id, abs(otherSide) > 0.35, side * otherSide < 0 else { continue }
             let plant = max(0.07, 0.15 + (72 - other.player.skills.technique) * 0.0025)
@@ -222,6 +225,7 @@ extension RunFitArrival {
                     // ordinary fitted defender cannot claim first in this case.
                     guard high >= 0.04 else { break }
                     let impact = approach(at: high)
+                    guard impact.mark < end else { break }
                     let leverage = min(1, abs(otherSide) / max(1, hypot(other.width - impact.width, other.depth - impact.mark)))
                     if let prior = winner, prior.time <= high { break }
                     if let yards = drive.stopped(at: high, by: other.player, leverage: leverage) {
