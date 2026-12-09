@@ -518,6 +518,11 @@ struct ClubTabs: View {
             }
             deskLink(DeskRow(symbol: "figure.american.football", title: "Camp position battles", action: "Open")) { CampRoom(club: club) }
             deskLink(DeskRow(symbol: "graduationcap", title: "Undrafted rookies", action: "Open")) { DraftRoom(club: club) }
+        // Review and the draft used to leave this list as a bare heading (#523).
+        case .review:
+            deskLink(DeskRow(symbol: "trophy", title: "Season recap and awards", action: "Open")) { LeagueHistoryRoom() }
+        case .draft:
+            deskLink(DeskRow(symbol: "list.number", title: "Open the draft board", action: "Open", urgent: true)) { DraftRoom(club: club) }
         default:
             EmptyView()
         }
