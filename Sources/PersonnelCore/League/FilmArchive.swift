@@ -200,6 +200,19 @@ public extension Career {
         filmArchive?.last { $0.year == year && $0.fixture == fixture.id }
     }
 
+    /// Read the latest current-season film header for each requested fixture in one traversal.
+    func archivedGames(for fixtures: [Fixture]) -> [Int: FilmEntry] {
+        guard let filmArchive, !fixtures.isEmpty else { return [:] }
+        var remaining = Set(fixtures.map(\.id))
+        var selected: [Int: FilmEntry] = [:]
+        for film in filmArchive.reversed() where film.year == year {
+            guard remaining.remove(film.fixture) != nil else { continue }
+            selected[film.fixture] = film
+            if remaining.isEmpty { break }
+        }
+        return selected
+    }
+
     internal mutating func restoreLatestFinalChance() {
         guard let game = latestGame, game.final,
               case let .scheduled(year, week, fixture)? = game.playedFixture,
