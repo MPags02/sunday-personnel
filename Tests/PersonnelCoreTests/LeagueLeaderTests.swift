@@ -252,26 +252,46 @@ final class LeagueLeaderTests: XCTestCase {
         var early = PlayerLine(), late = PlayerLine(), live = PlayerLine()
         early.passYards = 120
         early.passTD = 2
+        early.defensiveSacks = 2.5
+        early.interceptionsMade = 3
+        early.recordedTackles = TackleLine(solo: 9, withAssist: 4, assists: 3, puntReturnStops: 100)
+        var returns = ReturnBreakdown()
+        returns.kickoffs.yards = 140
+        returns.punts.yards = 54
+        early.returnBreakdown = returns
         late.passYards = -10
         late.rushYards = 45
+        late.catches = 4
+        late.receivingYards = 68
+        late.receivingTD = 1
+        late.fieldGoals = 2
+        late.returnYards = 90
         live.passYards = 120
         live.rushTD = 1
         let filed = PlayerSeason(year: game.year - 1, club: 0, line: early, name: first.name, position: .qb)
         let transferred = PlayerSeason(year: game.year - 1, club: 1, line: late, name: second.name, position: .qb,
                                        splits: [0: late, 1: early])
-        game.historyArchive.filed[first.id] = try XCTUnwrap(FiledPlayerSeasons([filed]))
-        game.historyArchive.active = [second.id: [transferred]]
+        game.historyArchive.filed[second.id] = try XCTUnwrap(FiledPlayerSeasons([transferred]))
+        game.historyArchive.active = [first.id: [filed]]
         game.statistics = [first.id: live, second.id: late]
         game.teamStatistics = [0: [first.id: early], 1: [first.id: live, second.id: late]]
 
+        var decoded = game
+        decoded.playerHistory = [first.id: [filed], second.id: [transferred]]
+
         for club: Int? in [nil, 0, 1] {
             let grouped = game.seasonAndCareerRecords(club: club, limit: 2, checkingCancellation: {})
+            let expected = decoded.seasonAndCareerRecords(club: club, limit: 2, checkingCancellation: {})
+            XCTAssertEqual(grouped, expected)
             for span in [RecordSpan.season, .career] {
                 for category in RecordCategory.allCases {
-                    XCTAssertEqual(grouped[span]?[category], game.recordBook(category, span: span, club: club, limit: 2))
+                    XCTAssertEqual(game.recordBook(category, span: span, club: club, limit: 2),
+                                   decoded.recordBook(category, span: span, club: club, limit: 2))
                 }
             }
         }
+        XCTAssertEqual(game.recordBook(.returnYards, span: .season, club: 1).first?.value, 194)
+        XCTAssertEqual(game.recordBook(.tackles, span: .season, club: 1).first?.value, 16)
         var checkpoints = 0
         XCTAssertThrowsError(try game.seasonAndCareerRecords(club: nil) {
             checkpoints += 1
