@@ -2,6 +2,31 @@ import XCTest
 @testable import PersonnelCore
 
 final class CompatibilityTests: XCTestCase {
+    func testDeletingASavedCareerRemovesOnlyItsFiles() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let disk = CareerDisk(directory: directory)
+        var gone = Career(seed: 918), kept = Career(seed: 919)
+        try gone.acceptJob(gone.openings[0])
+        try kept.acceptJob(kept.openings[0])
+        // Two saves each, so the deleted career has a backup on disk as well.
+        for _ in 0..<2 {
+            try disk.save(gone)
+            try disk.save(kept)
+        }
+        XCTAssertEqual(Set(try disk.ids()), [gone.id, kept.id])
+
+        try disk.delete(gone.id)
+
+        XCTAssertEqual(try disk.ids(), [kept.id])
+        let left = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        XCTAssertFalse(left.contains { $0.hasPrefix(gone.id.uuidString) }, "\(left)")
+        XCTAssertThrowsError(try disk.load(gone.id))
+        XCTAssertEqual(try disk.load(kept.id).id, kept.id)
+        // Deleting a career that is not there is not an error.
+        XCTAssertNoThrow(try disk.delete(gone.id))
+    }
+
     func testOffseasonCalendarAndHistoricalCareerLabelsAgree() throws {
         var game = Career(seed: 918)
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
