@@ -28,6 +28,7 @@ jobs:
             apt-get update -qq
             apt-get install -y --no-install-recommends python3
           fi
+          git fetch --no-tags --depth=1 origin "$baseline"
           test "$(git rev-parse "$baseline:Sources/PersonnelCore/Football/GameRecord.swift")" = 59b9fabf6aacc2ac49b794d05ce5c79ecbc21fa1
           git archive "$baseline" Sources/PersonnelCore | tar -x -C "$scratch"
           python3 -B "$study/observe.py" "$scratch/Sources/PersonnelCore"
@@ -38,7 +39,8 @@ jobs:
           test "$(wc -l < "$out/seasons.jsonl")" -eq 16
           "$scratch/replay" 386021 > "$scratch/repeated.jsonl"
           head -n 4 "$out/seasons.jsonl" | cmp - "$scratch/repeated.jsonl"
-          (cd "$out" && sha256sum seasons.jsonl > sha256.txt)
+          python3 -B "$study/reduce.py" simulation "$out/seasons.jsonl" > "$out/settled.json"
+          (cd "$out" && sha256sum seasons.jsonl settled.json > sha256.txt)
       - uses: actions/upload-artifact@v4
         with:
           name: short-field-runs-released
