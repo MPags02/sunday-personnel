@@ -267,13 +267,14 @@ extension Career {
             var incumbents: [Position: [Double]] = [:]
             var vacantStarters = 0
             var pairing: TightEndPairing?
-            if spring {
+            let springQuote = spring ? numericalClubValuations(for: id) : nil
+            if let springQuote {
                 let returning = m.reserves?.injured[id] ?? []
                 pairing = tightEndPairing(for: club, room: club.depth(at: .te) + returning.filter { $0.position == .te })
                 for pos in Position.allCases {
                     funding[pos] = (0..<4).map { signingRoom(m, club: club, signing: pos, offset: $0) }
                     let depth = club.depth(at: pos) + returning.filter { $0.position == pos }
-                    incumbents[pos] = depth.map { springClubValuation(of: $0, for: id).projectedGrade }.sorted(by: >)
+                    incumbents[pos] = depth.map { springQuote($0, nil).projectedGrade }.sorted(by: >)
                     let vacant = max(0, pos.startingJobs(in: club.plan) - depth.count)
                     vacantStarters += vacant
                     openings[pos] = max(1, vacant)
@@ -295,7 +296,8 @@ extension Career {
                         ^ (UInt64(week) &* 0xbf58_476d_1ce4_e5b9) ^ (UInt64(id + 1) &* 0x94d0_49bb_1331_11eb)
                         ^ (UInt64(bitPattern: Int64(p.id)) &* 0x2545_f491_4f6c_dd1d))
                 }
-                let value = springBidValuation(of: p, for: id, includesReport: !spring)
+                let value = springQuote.map { springBidValuation(of: p, for: id, quote: $0) }
+                    ?? springBidValuation(of: p, for: id)
                 let supply = draftSupply[p.position]?.veteranBidFactor(at: p.position, earlyPicks: picks) ?? 1
                 let ask = max(750, Int(Double(value.estimate * (depthDraws?.integer(86...113) ?? random.integer(86...113))) * supply / 100))
                 let proposedYears = m.phase == .season ? 1 : random.integer(1...4)
