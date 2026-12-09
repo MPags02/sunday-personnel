@@ -94,22 +94,10 @@ public enum RosterFactory {
         return player
     }
 
-    // Active Week 1 NFL running backs and fullbacks, 2014–25, by age on September 1.
-    // One draw per player keeps unrelated ratings and teammates stable for a given seed.
-    private static let openingBackAgeCounts = [
-        3, 51, 159, 212, 241, 215, 169, 137, 105, 72, 51, 35, 19, 12, 7, 4, 2, 1
-    ]
-    private static let openingBackCount = openingBackAgeCounts.reduce(0, +)
-
+    /// One draw per player keeps unrelated ratings and teammates stable for a given seed.
     private static func openingAge(for position: Position, random: inout RandomSource) -> Int {
-        guard position == .rb else { return random.integer(21...34) }
-        var draw = random.integer(0...(openingBackCount - 1))
-        let youngest = 20
-        for (offset, count) in openingBackAgeCounts.enumerated() {
-            if draw < count { return youngest + offset }
-            draw -= count
-        }
-        preconditionFailure("The running back age sample must cover every draw")
+        let sample = OpeningAges.league(position)
+        return sample.age(at: random.integer(0...(sample.total - 1)))
     }
 
     public static func club(id: Int, name: String, firstPlayerID: Int, random: inout RandomSource) -> GameClub {
@@ -125,10 +113,17 @@ public enum RosterFactory {
             for rank in 0..<position.rosterSize {
                 let age = openingAge(for: position, random: &random)
                 // The opening league's talent describes primes; young players have not grown into theirs yet.
-                let prime = TalentScale.level(strength - Double(rank * 3) + Double(random.integer(-8...8)), at: position)
+                let standing = OpeningAges.standing(age: age, position: position)
+                let prime = TalentScale.level(strength + standing - Double(rank * 3) + Double(random.integer(-8...8)), at: position)
                 let level = PlayerCeiling.entryLevel(prime: prime, age: age, position: position)
-                group.append(athlete(id: firstPlayerID + players.count + rank, position: position,
-                                     age: age, level: level, random: &random, usedNames: &usedNames))
+                var player = athlete(id: firstPlayerID + players.count + rank, position: position,
+                                     age: age, level: level, random: &random, usedNames: &usedNames)
+                // A veteran past his position's aging onset opens after the offseasons he has already lived through.
+                let lost = Aging.lossesSoFar(age: age, position: position)
+                for (skill, _) in Aging.skillShare {
+                    player.skills[keyPath: skill.key] = max(30, (player.skills[keyPath: skill.key] - lost[keyPath: skill.key]).rounded())
+                }
+                group.append(player)
             }
             players.append(contentsOf: group.sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade })
         }

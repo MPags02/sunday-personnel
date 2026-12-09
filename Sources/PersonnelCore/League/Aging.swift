@@ -70,8 +70,21 @@ enum Aging {
     /// Per-skill ceiling losses for this offseason. `luck` is a uniform draw: most years are ordinary,
     /// some veterans barely slip and others fall off sharply, so a rare great player still plays well into his thirties.
     static func skillLosses(age: Int, position: Position, luck: Double, longevity: Double? = nil) -> Skills {
-        var losses = Skills(power: 0, speed: 0, technique: 0, awareness: 0, hands: 0, stamina: 0)
         let overall = expectedLoss(age: age, position: position, longevity: longevity) * (0.25 + 1.5 * luck)
+        return skillLosses(overall: overall, position: position)
+    }
+
+    /// What a player of this age has already lost to age in an ordinary career at his position:
+    /// the norm for each offseason from his position's onset to last spring. A new league's veterans open with it.
+    static func lossesSoFar(age: Int, position: Position) -> Skills {
+        let onset = profile(position).onset
+        let overall = age > onset ? (onset..<age).reduce(0.0) { $0 + expectedLoss(age: $1, position: position) } : 0
+        return skillLosses(overall: overall, position: position)
+    }
+
+    /// Spreads an overall loss across the skills, the body first.
+    private static func skillLosses(overall: Double, position: Position) -> Skills {
+        var losses = Skills(power: 0, speed: 0, technique: 0, awareness: 0, hands: 0, stamina: 0)
         guard overall > 0 else { return losses }
         var unit = Skills(power: 0, speed: 0, technique: 0, awareness: 0, hands: 0, stamina: 0)
         for (skill, share) in skillShare { unit[keyPath: skill.key] = share }
