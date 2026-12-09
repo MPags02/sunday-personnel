@@ -14,6 +14,13 @@ public struct DevelopmentDriver: Equatable, Identifiable {
     public var id: String { label }
 }
 
+/// The observing club's potential estimate and the figures that explain its development outlook.
+public struct PlayerDevelopmentRead {
+    public let potential: PotentialRead
+    public let outlook: DevelopmentOutlook
+    public let drivers: [DevelopmentDriver]
+}
+
 /// One game on a player's season chart: the week, the opponent and result, the bar's value and the game's line.
 public struct PlayerGameFigure: Equatable, Identifiable {
     public let week, opponent: Int
@@ -42,10 +49,21 @@ public struct PlayerGameChart: Equatable {
 }
 
 public extension Career {
+    /// Read the situation once so the player file can show the estimate and its drivers together.
+    func playerDevelopmentRead(of player: Athlete, observer: Int) -> PlayerDevelopmentRead? {
+        guard clubs.indices.contains(observer), let situation = developmentSituation(of: player, observer: observer) else { return nil }
+        return PlayerDevelopmentRead(potential: situation.potential, outlook: situation.outlook,
+                                     drivers: developmentDrivers(for: situation))
+    }
+
     /// The outlook's inputs as rows, in the order the reason line gives them. Every one is something the observing
     /// club can see. Retired players have none.
     func developmentDrivers(of player: Athlete, observer: Int) -> [DevelopmentDriver] {
         guard clubs.indices.contains(observer), let situation = developmentSituation(of: player, observer: observer) else { return [] }
+        return developmentDrivers(for: situation)
+    }
+
+    private func developmentDrivers(for situation: DevelopmentSituation) -> [DevelopmentDriver] {
         var rows: [DevelopmentDriver] = []
         let work: (String, DevelopmentDriver.Effect)
         switch situation.role {
