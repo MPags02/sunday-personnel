@@ -7,8 +7,14 @@ final class EndgameTests: XCTestCase {
             OnsideKick.shouldDeclare(quarter: quarter, seconds: clock, deficit: deficit, timeouts: stops, aggression: aggression)
         }
         XCTAssertTrue(declares(32, 8, 0, 0))
-        XCTAssertFalse(declares(32, 8, 3, 0))
-        XCTAssertTrue(declares(32, 8, 3, 1))
+        XCTAssertTrue(declares(32, 8, 3, 0))
+        XCTAssertFalse(declares(100, 8, 3, 0))
+        XCTAssertTrue(declares(100, 8, 3, 1))
+        XCTAssertTrue(declares(110, 8, 1, 0))
+        // Two scores need the ball twice, so the kick comes minutes earlier; with no time for both, it is not tried.
+        XCTAssertTrue(declares(270, 14, 2, 0.5))
+        XCTAssertFalse(declares(480, 14, 2, 0.5))
+        XCTAssertFalse(declares(20, 14, 0, 0.5))
         XCTAssertFalse(declares(160, 3, 2, 0.5))
         XCTAssertTrue(declares(160, 17, 2, 0.5))
         XCTAssertFalse(declares(12, 0, 0, 1))
