@@ -385,7 +385,7 @@ public struct CareerDisk {
             if suffix == "career", let primaryData {
                 data = primaryData
             } else {
-                data = try Data(contentsOf: url(id, suffix))
+                data = try Data(contentsOf: url(id, suffix), options: .mappedIfSafe)
             }
             if let matchingFile, matchingFile.career.id == id, matchingFile.data == data {
                 return Snapshot(career: matchingFile.career, history: matchingFile.history, data: data,
