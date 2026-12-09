@@ -246,7 +246,12 @@ struct DepthLadderSection: View {
         let labels = (players.first.flatMap { readings[$0.id] } ?? []).map(\.label)
         let best = bestRatings(readings, count: players.count)
         Section {
-            if showsTable { heads(columns == .skills ? labels.map(DepthColumns.short) : DepthColumns.figureHeads) }
+            if players.isEmpty {
+                Text(verbatim: "No \(position.rawValue) on the roster. The coaches fill the job from another position until you sign, draft or trade for one.")
+                    .font(.subheadline).foregroundStyle(Color.secondary)
+            } else if showsTable {
+                heads(columns == .skills ? labels.map(DepthColumns.short) : DepthColumns.figureHeads)
+            }
             ForEach(Array(players.enumerated()), id: \.element.id) { rank, player in
                 HStack(spacing: 4) {
                     Button { open(player) } label: {

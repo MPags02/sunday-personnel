@@ -752,7 +752,16 @@ private struct WireRetiredTab: View {
                 Toggle("Hall of Fame only", isOn: $hallOnly)
             }
             Section {
-                if data != nil, ordered.isEmpty { ContentUnavailableView.search(text: query) }
+                if data != nil, ordered.isEmpty {
+                    if !terms.isEmpty { ContentUnavailableView.search(text: query) }
+                    else if ownClub || hallOnly {
+                        ContentUnavailableView("No retired players match", systemImage: "person.slash",
+                                               description: Text("Turn off a filter above to see the whole league."))
+                    } else {
+                        ContentUnavailableView("No retired players yet", systemImage: "person.slash",
+                                               description: Text("Players who retire after each season are listed here."))
+                    }
+                }
                 ForEach(ordered) { line in row(line, data: data) }
             } header: {
                 HStack(spacing: 0) {
