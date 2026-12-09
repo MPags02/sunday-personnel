@@ -1161,7 +1161,11 @@ public struct FootballGame {
         let decisionDraw = timing.unit()
         let tired = max(0, wear[back.id, default: 0] - 0.55)
         var frontDraw = RandomSource(seed: timing.state ^ 0x55aec327f217a381)
-        let approach = event.shortYardage == nil ? HandoffApproach(in: group, zone: zone,
+        let ordinaryFront = event.shortYardage == nil
+        let partialGoalLine = event.shortYardage.map { front in
+            event.readOption == nil && (5...9).contains(front.yardsToGoal) && front.alignmentWeight < 1
+        } ?? false
+        let approach = (ordinaryFront || partialGoalLine) ? HandoffApproach(in: group, zone: zone,
             optionGive: event.readOption != nil, underCenter: event.personnel?.underCenter,
             tired: tired, random: &frontDraw) : nil
         let combination = approach.map { _ in RunFrontContact.Combination(in: group, random: &frontDraw) }
@@ -1171,15 +1175,18 @@ public struct FootballGame {
         if let combination, let approach {
             let scheme = RunBlocking.assign(in: group, zone: zone, optionGive: event.readOption != nil,
                                             combination: combination, safetyDown: safetyDown)
-            event.runBlocks = scheme.blocks
-            event.runUnblocked = scheme.unblocked.isEmpty ? nil : scheme.unblocked
+            if ordinaryFront {
+                event.runBlocks = scheme.blocks
+                event.runUnblocked = scheme.unblocked.isEmpty ? nil : scheme.unblocked
+            }
             // The line's share of the room comes from the duels as the players' skills and the scheme's timing make them;
             // the snap's luck stays in the lane draw.
             let timed = RunBlocking.time(scheme.blocks, in: group, read: nil, safetyDown: safetyDown, zone: zone, seed: blockSeed,
                                          expected: true)
             duels = RunBlocking.laneTerm(timed, unblocked: scheme.unblocked, in: group, safetyDown: safetyDown, approach: approach)
         }
-        // The box duels decide how much room the line makes; a front with no charted blocks keeps the line's overall rating.
+        // On the partly compressed goal-line front the short-yardage block
+        // still sets its share of the lane. Timed duels supply the rest.
         let lineTerm = duels.map { RunBlocking.laneScale * ($0 - RunBlocking.laneAnchor) } ?? (group.runBlock - group.pursuit) * 0.008
         let usualLane = laneDraw + lineTerm
             + (zone ? -0.10 : 0.16) * (group.edge.style.vertical - 0.5)
@@ -1191,11 +1198,11 @@ public struct FootballGame {
         var read = RunRead(space: lane, zone: zone, back: back, draw: decisionDraw)
         let unblockedTrack = read.lane == .open
         let earlyRead = RunRead(space: 0, zone: zone, back: back, draw: decisionDraw)
-        let frontContact = approach.flatMap { RunFrontContact(in: group, zone: zone,
+        let frontContact = ordinaryFront ? approach.flatMap { RunFrontContact(in: group, zone: zone,
             optionGive: event.readOption != nil, approach: $0, read: read, earlyRead: earlyRead,
             combination: combination, onFirstThreat: { blocker, defender in
                 frontBlock = RushAssignment(blockerID: blocker.id, rusherID: defender.id)
-            }, random: &frontDraw) }
+            }, random: &frontDraw) } : nil
         if frontContact?.acrossAtExchange == true { read = earlyRead }
         let timingGain = read.timingYards(zone: zone)
         let escape = min(0.42, max(0.16, 0.31 + (back.skills.speed - safety.skills.speed) * 0.003 - tired * 0.15))
@@ -1204,7 +1211,7 @@ public struct FootballGame {
             let wrap = random.unit()
             var gapDraw = RandomSource(seed: frontDraw.state ^ 0x727f8f31586adf13)
             let gap: HandoffGapRead?
-            if event.readOption == nil, initialLane < 0.20, let combination, let approach {
+            if ordinaryFront, event.readOption == nil, initialLane < 0.20, let combination, let approach {
                 let leadTarget = group.personnel.offensivePackage?.usesLeadBack == true
                     ? event.runBlocks?.first(where: { $0.blockerID == group.offense[10].id })?.defenderID : nil
                 gap = HandoffGapRead(in: group, combination: combination, approach: approach, read: read,
