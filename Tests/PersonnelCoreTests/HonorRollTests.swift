@@ -17,6 +17,7 @@ final class HonorRollTests: XCTestCase {
         let season = try XCTUnwrap(game.history.last?.year)
         let filed = try XCTUnwrap(game.honorRolls?.first { $0.year == season })
         XCTAssertEqual(game.honorRoll(year: season), filed)
+        XCTAssertEqual(game.honorBallots(years: [season])[season], game.honorBallot(year: season))
         let resumeBefore = Dictionary(filed.firstTeam.map { ($0.player, game.hallOfFameResume(for: $0.player)) }, uniquingKeysWith: { first, _ in first })
 
         // Hand every rostered player another player's skills and erase every filed grade. Box scores stay as they were.
@@ -101,6 +102,10 @@ final class HonorRollTests: XCTestCase {
         XCTAssertEqual(named.name, "Recorded Name")
         XCTAssertEqual(named.position, .qb)
         XCTAssertTrue(game.honorBallot(year: 2025).isEmpty)
+        // One reading of the archive gives every season the ballot it gets when asked for alone (#577).
+        let together = game.honorBallots(years: Set(2019...2027))
+        XCTAssertEqual(Set(together.keys), Set(2019...2027))
+        for year in 2019...2027 { XCTAssertEqual(together[year], game.honorBallot(year: year), "Year \(year)") }
         XCTAssertEqual(game.honorRoll(year: 2026, checkingCancellation: {}), game.honorRolls?.first)
         XCTAssertEqual(game.awardHistory(for: retired.id, checkingCancellation: {}), game.awardHistory(for: retired.id))
     }
