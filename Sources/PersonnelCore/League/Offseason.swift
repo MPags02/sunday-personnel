@@ -174,7 +174,8 @@ public extension Career {
                     }
                     m.contracts[p.id] = nil
                     m.extensions[p.id] = nil
-                    retirees = (retirees ?? []) + [RetiredPlayer(athlete: p, clubID: id, year: year)]
+                    if retirees == nil { retirees = [] }
+                    retirees?.append(RetiredPlayer(athlete: p, clubID: id, year: year))
                     continue
                 }
                 let clubLines = archive[p.id]?.last?.workByClub(in: year, hasTeamLines: hasTeamLines)
@@ -239,7 +240,8 @@ public extension Career {
                 || preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away, standing: overallRead(of: p, by: nil)) {
                 // A player who never had a club record still leaves the league. His last club stays unrecorded.
                 let last = archive[p.id]?.last(where: { clubs.indices.contains($0.club) })
-                retirees = (retirees ?? []) + [RetiredPlayer(athlete: p, clubID: last?.club ?? -1, year: year)]
+                if retirees == nil { retirees = [] }
+                retirees?.append(RetiredPlayer(athlete: p, clubID: last?.club ?? -1, year: year))
                 return nil
             }
             let plan = formerClub.map { seasonPlans[$0] }, coach = formerClub.flatMap { teachers[$0] }
