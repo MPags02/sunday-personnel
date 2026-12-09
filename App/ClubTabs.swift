@@ -1361,10 +1361,11 @@ struct AthleteCard: View {
                                  changes: changes)
         }
         Section("Role and status") {
-            LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available")
+            SheetFact(label: "Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available",
+                      tone: athlete.weeksOut > 0 ? .bad : .good)
             if let club = depthClub, career.userClub == club,
                let rank = career.clubs[club].depth(at: athlete.position).firstIndex(where: { $0.id == athlete.id }) {
-                LabeledContent("Depth chart", value: "\(athlete.position.rawValue)\(rank + 1)")
+                SheetFact(label: "Depth chart", value: "\(athlete.position.rawValue)\(rank + 1)")
                 if rank > 0 {
                     Button("Move to first on the depth chart") { store.edit(feedback: .depthChart) { $0.moveOnDepthChart(athlete.id, to: 0, for: club) } }
                 }
@@ -1381,27 +1382,35 @@ struct AthleteCard: View {
             }
             if let team = file.club, let observer = career.userClub,
                let fit = career.backfieldAssessment(for: athlete, observer: observer) {
-                LabeledContent("Staff view", value: fit)
-                LabeledContent("Coach assignment", value: PlayerRole.preferred(at: .rb, in: career.clubs[team].plan).name)
+                SheetFact(label: "Staff view", value: fit)
+                SheetFact(label: "Coach assignment", value: PlayerRole.preferred(at: .rb, in: career.clubs[team].plan).name)
             }
             if let team = file.club, let decision = career.openingWeekQuarterbackDecision(for: athlete, club: team) {
                 Text(decision)
             }
             if let team = file.club, let cover = career.clubs[team].emergencyPlacekickDuty, cover.player.id == athlete.id {
-                LabeledContent("Emergency kicker", value: cover.report)
+                SheetFact(label: "Emergency kicker", value: cover.report)
             } else if let kicking = athlete.placekickReport {
-                LabeledContent("Placekicking", value: kicking)
+                SheetFact(label: "Placekicking", value: kicking)
             }
             if receivesRoutes {
-                LabeledContent("Route preference", value: athlete.style.routePreference)
+                SheetFact(label: "Route preference", value: athlete.style.routePreference)
                     .accessibilityIdentifier("receiver-preference")
                 if let team = file.club ?? career.userClub {
                     let assignment = PlayerRole.preferred(at: athlete.position, in: career.clubs[team].plan)
-                    LabeledContent(file.club == nil ? "Projected assignment" : "Coach assignment", value: assignment.name)
+                    SheetFact(label: file.club == nil ? "Projected assignment" : "Coach assignment", value: assignment.name)
                         .accessibilityIdentifier("receiver-assignment")
                 }
                 if let depth = line?.receivingDepthSummary {
-                    LabeledContent("Catches/targets", value: depth)
+                    Group {
+                        if let charted = line?.film?.receivingDepth, charted.targets > 0 {
+                            FigureTable(columns: ["Catches/targets", "Under 20 yd", "20+ yd", "All"],
+                                        rows: [["Charted", "\(charted.catches - charted.deepCatches)/\(charted.targets - charted.deepTargets)",
+                                                "\(charted.deepCatches)/\(charted.deepTargets)", "\(charted.catches)/\(charted.targets)"]])
+                        } else {
+                            SheetFact(label: "Catches/targets", value: depth)
+                        }
+                    }
                         .accessibilityIdentifier("receiver-target-depth")
                 }
             }
@@ -1479,7 +1488,7 @@ struct AthleteCard: View {
         let trend = observer == nil ? nil : RatingTrend(grades: grades)
         Section("Development") {
             if let read {
-                LabeledContent("Potential", value: read.text)
+                SheetFact(label: "Potential", value: read.text)
                     .accessibilityIdentifier("player-potential")
             }
             if let observer, let read {
@@ -1502,12 +1511,12 @@ struct AthleteCard: View {
                     List {
                         Section("Season review · \(String(recent.year))") {
                             ForEach(Array(review.summaryRows(for: recent, at: athlete.position, observer: career.userClub).enumerated()), id: \.offset) { _, row in
-                                LabeledContent(row.label, value: row.value)
+                                SheetFact(label: row.label, value: row.value)
                             }
                         }
                         if let call = prospect?.selectionProjection {
                             Section("Draft night · \(String(call.year))") {
-                                LabeledContent(call.role, value: "\(call.low)–\(call.high)")
+                                SheetFact(label: call.role, value: "\(call.low)–\(call.high)")
                                 if let takeaway = call.takeaway { Text(takeaway) }
                             }
                         } else if let filed = prospect?.filedBoardRole {
@@ -1529,6 +1538,10 @@ struct AthleteCard: View {
                     read.peaked ? nil : min(read.low, read.high)...max(read.low, read.high)
                 })
                 .accessibilityIdentifier("player-overall-history")
+                if let read, !read.peaked {
+                    Text(verbatim: "Shaded band: the scouts' potential range, \(min(read.low, read.high)) to \(max(read.low, read.high)).")
+                        .font(.caption).foregroundStyle(Color.secondary)
+                }
             }
         }
         if let observer {
@@ -1546,7 +1559,7 @@ struct AthleteCard: View {
             if signed {
                 ContractTermsRows(career: career, playerID: athlete.id)
             } else {
-                LabeledContent("Contract", value: file.status ?? "Unsigned")
+                SheetFact(label: "Contract", value: file.status ?? "Unsigned")
             }
             PlayerFilePriorities(priorities: career.contractPriorities(of: athlete))
                 .accessibilityIdentifier("player-priorities")
@@ -1574,8 +1587,8 @@ struct AthleteCard: View {
            let asking = career.tradeAsk(for: athlete.id, from: owner) {
             let status = career.tradeAvailability(of: athlete.id, from: owner)
             Section("Trade") {
-                LabeledContent("Status", value: status.rawValue)
-                LabeledContent("Asking price", value: "\(asking.formatted()) · \(career.pickEquivalent(asking))")
+                SheetFact(label: "Status", value: status.rawValue, tone: .info)
+                SheetFact(label: "Asking price", value: "\(asking.formatted()) · \(career.pickEquivalent(asking))")
             }
         }
     }
@@ -1583,24 +1596,27 @@ struct AthleteCard: View {
     private var staffObservations: some View {
         Section("Staff observations") {
             if athlete.position == .qb {
-                LabeledContent("First-read preference", value: athlete.style.firstReadPreference)
-                LabeledContent("First read covered", value: athlete.style.coveredReadPreference)
-                if let line, line.film != nil, let evidence = line.downfieldThrowEvidence { Text(evidence) }
-                Text(athlete.style.risk > 0.6 ? "Will challenge tight coverage." : "Prefers a cleaner throwing window.")
+                SheetFact(label: "First-read preference", value: athlete.style.firstReadPreference)
+                SheetFact(label: "First read covered", value: athlete.style.coveredReadPreference)
+                if let line, line.film != nil, let evidence = line.downfieldThrowEvidence { SheetNote(tag: "On film", tone: .info, text: evidence) }
+                SheetNote(tag: "Tendency", text: athlete.style.risk > 0.6 ? "Will challenge tight coverage." : "Prefers a cleaner throwing window.")
             } else {
                 switch athlete.position {
                 case .rb:
-                    Text(athlete.style.patience > 0.5 ? "Waits for the cutback. Early penetration can catch him before he accelerates." :
-                            "Attacks the first crease and gets downhill quickly.")
+                    SheetNote(tag: "Tendency", text: athlete.style.patience > 0.5
+                              ? "Waits for the cutback. Early penetration can catch him before he accelerates."
+                              : "Attacks the first crease and gets downhill quickly.")
                 case .cb,.lb,.s:
-                    Text(athlete.style.risk > 0.5 ? "Drives on early routes. A double move can get behind him without safety help." :
-                            "Keeps leverage on deeper routes and concedes more space underneath.")
+                    SheetNote(tag: "Tendency", text: athlete.style.risk > 0.5
+                              ? "Drives on early routes. A double move can get behind him without safety help."
+                              : "Keeps leverage on deeper routes and concedes more space underneath.")
                 case .edge,.dt:
-                    Text(athlete.style.vertical > 0.5 ? "Takes an upfield path. Can shorten a long drop and open a lane inside." :
-                            "Keeps his rush tighter to the pocket and protects the inside lane.")
+                    SheetNote(tag: "Tendency", text: athlete.style.vertical > 0.5
+                              ? "Takes an upfield path. Can shorten a long drop and open a lane inside."
+                              : "Keeps his rush tighter to the pocket and protects the inside lane.")
                 default:
                     if let career = store.career {
-                        Text(career.matchupStyleNote(for: athlete, observer: career.userClub ?? career.playerAffiliation(athlete.id).club ?? 0))
+                        SheetNote(tag: "Matchup", text: career.matchupStyleNote(for: athlete, observer: career.userClub ?? career.playerAffiliation(athlete.id).club ?? 0))
                     }
                 }
             }
