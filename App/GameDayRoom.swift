@@ -269,14 +269,14 @@ private struct ScoringPlayRoom: View {
             Section {
                 ScoringRow(sheet: sheet, career: career, row: row, deciding: deciding)
                 if row.headline(decision: deciding, name: sheet.names) != description {
-                    LabeledContent("Score", value: description)
+                    SheetNote(tag: "Score", tone: .good, text: description)
                 }
-                LabeledContent("Change", value: "\(row.change(home: sheet.homeID)) · \(row.scoreChange(home: sheet.homeID))")
-                    .monospacedDigit()
+                SheetFact(label: "Change", value: "\(row.change(home: sheet.homeID)) · \(row.scoreChange(home: sheet.homeID))",
+                          strong: true)
                 if let conversion = row.conversionDetail(name: sheet.names, clubName: { career.clubs[$0].name }) {
-                    LabeledContent("Try", value: conversion)
+                    SheetFact(label: "Try", value: conversion)
                 }
-                if let drive = row.drive { LabeledContent("Drive", value: drive.label) }
+                if let drive = row.drive { SheetFact(label: "Drive", value: drive.label) }
             }
             if let clip = sheet.clips.first(where: { $0.id == row.id }) {
                 Section("Film") {
