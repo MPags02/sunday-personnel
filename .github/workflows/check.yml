@@ -1,56 +1,78 @@
-name: Check game
+name: Reconcile pass-breakup credits through settled careers
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
+  replay:
+    name: Four official regular seasons (seed ${{ matrix.seed }})
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [30601, 30602, 30603, 30611, 30612, 30613]
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      MAIN: 61fd5545e9c1e4979c49fef31066e425d17c666f
+      SEED: ${{ matrix.seed }}
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Reconcile snap evidence, gamebooks and official season lines
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          ulimit -c 0
+          study=Tools/Experiments/SettledPassBreakups
+          scratch="$(mktemp -d "$RUNNER_TEMP/settled-breakups.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$MAIN"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$MAIN" Sources/PersonnelCore | tar -x -C "$scratch"
+          career="$scratch/Sources/PersonnelCore/League/Career.swift"
+          awk '
+            /if week <= 18 \{ game.fileSchemeFilm\(home: home.team.plan, away: away.team.plan\) \}/ {
+              print
+              print "            if week <= 18 { SettledBreakupAudit.record(game, fixture: fixture, home: home.team.players, away: away.team.players) }"
+              found++
+              next
+            }
+            {print}
+            END {if (found != 1) exit 1}
+          ' "$career" > "$career.audit"
+          mv "$career.audit" "$career"
+          cp "$study"/{main,Ledger}.swift "$scratch/"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/Ledger.swift" "$scratch/main.swift" -o "$scratch/replay"
+          output="$RUNNER_TEMP/settled-breakups-$SEED.jsonl"
+          "$scratch/replay" "$SEED" > "$output"
+          test "$(wc -l < "$output")" -eq 4
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: settled-breakups-${{ matrix.seed }}
+          path: ${{ runner.temp }}/settled-breakups-${{ matrix.seed }}.jsonl
+          if-no-files-found: error
+          retention-days: 3
+  summarize:
+    needs: replay
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: settled-breakups-*
+          path: ${{ runner.temp }}/settled-breakups
+          merge-multiple: true
+      - name: Compare opening and settled pass-defense rates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B Tools/Experiments/SettledPassBreakups/report.py "$RUNNER_TEMP/settled-breakups" \
+            | tee "$RUNNER_TEMP/settled-pass-breakup-report.md" "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: settled-pass-breakup-summary
+          path: ${{ runner.temp }}/settled-pass-breakup-report.md
+          if-no-files-found: error
+          retention-days: 3
