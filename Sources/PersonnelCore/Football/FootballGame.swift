@@ -868,7 +868,8 @@ public struct FootballGame {
                                                     protection: secondSide.protection - 9 * learning, rush: secondSide.rush)
         }
         if homeCrowd && side == 1 {
-            matchup.snapDelay = CrowdNoise.snapDelay(quarter: quarter, homeLead: record.homePoints - record.awayPoints)
+            matchup.crowdVolume = CrowdNoise.volume(quarter: quarter, homeLead: record.homePoints - record.awayPoints)
+            matchup.snapDelay = CrowdNoise.snapDelay(volume: matchup.crowdVolume)
         }
         if matchup.screen == nil {
             var slideDraw = RandomSource(seed: random.state ^ 0xc1e5792b8222591d)
