@@ -1,6 +1,6 @@
 import Foundation
 
-struct Calendar: Encodable {
+struct BreakupCalendar: Encodable {
     let seed: UInt64
     let fixtures: [[Int]]
     let rosters: [[Int]]

@@ -21,12 +21,12 @@ struct DefenderCredit: Codable, Equatable {
 
 struct Season: Encodable {
     let age: Int
-    let calendar: Calendar
+    let calendar: BreakupCalendar
     let clubs: [Int: DefenderCredit]
 }
 
 enum SettledBreakupAudit {
-    private static var calendar: Calendar?
+    private static var calendar: BreakupCalendar?
     private static var played: Set<Int> = []
     private static var byClub: [Int: [Int: DefenderCredit]] = [:]
     private static var byPlayer: [Int: DefenderCredit] = [:]
@@ -34,7 +34,7 @@ enum SettledBreakupAudit {
     static func start(seed: UInt64, career: Career) {
         let fixtures = career.schedule.filter { $0.week <= 18 }.map { [$0.id, $0.week, $0.home, $0.away] }
         let rosters = career.clubs.map { [$0.id] + $0.players.map(\.id) }
-        calendar = Calendar(seed: seed, fixtures: fixtures, rosters: rosters)
+        calendar = BreakupCalendar(seed: seed, fixtures: fixtures, rosters: rosters)
         played.removeAll(keepingCapacity: true)
         byClub.removeAll(keepingCapacity: true)
         byPlayer.removeAll(keepingCapacity: true)
