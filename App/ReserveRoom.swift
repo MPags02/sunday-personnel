@@ -195,8 +195,8 @@ struct ReserveRoom: View {
     }
 
     @ViewBuilder private func practiceRows(_ career: Career, team: GameClub, phase: LeaguePhase, full: Bool, practice: [Athlete]) -> some View {
-        let title = career.openingPracticeRecruitment ? "Practice squad · Rival offers before kickoff" :
-            (phase == .camp && career.campRecruitingNotice != nil ? "Practice squad · Active offers first" : "Practice squad")
+        let title = career.openingPracticeRecruitment ? "Practice squad · Rival clubs sign theirs before Week 1" :
+            (phase == .camp && career.campRecruitingNotice != nil ? "Practice squad · Roster offers are answered first" : "Practice squad")
         Section {
             if practice.isEmpty { Text("No players on the practice squad.").foregroundStyle(Color.secondary) }
             ForEach(practice) { p in
@@ -309,7 +309,7 @@ private struct PracticeSigningsRoom: View {
                             row(career, p, line: career.marketLine(for: p, observer: club))
                         }
                     } header: {
-                        MoveHeader(title: "Waiting for active offers · \(recruitment.waiting.count)", chipWidth: 64, columns: Self.columns)
+                        MoveHeader(title: "Waiting on a roster offer · \(recruitment.waiting.count)", chipWidth: 64, columns: Self.columns)
                     }
                 }
             }
@@ -587,7 +587,7 @@ private struct WaiverClaimRoom: View {
                     .accessibilityElement(children: .combine)
                 }
             } header: {
-                MoveHeader(title: career.market?.phase.preparesNextSeason == true ? "After roster reserves" : "If awarded",
+                MoveHeader(title: career.market?.phase.preparesNextSeason == true ? "If awarded, after money held for open roster spots" : "If awarded",
                            chip: nil, columns: [MoveColumn("Salary", 70), MoveColumn("Cap room after", 96)])
             }
             Section {
