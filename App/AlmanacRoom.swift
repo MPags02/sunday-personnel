@@ -339,7 +339,7 @@ private struct AlmanacHistoryTab: View {
 
     var body: some View {
         let seasons = Array(game.history.reversed())
-        let finals = Dictionary(uniqueKeysWithValues: seasons.map { ($0.year, Self.finalScore(game, $0)) })
+        let finals = seasons.isEmpty ? [:] : game.recordedChampionships()
         let mvps = Dictionary((game.honors ?? []).map { ($0.year, $0.mvpName) }, uniquingKeysWith: { first, _ in first })
         List {
             Section {
@@ -362,8 +362,9 @@ private struct AlmanacHistoryTab: View {
                                     .font(.caption).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.8)
                             }
                             Spacer(minLength: 4)
-                            if let score = finals[season.year] ?? nil {
-                                Text(verbatim: score).font(.subheadline.weight(.semibold)).monospacedDigit()
+                            if let final = finals[season.year]?.result {
+                                Text(verbatim: Self.finalScore(final, champion: season.champion))
+                                    .font(.subheadline.weight(.semibold)).monospacedDigit()
                                     .foregroundStyle(Color.primary)
                             }
                         }
@@ -427,10 +428,9 @@ private struct AlmanacHistoryTab: View {
         }
     }
 
-    private static func finalScore(_ game: Career, _ season: SeasonFinish) -> String? {
-        guard let decider = game.recordedPlayoffGames(in: season.year).first(where: { $0.result.week == 22 })?.result else { return nil }
-        let won = decider.home == season.champion ? decider.homePoints : decider.awayPoints
-        let lost = decider.home == season.champion ? decider.awayPoints : decider.homePoints
+    private static func finalScore(_ decider: any GameBookFixture, champion: Int) -> String {
+        let won = decider.home == champion ? decider.homePoints : decider.awayPoints
+        let lost = decider.home == champion ? decider.awayPoints : decider.homePoints
         return "\(won)–\(lost)"
     }
 }
