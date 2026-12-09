@@ -91,7 +91,12 @@ struct RivalOfferRead: Equatable {
     @Published var busy = false
     /// What a long operation is doing, shown beside the spinner so it never looks frozen.
     @Published var busyLabel: String?
+    /// Why the last action failed. Shown under "Could not do that" (#536).
     @Published var error: String?
+    /// News the career brings on opening, such as a recovered save. Shown under "Career update".
+    @Published var notice: String?
+    /// The line that says the last move went through (#536).
+    @Published var toast: ActionToast?
     let disk = CareerDisk(directory: URL.applicationSupportDirectory.appending(path: "Careers"))
     private let impact = UIImpactFeedbackGenerator(style: .light)
 
@@ -108,6 +113,7 @@ struct RivalOfferRead: Equatable {
     func closeCareer() {
         guard !busy else { return }
         career = nil
+        toast = nil
         disk.closeSession()
     }
 
@@ -169,11 +175,13 @@ struct RivalOfferRead: Equatable {
 
     // The persisted result also covers calendar actions started through confirmation sheets.
     /// `label` names a step long enough to notice (a week, a bidding round), so the wait says what is running (#533).
-    func edit(feedback: CareerFeedback? = .careerUpdate, label: String? = nil,
+    /// `done` is the line shown once the move is saved ("Claim filed for Jordan Tate") (#536). A failed move shows
+    /// its error instead.
+    func edit(feedback: CareerFeedback? = .careerUpdate, label: String? = nil, done: String? = nil,
               _ action: @escaping (inout Career) throws -> Void) {
         guard !busy, !stepping, let current = career else { return }
         busyLabel = label
-        run(feedback: feedback) { [disk] in
+        run(feedback: feedback, done: done) { [disk] in
             var next = current
             try action(&next)
             try disk.save(next)
@@ -212,7 +220,7 @@ struct RivalOfferRead: Equatable {
         }
     }
 
-    private func run(recovering id: UUID? = nil, feedback: CareerFeedback? = nil,
+    private func run(recovering id: UUID? = nil, feedback: CareerFeedback? = nil, done: String? = nil,
                      _ operation: @escaping () throws -> (career: Career, notice: String?)) {
         guard !busy, !stepping else { return }
         busy = true
@@ -221,8 +229,11 @@ struct RivalOfferRead: Equatable {
                 let opened = try await Task.detached(priority: .userInitiated) { try operation() }.value
                 let completed = career.map { feedback?.didComplete(from: $0, to: opened.career) == true } ?? false
                 career = opened.career
-                error = opened.notice
-                if completed { impact.impactOccurred() }
+                notice = opened.notice
+                if let done {
+                    toast = ActionToast(text: done)
+                    impact.impactOccurred()
+                } else if completed { impact.impactOccurred() }
             }
             catch {
                 var message = error.localizedDescription
@@ -272,9 +283,13 @@ struct CareerHome: View {
             }
         }
         .task { if !store.openFixtureIfRequested() { store.list() } }
-        .alert("Career update", isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) {
-            Button("OK") { store.error = nil }
-        } message: { Text(store.error ?? "") }
+        .actionToasts()
+        // A failed move and career news are different things, so each has its own title (#536).
+        .alert(store.error != nil ? "Could not do that" : "Career update",
+               isPresented: Binding(get: { store.error != nil || store.notice != nil },
+                                    set: { if !$0 { store.error = nil; store.notice = nil } })) {
+            Button("OK") { store.error = nil; store.notice = nil }
+        } message: { Text(store.error ?? store.notice ?? "") }
     }
 }
 
