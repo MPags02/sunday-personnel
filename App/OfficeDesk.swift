@@ -281,9 +281,9 @@ struct DeskPill: View {
 
     var body: some View {
         Text(verbatim: title).font(.footnote.weight(.bold)).lineLimit(1)
-            .foregroundStyle(prominent ? Color.white : Color.primary)
+            .foregroundStyle(prominent ? Palette.prominentLabel : Color.primary)
             .padding(.horizontal, 12).frame(minHeight: 34)
-            .background(prominent ? Palette.clubGreen : Color(uiColor: .tertiarySystemFill),
+            .background(prominent ? Palette.primaryFill : Color(uiColor: .tertiarySystemFill),
                         in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
@@ -344,11 +344,11 @@ struct DeskBarLabel: View {
     var body: some View {
         Text(verbatim: title).font(prominent ? .headline : .subheadline.weight(.semibold))
             .lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.center)
-            .foregroundStyle(prominent ? Color.white : Color.primary)
+            .foregroundStyle(prominent ? Palette.prominentLabel : Color.primary)
             .padding(.horizontal, 8)
             .frame(maxWidth: width == nil ? .infinity : nil, minHeight: 48)
             .frame(width: width)
-            .background(prominent ? Palette.clubGreen : Color(uiColor: .tertiarySystemFill),
+            .background(prominent ? Palette.primaryFill : Color(uiColor: .tertiarySystemFill),
                         in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .contentShape(Rectangle())
     }
