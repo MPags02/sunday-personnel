@@ -132,12 +132,12 @@ public extension Career {
     }
 
     /// The GM's read of whether one of his own players will re-sign: an expiring player in retention, a player
-    /// in the last year of his deal, or a player holding out. Nil for anyone else.
+    /// whose extension talks are open, or a player holding out. Nil for anyone else.
     func resignRead(of player: Athlete, club: Int) -> ResignRead? {
         guard club == userClub, let m = market, clubs.indices.contains(club),
               clubs[club].players.contains(where: { $0.id == player.id }) else { return nil }
         let expiring = m.phase == .retention && m.rights[player.id] == club
-        guard expiring || m.canExtend(player.id) || isHoldingOut(player.id) else { return nil }
+        guard expiring || canExtend(player.id) || isHoldingOut(player.id) else { return nil }
         let value = agentEvaluation(of: player, for: club, extensionMarket: m)
         return Self.resignRead(player: player, value: value, currentPay: m.contracts[player.id]?.originalAnnual)
     }
