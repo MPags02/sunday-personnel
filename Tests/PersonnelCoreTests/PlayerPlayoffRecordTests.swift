@@ -13,6 +13,41 @@ final class PlayerPlayoffRecordTests: XCTestCase {
         return game
     }
 
+    func testChampionshipHeadersMatchTheRoundListAcrossIncompleteAndDuplicateArchives() throws {
+        var career = Career(seed: 64512)
+        let year = career.year
+        func film(year: Int, week: Int = 22, fixture: Int, points: Int) -> FilmEntry {
+            FilmEntry(year: year, week: week, fixture: fixture, home: 0, away: 1,
+                      homePoints: points, awayPoints: 10, plays: [])
+        }
+        var result = GameRecord(homeID: 0, awayID: 1)
+        result.homePoints = 24
+        result.awayPoints = 21
+        let book = try XCTUnwrap(ArchivedGameBook(GameBook(game: result, clubs: career.clubs)))
+        let final = Fixture(id: 284, week: 22, home: 0, away: 1, homeScore: 24, awayScore: 21)
+        career.filmArchive = [
+            film(year: year, fixture: 284, points: 17),
+            film(year: year, fixture: 284, points: 99),
+            film(year: year + 2, week: 21, fixture: 284, points: 31),
+            film(year: year + 3, fixture: 282, points: 14),
+        ]
+        career.otherPlayoffBooks = (year...year + 3).map {
+            PlayoffGameBook(year: $0, fixture: final, game: result, participants: [], book: book)
+        }
+
+        let selected = career.recordedChampionships()
+        XCTAssertEqual(Set(selected.keys), [year, year + 1, year + 3])
+        XCTAssertEqual(selected[year]?.result.homePoints, 17)
+        XCTAssertEqual(selected[year + 1]?.result.homePoints, 24)
+        XCTAssertEqual(selected[year + 3]?.result.fixture, 284)
+        for season in year...year + 4 {
+            let previous = career.recordedPlayoffGames(in: season).first { $0.result.week == 22 }
+            XCTAssertEqual(selected[season]?.id, previous?.id)
+            XCTAssertEqual(selected[season]?.result.homePoints, previous?.result.homePoints)
+            XCTAssertEqual(selected[season]?.result.awayPoints, previous?.result.awayPoints)
+        }
+    }
+
     func testClubAndRivalAppearancesComeFromTheActualBooksAndSurviveReopening() throws {
         var career = Career(seed: 64512)
         career.userClub = 0

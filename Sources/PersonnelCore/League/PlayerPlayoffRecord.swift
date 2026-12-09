@@ -86,6 +86,26 @@ public extension Career {
         return games.sorted { ($0.result.week, $0.result.fixture) > ($1.result.week, $1.result.fixture) }
     }
 
+    /// Select the same finals as the yearly playoff list without building and sorting every round.
+    func recordedChampionships() -> [Int: RecordedPlayoffGame] {
+        let boxes = (otherPlayoffBooks ?? []).filter { $0.week == 22 }
+        var featured: [Int: Set<Int>] = [:]
+        var finals: [Int: RecordedPlayoffGame] = [:]
+        func keep(_ game: RecordedPlayoffGame) {
+            let result = game.result
+            if let existing = finals[result.year], existing.result.fixture >= result.fixture { return }
+            finals[result.year] = game
+        }
+        for film in filmArchive ?? [] where film.week > 18 {
+            if !boxes.isEmpty { featured[film.year, default: []].insert(film.fixture) }
+            if film.week == 22 { keep(.film(film)) }
+        }
+        for box in boxes where featured[box.year]?.contains(box.fixture) != true {
+            keep(.box(box))
+        }
+        return finals
+    }
+
     func opposingPlayoffBook(year: Int, fixture: Int) -> PlayoffGameBook? {
         otherPlayoffBooks?.last { $0.year == year && $0.fixture == fixture }
     }
