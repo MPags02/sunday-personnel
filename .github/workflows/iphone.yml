@@ -3,33 +3,26 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
-  core:
-    name: Return depth and unchanged pressure checks
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
-    timeout-minutes: 45
+  play:
+    runs-on: macos-15
+    timeout-minutes: 90
     env:
-      SWIFT_DETERMINISTIC_HASHING: '1'
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
-      - name: Check both return jobs and the original pressure references
+      - name: Confirm the same product passed the existing portable gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PORTABLE_PROOF: 574d72421a169e6070d6c8647a40dd559ca902bb
         shell: bash
         run: |
           set -euo pipefail
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          test "$(git hash-object Sources/PersonnelCore/Football/GameRecord.swift)" = 59b9fabf6aacc2ac49b794d05ce5c79ecbc21fa1
-          test "$(git hash-object Tests/PersonnelCoreTests/TacklePressureReferenceTests.swift)" = e2dc0074c36e6816e9cd29c25fff381978b4e266
-          test "$(git hash-object Tests/PersonnelCoreTests/UnblockedRushReferenceTests.swift)" = f13a79a64a2a9d2f007c69d100442bc8dc9ccef0
-          swift test -c release --jobs 3 --filter "ReturnDeploymentTests|DefenseSpecialTeamsStatsTests|CampRosterTests|TacklePressureReferenceTests|UnblockedRushReferenceTests"
-  play:
-    needs: core
-    runs-on: macos-26
-    timeout-minutes: 75
-    env:
-      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@v4
+          git fetch --no-tags --depth=1 origin "$PORTABLE_PROOF"
+          git diff --exit-code "$PORTABLE_PROOF" HEAD -- App Sources Tests UITests SundayPersonnel.xcodeproj
+          path="repos/$GITHUB_REPOSITORY/actions/jobs/149359672350"
+          test "$(gh api "$path" --jq '.head_sha + " " + .conclusion')" = "$PORTABLE_PROOF success"
       - name: Run compact return depth and camp cutdown on iPhone
         shell: bash
         run: |
