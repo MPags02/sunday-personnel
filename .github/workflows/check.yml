@@ -26,13 +26,14 @@ jobs:
           mkdir "$reports"
           fixture=UITests/Fixtures/private-checkpoint.career
           shelf=UITests/Fixtures/private-checkpoint.summary
+          digest_file=UITests/Fixtures/private-checkpoint.sha256
           engine=Sources/PersonnelCore/League/CareerDisk.swift
           bundle=com.mpags02.SundayPersonnel
           id=00000000-0000-4000-8000-000000000444
           device=""
           cleanup() {
             if [[ -n "$device" ]]; then xcrun simctl delete "$device" || true; fi
-            rm -f -- "$fixture" "$shelf"
+            rm -f -- "$fixture" "$shelf" "$digest_file"
             rm -rf -- "$scratch"
           }
           trap cleanup EXIT
@@ -49,6 +50,7 @@ jobs:
           mv "$scratch/30/$id.career" "$fixture"
           mv "$scratch/30/$id.summary" "$shelf"
           fingerprint=$(shasum -a 256 "$fixture" | cut -d ' ' -f 1)
+          printf '%s\n' "$fingerprint" > "$digest_file"
           printf 'baseline %s\ncandidate %s\nfixture %s\n' "$BASELINE" "$CANDIDATE" "$fingerprint" > "$reports/revisions.txt"
           { sw_vers; uname -m; xcodebuild -version; sysctl -n machdep.cpu.brand_string; } > "$reports/host.txt"
 
@@ -74,6 +76,7 @@ jobs:
             products="$scratch/$arm/Build/Products"
             test -n "$(find "$products" -type f -name private-checkpoint.career -print -quit)"
             test -n "$(find "$products" -type f -name private-checkpoint.summary -print -quit)"
+            test -n "$(find "$products" -type f -name private-checkpoint.sha256 -print -quit)"
             executable=$(find "$products" -path '*/SundayPersonnel.app/SundayPersonnel' -type f -print -quit)
             test -n "$executable"
             sha=$(shasum -a 256 "$executable" | cut -d ' ' -f 1)
@@ -94,15 +97,29 @@ jobs:
                 -resultBundlePath "$result"
               xcrun xcresulttool get test-results tests --schema-version 0.1.0 --path "$result" |
                 python3 .github/scripts/iphone-test-shard.py verify "$scratch/tests.txt"
-              data=$(xcrun simctl get_app_container "$device" "$bundle" data)
-              app_support="$data/Library/Application Support"
-              test "$(shasum -a 256 "$app_support/Careers/$id.career" | cut -d ' ' -f 1)" = "$fingerprint"
-              cp "$app_support/checkpoint-open.json" "$reports/$pair-$arm.json"
-              rm -rf -- "$result"
+              attachments="$scratch/$pair-$arm-attachments"
+              xcrun xcresulttool export attachments --path "$result" --output-path "$attachments"
+              python3 -B Tools/Experiments/IPhoneCheckpointOpen/compare.py extract "$attachments" "$fingerprint" |
+                tee "$reports/$pair-$arm.json"
+              rm -rf -- "$result" "$attachments"
             done
           done
-          python3 -B Tools/Experiments/IPhoneCheckpointOpen/compare.py "$reports" |
+          python3 -B Tools/Experiments/IPhoneCheckpointOpen/compare.py summarize "$reports" |
             tee "$reports/summary.md" "$GITHUB_STEP_SUMMARY"
+
+          if xcrun simctl get_app_container "$device" "$bundle" >/dev/null 2>&1; then
+            xcrun simctl uninstall "$device" "$bundle"
+          fi
+          tests=(testSavedCareerShelfShowsRecordAndReopens testInjuredReserveWaitingPeriodSurvivesReopeningCareer)
+          printf '%s\n' "${tests[@]}" > "$scratch/native-coverage.txt"
+          selectors=()
+          for test in "${tests[@]}"; do
+            selectors+=("-only-testing:SundayPersonnelUITests/CareerFlowTests/$test")
+          done
+          xcodebuild test-without-building "${build[@]}" -derivedDataPath "$scratch/candidate" \
+            -parallel-testing-enabled NO "${selectors[@]}" -resultBundlePath "$scratch/CareerRecovery.xcresult"
+          xcrun xcresulttool get test-results tests --schema-version 0.1.0 --path "$scratch/CareerRecovery.xcresult" |
+            python3 .github/scripts/iphone-test-shard.py verify "$scratch/native-coverage.txt"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

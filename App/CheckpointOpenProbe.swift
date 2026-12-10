@@ -1,3 +1,4 @@
+import CryptoKit
 import Darwin
 import Foundation
 
@@ -7,6 +8,7 @@ enum CheckpointOpenProbe {
     private static let id = "00000000-0000-4000-8000-000000000444"
 
     struct Result: Encodable {
+        let checkpointDigest: String
         let pid: Int32
         let year, week, completedSeasons: Int
         let seconds: Double
@@ -37,6 +39,12 @@ enum CheckpointOpenProbe {
     }
 
     static func open(_ id: UUID, from disk: CareerDisk) throws -> (career: Career, notice: String?) {
+        let primary = disk.directory.appendingPathComponent(id.uuidString).appendingPathExtension("career")
+        let digest = try fingerprint(primary)
+        guard digest == ProcessInfo.processInfo.environment["SUNDAY_CHECKPOINT_PROBE_SHA256"] else {
+            throw CocoaError(.fileReadCorruptFile,
+                             userInfo: [NSLocalizedDescriptionKey: "The staged checkpoint has SHA-256 \(digest)."])
+        }
         let before = footprint()
         let started = DispatchTime.now().uptimeNanoseconds
         let result = try disk.resume(id)
@@ -45,14 +53,27 @@ enum CheckpointOpenProbe {
         guard result.notice == nil, result.career.history.count == 30, id.uuidString == Self.id else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        let evidence = Result(pid: getpid(), year: result.career.year, week: result.career.week,
+        let evidence = Result(checkpointDigest: digest, pid: getpid(), year: result.career.year, week: result.career.week,
                               completedSeasons: result.career.history.count, seconds: elapsed,
                               footprintBefore: before.phys_footprint, footprintAfter: after.phys_footprint,
                               peakBefore: before.ledger_phys_footprint_peak,
                               peakThroughOpen: after.ledger_phys_footprint_peak)
-        let report = disk.directory.deletingLastPathComponent().appendingPathComponent("checkpoint-open.json")
-        try JSONEncoder().encode(evidence).write(to: report, options: .atomic)
+        try JSONEncoder().encode(evidence).write(to: report(in: disk.directory), options: .atomic)
         return result
+    }
+
+    static func report(in directory: URL) -> URL {
+        directory.deletingLastPathComponent().appendingPathComponent("checkpoint-open.json")
+    }
+
+    private static func fingerprint(_ file: URL) throws -> String {
+        let input = try FileHandle(forReadingFrom: file)
+        defer { try? input.close() }
+        var hash = SHA256()
+        while let chunk = try input.read(upToCount: 1_048_576), !chunk.isEmpty {
+            hash.update(data: chunk)
+        }
+        return hash.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
     private static func footprint() -> task_vm_info_data_t {

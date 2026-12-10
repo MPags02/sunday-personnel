@@ -100,6 +100,11 @@ struct RivalOfferRead: Equatable {
     let disk = CareerDisk(directory: URL.applicationSupportDirectory.appending(path: "Careers"))
     private let impact = UIImpactFeedbackGenerator(style: .light)
 
+    var checkpointProbeResult: String? {
+        guard career != nil, ProcessInfo.processInfo.environment[CheckpointOpenProbe.fixtureKey] != nil else { return nil }
+        return try? String(contentsOf: CheckpointOpenProbe.report(in: disk.directory), encoding: .utf8)
+    }
+
     func list() {
         do {
             if let path = ProcessInfo.processInfo.environment[CheckpointOpenProbe.fixtureKey] {
@@ -292,6 +297,14 @@ struct CareerHome: View {
             }
         }
         .task { if !store.openFixtureIfRequested() { store.list() } }
+        .overlay(alignment: .bottomTrailing) {
+            if let report = store.checkpointProbeResult {
+                Text("Checkpoint measurement")
+                    .font(.caption2)
+                    .accessibilityLabel(Text(verbatim: report))
+                    .accessibilityIdentifier("checkpoint-probe-result")
+            }
+        }
         .actionToasts()
         // A failed move and career news are different things, so each has its own title (#536).
         .alert(store.error != nil ? "Could not do that" : "Career update",

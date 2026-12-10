@@ -1700,8 +1700,12 @@ final class CareerFlowTests: XCTestCase {
         let bundle = Bundle(for: CareerFlowTests.self)
         let source = try XCTUnwrap(bundle.url(forResource: "private-checkpoint", withExtension: "career")
             ?? bundle.url(forResource: "private-checkpoint", withExtension: "career", subdirectory: "Fixtures"))
+        let fingerprint = try String(contentsOf: source.deletingPathExtension().appendingPathExtension("sha256"),
+                                     encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+        XCTAssertEqual(fingerprint.count, 64)
         let app = XCUIApplication()
         app.launchEnvironment["SUNDAY_CHECKPOINT_PROBE_FIXTURE"] = source.path
+        app.launchEnvironment["SUNDAY_CHECKPOINT_PROBE_SHA256"] = fingerprint
         app.launchArguments = ["-appearance", "system"] + Self.tourSeen
         app.launch()
 
@@ -1717,6 +1721,15 @@ final class CareerFlowTests: XCTestCase {
         }
         career.tap()
         XCTAssertTrue(app.tabBars.buttons["Office"].waitForExistence(timeout: 60))
+        let result = app.staticTexts["checkpoint-probe-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 10))
+        let data = Data(result.label.utf8)
+        let report = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(report["checkpointDigest"] as? String, fingerprint)
+        let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "public.json")
+        attachment.name = "Checkpoint memory measurement"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     func testSavedCareerShelfShowsRecordAndReopens() throws {
