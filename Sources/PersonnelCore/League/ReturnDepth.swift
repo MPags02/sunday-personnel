@@ -31,24 +31,48 @@ public extension GameClub {
 
 public extension Career {
     func returnDepthCandidates(_ duty: ReturnDuty, for club: Int) -> [ReturnDepthCandidate] {
+        returnDepthCandidates(duty, for: club, projection: returnDepthProjection(for: club), checkingCancellation: {})
+    }
+
+    func returnDepthCandidates(for club: Int, checkingCancellation: () throws -> Void)
+        rethrows -> [ReturnDuty: [ReturnDepthCandidate]] {
+        try checkingCancellation()
+        let projection = returnDepthProjection(for: club)
+        var candidates: [ReturnDuty: [ReturnDepthCandidate]] = [:]
+        for duty in ReturnDuty.allCases {
+            candidates[duty] = try returnDepthCandidates(duty, for: club, projection: projection,
+                                                         checkingCancellation: checkingCancellation)
+        }
+        return candidates
+    }
+
+    private func returnDepthProjection(for club: Int) -> (team: GameClub, weeklyPlan: Bool, available: AvailableRoster?) {
         var team = clubs[club]
-        let appointment = team.returnerID(for: duty)
         let fixture = market?.phase == .season ? schedule.first { !$0.played && $0.week >= week && $0.includes(club) } : nil
         if let fixture {
             team = weeklyPlan(for: club, against: fixture.home == club ? fixture.away : fixture.home).team
         }
         team.kickReturnerID = nil
         team.puntReturnerID = nil
-        let expected = (try? AvailableRoster(team))?.returner(for: duty).id
+        return (team, fixture != nil, try? AvailableRoster(team))
+    }
+
+    private func returnDepthCandidates(_ duty: ReturnDuty, for club: Int,
+                                       projection: (team: GameClub, weeklyPlan: Bool, available: AvailableRoster?),
+                                       checkingCancellation: () throws -> Void) rethrows -> [ReturnDepthCandidate] {
+        let appointment = clubs[club].returnerID(for: duty)
+        let expected = projection.available?.returner(for: duty).id
         var entries: [ReturnDepthCandidate] = []
         for position in ReturnDuty.positions {
-            for (rank, player) in team.depth(at: position).enumerated() {
+            for (rank, player) in projection.team.depth(at: position).enumerated() {
+                try checkingCancellation()
                 var depth = "\(position.rawValue)\(rank + 1)"
                 if player.weeksOut > 0 { depth += " · Out \(player.weeksOut) wk" }
                 else if player.id == appointment { depth += " · \(duty.rawValue)1" }
-                else if player.id == expected { depth += fixture == nil ? " · Staff projection" : " · Coach’s choice" }
-                let workload = latestStatSeason(for: player.id).map { "\($0.year) · \($0.line.snapSummary(at: player.position))" }
-                let regular = regularReturnEvidence(for: player, duty: duty)
+                else if player.id == expected { depth += projection.weeklyPlan ? " · Coach’s choice" : " · Staff projection" }
+                let latest = latestStatSeason(for: player.id)
+                let workload = latest.map { "\($0.year) · \($0.line.snapSummary(at: player.position))" }
+                let regular = regularReturnEvidence(for: player, duty: duty, latest: latest)
                 let camp = exhibitionReturnEvidence(for: player, duty: duty)
                 let samples = (market?.phase == .camp ? [camp, regular] : [regular, camp]).compactMap { $0 }
                 let evidence = samples.first ?? (duty == .kickoff ? "No recorded kick returns" : "No recorded punt returns")
@@ -95,7 +119,8 @@ public extension Career {
         return "\(phase == .camp ? year + 1 : year) preseason · \(summary)"
     }
 
-    private func regularReturnEvidence(for player: Athlete, duty: ReturnDuty) -> String? {
+    private func regularReturnEvidence(for player: Athlete, duty: ReturnDuty,
+                                       latest: (year: Int, line: PlayerLine)?) -> String? {
         func recorded(_ line: PlayerLine, year: Int) -> String? {
             if let sample = duty.sample(from: line) { return "\(year) regular season · \(sample)" }
             if (line.returns ?? 0) > (line.returnBreakdown?.kickoffs.attempts ?? 0)
@@ -104,7 +129,7 @@ public extension Career {
             }
             return nil
         }
-        if let latest = latestStatSeason(for: player.id), let sample = recorded(latest.line, year: latest.year) { return sample }
+        if let latest, let sample = recorded(latest.line, year: latest.year) { return sample }
         for season in priorSeasons(player.id).reversed() {
             if let sample = recorded(season.line, year: season.year) { return sample }
         }
