@@ -98,6 +98,55 @@ private extension Position {
     }
 }
 
+/// Historical evidence belongs to the saved season, even when later choices change today's cap room.
+private final class FifthYearOptionHistory {
+    private struct TeamUnit: Hashable {
+        let club: Int
+        let defense: Bool
+    }
+
+    private var teamSnaps: [Int: [TeamUnit: Int]] = [:]
+    private var proBowlPlayers: [Int: Set<Int>?] = [:]
+
+    func proBowl(for player: Int, year: Int, in career: Career) -> Bool? {
+        if let saved = proBowlPlayers[year] { return saved?.contains(player) }
+        let selected = career.honorRoll(year: year).map { Set($0.proBowl.map(\.player)) }
+        // A missing season is also a completed lookup.
+        proBowlPlayers.updateValue(selected, forKey: year)
+        return selected?.contains(player)
+    }
+
+    func legacySnaps(for player: Int, year: Int, in career: Career) -> RookieOptionSnaps? {
+        // A legacy single-club season can recover its team snaps from the eleven on-field players.
+        // Leave missing and split legacy seasons uncharted.
+        guard let row = career.filedSeasons(for: player)?.first(where: { $0.year == year }),
+              row.splits == nil, row.club >= 0, let position = row.position else { return nil }
+        if teamSnaps[year] == nil { teamSnaps[year] = seasonTotals(year, in: career) }
+        let unit = TeamUnit(club: row.club, defense: position.countsDefensiveOptionSnaps)
+        let total = teamSnaps[year]?[unit] ?? 0
+        let played = row.line.positionSnaps(at: position)
+        guard total >= 11, total % 11 == 0, played <= total / 11 else { return nil }
+        return RookieOptionSnaps(snaps: played, clubPlays: total / 11)
+    }
+
+    private func seasonTotals(_ year: Int, in career: Career) -> [TeamUnit: Int] {
+        var totals: [TeamUnit: Int] = [:]
+        career.forEachPlayerHistory(in: year) { _, seasons in
+            guard let row = seasons.first(where: { $0.year == year }), let position = row.position,
+                  position != .p, position != .k else { return }
+            let defense = position.countsDefensiveOptionSnaps
+            if let splits = row.splits {
+                for (club, line) in splits {
+                    totals[TeamUnit(club: club, defense: defense), default: 0] += line.positionSnaps(at: position)
+                }
+            } else {
+                totals[TeamUnit(club: row.club, defense: defense), default: 0] += row.line.positionSnaps(at: position)
+            }
+        }
+        return totals
+    }
+}
+
 extension Career {
     func rookieOptionPlayersToTrack() -> Set<Int> {
         guard let archive = draftArchive, let contracts = market?.contracts else { return [] }
@@ -143,23 +192,6 @@ extension Career {
         }
     }
 
-    private func archivedRookieOptionSnaps(for player: Int, year season: Int) -> RookieOptionSnaps? {
-        // A legacy single-club season can recover its team snaps from the eleven on-field players.
-        // Leave missing and split legacy seasons uncharted.
-        guard let line = filedSeasons(for: player)?.first(where: { $0.year == season }),
-              line.splits == nil, line.club >= 0, let position = line.position else { return nil }
-        var total = 0
-        forEachPlayerHistory(in: season) { _, playerYears in
-            guard let row = playerYears.first(where: { $0.year == season }), let pos = row.position,
-                  pos != .p, pos != .k, pos.countsDefensiveOptionSnaps == position.countsDefensiveOptionSnaps else { return }
-            let part = row.splits?[line.club] ?? (row.splits == nil && row.club == line.club ? row.line : nil)
-            total += part?.positionSnaps(at: pos) ?? 0
-        }
-        let played = line.line.positionSnaps(at: position)
-        guard total >= 11, total % 11 == 0, played <= total / 11 else { return nil }
-        return RookieOptionSnaps(snaps: played, clubPlays: total / 11)
-    }
-
     private func fifthYearEligibility(for player: Int, ledger: LeagueMarket) -> (slot: Int, drafted: Int, contract: Deal)? {
         guard ledger.phase.preparesNextSeason, ledger.fifthYearDecisions?[player] == nil,
               let prospect = draftArchive?[player], let slot = prospect.draftSlot, (1...32).contains(slot),
@@ -177,11 +209,12 @@ extension Career {
         return (slot, drafted, current)
     }
 
-    private func fifthYearOption(for player: Athlete, club: GameClub, ledger: LeagueMarket) -> FifthYearOption? {
+    private func fifthYearOption(for player: Athlete, club: GameClub, ledger: LeagueMarket,
+                                 history: FifthYearOptionHistory = .init()) -> FifthYearOption? {
         guard let (slot, drafted, current) = fifthYearEligibility(for: player.id, ledger: ledger) else { return nil }
         let seasons = (drafted...drafted + 2).map { season in
-            let sample = rookieOptionSnaps?[player.id]?[season] ?? archivedRookieOptionSnaps(for: player.id, year: season)
-            let honor = honorRoll(year: season).map { $0.proBowl.contains { $0.player == player.id } }
+            let sample = rookieOptionSnaps?[player.id]?[season] ?? history.legacySnaps(for: player.id, year: season, in: self)
+            let honor = history.proBowl(for: player.id, year: season, in: self)
             return RookieOptionSeason(year: season, snaps: sample?.snaps, clubPlays: sample?.clubPlays, proBowl: honor)
         }
         let tier = FifthYearTier(seasons: seasons)
@@ -218,9 +251,10 @@ extension Career {
         guard var ledger = market, ledger.phase.preparesNextSeason,
               ledger.fifthYearRivalReviewYear != personnelYear else { return }
         ledger.fifthYearRivalReviewYear = personnelYear
+        let history = FifthYearOptionHistory()
         for club in clubs where club.id != userClub {
             let candidates = optionPlayers(for: club, ledger: ledger).compactMap { player -> (Athlete, Double)? in
-                guard let option = fifthYearOption(for: player, club: club, ledger: ledger) else { return nil }
+                guard let option = fifthYearOption(for: player, club: club, ledger: ledger, history: history) else { return nil }
                 let value = evaluation(of: player, for: club.id, extensionMarket: ledger)
                 // The salary estimate already prices the role. Use the same one-year control premium
                 // as the franchise tag and keep the separate cost of guaranteeing the fourth year.
@@ -230,7 +264,7 @@ extension Career {
                 return (player, projected - Double(option.salary) - extraRisk)
             }.sorted { $0.1 == $1.1 ? $0.0.id < $1.0.id : $0.1 > $1.1 }
             for (player, surplus) in candidates {
-                guard let option = fifthYearOption(for: player, club: club, ledger: ledger) else { continue }
+                guard let option = fifthYearOption(for: player, club: club, ledger: ledger, history: history) else { continue }
                 fileFifthYearDecision(option, club: club.id, outcome: surplus >= 0 && option.canExercise ? .exercised : .declined, ledger: &ledger)
             }
         }
@@ -239,9 +273,10 @@ extension Career {
 
     mutating func expireFifthYearOptions() {
         guard var ledger = market else { return }
+        let history = FifthYearOptionHistory()
         for club in clubs {
             for player in optionPlayers(for: club, ledger: ledger) {
-                if let option = fifthYearOption(for: player, club: club, ledger: ledger) {
+                if let option = fifthYearOption(for: player, club: club, ledger: ledger, history: history) {
                     fileFifthYearDecision(option, club: club.id, outcome: .expired, ledger: &ledger)
                 }
             }
@@ -275,7 +310,8 @@ public extension Career {
     var fifthYearOptions: [FifthYearOption] {
         guard let id = userClub, let ledger = market else { return [] }
         let club = clubs[id]
-        return optionPlayers(for: club, ledger: ledger).compactMap { fifthYearOption(for: $0, club: club, ledger: ledger) }
+        let history = FifthYearOptionHistory()
+        return optionPlayers(for: club, ledger: ledger).compactMap { fifthYearOption(for: $0, club: club, ledger: ledger, history: history) }
             .sorted { $0.draftSlot < $1.draftSlot }
     }
 

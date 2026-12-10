@@ -93,6 +93,63 @@ final class FifthYearOptionTests: XCTestCase {
         XCTAssertEqual(career.fifthYearOptionCount, 0)
     }
 
+    func testLegacyOptionsShareClubSnapsWhileKeepingTheUnitsAndHonorsSeparate() throws {
+        var (career, club, back) = try qualifyingCareer()
+        let receiver = try XCTUnwrap(career.clubs[club].depth(at: .wr).first)
+        let corner = try XCTUnwrap(career.clubs[club].depth(at: .cb).first)
+        let file = try XCTUnwrap(career.draftArchive?[back.id])
+        let drafted = try XCTUnwrap(file.collegeClassYear)
+        for (offset, player) in [receiver, corner].enumerated() {
+            let slot = 19 + offset
+            var prospect = file
+            prospect.athlete = player
+            prospect.draftSlot = slot
+            career.draftArchive?[player.id] = prospect
+            var deal = try Deal(annual: RookieScale.annual(slot: slot), years: 1, guaranteed: 0, shape: .even)
+            deal.fifthYearDraftClass = drafted
+            career.market?.contracts[player.id] = deal
+        }
+        career.rookieOptionSnaps = [back.id: [drafted + 2: RookieOptionSnaps(snaps: 21, clubPlays: 30)]]
+        career.honorRolls?.removeAll { $0.year == drafted + 1 }
+
+        func snaps(_ count: Int, special: Int = 0) -> PlayerLine {
+            var line = PlayerLine()
+            line.snaps = count
+            line.specialSnaps = special
+            return line
+        }
+        let rival = (club + 1) % career.clubs.count
+        career.playerHistory = [
+            back.id: [PlayerSeason(year: drafted, club: club, line: snaps(85, special: 10), position: .rb),
+                      PlayerSeason(year: drafted + 1, club: club, line: snaps(75), position: .rb, splits: [club: snaps(75)])],
+            receiver.id: [PlayerSeason(year: drafted, club: club, line: snaps(75), position: .wr)],
+            corner.id: [PlayerSeason(year: drafted, club: club, line: snaps(45, special: 5), position: .cb)],
+            90_001: [PlayerSeason(year: drafted, club: club, line: snaps(400), position: .k)]
+        ]
+        career.historyArchive.filed[90_002] = try XCTUnwrap(FiledPlayerSeasons([
+            PlayerSeason(year: drafted, club: club, line: snaps(1_150), position: .ot,
+                         splits: [club: snaps(950), rival: snaps(200)])
+        ]))
+        career.historyArchive.filed[90_003] = try XCTUnwrap(FiledPlayerSeasons([
+            PlayerSeason(year: drafted, club: club, line: snaps(510), position: .lb)
+        ]))
+        let options = career.fifthYearOptions
+        XCTAssertEqual(options.map(\.id), [back.id, receiver.id, corner.id])
+        let years = Dictionary(uniqueKeysWithValues: options.map { ($0.id, $0.seasons) })
+        XCTAssertEqual(years[back.id]?.first?.snaps, 75)
+        XCTAssertEqual(years[receiver.id]?.first?.snaps, 75)
+        XCTAssertEqual(years[back.id]?.first?.clubPlays, 100)
+        XCTAssertEqual(years[receiver.id]?.first?.clubPlays, 100)
+        XCTAssertEqual(years[corner.id]?.first?.clubPlays, 50)
+        XCTAssertEqual(years[corner.id]?.first?.snaps, 40)
+        XCTAssertEqual(years[back.id]?.first?.proBowl, true)
+        XCTAssertEqual(years[receiver.id]?.first?.proBowl, false)
+        XCTAssertNil(years[back.id]?[1].clubPlays)
+        XCTAssertNil(years[back.id]?[1].proBowl)
+        XCTAssertEqual(years[back.id]?[2].clubPlays, 30)
+        XCTAssertEqual(years[back.id]?[2].snaps, 21)
+    }
+
     func testFutureCapShortfallLeavesTheOptionOpenUntilTheOffseasonEnds() throws {
         var (career, club, player) = try qualifyingCareer()
         career.market?.dead[club] = [0, LeagueMarket.standardCap]
