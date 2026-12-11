@@ -24,7 +24,7 @@ jobs:
           scratch=$(mktemp -d "$RUNNER_TEMP/iphone-checkpoint-open.XXXXXX")
           reports="$RUNNER_TEMP/iphone-checkpoint-report"
           mkdir "$reports"
-          fixture=UITests/Fixtures/private-checkpoint.career
+          fixture=UITests/Fixtures/private-checkpoint.checkpointbytes
           shelf=UITests/Fixtures/private-checkpoint.summary
           digest_file=UITests/Fixtures/private-checkpoint.sha256
           engine=Sources/PersonnelCore/League/CareerDisk.swift
@@ -46,12 +46,17 @@ jobs:
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             Sources/PersonnelCore/{Football,League}/*.swift "$scratch/main.swift" -o "$scratch/prepare"
           "$scratch/prepare" prepare "$scratch" 30
-          test "$(plutil -extract version raw "$scratch/30/$id.career")" = 8
-          mv "$scratch/30/$id.career" "$fixture"
+          raw_fixture="$scratch/30/$id.career"
+          test "$(plutil -extract version raw "$raw_fixture")" = 8
+          # Xcode converts recognized plists in XCTest resources. Keep the actual save bytes opaque.
+          printf '%s\n' SUNDAY-CHECKPOINT-1 > "$fixture"
+          cat "$raw_fixture" >> "$fixture"
           mv "$scratch/30/$id.summary" "$shelf"
-          fingerprint=$(shasum -a 256 "$fixture" | cut -d ' ' -f 1)
+          fingerprint=$(shasum -a 256 "$raw_fixture" | cut -d ' ' -f 1)
+          wrapped_digest=$(shasum -a 256 "$fixture" | cut -d ' ' -f 1)
           printf '%s\n' "$fingerprint" > "$digest_file"
-          printf 'baseline %s\ncandidate %s\nfixture %s\n' "$BASELINE" "$CANDIDATE" "$fingerprint" > "$reports/revisions.txt"
+          printf 'baseline %s\ncandidate %s\nfixture %s\nwrapped-fixture %s\n' \
+            "$BASELINE" "$CANDIDATE" "$fingerprint" "$wrapped_digest" > "$reports/revisions.txt"
           { sw_vers; uname -m; xcodebuild -version; sysctl -n machdep.cpu.brand_string; } > "$reports/host.txt"
 
           xcodebuild -runFirstLaunch
@@ -71,10 +76,13 @@ jobs:
             if [[ "$arm" == candidate ]]; then revision="$CANDIDATE"; fi
             git show "$revision:$engine" > "$engine"
             git diff --exit-code "$revision" -- Sources/PersonnelCore
-            test "$(shasum -a 256 "$fixture" | cut -d ' ' -f 1)" = "$fingerprint"
             xcodebuild build-for-testing "${build[@]}" -derivedDataPath "$scratch/$arm" ONLY_ACTIVE_ARCH=YES
             products="$scratch/$arm/Build/Products"
-            test -n "$(find "$products" -type f -name private-checkpoint.career -print -quit)"
+            built_fixture=$(find "$products" -type f -name private-checkpoint.checkpointbytes -print -quit)
+            test -n "$built_fixture"
+            built_digest=$(shasum -a 256 "$built_fixture" | cut -d ' ' -f 1)
+            printf '%s-wrapped-fixture %s\n' "$arm" "$built_digest" >> "$reports/revisions.txt"
+            test "$built_digest" = "$wrapped_digest"
             test -n "$(find "$products" -type f -name private-checkpoint.summary -print -quit)"
             test -n "$(find "$products" -type f -name private-checkpoint.sha256 -print -quit)"
             executable=$(find "$products" -path '*/SundayPersonnel.app/SundayPersonnel' -type f -print -quit)

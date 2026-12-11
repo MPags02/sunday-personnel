@@ -6,6 +6,8 @@ import Foundation
 enum CheckpointOpenProbe {
     static let fixtureKey = "SUNDAY_CHECKPOINT_PROBE_FIXTURE"
     private static let id = "00000000-0000-4000-8000-000000000444"
+    private static let header = Data("SUNDAY-CHECKPOINT-1\n".utf8)
+    private static let chunkSize = 1_048_576
 
     struct Result: Encodable {
         let checkpointDigest: String
@@ -22,7 +24,10 @@ enum CheckpointOpenProbe {
         let library = FileManager.default
         guard !library.fileExists(atPath: primary.path) else { return }
         try library.createDirectory(at: directory, withIntermediateDirectories: true)
-        try library.copyItem(at: source, to: primary)
+        let staged = directory.appendingPathComponent(UUID().uuidString).appendingPathExtension("staging")
+        defer { try? library.removeItem(at: staged) }
+        try unpack(source, to: staged)
+        try library.moveItem(at: staged, to: primary)
 
         // Keep the real precomputed shelf row matched to the installed primary's file metadata.
         let summary = source.deletingPathExtension().appendingPathExtension("summary")
@@ -66,11 +71,23 @@ enum CheckpointOpenProbe {
         directory.deletingLastPathComponent().appendingPathComponent("checkpoint-open.json")
     }
 
+    private static func unpack(_ source: URL, to destination: URL) throws {
+        let input = try FileHandle(forReadingFrom: source)
+        defer { try? input.close() }
+        guard try input.read(upToCount: header.count) == header else { throw CocoaError(.fileReadCorruptFile) }
+        try Data().write(to: destination, options: .withoutOverwriting)
+        let output = try FileHandle(forWritingTo: destination)
+        defer { try? output.close() }
+        while let chunk = try autoreleasepool(invoking: { try input.read(upToCount: chunkSize) }), !chunk.isEmpty {
+            try output.write(contentsOf: chunk)
+        }
+    }
+
     private static func fingerprint(_ file: URL) throws -> String {
         let input = try FileHandle(forReadingFrom: file)
         defer { try? input.close() }
         var hash = SHA256()
-        while let chunk = try input.read(upToCount: 1_048_576), !chunk.isEmpty {
+        while let chunk = try autoreleasepool(invoking: { try input.read(upToCount: chunkSize) }), !chunk.isEmpty {
             hash.update(data: chunk)
         }
         return hash.finalize().map { String(format: "%02x", $0) }.joined()

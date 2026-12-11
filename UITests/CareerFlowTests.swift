@@ -1698,8 +1698,8 @@ final class CareerFlowTests: XCTestCase {
 
     func testMeasureOpeningAnExistingSeasonThirtyCheckpoint() throws {
         let bundle = Bundle(for: CareerFlowTests.self)
-        let source = try XCTUnwrap(bundle.url(forResource: "private-checkpoint", withExtension: "career")
-            ?? bundle.url(forResource: "private-checkpoint", withExtension: "career", subdirectory: "Fixtures"))
+        let source = try XCTUnwrap(bundle.url(forResource: "private-checkpoint", withExtension: "checkpointbytes")
+            ?? bundle.url(forResource: "private-checkpoint", withExtension: "checkpointbytes", subdirectory: "Fixtures"))
         let fingerprint = try String(contentsOf: source.deletingPathExtension().appendingPathExtension("sha256"),
                                      encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
         XCTAssertEqual(fingerprint.count, 64)
