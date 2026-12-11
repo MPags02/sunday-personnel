@@ -1720,9 +1720,22 @@ final class CareerFlowTests: XCTestCase {
             return
         }
         career.tap()
-        XCTAssertTrue(app.tabBars.buttons["Office"].waitForExistence(timeout: 60))
         let result = app.staticTexts["checkpoint-probe-result"]
-        XCTAssertTrue(result.waitForExistence(timeout: 10))
+        let alert = app.alerts.firstMatch
+        let finished = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            result.exists || alert.exists
+        }, object: nil)
+        let outcome = XCTWaiter.wait(for: [finished], timeout: 60)
+        if alert.exists {
+            let message = alert.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " — ")
+            return XCTFail("The saved career open raised an alert. \(message)")
+        }
+        guard outcome == .completed, result.exists else {
+            let opening = app.descendants(matching: .any)["busy-label"].exists
+            let shelfVisible = shelf.exists
+            let officeVisible = app.tabBars.buttons["Office"].exists
+            return XCTFail("No checkpoint result. App state \(app.state.rawValue), opening \(opening), shelf \(shelfVisible), Office \(officeVisible).")
+        }
         let data = Data(result.label.utf8)
         let report = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(report["checkpointDigest"] as? String, fingerprint)
@@ -1730,6 +1743,7 @@ final class CareerFlowTests: XCTestCase {
         attachment.name = "Checkpoint memory measurement"
         attachment.lifetime = .keepAlways
         add(attachment)
+        XCTAssertTrue(app.tabBars.buttons["Office"].waitForExistence(timeout: 15), "The checkpoint reopened without reaching Office")
     }
 
     func testSavedCareerShelfShowsRecordAndReopens() throws {

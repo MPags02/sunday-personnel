@@ -94,7 +94,21 @@ jobs:
               result="$scratch/$pair-$arm.xcresult"
               xcodebuild test-without-building "${build[@]}" -derivedDataPath "$scratch/$arm" \
                 -parallel-testing-enabled NO "-only-testing:SundayPersonnelUITests/CareerFlowTests/$test_method" \
-                -resultBundlePath "$result"
+                -resultBundlePath "$result" || {
+                  status=$?
+                  if [[ -d "$result" ]]; then
+                    xcrun xcresulttool get test-results tests --schema-version 0.1.0 --path "$result" \
+                      > "$reports/$pair-$arm-failed-tests.json" || true
+                  fi
+                  container=$(xcrun simctl get_app_container "$device" "$bundle" data 2>/dev/null || true)
+                  if [[ -n "$container" ]]; then
+                    simulator_report="$container/Library/Application Support/checkpoint-open.json"
+                    if [[ -s "$simulator_report" ]]; then
+                      cp "$simulator_report" "$reports/$pair-$arm-simulator-report.json"
+                    fi
+                  fi
+                  exit "$status"
+                }
               xcrun xcresulttool get test-results tests --schema-version 0.1.0 --path "$result" |
                 python3 .github/scripts/iphone-test-shard.py verify "$scratch/tests.txt"
               attachments="$scratch/$pair-$arm-attachments"
