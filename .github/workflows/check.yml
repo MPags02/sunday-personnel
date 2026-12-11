@@ -5,10 +5,10 @@ permissions:
   contents: read
 jobs:
   recovery:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 40
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
       SWIFT_DETERMINISTIC_HASHING: '1'
       REVIEW: 7d2cdc03c2dbb6edf91726c2937ca329331eb771
     steps:
