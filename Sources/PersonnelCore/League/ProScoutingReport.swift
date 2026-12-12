@@ -84,6 +84,13 @@ struct ProScoutingFilmEvidence {
     let weightedOlderSnaps: Int
 }
 
+/// The numerical part of the club's private read, retained only during one draft veteran scan.
+struct DraftVeteranRead {
+    let grade: Int
+    let skillMargin: Double?
+    let skillEvidence: Int
+}
+
 public extension Career {
     /// Spring market comparisons describe players who actually remained active
     /// for two more seasons. No current individual skill grade is inferred here.
@@ -284,6 +291,19 @@ public extension Career {
         return (report.assessment, readSkills(of: player, observer: observer, report: report))
     }
 
+    internal func draftVeteranRead(of player: Athlete, for club: Int) -> DraftVeteranRead {
+        if rosterKnowledge(of: player.id, club: club) != nil {
+            return DraftVeteranRead(grade: player.grade, skillMargin: nil, skillEvidence: 0)
+        }
+        let report = unfamiliarPlayerReport(for: player, observer: club)
+        return DraftVeteranRead(grade: report.assessment, skillMargin: report.skillMargin, skillEvidence: report.skillEvidence)
+    }
+
+    internal func draftVeteranSkills(of player: Athlete, for club: Int, reading: DraftVeteranRead) -> Skills {
+        guard let margin = reading.skillMargin else { return player.skills }
+        return readSkills(of: player, observer: club, margin: margin, evidence: reading.skillEvidence)
+    }
+
     /// A numerical read needs the snap totals, but does not display the exhibition headline.
     private func unfamiliarPlayerReport(for player: Athlete, observer: Int?, film: ProScoutingFilmEvidence? = nil) -> ProScoutingReport {
         let quality = observer.map { proScoutQuality(for: player.position, club: $0) } ?? 65
@@ -291,9 +311,12 @@ public extension Career {
     }
 
     private func readSkills(of player: Athlete, observer: Int?, report: ProScoutingReport) -> Skills {
-        let narrowed = observer.map { closerLookMargins(for: player, observer: $0, report: report) } ?? [:]
-        return Evaluation.skillRead(player, observer: observer ?? Evaluation.independentObserver, margin: report.skillMargin,
-                                    narrowed: narrowed)
+        readSkills(of: player, observer: observer, margin: report.skillMargin, evidence: report.skillEvidence)
+    }
+
+    private func readSkills(of player: Athlete, observer: Int?, margin: Double, evidence: Int) -> Skills {
+        let narrowed = observer.map { closerLookMargins(for: player, observer: $0, margin: margin, evidence: evidence) } ?? [:]
+        return Evaluation.skillRead(player, observer: observer ?? Evaluation.independentObserver, margin: margin, narrowed: narrowed)
     }
 
     /// The club as one observer reads its passers and blockers, for a receiving outlook. A nil observer is the agent.
