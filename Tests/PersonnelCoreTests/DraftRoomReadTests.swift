@@ -64,7 +64,7 @@ final class DraftRoomReadTests: XCTestCase {
             lists.injured[club] = [reserve]
             game.market?.reserves = lists
             let price = game.draftVeteranPrices(for: club)
-            XCTAssertEqual(price(player), game.evaluation(of: player, for: club).estimate)
+            XCTAssertEqual(price(player, game.draftVeteranRead(of: player, for: club)), game.evaluation(of: player, for: club).estimate)
         }
     }
 
@@ -112,7 +112,9 @@ final class DraftRoomReadTests: XCTestCase {
                 let bridge = try Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)
                 let affordable = players.filter { (player: Athlete) -> Bool in
                     let fullQuote = game.evaluation(of: player, for: club.id).estimate
-                    XCTAssertEqual(price(player), fullQuote)
+                    let scouting = game.draftVeteranRead(of: player, for: club.id)
+                    XCTAssertEqual(scouting.grade, game.staffGrade(of: player, for: club.id))
+                    XCTAssertEqual(price(player, scouting), fullQuote)
                     guard fullQuote <= budget else { return false }
                     let personal = game.agentEvaluation(of: player, for: club.id)
                     let appeal: Double = Evaluation.appeal(of: bridge, to: player, club: club, value: personal)

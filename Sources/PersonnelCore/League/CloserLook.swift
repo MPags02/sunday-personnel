@@ -77,12 +77,16 @@ public extension Career {
 
     /// The narrower margin each closer look gives one skill of this club's read.
     internal func closerLookMargins(for player: Athlete, observer: Int, report: ProScoutingReport) -> [PersonnelSkill: Double] {
-        guard report.skillMargin > 0 else { return [:] }
+        closerLookMargins(for: player, observer: observer, margin: report.skillMargin, evidence: report.skillEvidence)
+    }
+
+    internal func closerLookMargins(for player: Athlete, observer: Int, margin: Double, evidence: Int) -> [PersonnelSkill: Double] {
+        guard margin > 0 else { return [:] }
         var margins: [PersonnelSkill: Double] = [:]
         for look in closerLooks(by: observer, on: player.id) {
             guard let skill = PersonnelSkill(rawValue: look.skill) else { continue }
-            let before = 220 + Double(report.skillEvidence)
-            margins[skill] = report.skillMargin * before / (before + Double(look.evidence))
+            let before = 220 + Double(evidence)
+            margins[skill] = margin * before / (before + Double(look.evidence))
         }
         return margins
     }

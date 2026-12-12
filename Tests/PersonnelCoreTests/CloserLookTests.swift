@@ -42,6 +42,15 @@ final class CloserLookTests: XCTestCase {
         var unlooked = game
         unlooked.market?.closerLooks = []
         XCTAssertEqual(game.staffSkills(of: receiver, for: rival), unlooked.staffSkills(of: receiver, for: rival))
+
+        game.market?.phase = .draft
+        let prepared = game.draftVeteranRead(of: receiver, for: user)
+        XCTAssertEqual(prepared.grade, game.staffGrade(of: receiver, for: user))
+        XCTAssertEqual(game.draftVeteranSkills(of: receiver, for: user, reading: prepared), game.staffSkills(of: receiver, for: user))
+        let known = try XCTUnwrap(game.clubs[user].players.first)
+        let knownRead = game.draftVeteranRead(of: known, for: user)
+        XCTAssertEqual(knownRead.grade, known.grade)
+        XCTAssertEqual(game.draftVeteranSkills(of: known, for: user, reading: knownRead), known.skills)
     }
 
     func testWithoutLooksTheReadMatchesTheOriginalRule() throws {

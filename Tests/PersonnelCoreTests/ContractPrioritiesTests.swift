@@ -131,12 +131,12 @@ final class ContractPrioritiesTests: XCTestCase {
         career.playerHistory = [player.id: rows]
         let inline = career.evaluation(of: player, for: club)
         XCTAssertTrue(inline.evidence.contains("Most recent game snaps on file came in \(previousYear)."))
-        XCTAssertEqual(career.draftVeteranPrices(for: club)(player), inline.estimate)
+        XCTAssertEqual(career.draftVeteranPrices(for: club)(player, career.draftVeteranRead(of: player, for: club)), inline.estimate)
 
         career.historyArchive.active?[player.id] = nil
         career.historyArchive.filed[player.id] = try XCTUnwrap(FiledPlayerSeasons(rows))
         XCTAssertEqual(career.evaluation(of: player, for: club), inline)
-        XCTAssertEqual(career.draftVeteranPrices(for: club)(player), inline.estimate)
+        XCTAssertEqual(career.draftVeteranPrices(for: club)(player, career.draftVeteranRead(of: player, for: club)), inline.estimate)
     }
 
     func testResignReadFollowsResultsRoleAndPay() throws {
