@@ -165,6 +165,51 @@ final class PlayerPotentialTests: XCTestCase {
         XCTAssertFalse(game.clubs.allSatisfy { game.mentoring(on: $0).isEmpty })
     }
 
+    func testSharedVeteranReadsPreserveFullRosterAndDepartedPlayerPairings() throws {
+        var game = Career(seed: 11806)
+        var club = game.clubs[0]
+        let firstLearner = try youngPlayer(game, at: .rb)
+        var secondLearner = firstLearner, departed = firstLearner, earlyVeteran = firstLearner, lateVeteran = firstLearner
+        secondLearner.id = 100_001
+        secondLearner.age = 24
+        departed.id = 100_002
+        earlyVeteran.id = 100_003
+        earlyVeteran.age = 27
+        earlyVeteran.skills = Skills(power: 83, speed: 83, technique: 83, awareness: 83, hands: 83, stamina: 83)
+        lateVeteran.id = 100_004
+        lateVeteran.age = 33
+        lateVeteran.skills = earlyVeteran.skills
+        game.historyArchive.active = [lateVeteran.id: [
+            PlayerSeason(year: game.year - 2, club: club.id, line: PlayerLine(), grade: 87),
+            PlayerSeason(year: game.year - 1, club: club.id, line: PlayerLine(), grade: 83),
+        ]]
+        XCTAssertTrue(game.isDeclining(lateVeteran.id))
+        club.players = [earlyVeteran, secondLearner, lateVeteran, firstLearner]
+
+        let shared = game.mentoring(on: club)
+        for learner in [firstLearner, secondLearner, departed] {
+            var expected: (mentor: Athlete, boost: Double)?
+            for veteran in club.players where Mentoring.isVeteranMentor(veteran, for: learner) {
+                let rating = game.clubMentoringRating(of: veteran)
+                let boost = Mentoring.strength(rating: rating, mentorGrade: veteran.grade)
+                if boost > 0 && (expected == nil || boost > expected!.boost || (boost == expected!.boost && veteran.id < expected!.mentor.id)) {
+                    expected = (veteran, boost)
+                }
+            }
+            let expectedPair = try XCTUnwrap(expected)
+            let individual = game.mentoring(on: club, for: [learner])
+            XCTAssertEqual(Set(individual.keys), [learner.id])
+            XCTAssertEqual(individual[learner.id]?.mentor, expectedPair.mentor)
+            XCTAssertEqual(individual[learner.id]?.boost, expectedPair.boost)
+            if learner.id != departed.id {
+                XCTAssertEqual(shared[learner.id]?.mentor, expectedPair.mentor)
+                XCTAssertEqual(shared[learner.id]?.boost, expectedPair.boost)
+            }
+        }
+        XCTAssertNil(shared[departed.id])
+        XCTAssertEqual(shared[secondLearner.id]?.mentor.id, lateVeteran.id)
+    }
+
     func testDraftValuationReadsBracketTheCeilingMostOfTheTimeWithoutRevealingIt() throws {
         var inside = 0, total = 0
         for seed in [11807, 11808] as [UInt64] {

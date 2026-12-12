@@ -203,11 +203,17 @@ extension Career {
 
     /// For each young player, the best willing veteran teammate at his position and the boost he gives.
     /// Each pairing stands on its own, so a player's mentor does not depend on who else is in the room.
-    func mentoring(on club: GameClub) -> [Int: (mentor: Athlete, boost: Double)] {
+    func mentoring(on club: GameClub, for learners: [Athlete]? = nil) -> [Int: (mentor: Athlete, boost: Double)] {
+        let veterans = Dictionary(grouping: club.players.indices.filter { club.players[$0].age >= 27 },
+                                  by: { club.players[$0].position })
+        var strengths = [Double?](repeating: nil, count: club.players.count)
         var best: [Int: (mentor: Athlete, strength: Double)] = [:]
-        for player in club.players where player.age < PlayerCeiling.declineAge(player.position) - 1 {
-            for veteran in club.players where Mentoring.isVeteranMentor(veteran, for: player) {
-                let strength = Mentoring.strength(rating: clubMentoringRating(of: veteran), mentorGrade: veteran.grade)
+        for player in learners ?? club.players where player.age < PlayerCeiling.declineAge(player.position) - 1 {
+            for index in veterans[player.position] ?? [] {
+                let veteran = club.players[index]
+                guard Mentoring.isVeteranMentor(veteran, for: player) else { continue }
+                let strength = strengths[index] ?? Mentoring.strength(rating: clubMentoringRating(of: veteran), mentorGrade: veteran.grade)
+                strengths[index] = strength
                 guard strength > 0 else { continue }
                 if strength > (best[player.id]?.strength ?? 0)
                     || (strength == best[player.id]?.strength && veteran.id < best[player.id]!.mentor.id) {

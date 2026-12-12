@@ -149,9 +149,9 @@ public extension Career {
         let rostersBeforeReview = clubs
         func departedMentor(_ player: Athlete, club: Int) -> (name: String, boost: Double)? {
             guard rostersBeforeReview.indices.contains(club) else { return nil }
-            var room = rostersBeforeReview[club]
-            room.players.append(player)
-            return mentoring(on: room)[player.id].map { (name: "\($0.mentor.name) (\($0.mentor.position.rawValue), \($0.mentor.age))", boost: $0.boost) }
+            return mentoring(on: rostersBeforeReview[club], for: [player])[player.id].map {
+                (name: "\($0.mentor.name) (\($0.mentor.position.rawValue), \($0.mentor.age))", boost: $0.boost)
+            }
         }
         for id in clubs.indices {
             let charges = m.dead[id] ?? []
