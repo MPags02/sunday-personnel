@@ -93,26 +93,26 @@ extension Career {
         for (position, players) in options {
             let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
             let incumbent = incumbents[position]
-            var candidates: [(player: Athlete, grade: Int)] = players.compactMap { player in
-                let grade = staffGrade(of: player, for: club.id)
+            var candidates: [(player: Athlete, scouting: DraftVeteranRead)] = players.compactMap { player in
+                let scouting = draftVeteranRead(of: player, for: club.id)
                 // At this depth, a weaker veteran leaves the draft competition floor where it is.
-                if let incumbent, incumbent >= DraftCapital.vacantJobGrade, grade <= incumbent {
+                if let incumbent, incumbent >= DraftCapital.vacantJobGrade, scouting.grade <= incumbent {
                     return nil
                 }
-                return (player, grade)
+                return (player, scouting)
             }
             guard !candidates.isEmpty else { continue }
             candidates.sort { left, right in
-                if left.grade != right.grade { return left.grade > right.grade }
+                if left.scouting.grade != right.scouting.grade { return left.scouting.grade > right.scouting.grade }
                 return left.player.id < right.player.id
             }
             let bridge = try! Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)
             let available = candidates.first { candidate in
-                guard veteranPrice(candidate.player) <= budget else { return false }
+                guard veteranPrice(candidate.player, candidate.scouting) <= budget else { return false }
                 let personal = agentEvaluation(of: candidate.player, for: club.id)
                 return Evaluation.appeal(of: bridge, to: candidate.player, club: club, value: personal) >= market.acceptanceTarget(for: personal)
             }
-            fallback[position] = available?.grade
+            fallback[position] = available?.scouting.grade
         }
         return fallback
     }
