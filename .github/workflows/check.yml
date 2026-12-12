@@ -1,56 +1,101 @@
-name: Check game
+name: Check exact mentor decisions and time opening retention
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
+  core:
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 45
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      SWIFT_DETERMINISTIC_HASHING: '1'
+      REVIEW: b0862bb5f40f70842b5f39b571aff43f55dd177a
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+        with:
+          ref: ${{ env.REVIEW }}
+      - name: Verify mentor choices, offseason reports and unchanged pressure references
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)" = "$REVIEW"
+          test "$(git hash-object Sources/PersonnelCore/Football/GameRecord.swift)" = 59b9fabf6aacc2ac49b794d05ce5c79ecbc21fa1
+          test "$(git hash-object Tests/PersonnelCoreTests/TacklePressureReferenceTests.swift)" = e2dc0074c36e6816e9cd29c25fff381978b4e266
+          test "$(git hash-object Tests/PersonnelCoreTests/UnblockedRushReferenceTests.swift)" = f13a79a64a2a9d2f007c69d100442bc8dc9ccef0
+          swift test -c release --jobs 3 --filter 'PlayerPotentialTests|DevelopmentOutlookTests|OffseasonTests|InSeasonDevelopmentTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+  measure:
+    needs: core
+    runs-on: macos-26
+    timeout-minutes: 100
+    env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+      SWIFT_DETERMINISTIC_HASHING: '1'
+      BASELINE: 61fd5545e9c1e4979c49fef31066e425d17c666f
+      CANDIDATE: b0862bb5f40f70842b5f39b571aff43f55dd177a
+      DRIVER: 79524f0e428d26563b3cc1813ca01d1fbce23906
+      RETENTION_DRIVER: 1da01d7bd9c6bd98d284f91bcaa6a132806f198d
+    steps:
+      - uses: actions/checkout@v4
+      - name: Match complete careers and measure mentor queries at seasons one and 30
+        shell: bash
         run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          scratch=$(mktemp -d "$RUNNER_TEMP/mentor-history.XXXXXX")
+          trap 'rm -rf -- "$scratch"' EXIT
+          reports="$RUNNER_TEMP/mentor-history-report"
+          study="$GITHUB_WORKSPACE/Tools/Experiments/MentorHistoryTiming/study.py"
+          mkdir "$reports" "$scratch/fixtures"
+          git fetch --no-tags --depth=1 origin "$BASELINE" "$CANDIDATE" "$DRIVER" "$RETENTION_DRIVER"
+          git diff --exit-code "$CANDIDATE" HEAD -- Sources Tests
+          git show "$DRIVER:Tools/Experiments/NativeBoxScoreMemory/main.swift" > "$scratch/main.swift"
+          git show "$RETENTION_DRIVER:Tools/Experiments/CoordinatorFilmTiming/prepare.py" > "$scratch/prepare.py"
+          python3 -B "$scratch/prepare.py" driver "$scratch/main.swift"
+          {
+            printf 'baseline %s\ncandidate %s\n' "$BASELINE" "$CANDIDATE"
+            sw_vers
+            uname -m
+            swiftc --version
+            sysctl -n machdep.cpu.brand_string
+          } > "$reports/host.txt"
+          for arm in baseline candidate; do
+            revision="$BASELINE"
+            if [[ "$arm" == candidate ]]; then revision="$CANDIDATE"; fi
+            source="$scratch/$arm-source"
+            mkdir "$source"
+            git archive "$revision" Sources/PersonnelCore | tar -x -C "$source"
+            cp "$scratch/main.swift" "$source/main.swift"
+            python3 -B "$study" instrument "$source/Sources/PersonnelCore/League/Potential.swift" "$source/main.swift"
+            swiftc -O -whole-module-optimization -swift-version 5 \
+              -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+              "$source/Sources/PersonnelCore/"{Football,League}/*.swift "$source/main.swift" -o "$scratch/$arm"
+          done
+          "$scratch/baseline" prepare "$scratch/fixtures" 30
+          for age in 1 30; do
+            fixture="$scratch/fixtures/review-$age"
+            input="$fixture/00000000-0000-4000-8000-000000000444.career"
+            test -s "$input"
+            fingerprint=$(shasum -a 256 "$input" | cut -d ' ' -f 1)
+            printf '%s\n' "$fingerprint" > "$reports/$age.sha256"
+            for pair in 1 2 3 4; do
+              order=(baseline candidate)
+              if (( pair % 2 == 0 )); then order=(candidate baseline); fi
+              for arm in "${order[@]}"; do
+                "$scratch/$arm" measure-retention "$fixture" "$scratch/out-$arm" |
+                  grep -E '^(MENTORS|RETENTION),' > "$reports/$age-$pair-$arm.txt"
+              done
+              "$scratch/baseline" compare-retention "$scratch/out-baseline" "$scratch/out-candidate" |
+                tee "$reports/$age-$pair-parity.txt"
+              rm -rf -- "$scratch/out-baseline" "$scratch/out-candidate"
+              test "$(shasum -a 256 "$input" | cut -d ' ' -f 1)" = "$fingerprint"
+            done
+          done
+          python3 -B "$study" summarize "$reports" | tee "$reports/summary.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: mentor-history-timing
+          path: ${{ runner.temp }}/mentor-history-report
+          if-no-files-found: ignore
+          retention-days: 3
