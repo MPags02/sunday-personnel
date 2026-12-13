@@ -37,6 +37,32 @@ final class InSeasonDevelopmentTests: XCTestCase {
         XCTAssertGreaterThan(late.speed, -1, "The fade is small; most aging stays in the offseason.")
     }
 
+    /// The late-season fade follows the player's own aging profile (#251), so a late ager does not wear down
+    /// in the season and recover when the offseason opens.
+    func testLateSeasonFadeFollowsThePlayersOwnAging() throws {
+        let game = Career(seed: 813)
+        let backs = game.clubs.flatMap(\.players).filter { $0.position == .rb }
+        let shift = { (p: Athlete) in Aging.onsetShift(longevity: Aging.longevity(of: p)) }
+        var late = try XCTUnwrap(backs.first { shift($0) >= 3 })
+        var early = try XCTUnwrap(backs.first { shift($0) <= 0 })
+        // One year past the position's usual onset: the usual back is aging, the late ager is not yet.
+        for index in [0, 1] {
+            var player = index == 0 ? late : early
+            player.age = Aging.profile(.rb).onset
+            player.skills = Skills(power: 80, speed: 85, technique: 75, awareness: 75, hands: 70, stamina: 82)
+            player.ceiling = player.skills
+            if index == 0 { late = player } else { early = player }
+        }
+        var starter = PlayerLine()
+        starter.snaps = 800
+        let plan = game.clubs[0].plan
+        let lateFade = InSeasonDevelopment.change(for: late, line: starter, week: 16, plan: plan, coach: nil, mentor: 0)
+        let earlyFade = InSeasonDevelopment.change(for: early, line: starter, week: 16, plan: plan, coach: nil, mentor: 0)
+        XCTAssertLessThan(earlyFade.speed, 0)
+        XCTAssertEqual(lateFade.speed, 0, "A late ager has not started to age, in the season or the offseason.")
+        XCTAssertEqual(Aging.expectedLoss(age: late.age + 1, position: .rb, longevity: Aging.longevity(of: late)), 0)
+    }
+
     func testSeasonPreviewsAreTakenBackSoTheYearMatchesASingleOffseasonPass() throws {
         var game = Career(seed: 26_404)
         let club = game.openings[0]
