@@ -1839,6 +1839,23 @@ public struct FootballGame {
             let across = next.heading * (outwardSlope * Double(min(gain, finish.coverContact) - firstGain)
                 + finish.slope * Double(max(0, gain - finish.coverContact)))
             width = min(26.17, max(-26.17, next.escapeWidth + across))
+        } else if gain < landing {
+            // The gunner still has to make the tackle where he meets the runner (#591).
+            let firstGain = gain
+            let contact = PuntFirstTackle.resolve(runner: runner, gunner: gunner, space: runSpace, openingGain: gain,
+                                                  seed: random.state)
+            gain = max(1 - start, min(landing, contact.yards))
+            if contact.slipped {
+                let next = PuntPursuit.nextCover(runner: runner, beaten: gunner, coverage: coverage, returning: returning,
+                                                 space: runSpace, landingX: landingX, firstGain: firstGain, outwardSlope: 0,
+                                                 release: release, seed: random.state)
+                tackler = next.pursuer
+                event.puntChart?.pursuit = PuntPursuit(beatenGunnerID: gunner.id, tacklerID: gain < landing ? next.pursuer.id : nil)
+                foulBlocker = next.blocker
+                foulPursuer = next.pursuer
+                nearby = PuntReturnStrip.Nearby(missed: [(gunner, Double(gain - firstGain))])
+                nearby.shed = next.blocker
+            }
         }
         event.returnerID = runner.id
         event.returnYards = gain
