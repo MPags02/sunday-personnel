@@ -1,4 +1,4 @@
-name: Measure archived retired player profiles
+name: Compare compact retired athlete profile archives
 on:
   workflow_dispatch:
 permissions:
@@ -43,8 +43,14 @@ jobs:
             printf '%s\n' "$fingerprint" > "$report/$age-fixture.sha256"
             "$scratch/probe" stage-retired-profiles "$scratch/$age" "$scratch/staged-$age" "$age" > "$report/$age-stage.json"
             for pair in 1 2 3 4 5 6; do
-              order=(inline indexed)
-              if (( pair % 2 == 0 )); then order=(indexed inline); fi
+              case "$pair" in
+                1) order=(inline indexed packed) ;;
+                2) order=(inline packed indexed) ;;
+                3) order=(indexed inline packed) ;;
+                4) order=(indexed packed inline) ;;
+                5) order=(packed inline indexed) ;;
+                6) order=(packed indexed inline) ;;
+              esac
               for arm in "${order[@]}"; do
                 "$scratch/probe" inspect-retired-profiles "$arm" "$scratch/staged-$age" > "$report/$age-$arm-$pair.json"
               done

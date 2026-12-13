@@ -84,18 +84,26 @@ private struct ProfileGroup: Codable {
     }
 }
 
+private enum ProfileLayout: String, Codable {
+    case indexed
+    case packed
+}
+
 private struct IndexedProfiles: Codable {
     static let groupSize = 32
     let identities: [Identity]
     let groups: [ProfileGroup]
+    let layout: ProfileLayout
 
-    init(_ retirees: [RetiredPlayer], using encoder: PropertyListEncoder) throws {
+    init(_ retirees: [RetiredPlayer], layout: ProfileLayout, using encoder: PropertyListEncoder) throws {
+        self.layout = layout
         identities = retirees.map(Identity.init)
         groups = try stride(from: 0, to: retirees.count, by: Self.groupSize).map { offset in
             try autoreleasepool {
                 let end = min(retirees.count, offset + Self.groupSize)
                 let athletes = retirees[offset..<end].map(\.athlete)
-                return ProfileGroup(ProbePage(try encoder.encode(athletes)), startingAt: offset)
+                let bytes = layout == .indexed ? try encoder.encode(athletes) : PackedProfiles.encode(athletes)
+                return ProfileGroup(ProbePage(bytes), startingAt: offset)
             }
         }
     }
@@ -110,22 +118,31 @@ private struct IndexedProfiles: Codable {
     }
 
     func group(_ index: Int) throws -> [RetiredPlayer] {
-        let athletes = try groups[index].read()
         let start = index * Self.groupSize
         let metadata = identities[start..<min(identities.count, start + Self.groupSize)]
+        if layout == .packed {
+            let bytes = try groups[index].payload.read()
+            return try PackedProfiles.read(bytes, for: metadata)
+        }
+        let athletes = try groups[index].read()
         guard metadata.count == athletes.count else { throw CocoaError(.fileReadCorruptFile) }
         return try zip(metadata, athletes).map { try $0.retirement(with: $1) }
     }
 
     func read(at index: Int) throws -> RetiredPlayer {
-        let players = try group(index / Self.groupSize)
-        return players[index % Self.groupSize]
+        let groupIndex = index / Self.groupSize
+        if layout == .packed {
+            let bytes = try groups[groupIndex].payload.read()
+            return try PackedProfiles.read(bytes, offset: index % Self.groupSize, for: identities[index])
+        }
+        return try group(groupIndex)[index % Self.groupSize]
     }
 }
 
 private struct Stage: Encodable {
     let seasons, retirees, groups, originalFileBytes, originalVaultBytes, indexedVaultBytes, estimatedFileBytes: Int
-    let indexedBuildSeconds: Double
+    let packedVaultBytes, packedEstimatedFileBytes: Int
+    let indexedBuildSeconds, packedBuildSeconds: Double
 }
 
 private struct Sample: Encodable {
@@ -149,32 +166,55 @@ enum RetiredProfileProbe {
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
         let originalVault = try PropertyListSerialization.propertyList(from: original, format: nil) as! [String: Any]
-        let (indexedPage, buildSeconds) = try timed {
-            let indexed = try IndexedProfiles(baseline, using: encoder)
+        let (indexedPage, indexedSeconds) = try prepare(.indexed, from: originalVault, retirees: baseline, encoder: encoder)
+        let (packedPage, packedSeconds) = try prepare(.packed, from: originalVault, retirees: baseline, encoder: encoder)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        try encoder.encode(savedPage).write(to: output.appendingPathComponent("inline.vault"))
+        try encoder.encode(indexedPage).write(to: output.appendingPathComponent("indexed.vault"))
+        try encoder.encode(packedPage).write(to: output.appendingPathComponent("packed.vault"))
+        try self.emit(Stage(seasons: career.history.count, retirees: baseline.count,
+                            groups: (baseline.count + IndexedProfiles.groupSize - 1) / IndexedProfiles.groupSize,
+                            originalFileBytes: source.count, originalVaultBytes: savedPage.bytes.count,
+                            indexedVaultBytes: indexedPage.bytes.count,
+                            estimatedFileBytes: source.count - savedPage.bytes.count + indexedPage.bytes.count,
+                            packedVaultBytes: packedPage.bytes.count,
+                            packedEstimatedFileBytes: source.count - savedPage.bytes.count + packedPage.bytes.count,
+                            indexedBuildSeconds: indexedSeconds, packedBuildSeconds: packedSeconds))
+    }
+
+    private static func prepare(_ layout: ProfileLayout, from originalVault: [String: Any], retirees: [RetiredPlayer],
+                                encoder: PropertyListEncoder) throws -> (ProbePage, Double) {
+        let (page, buildSeconds) = try timed {
+            let indexed = try IndexedProfiles(retirees, layout: layout, using: encoder)
             var vault = originalVault
             vault["retirees"] = nil
             vault["retiredProfiles"] = try PropertyListSerialization.propertyList(from: encoder.encode(indexed), format: nil)
             return ProbePage(try PropertyListSerialization.data(fromPropertyList: vault, format: .binary, options: 0))
         }
-        let indexedBytes = try indexedPage.read()
-        let restored = try PropertyListDecoder().decode(IndexedVault.self, from: indexedBytes).retiredProfiles
+        let vaultBytes = try page.read()
+        let restored = try PropertyListDecoder().decode(IndexedVault.self, from: vaultBytes).retiredProfiles
+        precondition(restored.layout == layout)
         try restored.validate()
         for index in restored.groups.indices {
             try autoreleasepool {
                 let retired = try restored.group(index)
                 let start = index * IndexedProfiles.groupSize
-                precondition(retired.elementsEqual(baseline[start..<(start + retired.count)]))
+                precondition(retired.elementsEqual(retirees[start..<(start + retired.count)]))
             }
         }
-        precondition(restored.identities == baseline.map(Identity.init))
+        for index in selections(retirees.count) {
+            let actual = try restored.read(at: index)
+            precondition(actual == retirees[index])
+        }
+        precondition(restored.identities == retirees.map(Identity.init))
 
         var originalShared = originalVault
         originalShared["retirees"] = nil
-        var indexedShared = try PropertyListSerialization.propertyList(from: indexedBytes, format: nil) as! [String: Any]
+        var indexedShared = try PropertyListSerialization.propertyList(from: vaultBytes, format: nil) as! [String: Any]
         indexedShared["retiredProfiles"] = nil
         precondition((originalShared as NSDictionary).isEqual(to: indexedShared))
 
-        // A damaged page or a group paired with the wrong rows must fail before it is exposed.
+        // Corrupt payloads and misplaced groups must fail validation before serving a directory.
         let first = restored.groups[0]
         var invalid = try PropertyListSerialization.propertyList(from: encoder.encode(first), format: nil) as! [String: Any]
         var invalidPayload = invalid["payload"] as! [String: Any]
@@ -186,19 +226,14 @@ enum RetiredProfileProbe {
             PropertyListSerialization.data(fromPropertyList: invalid, format: .binary, options: 0))
         precondition((try? corrupt.validate(startingAt: 0)) == nil)
         precondition((try? first.validate(startingAt: IndexedProfiles.groupSize)) == nil)
-
-        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-        try encoder.encode(savedPage).write(to: output.appendingPathComponent("inline.vault"))
-        try encoder.encode(indexedPage).write(to: output.appendingPathComponent("indexed.vault"))
-        try self.emit(Stage(seasons: career.history.count, retirees: baseline.count, groups: restored.groups.count,
-                            originalFileBytes: source.count, originalVaultBytes: savedPage.bytes.count,
-                            indexedVaultBytes: indexedPage.bytes.count,
-                            estimatedFileBytes: source.count - savedPage.bytes.count + indexedPage.bytes.count,
-                            indexedBuildSeconds: buildSeconds))
+        if layout == .packed {
+            try PackedProfiles.checkBoundaries(using: retirees[0])
+        }
+        return (page, buildSeconds)
     }
 
     static func inspect(arm: String, in directory: URL) throws {
-        precondition(arm == "inline" || arm == "indexed")
+        precondition(arm == "inline" || ProfileLayout(rawValue: arm) != nil)
         let before = footprint()
         let file = directory.appendingPathComponent(arm + ".vault")
         if arm == "inline" {
@@ -219,6 +254,7 @@ enum RetiredProfileProbe {
             let (indexed, seconds) = try timed {
                 try autoreleasepool {
                     let archive = try PropertyListDecoder().decode(IndexedVault.self, from: open(file)).retiredProfiles
+                    precondition(archive.layout.rawValue == arm)
                     try archive.validate()
                     return archive
                 }
@@ -260,5 +296,148 @@ enum RetiredProfileProbe {
 
     private static func emit<V: Encodable>(_ value: V) throws {
         print(String(decoding: try JSONEncoder().encode(value), as: UTF8.self))
+    }
+}
+
+/// Experimental lossless payload. Names and positions are already stored with the ordered directory.
+private enum PackedProfiles {
+    private static let version: UInt8 = 1
+
+    private struct ExtraFields: OptionSet {
+        let rawValue: UInt8
+        static let gapAttack = Self(rawValue: 1)
+        static let pocketPatience = Self(rawValue: 2)
+        static let ceiling = Self(rawValue: 4)
+        static let known: Self = [.gapAttack, .pocketPatience, .ceiling]
+
+        var recordWords: Int {
+            let optional = (contains(.gapAttack) ? 1 : 0) + (contains(.pocketPatience) ? 1 : 0)
+            return 11 + optional + (contains(.ceiling) ? 6 : 0)
+        }
+    }
+
+    static func encode(_ athletes: [Athlete]) -> Data {
+        var data = Data([version])
+        data.reserveCapacity(1 + athletes.count * 113)
+        func write(_ bits: UInt64) {
+            var little = bits.littleEndian
+            withUnsafeBytes(of: &little) { data.append(contentsOf: $0) }
+        }
+        func writeSkills(_ skills: Skills) {
+            write(skills.power.bitPattern)
+            write(skills.speed.bitPattern)
+            write(skills.technique.bitPattern)
+            write(skills.awareness.bitPattern)
+            write(skills.hands.bitPattern)
+            write(skills.stamina.bitPattern)
+        }
+        for athlete in athletes {
+            var fields: ExtraFields = []
+            if athlete.style.gapAttack != nil { fields.insert(.gapAttack) }
+            if athlete.originalPocketPatience != nil { fields.insert(.pocketPatience) }
+            if athlete.ceiling != nil { fields.insert(.ceiling) }
+            data.append(fields.rawValue)
+            write(UInt64(bitPattern: Int64(athlete.age)))
+            write(UInt64(bitPattern: Int64(athlete.weeksOut)))
+            writeSkills(athlete.skills)
+            write(athlete.style.vertical.bitPattern)
+            write(athlete.style.risk.bitPattern)
+            write(athlete.style.patience.bitPattern)
+            if let gapAttack = athlete.style.gapAttack { write(gapAttack.bitPattern) }
+            if let patience = athlete.originalPocketPatience { write(patience.bitPattern) }
+            if let ceiling = athlete.ceiling { writeSkills(ceiling) }
+        }
+        return data
+    }
+
+    static func read(_ data: Data, for identities: ArraySlice<Identity>) throws -> [RetiredPlayer] {
+        try data.withUnsafeBytes { bytes in
+            var cursor = try Cursor(bytes)
+            let players = try identities.map { try cursor.read(for: $0) }
+            guard cursor.position == bytes.count else { throw CocoaError(.fileReadCorruptFile) }
+            return players
+        }
+    }
+
+    static func read(_ data: Data, offset: Int, for identity: Identity) throws -> RetiredPlayer {
+        try data.withUnsafeBytes { bytes in
+            var cursor = try Cursor(bytes)
+            for _ in 0..<offset { try cursor.skip() }
+            return try cursor.read(for: identity)
+        }
+    }
+
+    static func checkBoundaries(using model: RetiredPlayer) throws {
+        var player = model.athlete
+        player.age = Int.min
+        player.weeksOut = Int.max
+        player.style.gapAttack = -0.0
+        player.originalPocketPatience = Double.leastNonzeroMagnitude
+        player.ceiling = player.skills
+        let row = RetiredPlayer(athlete: player, clubID: model.clubID, year: model.year)
+        let payload = encode([player])
+        let rowIDs = [Identity(row)][...]
+        let recovered = try read(payload, for: rowIDs)
+        precondition(recovered == [row] && recovered[0].athlete.style.gapAttack?.bitPattern == (-0.0 as Double).bitPattern)
+        precondition((try? read(Data(payload.dropLast()), for: rowIDs)) == nil)
+        precondition((try? read(payload + Data([0]), for: rowIDs)) == nil)
+        var invalid = payload
+        invalid[0] = 0
+        precondition((try? read(invalid, for: rowIDs)) == nil)
+        invalid = payload
+        invalid[1] = 0x80
+        precondition((try? read(invalid, for: rowIDs)) == nil)
+    }
+
+    private struct Cursor {
+        let bytes: UnsafeRawBufferPointer
+        var position = 1
+
+        init(_ bytes: UnsafeRawBufferPointer) throws {
+            guard bytes.first == version else { throw CocoaError(.fileReadCorruptFile) }
+            self.bytes = bytes
+        }
+
+        mutating func skip() throws {
+            let extra = try nextFields()
+            position += extra.recordWords * MemoryLayout<UInt64>.size
+        }
+
+        mutating func read(for identity: Identity) throws -> RetiredPlayer {
+            let fields = try nextFields()
+            let age = Int(Int64(bitPattern: word()))
+            let weeksOut = Int(Int64(bitPattern: word()))
+            let skills = readSkills()
+            var style = Tendencies(vertical: decimal(), risk: decimal(), patience: decimal())
+            if fields.contains(.gapAttack) { style.gapAttack = decimal() }
+            var athlete = Athlete(id: identity.player, name: identity.name, position: identity.position, age: age,
+                                  skills: skills, style: style, weeksOut: weeksOut)
+            if fields.contains(.pocketPatience) { athlete.originalPocketPatience = decimal() }
+            if fields.contains(.ceiling) { athlete.ceiling = readSkills() }
+            return RetiredPlayer(athlete: athlete, clubID: identity.club, year: identity.year)
+        }
+
+        private mutating func nextFields() throws -> ExtraFields {
+            guard position < bytes.count else { throw CocoaError(.fileReadCorruptFile) }
+            let fields = ExtraFields(rawValue: bytes[position])
+            position += 1
+            guard fields.isSubset(of: .known), fields.recordWords * MemoryLayout<UInt64>.size <= bytes.count - position else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            return fields
+        }
+
+        private mutating func word() -> UInt64 {
+            let bits = bytes.loadUnaligned(fromByteOffset: position, as: UInt64.self)
+            position += MemoryLayout<UInt64>.size
+            return UInt64(littleEndian: bits)
+        }
+
+        private mutating func decimal() -> Double { Double(bitPattern: word()) }
+
+        private mutating func readSkills() -> Skills {
+            Skills(power: decimal(), speed: decimal(), technique: decimal(), awareness: decimal(),
+                   hands: decimal(), stamina: decimal())
+        }
     }
 }
