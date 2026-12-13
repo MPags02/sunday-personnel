@@ -1,53 +1,55 @@
-name: Compare live broadcast snap portraits
+name: Diagnose Week One broadcast launch time
 on:
   workflow_dispatch:
 permissions:
   contents: read
-env:
-  BASE: 61fd5545e9c1e4979c49fef31066e425d17c666f
-  REVIEW: f726e8d376588b8f6ad43dbecc70770e47642e56
-  DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
 jobs:
-  compare:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: published-settings
+            ref: 61fd5545e9c1e4979c49fef31066e425d17c666f
+          - name: atomic-settings
+            ref: 2efe80b01f66d33c8eb49955cc17fd2de57f7563
+          - name: atomic-typography
+            ref: e7951fa89d4db26402e5d8f958bf25e9d0f00665
+          - name: source-rehearsal-typography
+            ref: cc66d727f49ead9beec5249649be64cf39ea25df
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 25
+    env:
+      PRODUCT: ${{ matrix.ref }}
+      ARM: ${{ matrix.name }}
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
-      - name: Compare exact featured people, portraits, and live detail
+      - name: Split the native fixture's simulation, save and shelf read
         shell: bash
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
-          git fetch --no-tags --depth=1 origin "$BASE" "$REVIEW"
-          git diff --exit-code "$REVIEW" HEAD -- App Sources Tests UITests
-          git diff --exit-code "$BASE" "$REVIEW" -- Sources Tests UITests
-          scratch="$(mktemp -d "$RUNNER_TEMP/broadcast-snaps.XXXXXX")"
+          git fetch --no-tags --depth=1 origin "$PRODUCT"
+          scratch="$(mktemp -d "$RUNNER_TEMP/week-one.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
-          study=Tools/Experiments/BroadcastSnapList
-          python3 -B "$study/extract.py" "$scratch/Reader.swift" "$BASE" "$REVIEW"
-          swiftc -O -whole-module-optimization -swift-version 5 \
-            Sources/PersonnelCore/{Football,League}/*.swift "$scratch/Reader.swift" "$study/Probe.swift" -o "$scratch/measure"
-          SWIFT_DETERMINISTIC_HASHING=1 "$scratch/measure" > "$RUNNER_TEMP/broadcast-snaps.json"
-          python3 -B - "$RUNNER_TEMP/broadcast-snaps.json" <<'PY' | tee "$GITHUB_STEP_SUMMARY"
-          import json
+          git archive "$PRODUCT" Sources/PersonnelCore UITests/Fixtures/week1-72431.career.lzma | tar -x -C "$scratch"
+          python3 -B - "$scratch" <<'PY'
+          import lzma
           from pathlib import Path
-          from statistics import median
-          import sys
-          rows = json.loads(Path(sys.argv[1]).read_text())
-          assert [row['age'] for row in rows] == [1, 30]
-          print('| Career age | All snaps | Matched pairs | Timed windows per pair | Previous ms/window | Preview ms/window | Paired median saved ms/window |')
-          print('| ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
-          for row in rows:
-              old, new = row['originalNS'], row['previewNS']
-              assert len(old) == len(new) == row['pairs'] == 24
-              assert row['originalScoutingReads'] > 0 and row['previewScoutingReads'] == 0
-              unit = 1_000_000 * row['windows']
-              savings = median(a - b for a, b in zip(old, new)) / unit
-              print(f"| {row['age']} | {row['events']} | {row['pairs']} | {row['windows']} | {median(old) / unit:.4f} | {median(new) / unit:.4f} | {savings:.4f} |")
+          from sys import argv
+          root = Path(argv[1])
+          source = root / 'UITests/Fixtures/week1-72431.career.lzma'
+          (root / 'week1.career').write_bytes(lzma.decompress(source.read_bytes()))
           PY
+          shasum -a 256 "$scratch/week1.career"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            "$scratch"/Sources/PersonnelCore/{Football,League}/*.swift \
+            Tools/Experiments/BroadcastSnapList/WeekOneProbe.swift -o "$scratch/measure"
+          SWIFT_DETERMINISTIC_HASHING=1 "$scratch/measure" "$scratch" | tee "$RUNNER_TEMP/week-one-${ARM}.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: broadcast-snap-portrait-comparison
-          path: ${{ runner.temp }}/broadcast-snaps.json
+          name: week-one-${{ matrix.name }}
+          path: ${{ runner.temp }}/week-one-${{ matrix.name }}.json
           if-no-files-found: error
           retention-days: 5
