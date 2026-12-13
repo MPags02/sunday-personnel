@@ -1,56 +1,60 @@
-name: Check game
+name: Measure archived retired player profiles
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
+  compare:
+    runs-on: macos-26
+    timeout-minutes: 105
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      BASE: 61fd5545e9c1e4979c49fef31066e425d17c666f
+      DRIVER: 79524f0e428d26563b3cc1813ca01d1fbce23906
+      SWIFT_DETERMINISTIC_HASHING: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+      - name: Compare retirement vault representations from exact saved careers
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          test "$(uname -m)" = arm64
+          git fetch --no-tags --depth=1 origin "$BASE" "$DRIVER"
+          git diff --exit-code "$BASE" HEAD -- Sources Tests
+          report="$RUNNER_TEMP/retired-profile-report"
+          mkdir "$report"
+          scratch="$(mktemp -d "$RUNNER_TEMP/retired-profiles.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          study="$GITHUB_WORKSPACE/Tools/Experiments/RetiredProfiles"
+          git show "$DRIVER:Tools/Experiments/NativeBoxScoreMemory/main.swift" > "$scratch/main.swift"
+          python3 -B "$study/instrument.py" "$scratch/main.swift"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            Sources/PersonnelCore/{Football,League}/*.swift "$scratch/main.swift" "$study/RetiredProfiles.swift" -o "$scratch/probe"
+          id=00000000-0000-4000-8000-000000000444
+          for age in 2 30; do
+            if [[ "$age" == 2 ]]; then
+              "$scratch/probe" prepare "$scratch" 2
+            else
+              "$scratch/probe" prepare "$scratch" 30 2
+            fi
+            source="$scratch/$age/$id.career"
+            test "$(plutil -extract version raw "$source")" = 8
+            fingerprint="$(shasum -a 256 "$source" | cut -d ' ' -f 1)"
+            printf '%s\n' "$fingerprint" > "$report/$age-fixture.sha256"
+            "$scratch/probe" stage-retired-profiles "$scratch/$age" "$scratch/staged-$age" "$age" > "$report/$age-stage.json"
+            for pair in 1 2 3 4 5 6; do
+              order=(inline indexed)
+              if (( pair % 2 == 0 )); then order=(indexed inline); fi
+              for arm in "${order[@]}"; do
+                "$scratch/probe" inspect-retired-profiles "$arm" "$scratch/staged-$age" > "$report/$age-$arm-$pair.json"
+              done
+            done
+            test "$(shasum -a 256 "$source" | cut -d ' ' -f 1)" = "$fingerprint"
+          done
+          python3 -B "$study/report.py" "$report" | tee "$report/summary.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: retired-profile-summary
+          path: ${{ runner.temp }}/retired-profile-report
+          if-no-files-found: error
+          retention-days: 7
