@@ -30,6 +30,28 @@ struct GameSheetRequest: Equatable {
     }
 }
 
+private extension GameScoringSummary {
+    var quarterLabels: [String] {
+        let overtime = (finalQuarter ?? 4) > 4 || plays.contains { $0.quarter > 4 }
+        return ["1", "2", "3", "4"] + (overtime ? ["OT"] : [])
+    }
+
+    func quarterPoints(for club: Int) -> [Int] {
+        var points = Array(repeating: 0, count: quarterLabels.count)
+        for play in plays where play.quarter > 0 {
+            let quarter = min(play.quarter, 5) - 1
+            points[quarter] += play.points(for: club)
+        }
+        return points
+    }
+}
+
+struct LastGamePreview {
+    let quarterLabels: [String]
+    let awayQuarters, homeQuarters: [Int]
+    let leaders: [BroadcastPerson]
+}
+
 /// Everything the Game day screens read for one game, prepared off the main thread.
 struct GameSheet {
     struct Player: Identifiable {
@@ -42,6 +64,12 @@ struct GameSheet {
         /// The GM's club's overall: exact for his own players, the staff's range for anyone else.
         let range: String?
         let athlete: Athlete?
+
+        fileprivate func person(in career: Career) -> BroadcastPerson {
+            BroadcastPerson(id: id, career: career.id, name: name, position: position?.rawValue,
+                            affiliation: career.clubs.indices.contains(club) ? career.clubs[club].name : "Free agent",
+                            away: away, range: range, line: line.broadcastLine)
+        }
     }
 
     struct Total: Identifiable {
@@ -74,17 +102,10 @@ struct GameSheet {
 
     var finalLabel: String { summary?.finalLabel ?? "Final" }
 
-    var quarterLabels: [String] {
-        guard let summary else { return [] }
-        let overtime = (summary.finalQuarter ?? 4) > 4 || summary.plays.contains { $0.quarter > 4 }
-        return ["1", "2", "3", "4"] + (overtime ? ["OT"] : [])
-    }
+    var quarterLabels: [String] { summary?.quarterLabels ?? [] }
 
     func quarterPoints(for club: Int) -> [Int] {
-        guard let summary else { return [] }
-        return quarterLabels.indices.map { index in
-            summary.plays.filter { min($0.quarter, 5) == index + 1 }.reduce(0) { $0 + $1.points(for: club) }
-        }
+        summary?.quarterPoints(for: club) ?? []
     }
 
     /// "W 27–24 at Granite City" from one club's side.
@@ -96,11 +117,15 @@ struct GameSheet {
     }
 
     /// The leading passer, rusher and receiver of the game.
-    var topPerformers: [Player] {
-        let everyone = away + home
-        func top(_ value: (PlayerLine) -> Int, _ played: (PlayerLine) -> Bool) -> Player? {
-            everyone.filter { played($0.line) }
-                .max { a, b in value(a.line) == value(b.line) ? a.id > b.id : value(a.line) < value(b.line) }
+    var topPerformers: [Player] { Self.topPerformers(in: away + home, line: \.line) }
+
+    fileprivate static func topPerformers<Row: Identifiable>(in players: [Row], line: (Row) -> PlayerLine) -> [Row]
+    where Row.ID == Int {
+        func top(_ value: (PlayerLine) -> Int, _ played: (PlayerLine) -> Bool) -> Row? {
+            players.filter { played(line($0)) }.max { a, b in
+                let first = value(line(a)), second = value(line(b))
+                return first == second ? a.id > b.id : first < second
+            }
         }
         var seen = Set<Int>()
         return [top(\.passYards) { $0.attempts > 0 }, top(\.rushYards) { $0.rushes > 0 },
@@ -109,12 +134,8 @@ struct GameSheet {
     }
 
     func person(_ id: Int, in career: Career) -> BroadcastPerson {
-        let known = people[id]
-        let club = known?.club ?? -1
-        return BroadcastPerson(
-            id: id, career: career.id, name: known?.name ?? names(id), position: known?.position?.rawValue,
-            affiliation: career.clubs.indices.contains(club) ? career.clubs[club].name : "Free agent",
-            away: known?.away ?? false, range: known?.range, line: known?.line.broadcastLine ?? "")
+        people[id]?.person(in: career) ?? BroadcastPerson(id: id, career: career.id, name: names(id), position: nil,
+                                                         affiliation: "Free agent", away: false, range: nil, line: "")
     }
 
     func film(_ play: PlayEvent, focus: BoxStat? = nil, in career: Career) -> PlayFilm {
@@ -144,19 +165,88 @@ extension PlayEvent {
 actor GameSheetReader {
     static let shared = GameSheetReader()
 
+    private struct CardPlayer: Identifiable {
+        let id: Int
+        let line: PlayerLine
+        let club: Int
+        let away: Bool
+        let saved: GameBook.Player?
+    }
+
+    /// The Office card needs scoring by period and the leaders. The box score is read after the link opens.
+    func lastGame(for source: GameSource, in career: Career) -> LastGamePreview? {
+        guard !Task.isCancelled else { return nil }
+        let summary: GameScoringSummary?
+        let away, home: Int
+        let players: [CardPlayer]
+
+        func savedPlayers(_ book: GameBook?, away: Int, home: Int) -> [CardPlayer] {
+            guard let book else { return [] }
+            return book.away.map { CardPlayer(id: $0.id, line: $0.line, club: away, away: true, saved: $0) }
+                + book.home.map { CardPlayer(id: $0.id, line: $0.line, club: home, away: false, saved: $0) }
+        }
+
+        switch source {
+        case .live(let game):
+            away = game.awayID
+            home = game.homeID
+            summary = game.scoringSummary
+            func participants(for club: Int) -> [CardPlayer] {
+                game.participants(for: club).compactMap { id in
+                    game.players[id].map { CardPlayer(id: id, line: $0, club: club, away: club == away, saved: nil) }
+                }
+            }
+            players = participants(for: away) + participants(for: home)
+        case .film(let entry):
+            away = entry.away
+            home = entry.home
+            // Restoring play details from clips does not affect the stored quarter or points.
+            summary = entry.scoringSummary ?? entry.recordedScoringSummary
+            players = savedPlayers(entry.gameBook?.read(), away: away, home: home)
+        case .book(let entry, let archived):
+            away = entry.away
+            home = entry.home
+            summary = nil
+            players = savedPlayers(archived.read(), away: away, home: home)
+        }
+
+        guard !Task.isCancelled else { return nil }
+        var fallbackNames: ((Int) -> String)?
+        var leaders: [BroadcastPerson] = []
+        for leader in GameSheet.topPerformers(in: players, line: \.line) {
+            guard !Task.isCancelled else { return nil }
+            // The game sheet uses the first recorded side when an ID appears twice.
+            let row = players.first { $0.id == leader.id } ?? leader
+            let known = career.currentPersonnel(for: row.id)?.player
+            let prepared = player(row.id, name: row.saved?.name, position: row.saved?.position, line: row.line,
+                                  club: row.club, away: row.away, known: known, in: career) { id in
+                let names = fallbackNames ?? career.filmNameLookup()
+                fallbackNames = names
+                return names(id)
+            }
+            leaders.append(prepared.person(in: career))
+        }
+        guard !Task.isCancelled else { return nil }
+        return LastGamePreview(quarterLabels: summary?.quarterLabels ?? [], awayQuarters: summary?.quarterPoints(for: away) ?? [],
+                               homeQuarters: summary?.quarterPoints(for: home) ?? [], leaders: leaders)
+    }
+
+    private func player(_ id: Int, name: String?, position: Position?, line: PlayerLine,
+                        club: Int, away: Bool, known: Athlete?, in career: Career, names: (Int) -> String) -> GameSheet.Player {
+        let last = known == nil && (name == nil || position == nil) ? career.priorSeasons(id).last : nil
+        let range = known.flatMap { athlete in career.userClub.map { career.marketLine(for: athlete, observer: $0).range } }
+        return GameSheet.Player(id: id, name: name ?? known?.name ?? last?.name ?? names(id),
+                                position: position ?? known?.position ?? last?.position, line: line,
+                                club: club, away: away, range: range, athlete: known)
+    }
+
     func sheet(for source: GameSource, in career: Career) -> GameSheet? {
         guard !Task.isCancelled else { return nil }
         let names = career.filmNameLookup()
         let cast = career.currentPersonnel()
-        let observer = career.userClub
-
         func player(_ id: Int, name: String?, position: Position?, line: PlayerLine, club: Int, away: Bool) -> GameSheet.Player {
-            let known = cast[id]?.player
-            let last = known == nil && (name == nil || position == nil) ? career.priorSeasons(id).last : nil
-            let range = known.flatMap { athlete in observer.map { career.marketLine(for: athlete, observer: $0).range } }
-            return GameSheet.Player(id: id, name: name ?? known?.name ?? last?.name ?? names(id),
-                                    position: position ?? known?.position ?? last?.position, line: line,
-                                    club: club, away: away, range: range, athlete: known)
+            self.player(id, name: name, position: position, line: line, club: club, away: away,
+                        known: cast[id]?.player, in: career, names: names)
         }
         func index(_ away: [GameSheet.Player], _ home: [GameSheet.Player]) -> [Int: GameSheet.Player] {
             Dictionary((away + home).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

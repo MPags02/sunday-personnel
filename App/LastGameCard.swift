@@ -6,7 +6,7 @@ struct LastGameCard: View {
     let career: Career
     let club: Int
     let entry: FilmEntry
-    @State private var loaded: (request: GameSheetRequest, sheet: GameSheet)?
+    @State private var loaded: (request: GameSheetRequest, preview: LastGamePreview)?
     @ScaledMetric(relativeTo: .caption) private var quarterWidth: CGFloat = 20
     @ScaledMetric(relativeTo: .headline) private var totalWidth: CGFloat = 34
 
@@ -22,8 +22,7 @@ struct LastGameCard: View {
     var body: some View {
         let source = self.source
         let request = GameSheetRequest(career: career, source: source)
-        let sheet = loaded.flatMap { $0.request == request ? $0.sheet : nil }
-        let labels = sheet?.quarterLabels ?? []
+        let preview = loaded.flatMap { $0.request == request ? $0.preview : nil }
         let result = entry.result(for: club, in: career)
         NavigationLink {
             GameDayRoom(source: source, career: career, opening: .box)
@@ -34,23 +33,20 @@ struct LastGameCard: View {
                         Text(verbatim: "LAST GAME · \(Career.weekName(entry.week).uppercased())")
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Spacer(minLength: 0)
-                        ForEach(labels, id: \.self) { label in
+                        ForEach(preview?.quarterLabels ?? [], id: \.self) { label in
                             Text(verbatim: label).frame(width: quarterWidth)
                         }
                         Text(verbatim: "F").frame(width: totalWidth, alignment: .trailing)
                     }
                     .font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
                     line(club: entry.away, points: entry.awayPoints, won: entry.awayPoints > entry.homePoints,
-                         quarters: sheet?.quarterPoints(for: entry.away) ?? [])
+                         quarters: preview?.awayQuarters ?? [])
                     line(club: entry.home, points: entry.homePoints, won: entry.homePoints > entry.awayPoints,
-                         quarters: sheet?.quarterPoints(for: entry.home) ?? [])
-                    if let sheet {
-                        let stars = sheet.topPerformers
-                        if !stars.isEmpty {
-                            Divider()
-                            ForEach(stars) { player in
-                                PersonRow(person: sheet.person(player.id, in: career), portrait: 30, file: .player(player.id))
-                            }
+                         quarters: preview?.homeQuarters ?? [])
+                    if let preview, !preview.leaders.isEmpty {
+                        Divider()
+                        ForEach(preview.leaders) { player in
+                            PersonRow(person: player, portrait: 30, file: .player(player.id))
                         }
                     }
                     Divider()
@@ -71,9 +67,9 @@ struct LastGameCard: View {
         .accessibilityIdentifier("office-last-game")
         .task(id: request) {
             guard loaded?.request != request,
-                  let sheet = await GameSheetReader.shared.sheet(for: source, in: career),
+                  let preview = await GameSheetReader.shared.lastGame(for: source, in: career),
                   !Task.isCancelled else { return }
-            loaded = (request, sheet)
+            loaded = (request, preview)
         }
     }
 
