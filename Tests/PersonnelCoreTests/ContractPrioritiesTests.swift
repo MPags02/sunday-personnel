@@ -271,4 +271,54 @@ final class ContractPrioritiesTests: XCTestCase {
         XCTAssertEqual(game.holdoutStatus(of: mine.id)?.active, false)
         for club in game.clubs { XCTAssertLessThanOrEqual(game.market!.committed(club), game.market!.cap) }
     }
+
+    /// #563: each preseason game a holdout misses fines him and costs his club his morale, until an extension ends it.
+    func testAnIgnoredHoldoutIsFinedAndLosesMoraleUntilHeIsExtended() throws {
+        var (game, user) = try camp()
+        game.market?.newsYear = game.year + 1
+        let p = try plantHoldout(&game, club: user)
+        let before = try XCTUnwrap(game.morale(of: p))
+        XCTAssertEqual(before.holdout, 0, "Nothing is held against the club before he misses a game")
+        XCTAssertTrue(try XCTUnwrap(game.holdoutStatus(of: p.id)).text.contains("fined"))
+        let committed = try XCTUnwrap(game.market).committed(game.clubs[user])
+
+        try game.playPreseason()
+        XCTAssertEqual(try XCTUnwrap(game.market).committed(game.clubs[user]), committed, "Fines never credit the club's cap")
+        let seasons = game.priorSeasons(p.id).count
+        let first = CampHoldout.fine(salary: 900, seasons: seasons, exhibition: 1)
+        XCTAssertEqual(first, CampHoldout.dailyFine(seasons: seasons) * 14 + (seasons < 4 ? 0 : 50))
+        XCTAssertEqual(game.market?.holdouts?.players[p.id]?.fines, first)
+        let waiting = try XCTUnwrap(game.morale(of: p))
+        XCTAssertEqual(waiting.holdout, -CampHoldout.grievancePerGame, accuracy: 0.0001)
+        XCTAssertEqual(waiting.score, max(-1, before.score - CampHoldout.grievancePerGame), accuracy: 0.0001)
+        XCTAssertTrue(waiting.reasons.contains("upset his holdout went unanswered"))
+        XCTAssertTrue(try XCTUnwrap(game.holdoutStatus(of: p.id)).text.contains("fined \(contractDollars(first))"))
+
+        var ignored = game
+        try ignored.startNextSeason()
+        let record = try XCTUnwrap(ignored.market?.holdouts?.players[p.id])
+        XCTAssertEqual(record.ended, .reported)
+        let total = (1...3).map { CampHoldout.fine(salary: 900, seasons: seasons, exhibition: $0) }.reduce(0, +)
+        XCTAssertEqual(record.fines, total)
+        let after = try XCTUnwrap(ignored.morale(of: p))
+        XCTAssertEqual(after.holdout, -3 * CampHoldout.grievancePerGame, accuracy: 0.0001, "The grievance lasts into the season")
+        XCTAssertLessThan(after.level, before.level)
+        XCTAssertTrue(try XCTUnwrap(ignored.holdoutStatus(of: p.id)).text.contains("fined \(contractDollars(total))"))
+        XCTAssertTrue(ignored.leagueFeed.contains { $0.kind == .holdout && $0.playerID == p.id && $0.summary.contains("in fines") })
+
+        let value = game.agentEvaluation(of: p, for: user, extensionMarket: game.market)
+        let annual = max(750, value.estimate * 13 / 10 / 50 * 50)
+        try game.offerExtension(p.id, deal: try Deal(annual: annual, years: 4, guaranteed: annual * 4, shape: .even))
+        XCTAssertEqual(game.market?.holdouts?.players[p.id]?.ended, .extended)
+        XCTAssertEqual(try XCTUnwrap(game.morale(of: p)).holdout, 0, "A new deal clears the grievance")
+        XCTAssertEqual(game.market?.holdouts?.players[p.id]?.fines, first, "The fines he already paid stay on his record")
+    }
+
+    func testAHoldoutSavedBeforeFinesStillLoads() throws {
+        struct Old: Codable { let club, salary, ask, exhibitionsMissed: Int }
+        let data = try PropertyListEncoder().encode(Old(club: 3, salary: 900, ask: 9_000, exhibitionsMissed: 2))
+        let loaded = try PropertyListDecoder().decode(CampHoldout.self, from: data)
+        XCTAssertNil(loaded.fines)
+        XCTAssertEqual(loaded.grievance, -2 * CampHoldout.grievancePerGame, accuracy: 0.0001)
+    }
 }
