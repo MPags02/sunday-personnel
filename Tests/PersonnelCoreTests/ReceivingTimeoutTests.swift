@@ -12,6 +12,49 @@ final class ReceivingTimeoutTests: XCTestCase {
         XCTAssertLessThan(try XCTUnwrap(open), try XCTUnwrap(pinned))
     }
 
+    func testReceivingTeamKeepsItsTimeoutWhenTheOffenseSendsItsFourthDownUnit() throws {
+        let clubs = Career(seed: 69504).clubs
+        var home = clubs[19], away = clubs[20]
+        home.plan.fourthDownWillingness = 1
+        away.plan.aggression = 1
+        for index in home.players.indices {
+            if home.players[index].position == .qb {
+                home.players[index].skills.technique = 99
+                home.players[index].skills.awareness = 99
+            }
+            if home.players[index].position == .p { home.players[index].skills.power = 35 }
+        }
+        for index in away.players.indices where away.players[index].position == .cb {
+            away.players[index].skills.technique = 35
+        }
+
+        var attempts = 0
+        var punts = 0
+        for trial in 0..<512 {
+            var match = try FootballGame(home: home, away: away, seed: UInt64(441_000 + trial),
+                                         regulationQuarter: 2, seconds: 111, homeDriveAt: 43,
+                                         homeTimeouts: 2, homeDown: 3, yardsToGo: 5, awayTimeouts: 3)
+            let third = try XCTUnwrap(match.advance())
+            let fourth = try XCTUnwrap(match.advance())
+            guard [.run, .completion, .sack, .scramble].contains(third.kind),
+                  third.ranOutOfBounds != true, third.injuredID == nil,
+                  fourth.quarter == 2, fourth.down == 4, fourth.offenseID == home.id,
+                  fourth.spot == 45, fourth.toGo == 3 else { continue }
+            if fourth.kind == .punt {
+                punts += 1
+                XCTAssertEqual(third.timeoutTeam, away.id, "The timeout still buys the return on trial \(trial).")
+                XCTAssertEqual(third.receivingTimeoutAt, fourth.seconds)
+            } else {
+                attempts += 1
+                XCTAssertNil(third.receivingTimeoutAt, "The receiving club spent its timeout before a fourth-down attempt on trial \(trial).")
+                XCTAssertNil(third.timeoutTeam)
+                XCTAssertGreaterThan(third.seconds - fourth.seconds, 39)
+            }
+        }
+        XCTAssertGreaterThan(attempts, 0)
+        XCTAssertGreaterThan(punts, 0)
+    }
+
     func testTheReceivingClubPaysForTimeAndThePuntingOffenseKeepsFourthDown() throws {
         let clubs = Career(seed: 69504).clubs
         var receivingClubs = Set<Int>()
@@ -21,8 +64,11 @@ final class ReceivingTimeoutTests: XCTestCase {
             let game = match.finish()
             var remaining = [home: 3, away: 3]
             for (index, play) in game.events.enumerated() where play.quarter <= 2 {
-                // The receiving club stops the clock for a punt; an offense that then goes for it on fourth down is not one.
-                if let at = play.receivingTimeoutAt, game.events[index + 1].kind == .punt {
+                if let at = play.receivingTimeoutAt {
+                    guard index + 1 < game.events.count else {
+                        XCTFail("A receiving timeout needs a following punt.")
+                        continue
+                    }
                     let receiver = play.offenseID == home ? away : home
                     XCTAssertGreaterThan(remaining[receiver]!, 0)
                     XCTAssertEqual(play.quarter, 2); XCTAssertEqual(play.down, 3)
