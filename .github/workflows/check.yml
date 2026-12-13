@@ -109,8 +109,8 @@ jobs:
           python3 -B "$study/instrument.py" "$scratch/$file" "$scratch/settlement.swift"
           swiftc -O -whole-module-optimization -swift-version 5 \
             "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$study/Probe.swift" -o "$scratch/measure"
-          "$scratch/measure" > "$RUNNER_TEMP/offseseason-trade-funding.json"
-          python3 -B - "$RUNNER_TEMP/offseseason-trade-funding.json" <<'PY' | tee "$GITHUB_STEP_SUMMARY"
+          "$scratch/measure" > "$RUNNER_TEMP/offseason-trade-funding.json"
+          python3 -B - "$RUNNER_TEMP/offseason-trade-funding.json" <<'PY' | tee "$GITHUB_STEP_SUMMARY"
           from collections import defaultdict
           from pathlib import Path
           from statistics import median
@@ -131,6 +131,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: offseason-trade-funding-comparison
-          path: ${{ runner.temp }}/offseseason-trade-funding.json
+          path: ${{ runner.temp }}/offseason-trade-funding.json
           if-no-files-found: error
           retention-days: 5
