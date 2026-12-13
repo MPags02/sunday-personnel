@@ -43,9 +43,43 @@ enum DraftCapital {
             cost + Double(max(0, incumbent - estimate.low) + max(0, incumbent - estimate.high)) / 2
         }
     }
+
+    /// What a selection costs when the position room has no seat for him. A prospect who would not make the room
+    /// costs the most; one who would only edge out the last reserve of a full room costs a little; a reserve for a
+    /// room short of its working depth is worth extra.
+    static func crowding(grade: Int, room: [Int], at position: Position, seats: Int) -> Double {
+        let capacity = position.rosterSize
+        let ahead = room.filter { $0 >= grade }.count
+        if ahead >= capacity { return min(16, 8 + Double(room[capacity - 1] - grade)) }
+        guard ahead >= seats else { return 0 }
+        if room.count >= capacity { return max(0, 5 - Double(grade - room[capacity - 1]) * 0.5) }
+        return room.count < position.minimumRosterDepth ? -3 : 0
+    }
+
+    /// What another selection costs at a position where the club has already drafted this year (#568). Rookies at
+    /// one position share the same reserve seats, practice snaps and position coach, so each one a club adds to a
+    /// class is worth less to it than the one before. A room with few reserve seats fills soonest, and only one
+    /// quarterback takes the first-team practice snaps a rookie passer needs.
+    static func classCrowding(taken: Int, at position: Position) -> Double {
+        guard taken > 0 else { return 0 }
+        let reserves = Double(max(1, position.rosterSize - position.startingJobs))
+        return 2 * Double(taken * taken) * (1 + 1 / reserves) * (position == .qb ? 2.5 : 1)
+    }
+}
+
+extension DraftOffice {
+    /// How many players a club has already selected at each position in this draft.
+    func classCount(for club: Int) -> [Position: Int] {
+        Dictionary(grouping: selected.filter { $0.teamID == club }, by: \.athlete.position).mapValues(\.count)
+    }
 }
 
 extension Career {
+    /// The club's read of every player in each of its position rooms, injured reserve included, best first.
+    func draftRooms(_ depth: [Position: [Athlete]], for club: Int) -> [Position: [Int]] {
+        depth.mapValues { players in players.map { staffGrade(of: $0, for: club) }.sorted(by: >) }
+    }
+
     func draftQuarterbackRoom(on roster: [Athlete], for club: GameClub, selected: [Prospect], scout: StaffMember?) -> [Int] {
         let role = PlayerRole.preferred(at: .qb, in: club.plan)
         // Nobody has practiced between picks. A club still has the report it used to select this quarterback.
