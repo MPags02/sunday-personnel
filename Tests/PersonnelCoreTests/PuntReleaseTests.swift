@@ -112,7 +112,8 @@ final class PuntReleaseTests: XCTestCase {
             var sim = try FootballGame(home: clubs[0], away: clubs[1], seed: seed)
             let saved = try JSONEncoder().encode(sim.finish())
             let book = try JSONDecoder().decode(GameRecord.self, from: saved)
-            for p in book.events where p.kind == .punt {
+            // A blocked punt (#336) never reaches the gunners or a placement.
+            for p in book.events where p.kind == .punt && p.puntBlock == nil {
                 let chart = try XCTUnwrap(p.puntChart)
                 if chart.placement?.outOfBounds == true {
                     dead = true
