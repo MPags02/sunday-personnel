@@ -352,6 +352,7 @@ public struct Career: Codable, Equatable, Identifiable {
             let away = weeklyPlan(for: fixture.away, against: fixture.home)
             var match = try FootballGame(home: home.team, away: away.team, seed: random.next(),
                                          playoff: week > 18, roof: StadiumRoof.of(club: fixture.home))
+            match.homeCrowd = fixture.week != 22
             var game = match.finish()
             if week <= 18 { game.fileSchemeFilm(home: home.team.plan, away: away.team.plan) }
             game.playedFixture = .scheduled(year: year, week: fixture.week, fixture: fixture.id)
