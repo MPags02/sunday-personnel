@@ -1796,6 +1796,55 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(relaunched.buttons[promotedID].label.hasPrefix("QB1"))
     }
 
+    /// Auto sort (#586): after a backup is promoted by hand, sorting the position asks first, then puts the
+    /// better overall back on top.
+    func testAutoSortAsksBeforeReplacingAManualDepthOrder() throws {
+        let app = try launch(fixture: "week1-918-first")
+        selectTab("Team", in: app)
+        XCTAssertTrue(app.navigationBars["Depth chart"].exists)
+        func passer(_ job: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH %@", job)).firstMatch
+        }
+        // A depth row reads "QB1 · Name · 82": the last number is the overall.
+        func overall(_ row: XCUIElement) -> Int {
+            Int(row.label.split(separator: "·").last?.trimmingCharacters(in: .whitespaces).prefix { $0.isNumber } ?? "") ?? 0
+        }
+        XCTAssertTrue(passer("QB2").waitForExistence(timeout: 10))
+        let manual = overall(passer("QB1")) > overall(passer("QB2"))
+        if manual {
+            tap(passer("QB2"), app: app)
+            tap(app.buttons["Move to first on the depth chart"], app: app)
+            awaitIdle(app)
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            XCTAssertLessThan(overall(passer("QB1")), overall(passer("QB2")))
+        }
+        tap(app.buttons["auto-sort"], app: app)
+        tap(app.buttons["Sort quarterbacks"], app: app)
+        if manual {
+            // Backing out keeps the order he set.
+            let promoted = passer("QB1").identifier
+            tap(app.buttons["keep-move"], app: app)
+            XCTAssertEqual(passer("QB1").identifier, promoted)
+            tap(app.buttons["auto-sort"], app: app)
+            tap(app.buttons["Sort quarterbacks"], app: app)
+            XCTAssertTrue(app.staticTexts["confirm-move-summary"].waitForExistence(timeout: 10))
+            capture("Auto sort confirmation", in: app)
+            tap(app.buttons["confirm-move"], app: app)
+            awaitIdle(app)
+        }
+        XCTAssertTrue(passer("QB2").waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(overall(passer("QB1")), overall(passer("QB2")))
+        // The whole chart sorts from the same button.
+        tap(app.buttons["auto-sort"], app: app)
+        tap(app.buttons["Sort the whole depth chart"], app: app)
+        if app.buttons["confirm-move"].waitForExistence(timeout: 5) {
+            tap(app.buttons["confirm-move"], app: app)
+            awaitIdle(app)
+        }
+        XCTAssertTrue(app.navigationBars["Depth chart"].exists)
+        XCTAssertGreaterThanOrEqual(overall(passer("QB1")), overall(passer("QB2")))
+    }
+
     func testScoutDraftBoardAndCompareProspects() throws {
         let app = try launch(fixture: "week1-918-first")
         selectTab("Personnel", in: app)

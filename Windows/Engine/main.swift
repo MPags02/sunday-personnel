@@ -389,6 +389,9 @@ func respond(_ r: Request) throws -> Page {
         guard let club = game.userClub, let player = game.clubs[club].players.first(where: { $0.id == id }),
               let index = game.clubs[club].depth(at: player.position).firstIndex(where: { $0.id == id }) else { throw DealError.notEligible }
         game.moveOnDepthChart(id, to: index + (r.action == "raise" ? -1 : 1), for: club)
+    case "sortDepth":
+        guard let club = game.userClub else { throw CareerError.chooseJob }
+        game.autoSortDepthChart(for: club)
     case "shopPlayer":
         try game.shop(id)
         destination = "Trade calls"
