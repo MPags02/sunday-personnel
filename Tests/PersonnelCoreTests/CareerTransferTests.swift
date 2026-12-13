@@ -72,4 +72,46 @@ final class CareerTransferTests: XCTestCase {
         XCTAssertThrowsError(try home.export(game.id))
         XCTAssertEqual(try Data(contentsOf: base.appendingPathExtension("career")), future)
     }
+
+    func testShelfExportChecksTheExactPrimaryAfterClosingTheCareer() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let writer = CareerDisk(directory: directory)
+        let shelf = CareerDisk(directory: directory)
+        var career = Career(seed: 431)
+        try career.acceptJob(career.openings[0])
+        try writer.save(career)
+
+        let path = directory.appendingPathComponent(career.id.uuidString).appendingPathExtension("career")
+        let oldBytes = try Data(contentsOf: path)
+        XCTAssertEqual(try shelf.resume(career.id).career, career)
+        shelf.closeSession()
+        let old = try shelf.export(career.id)
+        XCTAssertEqual(old.data, oldBytes)
+        XCTAssertTrue(old.title.hasSuffix("Week 1"))
+        XCTAssertFalse(old.fromBackup)
+
+        try career.advanceWeek()
+        try writer.save(career)
+        let latestBytes = try Data(contentsOf: path)
+        let latest = try shelf.export(career.id)
+        XCTAssertEqual(latest.data, latestBytes)
+        XCTAssertTrue(latest.title.hasSuffix("Week 2"))
+        XCTAssertFalse(latest.fromBackup)
+
+        let other = Career(seed: 432)
+        try writer.save(other)
+        XCTAssertEqual(try shelf.export(other.id).data, try writer.export(other.id).data)
+        XCTAssertEqual(try shelf.export(career.id).data, latestBytes)
+        // Keep both the size and modification date while changing the validated file content.
+        let date = try XCTUnwrap(path.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
+        var damaged = latestBytes
+        damaged[damaged.startIndex] ^= 255
+        try damaged.write(to: path)
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: path.path)
+        let recovered = try shelf.export(career.id)
+        XCTAssertEqual(recovered.data, oldBytes)
+        XCTAssertEqual(recovered.title, old.title)
+        XCTAssertTrue(recovered.fromBackup)
+    }
 }
