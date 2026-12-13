@@ -172,7 +172,9 @@ final class ContractPrioritiesTests: XCTestCase {
         XCTAssertNotNil(game.resignRead(of: mine, club: user))
         XCTAssertNil(game.resignRead(of: rival, club: (user + 1) % 32))
         game.market?.contracts[mine.id] = try Deal(annual: 2_000, years: 3, guaranteed: 0, shape: .even)
-        XCTAssertNil(game.resignRead(of: mine, club: user), "No read while two or more years remain and he reports")
+        XCTAssertNotNil(game.resignRead(of: mine, club: user), "Talks are open with years left on the deal (#539)")
+        game.market?.extensions[mine.id] = try Deal(annual: 2_000, years: 2, guaranteed: 0, shape: .even)
+        XCTAssertNil(game.resignRead(of: mine, club: user), "No read once an extension is agreed")
     }
 
     /// Starters paid far below their value with two or more years left: only those who put money first hold out,
@@ -232,7 +234,7 @@ final class ContractPrioritiesTests: XCTestCase {
         XCTAssertTrue(game.isHoldingOut(p.id))
         XCTAssertEqual(game.holdoutStatus(of: p.id)?.active, true)
         XCTAssertNotNil(game.resignRead(of: p, club: user))
-        XCTAssertTrue(try XCTUnwrap(game.market).canExtend(p.id))
+        XCTAssertTrue(game.canExtend(p.id))
 
         try game.playPreseason()
         XCTAssertNil(game.preseasonStatistics?[p.id], "A holdout does not play in the preseason game")
@@ -250,7 +252,7 @@ final class ContractPrioritiesTests: XCTestCase {
         XCTAssertNil(game.market?.extensions[p.id])
         XCTAssertFalse(game.isHoldingOut(p.id))
         XCTAssertEqual(game.market?.holdouts?.players[p.id]?.ended, .extended)
-        XCTAssertFalse(try XCTUnwrap(game.market).canExtend(p.id))
+        XCTAssertEqual(game.extensionStatus(for: p.id), .closed(.newContractThisYear))
         let headline = try XCTUnwrap(game.leagueFeed.first { $0.kind == .holdout && $0.playerID == p.id })
         XCTAssertEqual(headline.clubID, user)
         XCTAssertEqual(headline.year, game.year + 1)

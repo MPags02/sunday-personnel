@@ -64,6 +64,11 @@ struct PlayerContract: View {
                         Text(read.agentNote).foregroundStyle(.secondary)
                         Text("Priorities · " + career.contractPriorities(of: p).summary).font(.subheadline)
                     }.accessibilityIdentifier("resign-read")
+                } else if let closed = career.extensionStatus(for: p.id).reason {
+                    // Say why there is no Extend button (#539).
+                    Section("Extension") {
+                        Text(closed).foregroundStyle(Color.secondary).accessibilityIdentifier("extension-closed")
+                    }
                 }
                 if let report = m.signings?[p.id] {
                     Section("Last free agency") {
@@ -249,7 +254,7 @@ struct PlayerContract: View {
     @ViewBuilder
     private func bar(_ p: Athlete, deal: Deal, career: Career, market m: LeagueMarket, priced: ContractPricing?) -> some View {
         let tag = career.franchiseTagQuote(for: p)
-        let canExtend = m.canExtend(p.id)
+        let canExtend = career.canExtend(p.id)
         let canTrade = career.tradeWindowOpen && deal.years > 0
         let canRelease = releaseOpen(m) && priced != nil && priced?.block == nil
         if restructuring {
