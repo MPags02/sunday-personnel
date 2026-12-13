@@ -38,6 +38,8 @@ public struct FootballGame {
     private var seriesBackID: Int?
     /// A lead back his staff has sat down for the rest of a decided game, by side.
     private var restingBack: [Int?] = [nil, nil]
+    /// Starters given this series off by the receivers coach (#358). Chosen at the first snap of each series.
+    private var seriesRest: Set<Int>?
     private var recentRushes: [[Int?]] = [[], []]
     /// Each side's designed carries so far in this game, which its coordinator weighs when he calls the next play (#474).
     private var runGame = [RunForm(), RunForm()]
@@ -238,7 +240,14 @@ public struct FootballGame {
                                                            resting: restingBack[side], form: strength.backfieldForm)
             }
             let seriesLoad = seriesBackID.flatMap { backfieldWork[$0]?.floor } ?? 0
-            let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear, quarterback: relief,
+            if seriesRest == nil {
+                var rotation = RandomSource(seed: random.state ^ 0x7f4a_7c15_9e37_79b9)
+                seriesRest = attackers.seriesRest(draw: &rotation)
+            }
+            // A rested starter is chosen as if spent, so his usual relief takes his place for the series.
+            let rested = seriesRest ?? []
+            let rotationWear = rested.isEmpty ? wear : wear.merging(rested.map { ($0, 1.0) }) { max($0, $1) }
+            let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: rotationWear, quarterback: relief,
                                                     continuingBack: seriesBackID, sustainedWork: seriesLoad,
                                                     restingBack: restingBack[side])
             var look = RandomSource(seed: random.state ^ 0xe9846cf12a7b530d)
@@ -2261,6 +2270,7 @@ public struct FootballGame {
     private mutating func resetSeries(at yard: Int) {
         openingDriveSnap = true
         seriesBackID = nil
+        seriesRest = nil
         spot = min(99, max(1, yard))
         down = 1
         lineToGain = min(100, spot + 10)

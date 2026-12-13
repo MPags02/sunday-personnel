@@ -141,3 +141,38 @@ extension PlayEvent {
         return work
     }
 }
+
+/// Series rotation (#358). Receivers coaches give a starting wideout or the lead tight end a series off to keep
+/// him fresh, and the closer his backup is to him, the more often the backup gets that series. Fatigue relief
+/// within a series still works as before. A club judges its own players by their true grades.
+enum SeriesRotation {
+    /// The share of series a starter sits when his backup is as good as he is.
+    static let reach = 0.22
+    /// The grade gap at which a starter sits only a quarter as often.
+    static let span = 30.0
+
+    static func restShare(gap: Int) -> Double {
+        reach * max(0.25, min(1, 1 - Double(gap) / span))
+    }
+}
+
+extension AvailableRoster {
+    /// The starters who sit this series: at most one of the three starting wideouts, and the lead tight end.
+    func seriesRest(draw: inout RandomSource) -> Set<Int> {
+        var rest = Set<Int>()
+        let wideouts = byPosition[.wr] ?? []
+        let receiverDraw = draw.unit(), endDraw = draw.unit()
+        if wideouts.count > 3 {
+            var point = receiverDraw
+            for starter in wideouts.prefix(3) {
+                point -= SeriesRotation.restShare(gap: starter.grade - wideouts[3].grade)
+                if point < 0 { rest.insert(starter.id); break }
+            }
+        }
+        let ends = byPosition[.te] ?? []
+        if ends.count > 1, endDraw < SeriesRotation.restShare(gap: ends[0].grade - ends[1].grade) {
+            rest.insert(ends[0].id)
+        }
+        return rest
+    }
+}
