@@ -3,8 +3,9 @@ import XCTest
 
 /// #468: every offer the GM makes to a free agent gets a saved answer, yes or no, with the agent's own numbers.
 final class OfferAnswerTests: XCTestCase {
-    /// A career in the regular season with `players` unsigned since spring and every rival out of cap room,
-    /// so the agent's answer to the GM is the only thing that decides each offer.
+    /// A career in the regular season with `players` released in its opening week and every rival out of cap room,
+    /// so the agent's answer to the GM is the only thing that decides each offer. A veteran unsigned since spring
+    /// opens the season at backup pay at most (#410), so these players start from a fresh ask.
     private func inSeason(seed: UInt64, week: Int, players pick: (Career, Int) -> [Athlete]) throws -> (game: Career, club: Int, players: [Athlete]) {
         var game = Career(seed: seed)
         let club = game.openings[0]
@@ -21,6 +22,9 @@ final class OfferAnswerTests: XCTestCase {
         game.market?.round = 0
         var ledger = try XCTUnwrap(game.market)
         for rival in game.clubs where rival.id != club { ledger.dead[rival.id] = [ledger.cap] }
+        ledger.unsignedSpringMarket = nil
+        ledger.releasedFreeAgents = ReleasedFreeAgents(year: game.year,
+            players: Dictionary(uniqueKeysWithValues: players.map { ($0.id, ReleaseAsk(week: 1, round: 0)) }))
         game.market = ledger
         return (game, club, players)
     }
