@@ -773,7 +773,6 @@ public extension Career {
             let club = clubs[owner]
             let evaluator = staffMember(.scouting, club: owner)
             let depth = Dictionary(grouping: club.includingInjuredReserve(market?.reserves) { staffGrade(of: $0, for: owner) }.players, by: \.position)
-            let veteran = calls.veteranAlternatives(for: club, game: self)
             let (reports, laterGrades) = rivalDraftReads(for: club, on: board)
             let schemeRoles = Dictionary(uniqueKeysWithValues: Position.allCases.map { ($0, PlayerRole.preferred(at: $0, in: club.plan)) })
             let fundedQuarterbacks = draftQuarterbackRoom(on: depth[.qb] ?? [], for: club, selected: board.selected, scout: evaluator)
@@ -783,6 +782,7 @@ public extension Career {
             let rooms = draftRooms(depth, for: owner)
             let taken = board.classCount(for: owner)
             let pool = board.board.filter { $0.teamID == nil }
+            let veteran = calls.veteranAlternatives(for: club, game: self, incumbents: floor)
             var best: (id: Int, score: Double)?
             for p in pool {
                 let pos = p.athlete.position

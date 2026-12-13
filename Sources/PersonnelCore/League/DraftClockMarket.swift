@@ -33,9 +33,9 @@ struct DraftClockMarket {
     }
 
     /// The veteran pool and contract terms stay fixed on the clock. Revisit the club's fits after it adds a rookie.
-    mutating func veteranAlternatives(for club: GameClub, game: Career) -> [Position: Int] {
+    mutating func veteranAlternatives(for club: GameClub, game: Career, incumbents: [Position: Int]) -> [Position: Int] {
         if let cached = veteransByClub[club.id] { return cached }
-        let alternatives = game.affordableDraftAlternatives(for: club)
+        let alternatives = game.affordableDraftAlternatives(for: club, incumbents: incumbents)
         veteransByClub[club.id] = alternatives
         return alternatives
     }
@@ -52,12 +52,12 @@ struct DraftClockMarket {
         let scout = game.staffMember(.scouting, club: owner)
         let depth = Dictionary(grouping: club.includingInjuredReserve(game.market?.reserves) { game.staffGrade(of: $0, for: owner) }.players,
                                by: \.position)
-        let veteran = veteranAlternatives(for: club, game: game)
         let quarterbacks = game.draftQuarterbackRoom(on: depth[.qb] ?? [], for: club, selected: draft.selected, scout: scout)
         let floor = game.draftJobFloors(for: club, depth: depth, quarterbacks: quarterbacks)
         let seated = game.draftRooms(depth, for: owner)
         let taken = draft.classCount(for: owner)
         var scores: [Int: Double] = [:]
+        let veteran = veteranAlternatives(for: club, game: game, incumbents: floor)
         for prospect in draft.board where prospect.teamID == nil {
             let position = prospect.athlete.position
             let seats = position.startingJobs(in: club.plan)
