@@ -5,7 +5,7 @@ import CryptoKit
 #endif
 
 public struct CareerDisk {
-    private typealias PlayerHistory = [Int: [PlayerSeason]]
+    fileprivate typealias PlayerHistory = [Int: [PlayerSeason]]
 
     // Apple builds can identify the validated primary without holding its serialized bytes in memory.
     #if canImport(CryptoKit)
@@ -22,7 +22,7 @@ public struct CareerDisk {
         #endif
     }
 
-    private struct HistoryCache {
+    fileprivate struct HistoryCache {
         let records: PlayerHistory
         let pages: [CareerArchivePage]
         var vault: SeasonVault? = nil
@@ -38,7 +38,7 @@ public struct CareerDisk {
 
     /// Keep retirees' binary player files together for autosave. Check the stored bytes before
     /// opening an index so corrupt history can still recover from the previous checkpoint.
-    private struct RetiredHistoryPage: Codable {
+    fileprivate struct RetiredHistoryPage: Codable {
         let payload: Data
         let checksum: UInt64
         var expandedSize: Int?
@@ -379,7 +379,7 @@ public struct CareerDisk {
         let savedAt: Date?
     }
 
-    private func snapshot(_ id: UUID, matchingPrimary: Snapshot? = nil, primaryData: Data? = nil) throws -> Snapshot {
+    private func snapshot(_ id: UUID, matchingFile: Snapshot? = nil, primaryData: Data? = nil) throws -> Snapshot {
         func read(_ suffix: String) throws -> Snapshot {
             let data: Data
             if suffix == "career", let primaryData {
@@ -387,8 +387,9 @@ public struct CareerDisk {
             } else {
                 data = try Data(contentsOf: url(id, suffix))
             }
-            if suffix == "career", let matchingPrimary, matchingPrimary.career.id == id, matchingPrimary.data == data {
-                return matchingPrimary
+            if let matchingFile, matchingFile.career.id == id, matchingFile.data == data {
+                return Snapshot(career: matchingFile.career, history: matchingFile.history, data: data,
+                                fromBackup: suffix == "backup", savedAt: matchingFile.savedAt)
             }
             let result = try decode(data, expectedID: id)
             return Snapshot(career: result.career, history: result.history, data: data, fromBackup: suffix == "backup", savedAt: result.savedAt)
@@ -472,29 +473,29 @@ public struct CareerDisk {
         }
         fileprivate let career: Career
         fileprivate let data: Data
+        fileprivate let history: HistoryCache?
         fileprivate let previous: Data?
         fileprivate let previousWasPrimary: Bool
     }
 
-    private func localCopy(_ id: UUID, matchingPrimary: Snapshot? = nil) throws -> Snapshot? {
+    private func localCopy(_ id: UUID, matchingFile: Snapshot? = nil) throws -> Snapshot? {
         guard ["career", "backup"].contains(where: { FileManager.default.fileExists(atPath: url(id, $0).path) }) else { return nil }
-        return try snapshot(id, matchingPrimary: matchingPrimary)
+        return try snapshot(id, matchingFile: matchingFile)
     }
 
     public func previewImport(_ data: Data) throws -> Import {
-        let incoming: Career
-        let savedAt: Date?
+        let validated: Snapshot
         do {
             let decoded = try decode(data, expectedID: nil)
-            incoming = decoded.career
-            savedAt = decoded.savedAt
+            validated = Snapshot(career: decoded.career, history: decoded.history, data: data,
+                                 fromBackup: false, savedAt: decoded.savedAt)
         }
         catch let error as FormatError { throw error }
         catch { throw TransferError.invalidFile }
         return try session.lock.withLock {
-            // The incoming file has already been decoded. An identical primary needs only a byte comparison.
-            let validated = Snapshot(career: incoming, history: nil, data: data, fromBackup: false, savedAt: savedAt)
-            let existing = try localCopy(incoming.id, matchingPrimary: validated)
+            // The incoming file has already been decoded. Either identical local copy needs only a byte comparison.
+            let incoming = validated.career
+            let existing = try localCopy(incoming.id, matchingFile: validated)
             let matches = existing.map { !$0.fromBackup && $0.data == data } ?? false
             var incomingTitle = title(incoming)
             var localTitle = existing.map { title($0.career) }
@@ -503,16 +504,17 @@ public struct CareerDisk {
                 formatter.dateStyle = .short
                 formatter.timeStyle = .medium
                 func checkpoint(_ stamp: Date?) -> String { stamp.map { formatter.string(from: $0) } ?? "Save time unavailable" }
-                incomingTitle += " · \(checkpoint(savedAt))"
+                incomingTitle += " · \(checkpoint(validated.savedAt))"
                 localTitle = "\(title(existing.career)) · \(checkpoint(existing.savedAt))"
             }
             return Import(title: incomingTitle, existingTitle: localTitle, matchesLocal: matches,
-                          career: incoming, data: data, previous: existing?.data, previousWasPrimary: existing?.fromBackup == false)
+                          career: incoming, data: data, history: validated.history,
+                          previous: existing?.data, previousWasPrimary: existing?.fromBackup == false)
         }
     }
 
     public func install(_ incoming: Import, replacing: Bool = false) throws -> Career {
-        try session.lock.withLock {
+        let installOnDisk = { () throws -> Career in
             let prior: Data?
             let priorIsPrimary: Bool
             if incoming.previousWasPrimary, let previous = incoming.previous,
@@ -520,16 +522,27 @@ public struct CareerDisk {
                 prior = previous
                 priorIsPrimary = true
             } else {
-                let local = try localCopy(incoming.career.id)
+                let validated = Snapshot(career: incoming.career, history: incoming.history, data: incoming.data,
+                                         fromBackup: false, savedAt: nil)
+                let local = try localCopy(incoming.career.id, matchingFile: validated)
                 prior = local?.data
                 priorIsPrimary = local?.fromBackup == false
             }
             guard prior == incoming.previous else { throw TransferError.changed }
-            if prior == incoming.data, priorIsPrimary { return incoming.career }
+            if prior == incoming.data, priorIsPrimary {
+                session.id = incoming.career.id
+                session.validSignature = Self.primarySignature(of: incoming.data)
+                return incoming.career
+            }
             guard prior == nil || replacing else { throw TransferError.confirmReplacement }
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try write(incoming.data, career: incoming.career, history: nil, confirmedPrimary: priorIsPrimary ? prior : nil)
             return incoming.career
+        }
+        return try session.lock.withLock {
+            let installed = try installOnDisk()
+            session.history = incoming.history
+            return installed
         }
     }
 

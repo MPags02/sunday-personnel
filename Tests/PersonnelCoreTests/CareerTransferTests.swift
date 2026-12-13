@@ -2,6 +2,110 @@ import XCTest
 @testable import PersonnelCore
 
 final class CareerTransferTests: XCTestCase {
+    func testIdenticalImportBackupStillRequiresConfirmationAndRejectsAChangedBackup() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let disk = CareerDisk(directory: directory)
+        var first = Career(seed: 731)
+        try first.acceptJob(first.openings[0])
+        try disk.save(first)
+        let original = try disk.export(first.id).data
+        var second = first
+        try second.advanceWeek()
+        try disk.save(second)
+        let latest = try disk.export(first.id).data
+
+        let base = directory.appendingPathComponent(first.id.uuidString)
+        let primary = base.appendingPathExtension("career")
+        let backup = base.appendingPathExtension("backup")
+        let damaged = Data([0, 1, 2])
+        try damaged.write(to: primary)
+
+        let pending = try disk.previewImport(original)
+        XCTAssertFalse(pending.matchesLocal)
+        XCTAssertTrue(pending.replacesLocal)
+        XCTAssertEqual(pending.prompt, "Replace local career?")
+        XCTAssertThrowsError(try disk.install(pending))
+        XCTAssertEqual(try Data(contentsOf: primary), damaged)
+
+        try latest.write(to: backup)
+        XCTAssertThrowsError(try disk.install(pending, replacing: true)) {
+            XCTAssertTrue($0.localizedDescription.contains("local career changed"))
+        }
+        XCTAssertEqual(try Data(contentsOf: backup), latest)
+        XCTAssertEqual(try Data(contentsOf: primary), damaged)
+
+        try original.write(to: backup)
+        XCTAssertEqual(try disk.install(pending, replacing: true), first)
+        XCTAssertEqual(try Data(contentsOf: primary), original)
+        XCTAssertEqual(try Data(contentsOf: backup), original)
+        XCTAssertFalse(try disk.export(first.id).fromBackup)
+    }
+
+    func testFirstSaveAfterImportReusesTheValidatedHistoricalVault() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = CareerDisk(directory: root.appendingPathComponent("source"))
+        var game = Career(seed: 431)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        game.playerHistory = [:]
+        game.market?.transactionSeasons = [game.year - 1: [
+            LeagueTransaction(phase: .season, week: 10, summary: "A completed-season signing.")
+        ]]
+        try source.save(game)
+
+        func fields(_ bytes: Data) throws -> [String: Any] {
+            try XCTUnwrap(PropertyListSerialization.propertyList(from: bytes, format: nil) as? [String: Any])
+        }
+        func encoded(_ fields: [String: Any]) throws -> Data {
+            try PropertyListSerialization.data(fromPropertyList: fields, format: .binary, options: 0)
+        }
+
+        var checkpoint = try fields(source.export(game.id).data)
+        var dynasty = try XCTUnwrap(checkpoint["dynasty"] as? [String: Any])
+        let payload = try XCTUnwrap(dynasty["vault"] as? Data)
+        var historical = try fields(CareerArchivePage(payload, expandedSize: dynasty["expandedVault"] as? Int).read())
+        // An ignored field survives only when the original validated bytes are reused.
+        historical["checkpointMarker"] = "Original archive"
+        let originalVault = try encoded(historical)
+        dynasty["vault"] = originalVault
+        dynasty.removeValue(forKey: "expandedVault")
+        checkpoint["dynasty"] = dynasty
+        let incomingData = try encoded(checkpoint)
+
+        for scenario in ["new", "identical", "replacement"] {
+            let destination = CareerDisk(directory: root.appendingPathComponent(scenario))
+            let primary = destination.directory.appendingPathComponent(game.id.uuidString).appendingPathExtension("career")
+            let backup = primary.deletingPathExtension().appendingPathExtension("backup")
+            if scenario == "identical" {
+                try FileManager.default.createDirectory(at: destination.directory, withIntermediateDirectories: true)
+                try incomingData.write(to: primary, options: .atomic)
+            } else if scenario == "replacement" {
+                var earlier = game
+                earlier.clubs[club].plan.aggression = 0.25
+                try CareerDisk(directory: destination.directory).save(earlier)
+            }
+            let previous = try? Data(contentsOf: primary)
+            let preview = try destination.previewImport(incomingData)
+            XCTAssertEqual(preview.matchesLocal, scenario == "identical")
+            var installed = try destination.install(preview, replacing: scenario == "replacement")
+            if scenario == "replacement" {
+                XCTAssertEqual(try Data(contentsOf: backup), previous)
+            } else {
+                XCTAssertFalse(FileManager.default.fileExists(atPath: backup.path))
+            }
+
+            installed.clubs[club].plan.aggression = 0.75
+            try destination.save(installed)
+            let saved = try fields(Data(contentsOf: primary))
+            let savedDynasty = try XCTUnwrap(saved["dynasty"] as? [String: Any])
+            XCTAssertEqual(savedDynasty["vault"] as? Data, originalVault, scenario)
+            XCTAssertEqual(try Data(contentsOf: backup), incomingData, scenario)
+            XCTAssertEqual(try CareerDisk(directory: destination.directory).load(game.id), installed, scenario)
+        }
+    }
+
     func testExchangeMaintainsIdentityProgressRecoveryAndConcurrentDecisions() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
