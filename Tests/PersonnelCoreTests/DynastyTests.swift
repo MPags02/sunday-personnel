@@ -88,10 +88,16 @@ final class DynastyTests: XCTestCase {
             try career.startNextSeason()
             let archive = try XCTUnwrap(career.draftArchive)
             let rookies = archive.values.filter { $0.collegeClassYear == career.year }
-            XCTAssertEqual(Set(rookies.map(\.id)), Set(collegeClass.map(\.id)))
+            // The camp class joins the board when the draft ends. Its rookies who went home at the deadline keep no file.
+            let draftClass = collegeClass.filter { !CampClass.isMember($0.id) }
+            let campClass = Set(collegeClass.filter { CampClass.isMember($0.id) }.map(\.id))
+            XCTAssertFalse(campClass.isEmpty)
+            XCTAssertEqual(Set(rookies.map(\.id)).subtracting(campClass), Set(draftClass.map(\.id)))
+            XCTAssertTrue(Set(rookies.map(\.id)).isSubset(of: Set(collegeClass.map(\.id))))
+            XCTAssertLessThan(rookies.filter { campClass.contains($0.id) }.count, campClass.count / 2)
             XCTAssertEqual(Set(rookies.compactMap(\.draftSlot)), Set(1...picks))
-            XCTAssertEqual(Set(rookies.filter { $0.draftSlot == nil }.map(\.id)),
-                           Set(collegeClass.filter { $0.teamID == nil }.map(\.id)))
+            XCTAssertEqual(Set(rookies.filter { $0.draftSlot == nil }.map(\.id)).subtracting(campClass),
+                           Set(draftClass.filter { $0.teamID == nil }.map(\.id)))
             let market = try XCTUnwrap(career.market)
             XCTAssertEqual(market.cap, 255_000)
             for club in career.clubs {
