@@ -1,0 +1,67 @@
+{
+  "catchPointBreakups" : 6,
+  "catchableIncompletions" : 728,
+  "drops" : 722,
+  "games" : 544,
+  "missedCredits" : [
+    {
+      "away" : 7,
+      "career" : 39067,
+      "depth" : 6,
+      "fixture" : 135,
+      "home" : 28,
+      "receiver" : 714,
+      "seed" : 39067135,
+      "snap" : 92,
+      "trace" : {
+        "contested" : true,
+        "contestedDropRate" : 0.06739200000000001,
+        "draw" : 0.0615993222919653,
+        "marker" : 2842,
+        "ownDropRate" : 0.026199999999999998,
+        "position" : "CB",
+        "room" : 1.5067417267715901
+      }
+    },
+    {
+      "away" : 17,
+      "career" : 39067,
+      "depth" : 8,
+      "fixture" : 205,
+      "home" : 31,
+      "receiver" : 1708,
+      "seed" : 39067205,
+      "snap" : 149,
+      "trace" : {
+        "contested" : true,
+        "contestedDropRate" : 0.053641999999999995,
+        "draw" : 0.023912137438704906,
+        "marker" : 3142,
+        "ownDropRate" : 0.008,
+        "position" : "CB",
+        "room" : 0.7055846042544821
+      }
+    },
+    {
+      "away" : 7,
+      "career" : 64513,
+      "depth" : 7,
+      "fixture" : 176,
+      "home" : 3,
+      "receiver" : 708,
+      "seed" : 64513176,
+      "snap" : 16,
+      "trace" : {
+        "contested" : true,
+        "contestedDropRate" : 0.048142,
+        "draw" : 0.03349214969654024,
+        "marker" : 345,
+        "ownDropRate" : 0.012999999999999998,
+        "position" : "CB",
+        "room" : 1.1908032953574377
+      }
+    }
+  ],
+  "shortContestWithoutReach" : 0,
+  "shortIndependentDrops" : 84
+}
