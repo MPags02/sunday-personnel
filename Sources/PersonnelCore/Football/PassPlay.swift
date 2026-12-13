@@ -1436,11 +1436,21 @@ public enum Passing {
         if catchDraw < dropRate {
             var incomplete = outcome(.incomplete, 0)
             incomplete.catchable = true
-            // When a charted defender's contest dislodges a catch the receiver otherwise makes,
-            // file the existing incompletion as a breakup instead of a drop.
-            if contested, catchDraw >= uncontestedDropRate, let catchDefender {
-                incomplete.breakupByID = catchDefender.id
+            func defenderAtContact() -> Athlete? {
+                if let catchDefender { return catchDefender }
+                // Short WR and TE routes omit the marker from the arrival chart. This catch has
+                // already failed, so check his reach only to decide who gets the credit.
+                guard matchup.screen == nil, (6..<FieldCatchPoint.markerChartDepth).contains(air),
+                      [.wr, .te].contains(catcher.position), let marker = targetMarker else { return nil }
+                let leverage = FieldCatchPoint.markerLeverage(receiver: catcher, defender: marker,
+                    shell: matchup.shell, air: air, vertical: longThrow, lead: lead, seed: seed)
+                return leverage.room < FieldCatchPoint.contestReach ? marker : nil
+            }
+            // Credit receiver contact only when the contest decided a catch the receiver otherwise makes.
+            if contested, catchDraw >= uncontestedDropRate, let defender = defenderAtContact() {
+                incomplete.breakupByID = defender.id
                 incomplete.breakupContact = .receiver
+                incomplete.catchPointDefenderID = defender.id
             } else {
                 incomplete.drop = true
             }
