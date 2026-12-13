@@ -176,7 +176,26 @@ private enum Matchup: Hashable {
     }
 }
 
+struct SeasonArchiveLinks {
+    var films: [Int: FilmEntry] = [:]
+    var boxes: [Int: PlayoffGameBook] = [:]
+}
+
 public extension Career {
+    /// Read the same last entries as the individual fixture lookups without opening the archived pages.
+    internal func seasonArchiveLinks(for fixtures: Set<Int>? = nil, while needsMore: () -> Bool) -> SeasonArchiveLinks? {
+        var links = SeasonArchiveLinks()
+        for film in filmArchive ?? [] {
+            guard needsMore() else { return nil }
+            if film.year == year, fixtures?.contains(film.fixture) != false { links.films[film.fixture] = film }
+        }
+        for box in otherPlayoffBooks ?? [] {
+            guard needsMore() else { return nil }
+            if box.year == year, fixtures?.contains(box.fixture) != false { links.boxes[box.fixture] = box }
+        }
+        return needsMore() ? links : nil
+    }
+
     /// The film room starts with the hiring club's games. Other inherited boxes remain available from player logs.
     var clubFilmArchive: [FilmEntry] {
         let beforeHiring = Set(history.filter { $0.beforeFirstAppointment == true }.map(\.year))
