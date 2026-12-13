@@ -306,6 +306,7 @@ public enum Evaluation {
         if fits(counter) { return counter }
         guard counter.years > 1 else { return nil }
 
+        let assessment = OfferAssessment(player: player, club: club, value: value)
         var cheapest: Deal?
         for shape in SalaryShape.allCases where shape != counter.shape {
             func terms(_ annual: Int) -> Deal {
@@ -320,7 +321,7 @@ public enum Evaluation {
                 if fits(terms(mid)) { low = mid } else { high = mid - 1 }
             }
             if let replacement = leastExpensiveTerms(upTo: low, terms: terms, accepted: {
-                appeal(of: $0, to: player, club: club, value: value) >= target
+                assessment.appeal(of: $0).total >= target
             }), replacement.originalAnnual < (cheapest?.originalAnnual ?? Int.max) {
                 cheapest = replacement
             }
@@ -346,7 +347,15 @@ public enum Evaluation {
     /// when presented with it. Other clubs can still outbid a free-agent counter.
     static func counter(to offer: Deal, player: Athlete, club: GameClub, value: Valuation,
                         target: Double, cap: Int, signingWeek: Int = 1) -> (terms: Deal, reason: String)? {
-        let preferences = PlayerPreferences(player)
+        guard cap >= 750 else { return nil }
+        let assessment = OfferAssessment(player: player, club: club, value: value)
+        return counter(to: offer, player: player, value: value, target: target, cap: cap,
+                       signingWeek: signingWeek, assessment: assessment)
+    }
+
+    static func counter(to offer: Deal, player: Athlete, value: Valuation, target: Double, cap: Int,
+                        signingWeek: Int = 1, assessment: OfferAssessment) -> (terms: Deal, reason: String)? {
+        let preferences = assessment.preferences
         let years: Int
         let fraction: Double
         let shape: SalaryShape
@@ -377,7 +386,7 @@ public enum Evaluation {
             return try! quoted.starting(in: signingWeek, guaranteeIsCash: false)
         }
         let counter = leastExpensiveTerms(upTo: cap / 50 * 50, terms: terms) {
-            appeal(of: $0, to: player, club: club, value: value) >= target
+            assessment.appeal(of: $0).total >= target
         }
         return counter.map { ($0, reason) }
     }
@@ -747,14 +756,40 @@ public enum Evaluation {
     }
 
     static func assess(_ deal: Deal, for player: Athlete, club: GameClub, value: Valuation) -> OfferAppeal {
+        OfferAssessment(player: player, club: club, value: value).appeal(of: deal)
+    }
+}
+
+/// Holds the agent's read of the same player and club while the salary and term change.
+struct OfferAssessment {
+    let preferences: PlayerPreferences
+    private let annualSurvival: Double
+    private let receiving: ReceivingOutlook?
+    private let opportunity, role: Double
+    private let earnsEarlyMarketCredit: Bool
+    private let winning, loyalty, morale: Double
+
+    init(player: Athlete, club: GameClub, value: Valuation) {
+        preferences = PlayerPreferences(player)
+        annualSurvival = max(0.40, 0.94 - Double(max(0, player.age - 27)) * 0.025)
+        receiving = value.receiving ?? ([.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club) : nil)
+        let situation = value.expectedRole * (receiving?.support ?? 1)
+        opportunity = Double(value.estimate) * situation
+        role = opportunity * 0.12 * preferences.opportunity
+        earnsEarlyMarketCredit = player.age <= 29 || value.provingYear
+        winning = value.situation?.winningValue(estimate: value.estimate) ?? 0
+        loyalty = value.situation?.loyaltyValue(estimate: value.estimate) ?? 0
+        morale = value.situation?.moraleValue(estimate: value.estimate) ?? 0
+    }
+
+    func appeal(of deal: Deal) -> OfferAppeal {
         let deal = deal.annualOffer
-        let preferences = PlayerPreferences(player)
         var protected = deal.guaranteed
         var presentPay = 0.0
         for (year, salary) in deal.salaries.enumerated() {
             let secure = min(protected, salary)
             protected -= secure
-            let survival = pow(max(0.40, 0.94 - Double(max(0, player.age - 27)) * 0.025), Double(year))
+            let survival = pow(annualSurvival, Double(year))
             presentPay += (Double(secure) + Double(salary - secure) * survival) * pow(0.94, Double(year))
         }
         // Compare annual utility over a common horizon. Guaranteed career earnings and
@@ -762,18 +797,10 @@ public enum Evaluation {
         let paidYears = max(1, deal.years - ((deal.activeSalary?.firstWeek ?? 1) > 18 ? 1 : 0))
         let annual = presentPay / Double(paidYears)
         let stability = preferences.security * Double(deal.guaranteed) * 0.18
-        let receiving = value.receiving ?? ([.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club) : nil)
-        let situation = value.expectedRole * (receiving?.support ?? 1)
-        let upside = player.age <= 29 || value.provingYear ? OfferAppeal.earlyMarketWeight(years: paidYears) : 0
-        let opportunity = Double(value.estimate) * situation
-        var appeal = OfferAppeal(pay: annual, security: stability, role: opportunity * 0.12 * preferences.opportunity,
-                                 futureOpportunity: opportunity * upside * preferences.ambition, receiving: receiving)
-        if let context = value.situation {
-            appeal.winning = context.winningValue(estimate: value.estimate)
-            appeal.loyalty = context.loyaltyValue(estimate: value.estimate)
-            appeal.morale = context.moraleValue(estimate: value.estimate)
-        }
-        return appeal
+        let upside = earnsEarlyMarketCredit ? OfferAppeal.earlyMarketWeight(years: paidYears) : 0
+        return OfferAppeal(pay: annual, security: stability, role: role,
+                           futureOpportunity: opportunity * upside * preferences.ambition, receiving: receiving,
+                           winning: winning, loyalty: loyalty, morale: morale)
     }
 }
 
