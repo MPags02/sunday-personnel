@@ -112,7 +112,7 @@ private struct TimeoutAudit: Encodable {
 
 let seeds = CommandLine.arguments.dropFirst().map { UInt64($0)! }
 precondition(!seeds.isEmpty && Set(seeds).count == seeds.count)
-let report = TimeoutAudit(calendars: try seeds.enumerated().map { try calendar($0.element, checkingRepeat: $0.offset == 0) },
+private let report = TimeoutAudit(calendars: try seeds.enumerated().map { try calendar($0.element, checkingRepeat: $0.offset == 0) },
                           controlled: try controlled())
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.sortedKeys]
