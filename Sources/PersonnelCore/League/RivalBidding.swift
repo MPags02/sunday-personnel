@@ -74,13 +74,16 @@ extension Deal {
 extension RivalMarketSearch {
     static func restructureTerms(maximum: Int, room: Int, guaranteePercent: Int, player: Athlete,
                                  club: GameClub, value: Valuation, market: LeagueMarket) -> Deal? {
+        guard maximum > room else { return nil }
+        let assessment = OfferAssessment(player: player, club: club, value: value)
+        let target = market.acceptanceTarget(for: value)
         func acceptable(at salary: Int) -> Deal? {
             guard let deal = try? Deal(annual: salary, years: 1, guaranteed: salary * guaranteePercent / 100, shape: .even),
-                  Evaluation.appeal(of: deal, to: player, club: club, value: value) >= market.acceptanceTarget(for: value)
+                  assessment.appeal(of: deal).total >= target
             else { return nil }
             return deal
         }
-        guard maximum > room, var terms = acceptable(at: maximum),
+        guard var terms = acceptable(at: maximum),
               room < LeagueMarket.minimumSalary || acceptable(at: room) == nil else { return nil }
         // Terms with the same proportion guaranteed become steadily more attractive as salary rises.
         var low = max(LeagueMarket.minimumSalary, room + 1)
@@ -105,15 +108,17 @@ extension RivalMarketSearch {
         let personal = personal()
         let target = market.acceptanceTarget(for: personal)
         let ceiling = min(market.adjustedCap(for: club.id), budget, value.estimate)
+        let offerAssessment = OfferAssessment(player: player, club: club, value: personal)
         func acceptable(_ terms: Deal) -> Bool {
-            Evaluation.appeal(of: terms, to: player, club: club, value: personal) >= target
+            offerAssessment.appeal(of: terms).total >= target
         }
         let deal: Deal
         let note: String?
         if acceptable(initial) {
             deal = initial
             note = nil
-        } else if let counter = Evaluation.counter(to: initial, player: player, club: club, value: personal, target: target, cap: ceiling),
+        } else if let counter = Evaluation.counter(to: initial, player: player, value: personal, target: target,
+                                                   cap: ceiling, assessment: offerAssessment),
                   counter.terms.fits(room: funding),
                   acceptable(counter.terms) {
             deal = counter.terms
@@ -139,16 +144,17 @@ extension RivalMarketSearch {
         guard upgrade >= 5, value.expectedRole >= 0.6, let room = funding.first, room >= 750 else { return (initial, 0, nil) }
         let personal = agent()
         let ceiling = min(room, value.estimate), target = market.acceptanceTarget(for: personal)
+        let assessment = OfferAssessment(player: player, club: club, value: personal)
         func acceptable(_ terms: Deal) -> Bool {
-            terms.originalAnnual <= ceiling && terms.fits(room: funding) &&
-                Evaluation.appeal(of: terms, to: player, club: club, value: personal) >= target
+            terms.originalAnnual <= ceiling && terms.fits(room: funding) && assessment.appeal(of: terms).total >= target
         }
         let deal: Deal
         let note: String?
         if acceptable(initial) {
             deal = initial
             note = nil
-        } else if let counter = Evaluation.counter(to: initial, player: player, club: club, value: personal, target: target, cap: market.adjustedCap(for: club.id)),
+        } else if let counter = Evaluation.counter(to: initial, player: player, value: personal, target: target,
+                                                   cap: market.adjustedCap(for: club.id), assessment: assessment),
                   acceptable(counter.terms) {
             deal = counter.terms
             note = "The club met his agent's counter. " + counter.reason
