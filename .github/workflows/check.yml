@@ -1,41 +1,157 @@
-name: Reproduce missed short contested-catch credits
+name: Verify short contested-catch scoring
 on:
   workflow_dispatch:
+    inputs:
+      phase:
+        description: Checks to run
+        required: true
+        type: choice
+        options: [core, replay, tail]
+      baseline:
+        description: Baseline commit
+        required: true
+        type: string
+      review:
+        description: Product commit
+        required: true
+        type: string
+      fixtures_run:
+        description: Baseline reproduction run ID
+        required: false
+        type: string
+      fixtures_sha:
+        description: SHA-256 of the verified fixture JSON
+        required: false
+        type: string
 permissions:
+  actions: read
   contents: read
+env:
+  BASE: ${{ inputs.baseline }}
+  REVIEW: ${{ inputs.review }}
+  FIXTURES_SHA: ${{ inputs.fixtures_sha }}
+  SWIFT_DETERMINISTIC_HASHING: '1'
 jobs:
-  reproduce:
-    runs-on: ubuntu-latest
-    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
-    timeout-minutes: 25
+  core:
+    if: ${{ inputs.phase != 'replay' }}
+    runs-on: macos-26
+    timeout-minutes: 55
     env:
-      BASE: 61fd5545e9c1e4979c49fef31066e425d17c666f
-      SWIFT_DETERMINISTIC_HASHING: '1'
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
-      - name: Reconcile short catch decisions with the gamebook
+        with:
+          ref: ${{ inputs.review }}
+      - name: Verify the unchanged pressure references on the exact review
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEW"
+          git fetch --no-tags --depth=1 origin "$BASE"
+          git diff --exit-code "$BASE" "$REVIEW" -- Sources/PersonnelCore/Football/GameRecord.swift \
+            Tests/PersonnelCoreTests/TacklePressureReferenceTests.swift Tests/PersonnelCoreTests/UnblockedRushReferenceTests.swift
+          swift test -c release --scratch-path "$RUNNER_TEMP/core" --filter 'TacklePressureReferenceTests|UnblockedRushReferenceTests'
+      - name: Verify short contact credit and film in the composed queue
+        if: ${{ inputs.phase == 'tail' }}
+        run: swift test -c release --scratch-path "$RUNNER_TEMP/core" --filter 'MarkerBreakupTests|BroadcastBoxScoreTests|CatchPointCreditTests'
+      - name: Test focused stats, older saves and the whole game
+        if: ${{ inputs.phase == 'core' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          legacy=fae0a3ceb2d923793142190c66266407b089243a
+          git fetch --no-tags --depth=1 origin "$legacy"
+          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
+          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift \
+            Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
+          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
+          SUNDAY_LEGACY_SAVE="$RUNNER_TEMP/legacy-career" swift test -c release --scratch-path "$RUNNER_TEMP/core"
+      - name: Confirm the new test catches the original miscount
+        if: ${{ inputs.phase == 'core' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git restore --source="$BASE" -- Sources/PersonnelCore/Football/PassPlay.swift
+          log="$RUNNER_TEMP/original-scoring-regression.log"
+          if swift test -c release --scratch-path "$RUNNER_TEMP/core" --filter testShortContestedCatchCreditsTheMarkerAtTheReceiver > "$log" 2>&1; then
+            cat "$log"
+            exit 1
+          fi
+          cat "$log"
+          grep -F "The short contested catch must record a receiver-contact breakup" "$log"
+  replay:
+    if: ${{ inputs.phase == 'replay' }}
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [baseline, candidate]
+    env:
+      ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: short-catch-fixtures
+          run-id: ${{ inputs.fixtures_run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/previous
+      - name: Reconcile outcomes, film, drops and breakup credit
         shell: bash
         run: |
           set -euo pipefail
           ulimit -c 0
           study=Tools/Experiments/ShortContestedCatch
-          scratch="$(mktemp -d "$RUNNER_TEMP/short-contest.XXXXXX")"
+          scratch="$(mktemp -d "$RUNNER_TEMP/short-catch-pair.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
-          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$BASE"
-          git -c safe.directory="$GITHUB_WORKSPACE" archive "$BASE" Sources/PersonnelCore | tar -x -C "$scratch"
-          resolver="$scratch/Sources/PersonnelCore/Football/PassPlay.swift"
-          awk -f "$study/instrument.awk" "$resolver" > "$resolver.observed"
-          mv "$resolver.observed" "$resolver"
-          swiftc -Onone -whole-module-optimization -swift-version 5 \
-            "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$study/main.swift" -o "$scratch/replay"
-          "$scratch/replay" 39067 64513 | tee "$RUNNER_TEMP/short-catch-fixtures.json"
-          "$scratch/replay" 39067 | tee "$RUNNER_TEMP/first-calendar-repeat.json"
+          fixtures="$RUNNER_TEMP/previous/short-catch-fixtures.json"
+          test "$(sha256sum "$fixtures" | cut -d ' ' -f 1)" = "$FIXTURES_SHA"
+          source="$BASE"
+          if [[ "$ARM" == candidate ]]; then source="$REVIEW"; fi
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$source"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$source" Sources/PersonnelCore | tar -x -C "$scratch"
+          cp "$study/compare.swift" "$scratch/main.swift"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" -o "$scratch/compare"
+          "$scratch/compare" "$ARM" "$fixtures" 39067 64513 > "$RUNNER_TEMP/$ARM.jsonl"
+          if [[ "$ARM" == baseline ]]; then
+            "$scratch/compare" "$ARM" "$fixtures" 39067 > "$RUNNER_TEMP/repeat.jsonl"
+          fi
       - uses: actions/upload-artifact@v4
-        if: always()
+        with:
+          name: short-catch-pair-${{ matrix.arm }}
+          path: ${{ runner.temp }}/*.jsonl
+          if-no-files-found: error
+          retention-days: 5
+  summarize:
+    runs-on: ubuntu-latest
+    needs: replay
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
           name: short-catch-fixtures
-          path: |
-            ${{ runner.temp }}/short-catch-fixtures.json
-            ${{ runner.temp }}/first-calendar-repeat.json
+          run-id: ${{ inputs.fixtures_run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/previous
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: short-catch-pair-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/pair
+      - name: Verify the recorded game tape and scoring deltas
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixtures="$RUNNER_TEMP/previous/short-catch-fixtures.json"
+          test "$(sha256sum "$fixtures" | cut -d ' ' -f 1)" = "$FIXTURES_SHA"
+          python3 -B Tools/Experiments/ShortContestedCatch/report.py "$RUNNER_TEMP/previous" "$RUNNER_TEMP/pair" \
+            | tee "$RUNNER_TEMP/short-catch-report.md" "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: short-catch-report
+          path: ${{ runner.temp }}/short-catch-report.md
           if-no-files-found: error
           retention-days: 5

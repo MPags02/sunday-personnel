@@ -26,6 +26,7 @@ let careers = CommandLine.arguments.dropFirst(3).map { UInt64($0)! }
 let expected = Dictionary(grouping: filed.missedCredits.filter { careers.contains($0.career) }, by: \.seed)
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.sortedKeys]
+encoder.nonConformingFloatEncodingStrategy = .convertToString(positiveInfinity: "Infinity", negativeInfinity: "-Infinity", nan: "NaN")
 var checked = 0
 
 for career in careers {
