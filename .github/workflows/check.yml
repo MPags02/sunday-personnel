@@ -13,7 +13,7 @@ permissions:
   contents: read
 env:
   BASE: 61fd5545e9c1e4979c49fef31066e425d17c666f
-  REVIEW: ed1f665db96f8102d2e4915710a56a8bea064043
+  REVIEW: 5a35b5121e3a9d0dbd931d9117692e88cd8f092a
   QUEUE_BASE: 7b4462eaac9caa02e5699159f106e473b1657b43
   QUEUE_REVIEW: ${{ inputs.queue_review }}
   DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
