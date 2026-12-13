@@ -5,7 +5,7 @@ on:
     inputs:
       verify:
         type: choice
-        options: [initial, full, queue]
+        options: [initial, full, queue, baseline]
         default: initial
       queue_ref:
         type: string
@@ -110,3 +110,33 @@ jobs:
           test "$result" -ne 0
           grep -F "XCTAssertNil failed" "$RUNNER_TEMP/mutation.log" |
             grep -F "The receiving club spent its timeout before a fourth-down attempt"
+
+  baseline:
+    if: ${{ inputs.verify == 'baseline' }}
+    runs-on: macos-26
+    timeout-minutes: 35
+    env:
+      CHECK: ${{ inputs.queue_ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECK }}
+      - name: Reproduce the overtime assertion before the halftime change
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          test "$(git rev-parse HEAD)" = "$CHECK"
+          git fetch --no-tags --depth=1 origin "$REVIEW"
+          test "$(git rev-parse HEAD:Tests/PersonnelCoreTests/ReceivingTimeoutTests.swift)" != \
+               "$(git rev-parse "$REVIEW:Tests/PersonnelCoreTests/ReceivingTimeoutTests.swift")"
+          set +e
+          swift test -c release --scratch-path "$RUNNER_TEMP/control" \
+            --filter testRegularOvertimeTimeoutLeadsToTheSameClubsActualKick > "$RUNNER_TEMP/control.log" 2>&1
+          result=$?
+          set -e
+          cat "$RUNNER_TEMP/control.log"
+          test "$result" -ne 0
+          grep -F 'testRegularOvertimeTimeoutLeadsToTheSameClubsActualKick' "$RUNNER_TEMP/control.log" |
+            grep -F 'XCTAssertEqual failed: ("86") is not equal to ("72")'
+          grep -F 'Executed 1 test, with 1 failure' "$RUNNER_TEMP/control.log"
